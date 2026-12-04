@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Seller;
+
+use App\Actions\Seller\Concerns\ChangesSellerStatus;
+use App\Enums\SellerStatus;
+use App\Enums\UserRole;
+use App\Models\Seller;
+use App\Models\User;
+use App\Support\IstDate;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Approval is what lets a store trade, and what promotes its owner to a seller
+ * account so the /seller panel opens to them. Both happen or neither does.
+ */
+final class ApproveSellerAction
+{
+    use ChangesSellerStatus;
+
+    public function handle(Seller $seller, User $by): Seller
+    {
+        return DB::transaction(function () use ($seller, $by): Seller {
+            $seller = $this->applyStatus(
+                seller: $seller,
+                target: SellerStatus::Approved,
+                by: $by,
+                reason: null,
+                extra: ['approved_at' => $seller->approved_at ?? IstDate::now()],
+            );
+
+            $seller->owner->update(['role' => UserRole::Seller]);
+
+            return $seller;
+        });
+    }
+}

@@ -1,0 +1,203 @@
+@php
+    use App\Support\IstDate;
+@endphp
+<div class="container-fluid">
+    <div class="row">
+        {{-- Store details --}}
+        <div class="col-xl-8">
+            <div class="card">
+                <div class="card-header pb-0 d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div>
+                        <h4 class="mb-1">{{ $seller->store_name }}</h4>
+                        <p class="f-light mb-0">
+                            {{ $seller->superCategory->name }} ·
+                            applied {{ IstDate::date($seller->created_at) }}
+                        </p>
+                    </div>
+                    <span class="badge badge-light-{{ $seller->status->colour() }} f-14">
+                        {{ $seller->status->label() }}
+                    </span>
+                </div>
+
+                <div class="card-body">
+                    <div class="row g-3">
+                        @foreach ([
+        'Owner' => $seller->owner->name,
+        'Owner email' => $seller->owner->email,
+        'Phone' => $seller->phone,
+        'Store email' => $seller->email ?: '—',
+        'GSTIN' => $seller->gstin ?: '—',
+        'FSSAI' => $seller->fssai ?: '—',
+        'Address' => $seller->address_line,
+        'City / State' => $seller->city . ', ' . $seller->state,
+        'Pincode' => $seller->pincode,
+        'Coordinates' => $seller->lat . ', ' . $seller->lng,
+        'Zone radius' => $seller->zone_radius_km . ' km',
+        'Delivery' => $seller->delivery_type->label(),
+        'Trading hours' => substr((string) $seller->opens_at, 0, 5) . ' – ' . substr((string) $seller->closes_at, 0, 5) . ' IST',
+        'Minimum order' => $seller->minOrder()->format(),
+    ] as $label => $value)
+                            <div class="col-md-4">
+                                <p class="f-light f-12 mb-1">{{ $label }}</p>
+                                <p class="mb-0 f-w-500">{{ $value }}</p>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <hr>
+
+                    <p class="f-light f-12 mb-1">Categories stocked</p>
+                    @forelse ($seller->categories as $category)
+                        <span class="badge badge-light-primary me-1">{{ $category->name }}</span>
+                    @empty
+                        <p class="mb-0">None selected yet.</p>
+                    @endforelse
+
+                    @if ($seller->status_reason)
+                        <div class="alert alert-light dark mt-3 mb-0">
+                            <p class="mb-1 f-w-600">Last decision</p>
+                            <p class="mb-0">
+                                {{ $seller->status_reason }}
+                                <span class="f-light d-block f-12">
+                                    {{ $seller->statusChangedBy?->name }} ·
+                                    {{ IstDate::dateTime($seller->status_changed_at) }}
+                                </span>
+                            </p>
+                        </div>
+                    @endif
+                </div>
+            </div>
+
+            {{-- KYC documents --}}
+            <div class="card">
+                <div class="card-header pb-0">
+                    <h5 class="mb-0">KYC documents</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Type</th>
+                                    <th>File</th>
+                                    <th>Size</th>
+                                    <th>Uploaded</th>
+                                    <th class="text-center">Verified</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($seller->documents as $document)
+                                    <tr wire:key="doc-{{ $document->id }}">
+                                        <td class="text-capitalize">{{ str_replace('_', ' ', $document->type) }}</td>
+                                        <td>{{ $document->original_name }}</td>
+                                        <td>{{ $document->sizeForHumans() }}</td>
+                                        <td>{{ IstDate::date($document->created_at) }}</td>
+                                        <td class="text-center">
+                                            @if ($document->isVerified())
+                                                <span class="badge badge-light-success">Yes</span>
+                                            @else
+                                                <span class="badge badge-light-warning">No</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-end">
+                                            <a class="btn btn-sm btn-outline-info"
+                                                href="{{ route('admin.seller.document', ['seller' => $seller->id, 'document' => $document->id]) }}">
+                                                Open
+                                            </a>
+                                            <button type="button" class="btn btn-sm btn-outline-primary"
+                                                wire:click="toggleDocument({{ $document->id }})">
+                                                {{ $document->isVerified() ? 'Unverify' : 'Verify' }}
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="6" class="text-center py-4 f-light">
+                                            No documents uploaded yet.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Decisions --}}
+        <div class="col-xl-4">
+            <div class="card">
+                <div class="card-header pb-0">
+                    <h5 class="mb-0">Decision</h5>
+                    <p class="f-light mb-0">
+                        Allowed from {{ $seller->status->label() }}:
+                        @forelse ($seller->status->allowedTransitions() as $target)
+                            <span class="badge badge-light-{{ $target->colour() }}">{{ $target->label() }}</span>
+                        @empty
+                            nothing
+                        @endforelse
+                    </p>
+                </div>
+
+                <div class="card-body">
+                    @if ($pendingDecision === null)
+                        <div class="d-grid gap-2">
+                            @foreach ($seller->status->allowedTransitions() as $target)
+                                @if ($target === \App\Enums\SellerStatus::Approved)
+                                    <button type="button" class="btn btn-success" wire:click="approve">
+                                        Approve this seller
+                                    </button>
+                                @elseif ($target === \App\Enums\SellerStatus::Rejected)
+                                    <button type="button" class="btn btn-outline-danger"
+                                        wire:click="askFor('reject')">
+                                        Reject with a reason
+                                    </button>
+                                @elseif ($target === \App\Enums\SellerStatus::Suspended)
+                                    <button type="button" class="btn btn-outline-secondary"
+                                        wire:click="askFor('suspend')">
+                                        Suspend with a reason
+                                    </button>
+                                @endif
+                            @endforeach
+                        </div>
+
+                        @if ($seller->hasPendingKyc())
+                            <div class="alert alert-warning dark mt-3 mb-0">
+                                <p class="mb-0">KYC is not fully verified yet.</p>
+                            </div>
+                        @endif
+                    @else
+                        <div data-crud-field="reason">
+                            <label class="form-label" for="decision-reason">
+                                Reason <span class="text-danger" aria-hidden="true">*</span>
+                            </label>
+                            <textarea id="decision-reason" rows="4"
+                                class="form-control @error('reason') is-invalid @enderror"
+                                wire:model="reason"
+                                placeholder="The seller is shown exactly this text."></textarea>
+                            @error('reason')
+                                <div class="d-block invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="d-flex gap-2 mt-3">
+                            <button type="button"
+                                class="btn btn-{{ $pendingDecision === 'reject' ? 'danger' : 'secondary' }}"
+                                wire:click="confirmDecision">
+                                Confirm {{ $pendingDecision }}
+                            </button>
+                            <button type="button" class="btn btn-light" wire:click="cancelDecision">Cancel</button>
+                        </div>
+                    @endif
+                </div>
+
+                <div class="card-footer">
+                    <a href="{{ route('admin.seller.index') }}" class="btn btn-link p-0" wire:navigate>
+                        ← Back to sellers
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

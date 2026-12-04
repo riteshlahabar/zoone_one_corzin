@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums;
+
+use App\Enums\Concerns\HasOptions;
+
+/**
+ * Who moves the order. v1 has no fleet, so the only options are the seller
+ * delivering it themselves or the customer collecting it.
+ */
+enum DeliveryType: string
+{
+    use HasOptions;
+
+    case Seller = 'seller';
+
+    case Pickup = 'pickup';
+
+    case Both = 'both';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Seller => 'Seller delivers',
+            self::Pickup => 'Customer pickup',
+            self::Both => 'Seller delivers or pickup',
+        };
+    }
+
+    public function allowsDelivery(): bool
+    {
+        return $this !== self::Pickup;
+    }
+
+    public function allowsPickup(): bool
+    {
+        return $this !== self::Seller;
+    }
+}

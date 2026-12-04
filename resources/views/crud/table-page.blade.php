@@ -1,0 +1,63 @@
+{{-- Rendered by every DataTable subclass. Screens supply a TableConfig, not markup. --}}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-sm-12">
+            <div class="card">
+                <div class="card-header pb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <h4 class="mb-0">{{ $config->title }}</h4>
+                        <p class="f-light mb-0">{{ $rows->total() }}
+                            {{ Str::plural('record', $rows->total()) }}</p>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        @if ($config->exportName !== null)
+                            <div class="btn-group">
+                                <button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button"
+                                    data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i data-feather="download" class="me-1"></i> Export
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    @foreach (\App\Livewire\Crud\ExportHandler::FORMATS as $format)
+                                        <li>
+                                            <button type="button" class="dropdown-item"
+                                                wire:click="export('{{ $format }}')"
+                                                wire:loading.attr="disabled">
+                                                {{ strtoupper($format) }}
+                                            </button>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        @if ($config->importable)
+                            <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="openImport">
+                                <i data-feather="upload" class="me-1"></i> Import
+                            </button>
+                        @endif
+
+                        @if ($config->createRoute !== null)
+                            <a href="{{ route($config->createRoute) }}" class="btn btn-primary btn-sm" wire:navigate>
+                                <i data-feather="plus" class="me-1"></i> {{ $config->createLabel }}
+                            </a>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    @include('crud.filters', ['config' => $config])
+
+                    @include('crud.table', ['config' => $config, 'rows' => $rows])
+
+                    @include('crud.pagination', ['rows' => $rows])
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @include('crud.confirm-modal')
+
+    @if ($config->importable && ($showImport ?? false))
+        @include('crud.import-modal', ['config' => $config])
+    @endif
+</div>

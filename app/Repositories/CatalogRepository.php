@@ -1,0 +1,171 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Models\Category;
+use App\Models\CommissionSlab;
+use App\Models\SuperCategory;
+use App\Repositories\Contracts\CatalogRepositoryContract;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+
+final class CatalogRepository implements CatalogRepositoryContract
+{
+    public function superCategoryQuery(): Builder
+    {
+        return SuperCategory::query()
+            ->withCount(['categories', 'sellers'])
+            ->with('defaultCommissionSlab:id,name,rate_bps');
+    }
+
+    public function categoryQuery(): Builder
+    {
+        return Category::query()
+            ->with(['superCategory:id,name', 'parent:id,name'])
+            ->withCount('children');
+    }
+
+    public function activeSuperCategories(): Collection
+    {
+        return SuperCategory::query()->active()->ordered()->get();
+    }
+
+    public function superCategoryOptions(): array
+    {
+        return SuperCategory::query()
+            ->ordered()
+            ->pluck('name', 'id')
+            ->all();
+    }
+
+    public function categoryTree(int $superCategoryId): Collection
+    {
+        $all = Category::query()
+            ->inVertical($superCategoryId)
+            ->ordered()
+            ->get();
+
+        return $this->flatten($all->groupBy('parent_id'), null, 0);
+    }
+
+    public function categoryOptions(int $superCategoryId, ?int $excludeId = null): array
+    {
+        $excluded = [];
+
+        if ($excludeId !== null) {
+            $category = $this->findCategory($excludeId);
+            // A category may never be re-parented under itself or its own descendants.
+            $excluded = $category === null
+                ? [$excludeId]
+                : [$excludeId, ...$this->descendantIds($category)];
+        }
+
+        $options = [];
+
+        foreach ($this->categoryTree($superCategoryId) as $category) {
+            if (in_array($category->id, $excluded, true)) {
+                continue;
+            }
+
+            $options[$category->id] = str_repeat('— ', (int) $category->tree_depth).$category->name;
+        }
+
+        return $options;
+    }
+
+    public function commissionSlabOptions(): array
+    {
+        return CommissionSlab::query()
+            ->whereNull('seller_id')
+            ->active()
+            ->orderBy('name')
+            ->get(['id', 'name', 'rate_bps'])
+            ->mapWithKeys(fn (CommissionSlab $slab) => [
+                $slab->id => $slab->name.' — '.$slab->ratePercent(),
+            ])
+            ->all();
+    }
+
+    public function findSuperCategory(int $id): ?SuperCategory
+    {
+        return SuperCategory::query()->find($id);
+    }
+
+    public function findCategory(int $id): ?Category
+    {
+        return Category::query()->find($id);
+    }
+
+    public function superCategorySlugExists(string $slug, ?int $ignoreId = null): bool
+    {
+        return SuperCategory::query()
+            ->where('slug', $slug)
+            ->when($ignoreId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreId))
+            ->exists();
+    }
+
+    public function categorySlugExists(string $slug, int $superCategoryId, ?int $ignoreId = null): bool
+    {
+        return Category::query()
+            ->where('slug', $slug)
+            ->inVertical($superCategoryId)
+            ->when($ignoreId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreId))
+            ->exists();
+    }
+
+    public function superCategoryReferences(SuperCategory $superCategory): array
+    {
+        return array_filter([
+            'categories' => $superCategory->categories()->count(),
+            'sellers' => $superCategory->sellers()->count(),
+            'commission slabs' => $superCategory->commissionSlabs()->count(),
+        ]);
+    }
+
+    public function categoryReferences(Category $category): array
+    {
+        return array_filter([
+            'child categories' => $category->children()->count(),
+            'sellers' => $category->sellers()->count(),
+        ]);
+    }
+
+    public function descendantIds(Category $category): array
+    {
+        $ids = [];
+        $frontier = [$category->id];
+
+        // Iterative, so a deep tree never recurses into a stack overflow.
+        while ($frontier !== []) {
+            $frontier = Category::query()
+                ->whereIn('parent_id', $frontier)
+                ->pluck('id')
+                ->all();
+
+            $ids = [...$ids, ...$frontier];
+        }
+
+        return $ids;
+    }
+
+    /**
+     * Depth-first flatten, tagging each row with tree_depth for indented display.
+     *
+     * @param  Collection<int|string, Collection<int, Category>>  $byParent
+     * @return Collection<int, Category>
+     */
+    private function flatten(Collection $byParent, ?int $parentId, int $depth): Collection
+    {
+        $flat = collect();
+
+        foreach ($byParent->get($parentId, collect()) as $category) {
+            $category->tree_depth = $depth;
+            $flat->push($category);
+            $flat = $flat->concat($this->flatten($byParent, (int) $category->id, $depth + 1));
+        }
+
+        return $flat;
+    }
+}

@@ -1,0 +1,40 @@
+/* CRUD kit additions to Cuba. Kept separate so the theme files stay untouched. */
+
+/* The first invalid field, highlighted after a failed submit. */
+.crud-field-invalid {
+    position: relative;
+    animation: crud-invalid-pulse 2.2s ease-out 1;
+    border-radius: 6px;
+}
+
+.crud-field-invalid .form-control,
+.crud-field-invalid .form-select,
+.crud-field-invalid .form-check-input {
+    border-color: var(--theme-deafult, #dc3545);
+    box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.18);
+}
+
+@keyframes crud-invalid-pulse {
+    0% {
+        background-color: rgba(220, 53, 69, 0.12);
+    }
+
+    100% {
+        background-color: transparent;
+    }
+}
+
+/* Sortable header buttons must not look like links inside the themed thead. */
+.table thead.table-light th .btn-link {
+    color: inherit;
+    font-size: inherit;
+}
+
+.table thead.table-light th .btn-link:hover {
+    color: var(--theme-deafult, #7366ff);
+}
+
+/* Cuba renders pagination full width; keep it compact next to the row summary. */
+.pagination {
+    margin-bottom: 0;
+}

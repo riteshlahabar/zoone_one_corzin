@@ -1,0 +1,102 @@
+/**
+ * CRUD kit browser behaviour. Two jobs only:
+ *   1. Scroll to and highlight the first invalid field (docs/rules/validation.md).
+ *   2. Drive the shared confirm modal, so no destructive row button uses confirm(),
+ *      which would block Livewire for the rest of the page.
+ *
+ * Cuba is jQuery + Bootstrap 5, so this file assumes both are already loaded.
+ */
+(function () {
+    'use strict';
+
+    var HIGHLIGHT_CLASS = 'crud-field-invalid';
+    var HIGHLIGHT_MS = 2200;
+
+    function focusInvalidField(fieldKey) {
+        var wrapper = document.querySelector('[data-crud-field="' + fieldKey + '"]');
+
+        if (!wrapper) {
+            return;
+        }
+
+        wrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        wrapper.classList.add(HIGHLIGHT_CLASS);
+
+        window.setTimeout(function () {
+            wrapper.classList.remove(HIGHLIGHT_CLASS);
+        }, HIGHLIGHT_MS);
+
+        var input = wrapper.querySelector('input, select, textarea');
+
+        if (input) {
+            // Delay past the smooth scroll so focus does not fight it.
+            window.setTimeout(function () {
+                input.focus({ preventScroll: true });
+            }, 250);
+        }
+    }
+
+    document.addEventListener('crud-focus-invalid', function (event) {
+        var field = event.detail && event.detail.field;
+
+        if (field) {
+            focusInvalidField(field);
+        }
+    });
+
+    /** Row buttons marked data-crud-confirm route through the Bootstrap modal. */
+    document.addEventListener('click', function (event) {
+        var trigger = event.target.closest('[data-crud-confirm]');
+
+        if (!trigger) {
+            return;
+        }
+
+        event.preventDefault();
+
+        var modalElement = document.getElementById('crudConfirmModal');
+
+        if (!modalElement) {
+            return;
+        }
+
+        modalElement.querySelector('[data-crud-confirm-title]').textContent =
+            trigger.getAttribute('data-crud-title') || 'Are you sure?';
+        modalElement.querySelector('[data-crud-confirm-message]').textContent =
+            trigger.getAttribute('data-crud-message') || '';
+
+        var accept = modalElement.querySelector('[data-crud-confirm-accept]');
+        accept.textContent = trigger.getAttribute('data-crud-button') || 'Confirm';
+
+        var component = window.Livewire && window.Livewire.find(
+            trigger.closest('[wire\\:id]').getAttribute('wire:id')
+        );
+
+        var modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+        // Replace the handler rather than stacking one per click.
+        accept.onclick = function () {
+            modal.hide();
+
+            if (component) {
+                component.call(
+                    'rowAction',
+                    trigger.getAttribute('data-crud-action'),
+                    parseInt(trigger.getAttribute('data-crud-id'), 10)
+                );
+            }
+        };
+
+        modal.show();
+    });
+
+    /** Feather redraws its SVGs on load only, so re-run it after a Livewire swap. */
+    document.addEventListener('livewire:navigated', redrawIcons);
+    document.addEventListener('livewire:update', redrawIcons);
+
+    function redrawIcons() {
+        if (window.feather) {
+            window.feather.replace();
+        }
+    }
+})();

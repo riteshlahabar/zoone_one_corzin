@@ -1,0 +1,196 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Smoke;
+
+use App\Enums\DeliveryType;
+use App\Enums\DisplayMode;
+use App\Enums\SellerStatus;
+use App\Enums\UserRole;
+use App\Models\Category;
+use App\Models\CommissionSlab;
+use App\Models\Seller;
+use App\Models\SuperCategory;
+use App\Models\User;
+use App\Support\IstDate;
+use App\Support\Money;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * The smoke harness. One command proves the stack still boots: migrations run,
+ * every admin route resolves, each screen returns 200 for an admin, a guest is
+ * sent to /admin/login, and a non-admin is refused.
+ *
+ *   php artisan test --testsuite=Smoke
+ */
+final class AdminPanelSmokeTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    private SuperCategory $vertical;
+
+    private Seller $seller;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->admin = User::query()->create([
+            'name' => 'Smoke Admin',
+            'email' => 'smoke-admin@zooneone.test',
+            'password' => 'password',
+            'role' => UserRole::Admin,
+            'is_active' => true,
+        ]);
+
+        $slab = CommissionSlab::query()->create([
+            'name' => 'Smoke default',
+            'rate_bps' => 1000,
+            'effective_from' => IstDate::today(),
+            'is_active' => true,
+        ]);
+
+        $this->vertical = SuperCategory::query()->create([
+            'name' => 'Food',
+            'slug' => 'food',
+            'icon' => 'home',
+            'sort_order' => 1,
+            'is_active' => true,
+            'display_mode' => DisplayMode::SellerFirst->value,
+            'delivery_type' => DeliveryType::Both->value,
+            'min_order_paise' => 9900,
+            'handler_key' => 'generic',
+            'default_commission_slab_id' => $slab->id,
+        ]);
+
+        Category::query()->create([
+            'super_category_id' => $this->vertical->id,
+            'name' => 'Biryani',
+            'slug' => 'biryani',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        $owner = User::query()->create([
+            'name' => 'Smoke Seller',
+            'email' => 'smoke-seller@zooneone.test',
+            'password' => 'password',
+            'role' => UserRole::Customer,
+            'is_active' => true,
+        ]);
+
+        $this->seller = Seller::query()->create([
+            'user_id' => $owner->id,
+            'super_category_id' => $this->vertical->id,
+            'store_name' => 'Smoke Kitchen',
+            'slug' => 'smoke-kitchen',
+            'phone' => '9900110022',
+            'address_line' => '1 Test Road',
+            'city' => 'Pune',
+            'state' => 'Maharashtra',
+            'pincode' => '411001',
+            'lat' => '18.5204303',
+            'lng' => '73.8567437',
+            'zone_radius_km' => '5.00',
+            'delivery_type' => DeliveryType::Seller->value,
+        ]);
+    }
+
+    /** Every admin screen answers 200 for a signed-in admin. */
+    public function test_every_admin_screen_loads(): void
+    {
+        $this->actingAs($this->admin);
+
+        $routes = [
+            route('admin.dashboard'),
+            route('admin.super-category.index'),
+            route('admin.super-category.create'),
+            route('admin.super-category.edit', ['id' => $this->vertical->id]),
+            route('admin.category.index'),
+            route('admin.category.create'),
+            route('admin.category.edit', ['id' => Category::query()->firstOrFail()->id]),
+            route('admin.seller.index'),
+            route('admin.seller.review', ['id' => $this->seller->id]),
+        ];
+
+        foreach ($routes as $url) {
+            $this->get($url)->assertOk();
+        }
+    }
+
+    public function test_guest_is_sent_to_the_admin_login_url(): void
+    {
+        $this->get(route('admin.dashboard'))->assertRedirect(route('admin.login'));
+        $this->get('/admin/login')->assertOk();
+    }
+
+    public function test_a_non_admin_account_is_refused(): void
+    {
+        $customer = User::query()->create([
+            'name' => 'Smoke Customer',
+            'email' => 'smoke-customer@zooneone.test',
+            'password' => 'password',
+            'role' => UserRole::Customer,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($customer)->get(route('admin.dashboard'))->assertForbidden();
+    }
+
+    /** A document id belonging to another seller must not be reachable. */
+    public function test_seller_documents_are_scoped_to_their_seller(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('admin.seller.document', ['seller' => $this->seller->id, 'document' => 999]))
+            ->assertNotFound();
+    }
+
+    public function test_money_is_held_and_formatted_as_paise(): void
+    {
+        $this->assertSame(14950, Money::fromRupees('149.50')->toPaise());
+        $this->assertSame(1234567, Money::fromRupees(12345.67)->toPaise());
+        $this->assertSame("\u{20B9}12,345.67", Money::fromPaise(1234567)->format());
+        $this->assertSame(9900, $this->vertical->minOrder()->toPaise());
+    }
+
+    public function test_dates_display_as_dd_mm_yyyy_in_ist(): void
+    {
+        // 18:45 UTC on 02-12-2026 is 00:15 on 03-12-2026 in IST.
+        $utc = new \DateTimeImmutable('2026-12-02 18:45:00', new \DateTimeZone('UTC'));
+
+        $this->assertSame('03-12-2026', IstDate::date($utc));
+        $this->assertSame('03-12-2026 00:15', IstDate::dateTime($utc));
+        $this->assertSame('Asia/Kolkata', config('app.timezone'));
+    }
+
+    public function test_a_vertical_in_use_cannot_be_deleted(): void
+    {
+        $this->expectException(\App\Exceptions\DeleteBlockedException::class);
+
+        app(\App\Actions\Catalog\DeleteSuperCategoryAction::class)->handle($this->vertical);
+    }
+
+    public function test_approving_a_seller_lets_it_trade_and_promotes_its_owner(): void
+    {
+        $approved = app(\App\Actions\Seller\ApproveSellerAction::class)
+            ->handle($this->seller, $this->admin);
+
+        $this->assertSame(SellerStatus::Approved, $approved->status);
+        $this->assertTrue($approved->status->canTrade());
+        $this->assertSame(UserRole::Seller, $approved->owner->refresh()->role);
+        $this->assertSame($this->admin->id, $approved->status_changed_by);
+    }
+
+    public function test_an_illegal_status_change_is_denied(): void
+    {
+        $this->expectException(\App\Exceptions\StatusTransitionDeniedException::class);
+
+        // Pending may go to Approved or Rejected, never straight to Suspended.
+        app(\App\Actions\Seller\SuspendSellerAction::class)
+            ->handle($this->seller, 'Not allowed from pending.', $this->admin);
+    }
+}

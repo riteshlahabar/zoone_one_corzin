@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Livewire\Crud\Concerns;
+
+use App\Livewire\Crud\Import\ImportResult;
+use App\Livewire\Crud\ImportHandler;
+use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportFileUploads\WithFileUploads;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
+
+/**
+ * Import for a list screen, built once here. The screen supplies only its rules
+ * and how to write a row; the parse, per-field validation, transaction and
+ * failed-row report are shared.
+ */
+trait WithCrudImport
+{
+    use WithFileUploads;
+
+    public $importFile = null;
+
+    public bool $showImport = false;
+
+    /** @var list<array{line: int, field: string, message: string, values: array<string, mixed>}> */
+    public array $importErrors = [];
+
+    public ?string $importSummary = null;
+
+    /** @return array<string, mixed> Rules keyed by the import column name. */
+    abstract protected function importRules(): array;
+
+    /**
+     * Writes the validated rows. Already inside a transaction.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return int  rows written
+     */
+    abstract protected function persistImportRows(array $rows): int;
+
+    /** @return array<string, string> */
+    protected function importMessages(): array
+    {
+        return [];
+    }
+
+    public function openImport(): void
+    {
+        $this->reset(['importErrors', 'importSummary', 'importFile']);
+        $this->showImport = true;
+    }
+
+    public function closeImport(): void
+    {
+        $this->showImport = false;
+    }
+
+    public function import(): void
+    {
+        $this->validate(
+            ['importFile' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:5120']],
+            [
+                'importFile.required' => 'Choose a CSV, XLSX or XLS file to import.',
+                'importFile.mimes' => 'Only CSV, XLSX and XLS files can be imported.',
+                'importFile.max' => 'The file must be 5 MB or smaller.',
+            ],
+        );
+
+        $config = $this->tableConfig();
+        $handler = app(ImportHandler::class);
+
+        try {
+            $rows = $handler->parse($this->importFile, $config->importColumns);
+            $result = $handler->validateRows($rows, $this->importRules(), $this->importMessages());
+        } catch (RuntimeException $e) {
+            $this->importSummary = null;
+            session()->flash('error', $e->getMessage());
+
+            return;
+        }
+
+        $this->importErrors = $result->errors;
+
+        if ($result->hasErrors()) {
+            // Nothing is written when any row fails, so a half-import is impossible.
+            $this->importSummary = sprintf(
+                '%d of %d rows failed. Nothing was imported — download the report, fix those rows and upload again.',
+                $result->failedLineCount(),
+                $result->totalRows,
+            );
+
+            return;
+        }
+
+        try {
+            $written = DB::transaction(fn (): int => $this->persistImportRows($result->validRows));
+        } catch (Throwable $e) {
+            report($e);
+            session()->flash('error', 'The import failed and nothing was saved: '.$e->getMessage());
+
+            return;
+        }
+
+        $this->showImport = false;
+        $this->reset(['importFile', 'importErrors', 'importSummary']);
+        $this->resetPage();
+
+        session()->flash('success', "{$written} ".str('row')->plural($written).' imported.');
+    }
+
+    public function downloadImportErrors(): ?StreamedResponse
+    {
+        if ($this->importErrors === []) {
+            return null;
+        }
+
+        $config = $this->tableConfig();
+
+        return app(ImportHandler::class)->errorReport(
+            new ImportResult([], $this->importErrors, count($this->importErrors)),
+            $config->exportName ?? 'import',
+        );
+    }
+}

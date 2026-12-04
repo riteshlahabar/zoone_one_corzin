@@ -1,0 +1,90 @@
+{{-- One field. The red asterisk comes from Field::$required, and the inline
+     message from the error bag, so docs/rules/validation.md is honoured here once. --}}
+@php
+    use App\Livewire\Crud\Config\FieldType;
+
+    $model = $field->wireModel();
+    $hasError = $errors->has($model);
+    $id = 'field-' . $field->key;
+@endphp
+<div class="col-md-{{ $field->width }}" data-crud-field="{{ $field->key }}">
+    @if ($field->type !== FieldType::Checkbox)
+        <label class="form-label" for="{{ $id }}">
+            {{ $field->label }}
+            @if ($field->required)
+                <span class="text-danger" aria-hidden="true">*</span>
+                <span class="visually-hidden">required</span>
+            @endif
+        </label>
+    @endif
+
+    <div @class(['input-group' => $field->prefix || $field->suffix]) @if ($field->wireIgnore) wire:ignore @endif>
+        @if ($field->prefix)
+            <span class="input-group-text">{{ $field->prefix }}</span>
+        @endif
+
+        @switch ($field->type)
+            @case(FieldType::Select)
+                <select id="{{ $id }}" class="form-select @error($model) is-invalid @enderror"
+                    wire:model="{{ $model }}" @disabled($field->disabled)>
+                    <option value="">{{ $field->placeholder ?? 'Select…' }}</option>
+                    @foreach ($field->options as $value => $label)
+                        <option value="{{ $value }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+            @break
+
+            @case(FieldType::MultiSelect)
+                <select id="{{ $id }}" class="form-select @error($model) is-invalid @enderror" multiple
+                    size="6" wire:model="{{ $model }}" @disabled($field->disabled)>
+                    @foreach ($field->options as $value => $label)
+                        <option value="{{ $value }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+            @break
+
+            @case(FieldType::Textarea)
+                <textarea id="{{ $id }}" class="form-control @error($model) is-invalid @enderror"
+                    rows="{{ $field->rows }}" placeholder="{{ $field->placeholder }}"
+                    wire:model="{{ $model }}" @disabled($field->disabled)></textarea>
+            @break
+
+            @case(FieldType::Checkbox)
+                <div class="form-check form-switch mt-4">
+                    <input id="{{ $id }}" class="form-check-input @error($model) is-invalid @enderror"
+                        type="checkbox" role="switch" wire:model="{{ $model }}"
+                        @disabled($field->disabled)>
+                    <label class="form-check-label" for="{{ $id }}">
+                        {{ $field->label }}
+                        @if ($field->required)
+                            <span class="text-danger" aria-hidden="true">*</span>
+                        @endif
+                    </label>
+                </div>
+            @break
+
+            @case(FieldType::View)
+                @include($field->view, ['field' => $field])
+            @break
+
+            @default
+                <input id="{{ $id }}" type="{{ $field->type->inputType() }}"
+                    class="form-control @error($model) is-invalid @enderror"
+                    placeholder="{{ $field->placeholder }}"
+                    @if ($field->type === FieldType::Money) step="0.01" min="0" @endif
+                    wire:model="{{ $model }}" @disabled($field->disabled)>
+        @endswitch
+
+        @if ($field->suffix)
+            <span class="input-group-text">{{ $field->suffix }}</span>
+        @endif
+    </div>
+
+    @error($model)
+        <div class="d-block invalid-feedback" data-crud-error>{{ $message }}</div>
+    @enderror
+
+    @if ($field->hint && ! $hasError)
+        <small class="form-text f-light">{{ $field->hint }}</small>
+    @endif
+</div>

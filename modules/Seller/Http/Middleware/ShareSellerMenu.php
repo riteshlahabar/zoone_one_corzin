@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Seller\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\View;
+use Modules\Seller\Shell\SellerMenu;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Feeds the shared Cuba shell. The sidebar and header name no route of their
+ * own; each panel hands them this set, which is why both panels reuse one
+ * layout unchanged.
+ */
+final class ShareSellerMenu
+{
+    public function __construct(private readonly SellerMenu $menu) {}
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $seller = Auth::user()?->seller;
+
+        View::share([
+            'panelMenu' => $this->menu->for($seller),
+            'panelHome' => 'seller.dashboard',
+            'panelTitle' => 'Seller',
+            'panelLabel' => $seller?->store_name ?? 'Seller panel',
+            'logoutRoute' => 'seller.logout',
+            'panelSeller' => $seller,
+        ]);
+
+        return $next($request);
+    }
+}

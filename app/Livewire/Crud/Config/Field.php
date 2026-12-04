@@ -1,0 +1,202 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Livewire\Crud\Config;
+
+/**
+ * One form field. `required` drives the red asterisk in Blade, so the marker
+ * and the validation rule can never drift apart.
+ */
+final class Field
+{
+    public bool $required = false;
+
+    public ?string $hint = null;
+
+    public ?string $placeholder = null;
+
+    /** @var array<int|string, string> */
+    public array $options = [];
+
+    /** Bootstrap grid width out of 12. */
+    public int $width = 6;
+
+    public ?string $prefix = null;
+
+    public ?string $suffix = null;
+
+    public ?string $view = null;
+
+    public bool $disabled = false;
+
+    /** Rows for a textarea. */
+    public int $rows = 3;
+
+    /** wire:ignore wrapper, for a field driven by a jQuery widget. */
+    public bool $wireIgnore = false;
+
+    private function __construct(
+        public readonly string $key,
+        public readonly string $label,
+        public readonly FieldType $type,
+    ) {}
+
+    public static function make(string $key, string $label, FieldType $type = FieldType::Text): self
+    {
+        return new self($key, $label, $type);
+    }
+
+    public static function text(string $key, string $label): self
+    {
+        return new self($key, $label, FieldType::Text);
+    }
+
+    public static function email(string $key, string $label): self
+    {
+        return new self($key, $label, FieldType::Email);
+    }
+
+    public static function number(string $key, string $label): self
+    {
+        return new self($key, $label, FieldType::Number);
+    }
+
+    /** Typed in rupees; the screen converts to paise through Money. */
+    public static function money(string $key, string $label): self
+    {
+        $field = new self($key, $label, FieldType::Money);
+        $field->prefix = "\u{20B9}";
+        $field->placeholder = '0.00';
+
+        return $field;
+    }
+
+    /** @param  array<int|string, string>  $options */
+    public static function select(string $key, string $label, array $options): self
+    {
+        $field = new self($key, $label, FieldType::Select);
+        $field->options = $options;
+
+        return $field;
+    }
+
+    /** @param  array<int|string, string>  $options */
+    public static function multiSelect(string $key, string $label, array $options): self
+    {
+        $field = new self($key, $label, FieldType::MultiSelect);
+        $field->options = $options;
+        $field->width = 12;
+
+        return $field;
+    }
+
+    public static function textarea(string $key, string $label): self
+    {
+        $field = new self($key, $label, FieldType::Textarea);
+        $field->width = 12;
+
+        return $field;
+    }
+
+    public static function checkbox(string $key, string $label): self
+    {
+        return new self($key, $label, FieldType::Checkbox);
+    }
+
+    public static function date(string $key, string $label): self
+    {
+        return new self($key, $label, FieldType::Date);
+    }
+
+    public static function time(string $key, string $label): self
+    {
+        return new self($key, $label, FieldType::Time);
+    }
+
+    public static function colour(string $key, string $label): self
+    {
+        return new self($key, $label, FieldType::Colour);
+    }
+
+    public static function file(string $key, string $label): self
+    {
+        return new self($key, $label, FieldType::File);
+    }
+
+    public static function view(string $key, string $label, string $view): self
+    {
+        $field = new self($key, $label, FieldType::View);
+        $field->view = $view;
+        $field->width = 12;
+
+        return $field;
+    }
+
+    public function required(bool $required = true): self
+    {
+        $this->required = $required;
+
+        return $this;
+    }
+
+    public function hint(string $hint): self
+    {
+        $this->hint = $hint;
+
+        return $this;
+    }
+
+    public function placeholder(string $placeholder): self
+    {
+        $this->placeholder = $placeholder;
+
+        return $this;
+    }
+
+    public function width(int $width): self
+    {
+        $this->width = max(1, min(12, $width));
+
+        return $this;
+    }
+
+    public function fullWidth(): self
+    {
+        return $this->width(12);
+    }
+
+    public function suffix(string $suffix): self
+    {
+        $this->suffix = $suffix;
+
+        return $this;
+    }
+
+    public function rows(int $rows): self
+    {
+        $this->rows = $rows;
+
+        return $this;
+    }
+
+    public function disabled(bool $disabled = true): self
+    {
+        $this->disabled = $disabled;
+
+        return $this;
+    }
+
+    public function wireIgnore(): self
+    {
+        $this->wireIgnore = true;
+
+        return $this;
+    }
+
+    /** Livewire property path this field binds to. */
+    public function wireModel(): string
+    {
+        return "form.{$this->key}";
+    }
+}
