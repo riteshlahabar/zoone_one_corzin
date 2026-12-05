@@ -10,6 +10,7 @@ use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\CommissionRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
+use App\Repositories\Contracts\PaymentRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Support\ServiceProvider;
 
@@ -27,6 +28,7 @@ class RepositoryServiceProvider extends ServiceProvider
         CommissionRepositoryContract::class => CommissionRepository::class,
         ItemRepositoryContract::class => ItemRepository::class,
         OrderRepositoryContract::class => OrderRepository::class,
+        PaymentRepositoryContract::class => PaymentRepository::class,
         SellerRepositoryContract::class => SellerRepository::class,
     ];
 

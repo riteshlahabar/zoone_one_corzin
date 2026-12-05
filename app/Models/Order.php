@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * One order against one store.
@@ -75,6 +76,30 @@ class Order extends Model
     public function statusChangedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'status_changed_by');
+    }
+
+    /**
+     * Every attempt, including the failures: a declined card is part of the
+     * order's history, so the retry does not replace it.
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /** The one attempt that took money, if any. */
+    public function capturedPayment(): HasOne
+    {
+        return $this->hasOne(Payment::class)->captured();
+    }
+
+    /**
+     * The settlement line this order was paid through. hasOne, not hasMany:
+     * payout_lines.order_id is unique, so an order settles once.
+     */
+    public function payoutLine(): HasOne
+    {
+        return $this->hasOne(PayoutLine::class);
     }
 
     public function itemsTotal(): Money

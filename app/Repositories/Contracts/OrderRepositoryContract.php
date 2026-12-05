@@ -76,6 +76,19 @@ interface OrderRepositoryContract
         ?DateTimeInterface $to = null,
     ): EarningsTotals;
 
+    /**
+     * This store's delivered orders inside one window that no settlement has
+     * claimed yet — the rows BuildSettlementAction turns into payout lines.
+     *
+     * $from and $to are instants, already in UTC: SettlementPeriod owns the
+     * calendar, for the same reason earningsTotals() does not.
+     */
+    public function unsettledDeliveredQuery(
+        int $sellerId,
+        DateTimeInterface $from,
+        DateTimeInterface $to,
+    ): Builder;
+
     /** @return array<string, int> status value => count, for list filter badges */
     public function countsByStatus(): array;
 

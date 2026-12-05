@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\PayoutStatus;
+use App\Support\Money;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * One settlement to one store for one period.
+ *
+ * status and the paid stamps are absent from $fillable: MarkPayoutPaidAction is
+ * the only writer, and that is the point an admin claims money left the
+ * marketplace. The totals are fillable because BuildSettlementAction computes
+ * them from the lines in the transaction that creates them.
+ */
+#[Fillable([
+    'seller_id', 'period_start', 'period_end',
+    'orders_count', 'gross_paise', 'commission_paise', 'net_paise',
+])]
+class Payout extends Model
+{
+    /**
+     * A settlement exists before anyone has sent the money. The column default
+     * alone is not read back onto a created model, which would leave status
+     * null until the row is refreshed.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'status' => 'pending',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => PayoutStatus::class,
+            'period_start' => 'date',
+            'period_end' => 'date',
+            'orders_count' => 'integer',
+            'gross_paise' => 'integer',
+            'commission_paise' => 'integer',
+            'net_paise' => 'integer',
+            'paid_at' => 'datetime',
+        ];
+    }
+
+    public function seller(): BelongsTo
+    {
+        return $this->belongsTo(Seller::class);
+    }
+
+    public function lines(): HasMany
+    {
+        return $this->hasMany(PayoutLine::class);
+    }
+
+    public function paidBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'paid_by');
+    }
+
+    /** What the orders sold for, before commission. */
+    public function gross(): Money
+    {
+        return Money::fromPaise((int) $this->gross_paise);
+    }
+
+    public function commission(): Money
+    {
+        return Money::fromPaise((int) $this->commission_paise);
+    }
+
+    /** What the store is actually paid. */
+    public function net(): Money
+    {
+        return Money::fromPaise((int) $this->net_paise);
+    }
+
+    public function isPaid(): bool
+    {
+        return $this->status->isPaid();
+    }
+
+    #[Scope]
+    protected function forSeller(Builder $query, int $sellerId): void
+    {
+        $query->where('seller_id', $sellerId);
+    }
+
+    /** The settlement run's queue: built, money not yet sent. */
+    #[Scope]
+    protected function pending(Builder $query): void
+    {
+        $query->where('status', PayoutStatus::Pending->value);
+    }
+}

@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Support\Money;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * One delivered order inside one settlement, with the amounts as they stood
+ * the day it was settled.
+ *
+ * The figures are copied from the order rather than read through the relation,
+ * so a statement a store has already been paid against cannot change.
+ */
+#[Fillable(['order_id', 'gross_paise', 'commission_paise', 'net_paise'])]
+class PayoutLine extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'gross_paise' => 'integer',
+            'commission_paise' => 'integer',
+            'net_paise' => 'integer',
+        ];
+    }
+
+    public function payout(): BelongsTo
+    {
+        return $this->belongsTo(Payout::class);
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
+    }
+
+    public function gross(): Money
+    {
+        return Money::fromPaise((int) $this->gross_paise);
+    }
+
+    public function commission(): Money
+    {
+        return Money::fromPaise((int) $this->commission_paise);
+    }
+
+    public function net(): Money
+    {
+        return Money::fromPaise((int) $this->net_paise);
+    }
+
+    /** @return array<string, int> The snapshot an order contributes. */
+    public static function attributesFromOrder(Order $order): array
+    {
+        return [
+            'order_id' => (int) $order->id,
+            'gross_paise' => (int) $order->items_total_paise,
+            'commission_paise' => (int) $order->commission_total_paise,
+            'net_paise' => (int) $order->seller_payout_paise,
+        ];
+    }
+}

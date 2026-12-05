@@ -149,6 +149,25 @@ final class OrderRepository implements OrderRepositoryContract
         return EarningsTotals::fromAggregate($row);
     }
 
+    /**
+     * Over the (seller_id, delivered_at) index. whereDoesntHave is the query
+     * half of the once-only rule; payout_lines.order_id being unique is the
+     * other half, and it is the one that holds under a concurrent run.
+     */
+    public function unsettledDeliveredQuery(
+        int $sellerId,
+        DateTimeInterface $from,
+        DateTimeInterface $to,
+    ): Builder {
+        return Order::query()
+            ->forSeller($sellerId)
+            ->payoutEligible()
+            ->where('delivered_at', '>=', $from)
+            ->where('delivered_at', '<=', $to)
+            ->whereDoesntHave('payoutLine')
+            ->orderBy('delivered_at');
+    }
+
     public function countsByStatus(): array
     {
         $counts = Order::query()
