@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Seller\Shell;
 
 use App\Models\Seller;
+use App\Repositories\Contracts\OrderRepositoryContract;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -17,20 +18,27 @@ use Illuminate\Support\Facades\Route;
  *     rather than a full menu that 403s on every click.
  *  2. Existence. An item whose route is not registered yet is dropped, so the
  *     panel stays usable while the remaining screens are still being built.
+ *
+ * Route names follow docs/rules/naming.md: `panel.module.action`, with the
+ * module singular — `seller.order.incoming`, matching `admin.item.index`.
  */
 final class SellerMenu
 {
+    public function __construct(private readonly OrderRepositoryContract $orders) {}
+
     /** @return list<array<string, mixed>> */
     public function for(?Seller $seller): array
     {
         $canTrade = $seller !== null && $seller->status->canTrade();
 
-        return $this->prune($canTrade ? $this->tradingMenu() : $this->restrictedMenu());
+        return $this->prune($canTrade ? $this->tradingMenu($seller) : $this->restrictedMenu());
     }
 
     /** The full menu, for an approved store. */
-    private function tradingMenu(): array
+    private function tradingMenu(Seller $seller): array
     {
+        $waiting = $this->waitingBadge($seller);
+
         return [
             ['heading' => 'Store'],
             [
@@ -43,21 +51,31 @@ final class SellerMenu
             [
                 'label' => 'Orders',
                 'icon' => 'to-do',
-                'active' => 'seller.orders.*',
+                'active' => 'seller.order.*',
+                // The one count worth interrupting a seller for: orders that
+                // are waiting on their decision and nobody else's.
+                'badge' => $waiting,
+                'badgeColour' => 'danger',
                 'children' => [
-                    ['label' => 'Incoming', 'route' => 'seller.orders.incoming', 'active' => 'seller.orders.incoming'],
-                    ['label' => 'Active', 'route' => 'seller.orders.active', 'active' => 'seller.orders.active'],
-                    ['label' => 'Completed', 'route' => 'seller.orders.completed', 'active' => 'seller.orders.completed'],
+                    [
+                        'label' => 'Incoming',
+                        'route' => 'seller.order.incoming',
+                        'active' => 'seller.order.incoming',
+                        'badge' => $waiting,
+                        'badgeColour' => 'danger',
+                    ],
+                    ['label' => 'Active', 'route' => 'seller.order.active', 'active' => 'seller.order.active'],
+                    ['label' => 'Completed', 'route' => 'seller.order.completed', 'active' => 'seller.order.completed'],
                 ],
             ],
             [
                 'label' => 'Catalog',
                 'icon' => 'package',
-                'active' => 'seller.items.*',
+                'active' => 'seller.item.*',
                 'children' => [
-                    ['label' => 'All items', 'route' => 'seller.items.index', 'active' => 'seller.items.index'],
-                    ['label' => 'Add item', 'route' => 'seller.items.create', 'active' => 'seller.items.create'],
-                    ['label' => 'Stock & price', 'route' => 'seller.items.stock', 'active' => 'seller.items.stock'],
+                    ['label' => 'All items', 'route' => 'seller.item.index', 'active' => 'seller.item.index'],
+                    ['label' => 'Add item', 'route' => 'seller.item.create', 'active' => 'seller.item.create'],
+                    ['label' => 'Stock & price', 'route' => 'seller.item.stock', 'active' => 'seller.item.stock'],
                 ],
             ],
             ['heading' => 'Shop'],
@@ -74,10 +92,10 @@ final class SellerMenu
             [
                 'label' => 'Earnings',
                 'icon' => 'charts',
-                'active' => 'seller.payouts.*',
+                'active' => 'seller.payout.*',
                 'children' => [
-                    ['label' => 'Summary', 'route' => 'seller.payouts.index', 'active' => 'seller.payouts.index'],
-                    ['label' => 'Statements', 'route' => 'seller.payouts.statements', 'active' => 'seller.payouts.statements'],
+                    ['label' => 'Summary', 'route' => 'seller.payout.index', 'active' => 'seller.payout.index'],
+                    ['label' => 'Statements', 'route' => 'seller.payout.statements', 'active' => 'seller.payout.statements'],
                 ],
             ],
             ['heading' => 'Account'],
@@ -117,6 +135,25 @@ final class SellerMenu
                 'active' => 'seller.account',
             ],
         ];
+    }
+
+    /**
+     * Orders waiting on this store, or null when there are none — the sidebar
+     * renders no badge for null, so "0" never sits there looking like an alert.
+     *
+     * Counted only for a store that can trade, and only once the queue screen
+     * exists: a badge pointing at an unbuilt route would be a dead number. The
+     * seller id comes from the record the panel already loaded, never a URL.
+     */
+    private function waitingBadge(Seller $seller): ?string
+    {
+        if (! Route::has('seller.order.incoming') || $seller->getKey() === null) {
+            return null;
+        }
+
+        $waiting = $this->orders->awaitingSellerCount((int) $seller->getKey());
+
+        return $waiting > 0 ? (string) $waiting : null;
     }
 
     /**

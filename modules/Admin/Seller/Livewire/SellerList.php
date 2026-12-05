@@ -51,6 +51,8 @@ class SellerList extends DataTable
             ])
             ->rowActions([
                 RowAction::view('Review'),
+                RowAction::make('zone', 'Zone and hours')->icon('map-pin')->variant('secondary'),
+                RowAction::make('commission', 'Commission override')->icon('percent')->variant('primary'),
             ])
             ->defaultSort('created_at', 'desc')
             ->searchPlaceholder('Store, owner, city or phone…')
@@ -75,8 +77,15 @@ class SellerList extends DataTable
 
     protected function handleRowAction(string $key, int $id): void
     {
-        if ($key === 'view') {
-            $this->redirectRoute('admin.seller.review', ['id' => $id], navigate: true);
+        $route = match ($key) {
+            'view' => 'admin.seller.review',
+            'zone' => 'admin.seller.zone',
+            'commission' => 'admin.seller.commission',
+            default => null,
+        };
+
+        if ($route !== null) {
+            $this->redirectRoute($route, ['id' => $id], navigate: true);
         }
     }
 }

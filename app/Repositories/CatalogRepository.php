@@ -32,6 +32,20 @@ final class CatalogRepository implements CatalogRepositoryContract
         return SuperCategory::query()->active()->ordered()->get();
     }
 
+    public function publicDirectory(): Collection
+    {
+        return SuperCategory::query()
+            ->active()
+            ->ordered()
+            ->with(['rootCategories' => function (HasMany $categories): void {
+                $categories
+                    ->active()
+                    ->ordered()
+                    ->withCount(['children' => fn (Builder $child) => $child->where('is_active', true)]);
+            }])
+            ->get();
+    }
+
     public function superCategoryOptions(): array
     {
         return SuperCategory::query()
@@ -129,6 +143,7 @@ final class CatalogRepository implements CatalogRepositoryContract
         return array_filter([
             'child categories' => $category->children()->count(),
             'sellers' => $category->sellers()->count(),
+            'catalog items' => $category->items()->count(),
         ]);
     }
 

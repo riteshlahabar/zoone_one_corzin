@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Seller\Store\Livewire;
+
+use App\Actions\Seller\Data\StoreProfileData;
+use App\Actions\Seller\UpdateStoreProfileAction;
+use App\Livewire\Crud\Config\Field;
+use App\Livewire\Crud\Config\FormConfig;
+use App\Models\Seller;
+
+/**
+ * The store's own identity, licences and address.
+ *
+ * The fields a seller may not change — slug, vertical, status, commission —
+ * are not on this form at all, so there is no field to post and no rule to
+ * reject. UpdateStoreProfileAction takes the same narrow view.
+ */
+final class StoreProfileForm extends StoreSettingsForm
+{
+    protected function routeName(): string
+    {
+        return 'seller.store.profile';
+    }
+
+    protected function formConfig(): FormConfig
+    {
+        return FormConfig::make('Store profile')
+            ->subtitle('Your store URL, category and commission are set by ZooneOne and are not editable here.')
+            ->section('Identity', [
+                Field::text('store_name', 'Store name')->required()->width(4),
+                Field::text('phone', 'Phone')->required()->width(4)
+                    ->placeholder('9876543210')
+                    ->hint('The number customers and delivery staff are given.'),
+                Field::email('email', 'Email')->width(4)
+                    ->hint('Optional. Used for order and payout notices.'),
+            ])
+            ->section('Licences', [
+                Field::text('gstin', 'GSTIN')->width(6)
+                    ->placeholder('27AAAAA0000A1Z5')
+                    ->hint('Optional, 15 characters. Leave blank if you are not registered.'),
+                Field::text('fssai', 'FSSAI licence')->width(6)
+                    ->placeholder('12345678901234')
+                    ->hint('Optional, 14 digits. Required by law if you sell food.'),
+            ])
+            ->section('Address', [
+                Field::text('address_line', 'Address')->required()->width(12),
+                Field::text('city', 'City')->required()->width(4),
+                Field::text('state', 'State')->required()->width(4),
+                Field::text('pincode', 'Pincode')->required()->width(4)
+                    ->placeholder('411001'),
+            ])
+            ->submitLabel('Save profile')
+            ->cancelRoute('seller.dashboard');
+    }
+
+    protected function valuesFrom(Seller $store): array
+    {
+        return [
+            'store_name' => $store->store_name,
+            'phone' => $store->phone,
+            'email' => $store->email ?? '',
+            'gstin' => $store->gstin ?? '',
+            'fssai' => $store->fssai ?? '',
+            'address_line' => $store->address_line,
+            'city' => $store->city,
+            'state' => $store->state,
+            'pincode' => $store->pincode,
+        ];
+    }
+
+    protected function rules(): array
+    {
+        return [
+            'form.store_name' => ['required', 'string', 'max:150'],
+            'form.phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/'],
+            'form.email' => ['nullable', 'email', 'max:150'],
+            // Case-insensitive on purpose: StoreProfileData uppercases a GSTIN
+            // on the way in, so rejecting lowercase would only be rude.
+            'form.gstin' => ['nullable', 'string', 'size:15', 'regex:/^[0-9A-Za-z]{15}$/'],
+            'form.fssai' => ['nullable', 'digits:14'],
+            'form.address_line' => ['required', 'string', 'max:255'],
+            'form.city' => ['required', 'string', 'max:80'],
+            'form.state' => ['required', 'string', 'max:80'],
+            // An Indian pincode never starts with 0.
+            'form.pincode' => ['required', 'regex:/^[1-9][0-9]{5}$/'],
+        ];
+    }
+
+    protected function validationMessages(): array
+    {
+        return [
+            'form.store_name.required' => 'Please enter the store name customers will see.',
+            'form.store_name.max' => 'The store name cannot exceed 150 characters.',
+            'form.phone.required' => 'Please enter the phone number for this store.',
+            'form.phone.regex' => 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9.',
+            'form.email.email' => 'That does not look like a valid email address.',
+            'form.gstin.size' => 'A GSTIN is exactly 15 characters.',
+            'form.gstin.regex' => 'A GSTIN holds only letters and digits — no spaces or dashes.',
+            'form.fssai.digits' => 'An FSSAI licence number is exactly 14 digits.',
+            'form.address_line.required' => 'Please enter the street address of the store.',
+            'form.city.required' => 'Please enter the city.',
+            'form.state.required' => 'Please enter the state.',
+            'form.pincode.required' => 'Please enter the 6-digit pincode.',
+            'form.pincode.regex' => 'Enter a valid 6-digit Indian pincode, for example 411001.',
+        ];
+    }
+
+    protected function save(Seller $store): void
+    {
+        app(UpdateStoreProfileAction::class)->handle($store, StoreProfileData::fromArray($this->form));
+    }
+}

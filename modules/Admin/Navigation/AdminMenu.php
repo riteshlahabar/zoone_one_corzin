@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Navigation;
 
+use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 
 /**
@@ -13,7 +14,10 @@ use App\Repositories\Contracts\SellerRepositoryContract;
  */
 final class AdminMenu
 {
-    public function __construct(private readonly SellerRepositoryContract $sellers) {}
+    public function __construct(
+        private readonly SellerRepositoryContract $sellers,
+        private readonly ItemRepositoryContract $items,
+    ) {}
 
     /** @return list<array<string, mixed>> */
     public function items(): array
@@ -41,6 +45,15 @@ final class AdminMenu
                 'active' => 'admin.category.*',
             ],
 
+            [
+                'label' => 'Catalog',
+                'route' => 'admin.item.index',
+                'icon' => 'box',
+                'active' => 'admin.item.*',
+                'badge' => $this->moderationBadge(),
+                'badgeColour' => 'warning',
+            ],
+
             ['heading' => 'Marketplace'],
             [
                 'label' => 'Sellers',
@@ -57,6 +70,14 @@ final class AdminMenu
     private function pendingBadge(): ?string
     {
         $pending = $this->sellers->pendingKycCount();
+
+        return $pending > 0 ? (string) $pending : null;
+    }
+
+    /** Catalog rows a seller has submitted and nobody has decided on yet. */
+    private function moderationBadge(): ?string
+    {
+        $pending = $this->items->pendingReviewCount();
 
         return $pending > 0 ? (string) $pending : null;
     }

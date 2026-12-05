@@ -16,6 +16,9 @@ final class FormConfig
 
     public ?string $cancelRoute = null;
 
+    /** @var array<string, mixed> Route parameters, for a form that belongs to a parent record. */
+    public array $cancelParams = [];
+
     public ?string $subtitle = null;
 
     private function __construct(public readonly string $title) {}
@@ -46,9 +49,11 @@ final class FormConfig
         return $this;
     }
 
-    public function cancelRoute(string $route): self
+    /** @param  array<string, mixed>  $params */
+    public function cancelRoute(string $route, array $params = []): self
     {
         $this->cancelRoute = $route;
+        $this->cancelParams = $params;
 
         return $this;
     }

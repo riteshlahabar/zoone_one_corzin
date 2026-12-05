@@ -1,0 +1,170 @@
+/* ============================================================================
+   ZOONE ONE storefront — shell chrome and shared primitives.
+   ----------------------------------------------------------------------------
+   Lifted from the canonical design page
+   `zoone_one_homepage_logo_slider.html` (base pass + typography lift pass +
+   brand-led pass, flattened), with every neutral replaced by a token from
+   tokens.css. Nothing page-specific lives here.
+
+   Owned by the shell. A page agent must NOT edit this file; page CSS goes in
+   that page's own @push('styles') block.
+   ========================================================================== */
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--font-body);font-size:120%;color:var(--ink);background:var(--white)}
+a{text-decoration:none;color:inherit}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+img{max-width:100%}
+.wrap{max-width:1280px;margin:auto;padding:0 28px}
+
+/* --- Shared buttons ------------------------------------------------------ */
+.btn{border:0;border-radius:12px;padding:13px 18px;font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.btn.primary{background:linear-gradient(115deg,#171F5B,var(--purple));color:var(--white);box-shadow:0 10px 22px rgba(38,31,111,.22)}
+.btn.primary:hover{background:linear-gradient(115deg,var(--orange),#ED6B00);transform:translateY(-2px)}
+.btn.light{background:var(--white);color:#172052;border:1px solid #E1E3EF}
+.btn.ghost{background:transparent;color:var(--purple);border:1px solid var(--line)}
+.btn[disabled]{opacity:.55;cursor:not-allowed;transform:none}
+
+/* --- Announcement bar --------------------------------------------------- */
+.announcement{background:var(--navy-bar);color:#F2F3FB;font-size:13px;letter-spacing:.15px}
+.announcement .wrap{height:35px;display:flex;align-items:center;justify-content:space-between}
+.announcement b{color:#FF9A18}
+
+/* --- Header ------------------------------------------------------------- */
+.header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);border-bottom:1px solid rgba(17,27,80,.10);box-shadow:0 5px 22px rgba(17,27,80,.035)}
+.head{height:82px;display:flex;align-items:center;gap:25px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-logo{width:232px;min-width:232px;height:62px;display:flex;align-items:center;overflow:hidden}
+.brand-logo img{display:block;width:100%;height:100%;object-fit:contain;object-position:left center}
+.locbtn{border:1px solid var(--line);background:var(--white);border-radius:var(--radius-sm);padding:9px 13px;display:flex;align-items:center;gap:10px;text-align:left;min-width:180px}
+.locicon,.qicon{width:32px;height:32px;border-radius:10px;background:var(--purple-soft);color:var(--purple);display:grid;place-items:center;font-size:17px}
+.qicon{width:42px;height:42px;border-radius:14px;font-size:19px}
+.locbtn small{display:block;color:var(--muted);font-size:12px}
+.locbtn strong{font-size:14px}
+.chev{color:var(--muted);font-size:12px;margin-left:auto}
+.search{height:46px;display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#F9F8FC;border-radius:var(--radius-sm);padding:0 14px;flex:1;min-width:140px}
+.search span{color:var(--muted)}
+.search input{border:0;outline:0;background:transparent;width:100%;font-size:14px;color:var(--ink)}
+.search select{border:0;border-left:1px solid var(--line);background:transparent;padding:0 7px;color:var(--muted);font-size:13px;outline:0}
+.search:focus-within{border-color:#9D8AD8;box-shadow:0 0 0 4px rgba(64,33,143,.08);background:var(--white)}
+.head-actions{display:flex;align-items:center;gap:17px}
+.iconbtn{border:0;background:none;color:var(--ink);font-size:19px;position:relative;padding:5px}
+.iconbtn small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.iconbtn .dot{position:absolute;right:-1px;top:0;width:7px;height:7px;background:var(--orange);border-radius:50%;border:1px solid var(--white)}
+.mobilemenu{display:none;border:0;background:var(--purple-soft);color:var(--purple);border-radius:10px;padding:9px 11px;font-size:18px}
+
+/* --- Primary navigation and the Categories mega menu -------------------- */
+.navline{border-top:1px solid var(--line)}
+.nav{height:46px;display:flex;align-items:center;gap:30px;font-size:14px;font-weight:700}
+.nav>a,.nav .navtrigger{height:46px;display:flex;align-items:center;gap:6px;color:#454159}
+.nav>a:hover,.navtrigger:hover,.mega a:hover{color:var(--orange)}
+.nav>a.active{color:var(--purple)}
+.nav .seller{margin-left:auto;color:var(--purple)}
+.navtrigger{border:0;background:none;font-weight:700;font-size:14px;padding:0}
+.mega-wrap{position:relative}
+.mega{display:none;position:absolute;top:42px;left:-18px;width:790px;padding:24px;background:var(--white);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow);grid-template-columns:repeat(3,1fr);gap:25px}
+.mega-wrap:hover .mega,.mega-wrap:focus-within .mega,.mega.open{display:grid}
+.mega h4{margin:0 0 12px;color:var(--purple);font-size:14px}
+.mega a{display:block;padding:7px 0;font-size:14px;color:#686579}
+
+/* --- Footer ------------------------------------------------------------- */
+.footer{background:var(--navy-deep);color:#D7D2E5;padding:48px 0 20px}
+.footergrid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:35px}
+.footer h4{font-size:13px;color:var(--white);margin:0 0 15px}
+.footer a:not(.brand){display:block;font-size:12px;color:#B8B2CC;margin:10px 0}
+.footer a:hover{color:#FF9A18}
+.footer p{font-size:12px;color:#AAA4C0;line-height:1.8}
+.footer-brand-logo{width:245px;min-width:245px;height:62px;margin-bottom:12px}
+.footerbottom{border-top:1px solid rgba(255,255,255,.09);margin-top:32px;padding-top:17px;display:flex;justify-content:space-between;gap:14px;font-size:11px;color:#AAA4C0}
+
+/* --- Toast (the shell owns the element; call notify('…')) ---------------- */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--navy);border-left:4px solid var(--orange);color:var(--white);padding:12px 18px;border-radius:12px;font-size:13px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;z-index:100}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* --- Shared page primitives (one definition, used by every page) -------- */
+section{padding:68px 0}
+.softsection{background:linear-gradient(180deg,var(--surface) 0%,var(--white) 100%)}
+.breadcrumb{font-size:12px;color:var(--muted);padding:22px 0}
+.breadcrumb a:hover{color:var(--purple)}
+.sectionhead{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:28px}
+.sectionhead h2{font-family:var(--font-display);font-size:32px;letter-spacing:-1px;color:var(--navy);margin:0}
+.sectionhead p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.kicker{font-size:11px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--orange-ink);margin-bottom:8px}
+.textlink{font-size:13px;color:var(--purple);font-weight:800;white-space:nowrap}
+.textlink:hover{color:var(--orange)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;background:rgba(255,255,255,.88);border:1px solid #E6DEF8;border-radius:30px;color:var(--purple);font-size:12px;font-weight:800;letter-spacing:.45px}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 4px var(--orange-soft)}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:var(--radius-md);padding:21px;box-shadow:var(--shadow-sm)}
+.price{font-size:16px;font-weight:800;color:var(--navy)}
+.old{font-size:12px;color:var(--muted);text-decoration:line-through;margin-left:5px}
+.rating,.stars{font-size:12px;color:var(--orange-ink)}
+
+/* --- Forms. Red asterisk and first-invalid highlight (docs/rules). ------ */
+.req{color:var(--red);margin-left:3px;font-weight:800}
+.field{margin-bottom:16px;scroll-margin-top:140px}
+.field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+.field input,.field select,.field textarea{width:100%;height:46px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--white);padding:0 13px;font-size:14px;color:var(--ink);outline:0}
+.field textarea{height:auto;padding:12px 13px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#9D8AD8;box-shadow:0 0 0 4px rgba(64,33,143,.08)}
+.field-error{display:block;margin-top:6px;font-size:12px;color:var(--red)}
+.field.is-invalid input,.field.is-invalid select,.field.is-invalid textarea,
+[data-field].is-invalid input,[data-field].is-invalid select,[data-field].is-invalid textarea{border-color:var(--red);box-shadow:0 0 0 4px rgba(214,75,75,.10)}
+
+/* --- Data tables (list screens: highlighted header, sortable columns) --- */
+.datatable{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.datatable thead th{background:var(--surface);color:var(--navy);text-align:left;font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;padding:13px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.datatable thead th a,.datatable thead th button{color:inherit;border:0;background:none;font:inherit;display:inline-flex;align-items:center;gap:6px}
+.datatable tbody td{padding:14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.datatable tbody tr:hover{background:var(--bg)}
+.tablewrap{overflow-x:auto;background:var(--white);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow-sm)}
+
+/* --- Responsive --------------------------------------------------------- */
+@media(max-width:1050px){
+    .head{gap:14px}
+    .locbtn{min-width:155px}
+    .head-actions{gap:9px}
+    .nav{gap:20px}
+    .mega{width:min(790px,calc(100vw - 40px))}
+}
+@media(max-width:760px){
+    .wrap{padding:0 17px}
+    section{padding:48px 0}
+    .announcement .wrap{justify-content:center}
+    .announcement .wrap span:last-child{display:none}
+    .head{height:70px;gap:12px}
+    .brand-logo{width:178px;min-width:178px;height:49px}
+    .footer-brand-logo{width:178px;min-width:178px;height:49px}
+    .mobilemenu{display:block}
+    .locbtn{min-width:0;padding:7px 9px}
+    .locbtn .loccopy{display:none}
+    .locicon{width:30px;height:30px}
+    .head-actions{gap:6px}
+    .head-actions .iconbtn small{display:none}
+    .head-actions .iconbtn{font-size:17px}
+    .searchrow{padding-bottom:12px}
+    .search{height:43px}
+    .search select{max-width:92px}
+    .navline{display:none}
+    .navline.open{display:block}
+    .navline.open .nav{height:auto;flex-direction:column;align-items:flex-start;gap:0;padding:8px 0}
+    .navline.open .nav>a,.navline.open .navtrigger{height:42px}
+    .navline.open .mega{position:static;width:100%;left:0;top:0;grid-template-columns:1fr;box-shadow:none;border:0;padding:0 0 12px}
+    .sectionhead{flex-direction:column;align-items:flex-start}
+    .sectionhead h2{font-size:26px}
+    .footergrid{grid-template-columns:1fr 1fr;gap:22px}
+    .footerbottom{flex-direction:column;gap:7px}
+}
+@media(max-width:390px){
+    .brand-logo{width:150px;min-width:150px}
+    .head-actions{gap:2px}
+    .footergrid{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    html{scroll-behavior:auto}
+}
+
+/* --- Accessibility helper ----------------------------------------------- */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

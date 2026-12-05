@@ -71,6 +71,30 @@ final class IstDate
         return CarbonImmutable::parse($value, self::TIMEZONE)->utc();
     }
 
+    /**
+     * A calendar day for a `date` column, left in IST on purpose.
+     *
+     * parse() converts to UTC, which is right for an instant and wrong for a
+     * day: midnight IST is 18:30 UTC the day before, so a UTC value written to
+     * a date column lands a day early. Commission effective_from uses this.
+     */
+    public static function parseDate(?string $value): ?CarbonImmutable
+    {
+        $value = trim((string) $value);
+
+        if ($value === '') {
+            return null;
+        }
+
+        foreach ([self::DATE, self::INPUT_DATE] as $format) {
+            if (CarbonImmutable::canBeCreatedFromFormat($value, $format)) {
+                return CarbonImmutable::createFromFormat($format, $value, self::TIMEZONE)->startOfDay();
+            }
+        }
+
+        return CarbonImmutable::parse($value, self::TIMEZONE)->startOfDay();
+    }
+
     /** Value for an <input type="date"> / "datetime-local">, in IST. */
     public static function forInput(?DateTimeInterface $value, bool $withTime = false): string
     {

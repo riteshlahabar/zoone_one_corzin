@@ -10,6 +10,7 @@ use App\Livewire\Crud\Config\TableConfig;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -150,7 +151,7 @@ abstract class DataTable extends Component
         //
     }
 
-    /** @return LengthAwarePaginator<int, \Illuminate\Database\Eloquent\Model> */
+    /** @return LengthAwarePaginator<int, Model> */
     protected function rows(TableConfig $config): LengthAwarePaginator
     {
         return $this->filteredQuery($config)

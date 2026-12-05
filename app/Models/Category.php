@@ -49,6 +49,11 @@ class Category extends Model
         return $this->belongsToMany(Seller::class);
     }
 
+    public function items(): HasMany
+    {
+        return $this->hasMany(Item::class);
+    }
+
     public function isRoot(): bool
     {
         return $this->parent_id === null;

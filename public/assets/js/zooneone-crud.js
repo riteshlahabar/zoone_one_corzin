@@ -44,7 +44,7 @@
         }
     });
 
-    /** Row buttons marked data-crud-confirm route through the Bootstrap modal. */
+    /** Row and bulk buttons marked data-crud-confirm route through the Bootstrap modal. */
     document.addEventListener('click', function (event) {
         var trigger = event.target.closest('[data-crud-confirm]');
 
@@ -78,12 +78,20 @@
         accept.onclick = function () {
             modal.hide();
 
-            if (component) {
-                component.call(
-                    'rowAction',
-                    trigger.getAttribute('data-crud-action'),
-                    parseInt(trigger.getAttribute('data-crud-id'), 10)
-                );
+            if (!component) {
+                return;
+            }
+
+            // A row action knows one id; a bulk action acts on the ticked rows
+            // and so is called with its key alone.
+            var method = trigger.getAttribute('data-crud-method') || 'rowAction';
+            var key = trigger.getAttribute('data-crud-action');
+            var id = trigger.getAttribute('data-crud-id');
+
+            if (id === null) {
+                component.call(method, key);
+            } else {
+                component.call(method, key, parseInt(id, 10));
             }
         };
 

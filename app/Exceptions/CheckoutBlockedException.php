@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Exceptions;
+
+use App\Support\Money;
+use RuntimeException;
+
+/**
+ * Thrown when an order cannot be placed. Every reason is a named constructor,
+ * so the refusals live in one readable list rather than as strings scattered
+ * through PlaceOrderAction, and the checkout screen shows the message as it is.
+ */
+final class CheckoutBlockedException extends RuntimeException
+{
+    public static function emptyCart(): self
+    {
+        return new self('Your basket is empty.');
+    }
+
+    public static function storeNotTrading(string $storeName): self
+    {
+        return new self("{$storeName} is closed right now, so this order cannot be placed.");
+    }
+
+    /** @param  list<string>  $itemNames */
+    public static function itemsUnavailable(array $itemNames): self
+    {
+        return new self(
+            'Remove these from your basket before placing the order: '
+            .implode(', ', $itemNames).'.'
+        );
+    }
+
+    public static function belowMinimum(Money $minimum, Money $shortfall): self
+    {
+        return new self(
+            "This store's minimum order is {$minimum->format()}. "
+            ."Add {$shortfall->format()} more to place it."
+        );
+    }
+
+    public static function deliveryNotOffered(string $storeName): self
+    {
+        return new self("{$storeName} does not offer that way of receiving an order.");
+    }
+
+    public static function addressRequired(): self
+    {
+        return new self('Choose a delivery address before placing the order.');
+    }
+
+    /**
+     * The address exists but is not this customer's. Refused in the domain and
+     * not only in the controller, so no caller can place an order to it.
+     */
+    public static function addressNotYours(): self
+    {
+        return new self('That address is not in your address book.');
+    }
+
+    /**
+     * No commission slab covers this store today, so there is no rate to
+     * snapshot onto the lines. A platform misconfiguration, worded for the
+     * customer who hits it.
+     */
+    public static function storeNotReady(string $storeName): self
+    {
+        return new self("{$storeName} cannot take orders yet. Please try another store.");
+    }
+
+    public static function notServiceable(string $storeName): self
+    {
+        return new self("{$storeName} does not deliver to that address.");
+    }
+}

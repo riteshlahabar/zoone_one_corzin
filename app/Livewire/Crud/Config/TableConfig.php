@@ -19,6 +19,12 @@ final class TableConfig
     /** @var list<RowAction> */
     public array $rowActions = [];
 
+    /** @var list<BulkAction> Buttons acting on the rows the user ticked. */
+    public array $bulkActions = [];
+
+    /** A screen's own view under the bulk bar, for a bulk action that first asks for a value. */
+    public ?string $bulkView = null;
+
     public string $sortColumn = 'id';
 
     public string $sortDirection = 'desc';
@@ -35,6 +41,12 @@ final class TableConfig
 
     /** Base name for exported files; the extension and date are appended. */
     public ?string $exportName = null;
+
+    /**
+     * Livewire poll interval ("5s"), or null for a table that does not move on
+     * its own. Shared hosting cannot hold a socket open, so a live queue polls.
+     */
+    public ?string $poll = null;
 
     public bool $importable = false;
 
@@ -72,6 +84,21 @@ final class TableConfig
         return $this;
     }
 
+    /** @param  list<BulkAction>  $actions */
+    public function bulkActions(array $actions): self
+    {
+        $this->bulkActions = $actions;
+
+        return $this;
+    }
+
+    public function bulkView(string $view): self
+    {
+        $this->bulkView = $view;
+
+        return $this;
+    }
+
     public function defaultSort(string $column, string $direction = 'asc'): self
     {
         $this->sortColumn = $column;
@@ -105,6 +132,17 @@ final class TableConfig
     {
         $this->createLabel = $label;
         $this->createRoute = $route;
+
+        return $this;
+    }
+
+    /**
+     * Refreshes itself every $interval. Only for a screen whose rows genuinely
+     * change under the user — a poll on a settings list is wasted queries.
+     */
+    public function poll(string $interval = '5s'): self
+    {
+        $this->poll = $interval;
 
         return $this;
     }
@@ -171,6 +209,17 @@ final class TableConfig
     public function hasAction(string $key): bool
     {
         foreach ($this->rowActions as $action) {
+            if ($action->key === $key) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function hasBulkAction(string $key): bool
+    {
+        foreach ($this->bulkActions as $action) {
             if ($action->key === $key) {
                 return true;
             }

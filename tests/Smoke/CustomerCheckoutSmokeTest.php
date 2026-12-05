@@ -1,0 +1,350 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Smoke;
+
+use App\Actions\Order\Data\PlaceOrderData;
+use App\Actions\Order\MarkOrderPlacedAction;
+use App\Actions\Order\PlaceOrderAction;
+use App\Enums\DeliveryType;
+use App\Enums\OrderStatus;
+use App\Enums\UserRole;
+use App\Exceptions\CheckoutBlockedException;
+use App\Models\Cart;
+use App\Models\CartLine;
+use App\Models\Item;
+use App\Models\Order;
+use App\Models\User;
+use App\Repositories\Contracts\OrderRepositoryContract;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Smoke\Concerns\BuildsACustomerBasket;
+use Tests\TestCase;
+
+/**
+ * Checkout: a basket becoming one order at pending_payment, and every reason
+ * it is refused instead.
+ *
+ * The order is deliberately not placed — PlaceOrderAction never touches
+ * orders.status, and MarkOrderPlacedAction is the payment webhook's move.
+ *
+ *   php artisan test --testsuite=Smoke
+ */
+final class CustomerCheckoutSmokeTest extends TestCase
+{
+    use BuildsACustomerBasket;
+    use RefreshDatabase;
+
+    private Item $item;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->buildBasketFixture('checkout');
+
+        // 200 rupees a kilo, against the vertical's 1000 bps slab.
+        $this->item = $this->makePublishedItem(price: '200');
+    }
+
+    public function test_a_basket_becomes_one_order_waiting_on_payment(): void
+    {
+        $cart = $this->addToBasket($this->item, 2);
+
+        $order = app(PlaceOrderAction::class)->handle(
+            PlaceOrderData::delivery($cart, $this->makeAddress()),
+        );
+
+        $this->assertSame(OrderStatus::PendingPayment, $order->status);
+        $this->assertNull($order->placed_at);
+        $this->assertSame(DeliveryType::Seller, $order->delivery_type);
+        $this->assertStringStartsWith('ZO-', $order->order_number);
+        $this->assertSame((int) $this->customer->id, (int) $order->customer_id);
+        $this->assertSame((int) $this->store->id, (int) $order->seller_id);
+    }
+
+    public function test_the_totals_follow_the_payout_rule(): void
+    {
+        $cart = $this->addToBasket($this->item, 2);
+
+        $order = app(PlaceOrderAction::class)->handle(
+            PlaceOrderData::delivery($cart, $this->makeAddress()),
+        );
+
+        $this->assertSame(40000, $order->items_total_paise);
+        $this->assertSame(3000, $order->delivery_fee_paise);
+        $this->assertSame(43000, $order->grand_total_paise);
+        $this->assertSame(4000, $order->commission_total_paise);
+
+        // Goods less commission, plus the fee the store earned by driving it.
+        $this->assertSame(39000, $order->seller_payout_paise);
+    }
+
+    public function test_each_line_carries_the_slab_that_was_live(): void
+    {
+        $second = $this->makePublishedItem('Half pack', '120');
+
+        $cart = $this->addToBasket($this->item, 1);
+        $this->addToBasket($second, 2);
+
+        $order = app(PlaceOrderAction::class)->handle(
+            PlaceOrderData::delivery($cart->refresh(), $this->makeAddress()),
+        );
+
+        $this->assertCount(2, $order->lines);
+
+        $line = $order->lines->firstWhere('item_id', $this->item->id);
+
+        $this->assertSame('Family pack', $line->item_name);
+        $this->assertSame(20000, $line->unit_price_paise);
+        $this->assertSame(20000, $line->line_total_paise);
+        $this->assertSame((int) $this->slab->id, (int) $line->commission_slab_id);
+        $this->assertSame(1000, $line->commission_rate_bps);
+        $this->assertSame(2000, $line->commission_paise);
+    }
+
+    public function test_the_address_is_copied_and_survives_the_address_being_deleted(): void
+    {
+        $cart = $this->addToBasket($this->item, 1);
+        $address = $this->makeAddress();
+
+        $order = app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart, $address));
+
+        $address->delete();
+
+        $order->refresh();
+
+        $this->assertSame('Smoke Customer', $order->delivery_name);
+        $this->assertSame('14 Market Lane', $order->delivery_address_line);
+        $this->assertSame('411001', $order->delivery_pincode);
+        $this->assertSame('14 Market Lane, Pune, 411001', $order->deliveryAddress());
+    }
+
+    public function test_placing_empties_the_basket(): void
+    {
+        $cart = $this->addToBasket($this->item, 1);
+
+        app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart, $this->makeAddress()));
+
+        $this->assertSame(0, Cart::query()->count());
+        $this->assertSame(0, CartLine::query()->count());
+    }
+
+    public function test_the_webhook_is_what_puts_it_in_the_sellers_queue(): void
+    {
+        $cart = $this->addToBasket($this->item, 1);
+
+        $order = app(PlaceOrderAction::class)->handle(
+            PlaceOrderData::delivery($cart, $this->makeAddress()),
+        );
+
+        $order = app(MarkOrderPlacedAction::class)->handle($order);
+
+        $this->assertSame(OrderStatus::Placed, $order->status);
+        $this->assertNotNull($order->placed_at);
+        $this->assertSame(1, app(OrderRepositoryContract::class)
+            ->awaitingSellerCount((int) $this->store->id));
+    }
+
+    public function test_an_empty_basket_is_refused(): void
+    {
+        $cart = Cart::query()->create([
+            'customer_id' => $this->customer->id,
+            'seller_id' => $this->store->id,
+        ]);
+
+        $this->expectException(CheckoutBlockedException::class);
+        $this->expectExceptionMessage('Your basket is empty.');
+
+        app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart, $this->makeAddress()));
+    }
+
+    public function test_a_basket_under_the_stores_floor_is_refused(): void
+    {
+        $cheap = $this->makePublishedItem('Single cup', '40');
+        $cart = $this->addToBasket($cheap, 1);
+
+        $this->expectException(CheckoutBlockedException::class);
+        $this->expectExceptionMessage('minimum order');
+
+        app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart, $this->makeAddress()));
+    }
+
+    public function test_an_item_that_went_out_of_stock_blocks_the_order(): void
+    {
+        $cart = $this->addToBasket($this->item, 2);
+
+        $this->item->update(['is_in_stock' => false]);
+
+        $this->expectException(CheckoutBlockedException::class);
+        $this->expectExceptionMessage('Family pack');
+
+        app(PlaceOrderAction::class)->handle(
+            PlaceOrderData::delivery($cart->refresh(), $this->makeAddress()),
+        );
+    }
+
+    public function test_a_closed_store_is_refused(): void
+    {
+        $cart = $this->addToBasket($this->item, 2);
+        $address = $this->makeAddress();
+
+        $this->store->update(['is_open' => false]);
+
+        $this->expectException(CheckoutBlockedException::class);
+        $this->expectExceptionMessage('closed right now');
+
+        app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart->refresh(), $address));
+    }
+
+    public function test_pickup_at_a_store_that_only_delivers_is_refused(): void
+    {
+        $cart = $this->addToBasket($this->item, 2);
+
+        $this->expectException(CheckoutBlockedException::class);
+        $this->expectExceptionMessage('does not offer');
+
+        app(PlaceOrderAction::class)->handle(PlaceOrderData::pickup($cart));
+    }
+
+    public function test_pickup_is_allowed_where_the_store_offers_it_and_costs_nothing(): void
+    {
+        $this->store->update(['delivery_type' => DeliveryType::Both->value]);
+
+        $cart = $this->addToBasket($this->item, 2);
+
+        $order = app(PlaceOrderAction::class)->handle(PlaceOrderData::pickup($cart));
+
+        $this->assertSame(DeliveryType::Pickup, $order->delivery_type);
+        $this->assertSame(0, $order->delivery_fee_paise);
+        $this->assertSame(40000, $order->grand_total_paise);
+        $this->assertSame(36000, $order->seller_payout_paise);
+        $this->assertNull($order->delivery_address_line);
+        $this->assertFalse($order->needsDeliveryAddress());
+    }
+
+    public function test_delivery_without_an_address_is_refused(): void
+    {
+        $cart = $this->addToBasket($this->item, 2);
+
+        $this->expectException(CheckoutBlockedException::class);
+        $this->expectExceptionMessage('Choose a delivery address');
+
+        app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart, null));
+    }
+
+    public function test_another_customers_address_cannot_be_delivered_to(): void
+    {
+        $stranger = User::query()->create([
+            'name' => 'Stranger',
+            'email' => 'checkout-stranger@zooneone.test',
+            'password' => 'password',
+            'role' => UserRole::Customer->value,
+            'is_active' => true,
+        ]);
+
+        $cart = $this->addToBasket($this->item, 2);
+        $theirs = $this->makeAddress(['label' => 'Theirs'], $stranger);
+
+        $this->expectException(CheckoutBlockedException::class);
+        $this->expectExceptionMessage('not in your address book');
+
+        app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart, $theirs));
+    }
+
+    public function test_an_address_outside_the_zone_is_refused(): void
+    {
+        $cart = $this->addToBasket($this->item, 2);
+
+        // Mumbai, about 120 km from the store's 5 km zone.
+        $faraway = $this->makeAddress([
+            'label' => 'Office',
+            'city' => 'Mumbai',
+            'pincode' => '400001',
+            'lat' => '18.9388000',
+            'lng' => '72.8354000',
+        ]);
+
+        $this->expectException(CheckoutBlockedException::class);
+        $this->expectExceptionMessage('does not deliver to that address');
+
+        app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart, $faraway));
+    }
+
+    public function test_an_address_with_no_pin_falls_back_to_the_pincode(): void
+    {
+        $cart = $this->addToBasket($this->item, 2);
+
+        $typed = $this->makeAddress(['lat' => '', 'lng' => '']);
+
+        $order = app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart, $typed));
+
+        $this->assertSame('411001', $order->delivery_pincode);
+        $this->assertNull($order->delivery_lat);
+    }
+
+    public function test_an_unpinned_address_in_another_pincode_is_refused(): void
+    {
+        $cart = $this->addToBasket($this->item, 2);
+
+        $elsewhere = $this->makeAddress(['pincode' => '411099', 'lat' => '', 'lng' => '']);
+
+        $this->expectException(CheckoutBlockedException::class);
+        $this->expectExceptionMessage('does not deliver to that address');
+
+        app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart, $elsewhere));
+    }
+
+    public function test_a_store_with_no_commission_slab_cannot_take_an_order(): void
+    {
+        $cart = $this->addToBasket($this->item, 2);
+        $address = $this->makeAddress();
+
+        // No seller override and no vertical default: nothing to snapshot.
+        $this->vertical->update(['default_commission_slab_id' => null]);
+
+        $this->expectException(CheckoutBlockedException::class);
+        $this->expectExceptionMessage('cannot take orders yet');
+
+        app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart->refresh(), $address));
+    }
+
+    public function test_a_refused_checkout_leaves_the_basket_and_writes_no_order(): void
+    {
+        $cart = $this->addToBasket($this->item, 2);
+
+        try {
+            app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart, null));
+            $this->fail('Delivery with no address should have been refused.');
+        } catch (CheckoutBlockedException) {
+            // Expected.
+        }
+
+        $this->assertSame(1, Cart::query()->count());
+        $this->assertSame(1, CartLine::query()->count());
+        $this->assertSame(0, Order::query()->count());
+    }
+
+    public function test_a_customer_sees_their_own_orders_and_not_anyone_elses(): void
+    {
+        $cart = $this->addToBasket($this->item, 1);
+        $mine = app(PlaceOrderAction::class)->handle(
+            PlaceOrderData::delivery($cart, $this->makeAddress()),
+        );
+
+        $stranger = User::query()->create([
+            'name' => 'Stranger',
+            'email' => 'checkout-history-stranger@zooneone.test',
+            'password' => 'password',
+            'role' => UserRole::Customer->value,
+            'is_active' => true,
+        ]);
+
+        $orders = app(OrderRepositoryContract::class);
+
+        $this->assertSame(1, $orders->historyQuery((int) $this->customer->id)->count());
+        $this->assertSame(0, $orders->historyQuery((int) $stranger->id)->count());
+        $this->assertNotNull($orders->findForCustomer((int) $mine->id, (int) $this->customer->id));
+        $this->assertNull($orders->findForCustomer((int) $mine->id, (int) $stranger->id));
+    }
+}

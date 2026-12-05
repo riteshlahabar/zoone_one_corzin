@@ -23,6 +23,13 @@ interface CatalogRepositoryContract
     /** Active verticals in display order, for select boxes. */
     public function activeSuperCategories(): Collection;
 
+    /**
+     * The public category directory: active verticals in display order, each
+     * with its active root categories eager-loaded and counted. Inactive rows
+     * never leave this method, so the storefront cannot show one.
+     */
+    public function publicDirectory(): Collection;
+
     /** @return array<int, string> id => name, for a select box. */
     public function superCategoryOptions(): array;
 

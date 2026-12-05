@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Actions\Seller\Data;
 
+use App\Actions\Seller\Data\Concerns\NormalisesWallClock;
 use App\Enums\DeliveryType;
 use App\Support\Money;
 
 /** The serviceability and trading-hours settings an admin may change. */
 final readonly class SellerZoneData
 {
+    use NormalisesWallClock;
+
     public function __construct(
         public string $lat,
         public string $lng,
@@ -31,8 +34,8 @@ final readonly class SellerZoneData
             lng: (string) $input['lng'],
             zoneRadiusKm: (string) $input['zone_radius_km'],
             deliveryType: DeliveryType::from((string) $input['delivery_type']),
-            opensAt: (string) $input['opens_at'],
-            closesAt: (string) $input['closes_at'],
+            opensAt: self::wallClock($input['opens_at']),
+            closesAt: self::wallClock($input['closes_at']),
             isOpen: (bool) ($input['is_open'] ?? false),
             minOrder: $minOrder === '' ? null : Money::fromRupees($minOrder),
         );

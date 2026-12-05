@@ -7,11 +7,15 @@ namespace Modules\Admin;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Modules\Admin\Auth\Livewire\LoginForm;
+use Modules\Admin\Catalog\Livewire\ItemList;
+use Modules\Admin\Catalog\Livewire\ItemModeration;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Category\Livewire\CategoryList;
 use Modules\Admin\Dashboard\Livewire\Dashboard;
+use Modules\Admin\Seller\Livewire\SellerCommissionForm;
 use Modules\Admin\Seller\Livewire\SellerList;
 use Modules\Admin\Seller\Livewire\SellerReview;
+use Modules\Admin\Seller\Livewire\SellerZoneForm;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryList;
 
@@ -29,8 +33,12 @@ class AdminServiceProvider extends ServiceProvider
         'admin.super-category-form' => SuperCategoryForm::class,
         'admin.category-list' => CategoryList::class,
         'admin.category-form' => CategoryForm::class,
+        'admin.item-list' => ItemList::class,
+        'admin.item-moderation' => ItemModeration::class,
         'admin.seller-list' => SellerList::class,
         'admin.seller-review' => SellerReview::class,
+        'admin.seller-zone-form' => SellerZoneForm::class,
+        'admin.seller-commission-form' => SellerCommissionForm::class,
     ];
 
     public function boot(): void

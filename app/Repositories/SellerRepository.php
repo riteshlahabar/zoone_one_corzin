@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Enums\SellerStatus;
+use App\Models\CommissionSlab;
 use App\Models\Seller;
 use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Support\IstDate;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 final class SellerRepository implements SellerRepositoryContract
 {
@@ -36,6 +39,8 @@ final class SellerRepository implements SellerRepositoryContract
                 'documents',
                 'statusChangedBy:id,name',
             ])
+            // Counted, not loaded: the review screen only says whether an override exists.
+            ->withCount('commissionSlabs')
             ->find($id);
     }
 
@@ -45,6 +50,14 @@ final class SellerRepository implements SellerRepositoryContract
             ->where('slug', $slug)
             ->when($ignoreId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreId))
             ->exists();
+    }
+
+    public function sellerOptions(): array
+    {
+        return Seller::query()
+            ->orderBy('store_name')
+            ->pluck('store_name', 'id')
+            ->all();
     }
 
     public function countsByStatus(): array
@@ -74,5 +87,26 @@ final class SellerRepository implements SellerRepositoryContract
     public function countWithStatus(SellerStatus $status): int
     {
         return Seller::query()->status($status)->count();
+    }
+
+    public function commissionOverrides(Seller $seller): Collection
+    {
+        return CommissionSlab::query()
+            ->where('seller_id', $seller->id)
+            ->orderByDesc('effective_from')
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    public function effectiveCommissionSlab(Seller $seller): ?CommissionSlab
+    {
+        $today = IstDate::today();
+
+        return CommissionSlab::query()
+            ->where('seller_id', $seller->id)
+            ->effectiveOn($today)
+            ->orderByDesc('effective_from')
+            ->first()
+            ?? $seller->superCategory?->defaultCommissionSlab;
     }
 }

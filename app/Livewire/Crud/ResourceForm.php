@@ -68,6 +68,10 @@ abstract class ResourceForm extends Component
                 $this->validationAttributes(),
             );
         } catch (ValidationException $e) {
+            // Livewire fills the error bag from its own exception() hook, which runs
+            // only after this method has unwound. Fill it here or focusFirstInvalid()
+            // reads an empty bag and the scroll-to-first-invalid rule does nothing.
+            $this->setErrorBag($e->validator->errors());
             $this->focusFirstInvalid();
 
             throw $e;

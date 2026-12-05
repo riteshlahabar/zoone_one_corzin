@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories\Contracts;
+
+use App\Enums\ItemStatus;
+use App\Models\Item;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+
+/**
+ * Catalog item queries. Actions and Livewire screens depend on this interface,
+ * never on the concrete repository.
+ */
+interface ItemRepositoryContract
+{
+    /** Query for a list screen to sort, filter and paginate. */
+    public function query(): Builder;
+
+    /**
+     * The seller panel's list query, narrowed to one store before a screen ever
+     * sees it. A seller list built on query() would show every store's catalog.
+     */
+    public function queryForSeller(int $sellerId): Builder;
+
+    public function find(int $id): ?Item;
+
+    /**
+     * The only way a public storefront screen may load an item from a URL id.
+     *
+     * `/i/{id}` is an enumerable public identifier, so the filter is part of
+     * the query rather than the screen: the row must be published, in stock,
+     * not withdrawn by admin, and owned by an approved store. Anything else
+     * comes back null so the screen can 404 instead of leaking a draft, a
+     * rejected item or a suspended store's catalog.
+     */
+    public function findPubliclyListed(int $id): ?Item;
+
+    /**
+     * More of the same store's publicly listed catalog in one category, for
+     * the "you may also like" strip. Same filter as findPubliclyListed(), so
+     * the strip cannot surface a row the detail screen would have 404'd.
+     *
+     * @return Collection<int, Item>
+     */
+    public function relatedPubliclyListed(Item $item, int $limit = 4): Collection;
+
+    /** The only way a seller screen may load an item: scoped to its own store. */
+    public function findForSeller(int $id, int $sellerId): ?Item;
+
+    /** Item with everything the moderation screen shows, in one trip. */
+    public function findForModeration(int $id): ?Item;
+
+    /** Scoped to the store: a slug is unique within one seller's catalog only. */
+    public function slugExists(string $slug, int $sellerId, ?int $ignoreId = null): bool;
+
+    /**
+     * The row a slug names inside one store, so a re-import updates that item
+     * instead of failing on the unique index.
+     */
+    public function findBySlug(int $sellerId, string $slug): ?Item;
+
+    /** @return array<string, int> status value => count, for the list filter badges */
+    public function countsByStatus(): array;
+
+    /** Items waiting on an admin decision, for the sidebar badge. */
+    public function pendingReviewCount(): int;
+
+    /** One store's rows that are actually on sale right now — its dashboard tile. */
+    public function sellableCountForSeller(int $sellerId): int;
+
+    /** One store's whole catalog, however each row stands. */
+    public function countForSeller(int $sellerId): int;
+
+    public function countWithStatus(ItemStatus $status): int;
+
+    /**
+     * The items a bulk action may touch, scoped to the ids the screen selected.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, Item>
+     */
+    public function findMany(array $ids): Collection;
+
+    /**
+     * The same ids, narrowed to one store. Bulk ids arrive from the browser, so
+     * a seller screen must intersect them with its own catalog before acting —
+     * findMany() alone would let a tampered checkbox reprice a rival's items.
+     *
+     * @param  list<int>  $ids
+     * @return list<int> only the ids that really belong to this store
+     */
+    public function idsOwnedBySeller(array $ids, int $sellerId): array;
+}

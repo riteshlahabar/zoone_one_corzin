@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Exceptions;
+
+use App\Models\CartLine;
+use App\Models\Item;
+use RuntimeException;
+
+/**
+ * Thrown when a cart write is refused. The message is written for the customer
+ * to read, because that is where it lands.
+ */
+final class CartLineDeniedException extends RuntimeException
+{
+    public static function itemUnavailable(Item $item): self
+    {
+        $reason = $item->unavailableReason() ?? 'Not available';
+
+        return new self("{$item->name} is not available right now — {$reason}.");
+    }
+
+    public static function quantityOutOfRange(int $quantity): self
+    {
+        return new self(
+            "A quantity of {$quantity} is not allowed — choose between 1 and "
+            .CartLine::MAX_QUANTITY.'.'
+        );
+    }
+
+    /** The store stopped trading while the basket sat there. */
+    public static function storeNotTrading(string $storeName): self
+    {
+        return new self("{$storeName} is not taking orders at the moment.");
+    }
+}

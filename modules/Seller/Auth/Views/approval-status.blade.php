@@ -64,7 +64,7 @@
                                 <div>
                                     <span class="d-block">{{ $document->original_name }}</span>
                                     <span class="f-12 f-light">
-                                        {{ $document->type }} · {{ $document->sizeForHumans() }}
+                                        {{ $document->type->label() }} · {{ $document->sizeForHumans() }}
                                     </span>
                                 </div>
                                 <span class="badge badge-light-{{ $document->isVerified() ? 'success' : 'warning' }}">

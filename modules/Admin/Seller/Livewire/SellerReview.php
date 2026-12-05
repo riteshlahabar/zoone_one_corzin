@@ -9,6 +9,7 @@ use App\Actions\Seller\RejectSellerAction;
 use App\Actions\Seller\SuspendSellerAction;
 use App\Actions\Seller\VerifySellerDocumentAction;
 use App\Exceptions\StatusTransitionDeniedException;
+use App\Models\Seller;
 use App\Models\SellerDocument;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Contracts\View\View;
@@ -112,7 +113,7 @@ class SellerReview extends Component
         app(VerifySellerDocumentAction::class)->handle($document, ! $document->isVerified());
     }
 
-    private function seller(): ?\App\Models\Seller
+    private function seller(): ?Seller
     {
         return app(SellerRepositoryContract::class)->findForReview($this->sellerId);
     }

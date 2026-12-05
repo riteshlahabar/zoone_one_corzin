@@ -1,0 +1,171 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\DeliveryType;
+use App\Enums\OrderStatus;
+use App\Support\Money;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * One order against one store.
+ *
+ * status and the audit stamps are absent from $fillable on purpose: every move
+ * goes through app/Actions/Order, which asks OrderStateMachine first. Nothing
+ * may post a status.
+ */
+#[Fillable([
+    'order_number', 'customer_id', 'seller_id', 'delivery_type',
+    'items_total_paise', 'delivery_fee_paise', 'grand_total_paise',
+    'commission_total_paise', 'seller_payout_paise',
+    'delivery_name', 'delivery_phone', 'delivery_address_line',
+    'delivery_city', 'delivery_pincode', 'delivery_lat', 'delivery_lng',
+])]
+class Order extends Model
+{
+    /**
+     * A new order waits on payment before it ever reaches the database. The
+     * column default alone is not read back onto a created model, which would
+     * leave status null until the row is refreshed.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'status' => 'pending_payment',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => OrderStatus::class,
+            'delivery_type' => DeliveryType::class,
+            'items_total_paise' => 'integer',
+            'delivery_fee_paise' => 'integer',
+            'grand_total_paise' => 'integer',
+            'commission_total_paise' => 'integer',
+            'seller_payout_paise' => 'integer',
+            'placed_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'status_changed_at' => 'datetime',
+        ];
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'customer_id');
+    }
+
+    public function seller(): BelongsTo
+    {
+        return $this->belongsTo(Seller::class);
+    }
+
+    public function lines(): HasMany
+    {
+        return $this->hasMany(OrderLine::class);
+    }
+
+    public function statusChangedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'status_changed_by');
+    }
+
+    public function itemsTotal(): Money
+    {
+        return Money::fromPaise((int) $this->items_total_paise);
+    }
+
+    public function deliveryFee(): Money
+    {
+        return Money::fromPaise((int) $this->delivery_fee_paise);
+    }
+
+    public function grandTotal(): Money
+    {
+        return Money::fromPaise((int) $this->grand_total_paise);
+    }
+
+    public function commissionTotal(): Money
+    {
+        return Money::fromPaise((int) $this->commission_total_paise);
+    }
+
+    /** What the seller is owed once this order is payout eligible. */
+    public function sellerPayout(): Money
+    {
+        return Money::fromPaise((int) $this->seller_payout_paise);
+    }
+
+    public function isPayoutEligible(): bool
+    {
+        return $this->status->isPayoutEligible();
+    }
+
+    /** A pickup order has no delivery address, so no screen should ask for one. */
+    public function needsDeliveryAddress(): bool
+    {
+        return $this->delivery_type !== DeliveryType::Pickup;
+    }
+
+    /** Single line for a list cell or a label. Null until the address is set. */
+    public function deliveryAddress(): ?string
+    {
+        $parts = array_filter([
+            $this->delivery_address_line,
+            $this->delivery_city,
+            $this->delivery_pincode,
+        ]);
+
+        return $parts === [] ? null : implode(', ', $parts);
+    }
+
+    #[Scope]
+    protected function status(Builder $query, OrderStatus $status): void
+    {
+        $query->where('status', $status->value);
+    }
+
+    #[Scope]
+    protected function forSeller(Builder $query, int $sellerId): void
+    {
+        $query->where('seller_id', $sellerId);
+    }
+
+    #[Scope]
+    protected function forCustomer(Builder $query, int $customerId): void
+    {
+        $query->where('customer_id', $customerId);
+    }
+
+    /** The seller's working queue: committed, not yet finished. */
+    #[Scope]
+    protected function live(Builder $query): void
+    {
+        $query->whereIn('status', [
+            OrderStatus::Accepted->value,
+            OrderStatus::Preparing->value,
+            OrderStatus::Ready->value,
+            OrderStatus::Dispatched->value,
+        ]);
+    }
+
+    /** Waiting on a seller decision — the badge on the seller sidebar. */
+    #[Scope]
+    protected function awaitingSeller(Builder $query): void
+    {
+        $query->where('status', OrderStatus::Placed->value);
+    }
+
+    #[Scope]
+    protected function payoutEligible(Builder $query): void
+    {
+        $query->where('status', OrderStatus::Delivered->value);
+    }
+}

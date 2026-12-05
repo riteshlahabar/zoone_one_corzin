@@ -12,8 +12,15 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A per-seller commission override. Always a new row with its own
- * effective_from — the shared slab is never edited, and any earlier override is
- * closed off the day before, so history stays readable.
+ * effective_from — the shared slab is never edited, so history stays readable.
+ *
+ * The outgoing override's effective_to is set to the new effective_from, not to
+ * the day before, which leaves both rows effective on that one boundary day.
+ * CommissionSlab::effectiveOn() is inclusive at both ends and cannot break the
+ * tie; SellerRepository::effectiveCommissionSlab() does, by ordering on
+ * effective_from descending and taking the newest. Anything else resolving a
+ * seller's rate must break the tie the same way, or close the row a day earlier
+ * here and update that repository method with it.
  */
 final class SetSellerCommissionAction
 {

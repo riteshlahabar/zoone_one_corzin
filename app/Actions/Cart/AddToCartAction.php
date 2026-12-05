@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Cart;
+
+use App\Exceptions\CartLineDeniedException;
+use App\Models\Cart;
+use App\Models\CartLine;
+use App\Models\Item;
+use App\Models\User;
+use App\Repositories\Contracts\CartRepositoryContract;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Put an item in the basket. The basket is picked by the item's own store, not
+ * by the caller — that is what keeps one cart to one seller without any screen
+ * having to know the rule.
+ *
+ * Adding an item already in the basket raises its quantity; the unique index on
+ * (cart_id, item_id) means it could not do anything else.
+ */
+final class AddToCartAction
+{
+    public function __construct(private readonly CartRepositoryContract $carts) {}
+
+    /** @throws CartLineDeniedException */
+    public function handle(User $customer, Item $item, int $quantity = 1): Cart
+    {
+        $this->assertQuantity($quantity);
+        $this->assertSellable($item);
+
+        $sellerId = (int) $item->seller_id;
+
+        return DB::transaction(function () use ($customer, $item, $quantity, $sellerId): Cart {
+            $cart = $this->carts->findForStore((int) $customer->id, $sellerId)
+                ?? Cart::query()->create([
+                    'customer_id' => $customer->id,
+                    'seller_id' => $sellerId,
+                ]);
+
+            $line = $this->carts->findLine($cart, (int) $item->id);
+
+            if ($line === null) {
+                $cart->lines()->create([
+                    'item_id' => $item->id,
+                    'quantity' => $quantity,
+                ]);
+            } else {
+                $this->assertQuantity((int) $line->quantity + $quantity);
+
+                $line->update(['quantity' => $line->quantity + $quantity]);
+            }
+
+            // touch(), so "your baskets" can order by the last time one moved.
+            $cart->touch();
+
+            return $cart->refresh()->load('lines.item');
+        });
+    }
+
+    /** @throws CartLineDeniedException */
+    private function assertQuantity(int $quantity): void
+    {
+        if ($quantity < 1 || $quantity > CartLine::MAX_QUANTITY) {
+            throw CartLineDeniedException::quantityOutOfRange($quantity);
+        }
+    }
+
+    /**
+     * Two separate refusals: a store that may not trade at all, and an item
+     * that cannot be sold right now. A store merely closed for the evening is
+     * not one of them — a basket is allowed to outlive opening hours, and
+     * PlaceOrderAction is where the shutter matters.
+     *
+     * @throws CartLineDeniedException
+     */
+    private function assertSellable(Item $item): void
+    {
+        $seller = $item->seller;
+
+        if ($seller === null || ! $seller->status->canTrade()) {
+            throw CartLineDeniedException::storeNotTrading($seller?->store_name ?? 'This store');
+        }
+
+        if (! $item->isSellable()) {
+            throw CartLineDeniedException::itemUnavailable($item);
+        }
+    }
+}

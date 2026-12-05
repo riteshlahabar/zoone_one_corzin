@@ -7,9 +7,11 @@ namespace Modules\Seller;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 use Modules\Seller\Http\Middleware\EnsureSellerApproved;
 use Modules\Seller\Http\Middleware\EnsureSellerRole;
 use Modules\Seller\Http\Middleware\ShareSellerMenu;
+use Modules\Seller\Store\Livewire\StoreShutter;
 
 /**
  * Wires the seller panel: its middleware aliases, its routes and one view
@@ -21,7 +23,18 @@ final class SellerServiceProvider extends ServiceProvider
     {
         $this->registerMiddleware($router);
         $this->registerViewNamespaces();
+        $this->registerComponents();
         $this->registerRoutes();
+    }
+
+    /**
+     * Only a **nested** Livewire component needs a name here. A full-page one
+     * is already named by the class its route points at, which is why this
+     * list stays short no matter how many screens the panel grows.
+     */
+    private function registerComponents(): void
+    {
+        Livewire::component('seller.store.shutter', StoreShutter::class);
     }
 
     private function registerMiddleware(Router $router): void

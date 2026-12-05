@@ -155,9 +155,12 @@ final class Column
             ColumnFormat::Date => IstDate::date($value),
             ColumnFormat::DateTime => IstDate::dateTime($value),
             ColumnFormat::Boolean => $value ? 'Yes' : 'No',
-            ColumnFormat::Badge => $this->badgeLabel($value),
+            ColumnFormat::Badge => $this->enumLabel($value),
             ColumnFormat::Number => number_format((float) $value),
-            default => (string) $value,
+            // An enum-cast attribute on a plain column reaches here. It has no
+            // __toString, so casting it would be a 500 on any screen that
+            // listed one as text rather than as a badge.
+            default => $this->enumLabel($value),
         };
     }
 
@@ -171,7 +174,12 @@ final class Column
             : 'light';
     }
 
-    private function badgeLabel(mixed $value): string
+    /**
+     * Display text for a value that may be an enum. Prefers the enum's own
+     * label(), as every enum in app/Enums carries one, and falls back to the
+     * backing value so a label-less enum still renders something.
+     */
+    private function enumLabel(mixed $value): string
     {
         if (is_object($value) && method_exists($value, 'label')) {
             return (string) $value->label();

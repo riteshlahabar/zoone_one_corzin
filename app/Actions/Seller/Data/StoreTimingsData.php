@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Seller\Data;
 
+use App\Actions\Seller\Data\Concerns\NormalisesWallClock;
 use App\Support\Money;
 
 /**
@@ -13,6 +14,8 @@ use App\Support\Money;
  */
 final readonly class StoreTimingsData
 {
+    use NormalisesWallClock;
+
     public function __construct(
         public string $opensAt,
         public string $closesAt,
@@ -25,8 +28,8 @@ final readonly class StoreTimingsData
         $minOrder = trim((string) ($input['min_order_rupees'] ?? ''));
 
         return new self(
-            opensAt: (string) $input['opens_at'],
-            closesAt: (string) $input['closes_at'],
+            opensAt: self::wallClock($input['opens_at']),
+            closesAt: self::wallClock($input['closes_at']),
             minOrder: $minOrder === '' ? null : Money::fromRupees($minOrder),
         );
     }

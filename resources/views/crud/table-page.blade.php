@@ -1,5 +1,6 @@
 {{-- Rendered by every DataTable subclass. Screens supply a TableConfig, not markup. --}}
-<div class="container-fluid">
+{{-- A ->poll() table refreshes itself: no websocket, which shared hosting cannot hold open. --}}
+<div class="container-fluid" @if ($config->poll) wire:poll.{{ $config->poll }} @endif>
     <div class="row">
         <div class="col-sm-12">
             <div class="card">
@@ -46,6 +47,10 @@
 
                 <div class="card-body">
                     @include('crud.filters', ['config' => $config])
+
+                    @if ($config->bulkActions !== [])
+                        @include('crud.bulk-bar', ['config' => $config])
+                    @endif
 
                     @include('crud.table', ['config' => $config, 'rows' => $rows])
 

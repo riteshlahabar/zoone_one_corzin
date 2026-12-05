@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Livewire\Crud;
 
+use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Support\IstDate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xls;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -69,7 +71,7 @@ final class ExportHandler
     ): StreamedResponse {
         $columns = $config->exportColumns();
 
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle($this->sheetTitle($config));
 
@@ -98,7 +100,7 @@ final class ExportHandler
     }
 
     /**
-     * @param  list<\App\Livewire\Crud\Config\Column>  $columns
+     * @param  list<Column>  $columns
      * @return list<string>
      */
     private function rowValues(Model $row, array $columns): array
@@ -106,10 +108,10 @@ final class ExportHandler
         return array_map(fn ($column) => $column->display($row), $columns);
     }
 
-    /** @param  list<\App\Livewire\Crud\Config\Column>  $columns */
+    /** @param  list<Column>  $columns */
     private function lastColumn(array $columns): string
     {
-        return \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(max(1, count($columns)));
+        return Coordinate::stringFromColumnIndex(max(1, count($columns)));
     }
 
     private function filename(TableConfig $config, string $format): string

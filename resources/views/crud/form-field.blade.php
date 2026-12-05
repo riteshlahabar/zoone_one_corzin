@@ -71,7 +71,8 @@
                 <input id="{{ $id }}" type="{{ $field->type->inputType() }}"
                     class="form-control @error($model) is-invalid @enderror"
                     placeholder="{{ $field->placeholder }}"
-                    @if ($field->type === FieldType::Money) step="0.01" min="0" @endif
+                    @if ($field->step) step="{{ $field->step }}" @endif
+                    @if ($field->type === FieldType::Money) min="0" @endif
                     wire:model="{{ $model }}" @disabled($field->disabled)>
         @endswitch
 

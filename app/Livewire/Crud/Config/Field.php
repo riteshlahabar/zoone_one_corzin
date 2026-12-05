@@ -30,6 +30,9 @@ final class Field
 
     public bool $disabled = false;
 
+    /** step attribute for a number or money input, so decimals are typeable. */
+    public ?string $step = null;
+
     /** Rows for a textarea. */
     public int $rows = 3;
 
@@ -57,6 +60,12 @@ final class Field
         return new self($key, $label, FieldType::Email);
     }
 
+    /** Write-only: blankForm() leaves it empty and no screen fills it back in. */
+    public static function password(string $key, string $label): self
+    {
+        return new self($key, $label, FieldType::Password);
+    }
+
     public static function number(string $key, string $label): self
     {
         return new self($key, $label, FieldType::Number);
@@ -68,6 +77,7 @@ final class Field
         $field = new self($key, $label, FieldType::Money);
         $field->prefix = "\u{20B9}";
         $field->placeholder = '0.00';
+        $field->step = '0.01';
 
         return $field;
     }
@@ -169,6 +179,13 @@ final class Field
     public function suffix(string $suffix): self
     {
         $this->suffix = $suffix;
+
+        return $this;
+    }
+
+    public function step(string $step): self
+    {
+        $this->step = $step;
 
         return $this;
     }

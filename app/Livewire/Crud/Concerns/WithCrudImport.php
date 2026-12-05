@@ -37,7 +37,7 @@ trait WithCrudImport
      * Writes the validated rows. Already inside a transaction.
      *
      * @param  list<array<string, mixed>>  $rows
-     * @return int  rows written
+     * @return int rows written
      */
     abstract protected function persistImportRows(array $rows): int;
 

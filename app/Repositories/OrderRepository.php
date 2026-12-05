@@ -1,0 +1,190 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Enums\OrderStatus;
+use App\Models\Order;
+use App\Repositories\Contracts\OrderRepositoryContract;
+use App\Support\EarningsTotals;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
+
+final class OrderRepository implements OrderRepositoryContract
+{
+    public function query(): Builder
+    {
+        return Order::query()
+            ->with([
+                'seller:id,store_name',
+                'customer:id,name,phone',
+            ]);
+    }
+
+    public function find(int $id): ?Order
+    {
+        return Order::query()->find($id);
+    }
+
+    public function findForDetail(int $id): ?Order
+    {
+        return Order::query()
+            ->with([
+                'seller:id,store_name,phone,city',
+                'customer:id,name,email,phone',
+                'lines',
+                'statusChangedBy:id,name',
+            ])
+            ->find($id);
+    }
+
+    public function findForSeller(int $id, int $sellerId): ?Order
+    {
+        return Order::query()
+            ->with(['customer:id,name,phone', 'lines'])
+            ->forSeller($sellerId)
+            ->whereKey($id)
+            ->first();
+    }
+
+    public function findForCustomer(int $id, int $customerId): ?Order
+    {
+        return Order::query()
+            ->with(['seller:id,store_name,phone,address_line,city,pincode', 'lines'])
+            ->forCustomer($customerId)
+            ->whereKey($id)
+            ->first();
+    }
+
+    public function historyQuery(int $customerId): Builder
+    {
+        return Order::query()
+            ->with(['seller:id,store_name,slug'])
+            ->withCount('lines')
+            ->forCustomer($customerId)
+            ->orderByDesc('id');
+    }
+
+    public function queueQuery(int $sellerId): Builder
+    {
+        return Order::query()
+            ->with(['customer:id,name,phone'])
+            ->forSeller($sellerId)
+            ->whereIn('status', [
+                OrderStatus::Placed->value,
+                OrderStatus::Accepted->value,
+                OrderStatus::Preparing->value,
+                OrderStatus::Ready->value,
+                OrderStatus::Dispatched->value,
+            ])
+            ->orderBy('placed_at');
+    }
+
+    /** Waiting on this store to accept or reject. Oldest first: it is a queue. */
+    public function incomingQuery(int $sellerId): Builder
+    {
+        return $this->sellerQuery($sellerId)
+            ->awaitingSeller()
+            ->orderBy('placed_at');
+    }
+
+    /** Accepted through dispatched — what the store still owes a customer. */
+    public function activeQuery(int $sellerId): Builder
+    {
+        return $this->sellerQuery($sellerId)
+            ->live()
+            ->orderBy('placed_at');
+    }
+
+    /**
+     * Finished, one way or another. Newest first, because this is a history
+     * screen rather than a queue.
+     */
+    public function settledQuery(int $sellerId): Builder
+    {
+        return $this->sellerQuery($sellerId)
+            ->whereIn('status', OrderStatus::settledValues())
+            ->orderByDesc('placed_at');
+    }
+
+    /**
+     * The earnings statement's rows: this store's delivered orders, newest
+     * delivery first, with the line count the list shows.
+     */
+    public function earningsQuery(int $sellerId): Builder
+    {
+        return Order::query()
+            ->with(['customer:id,name'])
+            ->withCount('lines')
+            ->forSeller($sellerId)
+            ->payoutEligible()
+            ->orderByDesc('delivered_at');
+    }
+
+    /**
+     * One aggregate trip for a period, over the (seller_id, delivered_at)
+     * index. The select list is a fixed string with nothing interpolated into
+     * it; the two bounds are bound parameters like any other where.
+     */
+    public function earningsTotals(
+        int $sellerId,
+        ?DateTimeInterface $from = null,
+        ?DateTimeInterface $to = null,
+    ): EarningsTotals {
+        $row = Order::query()
+            ->forSeller($sellerId)
+            ->payoutEligible()
+            ->when($from !== null, fn (Builder $q) => $q->where('delivered_at', '>=', $from))
+            ->when($to !== null, fn (Builder $q) => $q->where('delivered_at', '<=', $to))
+            ->selectRaw(
+                'count(*) as orders_count, '
+                .'coalesce(sum(items_total_paise), 0) as gross_paise, '
+                .'coalesce(sum(commission_total_paise), 0) as commission_paise, '
+                .'coalesce(sum(delivery_fee_paise), 0) as delivery_paise, '
+                .'coalesce(sum(seller_payout_paise), 0) as net_paise'
+            )
+            ->first();
+
+        return EarningsTotals::fromAggregate($row);
+    }
+
+    public function countsByStatus(): array
+    {
+        $counts = Order::query()
+            ->selectRaw('status, count(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status')
+            ->all();
+
+        $all = [];
+
+        foreach (OrderStatus::cases() as $status) {
+            $all[$status->value] = (int) ($counts[$status->value] ?? 0);
+        }
+
+        return $all;
+    }
+
+    public function awaitingSellerCount(int $sellerId): int
+    {
+        return Order::query()->forSeller($sellerId)->awaitingSeller()->count();
+    }
+
+    public function liveCountForSeller(int $sellerId): int
+    {
+        return Order::query()->forSeller($sellerId)->live()->count();
+    }
+
+    /**
+     * The one scoped starting point the three seller queues share, so the
+     * where clause that keeps stores apart is written once.
+     */
+    private function sellerQuery(int $sellerId): Builder
+    {
+        return Order::query()
+            ->with(['customer:id,name,phone'])
+            ->withCount('lines')
+            ->forSeller($sellerId);
+    }
+}

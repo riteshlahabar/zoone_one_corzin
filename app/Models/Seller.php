@@ -24,7 +24,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'user_id', 'super_category_id', 'store_name', 'slug',
     'phone', 'email', 'gstin', 'fssai',
     'address_line', 'city', 'state', 'pincode', 'lat', 'lng', 'zone_radius_km',
-    'delivery_type', 'opens_at', 'closes_at', 'is_open', 'min_order_paise',
+    'delivery_type', 'opens_at', 'closes_at', 'is_open',
+    'min_order_paise', 'delivery_fee_paise',
 ])]
 class Seller extends Model
 {
@@ -49,6 +50,7 @@ class Seller extends Model
             'zone_radius_km' => 'decimal:2',
             'is_open' => 'boolean',
             'min_order_paise' => 'integer',
+            'delivery_fee_paise' => 'integer',
             'approved_at' => 'datetime',
             'status_changed_at' => 'datetime',
         ];
@@ -74,6 +76,11 @@ class Seller extends Model
         return $this->hasMany(SellerDocument::class);
     }
 
+    public function items(): HasMany
+    {
+        return $this->hasMany(Item::class);
+    }
+
     public function commissionSlabs(): HasMany
     {
         return $this->hasMany(CommissionSlab::class);
@@ -90,6 +97,28 @@ class Seller extends Model
         return Money::fromPaise(
             (int) ($this->min_order_paise ?? $this->superCategory->min_order_paise ?? 0)
         );
+    }
+
+    /**
+     * What this store charges to deliver. Zero means it delivers free; the
+     * figure is ignored on a pickup order, which DeliveryFeeCalculator decides.
+     */
+    public function deliveryFee(): Money
+    {
+        return Money::fromPaise((int) $this->delivery_fee_paise);
+    }
+
+    /**
+     * Whether a customer may choose this fulfilment at this store. Both is not
+     * a choice — it is what the store offers, not how one order is fulfilled.
+     */
+    public function offers(DeliveryType $deliveryType): bool
+    {
+        return match ($deliveryType) {
+            DeliveryType::Seller => $this->delivery_type->allowsDelivery(),
+            DeliveryType::Pickup => $this->delivery_type->allowsPickup(),
+            DeliveryType::Both => false,
+        };
     }
 
     /** Manual toggle plus the IST trading window. Overnight windows are supported. */

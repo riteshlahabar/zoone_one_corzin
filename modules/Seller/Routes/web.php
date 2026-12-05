@@ -3,10 +3,25 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\Seller\Account\Http\Controllers\KycDocumentController;
+use Modules\Seller\Account\Livewire\AccountProfileForm;
+use Modules\Seller\Account\Livewire\KycDocuments;
 use Modules\Seller\Auth\Livewire\ApprovalStatus;
 use Modules\Seller\Auth\Livewire\Login;
+use Modules\Seller\Catalog\Livewire\ItemForm;
+use Modules\Seller\Catalog\Livewire\ItemList;
+use Modules\Seller\Catalog\Livewire\StockBoard;
 use Modules\Seller\Http\Controllers\LogoutController;
+use Modules\Seller\Order\Livewire\ActiveOrders;
+use Modules\Seller\Order\Livewire\CompletedOrders;
+use Modules\Seller\Order\Livewire\IncomingOrders;
+use Modules\Seller\Order\Livewire\OrderDetail;
+use Modules\Seller\Payout\Livewire\EarningsStatement;
+use Modules\Seller\Payout\Livewire\EarningsSummary;
 use Modules\Seller\Shell\Livewire\Dashboard;
+use Modules\Seller\Store\Livewire\StoreProfileForm;
+use Modules\Seller\Store\Livewire\StoreTimingsForm;
+use Modules\Seller\Store\Livewire\StoreZoneForm;
 
 /*
  * Seller panel. Prefixed /seller and named seller.* by SellerServiceProvider.
@@ -24,13 +39,94 @@ Route::middleware('guest')->group(function (): void {
     Route::get('login', Login::class)->name('login');
 });
 
-Route::middleware(['auth', 'seller.role', 'seller.menu'])->group(function (): void {
+/*
+ * No `auth` here on purpose. It would run ahead of EnsureSellerRole and send a
+ * guest to the framework's default route('login'), which this app does not
+ * define — a 500 instead of a redirect. EnsureSellerRole already refuses a
+ * guest and sends it to /seller/login, exactly as EnsureAdmin does for /admin.
+ */
+Route::middleware(['seller.role', 'seller.menu'])->group(function (): void {
     Route::post('logout', LogoutController::class)->name('logout');
 
     // Reachable at any status — this is where a pending store is sent.
     Route::get('status', ApprovalStatus::class)->name('status');
 
+    /*
+     * Account. Outside the `seller.approved` gate on purpose: these two
+     * screens are what a pending or rejected store is here to use. KYC is
+     * how it gets approved, and the profile holds the login email a decision
+     * is sent to, so gating them behind approval would be a locked door with
+     * the key on the other side.
+     *
+     * The document route carries an id, like the order and item routes do.
+     * KycDocumentController scopes the lookup to CurrentStore, so another
+     * store's document id is a 404 rather than a download.
+     */
+    Route::get('kyc', KycDocuments::class)->name('kyc');
+    Route::get('kyc/{document}', KycDocumentController::class)
+        ->whereNumber('document')
+        ->name('kyc.document');
+
+    Route::get('account', AccountProfileForm::class)->name('account');
+
     Route::middleware('seller.approved')->group(function (): void {
         Route::get('/', Dashboard::class)->name('dashboard');
+
+        /*
+         * Orders. Three queues and one detail screen, because the three tabs
+         * are three jobs — decide, work, look up — and only the detail screen
+         * changes a status.
+         *
+         * `{id}` here is scoped by OrderRepository::findForSeller(), so another
+         * store's order id is a 404 rather than a leak. It is the only id in
+         * the Order routes, and it is checked on every load, not just on mount.
+         */
+        Route::prefix('orders')->name('order.')->group(function (): void {
+            Route::get('incoming', IncomingOrders::class)->name('incoming');
+            Route::get('active', ActiveOrders::class)->name('active');
+            Route::get('completed', CompletedOrders::class)->name('completed');
+            Route::get('{id}', OrderDetail::class)->whereNumber('id')->name('show');
+        });
+
+        /*
+         * Catalog. The list and the stock board both start from
+         * ItemRepository::queryForSeller(), and the edit form loads through
+         * findForSeller(), so no catalog screen can reach another store's rows.
+         */
+        Route::prefix('items')->name('item.')->group(function (): void {
+            Route::get('/', ItemList::class)->name('index');
+            Route::get('create', ItemForm::class)->name('create');
+            Route::get('stock', StockBoard::class)->name('stock');
+            Route::get('{id}/edit', ItemForm::class)->whereNumber('id')->name('edit');
+        });
+
+        /*
+         * Earnings. Read-only, and derived: both screens sum the commission
+         * and payout snapshots the orders already carry, so nothing here
+         * computes money and nothing here writes it.
+         *
+         * Named payout.* because that is what the menu and the settlement
+         * domain call it; the actual transfer records are not built yet, so
+         * these two screens answer "what have I earned", not "what has been
+         * paid". No {id}: the store comes from CurrentStore.
+         */
+        Route::prefix('earnings')->name('payout.')->group(function (): void {
+            Route::get('/', EarningsSummary::class)->name('index');
+            Route::get('statement', EarningsStatement::class)->name('statements');
+        });
+
+        /*
+         * The store's own settings. None of these carries an {id}: the record
+         * is always the signed-in account's own, resolved by CurrentStore, so
+         * there is no identifier a seller could swap for someone else's.
+         *
+         * The open/closed shutter has no route — it is an inline Livewire
+         * switch on the dashboard, because a seller flips it all day.
+         */
+        Route::prefix('store')->name('store.')->group(function (): void {
+            Route::get('profile', StoreProfileForm::class)->name('profile');
+            Route::get('timings', StoreTimingsForm::class)->name('timings');
+            Route::get('zone', StoreZoneForm::class)->name('zone');
+        });
     });
 });

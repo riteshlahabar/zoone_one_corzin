@@ -1,0 +1,53 @@
+/* ============================================================================
+   ZOONE ONE storefront — THE normalized design tokens.
+   ----------------------------------------------------------------------------
+   This file is the ONLY place a customer-facing colour, radius or shadow is
+   defined. The 45 hand-written design HTML files disagree with each other
+   (--ink carried 5 different values, --bg 4, --line 10, --muted 16); every one
+   of those per-page values is dead. Consume the variables below with
+   var(--token) and never write a raw neutral hex on a customer page.
+
+   Brand colours are fixed by the client and may never be altered:
+     purple #40218F   orange #F58200   navy #111B50
+
+   Neutrals were normalized by taking the value used by the canonical
+   header/footer page (zoone_one_homepage_logo_slider.html, final brand pass)
+   and, where that page was silent, the value most of the 45 files agreed on.
+   ========================================================================== */
+
+:root {
+    /* --- Brand. Fixed. ------------------------------------------------- */
+    --purple: #40218F;
+    --purple2: #5A36B5;
+    --purple-soft: #F0EDFA;
+    --orange: #F58200;
+    --orange-ink: #E97800;
+    --orange-soft: #FFF0DF;
+    --navy: #111B50;
+    --navy-deep: #0D1644;
+    --navy-bar: #101A4D;
+
+    /* --- Neutrals. One value each. ------------------------------------- */
+    --ink: #111B50;
+    --muted: #70758B;
+    --line: #E9EAF2;
+    --bg: #F6F7FB;
+    --surface: #F6F7FC;
+    --white: #FFFFFF;
+
+    /* --- Status. ------------------------------------------------------- */
+    --green: #16865B;
+    --amber: #A96A08;
+    --red: #D64B4B;
+
+    /* --- Shape and depth. --------------------------------------------- */
+    --radius: 22px;
+    --radius-sm: 13px;
+    --radius-md: 18px;
+    --shadow: 0 18px 48px rgba(17, 27, 80, 0.10);
+    --shadow-sm: 0 8px 24px rgba(17, 27, 80, 0.045);
+
+    /* --- Type. -------------------------------------------------------- */
+    --font-body: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+}

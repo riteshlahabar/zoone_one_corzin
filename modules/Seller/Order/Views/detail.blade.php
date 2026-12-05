@@ -1,0 +1,206 @@
+@php
+    use App\Enums\OrderStatus;
+    use App\Support\IstDate;
+    use App\Support\Money;
+@endphp
+<div class="container-fluid">
+    <div class="row">
+        {{-- The order --}}
+        <div class="col-xl-8">
+            <div class="card">
+                <div class="card-header pb-0 d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div>
+                        <h4 class="mb-1">{{ $order->order_number }}</h4>
+                        <p class="f-light mb-0">
+                            {{ $order->customer->name }} ·
+                            {{ $order->customer->phone ?: 'no phone on file' }} ·
+                            placed {{ IstDate::dateTime($order->placed_at) ?: 'not yet' }}
+                        </p>
+                    </div>
+                    <span class="badge badge-light-{{ $order->status->colour() }} f-14">
+                        {{ $order->status->label() }}
+                    </span>
+                </div>
+
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordernone">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th scope="col">Item</th>
+                                    <th scope="col">Unit</th>
+                                    <th scope="col" class="text-end">Price</th>
+                                    <th scope="col" class="text-center">Qty</th>
+                                    <th scope="col" class="text-end">Line total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{-- Every value here is the snapshot taken at placement, not
+                                     today's catalog: a later price edit must never rewrite
+                                     what the customer was actually charged. --}}
+                                @foreach ($order->lines as $line)
+                                    <tr>
+                                        <td>
+                                            {{ $line->item_name }}
+                                            @if ($line->sku)
+                                                <span class="f-light f-12 d-block">{{ $line->sku }}</span>
+                                            @endif
+                                        </td>
+                                        <td>{{ $line->unit_label }}</td>
+                                        <td class="text-end">
+                                            {{ Money::fromPaise((int) $line->unit_price_paise)->format() }}
+                                        </td>
+                                        <td class="text-center">{{ $line->quantity }}</td>
+                                        <td class="text-end">
+                                            {{ Money::fromPaise((int) $line->line_total_paise)->format() }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" class="text-end f-light">Items</td>
+                                    <td class="text-end">{{ $order->itemsTotal()->format() }}</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="4" class="text-end f-light">Delivery</td>
+                                    <td class="text-end">{{ $order->deliveryFee()->format() }}</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="4" class="text-end f-w-600">Customer paid</td>
+                                    <td class="text-end f-w-600">{{ $order->grandTotal()->format() }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Fulfilment --}}
+            <div class="card">
+                <div class="card-header pb-0">
+                    <h5 class="mb-0">{{ $order->delivery_type->label() }}</h5>
+                </div>
+                <div class="card-body">
+                    @if ($order->needsDeliveryAddress())
+                        <p class="f-light f-12 mb-1">Deliver to</p>
+                        <p class="mb-0 f-w-500">{{ $order->delivery_name }} · {{ $order->delivery_phone }}</p>
+                        <p class="mb-0">{{ $order->deliveryAddress() ?? 'No address was recorded.' }}</p>
+                    @else
+                        <p class="mb-0">The customer collects this from your store, so there is no delivery address.</p>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        {{-- What this store may do next --}}
+        <div class="col-xl-4">
+            <div class="card">
+                <div class="card-header pb-0">
+                    <h5 class="mb-0">Next step</h5>
+                    <p class="f-light mb-0">
+                        @if ($moves === [])
+                            Nothing left for you to do on this order.
+                        @else
+                            Allowed from {{ $order->status->label() }}.
+                        @endif
+                    </p>
+                </div>
+
+                <div class="card-body">
+                    @if ($pendingTarget === OrderStatus::Rejected->value)
+                        <div data-crud-field="reason">
+                            <label class="form-label" for="reject-reason">
+                                Reason <span class="text-danger" aria-hidden="true">*</span>
+                            </label>
+                            <textarea id="reject-reason" rows="4"
+                                class="form-control @error('reason') is-invalid @enderror" wire:model="reason"
+                                placeholder="The customer is shown exactly this text."></textarea>
+                            @error('reason')
+                                <div class="d-block invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="d-flex gap-2 mt-3">
+                            <button type="button" class="btn btn-danger"
+                                wire:click="move({{ Js::from(OrderStatus::Rejected->value) }})">
+                                Confirm rejection
+                            </button>
+                            <button type="button" class="btn btn-light" wire:click="cancelReason">Cancel</button>
+                        </div>
+                    @else
+                        <div class="d-grid gap-2">
+                            {{-- Generated from OrderStateMachine, never a hardcoded list. --}}
+                            @foreach ($moves as $target)
+                                <button type="button"
+                                    class="btn btn-{{ $target === OrderStatus::Rejected ? 'outline-danger' : 'primary' }}"
+                                    wire:click="move({{ Js::from($target->value) }})" wire:loading.attr="disabled">
+                                    {{ $labels[$target->value] }}
+                                </button>
+                            @endforeach
+                        </div>
+
+                        @if ($moves === [])
+                            <p class="f-light f-12 mb-0">
+                                A finished order cannot be reopened from this panel. Contact ZooneOne support if
+                                something about it is wrong.
+                            </p>
+                        @else
+                            <p class="f-light f-12 mb-0 mt-3">
+                                A seller cannot cancel an order. Reject it with a reason instead, and the customer is
+                                refunded.
+                            </p>
+                        @endif
+                    @endif
+                </div>
+            </div>
+
+            {{-- Earnings --}}
+            <div class="card">
+                <div class="card-header pb-0">
+                    <h5 class="mb-0">Your earnings</h5>
+                    <p class="f-light mb-0">Snapshotted when the order was placed.</p>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <span class="f-light">Items</span>
+                        <span>{{ $order->itemsTotal()->format() }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="f-light">ZooneOne commission</span>
+                        <span>&minus; {{ $order->commissionTotal()->format() }}</span>
+                    </div>
+                    <hr class="my-2">
+                    <div class="d-flex justify-content-between f-w-600">
+                        <span>Payout</span>
+                        <span>{{ $order->sellerPayout()->format() }}</span>
+                    </div>
+                    <p class="f-light f-12 mb-0 mt-3">
+                        @if ($order->isPayoutEligible())
+                            Delivered, so this counts towards your next settlement.
+                        @else
+                            Counts towards a settlement only once the order is delivered.
+                        @endif
+                    </p>
+                </div>
+            </div>
+
+            @if ($order->status_reason)
+                <div class="card">
+                    <div class="card-body">
+                        <p class="f-light f-12 mb-1">Last decision</p>
+                        <p class="mb-0">
+                            {{ $order->status_reason }}
+                            <span class="f-light d-block f-12">
+                                {{ IstDate::dateTime($order->status_changed_at) }}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+            @endif
+
+            <a href="{{ route('seller.order.incoming') }}" class="btn btn-link p-0" wire:navigate>&larr; Back to
+                orders</a>
+        </div>
+    </div>
+</div>

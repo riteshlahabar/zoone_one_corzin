@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
+use App\Actions\Catalog\DeleteSuperCategoryAction;
+use App\Actions\Seller\ApproveSellerAction;
+use App\Actions\Seller\SuspendSellerAction;
 use App\Enums\DeliveryType;
 use App\Enums\DisplayMode;
 use App\Enums\SellerStatus;
 use App\Enums\UserRole;
+use App\Exceptions\DeleteBlockedException;
+use App\Exceptions\StatusTransitionDeniedException;
 use App\Models\Category;
 use App\Models\CommissionSlab;
 use App\Models\Seller;
@@ -16,6 +21,8 @@ use App\Models\User;
 use App\Support\IstDate;
 use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
 use Tests\TestCase;
 
 /**
@@ -115,6 +122,8 @@ final class AdminPanelSmokeTest extends TestCase
             route('admin.category.edit', ['id' => Category::query()->firstOrFail()->id]),
             route('admin.seller.index'),
             route('admin.seller.review', ['id' => $this->seller->id]),
+            route('admin.seller.zone', ['id' => $this->seller->id]),
+            route('admin.seller.commission', ['id' => $this->seller->id]),
         ];
 
         foreach ($routes as $url) {
@@ -169,14 +178,14 @@ final class AdminPanelSmokeTest extends TestCase
 
     public function test_a_vertical_in_use_cannot_be_deleted(): void
     {
-        $this->expectException(\App\Exceptions\DeleteBlockedException::class);
+        $this->expectException(DeleteBlockedException::class);
 
-        app(\App\Actions\Catalog\DeleteSuperCategoryAction::class)->handle($this->vertical);
+        app(DeleteSuperCategoryAction::class)->handle($this->vertical);
     }
 
     public function test_approving_a_seller_lets_it_trade_and_promotes_its_owner(): void
     {
-        $approved = app(\App\Actions\Seller\ApproveSellerAction::class)
+        $approved = app(ApproveSellerAction::class)
             ->handle($this->seller, $this->admin);
 
         $this->assertSame(SellerStatus::Approved, $approved->status);
@@ -187,10 +196,27 @@ final class AdminPanelSmokeTest extends TestCase
 
     public function test_an_illegal_status_change_is_denied(): void
     {
-        $this->expectException(\App\Exceptions\StatusTransitionDeniedException::class);
+        $this->expectException(StatusTransitionDeniedException::class);
 
         // Pending may go to Approved or Rejected, never straight to Suspended.
-        app(\App\Actions\Seller\SuspendSellerAction::class)
+        app(SuspendSellerAction::class)
             ->handle($this->seller, 'Not allowed from pending.', $this->admin);
+    }
+
+    /**
+     * No admin form overrides submit(), so they all run the kit's catch block.
+     * That block once read an empty error bag and focused nothing — see
+     * docs/status/phase-1-crud-kit.md. This pins the plainest admin case.
+     */
+    public function test_a_blank_required_field_focuses_the_first_one_on_screen(): void
+    {
+        $this->actingAs($this->admin);
+
+        Livewire::test(SuperCategoryForm::class)
+            ->set('form.name', '')
+            ->set('form.icon', '')
+            ->call('submit')
+            ->assertHasErrors(['form.name' => 'required'])
+            ->assertDispatched('crud-focus-invalid', field: 'name');
     }
 }

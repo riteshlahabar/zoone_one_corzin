@@ -42,7 +42,7 @@
                         </button>
 
                         @if ($config->cancelRoute)
-                            <a href="{{ route($config->cancelRoute) }}" class="btn btn-light" wire:navigate>Cancel</a>
+                            <a href="{{ route($config->cancelRoute, $config->cancelParams) }}" class="btn btn-light" wire:navigate>Cancel</a>
                         @endif
                     </div>
                 </div>

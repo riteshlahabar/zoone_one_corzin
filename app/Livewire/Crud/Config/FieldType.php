@@ -10,6 +10,9 @@ enum FieldType: string
 
     case Email = 'email';
 
+    /** Never rendered with a value: a password input is write-only. */
+    case Password = 'password';
+
     case Number = 'number';
 
     /** Typed in rupees, stored as integer paise. */
@@ -39,6 +42,7 @@ enum FieldType: string
     {
         return match ($this) {
             self::Email => 'email',
+            self::Password => 'password',
             self::Number, self::Money => 'number',
             self::Date => 'date',
             self::Time => 'time',

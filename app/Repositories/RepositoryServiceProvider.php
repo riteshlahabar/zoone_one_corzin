@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Repositories\Contracts\AddressRepositoryContract;
+use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\CatalogRepositoryContract;
+use App\Repositories\Contracts\CommissionRepositoryContract;
+use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Support\ServiceProvider;
 
@@ -16,7 +21,12 @@ class RepositoryServiceProvider extends ServiceProvider
 {
     /** @var array<class-string, class-string> */
     private array $repositories = [
+        AddressRepositoryContract::class => AddressRepository::class,
+        CartRepositoryContract::class => CartRepository::class,
         CatalogRepositoryContract::class => CatalogRepository::class,
+        CommissionRepositoryContract::class => CommissionRepository::class,
+        ItemRepositoryContract::class => ItemRepository::class,
+        OrderRepositoryContract::class => OrderRepository::class,
         SellerRepositoryContract::class => SellerRepository::class,
     ];
 

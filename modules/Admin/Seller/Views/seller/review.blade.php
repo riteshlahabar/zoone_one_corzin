@@ -89,7 +89,7 @@
                             <tbody>
                                 @forelse ($seller->documents as $document)
                                     <tr wire:key="doc-{{ $document->id }}">
-                                        <td class="text-capitalize">{{ str_replace('_', ' ', $document->type) }}</td>
+                                        <td>{{ $document->type->label() }}</td>
                                         <td>{{ $document->original_name }}</td>
                                         <td>{{ $document->sizeForHumans() }}</td>
                                         <td>{{ IstDate::date($document->created_at) }}</td>
@@ -196,6 +196,32 @@
                     <a href="{{ route('admin.seller.index') }}" class="btn btn-link p-0" wire:navigate>
                         ← Back to sellers
                     </a>
+                </div>
+            </div>
+
+            {{-- Settings an admin may change on an existing store. --}}
+            <div class="card">
+                <div class="card-header pb-0">
+                    <h5 class="mb-0">Store settings</h5>
+                    <p class="f-light mb-0">Changed by admin, not by the applicant.</p>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ route('admin.seller.zone', ['id' => $seller->id]) }}"
+                            class="btn btn-outline-secondary d-flex justify-content-between align-items-center"
+                            wire:navigate>
+                            <span>Zone and trading hours</span>
+                            <span class="f-light f-12">{{ $seller->zone_radius_km }} km</span>
+                        </a>
+                        <a href="{{ route('admin.seller.commission', ['id' => $seller->id]) }}"
+                            class="btn btn-outline-primary d-flex justify-content-between align-items-center"
+                            wire:navigate>
+                            <span>Commission override</span>
+                            <span class="f-light f-12">
+                                {{ $seller->commission_slabs_count === 0 ? 'vertical default' : 'overridden' }}
+                            </span>
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>

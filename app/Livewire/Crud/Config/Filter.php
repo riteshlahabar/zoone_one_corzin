@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Crud\Config;
 
+use App\Support\IstDate;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -99,8 +100,8 @@ final class Filter
     /** @param  array{from?: ?string, to?: ?string}|mixed  $value */
     private function applyDateRange(Builder $query, string $column, mixed $value): void
     {
-        $from = \App\Support\IstDate::parse($value['from'] ?? null);
-        $to = \App\Support\IstDate::parse($value['to'] ?? null, endOfDay: true);
+        $from = IstDate::parse($value['from'] ?? null);
+        $to = IstDate::parse($value['to'] ?? null, endOfDay: true);
 
         if ($from !== null) {
             $query->where($column, '>=', $from);

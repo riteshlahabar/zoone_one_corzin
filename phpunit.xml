@@ -11,9 +11,11 @@
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
-        <!-- Smoke harness: boots the app and walks every panel screen end to end. -->
+        <!-- Smoke harness: boots the app and walks every panel screen end to end.
+             Includes modules/*/Tests so one command is the whole gate. -->
         <testsuite name="Smoke">
             <directory>tests/Smoke</directory>
+            <directory>modules</directory>
         </testsuite>
     </testsuites>
     <source>

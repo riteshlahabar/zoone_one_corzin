@@ -9,6 +9,13 @@
     <table class="table table-hover table-bordernone align-middle mb-0">
         <thead class="table-light">
             <tr>
+                @if ($config->bulkActions !== [])
+                    <th scope="col" class="text-center" style="width:2.5rem">
+                        <input type="checkbox" class="form-check-input mt-0" wire:model.live="selectPage"
+                            aria-label="Select every row on this page">
+                    </th>
+                @endif
+
                 @foreach ($columns as $column)
                     <th scope="col" class="text-{{ $column->align }}">
                         @if ($column->sortable)
@@ -38,6 +45,14 @@
         <tbody>
             @forelse ($rows as $row)
                 <tr wire:key="row-{{ $row->getKey() }}">
+                    @if ($config->bulkActions !== [])
+                        <td class="text-center">
+                            <input type="checkbox" class="form-check-input mt-0" wire:model.live="selected"
+                                value="{{ $row->getKey() }}"
+                                aria-label="Select this row">
+                        </td>
+                    @endif
+
                     @foreach ($columns as $column)
                         <td class="text-{{ $column->align }}">
                             @switch ($column->format)
@@ -91,7 +106,8 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ count($columns) + ($config->rowActions !== [] ? 1 : 0) }}"
+                    <td
+                        colspan="{{ count($columns) + ($config->rowActions !== [] ? 1 : 0) + ($config->bulkActions !== [] ? 1 : 0) }}"
                         class="text-center py-5">
                         <i data-feather="inbox" class="mb-2 f-light"></i>
                         <p class="mb-0 f-light">{{ $config->emptyMessage }}</p>

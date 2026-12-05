@@ -1,0 +1,202 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Order;
+
+use App\Actions\Cart\ClearCartAction;
+use App\Actions\Order\Data\DeliveryAddressData;
+use App\Actions\Order\Data\OrderLineData;
+use App\Actions\Order\Data\OrderTotals;
+use App\Actions\Order\Data\PlaceOrderData;
+use App\Exceptions\CheckoutBlockedException;
+use App\Models\CommissionSlab;
+use App\Models\Order;
+use App\Models\Seller;
+use App\Pricing\CartPricer;
+use App\Pricing\Data\PricedCart;
+use App\Pricing\Data\PricedLine;
+use App\Pricing\DeliveryFeeCalculator;
+use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Serviceability\ServiceabilityChecker;
+use App\Support\OrderNumber;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * A customer placing one basket as one order.
+ *
+ * The order is written at pending_payment, which is the column default: this
+ * action does not touch orders.status and does not pretend the money arrived.
+ * MarkOrderPlacedAction, called by the payment webhook, is what puts the order
+ * in the seller's queue.
+ *
+ * Every refusal is checked here and not only on the screen, because the screen
+ * is not the only caller it will ever have. The checks run in the order a
+ * customer would meet them: can this store take this order at all, is the
+ * basket still buyable, is it big enough, and can it be delivered there.
+ *
+ * Totals come from the line snapshots through OrderTotals, and the lines from
+ * OrderLineData — so the commission charged is the slab that was live today,
+ * copied onto the row beside the amount it produced.
+ */
+final class PlaceOrderAction
+{
+    public function __construct(
+        private readonly CartPricer $pricer,
+        private readonly DeliveryFeeCalculator $deliveryFees,
+        private readonly ServiceabilityChecker $serviceability,
+        private readonly SellerRepositoryContract $sellers,
+        private readonly ClearCartAction $clearCart,
+    ) {}
+
+    /** @throws CheckoutBlockedException */
+    public function handle(PlaceOrderData $data): Order
+    {
+        $cart = $data->cart->loadMissing(['seller.superCategory', 'lines.item']);
+        $seller = $cart->seller;
+
+        $this->assertStoreCanTake($seller, $data);
+
+        $priced = $this->pricer->price($cart, $data->deliveryType);
+
+        $this->assertBasketIsBuyable($priced);
+        $this->assertMinimumMet($priced);
+
+        $delivery = $this->resolveDelivery($seller, $data);
+        $slab = $this->resolveSlab($seller);
+
+        $lines = array_map(
+            fn (PricedLine $line): OrderLineData => OrderLineData::fromItem($line->item, $line->quantity, $slab),
+            $priced->availableLines(),
+        );
+
+        $totals = OrderTotals::fromLines(
+            $lines,
+            $priced->deliveryFee,
+            $this->deliveryFees->sellerKeepsFee($data->deliveryType),
+        );
+
+        return DB::transaction(function () use ($cart, $data, $lines, $totals, $delivery): Order {
+            $order = Order::query()->create([
+                'order_number' => $this->orderNumber(),
+                'customer_id' => $cart->customer_id,
+                'seller_id' => $cart->seller_id,
+                'delivery_type' => $data->deliveryType->value,
+                ...$totals->toAttributes(),
+                ...($delivery?->toAttributes() ?? []),
+            ]);
+
+            foreach ($lines as $line) {
+                $order->lines()->create($line->toAttributes());
+            }
+
+            // The basket has become the order. Leaving it would let the same
+            // items be placed twice while the first order waits on payment.
+            $this->clearCart->handle($cart);
+
+            return $order->refresh()->load('lines');
+        });
+    }
+
+    /** @throws CheckoutBlockedException */
+    private function assertStoreCanTake(Seller $seller, PlaceOrderData $data): void
+    {
+        if (! $seller->offers($data->deliveryType)) {
+            throw CheckoutBlockedException::deliveryNotOffered($seller->store_name);
+        }
+
+        // One call covers approval, suspension and the shutter: a store that is
+        // not open right now cannot be given an order to prepare.
+        if (! $seller->isOpenNow()) {
+            throw CheckoutBlockedException::storeNotTrading($seller->store_name);
+        }
+    }
+
+    /** @throws CheckoutBlockedException */
+    private function assertBasketIsBuyable(PricedCart $priced): void
+    {
+        if ($priced->isEmpty()) {
+            throw CheckoutBlockedException::emptyCart();
+        }
+
+        if ($priced->hasUnavailableLines()) {
+            throw CheckoutBlockedException::itemsUnavailable(array_map(
+                fn (PricedLine $line): string => $line->item->name,
+                $priced->unavailableLines(),
+            ));
+        }
+    }
+
+    /** @throws CheckoutBlockedException */
+    private function assertMinimumMet(PricedCart $priced): void
+    {
+        if (! $priced->meetsMinimum()) {
+            throw CheckoutBlockedException::belowMinimum($priced->minOrder, $priced->shortfall());
+        }
+    }
+
+    /**
+     * The address snapshot, or null for a pickup order.
+     *
+     * Ownership is re-checked here even though the screen loads the address
+     * through AddressRepository: this is the point an address becomes where
+     * money and goods go, so it is the point worth being certain at.
+     *
+     * @throws CheckoutBlockedException
+     */
+    private function resolveDelivery(Seller $seller, PlaceOrderData $data): ?DeliveryAddressData
+    {
+        if (! $data->isDelivery()) {
+            return null;
+        }
+
+        $address = $data->address;
+
+        if ($address === null) {
+            throw CheckoutBlockedException::addressRequired();
+        }
+
+        if ((int) $address->customer_id !== (int) $data->cart->customer_id) {
+            throw CheckoutBlockedException::addressNotYours();
+        }
+
+        if (! $this->serviceability->check($seller, $address)) {
+            throw CheckoutBlockedException::notServiceable($seller->store_name);
+        }
+
+        return DeliveryAddressData::fromAddress($address);
+    }
+
+    /**
+     * No slab, no order: without one there is no rate to snapshot, and an
+     * order whose commission is unknown is one the payout run cannot settle.
+     * It is a platform misconfiguration, so the customer is told the store is
+     * not ready rather than being shown the word commission.
+     *
+     * @throws CheckoutBlockedException
+     */
+    private function resolveSlab(Seller $seller): CommissionSlab
+    {
+        $slab = $this->sellers->effectiveCommissionSlab($seller);
+
+        if ($slab === null) {
+            throw CheckoutBlockedException::storeNotReady($seller->store_name);
+        }
+
+        return $slab;
+    }
+
+    /**
+     * A free order number. OrderNumber has 32^6 combinations per IST day, so
+     * the loop is a formality — but the column is unique, and a checkout that
+     * 500s on a collision would be a worse formality.
+     */
+    private function orderNumber(): string
+    {
+        do {
+            $number = OrderNumber::generate();
+        } while (Order::query()->where('order_number', $number)->exists());
+
+        return $number;
+    }
+}
