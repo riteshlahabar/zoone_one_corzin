@@ -1,0 +1,155 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Enums\OrderStatus;
+use App\Models\OrderLine;
+use App\Models\Review;
+use App\Repositories\Contracts\ReviewRepositoryContract;
+use App\Support\SellerRating;
+use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * Every aggregate here is computed live over the (seller_id, rating) index.
+ * Nothing is denormalised onto sellers: a cached average is a number that can
+ * be wrong, and keeping it right would mean this lane writing to a table two
+ * other lanes already own.
+ *
+ * The selectRaw strings are constant literals with no interpolation and no
+ * binding — the same shape ReportRepository uses. No value from a request
+ * reaches SQL as text anywhere in this file.
+ */
+final class ReviewRepository implements ReviewRepositoryContract
+{
+    /** count + average, named for SellerRating::fromAggregate(). */
+    private const AGGREGATE = 'count(*) as reviews_count, '
+        .'coalesce(avg(rating), 0) as reviews_average';
+
+    public function ratingForSeller(int $sellerId): SellerRating
+    {
+        return SellerRating::fromAggregate(
+            Review::query()
+                ->forSeller($sellerId)
+                ->selectRaw(self::AGGREGATE)
+                ->first()
+        );
+    }
+
+    /**
+     * One grouped query for the whole page of cards. The ids are cast to int
+     * before they reach whereIn, so a list arriving from a screen cannot carry
+     * anything but integers.
+     *
+     * @param  list<int>  $sellerIds
+     * @return array<int, SellerRating>
+     */
+    public function ratingsForSellers(array $sellerIds): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $sellerIds)));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $rows = Review::query()
+            ->whereIn('seller_id', $ids)
+            ->groupBy('seller_id')
+            ->selectRaw('seller_id, '.self::AGGREGATE)
+            ->get()
+            ->keyBy('seller_id');
+
+        $ratings = [];
+
+        foreach ($ids as $id) {
+            $ratings[$id] = SellerRating::fromAggregate($rows->get($id));
+        }
+
+        return $ratings;
+    }
+
+    public function ratingForItem(int $itemId): SellerRating
+    {
+        return SellerRating::fromAggregate(
+            Review::query()
+                ->where('item_id', $itemId)
+                ->selectRaw(self::AGGREGATE)
+                ->first()
+        );
+    }
+
+    public function historyQuery(int $customerId): Builder
+    {
+        return Review::query()
+            ->with([
+                'seller:id,store_name,slug',
+                'item:id,name',
+                'order:id,order_number',
+            ])
+            ->forCustomer($customerId)
+            ->ordered();
+    }
+
+    /**
+     * Delivered lines with no review row against the same (order, item) pair.
+     *
+     * whereNotExists over order_lines rather than whereDoesntHave, because
+     * OrderLine has no reviews relation and adding one would put a review
+     * concern on another lane's model.
+     */
+    public function pendingQuery(int $customerId): Builder
+    {
+        return OrderLine::query()
+            ->with(['order:id,order_number,seller_id,delivered_at', 'order.seller:id,store_name'])
+            ->whereHas(
+                'order',
+                fn (Builder $query) => $query
+                    ->forCustomer($customerId)
+                    ->where('status', OrderStatus::Delivered->value)
+            )
+            ->whereNotExists(
+                fn (QueryBuilder $query) => $query
+                    ->from('reviews')
+                    ->where('reviews.customer_id', $customerId)
+                    ->whereColumn('reviews.order_id', 'order_lines.order_id')
+                    ->whereColumn('reviews.item_id', 'order_lines.item_id')
+            )
+            ->orderByDesc('order_id')
+            ->orderByDesc('id');
+    }
+
+    public function findForCustomer(int $reviewId, int $customerId): ?Review
+    {
+        return Review::query()
+            ->with(['seller:id,store_name', 'item:id,name', 'order:id,order_number'])
+            ->forCustomer($customerId)
+            ->whereKey($reviewId)
+            ->first();
+    }
+
+    public function countForCustomer(int $customerId): int
+    {
+        return Review::query()->forCustomer($customerId)->count();
+    }
+
+    public function ratingGivenByCustomer(int $customerId): SellerRating
+    {
+        return SellerRating::fromAggregate(
+            Review::query()
+                ->forCustomer($customerId)
+                ->selectRaw(self::AGGREGATE)
+                ->first()
+        );
+    }
+
+    public function existsForOrderItem(int $customerId, int $orderId, int $itemId): bool
+    {
+        return Review::query()
+            ->forCustomer($customerId)
+            ->where('order_id', $orderId)
+            ->where('item_id', $itemId)
+            ->exists();
+    }
+}
