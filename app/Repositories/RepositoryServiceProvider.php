@@ -13,8 +13,11 @@ use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Repositories\Contracts\PaymentRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
+use App\Repositories\Contracts\PincodeRepositoryContract;
 use App\Repositories\Contracts\ReportRepositoryContract;
+use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -34,8 +37,11 @@ class RepositoryServiceProvider extends ServiceProvider
         OrderRepositoryContract::class => OrderRepository::class,
         PaymentRepositoryContract::class => PaymentRepository::class,
         PayoutRepositoryContract::class => PayoutRepository::class,
+        PincodeRepositoryContract::class => PincodeRepository::class,
         ReportRepositoryContract::class => ReportRepository::class,
+        ReviewRepositoryContract::class => ReviewRepository::class,
         SellerRepositoryContract::class => SellerRepository::class,
+        ServingStoreRepositoryContract::class => ServingStoreRepository::class,
     ];
 
     public function register(): void

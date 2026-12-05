@@ -26,16 +26,25 @@ interface SellerRepositoryContract
      * status clause lives here and not on the screen. Nothing from KYC,
      * commission or payout is loaded — a customer never sees those.
      *
+     * `$servesPincode` narrows the strip to stores that reach the customer's
+     * chosen location. Null leaves it unfiltered, which is what a visitor who
+     * has not chosen one yet must still see.
+     *
      * @return Collection<int, Seller>
      */
-    public function publiclyListedStores(int $limit): Collection;
+    public function publiclyListedStores(int $limit, ?string $servesPincode = null): Collection;
 
     /**
      * The store directory's query, for server-side pagination. APPROVED only,
      * with a sort key the repository whitelists — the screen never names a
      * column. KYC, commission and payout columns are not even selected.
      *
-     * @param  array{search?: ?string, super_category_id?: ?int, fulfilment?: ?string, open_now?: bool}  $filters
+     * `serves_pincode` filters to stores whose declared delivery zone covers
+     * that pincode's centroid — the storefront's location filter. An unknown
+     * pincode falls back to an exact pincode match, and an absent one filters
+     * nothing: an unfiltered list is a better answer than an empty one.
+     *
+     * @param  array{search?: ?string, super_category_id?: ?int, fulfilment?: ?string, open_now?: bool, serves_pincode?: ?string}  $filters
      */
     public function publiclyListedQuery(array $filters = [], string $sort = 'name'): Builder;
 

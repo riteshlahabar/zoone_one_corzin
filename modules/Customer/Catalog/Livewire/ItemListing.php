@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
 
 /**
  * `/c/{category}` — one category's publicly listed shelf.
@@ -35,6 +36,7 @@ final class ItemListing extends Component
     use Concerns\BuildsListingCards;
     use Concerns\FiltersTheListing;
     use Concerns\FocusesFirstInvalidField;
+    use ReadsCustomerLocation;
     use WithPagination;
 
     /** Twelve fills the design's three-across grid exactly four rows deep. */
@@ -107,6 +109,7 @@ final class ItemListing extends Component
             'shelf' => $category,
             'subcategories' => $category->children,
             'items' => $this->listedItems(),
+            'locationLabel' => $this->locationPincode(),
         ])->layoutData([
             'title' => 'Shop '.$category->name.' | ZOONE ONE',
         ]);
@@ -121,6 +124,10 @@ final class ItemListing extends Component
                 $this->minPaise(),
                 $this->maxPaise(),
                 $this->sortKey(),
+                // From the header, not from this screen's own filters, and so
+                // not cleared by clearFilters(): the location is shared by
+                // every storefront screen and only the header changes it.
+                $this->locationPincode(),
             )
             ->paginate(self::PER_PAGE)
             ->through(fn ($item): array => $this->listingCard($item));

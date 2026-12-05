@@ -9,6 +9,7 @@ use App\Actions\Customer\SaveAddressAction;
 use App\Actions\Customer\SetDefaultAddressAction;
 use App\Models\Address;
 use App\Repositories\Contracts\AddressRepositoryContract;
+use App\Support\Pincode;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -93,8 +94,9 @@ trait ChoosesTheDeliveryAddress
             'form.contact_phone' => ['required', 'regex:/^[6-9][0-9]{9}$/'],
             'form.address_line' => ['required', 'string', 'max:255'],
             'form.city' => ['required', 'string', 'max:80'],
-            // An Indian pincode never starts with 0.
-            'form.pincode' => ['required', 'regex:/^[1-9][0-9]{5}$/'],
+            // One definition of this regex in the app — App\Support\Pincode.
+            // A second spelling is a screen that accepts what another refuses.
+            'form.pincode' => ['required', Pincode::RULE],
             'form.is_default' => ['boolean'],
         ];
     }

@@ -20,6 +20,12 @@ use Illuminate\Support\Str;
  * path — otherwise the card falls back to the design's own Unsplash
  * placeholder. The placeholders stay placeholders: no media table, no asset
  * pipeline, exactly as the design package intends.
+ *
+ * Two of the three strips take the customer's chosen pincode and hand it
+ * straight to the repository, so the home page shows only what reaches them.
+ * The category tiles do not: a vertical is a taxonomy row, not a shop, and
+ * hiding one because no nearby store stocks it would make the storefront look
+ * broken rather than local.
  */
 trait BuildsStorefrontCards
 {
@@ -94,12 +100,12 @@ trait BuildsStorefrontCards
      *     price: string, photo: string, url: string
      * }>
      */
-    private function productCards(int $limit): array
+    private function productCards(int $limit, ?string $servesPincode): array
     {
         $cards = [];
 
         $items = app(ItemRepositoryContract::class)
-            ->latestPubliclyListed($limit)
+            ->latestPubliclyListed($limit, $servesPincode)
             ->values();
 
         foreach ($items as $index => $item) {
@@ -122,12 +128,12 @@ trait BuildsStorefrontCards
      *     isOpen: bool, photo: string, url: string
      * }>
      */
-    private function storeCards(int $limit): array
+    private function storeCards(int $limit, ?string $servesPincode): array
     {
         $cards = [];
 
         $stores = app(SellerRepositoryContract::class)
-            ->publiclyListedStores($limit)
+            ->publiclyListedStores($limit, $servesPincode)
             ->values();
 
         foreach ($stores as $index => $store) {

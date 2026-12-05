@@ -92,10 +92,21 @@
                     </div>
                 </div>
 
+                {{--
+                    Two messages. "Clear some filters" is no help when the
+                    cause is the header's location, which clearFilters() does
+                    not touch — so when one is set, say so and name the way out.
+                --}}
                 @if ($stores->isEmpty())
                     <div class="empty">
-                        <b>No stores match your filters</b>
-                        Try a different search, or clear some filters.
+                        @if ($locationLabel !== null)
+                            <b>No stores deliver to pincode {{ $locationLabel }}</b>
+                            Choose &ldquo;Show everywhere&rdquo; in the location box at the top to browse every
+                            store, or try a different search.
+                        @else
+                            <b>No stores match your filters</b>
+                            Try a different search, or clear some filters.
+                        @endif
                     </div>
                 @else
                     <div class="stores">

@@ -27,15 +27,13 @@
                     alt="ZOONE ONE — Discover Offers. Shop Smart.">
             </a>
 
-            {{-- Design placeholder: location selection is not a built screen. --}}
-            <button type="button" class="locbtn" onclick="notify('Location selection is not connected yet.')">
-                <span class="locicon" aria-hidden="true">&#8982;</span>
-                <span class="loccopy">
-                    <small>YOUR LOCATION</small>
-                    <strong id="locationText">Select location</strong>
-                </span>
-                <span class="chev" aria-hidden="true">&#8964;</span>
-            </button>
+            {{--
+                Real, as of 06-12-2026. The design's own button opened a
+                JavaScript prompt() and only rewrote its label; this one writes
+                the pincode to the session, and every public listing filters on
+                it. See app/Support/CustomerLocation.php.
+            --}}
+            @livewire('customer.shell.location-picker')
 
             {{-- Design placeholder: there is no search screen in this phase. --}}
             <div class="search">

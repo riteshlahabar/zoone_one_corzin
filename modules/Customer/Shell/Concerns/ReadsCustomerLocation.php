@@ -1,0 +1,33 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Customer\Shell\Concerns;
+
+use App\Support\CustomerLocation;
+
+/**
+ * The one way a storefront screen learns where the customer is.
+ *
+ * Every public listing filters on the same session value, so the read belongs
+ * in one place rather than in each screen: home, `/stores`, `/c/{category}`
+ * and the service provider directory all ask this and pass the answer
+ * straight to a repository.
+ *
+ * It returns the six digits and nothing else. The centroid is resolved inside
+ * the repository, per request — a screen must never carry a coordinate, or a
+ * corrected centroid would not take effect until the session was dropped.
+ * See docs/status/parallel/names.md.
+ *
+ * Null is not an error. It means the visitor has not chosen a location yet,
+ * and every caller must then show everything: an empty storefront is a worse
+ * answer than an unfiltered one.
+ */
+trait ReadsCustomerLocation
+{
+    /** The chosen pincode, or null to leave a listing unfiltered. */
+    protected function locationPincode(): ?string
+    {
+        return app(CustomerLocation::class)->pincode();
+    }
+}

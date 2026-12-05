@@ -9,6 +9,7 @@ use App\Actions\Seller\UpdateStoreProfileAction;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Models\Seller;
+use App\Support\Pincode;
 
 /**
  * The store's own identity, licences and address.
@@ -83,8 +84,10 @@ final class StoreProfileForm extends StoreSettingsForm
             'form.address_line' => ['required', 'string', 'max:255'],
             'form.city' => ['required', 'string', 'max:80'],
             'form.state' => ['required', 'string', 'max:80'],
-            // An Indian pincode never starts with 0.
-            'form.pincode' => ['required', 'regex:/^[1-9][0-9]{5}$/'],
+            // One definition of this regex in the app — App\Support\Pincode.
+            // The store's pincode is what the customer-side location filter
+            // falls back to, so the two must agree on what a pincode is.
+            'form.pincode' => ['required', Pincode::RULE],
         ];
     }
 
@@ -103,7 +106,7 @@ final class StoreProfileForm extends StoreSettingsForm
             'form.city.required' => 'Please enter the city.',
             'form.state.required' => 'Please enter the state.',
             'form.pincode.required' => 'Please enter the 6-digit pincode.',
-            'form.pincode.regex' => 'Enter a valid 6-digit Indian pincode, for example 411001.',
+            'form.pincode.regex' => Pincode::MESSAGE,
         ];
     }
 

@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Models\PincodeCentroid;
+use App\Repositories\Contracts\PincodeRepositoryContract;
+use App\Support\Pincode;
+use Illuminate\Support\Collection;
+
+/**
+ * Centroid lookups. One indexed read per request at most — the resolved point
+ * is passed around as floats rather than re-fetched per row, because a
+ * provider list would otherwise resolve the same pincode once per card.
+ */
+final class PincodeRepository implements PincodeRepositoryContract
+{
+    public function centroid(string $pincode): ?PincodeCentroid
+    {
+        $pincode = Pincode::normalise($pincode);
+
+        // Refused before it reaches the database: the primary key is char(6)
+        // and anything else is a typo, not a miss.
+        if (! Pincode::isValid($pincode)) {
+            return null;
+        }
+
+        return PincodeCentroid::query()->find($pincode);
+    }
+
+    /** @return Collection<int, PincodeCentroid> */
+    public function suggest(string $term, int $limit = 8): Collection
+    {
+        // Bounded before anything else: the term is whatever was typed into
+        // the header box, and no city name in the table is longer than 80.
+        $term = mb_substr(trim($term), 0, 80);
+
+        if ($term === '') {
+            return new Collection;
+        }
+
+        // addcslashes, as SellerRepository::matchNameCityOrPincode() does:
+        // not an injection — the term is a bound value, never interpolated
+        // SQL — but a typed `%` would otherwise match every row and the
+        // picker would offer a list unrelated to what was typed.
+        $prefix = addcslashes($term, '%_\\').'%';
+
+        return PincodeCentroid::query()
+            ->where(function ($query) use ($prefix): void {
+                // Both are prefix matches, so the index is used and a search
+                // for "411" does not scan the whole table.
+                $query->where('pincode', 'like', $prefix)
+                    ->orWhere('city', 'like', $prefix);
+            })
+            ->orderBy('city')
+            ->orderBy('pincode')
+            ->limit($limit)
+            ->get();
+    }
+
+    public function count(): int
+    {
+        return PincodeCentroid::query()->count();
+    }
+}

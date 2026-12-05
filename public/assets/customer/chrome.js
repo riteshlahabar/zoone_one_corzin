@@ -53,7 +53,29 @@
         if (mega && !event.target.closest('.mega-wrap')) {
             mega.classList.remove('open');
         }
+
+        closeLocationPanel(event.target.closest('.locwrap'));
     });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            closeLocationPanel(null);
+        }
+    });
+
+    /* The location panel's open state lives on the server, because the chosen
+       pincode does — so it is closed by telling the component, not by removing
+       a class. Hiding it here would leave Livewire thinking it was still open
+       and the next toggle would appear to do nothing. */
+    function closeLocationPanel(inside) {
+        var panel = document.querySelector('.locpanel.open');
+
+        if (!panel || inside || typeof window.Livewire === 'undefined') {
+            return;
+        }
+
+        window.Livewire.dispatch('close-location-panel');
+    }
 
     /* Scrolls to and highlights the first invalid field, per
        docs/rules/validation.md. A Livewire component dispatches

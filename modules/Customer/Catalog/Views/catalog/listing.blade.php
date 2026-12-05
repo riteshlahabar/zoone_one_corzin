@@ -137,8 +137,17 @@
                     </select>
                 </div>
 
+                {{-- Location-aware: clearing the filters cannot widen the
+                     header's location, so it must not be the advice given. --}}
                 @if ($items->isEmpty())
-                    <div class="empty-note">No products match your current filters.</div>
+                    <div class="empty-note">
+                        @if ($locationLabel !== null)
+                            No products in this category reach pincode {{ $locationLabel }}. Choose
+                            &ldquo;Show everywhere&rdquo; in the location box at the top to browse every store.
+                        @else
+                            No products match your current filters.
+                        @endif
+                    </div>
                 @else
                     <div class="product-grid" id="productGrid">
                         @foreach ($items as $card)

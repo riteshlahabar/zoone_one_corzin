@@ -66,6 +66,13 @@ interface ItemRepositoryContract
      * and `$sort` is matched against PUBLIC_SORTS instead of being treated as
      * a column name. The screen paginates the builder server-side.
      *
+     * `$servesPincode` is the customer's chosen location: the rows are
+     * narrowed to stores whose declared delivery zone reaches it, so a
+     * listing cannot offer an item checkout would refuse to deliver. Null
+     * leaves it unfiltered — a visitor who has not chosen a location yet
+     * still sees the shelf, because an empty storefront is a worse answer
+     * than an unfiltered one.
+     *
      * @param  list<int>  $categoryIds  the category and its descendants
      */
     public function publicListingQuery(
@@ -73,6 +80,7 @@ interface ItemRepositoryContract
         ?int $minPaise = null,
         ?int $maxPaise = null,
         string $sort = 'recommended',
+        ?string $servesPincode = null,
     ): Builder;
 
     /**
@@ -81,9 +89,12 @@ interface ItemRepositoryContract
      * findPubliclyListed(), so the strip can never surface a row the detail
      * screen would have 404'd.
      *
+     * `$servesPincode` narrows it to stores that reach the customer's chosen
+     * location, the same way publicListingQuery() does. Null does not filter.
+     *
      * @return Collection<int, Item>
      */
-    public function latestPubliclyListed(int $limit): Collection;
+    public function latestPubliclyListed(int $limit, ?string $servesPincode = null): Collection;
 
     /**
      * One store's publicly listed shelf, as a query the store profile paginates

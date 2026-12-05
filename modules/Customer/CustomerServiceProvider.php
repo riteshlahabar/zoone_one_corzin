@@ -17,6 +17,10 @@ use Modules\Customer\Http\Middleware\EnsureCustomer;
  * Presentation only — no domain binding lives here. The screen list below is
  * the whole storefront: a page agent adds the class and the view the alias
  * already names, and never edits this file or Routes/web.php.
+ *
+ * One entry in it is not a screen. `customer.shell.location-picker` is nested
+ * in the layout header and has no route of its own, because the location it
+ * sets is the thing every screen's listing filters on.
  */
 final class CustomerServiceProvider extends ServiceProvider
 {
@@ -28,6 +32,9 @@ final class CustomerServiceProvider extends ServiceProvider
      * @var array<string, string>
      */
     private const COMPONENTS = [
+        // Shell — nested in the layout, not routed. On every storefront screen.
+        'customer.shell.location-picker' => 'Modules\Customer\Shell\Livewire\LocationPicker',
+
         // Home
         'customer.home.storefront' => 'Modules\Customer\Home\Livewire\Storefront',
 

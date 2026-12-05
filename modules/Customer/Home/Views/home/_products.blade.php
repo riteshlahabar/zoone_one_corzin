@@ -39,9 +39,19 @@
             <a class="textlink" href="{{ route('customer.categories') }}">Shop all products &#8599;</a>
         </div>
 
+        {{--
+            Two messages, because the two situations are not the same thing:
+            nothing is on sale anywhere, or nothing reaches this pincode. Saying
+            the first when it is really the second reads as a broken storefront.
+        --}}
         @if ($productCards === [])
-            <p class="product-empty">No products are on sale just yet. New stores are being added — please check
-                back shortly.</p>
+            @if ($locationLabel !== null)
+                <p class="product-empty">No products reach pincode {{ $locationLabel }} yet. Choose
+                    &ldquo;Show everywhere&rdquo; in the location box to browse every store.</p>
+            @else
+                <p class="product-empty">No products are on sale just yet. New stores are being added — please check
+                    back shortly.</p>
+            @endif
         @else
             <div class="productgrid">
                 @foreach ($productCards as $card)

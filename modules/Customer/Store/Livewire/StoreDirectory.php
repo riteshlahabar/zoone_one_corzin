@@ -12,6 +12,7 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
 
 /**
  * `/stores` — the public store directory.
@@ -21,17 +22,22 @@ use Livewire\WithPagination;
  * APPROVED stores only and whitelists the sort key, so nothing a visitor types
  * in the query string can name a column or reach an unapproved row.
  *
- * The design's rating, review-count, favourite and distance affordances are
- * deliberately absent: the domain has no reviews table and a guest has no pin
- * to measure a distance from. Distance and delivery reach appear on the store
- * profile, where there is one store and a signed-in customer may have an
- * address. See docs/map/customer-stores.md.
+ * A fifth filter is not on the screen: the header's location. It comes from
+ * the session rather than the query string, because every storefront screen
+ * shares it, and `clearFilters()` deliberately leaves it alone — a store
+ * filter must not silently widen the customer's location back out.
+ *
+ * The design's rating, review-count and favourite affordances are deliberately
+ * absent: the domain has no reviews table yet. Per-store distance appears on
+ * the store profile, where there is one store rather than a page of them.
+ * See docs/map/customer-stores.md.
  */
 #[Layout('customer::layouts.app')]
 #[Title('Local Stores | ZOONE ONE')]
 final class StoreDirectory extends Component
 {
     use Concerns\FocusesFirstInvalidField;
+    use ReadsCustomerLocation;
     use WithPagination;
 
     public const PER_PAGE = 8;
@@ -107,10 +113,16 @@ final class StoreDirectory extends Component
                 ->paginate(self::PER_PAGE),
             'sortOptions' => $sellers->publicSortOptions(),
             'verticals' => app(CatalogRepositoryContract::class)->activeSuperCategories(),
+            'locationLabel' => $this->locationPincode(),
         ]);
     }
 
-    /** @return array{search: string, super_category_id: int, fulfilment: string, open_now: bool} */
+    /**
+     * @return array{
+     *     search: string, super_category_id: int, fulfilment: string,
+     *     open_now: bool, serves_pincode: ?string
+     * }
+     */
     private function filters(): array
     {
         return [
@@ -118,6 +130,11 @@ final class StoreDirectory extends Component
             'super_category_id' => $this->superCategoryId,
             'fulfilment' => $this->fulfilment,
             'open_now' => $this->openNow,
+
+            // Not a #[Url] filter and not resettable by clearFilters(): the
+            // location is the header's, shared by every screen, and a store
+            // filter must not silently drop it. Only the header clears it.
+            'serves_pincode' => $this->locationPincode(),
         ];
     }
 }

@@ -7,11 +7,26 @@ namespace App\Repositories;
 use App\Enums\ItemStatus;
 use App\Models\Item;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Repositories\Contracts\ServingStoreRepositoryContract;
+use App\Support\Pincode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 final class ItemRepository implements ItemRepositoryContract
 {
+    /**
+     * "Which stores reach this pincode" has one owner, and this asks it rather
+     * than reimplementing the zone maths — there must be exactly one answer,
+     * or a product listing would show an item from a store the store directory
+     * has already hidden. SellerRepository asks the same one.
+     *
+     * The contract, not the class: `CLAUDE.md` forbids naming a concrete
+     * repository outside the provider that binds it.
+     */
+    public function __construct(
+        private readonly ServingStoreRepositoryContract $servingStores,
+    ) {}
+
     public function query(): Builder
     {
         return Item::query()
@@ -65,6 +80,7 @@ final class ItemRepository implements ItemRepositoryContract
         ?int $minPaise = null,
         ?int $maxPaise = null,
         string $sort = 'recommended',
+        ?string $servesPincode = null,
     ): Builder {
         $ids = array_values(array_unique(array_filter(array_map('intval', $categoryIds))));
 
@@ -73,7 +89,8 @@ final class ItemRepository implements ItemRepositoryContract
             // An empty branch must match nothing, not everything.
             ->whereIn('category_id', $ids === [] ? [0] : $ids)
             ->when($minPaise !== null, fn (Builder $q) => $q->where('price_paise', '>=', $minPaise))
-            ->when($maxPaise !== null, fn (Builder $q) => $q->where('price_paise', '<=', $maxPaise));
+            ->when($maxPaise !== null, fn (Builder $q) => $q->where('price_paise', '<=', $maxPaise))
+            ->tap(fn (Builder $q) => $this->servedBy($q, $servesPincode));
 
         // The sort key is matched against the vocabulary, never interpolated:
         // `?sort=` arrives from the browser and must not reach orderBy().
@@ -87,13 +104,31 @@ final class ItemRepository implements ItemRepositoryContract
         };
     }
 
-    public function latestPubliclyListed(int $limit): Collection
+    public function latestPubliclyListed(int $limit, ?string $servesPincode = null): Collection
     {
         return $this->publiclyListed()
             ->with(['seller:id,store_name', 'category:id,name'])
+            ->tap(fn (Builder $q) => $this->servedBy($q, $servesPincode))
             ->orderByDesc('id')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * Narrow a public query to stores that reach one pincode.
+     *
+     * A no-op when no pincode is set, which is the whole point: a visitor who
+     * has not chosen a location still sees the catalog. An unknown pincode is
+     * the serving-store repository's business, not this one's — it falls back
+     * to an exact store-pincode match, so the two screens never disagree.
+     */
+    private function servedBy(Builder $query, ?string $servesPincode): void
+    {
+        if (! Pincode::isValid((string) $servesPincode)) {
+            return;
+        }
+
+        $query->whereIn('seller_id', $this->servingStores->idsServingPincode((string) $servesPincode));
     }
 
     /**

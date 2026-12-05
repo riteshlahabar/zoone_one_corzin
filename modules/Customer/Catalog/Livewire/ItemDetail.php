@@ -11,6 +11,7 @@ use App\Models\CartLine;
 use App\Models\Item;
 use App\Models\User;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Support\Pincode;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -77,8 +78,9 @@ final class ItemDetail extends Component
     {
         return [
             'quantity' => ['required', 'integer', 'min:1', 'max:'.CartLine::MAX_QUANTITY],
-            // An Indian PIN code never starts with 0.
-            'pincode' => ['required', 'regex:/^[1-9][0-9]{5}$/'],
+            // One definition of this regex in the app — App\Support\Pincode.
+            // A second spelling is a screen that accepts what another refuses.
+            'pincode' => ['required', Pincode::RULE],
         ];
     }
 

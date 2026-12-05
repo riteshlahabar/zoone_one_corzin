@@ -50,9 +50,15 @@
             <a class="textlink" href="{{ route('customer.stores') }}">View all stores &#8599;</a>
         </div>
 
+        {{-- Location-aware, for the same reason the products strip is. --}}
         @if ($storeCards === [])
-            <p class="store-empty">No stores are trading just yet. New businesses are being approved — please
-                check back shortly.</p>
+            @if ($locationLabel !== null)
+                <p class="store-empty">No stores deliver to pincode {{ $locationLabel }} yet. Choose
+                    &ldquo;Show everywhere&rdquo; in the location box to browse every store.</p>
+            @else
+                <p class="store-empty">No stores are trading just yet. New businesses are being approved — please
+                    check back shortly.</p>
+            @endif
         @else
             <div class="storegrid storegrid-modern">
                 @foreach ($storeCards as $card)

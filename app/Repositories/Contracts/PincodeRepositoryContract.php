@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories\Contracts;
+
+use App\Models\PincodeCentroid;
+use Illuminate\Support\Collection;
+
+/**
+ * Reads of the pincode centroid table.
+ *
+ * Deliberately tiny: every screen needs one of two things — resolve the
+ * customer's pincode to a point, or offer a few suggestions while they type.
+ */
+interface PincodeRepositoryContract
+{
+    /**
+     * The centroid for one pincode, or null when it is not in the dataset.
+     *
+     * Callers must handle null rather than assume: an imported dataset is
+     * never complete, and a pincode that is valid by the regex can still be
+     * absent. A null means "cannot measure", not "not serviceable".
+     */
+    public function centroid(string $pincode): ?PincodeCentroid;
+
+    /**
+     * Suggestions for the picker — matches a partial pincode or a city name.
+     *
+     * @return Collection<int, PincodeCentroid>
+     */
+    public function suggest(string $term, int $limit = 8): Collection;
+
+    public function count(): int;
+}

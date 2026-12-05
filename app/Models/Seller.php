@@ -172,4 +172,33 @@ class Seller extends Model
     {
         $query->where('super_category_id', $superCategoryId);
     }
+
+    /**
+     * Stores whose pin sits inside a square of `$km` around a point.
+     *
+     * A square, not a circle, and deliberately so: the exact test is
+     * `distance <= zone_radius_km`, and `zone_radius_km` is a *column*, which
+     * no `where` can do arithmetic on without raw SQL — which `CLAUDE.md`
+     * forbids. So this narrows in SQL using plain comparisons and
+     * SellerRepository refines the corners away with Haversine.
+     *
+     * One degree of latitude is ~111.32 km everywhere. A degree of longitude
+     * shrinks with the cosine of the latitude, so the longitude span is
+     * widened by that factor — without it the box would be too narrow in the
+     * east-west direction and would drop real stores.
+     */
+    #[Scope]
+    protected function withinBox(Builder $query, float $lat, float $lng, float $km): void
+    {
+        $latDelta = $km / 111.32;
+
+        // cos() of a high latitude approaches zero; the floor keeps the box
+        // finite rather than letting a division blow up near the poles. India
+        // never comes close, but a bad centroid row should not divide by ~0.
+        $cos = max(cos(deg2rad($lat)), 0.01);
+        $lngDelta = $km / (111.32 * $cos);
+
+        $query->whereBetween('lat', [$lat - $latDelta, $lat + $latDelta])
+            ->whereBetween('lng', [$lng - $lngDelta, $lng + $lngDelta]);
+    }
 }

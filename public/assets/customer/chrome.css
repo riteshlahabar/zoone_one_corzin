@@ -44,6 +44,22 @@ img{max-width:100%}
 .locbtn small{display:block;color:var(--muted);font-size:12px}
 .locbtn strong{font-size:14px}
 .chev{color:var(--muted);font-size:12px;margin-left:auto}
+
+/* The location panel. The design has no panel at all — its location button
+   opened a JavaScript prompt() — so this borrows the .mega popover's shape
+   and declares no token of its own. */
+.locwrap{position:relative}
+.locpanel{display:none;position:absolute;top:calc(100% + 9px);left:0;z-index:60;width:304px;padding:18px;background:var(--white);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow)}
+.locpanel.open{display:block}
+.locpanel .field{margin-bottom:0}
+.locsuggest{list-style:none;margin:12px 0 0;padding:0;max-height:214px;overflow-y:auto;border-top:1px solid var(--line)}
+.locsuggest button{width:100%;border:0;background:none;text-align:left;padding:9px 2px;display:flex;align-items:baseline;gap:9px;border-radius:9px}
+.locsuggest button:hover{background:var(--purple-soft);color:var(--purple)}
+.locsuggest strong{font-size:13px;font-weight:800}
+.locsuggest small{font-size:12px;color:var(--muted)}
+.lochint{margin:13px 0 0;font-size:12px;line-height:1.6;color:var(--muted)}
+.locactions{display:flex;gap:9px;margin-top:14px}
+.locactions .btn{flex:1;padding:11px 12px;font-size:13px}
 .search{height:46px;display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#F9F8FC;border-radius:var(--radius-sm);padding:0 14px;flex:1;min-width:140px}
 .search span{color:var(--muted)}
 .search input{border:0;outline:0;background:transparent;width:100%;font-size:14px;color:var(--ink)}
@@ -138,6 +154,7 @@ section{padding:68px 0}
     .footer-brand-logo{width:178px;min-width:178px;height:49px}
     .mobilemenu{display:block}
     .locbtn{min-width:0;padding:7px 9px}
+    .locpanel{width:min(304px,calc(100vw - 34px))}
     .locbtn .loccopy{display:none}
     .locicon{width:30px;height:30px}
     .head-actions{gap:6px}

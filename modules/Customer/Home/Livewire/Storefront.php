@@ -9,6 +9,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Customer\Home\Livewire\Concerns\BuildsStorefrontCards;
+use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
 
 /**
  * The storefront landing page at `/`.
@@ -34,6 +35,7 @@ use Modules\Customer\Home\Livewire\Concerns\BuildsStorefrontCards;
 final class Storefront extends Component
 {
     use BuildsStorefrontCards;
+    use ReadsCustomerLocation;
 
     /** The carousel scrolls, so a full vertical list is fine; the cap is a sanity bound. */
     private const CATEGORY_TILES = 12;
@@ -45,10 +47,16 @@ final class Storefront extends Component
 
     public function render(): View
     {
+        // Read once and passed down, never re-read per strip: the repositories
+        // resolve the centroid themselves, and this screen must not carry a
+        // coordinate. See docs/status/parallel/names.md.
+        $pincode = $this->locationPincode();
+
         return view('customer::home.storefront', [
             'categoryTiles' => $this->categoryTiles(self::CATEGORY_TILES),
-            'productCards' => $this->productCards(self::PRODUCT_CARDS),
-            'storeCards' => $this->storeCards(self::STORE_CARDS),
+            'productCards' => $this->productCards(self::PRODUCT_CARDS, $pincode),
+            'storeCards' => $this->storeCards(self::STORE_CARDS, $pincode),
+            'locationLabel' => $pincode,
         ]);
     }
 }

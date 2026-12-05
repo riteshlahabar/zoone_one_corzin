@@ -9,7 +9,9 @@ use App\Enums\SellerStatus;
 use App\Models\CommissionSlab;
 use App\Models\Seller;
 use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Support\IstDate;
+use App\Support\Pincode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -45,6 +47,16 @@ final class SellerRepository implements SellerRepositoryContract
         'delivery_fee' => ['delivery_fee_paise', 'asc'],
     ];
 
+    /**
+     * "Which stores reach this pincode" is one question with one answer, and
+     * it lives in its own repository — ItemRepository asks the same one, so
+     * the product listings and the store directory cannot disagree about a
+     * store's reach.
+     */
+    public function __construct(
+        private readonly ServingStoreRepositoryContract $servingStores,
+    ) {}
+
     public function query(): Builder
     {
         return Seller::query()
@@ -75,12 +87,16 @@ final class SellerRepository implements SellerRepositoryContract
             ->find($id);
     }
 
-    public function publiclyListedStores(int $limit): Collection
+    public function publiclyListedStores(int $limit, ?string $servesPincode = null): Collection
     {
         return Seller::query()
             ->approved()
             ->select(self::PUBLIC_COLUMNS)
             ->with('superCategory:id,name')
+            ->when(
+                Pincode::isValid((string) $servesPincode),
+                fn (Builder $q) => $q->whereIn('id', $this->servingStores->idsServingPincode((string) $servesPincode))
+            )
             ->orderBy('store_name')
             ->orderBy('id')
             ->limit($limit)
@@ -92,7 +108,10 @@ final class SellerRepository implements SellerRepositoryContract
      * so nothing else is publicly listed — a pending, rejected or suspended
      * store cannot reach a storefront screen, by filter or by id.
      *
-     * @param  array{search?: ?string, super_category_id?: ?int, fulfilment?: ?string, open_now?: bool}  $filters
+     * `serves_pincode` is the header's location rather than one of the
+     * screen's own filters, which is why `clearFilters()` cannot drop it.
+     *
+     * @param  array{search?: ?string, super_category_id?: ?int, fulfilment?: ?string, open_now?: bool, serves_pincode?: ?string}  $filters
      */
     public function publiclyListedQuery(array $filters = [], string $sort = 'name'): Builder
     {
@@ -119,6 +138,13 @@ final class SellerRepository implements SellerRepositoryContract
                 fn (Builder $q) => $q->where('delivery_type', '!=', DeliveryType::Seller->value)
             )
             ->when((bool) ($filters['open_now'] ?? false), fn (Builder $q) => $this->openRightNow($q))
+            ->when(
+                Pincode::isValid((string) ($filters['serves_pincode'] ?? '')),
+                fn (Builder $q) => $q->whereIn(
+                    'id',
+                    $this->servingStores->idsServingPincode((string) $filters['serves_pincode'])
+                )
+            )
             ->orderBy($column, $direction)
             ->orderBy('id');
     }
