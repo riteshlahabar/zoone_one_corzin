@@ -39,4 +39,9 @@ final class PayoutBlockedException extends RuntimeException
     {
         return new self('Enter the bank reference for the transfer.');
     }
+
+    public static function notAnAdministrator(): self
+    {
+        return new self('Only an administrator may mark a settlement paid.');
+    }
 }

@@ -1,6 +1,8 @@
 *.log
 .DS_Store
 .env
+.env.bak
+.env.*.bak
 .env.backup
 .env.production
 .phpactor.json

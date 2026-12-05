@@ -179,6 +179,41 @@ final class PayoutSettlementSmokeTest extends TestCase
         app(MarkPayoutPaidAction::class)->handle($payout, $this->marketplaceAdmin, '   ');
     }
 
+    /**
+     * The admin floor inside the Action, not only on the screen. Menu 8 is
+     * behind EnsureAdmin and is the one caller today — this is what keeps a
+     * second caller added later from paying money out without the check.
+     */
+    public function test_only_an_administrator_may_mark_a_settlement_paid(): void
+    {
+        $this->deliveredOrder();
+        $payout = $this->settleToday();
+
+        $this->expectException(PayoutBlockedException::class);
+
+        app(MarkPayoutPaidAction::class)->handle($payout, $this->customer, 'UTR1');
+    }
+
+    /** And the refusal happens before anything is written. */
+    public function test_a_refused_transfer_leaves_the_settlement_pending(): void
+    {
+        $this->deliveredOrder();
+        $payout = $this->settleToday();
+
+        try {
+            app(MarkPayoutPaidAction::class)->handle($payout, $this->customer, 'UTR1');
+        } catch (PayoutBlockedException) {
+            // The assertion is the state afterwards, not the message.
+        }
+
+        $fresh = $payout->fresh();
+
+        $this->assertSame(PayoutStatus::Pending, $fresh->status);
+        $this->assertNull($fresh->paid_at);
+        $this->assertNull($fresh->paid_by);
+        $this->assertNull($fresh->reference);
+    }
+
     public function test_a_settlement_cannot_be_paid_twice(): void
     {
         $this->deliveredOrder();

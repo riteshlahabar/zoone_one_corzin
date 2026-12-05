@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Payout;
 
 use App\Enums\PayoutStatus;
+use App\Enums\UserRole;
 use App\Exceptions\PayoutBlockedException;
 use App\Models\Payout;
 use App\Models\User;
@@ -17,14 +18,21 @@ use App\Support\IstDate;
  * the row a store will quote when it says it was not paid, and a settlement
  * marked paid with nothing to trace is worse than one still pending.
  *
- * It does not authorize: whoever builds the admin payout screen must, the same
- * note OrderStateMachine::force() carries.
+ * Money leaving the business is an admin act, so the role is checked here as
+ * well as on the screen — the floor, not the gate, exactly as
+ * ForceOrderStatusAction carries it. `EnsureAdmin` on menu 8 is still what
+ * stops a stranger reaching the screen; this is what stops a second caller
+ * added later from skipping that check by accident.
  */
 final class MarkPayoutPaidAction
 {
     /** @throws PayoutBlockedException */
     public function handle(Payout $payout, User $by, string $reference): Payout
     {
+        if ($by->role !== UserRole::Admin) {
+            throw PayoutBlockedException::notAnAdministrator();
+        }
+
         if (! in_array(PayoutStatus::Paid, $payout->status->allowedTransitions(), true)) {
             throw PayoutBlockedException::transitionDenied($payout->status, PayoutStatus::Paid);
         }

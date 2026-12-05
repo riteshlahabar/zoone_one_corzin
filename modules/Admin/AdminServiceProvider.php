@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin;
 
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Modules\Admin\Auth\Livewire\LoginForm;
@@ -65,7 +66,7 @@ class AdminServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $this->loadRoutesFrom(__DIR__.'/Routes/web.php');
+        $this->registerRoutes();
 
         // One admin:: namespace across every module folder's Views directory.
         $this->loadViewsFrom($this->viewPaths(), 'admin');
@@ -73,6 +74,27 @@ class AdminServiceProvider extends ServiceProvider
         foreach (self::COMPONENTS as $alias => $component) {
             Livewire::component($alias, $component);
         }
+    }
+
+    /**
+     * `Route::middleware('web')` is the whole point of this method, and the
+     * reason the panel does not use `loadRoutesFrom()` any more: that helper
+     * mounts a file with no middleware group at all, so every `/admin/*`
+     * route ran without `StartSession`, `EncryptCookies` and
+     * `ValidateCsrfToken`. That is not only a missing CSRF check on
+     * `POST /admin/logout` — without a session the login form cannot sign
+     * anybody in from a real browser either. `SellerServiceProvider` and
+     * `CustomerServiceProvider` both already registered their routes this way.
+     *
+     * `prefix` and `name` stay inside the routes file, where they already
+     * were, so no URL and no route name changes here. AdminShellSmokeTest
+     * asserts the three classes are on the stack — note `actingAs()` fakes
+     * the user without touching the session, so no existing panel test could
+     * have caught this.
+     */
+    private function registerRoutes(): void
+    {
+        Route::middleware('web')->group(__DIR__.'/Routes/web.php');
     }
 
     /** @return list<string> */
