@@ -34,7 +34,7 @@ enum UserRole: string
         return match ($this) {
             self::Admin => 'admin.dashboard',
             self::Seller => 'seller.dashboard',
-            self::Customer => 'home',
+            self::Customer => 'customer.home',
         };
     }
 }

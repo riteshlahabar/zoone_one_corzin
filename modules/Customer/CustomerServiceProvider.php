@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Customer;
+
+use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
+use Modules\Customer\Http\Middleware\EnsureCustomer;
+
+/**
+ * Wires the customer storefront: its middleware alias, its one view
+ * namespace, its Livewire component names and its routes.
+ *
+ * Presentation only — no domain binding lives here. The screen list below is
+ * the whole storefront: a page agent adds the class and the view the alias
+ * already names, and never edits this file or Routes/web.php.
+ */
+final class CustomerServiceProvider extends ServiceProvider
+{
+    /**
+     * alias => component class. Every screen is named here, not only the
+     * nested ones, so nine agents building in parallel each know the exact
+     * class they owe without opening the routes file.
+     *
+     * @var array<string, string>
+     */
+    private const COMPONENTS = [
+        // Home
+        'customer.home.storefront' => 'Modules\Customer\Home\Livewire\Storefront',
+
+        // Catalog
+        'customer.catalog.category-directory' => 'Modules\Customer\Catalog\Livewire\CategoryDirectory',
+        'customer.catalog.item-listing' => 'Modules\Customer\Catalog\Livewire\ItemListing',
+        'customer.catalog.item-detail' => 'Modules\Customer\Catalog\Livewire\ItemDetail',
+
+        // Cart and checkout
+        'customer.cart.cart-page' => 'Modules\Customer\Cart\Livewire\CartPage',
+        'customer.checkout.checkout-page' => 'Modules\Customer\Checkout\Livewire\CheckoutPage',
+
+        // Orders
+        'customer.order.order-history' => 'Modules\Customer\Order\Livewire\OrderHistory',
+        'customer.order.order-detail' => 'Modules\Customer\Order\Livewire\OrderDetail',
+        'customer.order.order-confirmation' => 'Modules\Customer\Order\Livewire\OrderConfirmation',
+        'customer.order.order-tracking' => 'Modules\Customer\Order\Livewire\OrderTracking',
+
+        // Stores
+        'customer.store.store-directory' => 'Modules\Customer\Store\Livewire\StoreDirectory',
+        'customer.store.store-profile' => 'Modules\Customer\Store\Livewire\StoreProfile',
+
+        // Account
+        'customer.account.login-register' => 'Modules\Customer\Account\Livewire\LoginRegister',
+        'customer.account.account-profile' => 'Modules\Customer\Account\Livewire\AccountProfile',
+        'customer.account.address-book' => 'Modules\Customer\Account\Livewire\AddressBook',
+        'customer.account.account-dashboard' => 'Modules\Customer\Account\Livewire\AccountDashboard',
+    ];
+
+    public function boot(Router $router): void
+    {
+        $this->registerMiddleware($router);
+        $this->registerViewNamespace();
+        $this->registerComponents();
+        $this->registerRoutes();
+    }
+
+    private function registerMiddleware(Router $router): void
+    {
+        $router->aliasMiddleware('customer', EnsureCustomer::class);
+    }
+
+    /**
+     * One `customer::` namespace over every sub-module's `Views` directory, as
+     * the admin panel does. `Shell/Views/layouts/app.blade.php` is therefore
+     * `customer::layouts.app`, and `Catalog/Views/catalog/listing.blade.php`
+     * is `customer::catalog.listing` — the module folder inside `Views` is
+     * what keeps two modules' `listing` views apart.
+     */
+    private function registerViewNamespace(): void
+    {
+        $this->loadViewsFrom($this->viewPaths(), 'customer');
+    }
+
+    /** @return list<string> */
+    private function viewPaths(): array
+    {
+        $paths = glob(__DIR__.'/*/Views', GLOB_ONLYDIR);
+
+        return $paths === false ? [] : $paths;
+    }
+
+    private function registerComponents(): void
+    {
+        foreach (self::COMPONENTS as $alias => $component) {
+            Livewire::component($alias, $component);
+        }
+    }
+
+    /**
+     * The storefront sits at the site root, so there is no URL prefix — only
+     * a `customer.` name prefix.
+     *
+     * `Route::middleware('web')` is the whole point of this method. The admin
+     * module loads its routes with `loadRoutesFrom()` and no middleware group,
+     * which leaves all 16 /admin routes without StartSession, EncryptCookies
+     * or ValidateCsrfToken. The storefront takes the seller module's shape
+     * instead, and CustomerShellSmokeTest fails the build if it ever drifts.
+     */
+    private function registerRoutes(): void
+    {
+        Route::middleware('web')
+            ->name('customer.')
+            ->group(__DIR__.'/Routes/web.php');
+    }
+}

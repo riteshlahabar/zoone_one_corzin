@@ -1,0 +1,60 @@
+{{--
+    THE storefront shell — `customer::layouts.app`.
+
+    Every customer-facing screen renders inside this one layout. Header and
+    footer come only from `zoone_one_homepage_logo_slider.html`; a page agent
+    supplies the <main> content and nothing else.
+
+    What a page contributes:
+      $slot                     — the page's own <main> element
+      @push('styles')  …        — that page's vanilla CSS, consuming var(--…)
+      @push('scripts') …        — that page's own behaviour
+      #[Title('…')] or $title   — the browser title
+
+    What a page must never do: re-declare a design token, restate a chrome
+    rule, or print its own header or footer.
+--}}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+
+    <title>{{ $title ?? 'ZOONE ONE — Discover Offers. Shop Smart.' }}</title>
+
+    {{-- The two display faces the design uses, nothing more. --}}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
+
+    {{-- Tokens first, chrome second. Nothing else is global. --}}
+    <link rel="stylesheet" href="{{ asset('assets/customer/tokens.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/customer/chrome.css') }}">
+
+    @stack('styles')
+
+    @livewireStyles
+</head>
+
+<body>
+    @include('customer::layouts.partials.header')
+
+    {{ $slot }}
+
+    @include('customer::layouts.partials.footer')
+
+    {{-- The shell owns the toast element; any page calls notify('…'). --}}
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="{{ asset('assets/customer/chrome.js') }}"></script>
+
+    @livewireScripts
+
+    @stack('scripts')
+</body>
+
+</html>

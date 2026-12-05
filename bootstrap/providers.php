@@ -3,6 +3,7 @@
 use App\Providers\AppServiceProvider;
 use App\Repositories\RepositoryServiceProvider;
 use Modules\Admin\AdminServiceProvider;
+use Modules\Customer\CustomerServiceProvider;
 use Modules\Seller\SellerServiceProvider;
 
 return [
@@ -10,4 +11,5 @@ return [
     RepositoryServiceProvider::class,
     AdminServiceProvider::class,
     SellerServiceProvider::class,
+    CustomerServiceProvider::class,
 ];

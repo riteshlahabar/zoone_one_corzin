@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\Route;
+use Modules\Customer\Http\Controllers\LogoutController;
+
+/*
+ * The customer storefront. Mounted at the site root and named customer.* by
+ * CustomerServiceProvider, which wraps the whole file in the `web` middleware
+ * group — so every route below carries EncryptCookies, StartSession and
+ * ValidateCsrfToken. CustomerShellSmokeTest proves it, because /admin shipped
+ * without them.
+ *
+ * Screens are mounted by their registered Livewire ALIAS, not by their class:
+ *   Route::livewire('cart', 'customer.cart.cart-page')
+ * Laravel validates a class-string route action the moment the file is loaded,
+ * so naming classes here would break the whole site until all sixteen screens
+ * existed. The alias defers that to dispatch time, which is what lets nine
+ * agents build nine screens in parallel against a routes file that is already
+ * finished. Aliases are declared in CustomerServiceProvider::COMPONENTS.
+ *
+ * Two tiers, and the split is deliberate:
+ *
+ *   public   — browse. A guest must reach the home page, the categories, a
+ *              listing, an item and a store without signing in, or the
+ *              storefront cannot be indexed or shared.
+ *   customer — anything that belongs to a person: the cart, checkout, orders
+ *              and the account screens. EnsureCustomer refuses a guest and a
+ *              non-customer account alike.
+ *
+ * Every screen in the manifest already has its route here. A page agent
+ * creates the component class and its view and NOTHING in this file.
+ */
+
+/* ---------------------------------------------------------------- public */
+
+Route::livewire('/', 'customer.home.storefront')->name('home');
+
+Route::livewire('categories', 'customer.catalog.category-directory')->name('categories');
+
+/*
+ * `{category}` is a category slug, not an id — there is nothing to enumerate
+ * and nothing to scope, so no whereNumber here. ItemListing resolves it
+ * through CatalogRepository and 404s on anything unpublished.
+ */
+Route::livewire('c/{category}', 'customer.catalog.item-listing')->name('catalog');
+
+/*
+ * `/i/{id}` and `/stores/{id}` are the only public ids on the storefront.
+ * Both are numeric and both must be resolved through a repository method that
+ * filters on publicly-listed status — a published item, an approved and
+ * tradeable seller. An id that does not pass that filter is a 404, never a
+ * record. See docs/rules/security.md.
+ */
+Route::livewire('i/{id}', 'customer.catalog.item-detail')->whereNumber('id')->name('item');
+
+Route::livewire('stores', 'customer.store.store-directory')->name('stores');
+Route::livewire('stores/{id}', 'customer.store.store-profile')->whereNumber('id')->name('store');
+
+/*
+ * Sign in and register are one screen, as the design has them. `guest` keeps
+ * a signed-in customer out of it; LoginRegister itself does the throttling
+ * and the session regeneration.
+ */
+Route::middleware('guest')->group(function (): void {
+    Route::livewire('login', 'customer.account.login-register')->name('login');
+});
+
+/* -------------------------------------------------------------- customer */
+
+/*
+ * No `auth` here on purpose — it would redirect a guest to the framework's
+ * default route('login'), which this app does not define. EnsureCustomer
+ * refuses the guest itself and sends it to /login, the same way
+ * EnsureSellerRole guards /seller.
+ */
+Route::middleware('customer')->group(function (): void {
+    Route::post('logout', LogoutController::class)->name('logout');
+
+    /*
+     * Cart and checkout. Neither carries an id: the basket is always the
+     * signed-in customer's own, resolved from the authenticated user, so
+     * there is no identifier anybody could swap. Quantity is the only number
+     * the client may send — AddToCartAction and CartPricer own every price.
+     */
+    Route::livewire('cart', 'customer.cart.cart-page')->name('cart');
+    Route::livewire('checkout', 'customer.checkout.checkout-page')->name('checkout');
+
+    /*
+     * Orders. One list and three per-order screens. Every `{id}` below must be
+     * loaded through OrderRepository's customer-scoped lookup, so another
+     * customer's order id is a 404 rather than a leak — and it is checked on
+     * every render, not only on mount.
+     */
+    Route::livewire('orders', 'customer.order.order-history')->name('orders');
+    Route::livewire('orders/{id}', 'customer.order.order-detail')
+        ->whereNumber('id')
+        ->name('order');
+    Route::livewire('orders/{id}/confirmation', 'customer.order.order-confirmation')
+        ->whereNumber('id')
+        ->name('order.confirmation');
+    Route::livewire('orders/{id}/tracking', 'customer.order.order-tracking')
+        ->whereNumber('id')
+        ->name('order.tracking');
+
+    /*
+     * The account. None of these carries an id either: the record is always
+     * the signed-in account's own. An address id appears only as a Livewire
+     * action argument on the address book, where AddressRepository scopes it
+     * to the authenticated customer.
+     */
+    Route::livewire('account', 'customer.account.account-profile')->name('account');
+    Route::livewire('account/dashboard', 'customer.account.account-dashboard')->name('account.dashboard');
+    Route::livewire('account/addresses', 'customer.account.address-book')->name('account.addresses');
+});
