@@ -8,6 +8,7 @@ use Modules\Seller\Account\Livewire\AccountProfileForm;
 use Modules\Seller\Account\Livewire\KycDocuments;
 use Modules\Seller\Auth\Livewire\ApprovalStatus;
 use Modules\Seller\Auth\Livewire\Login;
+use Modules\Seller\Auth\Livewire\Register;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Modules\Seller\Catalog\Livewire\StockBoard;
@@ -35,8 +36,19 @@ use Modules\Seller\Store\Livewire\StoreZoneForm;
  * sidebar drops any menu item whose route is not registered yet.
  */
 
+/*
+ * Both doors are `guest`-only: a signed-in seller has no business on either,
+ * and the middleware sends them to the panel instead.
+ *
+ * Register creates the account at UserRole::Seller with the store Pending, so
+ * the owner lands on /seller/status inside the `seller.role` gate below and
+ * outside `seller.approved` — the two KYC screens are reachable, the rest of
+ * the panel is not. That is the whole approval flow, and it was built before
+ * anything could create a seller to walk it.
+ */
 Route::middleware('guest')->group(function (): void {
     Route::get('login', Login::class)->name('login');
+    Route::get('register', Register::class)->name('register');
 });
 
 /*

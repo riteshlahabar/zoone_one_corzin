@@ -58,7 +58,8 @@
                             </div>
 
                             <p class="mt-4 mb-0 text-muted">
-                                Not registered yet? Contact {{ config('app.name') }} support to open a store.
+                                Not registered yet?
+                                <a class="ms-1" href="{{ route('seller.register') }}">Open a store</a>
                             </p>
                         </form>
                     </div>

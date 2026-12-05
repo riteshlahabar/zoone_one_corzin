@@ -96,8 +96,11 @@
             <a href="{{ route('customer.stores') }}"
                 @class(['active' => request()->routeIs('customer.stores', 'customer.store')])>Stores</a>
 
-            @if (Route::has('seller.login'))
-                <a class="seller" href="{{ route('seller.login') }}">Become a Seller &#8599;</a>
+            {{-- The design has this as a dead `href="#seller"`. It points at the
+                 signup rather than the sign-in: someone clicking "Become a
+                 Seller" does not have an account to sign in to yet. --}}
+            @if (Route::has('seller.register'))
+                <a class="seller" href="{{ route('seller.register') }}">Become a Seller &#8599;</a>
             @endif
         </nav>
     </div>

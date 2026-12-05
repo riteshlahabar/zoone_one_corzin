@@ -31,8 +31,12 @@
                 <h2>Bring your business closer to everyone.</h2>
                 <p>Sell products, offer services and reach more customers with ZOONE ONE.</p>
             </div>
-            @if (Route::has('seller.login'))
-                <a class="btn" href="{{ route('seller.login') }}">Become a Seller <span>&rarr;</span></a>
+            {{-- The design's own button fired
+                 notify('Vendor registration will be available soon.'). It is
+                 available now, so the banner links to it; the fallback stays
+                 for the case where the Seller module is not loaded at all. --}}
+            @if (Route::has('seller.register'))
+                <a class="btn" href="{{ route('seller.register') }}">Become a Seller <span>&rarr;</span></a>
             @else
                 <button type="button" class="btn"
                     onclick="notify('Vendor registration is not connected yet.')">Become a Seller

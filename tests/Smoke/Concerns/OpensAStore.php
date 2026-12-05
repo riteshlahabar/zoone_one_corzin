@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Smoke\Concerns;
+
+use App\Enums\DeliveryType;
+use App\Enums\DisplayMode;
+use App\Models\CommissionSlab;
+use App\Models\PincodeCentroid;
+use App\Models\SuperCategory;
+use App\Support\IstDate;
+use Illuminate\Support\Facades\RateLimiter;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
+use Modules\Seller\Auth\Livewire\Register;
+
+/**
+ * The fixture the two registration smoke tests share: one active vertical to
+ * open a store in, one mapped pincode to put it on, and a filled-in form.
+ *
+ * BuildsASellerStore writes an approved store straight into the database,
+ * which is what the panel tests need. This trait does the opposite — it drives
+ * the real screen, because what is under test here is the screen.
+ *
+ * The throttle is cleared in the fixture rather than per test: the limiter is
+ * keyed by IP and every test shares 127.0.0.1, so one test's successful
+ * registrations would otherwise count against the next one's.
+ */
+trait OpensAStore
+{
+    private SuperCategory $vertical;
+
+    private function seedAVerticalAndAPincode(): void
+    {
+        RateLimiter::clear('seller-register:127.0.0.1');
+
+        $slab = CommissionSlab::query()->create([
+            'name' => 'Registration smoke',
+            'rate_bps' => 1000,
+            'effective_from' => IstDate::today(),
+            'is_active' => true,
+        ]);
+
+        $this->vertical = SuperCategory::query()->create([
+            'name' => 'Food',
+            'slug' => 'food',
+            'icon' => 'home',
+            'sort_order' => 1,
+            'is_active' => true,
+            'display_mode' => DisplayMode::SellerFirst->value,
+            'delivery_type' => DeliveryType::Both->value,
+            'min_order_paise' => 9900,
+            'handler_key' => 'generic',
+            'default_commission_slab_id' => $slab->id,
+        ]);
+
+        PincodeCentroid::query()->create([
+            'pincode' => '411001',
+            'lat' => 18.5204,
+            'lng' => 73.8567,
+            'city' => 'Pune',
+            'state' => 'Maharashtra',
+        ]);
+    }
+
+    /**
+     * One good registration, with only the named fields overridden.
+     *
+     * @param  array<string, mixed>  $overrides
+     */
+    private function register(array $overrides = []): void
+    {
+        $this->fillTheForm($overrides)
+            ->call('submit')
+            ->assertHasNoErrors();
+    }
+
+    /**
+     * The form filled in and not yet submitted, so a test can submit it and
+     * assert on the refusal. Every field is set even when the test cares about
+     * one of them: a missing field would fail on `required` instead.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return Testable
+     */
+    private function fillTheForm(array $overrides = [])
+    {
+        $fields = array_merge([
+            'storeName' => 'Sharma Dairy',
+            'superCategoryId' => $this->vertical->id,
+            'addressLine' => '12 Shivaji Road',
+            'pincode' => '411001',
+            'ownerName' => 'Anil Sharma',
+            'email' => 'anil@example.com',
+            'phone' => '9876543210',
+            'password' => 'opensesame',
+            'passwordConfirmation' => 'opensesame',
+        ], $overrides);
+
+        $component = Livewire::test(Register::class);
+
+        foreach ($fields as $field => $value) {
+            $component->set($field, $value);
+        }
+
+        return $component;
+    }
+}

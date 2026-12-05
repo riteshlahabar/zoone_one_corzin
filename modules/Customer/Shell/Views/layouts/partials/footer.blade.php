@@ -29,8 +29,13 @@
 
             <div>
                 <h4>For Business</h4>
+                {{-- Two links, two destinations: the design listed both and
+                     they were both pointed at the sign-in while no signup
+                     existed. "Become a Seller" is the signup now. --}}
+                @if (Route::has('seller.register'))
+                    <a href="{{ route('seller.register') }}">Become a Seller</a>
+                @endif
                 @if (Route::has('seller.login'))
-                    <a href="{{ route('seller.login') }}">Become a Seller</a>
                     <a href="{{ route('seller.login') }}">Vendor Login</a>
                 @endif
             </div>
