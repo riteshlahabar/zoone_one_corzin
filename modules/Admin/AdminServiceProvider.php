@@ -11,11 +11,22 @@ use Modules\Admin\Catalog\Livewire\ItemList;
 use Modules\Admin\Catalog\Livewire\ItemModeration;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Category\Livewire\CategoryList;
+use Modules\Admin\Commission\Livewire\CommissionSlabForm;
+use Modules\Admin\Commission\Livewire\CommissionSlabList;
+use Modules\Admin\Customer\Livewire\CustomerDetail;
+use Modules\Admin\Customer\Livewire\CustomerList;
 use Modules\Admin\Dashboard\Livewire\Dashboard;
+use Modules\Admin\Order\Livewire\OrderDetail;
+use Modules\Admin\Order\Livewire\OrderList;
+use Modules\Admin\Payout\Livewire\PayoutLedger;
+use Modules\Admin\Payout\Livewire\PayoutStatement;
+use Modules\Admin\Payout\Livewire\SettlementRun;
+use Modules\Admin\Report\Livewire\SalesReport;
 use Modules\Admin\Seller\Livewire\SellerCommissionForm;
 use Modules\Admin\Seller\Livewire\SellerList;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
+use Modules\Admin\Setting\Livewire\SystemSettings;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryList;
 
@@ -39,6 +50,17 @@ class AdminServiceProvider extends ServiceProvider
         'admin.seller-review' => SellerReview::class,
         'admin.seller-zone-form' => SellerZoneForm::class,
         'admin.seller-commission-form' => SellerCommissionForm::class,
+        'admin.commission-slab-list' => CommissionSlabList::class,
+        'admin.commission-slab-form' => CommissionSlabForm::class,
+        'admin.order-list' => OrderList::class,
+        'admin.order-detail' => OrderDetail::class,
+        'admin.payout-ledger' => PayoutLedger::class,
+        'admin.settlement-run' => SettlementRun::class,
+        'admin.payout-statement' => PayoutStatement::class,
+        'admin.customer-list' => CustomerList::class,
+        'admin.customer-detail' => CustomerDetail::class,
+        'admin.sales-report' => SalesReport::class,
+        'admin.system-settings' => SystemSettings::class,
     ];
 
     public function boot(): void

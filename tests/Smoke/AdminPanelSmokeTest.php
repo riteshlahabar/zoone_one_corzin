@@ -124,6 +124,16 @@ final class AdminPanelSmokeTest extends TestCase
             route('admin.seller.review', ['id' => $this->seller->id]),
             route('admin.seller.zone', ['id' => $this->seller->id]),
             route('admin.seller.commission', ['id' => $this->seller->id]),
+            route('admin.item.index'),
+            route('admin.order.index'),
+            route('admin.commission.index'),
+            route('admin.commission.create'),
+            route('admin.commission.edit', ['id' => CommissionSlab::query()->firstOrFail()->id]),
+            route('admin.payout.index'),
+            route('admin.payout.run'),
+            route('admin.customer.index'),
+            route('admin.report.sales'),
+            route('admin.setting.index'),
         ];
 
         foreach ($routes as $url) {

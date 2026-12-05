@@ -1,0 +1,58 @@
+@php
+    use App\Support\IstDate;
+@endphp
+{{-- Every attempt, failures included. A declined card is part of the order's
+     history, so a retry sits beside it rather than replacing it — which is
+     what makes this screen the place a disputed payment is reconciled. --}}
+<div class="table-responsive">
+    <table class="table table-bordernone">
+        <thead class="bg-light">
+            <tr>
+                <th scope="col">Attempt</th>
+                <th scope="col">Gateway</th>
+                <th scope="col" class="text-end">Amount</th>
+                <th scope="col">Status</th>
+                <th scope="col">Reference</th>
+                <th scope="col">When</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($order->payments as $payment)
+                <tr>
+                    <td>#{{ $payment->id }}</td>
+                    <td>{{ $payment->gateway }}</td>
+                    <td class="text-end">{{ $payment->amount()->format() }}</td>
+                    <td>
+                        <span class="badge badge-light-{{ $payment->status->colour() }}">
+                            {{ $payment->status->label() }}
+                        </span>
+                        @if ($payment->failure_reason)
+                            <span class="f-light f-12 d-block">{{ $payment->failure_reason }}</span>
+                        @endif
+                    </td>
+                    <td class="f-12">
+                        {{ $payment->gateway_payment_id ?: $payment->gateway_order_id }}
+                        @if ($payment->gateway_refund_id)
+                            <span class="f-light d-block">refund {{ $payment->gateway_refund_id }}</span>
+                        @endif
+                    </td>
+                    <td class="f-12">
+                        @if ($payment->refunded_at)
+                            refunded {{ IstDate::dateTime($payment->refunded_at) }}
+                        @elseif ($payment->paid_at)
+                            paid {{ IstDate::dateTime($payment->paid_at) }}
+                        @else
+                            opened {{ IstDate::dateTime($payment->created_at) }}
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="6" class="f-light">
+                        No payment has been opened on this order yet.
+                    </td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+</div>

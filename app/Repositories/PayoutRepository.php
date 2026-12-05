@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Models\Payout;
+use App\Models\PayoutLine;
+use App\Models\Seller;
+use App\Repositories\Contracts\PayoutRepositoryContract;
+use App\Support\Money;
+use Illuminate\Database\Eloquent\Builder;
+
+final class PayoutRepository implements PayoutRepositoryContract
+{
+    public function ledgerQuery(): Builder
+    {
+        return Payout::query()->with(['seller:id,store_name', 'paidBy:id,name']);
+    }
+
+    public function find(int $id): ?Payout
+    {
+        return Payout::query()->find($id);
+    }
+
+    public function findForStatement(int $id): ?Payout
+    {
+        return Payout::query()
+            ->with([
+                'seller:id,store_name,phone,city',
+                'paidBy:id,name',
+                // The lines and the order each one settled: a statement has to
+                // name the orders, and the store will quote those numbers back.
+                'lines.order:id,order_number,delivered_at,delivery_type',
+            ])
+            ->find($id);
+    }
+
+    public function lineQuery(int $payoutId): Builder
+    {
+        return PayoutLine::query()
+            ->where('payout_id', $payoutId)
+            ->with('order:id,order_number,delivered_at');
+    }
+
+    public function settleableStoreOptions(): array
+    {
+        return Seller::query()
+            ->whereHas('orders', fn (Builder $q) => $q
+                ->payoutEligible()
+                ->whereDoesntHave('payoutLine'))
+            ->orderBy('store_name')
+            ->pluck('store_name', 'id')
+            ->all();
+    }
+
+    public function pendingCount(): int
+    {
+        return Payout::query()->pending()->count();
+    }
+
+    public function pendingTotal(): Money
+    {
+        return Money::fromPaise((int) Payout::query()->pending()->sum('net_paise'));
+    }
+}

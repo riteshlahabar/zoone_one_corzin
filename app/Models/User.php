@@ -48,6 +48,17 @@ class User extends Authenticatable
         return $this->hasMany(Address::class, 'customer_id');
     }
 
+    /**
+     * Orders this account placed as a customer. Used to ask a question *about*
+     * the account — how many, how much — in the admin customer list. A screen
+     * listing the orders themselves goes through OrderRepository, where the
+     * scoping rule for each surface is written down.
+     */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class, 'customer_id');
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;

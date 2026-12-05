@@ -19,7 +19,11 @@ final class OrderRepository implements OrderRepositoryContract
             ->with([
                 'seller:id,store_name',
                 'customer:id,name,phone',
-            ]);
+            ])
+            // The admin list shows a line count per row, and it is this
+            // query's only caller: counted here it is one aggregate, counted
+            // in the view it is one query per row.
+            ->withCount('lines');
     }
 
     public function find(int $id): ?Order
@@ -35,6 +39,14 @@ final class OrderRepository implements OrderRepositoryContract
                 'customer:id,name,email,phone',
                 'lines',
                 'statusChangedBy:id,name',
+                // Every attempt, failures included: the admin detail screen is
+                // where a disputed payment is reconciled, and the refund button
+                // needs the captured one without a second query for it.
+                'payments',
+                // Whether this order has already been settled. Null is the
+                // normal case, so it is a null check on a loaded relation
+                // rather than a query the screen runs every time.
+                'payoutLine:id,payout_id,order_id',
             ])
             ->find($id);
     }
@@ -183,6 +195,22 @@ final class OrderRepository implements OrderRepositoryContract
         }
 
         return $all;
+    }
+
+    /**
+     * Dead orders still holding the customer's money. This is admin's own work
+     * queue, not the seller's: the console is the only screen that refunds, so
+     * nothing moves these rows on unless an operator sees them.
+     */
+    public function awaitingRefundCount(): int
+    {
+        return Order::query()
+            ->whereIn('status', [
+                OrderStatus::Rejected->value,
+                OrderStatus::Cancelled->value,
+            ])
+            ->whereHas('capturedPayment')
+            ->count();
     }
 
     public function awaitingSellerCount(int $sellerId): int

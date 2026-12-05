@@ -13,12 +13,11 @@ use App\Enums\UserRole;
 use App\Models\Order;
 use App\Models\User;
 use App\Support\OrderNumber;
-use Livewire\Features\SupportTesting\Testable;
 
 /**
  * The customer order screens' own fixture, on top of BuildsAnOrder: a second
- * customer whose order must be unreachable, the seller-side walk that moves an
- * order along, and the download reader every export assertion needs.
+ * customer whose order must be unreachable, and the seller-side walk that
+ * moves an order along.
  *
  * Shared by CustomerOrdersSmokeTest and CustomerOrderHistorySmokeTest, which
  * are split because one tests four screens and the other tests a list.
@@ -26,6 +25,7 @@ use Livewire\Features\SupportTesting\Testable;
 trait DrivesCustomerOrders
 {
     use BuildsAnOrder;
+    use ReadsAnExport;
 
     /** An order belonging to a different customer entirely. */
     private function makeStrangersOrder(): Order
@@ -62,15 +62,5 @@ trait DrivesCustomerOrders
         $this->walkToDispatched($order);
 
         app(DeliverOrderAction::class)->handle($order, $this->owner);
-    }
-
-    /** Livewire hands a streamed download back as a base64 effect. */
-    private function csvFrom(Testable $screen): string
-    {
-        $download = $screen->effects['download'] ?? null;
-
-        $this->assertNotNull($download, 'The export produced no download.');
-
-        return base64_decode((string) $download['content'], true) ?: '';
     }
 }

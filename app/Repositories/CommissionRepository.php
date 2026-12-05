@@ -53,7 +53,15 @@ final class CommissionRepository implements CommissionRepositoryContract
         return CommissionSlab::query()
             ->whereNull('seller_id')
             ->where('is_active', true)
-            ->where('super_category_id', $superCategoryId)
+            // whereNull, not where(..., null). The seeded "Platform default"
+            // slab carries no vertical, and `super_category_id = null` matches
+            // no row at all — which would have let a second platform-wide slab
+            // save with no overlap warning at all.
+            ->when(
+                $superCategoryId === null,
+                fn (Builder $q) => $q->whereNull('super_category_id'),
+                fn (Builder $q) => $q->where('super_category_id', $superCategoryId),
+            )
             ->when($ignoreId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreId))
             // Two windows overlap unless one ends before the other starts.
             ->whereDate('effective_from', '<=', $to ?? '9999-12-31')

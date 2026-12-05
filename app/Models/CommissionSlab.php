@@ -9,6 +9,7 @@ use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -52,6 +53,28 @@ class CommissionSlab extends Model
     public function ratePercent(): string
     {
         return number_format($this->rate_bps / 100, 2).'%';
+    }
+
+    /**
+     * The rate as a column value. An accessor rather than a bespoke table cell
+     * because the CRUD kit renders exports through Column::display(): a view
+     * cell would show "10.00%" on screen and write 1000 to the spreadsheet.
+     */
+    protected function rateDisplay(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->ratePercent());
+    }
+
+    /**
+     * Which vertical this slab prices. A null super_category_id is not missing
+     * data — it is the platform-wide slab any vertical may point its default
+     * at — so it must not render as the kit's em dash for an empty cell.
+     */
+    protected function verticalLabel(): Attribute
+    {
+        return Attribute::get(
+            fn (): string => $this->superCategory?->name ?? 'Every vertical',
+        );
     }
 
     public function flatFee(): Money

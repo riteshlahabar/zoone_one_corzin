@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Admin\Customer\Livewire;
+
+use App\Livewire\Crud\Config\Column;
+use App\Livewire\Crud\Config\Filter;
+use App\Livewire\Crud\Config\RowAction;
+use App\Livewire\Crud\Config\TableConfig;
+use App\Livewire\Crud\DataTable;
+use App\Models\User;
+use App\Repositories\Contracts\CustomerRepositoryContract;
+use App\Repositories\Contracts\OrderRepositoryContract;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Layout;
+
+/**
+ * Menu 9 — one customer: their order history, and the only decision admin has
+ * over the account.
+ *
+ * A DataTable, because the history *is* the screen — and that gives the
+ * operator the kit's filters, pagination and CSV / XLSX / XLS export over one
+ * customer's orders, which is what a support query actually needs.
+ *
+ * The history comes from OrderRepository::historyQuery(), the same method the
+ * customer's own screen uses, so admin and customer are never shown different
+ * sets of orders. Blocking lives in BlocksACustomer.
+ */
+#[Layout('cuba.layouts.master')]
+class CustomerDetail extends DataTable
+{
+    use Concerns\BlocksACustomer;
+
+    public int $customerId = 0;
+
+    /**
+     * Optional only so this stays a legal override of the kit's own mount():
+     * PHP refuses a child that adds a required parameter. The route always
+     * supplies it, so a null id is a 404 like any account that is not there.
+     */
+    public function mount(?int $id = null): void
+    {
+        $this->customerId = (int) $id;
+
+        abort_if($id === null || $this->customer() === null, 404);
+
+        parent::mount();
+    }
+
+    protected function tableQuery(): Builder
+    {
+        return app(OrderRepositoryContract::class)->historyQuery($this->customerId);
+    }
+
+    protected function tableConfig(): TableConfig
+    {
+        return TableConfig::make('Order history')
+            ->columns([
+                Column::text('order_number', 'Order')->sortable()->searchable(),
+                Column::text('seller.store_name', 'Store')->searchable(),
+                Column::badge('status', 'Stage')->sortable(),
+                Column::text('delivery_type', 'Fulfilment'),
+                Column::money('grand_total_paise', 'Paid')->sortable(),
+                Column::dateTime('placed_at', 'Placed')->sortable(),
+            ])
+            ->filters([Filter::dateRange('placed_at', 'Placed')])
+            ->rowActions([RowAction::view('Open order')])
+            ->defaultSort('id', 'desc')
+            ->searchPlaceholder('Order number or store…')
+            ->emptyMessage('This account has never placed an order.')
+            ->exportAs('customer-'.$this->customerId.'-orders');
+    }
+
+    public function render(): View
+    {
+        $customer = $this->customerOrFail();
+        $config = $this->tableConfig();
+
+        return view('admin::customer.detail', [
+            'customer' => $customer,
+            'config' => $config,
+            'rows' => $this->rows($config),
+        ])->layoutData([
+            'pageTitle' => $customer->name,
+            'breadcrumbs' => [
+                ['label' => 'Customers', 'route' => 'admin.customer.index'],
+                ['label' => $customer->name],
+            ],
+        ]);
+    }
+
+    /** The history explains an order; the order console is where it is worked. */
+    protected function handleRowAction(string $key, int $id): void
+    {
+        if ($key === 'view') {
+            $this->redirectRoute('admin.order.show', ['id' => $id], navigate: true);
+        }
+    }
+
+    public function customerOrFail(): User
+    {
+        $customer = $this->customer();
+
+        abort_if($customer === null, 404);
+
+        return $customer;
+    }
+
+    /**
+     * Scoped to UserRole::Customer in the repository, so a seller's or an
+     * admin's id posted at this route is a 404 rather than an account this
+     * screen could block.
+     */
+    private function customer(): ?User
+    {
+        return app(CustomerRepositoryContract::class)->find($this->customerId);
+    }
+}

@@ -7,11 +7,11 @@ namespace Tests\Smoke;
 use App\Enums\ItemStatus;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Admin\Catalog\Livewire\ItemList;
 use Modules\Admin\Catalog\Livewire\ItemModeration;
 use Tests\Smoke\Concerns\BuildsACatalog;
+use Tests\Smoke\Concerns\ReadsAnExport;
 use Tests\TestCase;
 
 /**
@@ -22,6 +22,7 @@ use Tests\TestCase;
 final class AdminCatalogModerationSmokeTest extends TestCase
 {
     use BuildsACatalog;
+    use ReadsAnExport;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -154,15 +155,5 @@ final class AdminCatalogModerationSmokeTest extends TestCase
 
         // Nothing is written when any row fails, so a half-import is impossible.
         $this->assertSame(0, Item::query()->count());
-    }
-
-    /** Livewire hands a streamed download back as a base64 effect, not a response. */
-    private function csvFrom(Testable $response): string
-    {
-        $download = $response->effects['download'] ?? null;
-
-        $this->assertNotNull($download, 'The export produced no download.');
-
-        return base64_decode((string) $download['content'], true) ?: '';
     }
 }

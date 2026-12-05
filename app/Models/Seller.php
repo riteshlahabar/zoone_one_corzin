@@ -86,6 +86,17 @@ class Seller extends Model
         return $this->hasMany(CommissionSlab::class);
     }
 
+    /**
+     * Every order against this store. Read through this relation only to ask a
+     * question *about* the store — which stores still have something to settle,
+     * for instance. A screen listing orders goes through OrderRepository, where
+     * the scoping rules for each surface are written down.
+     */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
     public function statusChangedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'status_changed_by');

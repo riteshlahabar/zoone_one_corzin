@@ -19,12 +19,20 @@ use Illuminate\Database\Eloquent\Builder;
  */
 interface OrderRepositoryContract
 {
-    /** Query for the admin order list to sort, filter and paginate. */
+    /**
+     * Query for the admin order list to sort, filter and paginate. Carries
+     * lines_count, so the list shows a line count without a query per row.
+     */
     public function query(): Builder;
 
     public function find(int $id): ?Order;
 
-    /** Order with lines, store and customer for the detail screen, in one trip. */
+    /**
+     * Order with lines, store, customer and every payment attempt, for the
+     * admin detail screen, in one trip. Unscoped by design: the admin console
+     * legitimately reaches every order, which is why it sits behind EnsureAdmin
+     * and no other surface may call this.
+     */
     public function findForDetail(int $id): ?Order;
 
     /** The only way a seller screen may load an order: scoped to its own store. */
@@ -91,6 +99,12 @@ interface OrderRepositoryContract
 
     /** @return array<string, int> status value => count, for list filter badges */
     public function countsByStatus(): array;
+
+    /**
+     * Rejected or cancelled orders whose captured payment has not gone back —
+     * the admin sidebar badge, and the only prompt that a refund is owed.
+     */
+    public function awaitingRefundCount(): int;
 
     /** Orders waiting on this store's decision — the seller sidebar badge. */
     public function awaitingSellerCount(int $sellerId): int;
