@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Customer\Store\Livewire\Concerns;
+
+use Illuminate\Validation\ValidationException;
+
+/**
+ * The CLAUDE.md rule "scroll to and highlight the first invalid field" for the
+ * two store screens, whose filter inputs are hand-built rather than CRUD kit
+ * fields.
+ *
+ * chrome.js already owns the scroll, the `.is-invalid` class and the focus; all
+ * this does is name the field it should act on.
+ *
+ * The error bag is filled here on purpose: Livewire populates it from its own
+ * `exception()` hook, which runs only after the calling method has unwound, so
+ * a dispatch sent before the re-throw would otherwise travel with an empty bag.
+ */
+trait FocusesFirstInvalidField
+{
+    /**
+     * Validates one field and, when it fails, tells chrome.js which field to
+     * scroll to before letting the exception through.
+     *
+     * @return array<string, mixed>
+     */
+    protected function validateFieldAndFocus(string $field): array
+    {
+        try {
+            return $this->validateOnly($field);
+        } catch (ValidationException $e) {
+            $this->setErrorBag($e->validator->errors());
+            $this->dispatch('crud-focus-invalid', field: $field);
+
+            throw $e;
+        }
+    }
+}

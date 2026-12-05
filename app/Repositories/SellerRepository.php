@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\DeliveryType;
 use App\Enums\SellerStatus;
 use App\Models\CommissionSlab;
 use App\Models\Seller;
@@ -14,6 +15,36 @@ use Illuminate\Support\Collection;
 
 final class SellerRepository implements SellerRepositoryContract
 {
+    /**
+     * The only seller columns a customer-facing screen may read.
+     *
+     * KYC documents, commission slabs and payout figures live in other tables
+     * and are never joined here. `gstin` and `fssai` are left out of the
+     * select on purpose, so no storefront view can print a licence number by
+     * accident; `status` stays in because Seller::isOpenNow() reads it.
+     *
+     * @var list<string>
+     */
+    private const PUBLIC_COLUMNS = [
+        'id', 'super_category_id', 'store_name', 'slug', 'status',
+        'phone', 'email', 'address_line', 'city', 'state', 'pincode',
+        'lat', 'lng', 'zone_radius_km', 'delivery_type',
+        'opens_at', 'closes_at', 'is_open',
+        'min_order_paise', 'delivery_fee_paise', 'approved_at',
+    ];
+
+    /**
+     * Sort key => [column, direction]. A storefront may only name a key, so a
+     * crafted query string can never reach orderBy() as a column name.
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    private const PUBLIC_SORTS = [
+        'name' => ['store_name', 'asc'],
+        'newest' => ['approved_at', 'desc'],
+        'delivery_fee' => ['delivery_fee_paise', 'asc'],
+    ];
+
     public function query(): Builder
     {
         return Seller::query()
@@ -42,6 +73,111 @@ final class SellerRepository implements SellerRepositoryContract
             // Counted, not loaded: the review screen only says whether an override exists.
             ->withCount('commissionSlabs')
             ->find($id);
+    }
+
+    public function publiclyListedStores(int $limit): Collection
+    {
+        return Seller::query()
+            ->approved()
+            ->select(self::PUBLIC_COLUMNS)
+            ->with('superCategory:id,name')
+            ->orderBy('store_name')
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * Stores a customer may see. APPROVED is the one status allowed to trade,
+     * so nothing else is publicly listed — a pending, rejected or suspended
+     * store cannot reach a storefront screen, by filter or by id.
+     *
+     * @param  array{search?: ?string, super_category_id?: ?int, fulfilment?: ?string, open_now?: bool}  $filters
+     */
+    public function publiclyListedQuery(array $filters = [], string $sort = 'name'): Builder
+    {
+        [$column, $direction] = self::PUBLIC_SORTS[$sort] ?? self::PUBLIC_SORTS['name'];
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        $vertical = (int) ($filters['super_category_id'] ?? 0);
+        $fulfilment = (string) ($filters['fulfilment'] ?? '');
+
+        return Seller::query()
+            ->approved()
+            ->select(self::PUBLIC_COLUMNS)
+            ->with('superCategory:id,name,slug,min_order_paise')
+            ->when($search !== '', fn (Builder $q) => $this->matchNameCityOrPincode($q, $search))
+            ->when($vertical > 0, fn (Builder $q) => $q->inVertical($vertical))
+            // Mirrors DeliveryType::allowsDelivery() / allowsPickup(), so a
+            // store offering both stays in either list.
+            ->when(
+                $fulfilment === 'delivery',
+                fn (Builder $q) => $q->where('delivery_type', '!=', DeliveryType::Pickup->value)
+            )
+            ->when(
+                $fulfilment === 'pickup',
+                fn (Builder $q) => $q->where('delivery_type', '!=', DeliveryType::Seller->value)
+            )
+            ->when((bool) ($filters['open_now'] ?? false), fn (Builder $q) => $this->openRightNow($q))
+            ->orderBy($column, $direction)
+            ->orderBy('id');
+    }
+
+    /** One publicly listed store, or null. Never a row a customer may not see. */
+    public function findPubliclyListed(int $id): ?Seller
+    {
+        return Seller::query()
+            ->approved()
+            ->select(self::PUBLIC_COLUMNS)
+            ->with('superCategory:id,name,slug,min_order_paise')
+            ->whereKey($id)
+            ->first();
+    }
+
+    /** @return array<string, string> sort key => label, for a storefront sort box. */
+    public function publicSortOptions(): array
+    {
+        return [
+            'name' => 'Store name (A to Z)',
+            'newest' => 'Newest on ZOONE ONE',
+            'delivery_fee' => 'Lowest delivery fee',
+        ];
+    }
+
+    /** Bound LIKE, never interpolated. Escapes the wildcards a shopper may type. */
+    private function matchNameCityOrPincode(Builder $query, string $search): void
+    {
+        $term = '%'.addcslashes($search, '%_\\').'%';
+
+        $query->where(function (Builder $q) use ($term): void {
+            $q->where('store_name', 'like', $term)
+                ->orWhere('city', 'like', $term)
+                ->orWhere('pincode', 'like', $term);
+        });
+    }
+
+    /**
+     * The SQL form of Seller::isOpenNow(): the manual toggle plus the IST
+     * trading window, overnight windows included.
+     */
+    private function openRightNow(Builder $query): void
+    {
+        $now = IstDate::now()->format('H:i:s');
+
+        $query->where('is_open', true)
+            ->where(function (Builder $window) use ($now): void {
+                $window->where(function (Builder $sameDay) use ($now): void {
+                    $sameDay->whereColumn('opens_at', '<=', 'closes_at')
+                        ->where('opens_at', '<=', $now)
+                        ->where('closes_at', '>=', $now);
+                })->orWhere(function (Builder $overnight) use ($now): void {
+                    $overnight->whereColumn('opens_at', '>', 'closes_at')
+                        ->where(function (Builder $either) use ($now): void {
+                            $either->where('opens_at', '<=', $now)
+                                ->orWhere('closes_at', '>=', $now);
+                        });
+                });
+            });
     }
 
     public function slugExists(string $slug, ?int $ignoreId = null): bool

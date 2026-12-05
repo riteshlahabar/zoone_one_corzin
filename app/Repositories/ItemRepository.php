@@ -60,6 +60,56 @@ final class ItemRepository implements ItemRepositoryContract
             ->get();
     }
 
+    public function publicListingQuery(
+        array $categoryIds,
+        ?int $minPaise = null,
+        ?int $maxPaise = null,
+        string $sort = 'recommended',
+    ): Builder {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $categoryIds))));
+
+        $query = $this->publiclyListed()
+            ->with(['seller:id,store_name,slug,city', 'category:id,name,slug'])
+            // An empty branch must match nothing, not everything.
+            ->whereIn('category_id', $ids === [] ? [0] : $ids)
+            ->when($minPaise !== null, fn (Builder $q) => $q->where('price_paise', '>=', $minPaise))
+            ->when($maxPaise !== null, fn (Builder $q) => $q->where('price_paise', '<=', $maxPaise));
+
+        // The sort key is matched against the vocabulary, never interpolated:
+        // `?sort=` arrives from the browser and must not reach orderBy().
+        // Every branch ends on id so paging is stable across equal values.
+        return match ($sort) {
+            'price-asc' => $query->orderBy('price_paise')->orderBy('id'),
+            'price-desc' => $query->orderByDesc('price_paise')->orderBy('id'),
+            'newest' => $query->orderByDesc('created_at')->orderBy('id'),
+            'name' => $query->orderBy('name')->orderBy('id'),
+            default => $query->orderByDesc('created_at')->orderBy('id'),
+        };
+    }
+
+    public function latestPubliclyListed(int $limit): Collection
+    {
+        return $this->publiclyListed()
+            ->with(['seller:id,store_name', 'category:id,name'])
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * One store's public shelf, for the store profile's paginated grid. Built
+     * on publiclyListed(), so a store that stops trading empties its own shelf
+     * without this method restating the rule.
+     */
+    public function publicShelfForSeller(int $sellerId): Builder
+    {
+        return $this->publiclyListed()
+            ->with(['category:id,name,slug'])
+            ->forSeller($sellerId)
+            ->orderBy('name')
+            ->orderBy('id');
+    }
+
     /**
      * The one definition of "a customer may see this": the item is on sale and
      * its store is approved. Written once so no storefront query can forget

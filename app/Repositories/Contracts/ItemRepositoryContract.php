@@ -15,6 +15,15 @@ use Illuminate\Database\Eloquent\Collection;
  */
 interface ItemRepositoryContract
 {
+    /**
+     * The sort keys the public listing understands, and the only ones it will
+     * act on. The vocabulary lives with the query that implements it so a
+     * screen validates against the same list the repository matches against.
+     *
+     * @var list<string>
+     */
+    public const PUBLIC_SORTS = ['recommended', 'price-asc', 'price-desc', 'newest', 'name'];
+
     /** Query for a list screen to sort, filter and paginate. */
     public function query(): Builder;
 
@@ -45,6 +54,43 @@ interface ItemRepositoryContract
      * @return Collection<int, Item>
      */
     public function relatedPubliclyListed(Item $item, int $limit = 4): Collection;
+
+    /**
+     * The `/c/{category}` listing query: publicly listed rows inside one
+     * category branch, narrowed by the filters the screen collected and
+     * ordered by one of PUBLIC_SORTS.
+     *
+     * The filter lives here rather than on the screen for the same reason
+     * findPubliclyListed()'s does — a listing that forgot half of it would
+     * publish drafts and suspended stores. Prices are paise, never floats,
+     * and `$sort` is matched against PUBLIC_SORTS instead of being treated as
+     * a column name. The screen paginates the builder server-side.
+     *
+     * @param  list<int>  $categoryIds  the category and its descendants
+     */
+    public function publicListingQuery(
+        array $categoryIds,
+        ?int $minPaise = null,
+        ?int $maxPaise = null,
+        string $sort = 'recommended',
+    ): Builder;
+
+    /**
+     * The newest publicly listed items across every approved store, for the
+     * storefront's "popular products" strip. Same filter as
+     * findPubliclyListed(), so the strip can never surface a row the detail
+     * screen would have 404'd.
+     *
+     * @return Collection<int, Item>
+     */
+    public function latestPubliclyListed(int $limit): Collection;
+
+    /**
+     * One store's publicly listed shelf, as a query the store profile paginates
+     * server-side. Same "a customer may see this" filter as
+     * findPubliclyListed(), narrowed to one seller.
+     */
+    public function publicShelfForSeller(int $sellerId): Builder;
 
     /** The only way a seller screen may load an item: scoped to its own store. */
     public function findForSeller(int $id, int $sellerId): ?Item;

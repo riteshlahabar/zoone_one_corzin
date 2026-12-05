@@ -1,0 +1,120 @@
+{{--
+    Item detail page CSS, lifted from the <main> half of
+    `zoone_one_product_details_modern.html` with every neutral hex replaced by a
+    token from tokens.css. Included from detail.blade.php's @push('styles').
+
+    Nothing the shell already owns is restated here: .wrap, section, .btn,
+    .breadcrumb, .panel, .price, .field/.req/.field-error/.is-invalid and the
+    responsive chrome all come from chrome.css. The hero price gets its own
+    class rather than re-styling the shared .price primitive.
+--}}
+.detail-hero{
+    padding:26px 0 54px;
+    background:
+        radial-gradient(ellipse at 12% 8%, var(--orange-soft) 0, transparent 28%),
+        radial-gradient(ellipse at 90% 0%, rgba(64,33,143,.07) 0, transparent 32%),
+        var(--white);
+}
+.product-layout{display:grid;grid-template-columns:minmax(0,1.03fr) minmax(420px,.97fr);gap:34px;align-items:start}
+
+/* --- Gallery ----------------------------------------------------------- */
+.gallery{position:sticky;top:150px;padding:16px;background:var(--white);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow)}
+.main-photo{position:relative;min-height:480px;border-radius:var(--radius);background:linear-gradient(145deg,var(--surface),var(--orange-soft));display:grid;place-items:center;overflow:hidden}
+.main-photo:before{content:"";position:absolute;width:390px;height:390px;border:1px solid rgba(64,33,143,.07);border-radius:50%;box-shadow:0 0 0 35px rgba(64,33,143,.03),0 0 0 75px rgba(245,130,0,.03)}
+.main-photo img{position:relative;z-index:1;width:88%;height:420px;object-fit:contain;mix-blend-mode:multiply;transition:transform .35s}
+.main-photo:hover img{transform:scale(1.045)}
+.zoom-note{position:absolute;z-index:2;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:30px;padding:8px 14px;color:var(--muted);font-size:11px;white-space:nowrap}
+
+/* --- The buy panel ----------------------------------------------------- */
+.product-info{padding:27px 28px 25px;background:var(--white);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow)}
+.store-tag{display:inline-block;background:var(--purple-soft);color:var(--purple);border:1px solid rgba(64,33,143,.14);border-radius:30px;padding:8px 12px;font-size:10px;font-weight:800;letter-spacing:1px}
+.product-info h1{font-family:var(--font-display);font-size:clamp(28px,3vw,38px);line-height:1.12;font-weight:800;color:var(--navy);letter-spacing:-1.3px;margin:18px 0 12px}
+.unit-line{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding-bottom:18px;border-bottom:1px solid var(--line)}
+.unit-line b{color:var(--navy)}
+.price-row{display:flex;align-items:baseline;gap:12px;margin-top:18px}
+.detail-price{font-family:var(--font-display);font-size:34px;font-weight:800;color:var(--navy);letter-spacing:-1px}
+.tax-note{font-size:11px;color:var(--muted);margin-top:5px}
+.stock-note{margin-top:14px;font-size:12px;font-weight:800;color:var(--green)}
+.stock-note.closed{color:var(--amber)}
+.info-label{font-size:13px;font-weight:800;color:var(--navy);margin:20px 0 10px}
+
+.buy-row{display:grid;grid-template-columns:120px 1fr 1fr;gap:10px;margin:8px 0 18px}
+.qty{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:var(--radius-sm);padding:0 8px;background:var(--white)}
+.qty button{border:0;background:none;color:var(--purple);font-size:21px;width:26px;line-height:1}
+.qty button[disabled]{color:var(--muted);cursor:not-allowed}
+.qty span{font-weight:800;color:var(--navy);font-size:14px}
+.buy-row .btn{border-radius:var(--radius-sm);padding:14px 12px;font-size:13px}
+.btn-cart{background:var(--purple);color:var(--white);box-shadow:0 8px 18px rgba(64,33,143,.16)}
+.btn-buy{background:var(--orange);color:var(--white);box-shadow:0 8px 18px rgba(245,130,0,.16)}
+.buy-row .btn:not([disabled]):hover{transform:translateY(-2px);filter:brightness(1.04)}
+.qty-error{display:block;margin:0 0 12px;font-size:12px;color:var(--red)}
+
+.item-notice{margin:0 0 16px;padding:11px 14px;border-radius:var(--radius-sm);font-size:12px;font-weight:700;background:var(--purple-soft);color:var(--purple)}
+.item-notice.failed{background:rgba(214,75,75,.08);color:var(--red)}
+
+/* --- Delivery check, trust strip and the store card -------------------- */
+.delivery-box{border:1px solid var(--line);border-radius:var(--radius-md);padding:15px;background:var(--surface)}
+.delivery-box>b{font-size:13px;color:var(--navy)}
+.pin-row{display:flex;gap:8px;margin-top:11px;align-items:flex-start}
+.pin-row .field{flex:1;min-width:0;margin-bottom:0}
+.pin-row .field label{font-size:12px}
+.pin-row button{border:0;border-radius:var(--radius-sm);background:var(--navy);color:var(--white);padding:0 18px;height:46px;margin-top:26px;font-weight:800}
+.delivery-result{font-size:12px;margin-top:9px;font-weight:800}
+.delivery-result.yes{color:var(--green)}
+.delivery-result.no{color:var(--red)}
+
+.trust-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}
+.trust{background:var(--surface);border-radius:12px;padding:11px 9px;color:var(--muted);font-size:10px}
+.trust strong{display:block;color:var(--navy);font-size:11px;margin-bottom:4px}
+
+.seller-box{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:var(--radius-md);padding:13px;margin-top:18px;background:var(--white)}
+.seller-avatar{width:44px;height:44px;min-width:44px;border-radius:14px;background:linear-gradient(135deg,var(--navy),var(--purple));color:var(--white);display:grid;place-items:center;font-weight:900;font-size:14px}
+.seller-box b{color:var(--navy);font-size:13px}
+.seller-box small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.seller-box>a{margin-left:auto;color:var(--purple);font-size:11px;font-weight:800;white-space:nowrap}
+
+/* --- Tabs -------------------------------------------------------------- */
+.details-tabs{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin-top:28px;box-shadow:var(--shadow-sm)}
+.tab-buttons{display:flex;gap:8px;border-bottom:1px solid var(--line);padding-bottom:12px;overflow:auto}
+.tab-btn{border:0;background:none;padding:11px 17px;color:var(--muted);font-weight:800;white-space:nowrap;border-radius:30px}
+.tab-btn.active{background:var(--navy);color:var(--white)}
+.tab-panel{padding:20px 4px 4px;color:var(--muted);font-size:14px;line-height:1.8}
+.tab-panel h3{font-family:var(--font-display);color:var(--navy);margin:0 0 10px;font-size:19px}
+.spec-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.spec{border:1px solid var(--line);border-radius:14px;padding:15px;background:var(--surface)}
+.spec b{display:block;color:var(--navy);font-size:12px;margin-bottom:4px}
+.spec span{color:var(--muted);font-size:13px}
+
+/* --- You may also like ------------------------------------------------- */
+.related{padding:20px 0 65px;background:var(--surface)}
+.related h2{font-family:var(--font-display);font-size:29px;font-weight:800;color:var(--navy);margin:0}
+.related p{color:var(--muted);font-size:14px;margin:6px 0 0}
+.related-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:20px}
+.related-card{display:block;background:var(--white);border:1px solid var(--line);border-radius:17px;padding:15px}
+.related-card:hover{box-shadow:var(--shadow-sm);transform:translateY(-2px)}
+.related-card img{width:100%;height:150px;object-fit:contain}
+.related-card b{display:block;color:var(--navy);margin:9px 0 5px;font-size:14px}
+
+@media(max-width:900px){
+    .product-layout{grid-template-columns:1fr;gap:20px}
+    .gallery{position:relative;top:auto}
+    .main-photo{min-height:400px}
+    .main-photo img{height:350px}
+    .related-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:600px){
+    .detail-hero{padding:18px 0 35px}
+    .gallery{padding:10px;border-radius:20px}
+    .main-photo{min-height:320px}
+    .main-photo img{height:290px}
+    .product-info{padding:21px 17px;border-radius:20px}
+    .buy-row{grid-template-columns:100px 1fr 1fr;gap:7px}
+    .buy-row .btn{font-size:11px;padding:13px 5px}
+    .trust-row{grid-template-columns:1fr}
+    .trust{display:flex;justify-content:space-between;gap:10px}
+    .details-tabs{padding:15px;border-radius:18px}
+    .spec-grid{grid-template-columns:1fr}
+    .related-grid{gap:10px}
+    .related-card{padding:10px}
+    .related-card img{height:115px}
+}

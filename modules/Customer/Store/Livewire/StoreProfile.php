@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Customer\Store\Livewire;
+
+use App\Models\Seller;
+use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Repositories\Contracts\SellerRepositoryContract;
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+/**
+ * `/stores/{id}` — one store's public profile and its shelf.
+ *
+ * `{id}` is one of only two public ids on the storefront, so the lookup goes
+ * through SellerRepository::findPubliclyListed(), which returns APPROVED rows
+ * only. Anything else is abort(404) — never a record, never a 403 that would
+ * confirm the id exists.
+ *
+ * mount() takes the scalar and resolves it here on purpose: SubstituteBindings
+ * runs before the storefront's own middleware, so a model type-hint would load
+ * the row before any gate. The store is re-resolved on every render, not only
+ * on mount, so a store suspended mid-session stops being readable at once.
+ *
+ * The design's reviews, offers, services and follow affordances are absent:
+ * there is no reviews, offers or bookings table in the domain and inventing
+ * one would be speculative. See docs/map/customer-stores.md.
+ */
+#[Layout('customer::layouts.app')]
+final class StoreProfile extends Component
+{
+    use Concerns\ShowsDeliveryReach;
+    use WithPagination;
+
+    public const PER_PAGE = 9;
+
+    public const TABS = ['products' => 'Products', 'about' => 'About'];
+
+    #[Locked]
+    public int $storeId = 0;
+
+    public string $tab = 'products';
+
+    public function mount(int $id): void
+    {
+        $this->storeId = $id;
+
+        // Resolved now so a store that is not publicly listed 404s on arrival.
+        $this->store();
+    }
+
+    public function showTab(string $tab): void
+    {
+        $this->tab = array_key_exists($tab, self::TABS) ? $tab : 'products';
+        $this->resetPage();
+    }
+
+    public function render(): View
+    {
+        $store = $this->store();
+        $items = app(ItemRepositoryContract::class);
+
+        return view('customer::store.profile', [
+            'store' => $store,
+            'shelf' => $items->publicShelfForSeller($this->storeId)->paginate(self::PER_PAGE),
+            'shelfCount' => $items->sellableCountForSeller($this->storeId),
+            'reach' => $this->deliveryReach($store),
+        ])->title($store->store_name.' | ZOONE ONE');
+    }
+
+    /** Every load re-checks that this store is still publicly listed. */
+    private function store(): Seller
+    {
+        return app(SellerRepositoryContract::class)->findPubliclyListed($this->storeId)
+            ?? abort(404);
+    }
+}

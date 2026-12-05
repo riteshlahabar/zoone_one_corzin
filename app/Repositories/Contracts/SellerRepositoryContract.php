@@ -20,6 +20,34 @@ interface SellerRepositoryContract
     /** Seller with everything the KYC viewer shows, in one trip. */
     public function findForReview(int $id): ?Seller;
 
+    /**
+     * A handful of stores a guest may be shown, for the storefront's "popular
+     * local stores" strip. Only an approved store is publicly listed, so the
+     * status clause lives here and not on the screen. Nothing from KYC,
+     * commission or payout is loaded — a customer never sees those.
+     *
+     * @return Collection<int, Seller>
+     */
+    public function publiclyListedStores(int $limit): Collection;
+
+    /**
+     * The store directory's query, for server-side pagination. APPROVED only,
+     * with a sort key the repository whitelists — the screen never names a
+     * column. KYC, commission and payout columns are not even selected.
+     *
+     * @param  array{search?: ?string, super_category_id?: ?int, fulfilment?: ?string, open_now?: bool}  $filters
+     */
+    public function publiclyListedQuery(array $filters = [], string $sort = 'name'): Builder;
+
+    /**
+     * One store for `/stores/{id}`. An unapproved id resolves to null so the
+     * screen can abort(404) rather than leak a record that is not trading.
+     */
+    public function findPubliclyListed(int $id): ?Seller;
+
+    /** @return array<string, string> sort key => label, for the directory's sort box. */
+    public function publicSortOptions(): array;
+
     public function slugExists(string $slug, ?int $ignoreId = null): bool;
 
     /** @return array<int, string> id => store name, for a store select box or filter. */

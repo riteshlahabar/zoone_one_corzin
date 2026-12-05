@@ -1,0 +1,60 @@
+{{--
+    One cart line. $line is an App\Pricing\Data\PricedLine, so the unit price
+    and the line total on screen are the catalog's answer from this render —
+    nothing here is read from the cart row, and the quantity is the only value
+    posted back.
+--}}
+@php($lineId = $line->cartLineId)
+@php($max = \App\Models\CartLine::MAX_QUANTITY)
+@php($typed = (int) ($quantities[$lineId] ?? $line->quantity))
+<div @class(['item', 'gone' => !$line->isAvailable()])>
+    {{-- Placeholder image, as in the design: there is no item image uploader yet. --}}
+    <img class="productimg" src="https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400&q=85" alt=""
+        aria-hidden="true">
+
+    <div class="iteminfo">
+        <h3>
+            @if (Route::has('customer.item'))
+                <a href="{{ route('customer.item', ['id' => $line->item->id]) }}">{{ $line->item->name }}</a>
+            @else
+                {{ $line->item->name }}
+            @endif
+        </h3>
+        <p>
+            {{ $line->item->unit_label }}
+            @if (filled($line->item->sku))
+                &middot; {{ $line->item->sku }}
+            @endif
+        </p>
+
+        @if ($line->isAvailable())
+            <span class="stock">&bull; In stock</span>
+        @else
+            <span class="stock out">&bull; {{ $line->unavailableReason }}</span>
+        @endif
+
+        <div class="price">{{ $line->unitPrice->format() }}</div>
+
+        <div class="itemcontrols">
+            <div class="field qtyfield" data-field="quantities.{{ $lineId }}">
+                <label for="qty-{{ $lineId }}">Qty<span class="req">*</span></label>
+                <div class="qty">
+                    <button type="button" wire:click="stepDown({{ $lineId }})" @disabled($typed <= 1)
+                        aria-label="One fewer {{ $line->item->name }}">&minus;</button>
+                    <input id="qty-{{ $lineId }}" type="number" inputmode="numeric" min="1" max="{{ $max }}"
+                        step="1" wire:model.blur="quantities.{{ $lineId }}"
+                        aria-label="Quantity of {{ $line->item->name }}">
+                    <button type="button" wire:click="stepUp({{ $lineId }})" @disabled($typed >= $max)
+                        aria-label="One more {{ $line->item->name }}">+</button>
+                </div>
+                @error('quantities.' . $lineId)
+                    <span class="field-error">{{ $message }}</span>
+                @enderror
+            </div>
+
+            <button type="button" class="actionlink" wire:click="removeLine({{ $lineId }})">Remove</button>
+        </div>
+    </div>
+
+    <div class="itemtotal">{{ $line->lineTotal->format() }}</div>
+</div>

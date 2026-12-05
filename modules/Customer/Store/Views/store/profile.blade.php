@@ -1,0 +1,255 @@
+{{--
+    `/stores/{id}` — one store's public profile.
+
+    Content is the <main> of `zoone_one_vendor_store_profile.html` only; the
+    shell owns the header, footer and toast. The design's Reviews, Offers and
+    Services tabs, its rating/review stats and its Follow button are not here:
+    the domain has no reviews, offers or bookings table and inventing one would
+    be speculative code. What remains is the store's own record and its shelf.
+--}}
+<main id="storeProfile" class="wrap">
+    <div class="breadcrumb">
+        <a href="{{ route('customer.home') }}" wire:navigate>Home</a> &nbsp;&rsaquo;&nbsp;
+        <a href="{{ route('customer.stores') }}" wire:navigate>Stores</a> &nbsp;&rsaquo;&nbsp;
+        <b>{{ $store->store_name }}</b>
+    </div>
+
+    <section class="storecover">
+        {{-- Design placeholder image, kept as a placeholder: sellers have no
+             image column and no media table was invented for one. --}}
+        <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=1500"
+            alt="{{ $store->store_name }} storefront">
+        <div class="covercopy">
+            <span>LOCAL BUSINESS &bull; ZOONE ONE</span>
+            <h1>{{ $store->store_name }}</h1>
+            <p>{{ $store->superCategory?->name }} in {{ $store->city }}</p>
+        </div>
+    </section>
+
+    <div class="profile-card">
+        <div class="identity">
+            <h2>
+                {{ $store->store_name }}
+                <span class="verified">&check; VERIFIED BY ZOONE ONE</span>
+            </h2>
+            <p>{{ $store->superCategory?->name }} &middot; {{ $store->delivery_type->label() }}</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat">
+                <b>{{ $shelfCount }}</b>
+                <span>{{ \Illuminate\Support\Str::plural('Product', $shelfCount) }}</span>
+            </div>
+            <div class="stat">
+                <b>{{ $store->minOrder()->format() }}</b>
+                <span>Minimum order</span>
+            </div>
+            <div class="stat">
+                <b>{{ $store->deliveryFee()->isZero() ? 'Free' : $store->deliveryFee()->format() }}</b>
+                <span>Delivery</span>
+            </div>
+            @if ($reach !== null && $reach['distance'] !== null)
+                <div class="stat">
+                    <b>{{ $reach['distance'] }}</b>
+                    <span>From your address</span>
+                </div>
+            @endif
+        </div>
+
+        <div class="profile-actions">
+            <a class="btn primary" target="_blank" rel="noopener noreferrer"
+                href="https://www.google.com/maps/search/?api=1&amp;query={{ urlencode($store->lat.','.$store->lng) }}">
+                Directions &#8599;
+            </a>
+        </div>
+    </div>
+
+    <div class="quickinfo">
+        <span class="{{ $store->isOpenNow() ? 'open' : 'shut' }}">
+            &bull; <b>{{ $store->isOpenNow() ? 'Open now' : 'Closed now' }}</b>
+        </span>
+        <span>&#8982; {{ $store->city }}, {{ $store->state }} {{ $store->pincode }}</span>
+        <span>&#9711; {{ substr((string) $store->opens_at, 0, 5) }} &ndash;
+            {{ substr((string) $store->closes_at, 0, 5) }} IST</span>
+        <span>&#9635; <b>{{ $store->delivery_type->label() }}</b></span>
+    </div>
+
+    <div class="content-layout">
+        <section class="mainpanel">
+            <div class="tabs" role="tablist">
+                @foreach (\Modules\Customer\Store\Livewire\StoreProfile::TABS as $key => $label)
+                    <button type="button" role="tab" class="tab {{ $tab === $key ? 'active' : '' }}"
+                        aria-selected="{{ $tab === $key ? 'true' : 'false' }}"
+                        wire:click="showTab('{{ $key }}')">{{ $label }}</button>
+                @endforeach
+            </div>
+
+            @if ($tab === 'products')
+                <div class="tabcontent">
+                    <div class="sectiontitle">
+                        <div>
+                            <h3>Shop {{ $store->store_name }}</h3>
+                            <p>Everything this store has on sale right now.</p>
+                        </div>
+                    </div>
+
+                    @if ($shelf->isEmpty())
+                        <div class="shelfempty">
+                            <b>Nothing on sale here just now</b>
+                            This store has no published items in stock at the moment.
+                        </div>
+                    @else
+                        <div class="products">
+                            @foreach ($shelf as $item)
+                                <article class="product">
+                                    {{-- Design placeholder image, kept as a placeholder. --}}
+                                    <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=400"
+                                        alt="{{ $item->name }}" loading="lazy">
+                                    <div class="productbody">
+                                        <h4>{{ $item->name }}</h4>
+                                        <span class="unit">{{ $item->unit_label }}</span>
+                                        <div><span class="price">{{ $item->price()->format() }}</span></div>
+                                        <a class="smallbtn" wire:navigate
+                                            href="{{ route('customer.item', ['id' => $item->id]) }}">View item</a>
+                                    </div>
+                                </article>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    @include('customer::store.pager', ['paginator' => $shelf, 'noun' => 'item'])
+                </div>
+            @else
+                <div class="tabcontent">
+                    <div class="sectiontitle">
+                        <div>
+                            <h3>About this business</h3>
+                            <p>What ZOONE ONE holds on record for this store.</p>
+                        </div>
+                    </div>
+                    <div class="aboutgrid">
+                        <div class="aboutbox">
+                            <b>Business category</b>
+                            <span>{{ $store->superCategory?->name }}</span>
+                        </div>
+                        <div class="aboutbox">
+                            <b>How you get your order</b>
+                            <span>{{ $store->delivery_type->label() }}</span>
+                        </div>
+                        <div class="aboutbox">
+                            <b>Delivery area</b>
+                            <span>Within {{ rtrim(rtrim((string) $store->zone_radius_km, '0'), '.') }} km
+                                of {{ $store->city }} {{ $store->pincode }}</span>
+                        </div>
+                        <div class="aboutbox">
+                            <b>On ZOONE ONE since</b>
+                            <span>{{ \App\Support\IstDate::date($store->approved_at) ?: 'Recently approved' }}</span>
+                        </div>
+                    </div>
+                </div>
+            @endif
+        </section>
+
+        @include('customer::store.profile-sidebar', ['store' => $store, 'reach' => $reach])
+    </div>
+</main>
+
+@push('styles')
+    <style>
+        /* Page CSS for /stores/{id}. Scoped to #storeProfile; shared
+           primitives (.breadcrumb, .btn, .price, .field kit) come from
+           chrome.css and are never restated here. */
+        #storeProfile{padding-bottom:48px}
+        #storeProfile .storecover{position:relative;height:255px;padding:0;border-radius:25px;overflow:hidden;background:var(--navy)}
+        #storeProfile .storecover img{width:100%;height:100%;object-fit:cover;filter:brightness(.68)}
+        #storeProfile .storecover:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(17,24,61,.8),transparent 80%)}
+        #storeProfile .covercopy{position:absolute;z-index:1;left:36px;bottom:29px;color:var(--white)}
+        #storeProfile .covercopy span{font-size:11px;font-weight:800;letter-spacing:1.7px;color:#FFC17C}
+        #storeProfile .covercopy h1{font-family:var(--font-display);font-size:clamp(27px,4vw,43px);letter-spacing:-1.5px;margin:8px 0}
+        #storeProfile .covercopy p{margin:0;font-size:13px;color:#E5E6F2}
+
+        #storeProfile .profile-card{position:relative;z-index:2;display:flex;align-items:center;gap:16px;margin:-34px 24px 0;padding:19px 22px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--white);box-shadow:var(--shadow)}
+        #storeProfile .identity{min-width:0}
+        #storeProfile .identity h2{font-family:var(--font-display);font-size:20px;color:var(--navy);margin:0 0 5px}
+        #storeProfile .verified{display:inline-flex;align-items:center;gap:5px;margin-left:6px;color:var(--green);font-size:10px;font-weight:800}
+        #storeProfile .identity p{margin:0;font-size:12px;color:var(--muted)}
+        #storeProfile .stats{display:flex;gap:20px;margin-left:auto}
+        #storeProfile .stat b{display:block;font-size:15px;color:var(--navy)}
+        #storeProfile .stat span{font-size:10px;color:var(--muted)}
+        #storeProfile .profile-actions{display:flex;gap:8px;margin-left:12px}
+
+        #storeProfile .quickinfo{display:flex;gap:20px;flex-wrap:wrap;padding:17px 5px 20px;font-size:12px;color:var(--muted)}
+        #storeProfile .quickinfo span{display:flex;align-items:center;gap:7px}
+        #storeProfile .quickinfo .open{color:var(--green);font-weight:700}
+        #storeProfile .quickinfo .shut{color:var(--muted);font-weight:700}
+
+        #storeProfile .content-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
+        #storeProfile .mainpanel,#storeProfile .sidepanel{border:1px solid var(--line);border-radius:var(--radius-md);background:var(--white);box-shadow:var(--shadow-sm)}
+        #storeProfile .mainpanel{padding:0}
+        #storeProfile .tabs{display:flex;gap:5px;padding:10px 14px;border-bottom:1px solid var(--line);overflow:auto}
+        #storeProfile .tab{white-space:nowrap;border:0;background:transparent;padding:13px 15px;border-radius:9px;color:var(--muted);font-size:12px;font-weight:800}
+        #storeProfile .tab.active,#storeProfile .tab:hover{background:var(--purple-soft);color:var(--purple)}
+        #storeProfile .tabcontent{padding:22px}
+        #storeProfile .sectiontitle{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:17px}
+        #storeProfile .sectiontitle h3{font-family:var(--font-display);font-size:19px;color:var(--navy);margin:0}
+        #storeProfile .sectiontitle p{margin:5px 0 0;font-size:12px;color:var(--muted)}
+
+        #storeProfile .products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+        #storeProfile .product{border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:.2s}
+        #storeProfile .product:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+        #storeProfile .product img{width:100%;height:130px;object-fit:cover;background:var(--bg)}
+        #storeProfile .productbody{padding:11px}
+        #storeProfile .productbody h4{font-size:13px;color:var(--navy);margin:0 0 6px}
+        #storeProfile .unit{display:block;margin-bottom:8px;font-size:11px;color:var(--muted)}
+        #storeProfile .smallbtn{display:block;margin-top:10px;padding:8px;border-radius:8px;background:var(--purple-soft);color:var(--purple);text-align:center;font-size:11px;font-weight:800}
+        #storeProfile .smallbtn:hover{background:var(--orange-soft);color:var(--orange-ink)}
+        #storeProfile .shelfempty{padding:34px;border:1px dashed var(--line);border-radius:var(--radius-md);text-align:center;font-size:13px;color:var(--muted)}
+        #storeProfile .shelfempty b{display:block;margin-bottom:7px;color:var(--navy)}
+
+        #storeProfile .aboutgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+        #storeProfile .aboutbox{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+        #storeProfile .aboutbox b{display:block;margin-bottom:6px;font-size:11px;color:var(--navy)}
+        #storeProfile .aboutbox span{font-size:12px;color:var(--muted);line-height:1.6}
+
+        #storeProfile .sidepanel{padding:19px;margin-bottom:15px}
+        #storeProfile .sidepanel h3{font-family:var(--font-display);font-size:14px;color:var(--navy);margin:0 0 14px}
+        #storeProfile .hours{width:100%;border-collapse:collapse;font-size:12px}
+        #storeProfile .hours td{padding:8px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+        #storeProfile .hours td:last-child{text-align:right;color:var(--ink);font-weight:700}
+        #storeProfile .hours tr.today td{color:var(--purple);font-weight:800}
+        #storeProfile .address{font-size:12px;color:var(--muted);line-height:1.6}
+        #storeProfile .mapbox{display:grid;place-items:center;height:120px;margin-top:12px;border-radius:11px;background:linear-gradient(135deg,var(--purple-soft),var(--orange-soft));color:var(--purple);font-size:12px;font-weight:800}
+        #storeProfile .side-cta{display:flex;gap:8px;margin-top:13px}
+        #storeProfile .side-cta .btn{flex:1}
+        #storeProfile .contactline{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+        #storeProfile .contactline:last-child{border:0}
+        #storeProfile .contactline i{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--purple-soft);color:var(--purple);font-style:normal}
+        #storeProfile .reachline{padding:11px 12px;border-radius:11px;font-size:12px;font-weight:700;line-height:1.5}
+        #storeProfile .reachline.yes{background:rgba(22,134,91,.08);color:var(--green)}
+        #storeProfile .reachline.no{background:var(--orange-soft);color:var(--amber)}
+
+        #storeProfile .pager{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:20px}
+        #storeProfile .pagebtn{padding:11px 16px;border:1px solid var(--line);border-radius:12px;background:var(--white);color:var(--purple);font-size:12px;font-weight:800}
+        #storeProfile .pagebtn[disabled]{opacity:.5;cursor:not-allowed;color:var(--muted)}
+        #storeProfile .pagecount{font-size:12px;color:var(--muted)}
+
+        @media(max-width:950px){
+            #storeProfile .content-layout{grid-template-columns:1fr}
+            #storeProfile .sidecols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+            #storeProfile .profile-card{flex-wrap:wrap}
+            #storeProfile .profile-actions{margin-left:0}
+        }
+        @media(max-width:760px){
+            #storeProfile .storecover{height:220px;border-radius:19px}
+            #storeProfile .covercopy{left:20px;bottom:22px}
+            #storeProfile .profile-card{margin:-25px 9px 0;padding:14px;gap:10px}
+            #storeProfile .stats{width:100%;margin:4px 0 0;justify-content:space-between}
+            #storeProfile .profile-actions{width:100%}
+            #storeProfile .profile-actions .btn{flex:1}
+            #storeProfile .products{grid-template-columns:repeat(2,minmax(0,1fr))}
+            #storeProfile .sidecols{grid-template-columns:1fr}
+            #storeProfile .aboutgrid{grid-template-columns:1fr}
+            #storeProfile .pager{justify-content:center}
+        }
+    </style>
+@endpush

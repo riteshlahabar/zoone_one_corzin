@@ -1,0 +1,204 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Customer\Catalog\Livewire;
+
+use App\Actions\Cart\AddToCartAction;
+use App\Enums\UserRole;
+use App\Exceptions\CartLineDeniedException;
+use App\Models\CartLine;
+use App\Models\Item;
+use App\Models\User;
+use App\Repositories\Contracts\ItemRepositoryContract;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * One publicly listed item: /i/{id}.
+ *
+ * Three things it deliberately does not do:
+ *
+ *  - It does not type-hint the model in mount(). SubstituteBindings runs before
+ *    any gate on this app, so a bound model would be fetched by id with no
+ *    filter at all. The scalar comes in and findPubliclyListed() resolves it.
+ *  - It does not load by id alone. findPubliclyListed() demands a published,
+ *    in-stock, un-withdrawn row owned by an approved store, so a draft, a
+ *    rejected item or a suspended store's catalog is a 404 and never a record.
+ *    Re-checked on every render, not only on mount.
+ *  - It does not touch a price. Add to cart hands AddToCartAction a quantity
+ *    and nothing else; the action reads the price off the item row itself.
+ */
+#[Layout('customer::layouts.app')]
+final class ItemDetail extends Component
+{
+    use Concerns\ChecksDeliveryPincode;
+    use Concerns\FocusesFirstInvalidField;
+
+    /** @var list<string> */
+    public const TABS = ['description', 'specifications', 'delivery'];
+
+    public int $itemId;
+
+    public int $quantity = 1;
+
+    public string $activeTab = 'description';
+
+    /** The last thing that happened, shown inline and as the shell's toast. */
+    public string $notice = '';
+
+    public bool $noticeFailed = false;
+
+    public function mount(int $id): void
+    {
+        $this->itemId = $id;
+
+        // 404 rather than 403: the public web has no business learning that an
+        // unpublished item or a suspended store's row exists at all.
+        abort_if($this->item() === null, 404);
+    }
+
+    public function render(): View
+    {
+        $item = $this->itemOrFail();
+
+        return view('customer::catalog.detail', [
+            'item' => $item,
+            'related' => app(ItemRepositoryContract::class)->relatedPubliclyListed($item),
+            'maxQuantity' => CartLine::MAX_QUANTITY,
+        ])->layoutData(['title' => $item->name.' — ZOONE ONE']);
+    }
+
+    /** @return array<string, list<string>> */
+    public function rules(): array
+    {
+        return [
+            'quantity' => ['required', 'integer', 'min:1', 'max:'.CartLine::MAX_QUANTITY],
+            // An Indian PIN code never starts with 0.
+            'pincode' => ['required', 'regex:/^[1-9][0-9]{5}$/'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'quantity.required' => 'Please choose how many you want.',
+            'quantity.integer' => 'Quantity must be a whole number.',
+            'quantity.min' => 'Quantity cannot be lower than 1.',
+            'quantity.max' => 'You can order at most '.CartLine::MAX_QUANTITY.' of one item.',
+            'pincode.required' => 'Please enter the 6-digit PIN code you want delivery to.',
+            'pincode.regex' => 'Enter a valid 6-digit Indian PIN code, for example 411001.',
+        ];
+    }
+
+    public function selectTab(string $tab): void
+    {
+        $this->activeTab = in_array($tab, self::TABS, true) ? $tab : 'description';
+    }
+
+    /** The stepper. Clamped here so the buttons can never post a bad quantity. */
+    public function step(int $by): void
+    {
+        $this->quantity = max(1, min(CartLine::MAX_QUANTITY, $this->quantity + $by));
+        $this->resetValidation('quantity');
+    }
+
+    public function addToCart(): void
+    {
+        $this->putInBasket(thenCheckout: false);
+    }
+
+    public function buyNow(): void
+    {
+        $this->putInBasket(thenCheckout: true);
+    }
+
+    public function checkDelivery(): void
+    {
+        $item = $this->itemOrFail();
+
+        $this->validateFieldAndFocus('pincode');
+        $this->resolveDeliverability($item->seller);
+    }
+
+    /**
+     * Quantity is the only number that crosses the wire. Everything the basket
+     * costs is decided server-side, by the action and then by CartPricer.
+     */
+    private function putInBasket(bool $thenCheckout): void
+    {
+        $item = $this->itemOrFail();
+        $customer = $this->signedInCustomer();
+
+        if ($customer === null) {
+            // The route is public but the basket is not. Remember the item so
+            // EnsureCustomer's own intended-url flow brings them back here.
+            session()->put('url.intended', route('customer.item', ['id' => $this->itemId]));
+            $this->redirectRoute('customer.login', navigate: false);
+
+            return;
+        }
+
+        $this->validateFieldAndFocus('quantity');
+
+        try {
+            app(AddToCartAction::class)->handle($customer, $item, $this->quantity);
+        } catch (CartLineDeniedException $e) {
+            // The message is already written for the customer to read.
+            $this->announce($e->getMessage(), failed: true);
+
+            return;
+        }
+
+        if ($thenCheckout) {
+            $this->redirectRoute('customer.checkout', navigate: false);
+
+            return;
+        }
+
+        $this->announce("{$item->name} is in your basket.");
+    }
+
+    private function announce(string $message, bool $failed = false): void
+    {
+        $this->notice = $message;
+        $this->noticeFailed = $failed;
+        $this->dispatch('item-notice', message: $message);
+    }
+
+    /**
+     * The signed-in account, but only when it is a customer who may still sign
+     * in. A seller or admin browsing the storefront has no basket of its own,
+     * so it is treated as a guest rather than handed one.
+     */
+    private function signedInCustomer(): ?User
+    {
+        $user = Auth::user();
+
+        return $user instanceof User
+            && $user->role === UserRole::Customer
+            && $user->canSignIn()
+                ? $user
+                : null;
+    }
+
+    /** @throws NotFoundHttpException */
+    private function itemOrFail(): Item
+    {
+        $item = $this->item();
+
+        abort_if($item === null, 404);
+
+        return $item;
+    }
+
+    /** Publicly listed, every time — never Item::find(). */
+    private function item(): ?Item
+    {
+        return app(ItemRepositoryContract::class)->findPubliclyListed($this->itemId);
+    }
+}

@@ -1,0 +1,62 @@
+{{--
+    Shopping cart — content taken from the <main> of
+    `zoone_one_shopping_cart_premium.html` (base pass + premium editorial
+    pass). Header, footer, announcement bar and that page's demo navigator are
+    not here: the shell owns the chrome.
+
+    Three things the design showed and this screen does not, because no
+    requirement, table or Action backs them: the coupon box and its Discount
+    line (there is no coupon in the domain and a fake one would promise money),
+    the "♡ Save" wishlist link, and a hard-coded delivery ETA. The store's real
+    fulfilment and fee are shown instead.
+--}}
+<main id="cartpage" class="wrap">
+    @include('customer::cart.styles')
+
+    <div class="breadcrumb">
+        <a href="{{ route('customer.home') }}">Home</a> &nbsp;&rsaquo;&nbsp; Shopping Cart
+    </div>
+
+    <div class="pagehead">
+        <div>
+            <div class="eyebrow">Your picks, all in one place</div>
+            <h1>
+                Shopping Cart
+                <span>({{ $rollup['units'] }} {{ \Illuminate\Support\Str::plural('item', $rollup['units']) }})</span>
+            </h1>
+            <p>Review your items before moving to secure checkout.</p>
+        </div>
+        <a class="continue" href="{{ route('customer.stores') }}">&larr; Continue Shopping</a>
+    </div>
+
+    @if ($baskets === [])
+        @include('customer::cart.empty')
+    @else
+        <div class="layout">
+            <section class="cartpanel">
+                <div class="paneltop">
+                    <h2>Cart Items</h2>
+                    <span>
+                        Items from {{ $rollup['stores'] }}
+                        {{ \Illuminate\Support\Str::plural('store', $rollup['stores']) }}
+                    </span>
+                </div>
+
+                @foreach ($baskets as $basket)
+                    @include('customer::cart.basket', [
+                        'cart' => $basket['cart'],
+                        'priced' => $basket['priced'],
+                        'ready' => $basket['ready'],
+                    ])
+                @endforeach
+            </section>
+
+            <aside>
+                @include('customer::cart.summary')
+                @include('customer::cart.benefits')
+            </aside>
+        </div>
+    @endif
+
+    @include('customer::cart.scripts')
+</main>

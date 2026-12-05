@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Customer\Cart\Livewire\Concerns;
+
+use App\Enums\DeliveryType;
+use App\Models\Cart;
+use App\Pricing\CartPricer;
+use App\Pricing\Data\PricedCart;
+use App\Repositories\Contracts\CartRepositoryContract;
+use App\Support\Money;
+
+/**
+ * The read side of the basket screen.
+ *
+ * Every basket comes from CartRepository::allForCustomer(), which filters on
+ * customer_id, and every figure comes from CartPricer. Nothing is cached on the
+ * component: a seller who repriced an item while the page sat open is quoted
+ * on the next render, which is the whole reason carts carry no money columns.
+ *
+ * Requires the host component to provide customerId(): CartPage does.
+ */
+trait PricesTheBaskets
+{
+    /**
+     * One entry per store the customer is holding a basket at, newest first.
+     *
+     * The Cart model travels alongside its PricedCart because the screen needs
+     * the cart id for its Clear and Checkout controls, and PricedCart — which
+     * is the money, not the row — deliberately does not carry one. `ready` is
+     * resolved here rather than in the view so the template asks a question
+     * instead of making a decision; PlaceOrderAction still has the last word.
+     *
+     * @return list<array{cart: Cart, priced: PricedCart, ready: bool}>
+     */
+    private function baskets(): array
+    {
+        $pricer = app(CartPricer::class);
+
+        return app(CartRepositoryContract::class)
+            ->allForCustomer($this->customerId())
+            ->map(function (Cart $cart) use ($pricer): array {
+                $priced = $pricer->price($cart, $this->previewFulfilment($cart));
+
+                return [
+                    'cart' => $cart,
+                    'priced' => $priced,
+                    'ready' => $this->isCheckoutReady($priced),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Which fulfilment the preview is priced at. Checkout is where the customer
+     * chooses; here the screen shows the store's own default, so a pickup-only
+     * store is never quoted a delivery fee it does not charge.
+     */
+    private function previewFulfilment(Cart $cart): DeliveryType
+    {
+        return $cart->seller->offers(DeliveryType::Seller)
+            ? DeliveryType::Seller
+            : DeliveryType::Pickup;
+    }
+
+    private function isCheckoutReady(PricedCart $priced): bool
+    {
+        return ! $priced->isEmpty()
+            && ! $priced->hasUnavailableLines()
+            && $priced->meetsMinimum();
+    }
+
+    /**
+     * The "all baskets" strip in the aside. Addition of figures CartPricer has
+     * already produced, in integer paise through Money — no rate, fee or
+     * discount is derived here, because across stores there is nothing to
+     * derive: each store is charged and paid out on its own order.
+     *
+     * @param  list<array{cart: Cart, priced: PricedCart, ready: bool}>  $baskets
+     * @return array{itemsTotal: Money, deliveryFee: Money, grandTotal: Money, units: int, stores: int}
+     */
+    private function rollup(array $baskets): array
+    {
+        $itemsTotal = Money::zero();
+        $deliveryFee = Money::zero();
+        $grandTotal = Money::zero();
+        $units = 0;
+
+        foreach ($baskets as $basket) {
+            $priced = $basket['priced'];
+
+            $itemsTotal = $itemsTotal->add($priced->itemsTotal);
+            $deliveryFee = $deliveryFee->add($priced->deliveryFee);
+            $grandTotal = $grandTotal->add($priced->grandTotal);
+            $units += $priced->quantity();
+        }
+
+        return [
+            'itemsTotal' => $itemsTotal,
+            'deliveryFee' => $deliveryFee,
+            'grandTotal' => $grandTotal,
+            'units' => $units,
+            'stores' => count($baskets),
+        ];
+    }
+}

@@ -1,0 +1,64 @@
+{{--
+    Popular products. Real data: the newest publicly listed items —
+    published, in stock, not withdrawn by admin, and owned by an approved
+    store. The filter lives in ItemRepository, not here.
+
+    The design's struck-through "old" price and star rating are dropped: there
+    is no compare-at price column and no reviews table, and inventing either
+    would be a field no requirement needs. Price is rendered by
+    App\Support\Money from integer paise.
+--}}
+@push('styles')
+    <style>
+        .productgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+        .product{border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;background:var(--white);box-shadow:var(--shadow-sm);transition:.2s}
+        .product:hover{transform:translateY(-4px);box-shadow:0 18px 38px rgba(17,27,80,.11)}
+        .productvisual{height:190px;position:relative;overflow:hidden;background:var(--surface)}
+        .productvisual img{width:100%;height:100%;object-fit:cover;transition:.4s}
+        .product:hover .productvisual img{transform:scale(1.05)}
+        .productbody{padding:14px}
+        .productbody small{font-size:11px;color:var(--muted)}
+        .productbody h3{font-size:15px;margin:6px 0 9px}
+        .product-empty{color:var(--muted);font-size:14px;margin:0}
+        @media(max-width:760px){
+            .productgrid{grid-template-columns:repeat(2,1fr);gap:10px}
+            .productvisual{height:145px}
+            .productbody{padding:11px}
+        }
+    </style>
+@endpush
+
+<section id="products">
+    <div class="wrap">
+        <div class="sectionhead">
+            <div>
+                <div class="kicker">HANDPICKED FOR YOU</div>
+                <h2>Popular products</h2>
+                <p>Discover interesting finds from stores on ZOONE ONE.</p>
+            </div>
+            <a class="textlink" href="{{ route('customer.categories') }}">Shop all products &#8599;</a>
+        </div>
+
+        @if ($productCards === [])
+            <p class="product-empty">No products are on sale just yet. New stores are being added — please check
+                back shortly.</p>
+        @else
+            <div class="productgrid">
+                @foreach ($productCards as $card)
+                    <article class="product">
+                        <a href="{{ $card['url'] }}">
+                            <div class="productvisual">
+                                <img src="{{ $card['photo'] }}" alt="{{ $card['name'] }}" loading="lazy">
+                            </div>
+                            <div class="productbody">
+                                <small>{{ $card['category'] }} &middot; {{ $card['store'] }}</small>
+                                <h3>{{ $card['name'] }}</h3>
+                                <span class="price">{{ $card['price'] }}</span>
+                            </div>
+                        </a>
+                    </article>
+                @endforeach
+            </div>
+        @endif
+    </div>
+</section>

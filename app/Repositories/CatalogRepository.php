@@ -9,6 +9,7 @@ use App\Models\CommissionSlab;
 use App\Models\SuperCategory;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
 final class CatalogRepository implements CatalogRepositoryContract
@@ -110,6 +111,20 @@ final class CatalogRepository implements CatalogRepositoryContract
     public function findCategory(int $id): ?Category
     {
         return Category::query()->find($id);
+    }
+
+    public function activeCategoryBySlug(string $slug): ?Category
+    {
+        return Category::query()
+            ->active()
+            ->where('slug', $slug)
+            ->with([
+                'superCategory:id,name,slug',
+                // The sub-category strip on the listing: live branches only.
+                'children' => fn (HasMany $children) => $children->active(),
+            ])
+            ->orderBy('id')
+            ->first();
     }
 
     public function superCategorySlugExists(string $slug, ?int $ignoreId = null): bool

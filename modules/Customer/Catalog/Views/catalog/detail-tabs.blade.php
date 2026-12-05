@@ -1,0 +1,84 @@
+{{--
+    The design's tab strip, minus its "Customer Reviews (248)" tab: there is no
+    reviews table and inventing one to fill a tab is exactly the speculative
+    work CLAUDE.md forbids. Every specification below is a real column.
+--}}
+<section class="details-tabs">
+    <div class="wrap">
+        <div class="tab-buttons" role="tablist">
+            <button type="button" role="tab" wire:click="selectTab('description')"
+                class="tab-btn @if ($activeTab === 'description') active @endif"
+                aria-selected="{{ $activeTab === 'description' ? 'true' : 'false' }}">Description</button>
+
+            <button type="button" role="tab" wire:click="selectTab('specifications')"
+                class="tab-btn @if ($activeTab === 'specifications') active @endif"
+                aria-selected="{{ $activeTab === 'specifications' ? 'true' : 'false' }}">Specifications</button>
+
+            <button type="button" role="tab" wire:click="selectTab('delivery')"
+                class="tab-btn @if ($activeTab === 'delivery') active @endif"
+                aria-selected="{{ $activeTab === 'delivery' ? 'true' : 'false' }}">Delivery &amp; Returns</button>
+        </div>
+
+        @if ($activeTab === 'description')
+            <div class="tab-panel" role="tabpanel" id="description">
+                <h3>About {{ $item->name }}</h3>
+                @if ($item->description)
+                    <p>{{ $item->description }}</p>
+                @else
+                    <p>{{ $seller->store_name }} has not added a description for this item yet.</p>
+                @endif
+            </div>
+        @endif
+
+        @if ($activeTab === 'specifications')
+            <div class="tab-panel" role="tabpanel" id="specifications">
+                <div class="spec-grid">
+                    <div class="spec"><b>Sold as</b><span>{{ $item->unit_label }}</span></div>
+                    <div class="spec"><b>Price</b><span>{{ $item->price()->format() }}</span></div>
+                    @if ($category)
+                        <div class="spec"><b>Category</b><span>{{ $category->name }}</span></div>
+                    @endif
+                    @if ($vertical)
+                        <div class="spec"><b>Department</b><span>{{ $vertical->name }}</span></div>
+                    @endif
+                    @if ($item->sku)
+                        <div class="spec"><b>SKU</b><span>{{ $item->sku }}</span></div>
+                    @endif
+                    <div class="spec">
+                        <b>Sold by</b><span>{{ $seller->store_name }}, {{ $seller->city }}</span>
+                    </div>
+                    <div class="spec">
+                        <b>Listed on</b><span>{{ \App\Support\IstDate::date($item->created_at) }}</span>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        @if ($activeTab === 'delivery')
+            <div class="tab-panel" role="tabpanel" id="delivery">
+                <p>
+                    Fulfilment for this item: <strong>{{ $seller->delivery_type->label() }}</strong>.
+                    @if ($seller->delivery_type->allowsDelivery())
+                        {{ $seller->store_name }} delivers within its own service area; use the PIN
+                        code check above before you order.
+                    @endif
+                    @if ($seller->delivery_type->allowsPickup())
+                        You may also collect this order from the store in {{ $seller->city }}.
+                    @endif
+                </p>
+                <p>
+                    Delivery charge:
+                    <strong>{{ $seller->deliveryFee()->isZero() ? 'Free' : $seller->deliveryFee()->format() }}</strong>
+                    @if (! $seller->minOrder()->isZero())
+                        &middot; minimum order <strong>{{ $seller->minOrder()->format() }}</strong>
+                    @endif
+                </p>
+                <p>
+                    Returns and warranty follow {{ $seller->store_name }}'s own policy. The exact
+                    charge and the fulfilment you have chosen are confirmed on the checkout screen
+                    before you pay.
+                </p>
+            </div>
+        @endif
+    </div>
+</section>

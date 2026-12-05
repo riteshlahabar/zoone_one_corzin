@@ -46,6 +46,17 @@ interface CatalogRepositoryContract
 
     public function findCategory(int $id): ?Category;
 
+    /**
+     * The category a public `/c/{category}` URL names, with its vertical and
+     * its active children for the sub-category strip.
+     *
+     * Switched-off branches come back null so the listing 404s instead of
+     * publishing a category admin has taken down. A slug is unique inside one
+     * vertical only, so a slug shared across verticals resolves to the oldest
+     * row — stable, and the same page every time.
+     */
+    public function activeCategoryBySlug(string $slug): ?Category;
+
     public function superCategorySlugExists(string $slug, ?int $ignoreId = null): bool;
 
     public function categorySlugExists(string $slug, int $superCategoryId, ?int $ignoreId = null): bool;
