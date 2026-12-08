@@ -103,7 +103,10 @@
             border: 0;
             background: none;
             text-align: left;
-            font: inherit;
+            /* Not the `font` shorthand: it resets font-size to the parent and
+               undoes .snav above, which left Sign out larger than the rest. */
+            font-family: inherit;
+            font-weight: inherit;
             color: inherit;
         }
 

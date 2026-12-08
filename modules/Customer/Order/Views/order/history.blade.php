@@ -11,10 +11,14 @@
     however long the page is. Line names live on the detail screen, which loads
     them.
 --}}
-<main id="order-history">
+<main id="order-history" class="accountpage">
     <div class="wrap">
         <nav class="breadcrumb">
-            <a href="{{ route('customer.home') }}">Home</a> &nbsp;/&nbsp; My Account &nbsp;/&nbsp; <b>My Orders</b>
+            <a href="{{ route('customer.home') }}">Home</a> &nbsp;/&nbsp;
+            @if (Route::has('customer.account.dashboard'))
+                <a href="{{ route('customer.account.dashboard') }}">My Account</a> &nbsp;/&nbsp;
+            @endif
+            <b>My Orders</b>
         </nav>
 
         @if (session('success'))
@@ -24,10 +28,16 @@
             <div class="flash bad" role="alert">{{ session('error') }}</div>
         @endif
 
-        <div class="layout">
-            @include('customer::order._account-nav')
+        {{--
+            The account sidebar, shared with every other account screen rather
+            than a trimmed copy of it. This page used to carry its own with
+            five links against the account pages' thirteen, so the menu grew
+            and shrank as a customer moved between their own screens.
+        --}}
+        <div class="accountlayout">
+            @include('customer::account.sidebar', ['customer' => auth()->user()])
 
-            <section>
+            <section class="accountbody">
                 <div class="headrow">
                     <div>
                         <h1>My Orders</h1>
@@ -153,19 +163,6 @@
         .flash.ok{background:rgba(22,134,91,.10);color:var(--green)}
         .flash.bad{background:rgba(214,75,75,.10);color:var(--red)}
 
-        /* --- Account sidebar + body ---------------------------------------- */
-        .layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;align-items:start}
-        .sidebar{background:var(--white);border:1px solid var(--line);border-radius:var(--radius-md);padding:17px 12px;position:sticky;top:96px}
-        .usercard{padding:7px 9px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
-        .userpic{height:42px;width:42px;border-radius:13px;background:linear-gradient(135deg,var(--orange-soft),var(--purple-soft));display:grid;place-items:center;color:var(--purple);font-family:var(--font-display);font-size:14px;font-weight:800}
-        .usercard strong{font-size:11px;color:var(--navy);display:block}
-        .usercard small{font-size:9px;color:var(--muted);display:block;margin-top:4px}
-        .navlabel{font-size:9px;color:var(--muted);font-weight:800;letter-spacing:1.3px;text-transform:uppercase;padding:17px 10px 8px}
-        .snav{display:flex;align-items:center;gap:10px;padding:10px;border-radius:9px;font-size:11px;color:var(--muted);margin:2px 0;width:100%;background:none;border:0;text-align:left}
-        .snav .ic{width:19px;text-align:center;font-size:13px}
-        .snav.active{background:var(--purple-soft);color:var(--purple);font-weight:800}
-        .snav.signout{color:var(--red)}
-        .logout{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 
         /* --- Heading, filters, tabs, sort bar ------------------------------ */
         .headrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 18px}
@@ -218,14 +215,7 @@
         .pager{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;flex-wrap:wrap}
         .pagecount{font-size:11px;color:var(--muted);font-weight:700}
 
-        @media (max-width:1050px){ .sidebar{position:static} }
-
         @media (max-width:860px){
-            .layout{grid-template-columns:1fr;gap:14px}
-            .sidebar{display:flex;overflow-x:auto;gap:5px;padding:9px}
-            .usercard,.navlabel,.logout{display:none}
-            .snav{white-space:nowrap;margin:0;width:auto}
-            .snav .ic{display:none}
         }
 
         @media (max-width:560px){
