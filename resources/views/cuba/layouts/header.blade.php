@@ -4,12 +4,7 @@
     <div class="header-wrapper row m-0">
         <div class="header-logo-wrapper col-auto p-0">
             <div class="logo-wrapper">
-                <a href="{{ route($panelHome ?? 'admin.dashboard') }}">
-                    <img class="img-fluid for-light" src="{{ asset('assets/images/logo/logo.png') }}"
-                        alt="{{ config('app.name') }}">
-                    <img class="img-fluid for-dark" src="{{ asset('assets/images/logo/logo_dark.png') }}"
-                        alt="{{ config('app.name') }}">
-                </a>
+                @include('cuba.layouts.panel-brand')
             </div>
             <div class="toggle-sidebar">
                 <i class="status_toggle middle sidebar-toggle" data-feather="align-center"></i>

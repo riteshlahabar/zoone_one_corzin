@@ -49,14 +49,14 @@ final class AdminMenu
             [
                 'label' => 'Booking questions',
                 'route' => 'admin.booking-question.index',
-                'icon' => 'task',
+                'icon' => 'faq',
                 'active' => 'admin.booking-question.*',
             ],
 
             [
                 'label' => 'Catalog',
                 'route' => 'admin.item.index',
-                'icon' => 'box',
+                'icon' => 'board',
                 'active' => 'admin.item.*',
                 'badge' => $this->moderationBadge(),
                 'badgeColour' => 'warning',
@@ -74,7 +74,7 @@ final class AdminMenu
             [
                 'label' => 'Orders',
                 'route' => 'admin.order.index',
-                'icon' => 'shopping-bag',
+                'icon' => 'ecommerce',
                 'active' => 'admin.order.*',
             ],
 
@@ -82,13 +82,13 @@ final class AdminMenu
             [
                 'label' => 'Commission',
                 'route' => 'admin.commission.index',
-                'icon' => 'tag',
+                'icon' => 'price',
                 'active' => 'admin.commission.*',
             ],
             [
                 'label' => 'Settlements',
                 'route' => 'admin.payout.index',
-                'icon' => 'credit-card',
+                'icon' => 'bonus-kit',
                 'active' => 'admin.payout.*',
                 'badge' => $this->unpaidBadge(),
                 'badgeColour' => 'warning',
@@ -98,7 +98,7 @@ final class AdminMenu
             [
                 'label' => 'Customers',
                 'route' => 'admin.customer.index',
-                'icon' => 'users',
+                'icon' => 'contact',
                 'active' => 'admin.customer.*',
             ],
 
@@ -112,7 +112,7 @@ final class AdminMenu
             [
                 'label' => 'System settings',
                 'route' => 'admin.setting.index',
-                'icon' => 'settings',
+                'icon' => 'form',
                 'active' => 'admin.setting.*',
             ],
         ];

@@ -10,22 +10,17 @@
 @endphp
 <div class="sidebar-wrapper" data-sidebar-layout="stroke-svg">
     <div>
+        {{-- No second sidebar toggle here. Cuba put a grid square beside the
+             logo that duplicates the header's hamburger; one control is
+             enough, and `.sidebar-toggle` in the header still drives it. --}}
         <div class="logo-wrapper">
-            <a href="{{ route($panelHome ?? 'admin.dashboard') }}">
-                <img class="img-fluid for-light" src="{{ asset('assets/images/logo/logo.png') }}"
-                    alt="{{ config('app.name') }}">
-                <img class="img-fluid for-dark" src="{{ asset('assets/images/logo/logo_dark.png') }}"
-                    alt="{{ config('app.name') }}">
-            </a>
+            @include('cuba.layouts.panel-brand')
             <div class="back-btn"><i class="fa-solid fa-angle-left"></i></div>
-            <div class="toggle-sidebar">
-                <i class="status_toggle middle sidebar-toggle" data-feather="grid"></i>
-            </div>
         </div>
         <div class="logo-icon-wrapper">
-            <a href="{{ route($panelHome ?? 'admin.dashboard') }}">
-                <img class="img-fluid" src="{{ asset('assets/images/logo/logo-icon.png') }}"
-                    alt="{{ config('app.name') }}">
+            <a href="{{ route($panelHome ?? 'admin.dashboard') }}" aria-label="ZOONE ONE">
+                <img class="zo-panel-icon" src="{{ asset('assets/brand/zoone-one-icon-180.png') }}"
+                    alt="ZOONE ONE">
             </a>
         </div>
 

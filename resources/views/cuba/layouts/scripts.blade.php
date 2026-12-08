@@ -13,6 +13,8 @@
 <script src="{{ asset('assets/js/sidebar-pin.js') }}"></script>
 {{-- theme --}}
 <script src="{{ asset('assets/js/script.js') }}"></script>
-<script src="{{ asset('assets/js/theme-customizer/customizer.js') }}"></script>
+{{-- Cuba's theme customizer is NOT loaded. It injected two floating buttons
+     at the bottom corner — layout and settings — that let anyone repaint the
+     panel from the browser. The panel has one look, set in code. --}}
 {{-- CRUD kit: first-invalid-field focus, confirm modal, re-init after Livewire swaps --}}
 <script src="{{ asset('assets/js/zooneone-crud.js') }}"></script>
