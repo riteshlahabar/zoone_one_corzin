@@ -3,8 +3,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<link rel="icon" href="{{ asset('assets/images/favicon.png') }}" type="image/x-icon">
-<link rel="shortcut icon" href="{{ asset('assets/images/favicon.png') }}" type="image/x-icon">
+{{-- The ZOONE ONE "Z", cropped from the client wordmark. One icon set for all
+     three surfaces; public/favicon.ico carries 16/32/48 inside it. --}}
+<link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="{{ asset('assets/brand/zoone-one-icon-32.png') }}">
+<link rel="apple-touch-icon" href="{{ asset('assets/brand/zoone-one-icon-180.png') }}">
 <title>{{ $title ?? ($panelTitle ?? 'Admin') }} | {{ config('app.name') }}</title>
 {{-- Google font --}}
 <link href="https://fonts.googleapis.com/css?family=Rubik:400,400i,500,500i,700,700i&amp;display=swap"

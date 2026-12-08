@@ -4,12 +4,7 @@
             <div class="login-card login-dark">
                 <div>
                     <div>
-                        <a class="logo" href="{{ url('/') }}">
-                            <img class="img-fluid for-light" src="{{ asset('assets/images/logo/login.png') }}"
-                                alt="{{ config('app.name') }}">
-                            <img class="img-fluid for-dark" src="{{ asset('assets/images/logo/logo_dark.png') }}"
-                                alt="{{ config('app.name') }}">
-                        </a>
+                        @include('cuba.layouts.brand')
                     </div>
 
                     <div class="login-main">

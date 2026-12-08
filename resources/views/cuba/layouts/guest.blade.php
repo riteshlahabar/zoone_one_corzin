@@ -13,12 +13,7 @@
                 <div class="login-card login-dark">
                     <div>
                         <div>
-                            <a class="logo" href="{{ url('/admin/login') }}">
-                                <img class="img-fluid for-light" src="{{ asset('assets/images/logo/login.png') }}"
-                                    alt="{{ config('app.name') }}">
-                                <img class="img-fluid for-dark" src="{{ asset('assets/images/logo/logo_dark.png') }}"
-                                    alt="{{ config('app.name') }}">
-                            </a>
+                            @include('cuba.layouts.brand', ['href' => url('/admin/login')])
                         </div>
                         <div class="login-main">
                             @include('cuba.layouts.flash')

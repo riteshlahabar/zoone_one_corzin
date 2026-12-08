@@ -38,3 +38,30 @@
 .pagination {
     margin-bottom: 0;
 }
+
+/* --- The ZOONE ONE wordmark on the guest cards -------------------------- */
+/* The Cuba login card is dark (#262932) and the wordmark is navy-on-white, so
+   it gets a white plate rather than a recolour: the brand palette is fixed. */
+.zo-brand {
+    display: block;
+    width: 268px;
+    max-width: 100%;
+    margin: 0 auto 30px;
+    padding: 14px 18px;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .18);
+}
+
+.zo-brand img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+@media (max-width: 575.98px) {
+    .zo-brand {
+        width: 220px;
+        padding: 12px 14px;
+    }
+}
