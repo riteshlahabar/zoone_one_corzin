@@ -51,13 +51,55 @@
                     onclick="notify('Search is not connected yet.')">Search</button>
             </div>
 
+            {{--
+                Icons are inline SVG, not glyphs. The design's placeholders were
+                a ballot box for Orders and a chess pawn for Account, which is
+                what they looked like; and the storefront loads no icon font to
+                swap them for. `currentColor` keeps them on the theme.
+            --}}
             <div class="head-actions">
-                <a class="iconbtn" href="{{ route('customer.cart') }}">&#9863;<small>Cart</small></a>
                 @auth
-                    <a class="iconbtn" href="{{ route('customer.orders') }}">&#9744;<small>Orders</small></a>
-                    <a class="iconbtn" href="{{ route('customer.account') }}">&#9817;<small>Account</small></a>
+                    <span class="welcome">
+                        Welcome <b>{{ Str::before(auth()->user()->name, ' ') }}</b>
+                    </span>
+                @endauth
+
+                <a class="iconbtn" href="{{ route('customer.cart') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 5h2l1.6 9.3a2 2 0 0 0 2 1.7h6.9a2 2 0 0 0 2-1.6L20 8H7" />
+                        <circle cx="10" cy="19.5" r="1.3" />
+                        <circle cx="17" cy="19.5" r="1.3" />
+                    </svg>
+                    <small>Cart</small>
+                </a>
+
+                @auth
+                    <a class="iconbtn" href="{{ route('customer.orders') }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z" />
+                            <path d="M3.5 7.5 12 12l8.5-4.5M12 12v9" />
+                        </svg>
+                        <small>Orders</small>
+                    </a>
+                    <a class="iconbtn" href="{{ route('customer.account') }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="8.5" r="3.5" />
+                            <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+                        </svg>
+                        <small>Account</small>
+                    </a>
                 @else
-                    <a class="iconbtn" href="{{ route('customer.login') }}">&#9817;<small>Sign in</small></a>
+                    <a class="iconbtn" href="{{ route('customer.login') }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="8.5" r="3.5" />
+                            <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+                        </svg>
+                        <small>Sign in</small>
+                    </a>
                 @endauth
             </div>
 
@@ -73,7 +115,11 @@
 
             <div class="mega-wrap">
                 <button type="button" class="navtrigger" onclick="toggleMega(event)"
-                    aria-haspopup="true" aria-controls="mega">Categories&#8964;</button>
+                    aria-haspopup="true" aria-controls="mega">Categories<svg class="caret"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6" />
+                    </svg></button>
                 <div class="mega" id="mega">
                     <div>
                         <h4>SHOP PRODUCTS</h4>

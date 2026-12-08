@@ -4,7 +4,8 @@
         /* Page CSS for the sign-in screen. Every colour is a token; the shell's
            .btn, .field, .req, .field-error and .kicker primitives are reused
            as-is rather than restated. */
-        #account-login {
+        #account-login,
+        #account-otp-login {
             min-height: 60vh;
             background: linear-gradient(120deg, var(--surface) 0%, var(--purple-soft) 55%, var(--orange-soft) 100%);
             padding: 48px 22px 64px;
@@ -23,7 +24,8 @@
             box-shadow: var(--shadow);
         }
 
-        #account-login .visual {
+        #account-login .visual,
+        #account-otp-login .visual {
             background: linear-gradient(145deg, var(--navy), #2B2375 65%, var(--purple));
             padding: 42px;
             color: var(--white);
@@ -33,7 +35,8 @@
             gap: 32px;
         }
 
-        #account-login .visual h1 {
+        #account-login .visual h1,
+        #account-otp-login .visual h1 {
             font-family: var(--font-display);
             font-size: 34px;
             line-height: 1.15;
@@ -41,7 +44,8 @@
             margin: 14px 0;
         }
 
-        #account-login .visual p {
+        #account-login .visual p,
+        #account-otp-login .visual p {
             font-size: 14px;
             color: rgba(255, 255, 255, .82);
             line-height: 1.8;
@@ -49,7 +53,8 @@
             margin: 0;
         }
 
-        #account-login .visual .kicker {
+        #account-login .visual .kicker,
+        #account-otp-login .visual .kicker {
             color: var(--orange-soft);
         }
 
@@ -192,17 +197,46 @@
             color: var(--purple);
         }
 
+        /*
+         * The code-login link lives inside this paragraph and inherited its
+         * muted grey, so the one route past a forgotten password read as plain
+         * text. It is the only way in for a customer who never set a password,
+         * so it is underlined as well as coloured — colour alone is not a
+         * click affordance, and not everyone sees it.
+         */
+        .terms a {
+            color: var(--purple);
+            font-weight: 700;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            text-decoration-thickness: 1.5px;
+        }
+
+        .terms a:hover,
+        .terms a:focus-visible {
+            color: var(--navy);
+            text-decoration-thickness: 2px;
+        }
+
+        .terms a:focus-visible {
+            outline: 2px solid var(--purple);
+            outline-offset: 3px;
+            border-radius: 3px;
+        }
+
         @media (max-width: 860px) {
             .authshell {
                 grid-template-columns: 1fr;
                 max-width: 540px;
             }
 
-            #account-login .visual {
+            #account-login .visual,
+            #account-otp-login .visual {
                 padding: 28px;
             }
 
-            #account-login .visual h1 {
+            #account-login .visual h1,
+            #account-otp-login .visual h1 {
                 font-size: 28px;
             }
 
@@ -217,7 +251,8 @@
         }
 
         @media (max-width: 520px) {
-            #account-login {
+            #account-login,
+            #account-otp-login {
                 padding: 24px 13px 40px;
             }
 

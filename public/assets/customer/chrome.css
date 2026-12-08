@@ -68,6 +68,14 @@ img{max-width:100%}
 .head-actions{display:flex;align-items:center;gap:17px}
 .iconbtn{border:0;background:none;color:var(--ink);font-size:19px;position:relative;padding:5px}
 .iconbtn small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+/* Inline SVG replaced the glyphs, so the button sizes its icon rather than a font. */
+.iconbtn svg{width:21px;height:21px;display:block;margin:0 auto}
+.iconbtn:hover{color:var(--purple)}
+.iconbtn:hover small{color:var(--purple)}
+/* The signed-in greeting sits left of the icons and is the first thing
+   that confirms who the session belongs to. */
+.welcome{font-size:13px;color:var(--muted);white-space:nowrap;margin-right:4px}
+.welcome b{color:var(--purple);font-weight:800}
 .iconbtn .dot{position:absolute;right:-1px;top:0;width:7px;height:7px;background:var(--orange);border-radius:50%;border:1px solid var(--white)}
 .mobilemenu{display:none;border:0;background:var(--purple-soft);color:var(--purple);border-radius:10px;padding:9px 11px;font-size:18px}
 
@@ -79,6 +87,9 @@ img{max-width:100%}
 .nav>a.active{color:var(--purple)}
 .nav .seller{margin-left:auto;color:var(--purple)}
 .navtrigger{border:0;background:none;font-weight:700;font-size:14px;padding:0}
+/* The design used U+2304 for this caret, which most fonts do not carry. */
+.navtrigger .caret{width:15px;height:15px;flex:none;transition:transform .18s ease}
+.mega-wrap:hover .navtrigger .caret,.mega-wrap:focus-within .navtrigger .caret{transform:rotate(180deg)}
 .mega-wrap{position:relative}
 .mega{display:none;position:absolute;top:42px;left:-18px;width:790px;padding:24px;background:var(--white);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow);grid-template-columns:repeat(3,1fr);gap:25px}
 .mega-wrap:hover .mega,.mega-wrap:focus-within .mega,.mega.open{display:grid}
@@ -138,6 +149,8 @@ section{padding:68px 0}
 
 /* --- Responsive --------------------------------------------------------- */
 @media(max-width:1050px){
+    /* The greeting yields to the search box before the icons do. */
+    .head-actions .welcome{display:none}
     .head{gap:14px}
     .locbtn{min-width:155px}
     .head-actions{gap:9px}
