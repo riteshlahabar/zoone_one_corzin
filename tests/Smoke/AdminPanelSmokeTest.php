@@ -22,6 +22,7 @@ use App\Support\IstDate;
 use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
 use Tests\TestCase;
 
@@ -202,6 +203,26 @@ final class AdminPanelSmokeTest extends TestCase
         $this->assertTrue($approved->status->canTrade());
         $this->assertSame(UserRole::Seller, $approved->owner->refresh()->role);
         $this->assertSame($this->admin->id, $approved->status_changed_by);
+    }
+
+    /**
+     * The test above proves the Action. It says nothing about the button an
+     * admin actually presses, and that is the half that was reported broken
+     * on production — a store left Pending after the review screen said it
+     * was approved. This drives the screen itself.
+     */
+    public function test_the_review_screen_button_approves_the_seller(): void
+    {
+        $this->actingAs($this->admin);
+
+        Livewire::test(SellerReview::class, ['id' => $this->seller->id])
+            ->call('approve')
+            ->assertHasNoErrors();
+
+        $this->seller->refresh();
+
+        $this->assertSame(SellerStatus::Approved, $this->seller->status);
+        $this->assertSame(UserRole::Seller, $this->seller->owner->refresh()->role);
     }
 
     public function test_an_illegal_status_change_is_denied(): void
