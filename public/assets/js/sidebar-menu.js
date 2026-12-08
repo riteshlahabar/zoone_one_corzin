@@ -342,10 +342,16 @@
   }
 
   // active link
-  if ($(".simplebar-wrapper .simplebar-content-wrapper") && $("#pageWrapper").hasClass("compact-wrapper")) {
-    $(".simplebar-wrapper .simplebar-content-wrapper").animate(
+  // A jQuery object is always truthy, so the original test passed on an empty
+  // set and .offset() came back undefined. Both the scroller and the active
+  // link have to actually exist.
+  var $scroller = $(".simplebar-wrapper .simplebar-content-wrapper");
+  var $activeLink = $scroller.find("a.active");
+
+  if ($scroller.length && $activeLink.length && $("#pageWrapper").hasClass("compact-wrapper")) {
+    $scroller.animate(
       {
-        scrollTop: $(".simplebar-wrapper .simplebar-content-wrapper a.active").offset().top - 400,
+        scrollTop: $activeLink.offset().top - 400,
       },
       1000
     );

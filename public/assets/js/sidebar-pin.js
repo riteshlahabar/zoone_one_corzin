@@ -3,6 +3,9 @@
   const pinTitle = document.querySelector(".pin-title");
   let pinIcon = document.querySelectorAll(".sidebar-list .fa-solid.fa-thumbtack");
   function togglePinnedName() {
+    // The panel sidebar ships without the pin header, so this is null there.
+    if (!pinTitle) return;
+
     if (document.getElementsByClassName("pined").length) {
       if (!pinTitle.classList.contains("show")) pinTitle.classList.add("show");
     } else {
