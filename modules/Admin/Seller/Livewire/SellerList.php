@@ -38,6 +38,9 @@ class SellerList extends DataTable
                 Column::number('documents_count', 'Docs')->sortable(),
                 Column::date('created_at', 'Applied on')->sortable(),
                 Column::date('approved_at', 'Approved on')->sortable(),
+                // What the inactivity sweep reads. Sortable, so "who has gone
+                // quiet" is one click rather than a status filter after the fact.
+                Column::date('last_active_at', 'Last active')->sortable(),
             ])
             ->filters([
                 Filter::select('status', 'Status', SellerStatus::options()),

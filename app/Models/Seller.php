@@ -53,6 +53,7 @@ class Seller extends Model
             'delivery_fee_paise' => 'integer',
             'approved_at' => 'datetime',
             'status_changed_at' => 'datetime',
+            'last_active_at' => 'datetime',
         ];
     }
 

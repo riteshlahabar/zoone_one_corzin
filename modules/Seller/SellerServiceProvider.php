@@ -11,6 +11,7 @@ use Livewire\Livewire;
 use Modules\Seller\Http\Middleware\EnsureSellerApproved;
 use Modules\Seller\Http\Middleware\EnsureSellerRole;
 use Modules\Seller\Http\Middleware\ShareSellerMenu;
+use Modules\Seller\Http\Middleware\TouchSellerActivity;
 use Modules\Seller\Store\Livewire\StoreShutter;
 
 /**
@@ -42,6 +43,7 @@ final class SellerServiceProvider extends ServiceProvider
         $router->aliasMiddleware('seller.role', EnsureSellerRole::class);
         $router->aliasMiddleware('seller.approved', EnsureSellerApproved::class);
         $router->aliasMiddleware('seller.menu', ShareSellerMenu::class);
+        $router->aliasMiddleware('seller.activity', TouchSellerActivity::class);
     }
 
     /**

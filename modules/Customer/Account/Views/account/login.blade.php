@@ -3,10 +3,11 @@
     `zoone_one_customer_login_registration.html`. Header, footer and the demo
     navigator belong to the shell or to the design folder, never to this file.
 
-    The design's mobile-OTP box and Google button are not reproduced: neither
-    has a backend, and a fake one would be speculative code. The marketplace
-    signs a customer in with the email and password RegisterCustomerAction
-    creates.
+    The design's *mobile* OTP box and Google button are still not reproduced:
+    neither has a backend, and a fake one would be speculative code. The
+    design's OTP idea does exist, on email rather than SMS — `/login/code`,
+    linked from the sign-in tab. Codes sign an existing account in; creating
+    one is still this screen's job.
 --}}
 <main id="account-login">
     <div class="authshell">
@@ -134,6 +135,12 @@
                     <button class="btn primary submit" type="submit" wire:loading.attr="disabled">
                         Sign in
                     </button>
+
+                    <p class="terms">
+                        Forgotten your password, or would rather not type one?
+                        <a href="{{ route('customer.login.code') }}" wire:navigate>Email me a sign-in
+                            code</a> instead.
+                    </p>
 
                     <p class="terms">
                         New to ZOONE ONE? Choose <b>Create account</b> above — it takes a minute.

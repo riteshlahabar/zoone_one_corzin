@@ -11,9 +11,11 @@ use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\CommissionRepositoryContract;
 use App\Repositories\Contracts\CustomerRepositoryContract;
+use App\Repositories\Contracts\EmailOtpRepositoryContract;
 use App\Repositories\Contracts\EnquiryRepositoryContract;
 use App\Repositories\Contracts\FavouriteStoreRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Repositories\Contracts\MailSettingRepositoryContract;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Repositories\Contracts\PaymentRepositoryContract;
@@ -23,6 +25,7 @@ use App\Repositories\Contracts\ProviderSlotRepositoryContract;
 use App\Repositories\Contracts\RecentlyViewedRepositoryContract;
 use App\Repositories\Contracts\ReportRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
+use App\Repositories\Contracts\SellerActivityRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
@@ -44,9 +47,11 @@ class RepositoryServiceProvider extends ServiceProvider
         CatalogRepositoryContract::class => CatalogRepository::class,
         CommissionRepositoryContract::class => CommissionRepository::class,
         CustomerRepositoryContract::class => CustomerRepository::class,
+        EmailOtpRepositoryContract::class => EmailOtpRepository::class,
         EnquiryRepositoryContract::class => EnquiryRepository::class,
         FavouriteStoreRepositoryContract::class => FavouriteStoreRepository::class,
         ItemRepositoryContract::class => ItemRepository::class,
+        MailSettingRepositoryContract::class => MailSettingRepository::class,
         NearbyPlaceRepositoryContract::class => NearbyPlaceRepository::class,
         OrderRepositoryContract::class => OrderRepository::class,
         PaymentRepositoryContract::class => PaymentRepository::class,
@@ -56,6 +61,7 @@ class RepositoryServiceProvider extends ServiceProvider
         RecentlyViewedRepositoryContract::class => RecentlyViewedRepository::class,
         ReportRepositoryContract::class => ReportRepository::class,
         ReviewRepositoryContract::class => ReviewRepository::class,
+        SellerActivityRepositoryContract::class => SellerActivityRepository::class,
         SellerRepositoryContract::class => SellerRepository::class,
         ServiceRepositoryContract::class => ServiceRepository::class,
         ServingStoreRepositoryContract::class => ServingStoreRepository::class,

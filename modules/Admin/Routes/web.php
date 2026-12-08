@@ -28,6 +28,7 @@ use Modules\Admin\Seller\Livewire\SellerCommissionForm;
 use Modules\Admin\Seller\Livewire\SellerList;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
+use Modules\Admin\Setting\Livewire\MailSettingsForm;
 use Modules\Admin\Setting\Livewire\SystemSettings;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryList;
@@ -125,6 +126,15 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         // Menu 11 — where each operational setting lives, read-only. No
         // settings table: three of the four already have an owner and the
         // fourth, tax, has no column to configure.
-        Route::get('settings', SystemSettings::class)->name('setting.index');
+        //
+        // Mail is the exception that writes: the SMTP account is an operations
+        // detail that carries no money, and login codes ride on it, so an
+        // operator owns it from here rather than over SSH. Why that is a
+        // different answer from the gateway keys is argued in the
+        // create_mail_settings_table migration.
+        Route::prefix('settings')->name('setting.')->group(function (): void {
+            Route::get('/', SystemSettings::class)->name('index');
+            Route::get('mail', MailSettingsForm::class)->name('mail');
+        });
     });
 });

@@ -36,6 +36,7 @@
         'Delivery' => $seller->delivery_type->label(),
         'Trading hours' => substr((string) $seller->opens_at, 0, 5) . ' – ' . substr((string) $seller->closes_at, 0, 5) . ' IST',
         'Minimum order' => $seller->minOrder()->format(),
+        'Last active' => $seller->last_active_at ? IstDate::dateTime($seller->last_active_at) : '—',
     ] as $label => $value)
                             <div class="col-md-4">
                                 <p class="f-light f-12 mb-1">{{ $label }}</p>
@@ -59,7 +60,7 @@
                             <p class="mb-0">
                                 {{ $seller->status_reason }}
                                 <span class="f-light d-block f-12">
-                                    {{ $seller->statusChangedBy?->name }} ·
+                                    {{ $seller->statusChangedBy?->name ?? 'System' }} ·
                                     {{ IstDate::dateTime($seller->status_changed_at) }}
                                 </span>
                             </p>
@@ -132,7 +133,7 @@
                     <h5 class="mb-0">Decision</h5>
                     <p class="f-light mb-0">
                         Allowed from {{ $seller->status->label() }}:
-                        @forelse ($seller->status->allowedTransitions() as $target)
+                        @forelse ($seller->status->adminTransitions() as $target)
                             <span class="badge badge-light-{{ $target->colour() }}">{{ $target->label() }}</span>
                         @empty
                             nothing
@@ -143,8 +144,13 @@
                 <div class="card-body">
                     @if ($pendingDecision === null)
                         <div class="d-grid gap-2">
-                            @foreach ($seller->status->allowedTransitions() as $target)
-                                @if ($target === \App\Enums\SellerStatus::Approved)
+                            @foreach ($seller->status->adminTransitions() as $target)
+                                @if ($target === \App\Enums\SellerStatus::Approved && $seller->status === \App\Enums\SellerStatus::Inactive)
+                                    {{-- Coming back from the inactivity sweep is a verification, not an approval. --}}
+                                    <button type="button" class="btn btn-success" wire:click="askFor('reactivate')">
+                                        Reactivate after verifying
+                                    </button>
+                                @elseif ($target === \App\Enums\SellerStatus::Approved)
                                     <button type="button" class="btn btn-success" wire:click="approve">
                                         Approve this seller
                                     </button>
@@ -168,14 +174,20 @@
                             </div>
                         @endif
                     @else
+                        @php
+                            $reactivating = $pendingDecision === 'reactivate';
+                        @endphp
                         <div data-crud-field="reason">
                             <label class="form-label" for="decision-reason">
-                                Reason <span class="text-danger" aria-hidden="true">*</span>
+                                {{ $reactivating ? 'What you verified' : 'Reason' }}
+                                <span class="text-danger" aria-hidden="true">*</span>
                             </label>
                             <textarea id="decision-reason" rows="4"
                                 class="form-control @error('reason') is-invalid @enderror"
                                 wire:model="reason"
-                                placeholder="The seller is shown exactly this text."></textarea>
+                                placeholder="{{ $reactivating
+                                    ? 'How you confirmed this store is trading again — it is kept as the record of this decision.'
+                                    : 'The seller is shown exactly this text.' }}"></textarea>
                             @error('reason')
                                 <div class="d-block invalid-feedback">{{ $message }}</div>
                             @enderror
@@ -183,9 +195,9 @@
 
                         <div class="d-flex gap-2 mt-3">
                             <button type="button"
-                                class="btn btn-{{ $pendingDecision === 'reject' ? 'danger' : 'secondary' }}"
+                                class="btn btn-{{ ['reject' => 'danger', 'reactivate' => 'success'][$pendingDecision] ?? 'secondary' }}"
                                 wire:click="confirmDecision">
-                                Confirm {{ $pendingDecision }}
+                                Confirm {{ $reactivating ? 'reactivation' : $pendingDecision }}
                             </button>
                             <button type="button" class="btn btn-light" wire:click="cancelDecision">Cancel</button>
                         </div>

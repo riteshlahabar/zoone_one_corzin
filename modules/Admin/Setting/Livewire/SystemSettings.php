@@ -7,6 +7,7 @@ namespace Modules\Admin\Setting\Livewire;
 use App\Models\SuperCategory;
 use App\Payment\Contracts\PaymentGateway;
 use App\Repositories\Contracts\CatalogRepositoryContract;
+use App\Repositories\Contracts\MailSettingRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -33,9 +34,15 @@ use Livewire\Component;
  *     OrderTotals and the storefront all state. A rate stored here would be a
  *     number no code reads.
  *
- * So this screen is a map rather than a form, and a `settings` table was not
- * built — that would be the speculative schema CLAUDE.md forbids. Every row
- * links to the screen that owns the value.
+ * So this screen is a map rather than a form, and a generic `settings`
+ * key-value table was not built — that would be the speculative schema
+ * CLAUDE.md forbids. Every row links to the screen that owns the value.
+ *
+ * **Mail, added 08-12-2026, is the one row with a form of its own.** Outgoing
+ * SMTP had no home at all, and email OTP login depends on it, so it got a
+ * named table and `admin.setting.mail` — not a generic settings bag. Why mail
+ * is configurable from a browser when the gateway keys are not is argued in
+ * the create_mail_settings_table migration.
  */
 #[Layout('cuba.layouts.master')]
 class SystemSettings extends Component
@@ -47,6 +54,10 @@ class SystemSettings extends Component
             'configuredDriver' => (string) config('payment.driver'),
             'verticals' => $this->verticals(),
             'storeCount' => app(SellerRepositoryContract::class)->query()->count(),
+            // Mail is the one setting on this page that has a form behind it,
+            // so the row reports its state and links to it rather than naming
+            // an environment variable.
+            'mail' => app(MailSettingRepositoryContract::class)->current(),
         ])->layoutData([
             'pageTitle' => 'System settings',
             'breadcrumbs' => [['label' => 'System settings']],

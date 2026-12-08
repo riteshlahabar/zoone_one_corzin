@@ -28,7 +28,13 @@ final class ApproveSellerAction
                 target: SellerStatus::Approved,
                 by: $by,
                 reason: null,
-                extra: ['approved_at' => $seller->approved_at ?? IstDate::now()],
+                extra: [
+                    'approved_at' => $seller->approved_at ?? IstDate::now(),
+                    // The inactivity clock starts the moment a store may
+                    // trade. Unconditional, so a store coming back from
+                    // suspension is not swept away by its old stamp.
+                    'last_active_at' => IstDate::now(),
+                ],
             );
 
             $seller->owner->update(['role' => UserRole::Seller]);

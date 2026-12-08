@@ -38,6 +38,9 @@ use Modules\Seller\Store\Livewire\StoreZoneForm;
  *   seller.role  — a signed-in, active seller account
  *   seller.approved — a store that may actually trade
  *
+ * seller.activity is not a gate: it stamps last_active_at so the nightly
+ * inactivity sweep can tell a working store from an abandoned one.
+ *
  * Screens still to come are deliberately absent rather than stubbed; the
  * sidebar drops any menu item whose route is not registered yet.
  */
@@ -63,7 +66,7 @@ Route::middleware('guest')->group(function (): void {
  * define — a 500 instead of a redirect. EnsureSellerRole already refuses a
  * guest and sends it to /seller/login, exactly as EnsureAdmin does for /admin.
  */
-Route::middleware(['seller.role', 'seller.menu'])->group(function (): void {
+Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(function (): void {
     Route::post('logout', LogoutController::class)->name('logout');
 
     // Reachable at any status — this is where a pending store is sent.

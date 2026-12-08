@@ -27,6 +27,7 @@ use Modules\Admin\Seller\Livewire\SellerCommissionForm;
 use Modules\Admin\Seller\Livewire\SellerList;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
+use Modules\Admin\Setting\Livewire\MailSettingsForm;
 use Modules\Admin\Setting\Livewire\SystemSettings;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryList;
@@ -62,6 +63,7 @@ class AdminServiceProvider extends ServiceProvider
         'admin.customer-detail' => CustomerDetail::class,
         'admin.sales-report' => SalesReport::class,
         'admin.system-settings' => SystemSettings::class,
+        'admin.mail-settings-form' => MailSettingsForm::class,
     ];
 
     public function boot(): void

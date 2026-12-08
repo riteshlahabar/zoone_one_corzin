@@ -26,10 +26,13 @@ use Modules\Customer\Account\Livewire\Concerns\ThrottlesCustomerSignup;
  * modules/Seller/Auth/Livewire/Login.php exactly, which is the point: the
  * storefront must not be a softer front door than the panel.
  *
- * The design's mobile-OTP and "Continue with Google" affordances are not here.
- * Neither has a backend, and inventing one would be speculative code; the
- * marketplace signs a customer in with the email and password
- * RegisterCustomerAction already creates.
+ * The design's *mobile* OTP and "Continue with Google" affordances are still
+ * not here: neither has a backend, and inventing one would be speculative
+ * code. The OTP idea itself landed on email instead — OtpLogin at
+ * `/login/code`, linked from the sign-in tab — because Firebase SMS pricing
+ * made phone codes the expensive way to answer the same question. Creating an
+ * account stays here: a code proves somebody can read an inbox, not what to
+ * call them.
  */
 #[Layout('customer::layouts.app')]
 #[Title('Sign in — ZOONE ONE')]

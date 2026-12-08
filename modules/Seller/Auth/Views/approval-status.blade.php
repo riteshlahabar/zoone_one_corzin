@@ -19,16 +19,9 @@
                         </span>
                     </div>
                     <div class="card-body">
-                        @if ($seller->status->value === 'pending')
-                            <p>Your store is waiting for review. Upload every KYC document below and an administrator
-                                will approve your store.</p>
-                        @elseif ($seller->status->value === 'rejected')
-                            <p>Your application was not approved. Correct the points below and your store will be
-                                reviewed again.</p>
-                        @else
-                            <p>Your store is suspended and cannot trade. Contact support once the reason below is
-                                resolved.</p>
-                        @endif
+                        {{-- One line per status, defined on the enum: a new status
+                             must not fall through to the suspension wording. --}}
+                        <p>{{ $seller->status->sellerNotice() }}</p>
 
                         @if (filled($seller->status_reason))
                             <div class="alert alert-light-{{ $seller->status->colour() }} mt-3">

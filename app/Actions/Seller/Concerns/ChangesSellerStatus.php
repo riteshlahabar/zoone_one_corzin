@@ -17,6 +17,9 @@ use App\Support\IstDate;
 trait ChangesSellerStatus
 {
     /**
+     * @param  User|null  $by  The admin who decided, or null when the scheduler
+     *                         did — status_changed_by is nullable for exactly
+     *                         that case and the screens read it as "System".
      * @param  array<string, mixed>  $extra  Additional columns this decision sets.
      *
      * @throws StatusTransitionDeniedException
@@ -24,7 +27,7 @@ trait ChangesSellerStatus
     private function applyStatus(
         Seller $seller,
         SellerStatus $target,
-        User $by,
+        ?User $by,
         ?string $reason = null,
         array $extra = [],
     ): Seller {
@@ -38,7 +41,7 @@ trait ChangesSellerStatus
             'status' => $target->value,
             'status_reason' => $reason,
             'status_changed_at' => IstDate::now(),
-            'status_changed_by' => $by->id,
+            'status_changed_by' => $by?->id,
             ...$extra,
         ])->save();
 

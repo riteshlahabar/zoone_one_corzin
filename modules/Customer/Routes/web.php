@@ -77,6 +77,14 @@ Route::livewire('services/{id}', 'customer.service.service-detail')->whereNumber
  */
 Route::middleware('guest')->group(function (): void {
     Route::livewire('login', 'customer.account.login-register')->name('login');
+
+    /*
+     * The same accounts, reached with a code mailed to the address instead of
+     * a password. Behind `guest` for the same reason as /login, and it signs
+     * nobody up — a code proves somebody can read an inbox, not what to call
+     * them. OtpLogin carries its own, stricter throttles.
+     */
+    Route::livewire('login/code', 'customer.account.otp-login')->name('login.code');
 });
 
 /* -------------------------------------------------------------- customer */

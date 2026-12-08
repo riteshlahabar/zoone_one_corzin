@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Admin\Seller\Livewire;
 
 use App\Actions\Seller\ApproveSellerAction;
+use App\Actions\Seller\ReactivateSellerAction;
 use App\Actions\Seller\RejectSellerAction;
 use App\Actions\Seller\SuspendSellerAction;
 use App\Actions\Seller\VerifySellerDocumentAction;
@@ -17,17 +18,21 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
- * Menu 3 — the KYC viewer and the approve / reject / suspend decisions.
- * Every decision delegates to app/Actions/Seller; this screen only collects input.
+ * Menu 3 — the KYC viewer and the approve / reject / suspend / reactivate
+ * decisions. Every decision delegates to app/Actions/Seller; this screen only
+ * collects input.
  */
 #[Layout('cuba.layouts.master')]
 class SellerReview extends Component
 {
+    /** Decisions that need a written reason before they may be confirmed. */
+    private const REASONED = ['reject', 'suspend', 'reactivate'];
+
     public int $sellerId;
 
     public string $reason = '';
 
-    /** Which decision the reason box belongs to: reject or suspend. */
+    /** Which decision the reason box belongs to: reject, suspend or reactivate. */
     public ?string $pendingDecision = null;
 
     public function mount(int $id): void
@@ -58,7 +63,7 @@ class SellerReview extends Component
 
     public function askFor(string $decision): void
     {
-        $this->pendingDecision = in_array($decision, ['reject', 'suspend'], true) ? $decision : null;
+        $this->pendingDecision = in_array($decision, self::REASONED, true) ? $decision : null;
         $this->reason = '';
         $this->resetValidation();
     }
@@ -75,7 +80,9 @@ class SellerReview extends Component
         $this->validate(
             ['reason' => ['required', 'string', 'min:10', 'max:1000']],
             [
-                'reason.required' => 'Enter the reason. The seller is told exactly this.',
+                'reason.required' => $this->pendingDecision === 'reactivate'
+                    ? 'Record what you verified before reactivating this store.'
+                    : 'Enter the reason. The seller is told exactly this.',
                 'reason.min' => 'Give at least 10 characters, so the reason is actually useful.',
             ],
         );
@@ -83,18 +90,39 @@ class SellerReview extends Component
         $seller = $this->seller();
 
         try {
-            if ($this->pendingDecision === 'reject') {
-                app(RejectSellerAction::class)->handle($seller, $this->reason, auth()->user());
-                session()->flash('success', "\"{$seller->store_name}\" was rejected.");
-            } elseif ($this->pendingDecision === 'suspend') {
-                app(SuspendSellerAction::class)->handle($seller, $this->reason, auth()->user());
-                session()->flash('success', "\"{$seller->store_name}\" was suspended and closed.");
-            }
+            $this->decide($seller);
         } catch (StatusTransitionDeniedException $e) {
             session()->flash('error', $e->getMessage());
         }
 
         $this->cancelDecision();
+    }
+
+    /** @throws StatusTransitionDeniedException */
+    private function decide(Seller $seller): void
+    {
+        $admin = auth()->user();
+
+        match ($this->pendingDecision) {
+            'reject' => $this->flash(
+                app(RejectSellerAction::class)->handle($seller, $this->reason, $admin),
+                'was rejected.',
+            ),
+            'suspend' => $this->flash(
+                app(SuspendSellerAction::class)->handle($seller, $this->reason, $admin),
+                'was suspended and closed.',
+            ),
+            'reactivate' => $this->flash(
+                app(ReactivateSellerAction::class)->handle($seller, $this->reason, $admin),
+                'is verified and trading again.',
+            ),
+            default => null,
+        };
+    }
+
+    private function flash(Seller $seller, string $outcome): void
+    {
+        session()->flash('success', "\"{$seller->store_name}\" {$outcome}");
     }
 
     public function toggleDocument(int $documentId): void

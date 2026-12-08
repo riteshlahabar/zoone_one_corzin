@@ -1,5 +1,6 @@
 <?php
 
+use App\Mail\MailServiceProvider;
 use App\Payment\PaymentServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Repositories\RepositoryServiceProvider;
@@ -11,6 +12,7 @@ return [
     AppServiceProvider::class,
     RepositoryServiceProvider::class,
     PaymentServiceProvider::class,
+    MailServiceProvider::class,
     AdminServiceProvider::class,
     SellerServiceProvider::class,
     CustomerServiceProvider::class,

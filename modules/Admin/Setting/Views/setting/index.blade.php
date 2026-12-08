@@ -87,6 +87,42 @@
         </div>
     </div>
 
+    {{-- Mail. The one setting on this page with a form behind it, because
+         outgoing SMTP had no owner anywhere and login codes ride on it. --}}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body d-flex flex-wrap gap-3 align-items-center">
+                    <div>
+                        <p class="f-light f-12 mb-1">Outgoing mail</p>
+                        <h5 class="mb-0">
+                            {{ $mail?->host ?? 'Not configured' }}
+                            <span class="badge badge-light-{{ $mail ? 'success' : 'warning' }} ms-1">
+                                {{ $mail ? 'SMTP saved' : 'Using the environment' }}
+                            </span>
+                        </h5>
+                    </div>
+                    <p class="f-light mb-0" style="max-width:38rem">
+                        @if ($mail)
+                            Sending as <code>{{ $mail->from_address }}</code> through port
+                            {{ $mail->port }}. Every login code, order mail and seller notification
+                            leaves through this one account — there is no per-seller sender, because a
+                            code authenticates a person to the platform and not to a store.
+                        @else
+                            No SMTP account saved, so mail follows <code>MAIL_*</code> in the server
+                            environment — which is <code>log</code> by default, meaning nothing is
+                            actually delivered and email login codes cannot arrive.
+                        @endif
+                    </p>
+                    <a href="{{ route('admin.setting.mail') }}" class="btn btn-outline-primary btn-sm ms-auto"
+                        wire:navigate>
+                        {{ $mail ? 'Edit mail settings' : 'Set up mail' }}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {{-- Minimum order, per vertical --}}
     <div class="row">
         <div class="col-12">

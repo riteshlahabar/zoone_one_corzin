@@ -113,7 +113,15 @@ final class AdminMenu
                 'label' => 'System settings',
                 'route' => 'admin.setting.index',
                 'icon' => 'form',
-                'active' => 'admin.setting.*',
+                // Not 'admin.setting.*': mail has its own entry below, and a
+                // wildcard here would light both rows on the mail screen.
+                'active' => 'admin.setting.index',
+            ],
+            [
+                'label' => 'Mail settings',
+                'route' => 'admin.setting.mail',
+                'icon' => 'email',
+                'active' => 'admin.setting.mail',
             ],
         ];
     }
