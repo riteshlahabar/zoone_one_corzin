@@ -26,8 +26,6 @@
                                 @if ($sortColumn === $column->key)
                                     <i data-feather="{{ $sortDirection === 'asc' ? 'chevron-up' : 'chevron-down' }}"
                                         class="icon-14"></i>
-                                @else
-                                    <i data-feather="minus" class="icon-14 f-light"></i>
                                 @endif
                             </button>
                         @else
