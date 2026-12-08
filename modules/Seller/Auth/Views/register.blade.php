@@ -14,11 +14,6 @@
                     <div class="login-main" style="max-width: 640px;">
                         <form class="theme-form" wire:submit="submit" novalidate>
                             <h4>Open a store on {{ config('app.name') }}</h4>
-                            <p>
-                                Tell us about the store and create your sign-in. Our team reviews
-                                every store before it can take orders — you will be able to upload
-                                your KYC documents as soon as you are signed in.
-                            </p>
 
                             <h6 class="mt-4 mb-3 text-muted">The store</h6>
 

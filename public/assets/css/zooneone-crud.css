@@ -120,3 +120,44 @@
 .btn svg.feather.me-1 {
     margin-right: 0 !important;
 }
+
+/* --- Row action column ---------------------------------------------------- */
+/* Borderless icon buttons. The outlined `btn-group` boxes read as form
+   controls and crowded a 20px feather glyph down to a smudge, so the box is
+   gone and the icon itself carries the affordance. */
+.crud-row-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+}
+
+.crud-row-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    line-height: 1;
+    opacity: 0.75;
+    transition: opacity 0.15s ease-in-out, transform 0.15s ease-in-out;
+}
+
+.crud-row-action:hover,
+.crud-row-action:focus-visible {
+    opacity: 1;
+    transform: scale(1.08);
+}
+
+.crud-row-action:focus-visible {
+    outline: 2px solid var(--theme-deafult, #7366ff);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+.crud-row-action svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2;
+}

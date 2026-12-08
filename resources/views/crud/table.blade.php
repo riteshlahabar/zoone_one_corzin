@@ -80,10 +80,10 @@
 
                     @if ($config->rowActions !== [])
                         <td class="text-end">
-                            <div class="btn-group btn-group-sm" role="group">
+                            <div class="crud-row-actions" role="group">
                                 @foreach ($config->rowActions as $action)
                                     <button type="button"
-                                        class="btn btn-outline-{{ $action->variant }} d-inline-flex align-items-center gap-1"
+                                        class="crud-row-action text-{{ $action->variant }}"
                                         title="{{ $action->label }}"
                                         @if ($action->confirm)
                                             data-crud-confirm
@@ -95,7 +95,7 @@
                                         @else
                                             wire:click="rowAction('{{ $action->key }}', {{ $row->getKey() }})"
                                         @endif>
-                                        <i data-feather="{{ $action->icon }}" class="icon-14"></i>
+                                        <i data-feather="{{ $action->icon }}"></i>
                                     </button>
                                 @endforeach
                             </div>
