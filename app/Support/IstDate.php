@@ -8,10 +8,16 @@ use Carbon\CarbonImmutable;
 use DateTimeInterface;
 
 /**
- * Every date the user sees. Storage is UTC, display is Asia/Kolkata.
+ * Every date the user sees. Display is Asia/Kolkata, dd-mm-yyyy, and
+ * date-time dd-mm-yyyy HH:mm. No screen, export or PDF formats one any
+ * other way.
  *
- * Display format is dd-mm-yyyy, date-time dd-mm-yyyy HH:mm. No screen,
- * export or PDF formats a date any other way.
+ * On storage: the project rule is UTC, but APP_TIMEZONE is Asia/Kolkata, so
+ * what the timestamp columns actually hold is an IST wall-clock reading. This
+ * class reads and writes in that same clock rather than pretending otherwise —
+ * mixing the two is what lost every evening delivery from its own settlement.
+ * Moving storage to real UTC is a migration of its own; until then one clock
+ * everywhere beats two that disagree.
  */
 final class IstDate
 {
@@ -41,8 +47,15 @@ final class IstDate
     }
 
     /**
-     * Parse what a user typed (dd-mm-yyyy) into a UTC instant ready for storage.
+     * Parse what a user typed (dd-mm-yyyy) into an instant on the IST clock.
      * Falls back to Carbon's own parsing so ISO input from a date picker also works.
+     *
+     * It is returned in IST rather than converted, because that is the clock
+     * the timestamp columns are written in: APP_TIMEZONE is Asia/Kolkata, so
+     * `placed_at` and `delivered_at` hold an IST wall-clock reading. Converting
+     * here moved every bound back 5½ hours, which is how a "today" filter lost
+     * each evening and gained the one before. The conversion belongs here only
+     * once the columns genuinely hold UTC.
      */
     public static function parse(?string $value, bool $endOfDay = false): ?CarbonImmutable
     {
@@ -64,19 +77,19 @@ final class IstDate
                     $parsed = $endOfDay ? $parsed->endOfDay() : $parsed->startOfDay();
                 }
 
-                return $parsed->utc();
+                return $parsed;
             }
         }
 
-        return CarbonImmutable::parse($value, self::TIMEZONE)->utc();
+        return CarbonImmutable::parse($value, self::TIMEZONE);
     }
 
     /**
-     * A calendar day for a `date` column, left in IST on purpose.
+     * A calendar day for a `date` column, pinned to midnight IST.
      *
-     * parse() converts to UTC, which is right for an instant and wrong for a
-     * day: midnight IST is 18:30 UTC the day before, so a UTC value written to
-     * a date column lands a day early. Commission effective_from uses this.
+     * Kept separate from parse() because a `date` column holds a day and not
+     * an instant: it must never carry a time that a later conversion could
+     * roll over the boundary. Commission effective_from uses this.
      */
     public static function parseDate(?string $value): ?CarbonImmutable
     {

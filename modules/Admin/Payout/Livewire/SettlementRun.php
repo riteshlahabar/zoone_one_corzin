@@ -166,7 +166,7 @@ class SettlementRun extends ResourceForm
         }
 
         return app(OrderRepositoryContract::class)
-            ->unsettledDeliveredQuery($sellerId, $period->fromUtc(), $period->toUtc())
+            ->unsettledDeliveredQuery($sellerId, $period->from(), $period->to())
             ->get();
     }
 

@@ -11,12 +11,16 @@ use Carbon\CarbonImmutable;
 /**
  * The window a settlement covers, held as two IST calendar days.
  *
- * Two representations, and the reason they are both here: the `date` columns
- * store the days a human picked, while the order query needs the UTC instants
- * those days span. Midnight on the 1st in Kolkata is 18:30 UTC on the last of
- * the month before, so a settlement built on UTC days would pay the first 5½
- * hours of every period into the wrong one — the same trap the earnings
- * screens avoid, solved once here.
+ * The bounds must be read in the same clock the column was written in, and
+ * `delivered_at` is written by IstDate::now() under APP_TIMEZONE=Asia/Kolkata,
+ * so the stored value is an IST wall-clock reading — never a UTC instant.
+ *
+ * These bounds used to be converted with ->utc() before the query. That moved
+ * the end of a day back to 18:29:59 of the same date, so every order delivered
+ * between 18:30 and midnight IST fell outside its own period and was swept
+ * into the next one: peak evening trade, silently unsettled on a single-day
+ * run. Converting is right only once the columns actually hold UTC; until
+ * then, comparing an IST column to a UTC bound is comparing two clocks.
  */
 final readonly class SettlementPeriod
 {
@@ -48,16 +52,16 @@ final readonly class SettlementPeriod
         return new self($start, $end->endOfDay());
     }
 
-    /** The first instant of the window, ready for a where on a UTC column. */
-    public function fromUtc(): CarbonImmutable
+    /** Midnight opening the window, in the clock the columns are written in. */
+    public function from(): CarbonImmutable
     {
-        return $this->start->utc();
+        return $this->start;
     }
 
-    /** The last instant of the window, inclusive. */
-    public function toUtc(): CarbonImmutable
+    /** The last instant of the window, inclusive, in that same clock. */
+    public function to(): CarbonImmutable
     {
-        return $this->end->utc();
+        return $this->end;
     }
 
     /** @return array<string, string> The two date columns, as IST days. */

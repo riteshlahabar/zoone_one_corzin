@@ -34,7 +34,7 @@ final class BuildSettlementAction
     public function handle(Seller $seller, SettlementPeriod $period): Payout
     {
         $lines = $this->orders
-            ->unsettledDeliveredQuery((int) $seller->id, $period->fromUtc(), $period->toUtc())
+            ->unsettledDeliveredQuery((int) $seller->id, $period->from(), $period->to())
             ->get()
             ->map(fn (Order $order): array => PayoutLine::attributesFromOrder($order))
             ->all();

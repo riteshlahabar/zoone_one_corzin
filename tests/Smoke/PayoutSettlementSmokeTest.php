@@ -45,6 +45,34 @@ final class PayoutSettlementSmokeTest extends TestCase
         $this->buildOrderFixture('smoke-payout');
     }
 
+    /**
+     * An evening delivery belongs to the day it was delivered on.
+     *
+     * The window was being converted to UTC before the query while
+     * delivered_at is stored as IST, so a day ended at 18:29:59 and every
+     * delivery after half past six fell out of its own settlement. Peak trade
+     * for a food marketplace, and the suite only caught it because it was run
+     * after 18:30 IST — the rest of the day it passed. This pins the hour, so
+     * the clock cannot decide whether the test is honest.
+     */
+    public function test_an_order_delivered_late_in_the_evening_still_settles_that_day(): void
+    {
+        $order = $this->deliveredOrder('Dinner thali', '400');
+
+        // 23:10 IST is past the old 18:29:59 ceiling, and well inside the day.
+        $order->forceFill([
+            'delivered_at' => IstDate::today()->setTime(23, 10),
+        ])->save();
+
+        $payout = $this->settleToday();
+
+        $this->assertSame(1, (int) $payout->orders_count);
+        $this->assertSame(
+            (int) $order->seller_payout_paise,
+            (int) $payout->net_paise,
+        );
+    }
+
     public function test_a_settlement_is_the_sum_of_the_orders_own_snapshots(): void
     {
         $first = $this->deliveredOrder('Thali', '300');
@@ -236,9 +264,13 @@ final class PayoutSettlementSmokeTest extends TestCase
             $period->toAttributes(),
         );
 
-        // 00:00 IST on the 1st is 18:30 UTC on 31-10, which is the whole point.
-        $this->assertSame('2026-10-31 18:30:00', $period->fromUtc()->format('Y-m-d H:i:s'));
-        $this->assertSame('2026-11-30 18:29:59', $period->toUtc()->format('Y-m-d H:i:s'));
+        /*
+         * The bounds are the IST day as written, not its UTC instants.
+         * delivered_at is stored as an IST wall-clock reading, so a UTC bound
+         * ended the day at 18:29:59 and lost every evening delivery.
+         */
+        $this->assertSame('2026-11-01 00:00:00', $period->from()->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-30 23:59:59', $period->to()->format('Y-m-d H:i:s'));
         $this->assertSame('01-11-2026 to 30-11-2026', $period->label());
 
         $this->expectException(PayoutBlockedException::class);
