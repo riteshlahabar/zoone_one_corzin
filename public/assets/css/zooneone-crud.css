@@ -67,19 +67,23 @@
 }
 
 /* --- The ZOONE ONE wordmark in the panel chrome ------------------------- */
+/* Sized by HEIGHT, not width: Cuba's own logo.png is 121x35 and the theme's
+   22px padding is built around a ~35px mark, so a width-driven rule made ours
+   62px tall and the sidebar head half again as deep as the theme intends.
+   The wordmark is 3:1, so 35px tall lands at about 105px wide. */
 .zo-panel-brand {
     display: block;
     line-height: 0;
 }
 
 .zo-panel-brand img {
-    width: 100%;
-    max-width: 186px;
-    height: auto;
+    width: auto;
+    height: 35px;
+    max-width: 100%;
 }
 
-/* The collapsed rail shows the Z alone. */
+/* The collapsed rail shows the Z alone, in logo-icon.png's 35px slot. */
 .zo-panel-icon {
-    width: 34px;
-    height: 34px;
+    width: 35px;
+    height: 35px;
 }
