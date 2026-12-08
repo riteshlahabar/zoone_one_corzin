@@ -122,42 +122,51 @@
 }
 
 /* --- Row action column ---------------------------------------------------- */
-/* Borderless icon buttons. The outlined `btn-group` boxes read as form
-   controls and crowded a 20px feather glyph down to a smudge, so the box is
-   gone and the icon itself carries the affordance. */
-.crud-row-actions {
-    display: inline-flex;
-    align-items: center;
+/* Cuba's own table idiom: a flat row of Font Awesome glyphs, no button boxes.
+   `div .action` in style.css already sets the flex row, the 16px size and the
+   green/red edit and delete colours. What follows only strips the <button>
+   chrome our actions need for Livewire, and extends Cuba's two colours to the
+   other actions the CRUD kit ships. */
+.action.crud-row-actions {
     justify-content: flex-end;
-    gap: 14px;
+    gap: 16px;
 }
 
 .crud-row-action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     padding: 0;
     border: 0;
     background: transparent;
     line-height: 1;
-    opacity: 0.75;
-    transition: opacity 0.15s ease-in-out, transform 0.15s ease-in-out;
+    color: inherit;
+    transition: transform 0.15s ease-in-out, filter 0.15s ease-in-out;
 }
 
-.crud-row-action:hover,
-.crud-row-action:focus-visible {
-    opacity: 1;
-    transform: scale(1.08);
+.crud-row-action:hover {
+    transform: translateY(-1px);
+    filter: brightness(0.9);
 }
 
 .crud-row-action:focus-visible {
     outline: 2px solid var(--theme-deafult, #7366ff);
-    outline-offset: 3px;
-    border-radius: 4px;
+    outline-offset: 4px;
+    border-radius: 3px;
 }
 
-.crud-row-action svg {
-    width: 20px;
-    height: 20px;
-    stroke-width: 2;
+/* Cuba colours edit green and delete red. The rest follow the same logic —
+   a glance at the colour should say what the action does. */
+.crud-row-actions .crud-row-action i {
+    font-size: 16px;
+    color: var(--theme-deafult, #7366ff);
+}
+
+.crud-row-actions .crud-row-action-edit i {
+    color: #65c15c;
+}
+
+.crud-row-actions .crud-row-action-delete i {
+    color: #fc564a;
+}
+
+.crud-row-actions .crud-row-action-view i {
+    color: #16c7f9;
 }

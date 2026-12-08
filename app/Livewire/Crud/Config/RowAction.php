@@ -63,6 +63,28 @@ final class RowAction
         return $action;
     }
 
+    /**
+     * A feather name mapped to its Font Awesome 6 equivalent. Call sites name
+     * icons in feather, the way the bulk bar does, but the row action column
+     * draws in Cuba's own table idiom, which is Font Awesome. The map lives
+     * here so no call site has to know which font a surface happens to use.
+     */
+    private const FONT_AWESOME = [
+        'edit' => 'fa-pen-to-square',
+        'edit-2' => 'fa-pen-to-square',
+        'eye' => 'fa-eye',
+        'trash' => 'fa-trash-can',
+        'trash-2' => 'fa-trash-can',
+        'map-pin' => 'fa-location-dot',
+        'percent' => 'fa-percent',
+        'package' => 'fa-box',
+    ];
+
+    public function fontAwesomeIcon(): string
+    {
+        return self::FONT_AWESOME[$this->icon] ?? 'fa-gear';
+    }
+
     public function icon(string $icon): self
     {
         $this->icon = $icon;
