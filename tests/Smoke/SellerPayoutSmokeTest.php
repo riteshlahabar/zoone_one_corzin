@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
-use App\Actions\Order\ForceOrderStatusAction;
+use App\Actions\Order\AcceptOrderAction;
+use App\Actions\Order\DeliverOrderAction;
+use App\Actions\Order\DispatchOrderAction;
+use App\Actions\Order\MarkOrderPlacedAction;
+use App\Actions\Order\MarkOrderReadyAction;
+use App\Actions\Order\StartPreparingOrderAction;
 use App\Enums\OrderStatus;
 use App\Enums\SellerStatus;
 use App\Models\Order;
@@ -105,7 +110,7 @@ final class SellerPayoutSmokeTest extends TestCase
         $mine = $this->deliveredOrder();
 
         $theirs = $this->makeRivalOrder('smoke-seller-payout');
-        $this->force($theirs, OrderStatus::Delivered);
+        $this->deliverAsRival($theirs);
 
         $totals = $this->earnings()->lifetime($this->storeId());
 
@@ -231,15 +236,25 @@ final class SellerPayoutSmokeTest extends TestCase
             ->call('move', $target->value);
     }
 
-    /** The rival's order is moved by admin force: no seller screen may touch it. */
-    private function force(Order $order, OrderStatus $target): void
+    /**
+     * The rival's order, walked to delivered by the rival's own owner through
+     * the legal path — admin has no override any more (decision 05-12).
+     */
+    private function deliverAsRival(Order $order): void
     {
-        app(ForceOrderStatusAction::class)->handle(
-            $order,
-            $target,
-            $this->marketplaceAdmin,
-            'Delivered off-panel while the rival store was on the phone.',
-        );
+        $rivalOwner = $order->seller->owner;
+
+        app(MarkOrderPlacedAction::class)->handle($order);
+
+        foreach ([
+            AcceptOrderAction::class,
+            StartPreparingOrderAction::class,
+            MarkOrderReadyAction::class,
+            DispatchOrderAction::class,
+            DeliverOrderAction::class,
+        ] as $action) {
+            app($action)->handle($order, $rivalOwner);
+        }
     }
 
     private function earnings(): MonthlyEarnings

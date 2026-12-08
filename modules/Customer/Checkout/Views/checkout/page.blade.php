@@ -4,8 +4,8 @@
     Three sections the domain actually backs: how the order is fulfilled, where
     it goes, and what is in it. The design's "Payment method" card and its
     Discount / Taxes summary lines are not here: `orders` has no payment-method,
-    discount or tax column, and PlaceOrderAction writes the order at
-    pending_payment for the payment webhook to capture. A radio nobody stores
+    discount or tax column, and payment is offline for now (decision 05-12):
+    PlaceOrderAction sends the order straight to the seller. A radio nobody stores
     would be a promise this build cannot keep.
 --}}
 <main id="checkout">

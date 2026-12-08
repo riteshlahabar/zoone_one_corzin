@@ -168,27 +168,15 @@ final class OrderStateMachineTest extends TestCase
         ));
     }
 
-    public function test_a_forced_change_insists_on_a_reason(): void
+    /** Decision 05-12: admin does not control orders, so only the customer cancels. */
+    public function test_only_the_customer_may_cancel_a_live_order(): void
     {
-        $this->assertSame(
-            'Customer called support',
-            $this->machine->force(
-                OrderStatus::Placed,
-                OrderStatus::Delivered,
-                '  Customer called support  ',
-            ),
-        );
-
-        $this->expectException(OrderTransitionDeniedException::class);
-
-        $this->machine->force(OrderStatus::Placed, OrderStatus::Delivered, '   ');
-    }
-
-    public function test_force_refuses_a_no_op(): void
-    {
-        $this->expectException(OrderTransitionDeniedException::class);
-
-        $this->machine->force(OrderStatus::Placed, OrderStatus::Placed, 'why not');
+        foreach ([OrderStatus::Placed, OrderStatus::Accepted, OrderStatus::Preparing, OrderStatus::Ready] as $live) {
+            $this->assertSame(
+                [OrderActor::Customer],
+                TransitionTable::all()[$live->value][OrderStatus::Cancelled->value],
+            );
+        }
     }
 
     public function test_the_seller_queue_offers_accept_and_reject(): void

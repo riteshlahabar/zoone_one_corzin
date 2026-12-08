@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Actions\Order\Data\PlaceOrderData;
-use App\Actions\Order\MarkOrderPlacedAction;
 use App\Actions\Order\PlaceOrderAction;
 use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
@@ -22,11 +21,11 @@ use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\TestCase;
 
 /**
- * Checkout: a basket becoming one order at pending_payment, and every reason
- * it is refused instead.
+ * Checkout: a basket becoming one placed order in the seller's Incoming queue,
+ * and every reason it is refused instead.
  *
- * The order is deliberately not placed — PlaceOrderAction never touches
- * orders.status, and MarkOrderPlacedAction is the payment webhook's move.
+ * Payment is offline for now (decision 05-12), so PlaceOrderAction hands the
+ * order to MarkOrderPlacedAction itself — no payment step, no admin step.
  *
  *   php artisan test --testsuite=Smoke
  */
@@ -47,7 +46,7 @@ final class CustomerCheckoutSmokeTest extends TestCase
         $this->item = $this->makePublishedItem(price: '200');
     }
 
-    public function test_a_basket_becomes_one_order_waiting_on_payment(): void
+    public function test_a_basket_becomes_one_placed_order(): void
     {
         $cart = $this->addToBasket($this->item, 2);
 
@@ -55,8 +54,8 @@ final class CustomerCheckoutSmokeTest extends TestCase
             PlaceOrderData::delivery($cart, $this->makeAddress()),
         );
 
-        $this->assertSame(OrderStatus::PendingPayment, $order->status);
-        $this->assertNull($order->placed_at);
+        $this->assertSame(OrderStatus::Placed, $order->status);
+        $this->assertNotNull($order->placed_at);
         $this->assertSame(DeliveryType::Seller, $order->delivery_type);
         $this->assertStringStartsWith('ZO-', $order->order_number);
         $this->assertSame((int) $this->customer->id, (int) $order->customer_id);
@@ -130,7 +129,8 @@ final class CustomerCheckoutSmokeTest extends TestCase
         $this->assertSame(0, CartLine::query()->count());
     }
 
-    public function test_the_webhook_is_what_puts_it_in_the_sellers_queue(): void
+    /** Decision 05-12: no payment step and no admin step between the two. */
+    public function test_a_placed_order_lands_in_the_sellers_incoming_queue_at_once(): void
     {
         $cart = $this->addToBasket($this->item, 1);
 
@@ -138,12 +138,14 @@ final class CustomerCheckoutSmokeTest extends TestCase
             PlaceOrderData::delivery($cart, $this->makeAddress()),
         );
 
-        $order = app(MarkOrderPlacedAction::class)->handle($order);
+        $orders = app(OrderRepositoryContract::class);
+        $sellerId = (int) $this->store->id;
 
-        $this->assertSame(OrderStatus::Placed, $order->status);
-        $this->assertNotNull($order->placed_at);
-        $this->assertSame(1, app(OrderRepositoryContract::class)
-            ->awaitingSellerCount((int) $this->store->id));
+        $this->assertSame(1, $orders->awaitingSellerCount($sellerId));
+        $this->assertSame(
+            [(int) $order->id],
+            $orders->incomingQuery($sellerId)->pluck('id')->map(fn ($id): int => (int) $id)->all(),
+        );
     }
 
     public function test_an_empty_basket_is_refused(): void

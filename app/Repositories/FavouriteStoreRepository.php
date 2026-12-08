@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Models\FavouriteStore;
+use App\Repositories\Contracts\FavouriteStoreRepositoryContract;
+use Illuminate\Database\Eloquent\Builder;
+
+final class FavouriteStoreRepository implements FavouriteStoreRepositoryContract
+{
+    /** What a favourite card shows. No KYC, commission or contact column. */
+    private const SELLER_COLUMNS = 'seller:id,store_name,slug,city,status,is_open,opens_at,closes_at,'
+        .'delivery_type,super_category_id';
+
+    public function listQuery(int $customerId): Builder
+    {
+        return FavouriteStore::query()
+            ->forCustomer($customerId)
+            ->join('sellers', 'sellers.id', '=', 'favourite_stores.seller_id')
+            ->select('favourite_stores.*')
+            ->addSelect('sellers.store_name as store_name')
+            ->with([self::SELLER_COLUMNS, 'seller.superCategory:id,name'])
+            ->orderByDesc('favourite_stores.id');
+    }
+
+    public function has(int $customerId, int $sellerId): bool
+    {
+        return FavouriteStore::query()
+            ->forCustomer($customerId)
+            ->where('seller_id', $sellerId)
+            ->exists();
+    }
+
+    public function countForCustomer(int $customerId): int
+    {
+        return FavouriteStore::query()->forCustomer($customerId)->count();
+    }
+}

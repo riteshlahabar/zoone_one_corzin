@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Customer\Catalog\Livewire;
 
 use App\Actions\Cart\AddToCartAction;
+use App\Actions\Engagement\RecordItemViewAction;
 use App\Enums\UserRole;
 use App\Exceptions\CartLineDeniedException;
 use App\Models\CartLine;
@@ -59,7 +60,24 @@ final class ItemDetail extends Component
 
         // 404 rather than 403: the public web has no business learning that an
         // unpublished item or a suspended store's row exists at all.
-        abort_if($this->item() === null, 404);
+        $item = $this->item();
+        abort_if($item === null, 404);
+
+        $this->recordView($item);
+    }
+
+    /**
+     * Feeds the account's Recently Viewed screen (lane B). Signed-in customers
+     * only, and only on mount — a Livewire round-trip on this page (a quantity
+     * step) is not a fresh view.
+     */
+    private function recordView(Item $item): void
+    {
+        $customer = Auth::user();
+
+        if ($customer instanceof User && $customer->role === UserRole::Customer) {
+            app(RecordItemViewAction::class)->handle($customer, $item);
+        }
     }
 
     public function render(): View

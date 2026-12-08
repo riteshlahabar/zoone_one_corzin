@@ -91,6 +91,9 @@
 
                     @include('customer::catalog.detail-buy')
 
+                    {{-- Lane B: save to wishlist. Nested so this page owns nothing about wishlists. --}}
+                    <livewire:customer.engagement.wishlist-button :item-id="$item->id" :key="'wishlist-'.$item->id" />
+
                     <div class="delivery-box">
                         <b>&#8982; Check delivery availability</b>
                         <div class="pin-row">

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Admin\Navigation;
 
 use App\Repositories\Contracts\ItemRepositoryContract;
-use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 
@@ -19,7 +18,6 @@ final class AdminMenu
     public function __construct(
         private readonly SellerRepositoryContract $sellers,
         private readonly ItemRepositoryContract $items,
-        private readonly OrderRepositoryContract $orders,
         private readonly PayoutRepositoryContract $payouts,
     ) {}
 
@@ -48,6 +46,12 @@ final class AdminMenu
                 'icon' => 'file',
                 'active' => 'admin.category.*',
             ],
+            [
+                'label' => 'Booking questions',
+                'route' => 'admin.booking-question.index',
+                'icon' => 'task',
+                'active' => 'admin.booking-question.*',
+            ],
 
             [
                 'label' => 'Catalog',
@@ -72,8 +76,6 @@ final class AdminMenu
                 'route' => 'admin.order.index',
                 'icon' => 'shopping-bag',
                 'active' => 'admin.order.*',
-                'badge' => $this->refundBadge(),
-                'badgeColour' => 'danger',
             ],
 
             ['heading' => 'Money'],
@@ -125,21 +127,8 @@ final class AdminMenu
     }
 
     /**
-     * Dead orders still holding the customer's money. Red rather than amber:
-     * every one of these is money the marketplace owes somebody today, and the
-     * console is the only place it can be sent back from.
-     */
-    private function refundBadge(): ?string
-    {
-        $owed = $this->orders->awaitingRefundCount();
-
-        return $owed > 0 ? (string) $owed : null;
-    }
-
-    /**
-     * Settlements built and not yet sent. Amber, not red: unlike a refund, the
-     * money is owed to a store on an agreed cycle rather than overdue the
-     * moment the row appears.
+     * Settlements built and not yet sent. Amber: the money is owed to a store
+     * on an agreed cycle rather than overdue the moment the row appears.
      */
     private function unpaidBadge(): ?string
     {

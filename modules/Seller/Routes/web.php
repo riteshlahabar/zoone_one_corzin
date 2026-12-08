@@ -9,6 +9,12 @@ use Modules\Seller\Account\Livewire\KycDocuments;
 use Modules\Seller\Auth\Livewire\ApprovalStatus;
 use Modules\Seller\Auth\Livewire\Login;
 use Modules\Seller\Auth\Livewire\Register;
+use Modules\Seller\Booking\Livewire\BookingDetail;
+use Modules\Seller\Booking\Livewire\BookingQueue;
+use Modules\Seller\Booking\Livewire\EnquiryInbox;
+use Modules\Seller\Booking\Livewire\EnquiryReply;
+use Modules\Seller\Booking\Livewire\ServicePackages;
+use Modules\Seller\Booking\Livewire\SlotSchedule;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Modules\Seller\Catalog\Livewire\StockBoard;
@@ -122,6 +128,19 @@ Route::middleware(['seller.role', 'seller.menu'])->group(function (): void {
          * these two screens answer "what have I earned", not "what has been
          * paid". No {id}: the store comes from CurrentStore.
          */
+        // Services vertical (lane C). Every id is re-scoped to the signed-in store.
+        Route::prefix('bookings')->name('booking.')->group(function (): void {
+            Route::get('/', BookingQueue::class)->name('index');
+            Route::get('slots', SlotSchedule::class)->name('slots');
+            Route::get('packages', ServicePackages::class)->name('packages');
+            Route::get('{id}', BookingDetail::class)->whereNumber('id')->name('show');
+        });
+
+        Route::prefix('enquiries')->name('enquiry.')->group(function (): void {
+            Route::get('/', EnquiryInbox::class)->name('index');
+            Route::get('{id}', EnquiryReply::class)->whereNumber('id')->name('show');
+        });
+
         Route::prefix('earnings')->name('payout.')->group(function (): void {
             Route::get('/', EarningsSummary::class)->name('index');
             Route::get('statement', EarningsStatement::class)->name('statements');

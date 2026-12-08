@@ -25,10 +25,14 @@ use Illuminate\Support\Facades\DB;
 /**
  * A customer placing one basket as one order.
  *
- * The order is written at pending_payment, which is the column default: this
- * action does not touch orders.status and does not pretend the money arrived.
- * MarkOrderPlacedAction, called by the payment webhook, is what puts the order
- * in the seller's queue.
+ * Decision 05-12: payment is offline for now (cash or transfer on handover),
+ * so the order goes straight to the seller. It is written at the column
+ * default, pending_payment, and handed to MarkOrderPlacedAction in the same
+ * transaction, which moves it to placed through the state machine and stamps
+ * placed_at. No admin step sits between the customer and the seller.
+ *
+ * When Razorpay arrives, this hand-off moves back to VerifyPaymentAction and
+ * the order waits at pending_payment until the money is captured.
  *
  * Every refusal is checked here and not only on the screen, because the screen
  * is not the only caller it will ever have. The checks run in the order a
@@ -47,6 +51,7 @@ final class PlaceOrderAction
         private readonly ServiceabilityChecker $serviceability,
         private readonly SellerRepositoryContract $sellers,
         private readonly ClearCartAction $clearCart,
+        private readonly MarkOrderPlacedAction $markPlaced,
     ) {}
 
     /** @throws CheckoutBlockedException */
@@ -91,10 +96,10 @@ final class PlaceOrderAction
             }
 
             // The basket has become the order. Leaving it would let the same
-            // items be placed twice while the first order waits on payment.
+            // items be placed twice.
             $this->clearCart->handle($cart);
 
-            return $order->refresh()->load('lines');
+            return $this->markPlaced->handle($order->refresh())->load('lines');
         });
     }
 

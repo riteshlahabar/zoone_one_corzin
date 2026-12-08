@@ -8,7 +8,6 @@ use App\Actions\Order\AcceptOrderAction;
 use App\Actions\Order\CancelOrderAction;
 use App\Actions\Order\DeliverOrderAction;
 use App\Actions\Order\DispatchOrderAction;
-use App\Actions\Order\ForceOrderStatusAction;
 use App\Actions\Order\MarkOrderPlacedAction;
 use App\Actions\Order\MarkOrderReadyAction;
 use App\Actions\Order\RejectOrderAction;
@@ -25,9 +24,9 @@ use Tests\Smoke\Concerns\BuildsAnOrder;
 use Tests\TestCase;
 
 /**
- * The order lifecycle as the two panels will drive it: the webhook places it,
- * the seller walks it forward, the customer or an admin cancels, and only an
- * admin forces.
+ * The order lifecycle as the two panels drive it: checkout places it, the
+ * seller walks it forward, and only the customer cancels. Admin has no move
+ * on an order at all (decision 05-12).
  *
  *   php artisan test --testsuite=Smoke
  */
@@ -187,71 +186,6 @@ final class OrderLifecycleSmokeTest extends TestCase
 
         $this->expectException(OrderTransitionDeniedException::class);
         app(RejectOrderAction::class)->handle($order, $this->owner, '   ');
-    }
-
-    public function test_only_an_administrator_may_force_a_status(): void
-    {
-        $order = $this->makePlacedOrder([[$this->item, 1]]);
-
-        $this->expectException(OrderTransitionDeniedException::class);
-        app(ForceOrderStatusAction::class)->handle(
-            $order,
-            OrderStatus::Refunded,
-            $this->owner,
-            'Settled over the phone.',
-        );
-    }
-
-    public function test_an_admin_force_bypasses_the_table_but_records_a_reason(): void
-    {
-        $order = $this->makePlacedOrder([[$this->item, 1]]);
-
-        // placed -> refunded is in the table for no actor at all.
-        $forced = app(ForceOrderStatusAction::class)->handle(
-            $order,
-            OrderStatus::Refunded,
-            $this->marketplaceAdmin,
-            'Chargeback settled with the bank.',
-        );
-
-        $this->assertSame(OrderStatus::Refunded, $forced->status);
-        $this->assertSame('Chargeback settled with the bank.', $forced->status_reason);
-        $this->assertSame($this->marketplaceAdmin->id, $forced->status_changed_by);
-    }
-
-    public function test_a_force_without_a_reason_is_refused(): void
-    {
-        $order = $this->makePlacedOrder([[$this->item, 1]]);
-
-        $this->expectException(OrderTransitionDeniedException::class);
-        app(ForceOrderStatusAction::class)->handle(
-            $order,
-            OrderStatus::Delivered,
-            $this->marketplaceAdmin,
-            '  ',
-        );
-    }
-
-    public function test_an_admin_force_cannot_rewrite_the_day_an_order_was_placed(): void
-    {
-        $order = $this->makePlacedOrder([[$this->item, 1]]);
-        $placedAt = $order->placed_at;
-
-        $order = app(ForceOrderStatusAction::class)->handle(
-            $order,
-            OrderStatus::Cancelled,
-            $this->marketplaceAdmin,
-            'Duplicate of an earlier order.',
-        );
-
-        $order = app(ForceOrderStatusAction::class)->handle(
-            $order,
-            OrderStatus::Placed,
-            $this->marketplaceAdmin,
-            'Cancelled the wrong one.',
-        );
-
-        $this->assertTrue($placedAt->equalTo($order->placed_at));
     }
 
     public function test_a_status_cannot_be_posted_onto_an_order(): void

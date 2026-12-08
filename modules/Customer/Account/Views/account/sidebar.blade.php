@@ -3,11 +3,11 @@
     (design: `zoone_one_customer_dashboard.html` <main>, the <aside class="sidebar">).
 
     Links whose route is not registered are dropped rather than stubbed, the
-    same way the shell header and footer do it — so the design's Wishlist,
-    Bookings, Wallet and Help entries are simply not here: nothing backs them.
+    same way the shell header and footer do it — so the design's Bookings,
+    Wallet, Offers, Returns and Notifications entries are not here yet.
 
     The grid that holds this rail beside the page body lives here too, because
-    three screens share it and one copy is better than three.
+    every account screen shares it and one copy is better than nine.
 
     Expects: $customer
 --}}
@@ -60,7 +60,45 @@
     @endif
     @if (Route::has('customer.stores'))
         <a class="snav" href="{{ route('customer.stores') }}">
-            <span class="ic" aria-hidden="true">&#9635;</span>Browse Stores
+            <span class="ic" aria-hidden="true">&#9641;</span>Browse Stores
+        </a>
+    @endif
+    @if (Route::has('customer.account.wishlist'))
+        <a class="snav @if (request()->routeIs('customer.account.wishlist')) active @endif"
+            href="{{ route('customer.account.wishlist') }}">
+            <span class="ic" aria-hidden="true">&#9825;</span>Wishlist
+        </a>
+    @endif
+    @if (Route::has('customer.account.favourite-stores'))
+        <a class="snav @if (request()->routeIs('customer.account.favourite-stores')) active @endif"
+            href="{{ route('customer.account.favourite-stores') }}">
+            <span class="ic" aria-hidden="true">&#9635;</span>Favourite Stores
+        </a>
+    @endif
+    @if (Route::has('customer.account.recently-viewed'))
+        <a class="snav @if (request()->routeIs('customer.account.recently-viewed')) active @endif"
+            href="{{ route('customer.account.recently-viewed') }}">
+            <span class="ic" aria-hidden="true">&#9719;</span>Recently Viewed
+        </a>
+    @endif
+    @if (Route::has('customer.account.reviews'))
+        <a class="snav @if (request()->routeIs('customer.account.reviews')) active @endif"
+            href="{{ route('customer.account.reviews') }}">
+            <span class="ic" aria-hidden="true">&#9733;</span>Reviews &amp; Ratings
+        </a>
+    @endif
+
+    <div class="navlabel">MORE</div>
+    @if (Route::has('customer.account.security'))
+        <a class="snav @if (request()->routeIs('customer.account.security')) active @endif"
+            href="{{ route('customer.account.security') }}">
+            <span class="ic" aria-hidden="true">&#9670;</span>Security
+        </a>
+    @endif
+    @if (Route::has('customer.account.help'))
+        <a class="snav @if (request()->routeIs('customer.account.help')) active @endif"
+            href="{{ route('customer.account.help') }}">
+            <span class="ic" aria-hidden="true">?</span>Help &amp; Support
         </a>
     @endif
 

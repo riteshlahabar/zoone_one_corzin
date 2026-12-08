@@ -26,6 +26,9 @@ enum DisplayMode: string
     /** A flat priced list with no imagery. Refills, bulk SKUs. */
     case SkuList = 'sku-list';
 
+    /** Pick a provider, then book a time slot. Services. */
+    case Service = 'service';
+
     public function label(): string
     {
         return match ($this) {
@@ -33,6 +36,7 @@ enum DisplayMode: string
             self::ItemFirst => 'Item first',
             self::SearchFirst => 'Search first',
             self::SkuList => 'SKU list',
+            self::Service => 'Service',
         };
     }
 
@@ -43,6 +47,7 @@ enum DisplayMode: string
             self::ItemFirst => 'Customer browses items across every seller.',
             self::SearchFirst => 'Search leads; used where the catalog is huge.',
             self::SkuList => 'Flat priced list, no images.',
+            self::Service => 'Customer picks a provider, then books a time slot.',
         };
     }
 }

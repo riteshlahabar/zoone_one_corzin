@@ -21,8 +21,9 @@ use Livewire\Attributes\Layout;
  * actually works by: stage, store, fulfilment and the day it was placed.
  *
  * Unlike the seller's three queues this is one list, because admin's job here
- * is to find a named order rather than to work a pipeline — there is no
- * decision taken in this screen at all. Decisions live on the detail screen.
+ * is to find a named order rather than to work a pipeline. Admin takes no
+ * decision on an order anywhere (decision 05-12); the detail screen is
+ * read-only too.
  */
 #[Layout('cuba.layouts.master')]
 class OrderList extends DataTable
@@ -54,12 +55,12 @@ class OrderList extends DataTable
                 Filter::dateRange('placed_at', 'Placed'),
             ])
             ->rowActions([RowAction::view('Open')])
-            // Newest first by id, not by placed_at: an order still waiting on
-            // payment has no placed_at, and sorting on it would bury exactly
+            // Newest first by id, not by placed_at: an order that never reached
+            // placed has no placed_at, and sorting on it would bury exactly
             // the rows an operator is being asked about on the phone.
             ->defaultSort('id', 'desc')
             ->searchPlaceholder('Order number, store, customer or phone…')
-            ->emptyMessage('No orders yet. The first one appears here the moment a payment captures.')
+            ->emptyMessage('No orders yet. The first one appears here the moment a customer places it.')
             ->exportAs('orders');
     }
 

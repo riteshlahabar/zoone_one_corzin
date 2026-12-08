@@ -134,7 +134,7 @@ final class CustomerCheckoutScreenSmokeTest extends TestCase
 
         $screen->assertRedirect(route('customer.order.confirmation', ['id' => $order->id]));
 
-        $this->assertSame(OrderStatus::PendingPayment, $order->status);
+        $this->assertSame(OrderStatus::Placed, $order->status);
         $this->assertSame(DeliveryType::Seller, $order->delivery_type);
         $this->assertSame(43000, $order->grand_total_paise);
         $this->assertSame('14 Market Lane', $order->delivery_address_line);

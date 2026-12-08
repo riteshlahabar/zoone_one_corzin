@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Smoke\Booking\Concerns;
+
+use App\Actions\Booking\Data\ServicePackageData;
+use App\Actions\Booking\SaveProviderSlotsAction;
+use App\Actions\Booking\SaveServicePackageAction;
+use App\Actions\Catalog\Data\ItemData;
+use App\Actions\Catalog\PublishItemAction;
+use App\Actions\Catalog\UpsertItemAction;
+use App\Enums\DisplayMode;
+use App\Enums\UserRole;
+use App\Models\Address;
+use App\Models\Category;
+use App\Models\Item;
+use App\Models\User;
+use Tests\Smoke\Concerns\BuildsASellerStore;
+
+/**
+ * An approved provider in a Services vertical: one service with two
+ * packages, a daily slot template, and a customer with an address inside the
+ * provider's zone. Every row goes through the real actions.
+ */
+trait BuildsAServiceProvider
+{
+    use BuildsASellerStore;
+
+    private Category $serviceCategory;
+
+    private Item $service;
+
+    private Item $basic;
+
+    private Item $deep;
+
+    private User $customer;
+
+    private Address $home;
+
+    private function buildServiceProvider(string $prefix): void
+    {
+        $this->buildApprovedStore($prefix);
+        $this->vertical->forceFill(['name' => 'Services', 'slug' => 'services', 'display_mode' => DisplayMode::Service->value])->save();
+
+        $this->serviceCategory = Category::query()->create([
+            'super_category_id' => $this->vertical->id,
+            'name' => 'Home Cleaning',
+            'slug' => 'home-cleaning',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        $moderator = User::query()->create([
+            'name' => 'Service Moderator', 'email' => "{$prefix}-mod@zooneone.test",
+            'password' => 'password', 'role' => UserRole::Admin, 'is_active' => true,
+        ]);
+
+        $service = app(UpsertItemAction::class)->handle(ItemData::fromArray([
+            'seller_id' => $this->store->id,
+            'category_id' => $this->serviceCategory->id,
+            'name' => 'Deep Home Cleaning',
+            'unit_label' => 'service',
+            'description' => 'Kitchen, bathrooms and every room.',
+            'price_rupees' => '1499.00',
+        ]));
+        $this->service = app(PublishItemAction::class)->handle($service, $moderator);
+        $this->service->forceFill(['visit_fee_paise' => 4900])->save();
+
+        $save = app(SaveServicePackageAction::class);
+        $this->basic = $save->handle($this->service, $this->package('Basic', '1499', '1999', 120, 180));
+        $this->deep = $save->handle($this->service, $this->package('Premium', '3499', null, 240, 300));
+
+        $rows = [];
+        foreach (range(1, 7) as $day) {
+            foreach (['09:00', '13:00', '17:00'] as $time) {
+                $rows[] = ['weekday' => $day, 'time' => $time, 'capacity' => 1];
+            }
+        }
+        app(SaveProviderSlotsAction::class)->handle($this->store->id, $rows);
+
+        $this->customer = User::query()->create([
+            'name' => 'Asha Customer', 'email' => "{$prefix}-customer@zooneone.test", 'phone' => '9811122233',
+            'password' => 'password', 'role' => UserRole::Customer, 'is_active' => true,
+        ]);
+
+        $this->home = new Address;
+        $this->home->forceFill([
+            'customer_id' => $this->customer->id, 'label' => 'Home', 'contact_name' => 'Asha',
+            'contact_phone' => '9811122233', 'address_line' => '12 MG Road', 'city' => 'Pune',
+            'pincode' => '411001', 'lat' => '18.5210000', 'lng' => '73.8570000', 'is_default' => true,
+        ])->save();
+    }
+
+    private function package(string $name, string $price, ?string $compare, int $min, int $max): ServicePackageData
+    {
+        return ServicePackageData::fromArray([
+            'name' => $name, 'price_rupees' => $price, 'compare_at_rupees' => $compare,
+            'duration_min_minutes' => $min, 'duration_max_minutes' => $max,
+        ]);
+    }
+}

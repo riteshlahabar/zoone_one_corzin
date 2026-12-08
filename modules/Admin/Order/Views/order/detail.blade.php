@@ -2,11 +2,6 @@
     use App\Support\IstDate;
 @endphp
 <div class="container-fluid">
-    {{-- The layout's banner is only rendered on a full page load, and every
-         action here happens over a Livewire update — so the outcome of a
-         cancel, a force or a refund is reported inside the component. --}}
-    @include('cuba.layouts.flash')
-
     <div class="row">
         {{-- The order --}}
         <div class="col-xl-8">
@@ -67,16 +62,8 @@
             </div>
         </div>
 
-        {{-- What admin may do, and the money it affects --}}
+        {{-- Read-only: the order is between the customer and the seller --}}
         <div class="col-xl-4">
-            @include('admin::order._powers', [
-                'order' => $order,
-                'panel' => $panel,
-                'mayCancel' => $mayCancel,
-                'forceOptions' => $forceOptions,
-                'refundable' => $refundable,
-            ])
-
             <div class="card">
                 <div class="card-header pb-0">
                     <h5 class="mb-0">Marketplace split</h5>

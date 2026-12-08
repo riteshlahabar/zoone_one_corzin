@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Booking\Concerns;
+
+use App\Booking\StoredTime;
+use App\Enums\BookingActor;
+use App\Enums\BookingEventKind;
+use App\Enums\BookingStatus;
+use App\Exceptions\BookingTransitionDeniedException;
+use App\Models\Booking;
+use App\StateMachine\BookingStateMachine;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The one way a booking's status moves: ask the state machine, write the
+ * status and its stamp, append the event — in one transaction.
+ *
+ * A move clears any pending reschedule request on a terminal status, so a
+ * cancelled booking never shows a request the provider can still approve.
+ */
+trait ChangesBookingStatus
+{
+    use RecordsBookingEvents;
+
+    public function __construct(private readonly BookingStateMachine $machine) {}
+
+    private function move(
+        Booking $booking,
+        BookingStatus $target,
+        BookingActor $actor,
+        BookingEventKind $event,
+        ?string $reason = null,
+    ): Booking {
+        $this->machine->assert($booking->status, $target, $actor);
+
+        DB::transaction(function () use ($booking, $target, $actor, $event, $reason): void {
+            $now = StoredTime::now();
+            $stamp = match ($target) {
+                BookingStatus::Confirmed => ['confirmed_at' => $now],
+                BookingStatus::InProgress => ['started_at' => $now],
+                BookingStatus::Completed => ['completed_at' => $now],
+                BookingStatus::Cancelled, BookingStatus::Declined => ['cancelled_at' => $now],
+                default => [],
+            };
+            $clear = $target->isTerminal()
+                ? ['reschedule_starts_at' => null, 'reschedule_reason' => null, 'reschedule_note' => null]
+                : [];
+
+            $booking->forceFill([
+                'status' => $target->value,
+                'status_reason' => $reason,
+                ...$stamp,
+                ...$clear,
+            ])->save();
+
+            $this->record($booking, $event, $actor, $reason);
+        });
+
+        return $booking->refresh();
+    }
+
+    private function requireReason(?string $reason, string $message): string
+    {
+        $reason = trim((string) $reason);
+
+        if ($reason === '') {
+            throw new BookingTransitionDeniedException($message);
+        }
+
+        return $reason;
+    }
+}

@@ -10,10 +10,11 @@ use App\Exceptions\OrderTransitionDeniedException;
 
 /**
  * Guards every order status change. Screens and actions ask this class; nothing
- * writes orders.status without passing through assert() or force() first.
+ * writes orders.status without passing through assert() first. There is no
+ * override: admin does not control orders (decision 05-12).
  *
  * Deliberately model-free: it reasons about statuses only, so the seller queue,
- * the admin console and the Razorpay webhook all share one set of rules.
+ * the customer screens and the Razorpay webhook all share one set of rules.
  */
 final class OrderStateMachine
 {
@@ -51,29 +52,6 @@ final class OrderStateMachine
     public function next(OrderStatus $current, OrderActor $actor): array
     {
         return TransitionTable::targetsFor($current, $actor);
-    }
-
-    /**
-     * Admin override. The only path that ignores the table, so it insists on a
-     * reason the caller must record — there is no silent force.
-     *
-     * @throws OrderTransitionDeniedException on a blank reason, or a no-op move.
-     */
-    public function force(OrderStatus $current, OrderStatus $target, string $reason): string
-    {
-        $reason = trim($reason);
-
-        if ($reason === '') {
-            throw new OrderTransitionDeniedException(
-                'A forced status change needs a reason.'
-            );
-        }
-
-        if ($current === $target) {
-            throw OrderTransitionDeniedException::from($current, $target);
-        }
-
-        return $reason;
     }
 
     /** Stock held for this order must go back on sale. */

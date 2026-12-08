@@ -100,12 +100,6 @@ interface OrderRepositoryContract
     /** @return array<string, int> status value => count, for list filter badges */
     public function countsByStatus(): array;
 
-    /**
-     * Rejected or cancelled orders whose captured payment has not gone back —
-     * the admin sidebar badge, and the only prompt that a refund is owed.
-     */
-    public function awaitingRefundCount(): int;
-
     /** Orders waiting on this store's decision — the seller sidebar badge. */
     public function awaitingSellerCount(int $sellerId): int;
 

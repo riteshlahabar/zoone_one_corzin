@@ -1,0 +1,112 @@
+{{--
+    `/book/{id}/review` — step 4. Content is the <main> of
+    `zoone_one_service_booking_checkout.html`, scoped to #bookingCheckout.
+    Coupon, wallet and platform fee are left out until those exist; UPI and
+    card show as coming soon. Pay after service is the only live method.
+--}}
+@php
+    $money = static fn (int $p): string => \App\Support\Money::fromPaise($p)->format();
+    $duration = new \App\Support\ServiceDuration($package->duration_min_minutes, $package->duration_max_minutes);
+    $ist = $startsAt->setTimezone(\App\Support\IstDate::TIMEZONE);
+    $atCustomer = $location === \App\Enums\ServiceLocation::AtCustomer;
+@endphp
+<main id="bookingCheckout">
+    <div class="crumb">
+        <a href="{{ route('customer.services') }}" wire:navigate>Services</a> &nbsp; / &nbsp;
+        <a href="{{ route('customer.services.show', ['id' => $service->id]) }}" wire:navigate>{{ $service->name }}</a> &nbsp; / &nbsp;
+        <b>Review &amp; checkout</b>
+    </div>
+
+    <section class="hero">
+        <div>
+            <div class="eyebrow">STEP 04 &middot; REVIEW &amp; CONFIRM</div>
+            <h1>Almost there</h1>
+            <p>Check the details, then send your booking to {{ $service->seller->store_name }}.</p>
+        </div>
+    </section>
+
+    @include('customer::service.steps', ['active' => 4])
+
+    <div class="layout">
+        <section>
+            <div class="panel">
+                <div class="panel-head"><div><h2>Service details</h2><p class="sub">The service you have selected</p></div>
+                    <a class="edit" href="{{ route('customer.book', ['id' => $service->id]) }}" wire:navigate>Edit details</a></div>
+                <div class="service">
+                    <img src="{{ is_string($service->image_path) && preg_match('#^https?://#i', $service->image_path) ? $service->image_path : 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=220' }}" alt="{{ $service->name }}">
+                    <div><strong>{{ $service->name }} &middot; {{ $package->name }}</strong>
+                        <small>{{ $service->category?->name }}{{ $answers !== [] ? ' · '.implode(' · ', $answers) : '' }} &middot; {{ $location->label() }}</small>
+                        <span class="tag">{{ mb_strtoupper($duration->label()) }}</span></div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head"><div><h2>Your selected professional</h2><p class="sub">Your service will be done by this provider</p></div></div>
+                <div class="provider">
+                    <span class="monogram">{{ mb_substr($service->seller->store_name, 0, 1) }}</span>
+                    <div><strong>{{ $service->seller->store_name }}</strong><small>&#9733; {{ $rating->label() }} &middot; Verified professional</small></div>
+                    <span class="verified">&check; VERIFIED</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head"><div><h2>Schedule &amp; service address</h2><p class="sub">When and where your service will happen</p></div>
+                    <a class="edit" href="{{ route('customer.book.time', ['id' => $service->id]) }}" wire:navigate>Edit</a></div>
+                <div class="detailgrid">
+                    <div class="detail"><span class="detail-icon">&#9638;</span><div><strong>DATE &amp; TIME</strong>
+                        <small>{{ $ist->format('l') }}, {{ \App\Support\IstDate::date($ist) }}<br>{{ $ist->format('h:i A') }} &ndash; {{ $ist->addMinutes((int) $package->duration_max_minutes)->format('h:i A') }} (at most)</small></div></div>
+                    <div class="detail"><span class="detail-icon">&#8982;</span><div><strong>{{ $atCustomer ? 'SERVICE ADDRESS' : 'PROVIDER ADDRESS' }}</strong>
+                        <small>{{ $atCustomer ? $address?->summary() : $service->seller->address_line.', '.$service->seller->city.' '.$service->seller->pincode }}</small></div></div>
+                </div>
+                <div data-field="slot">@error('slot') <span class="field-error">{{ $message }}</span> @enderror</div>
+                <div data-field="address">@error('address') <span class="field-error">{{ $message }}</span> @enderror</div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head"><div><h2>Payment method</h2><p class="sub">How you will pay</p></div></div>
+                <div class="payment-options">
+                    <label class="pay selected"><input type="radio" checked><span><strong>Pay after service</strong><small>Pay the provider when the job is done</small></span></label>
+                    <label class="pay disabled"><input type="radio" disabled><span><strong>UPI</strong><small>Coming soon</small></span></label>
+                    <label class="pay disabled"><input type="radio" disabled><span><strong>Credit / Debit Card</strong><small>Coming soon</small></span></label>
+                </div>
+            </div>
+            @foreach (['package', 'location', 'answers'] as $field)
+                @error($field) <div data-field="{{ $field }}"><span class="field-error">{{ $message }}</span></div> @enderror
+            @endforeach
+            @foreach ($errors->keys() as $key)
+                @if (str_starts_with($key, 'answers.')) <div data-field="{{ $key }}"><span class="field-error">{{ $errors->first($key) }} <a href="{{ route('customer.book', ['id' => $service->id]) }}" wire:navigate>Edit details</a></span></div> @endif
+            @endforeach
+        </section>
+
+        <aside>
+            <div class="panel summary">
+                <div class="panel-head"><div><h2>Price breakdown</h2><p class="sub">Your service total</p></div></div>
+                <div class="row"><span>{{ $package->name }}</span><b>{{ $money((int) $package->price_paise) }}</b></div>
+                @if ($fee > 0) <div class="row"><span>Visit fee</span><b>{{ $money($fee) }}</b></div> @endif
+                <div class="rule"></div>
+                <div class="total"><span>Amount to pay after service</span><strong>{{ $money($total) }}</strong></div>
+                <div class="fine">If the provider finds extra work, they will agree it with you before doing it.</div>
+                <button type="button" class="confirm" wire:click="confirm" wire:loading.attr="disabled">Confirm booking &rarr;</button>
+                <div class="secure">&#128274; &nbsp; Nothing is charged now</div>
+            </div>
+            <div class="panel">
+                <h2 style="margin-bottom:13px">Your booking includes</h2>
+                <div class="benefits">
+                    <div class="benefit"><span class="tick">&check;</span>Verified service professional</div>
+                    <div class="benefit"><span class="tick">&check;</span>Booking status updates</div>
+                    <div class="benefit"><span class="tick">&check;</span>Free cancellation before the job starts</div>
+                    <div class="benefit"><span class="tick">&check;</span>Reschedule requests</div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+@push('styles')
+    <style>
+        #bookingCheckout .monogram{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#f0eaff;color:var(--purple);font-weight:900}
+        #bookingCheckout .pay.disabled{opacity:.5;cursor:not-allowed}
+        #bookingCheckout [data-field] .field-error{margin-bottom:10px}
+        @include('customer::service.css.booking-checkout')
+    </style>
+@endpush

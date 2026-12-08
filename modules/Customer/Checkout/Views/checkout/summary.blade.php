@@ -62,7 +62,7 @@
     @endif
 
     <div class="deliverynote">
-        &check; Placing this order reserves nothing until payment is confirmed.
+        &check; Placing this order sends it straight to the store.
         You will see its status on the order page straight away.
     </div>
 </div>

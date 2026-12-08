@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Customer\Engagement\Livewire;
+
+use App\Livewire\Crud\Config\Column;
+use App\Livewire\Crud\Config\TableConfig;
+use App\Repositories\Contracts\ReviewRepositoryContract;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+/**
+ * Account → Reviews & Ratings (`zoone_one_customer_reviews_ratings.html`).
+ *
+ * Three tiles, the delivered lines still waiting for a review, and the
+ * customer's own submitted reviews — every read from ReviewRepository with
+ * Auth::id(). Writing goes through SubmitReviewAction and editing through
+ * UpdateReviewAction, both behind the WritesAReview modal.
+ *
+ * Not built from the design: the Services / Products tabs and booking rows
+ * (bookings do not exist yet — lane C adds booking_id to reviews when they
+ * do), and a "Published" moderation state (nothing moderates a review).
+ */
+#[Layout('customer::layouts.app')]
+#[Title('Reviews & Ratings — ZOONE ONE')]
+final class ReviewsRatings extends Component
+{
+    use Concerns\ListsSavedRows;
+    use Concerns\OwnsTheAccount;
+    use Concerns\WritesAReview;
+    use WithPagination;
+
+    /** Pending lines shown before "show more" pages them. */
+    private const PENDING_PER_PAGE = 5;
+
+    public function mount(): void
+    {
+        $this->perPage = 8;
+    }
+
+    public function render(): View
+    {
+        $reviews = app(ReviewRepositoryContract::class);
+        $customerId = $this->customerId();
+        $config = $this->listConfig();
+
+        return view('customer::engagement.reviews', [
+            'customer' => $this->customer(),
+            'rows' => $this->pagedRows($config),
+            'pending' => $reviews->pendingQuery($customerId)
+                ->paginate(self::PENDING_PER_PAGE, ['*'], 'pending'),
+            'given' => $reviews->ratingGivenByCustomer($customerId),
+            'submittedCount' => $reviews->countForCustomer($customerId),
+            'sorts' => $this->sortOptions($config, 'Newest first'),
+        ]);
+    }
+
+    protected function baseQuery(): Builder
+    {
+        return app(ReviewRepositoryContract::class)->historyQuery($this->customerId());
+    }
+
+    protected function searchColumn(): string
+    {
+        return 'reviews.body';
+    }
+
+    protected function listConfig(): TableConfig
+    {
+        return TableConfig::make('My reviews')
+            ->columns([
+                Column::text('item.name', 'Item'),
+                Column::text('seller.store_name', 'Store'),
+                Column::text('order.order_number', 'Order'),
+                Column::number('rating', 'Rating')->sortable('reviews.rating'),
+                Column::text('body', 'Review'),
+                Column::dateTime('created_at', 'Written')->sortable('reviews.created_at'),
+            ])
+            ->perPage($this->perPage)
+            ->exportAs('my-reviews');
+    }
+}

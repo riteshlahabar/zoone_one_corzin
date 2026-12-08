@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Shell;
 
+use App\Enums\DisplayMode;
 use App\Models\Seller;
+use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use Illuminate\Support\Facades\Route;
 
@@ -68,6 +70,7 @@ final class SellerMenu
                     ['label' => 'Completed', 'route' => 'seller.order.completed', 'active' => 'seller.order.completed'],
                 ],
             ],
+            ...$this->bookingItems($seller),
             [
                 'label' => 'Catalog',
                 'icon' => 'package',
@@ -104,6 +107,35 @@ final class SellerMenu
     }
 
     /** What a pending, rejected or suspended store sees: only what it may do. */
+    /**
+     * Bookings, for a store in a Services vertical only. Decided by the
+     * vertical's display mode, never by its slug.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function bookingItems(Seller $seller): array
+    {
+        if ($seller->superCategory?->display_mode !== DisplayMode::Service) {
+            return [];
+        }
+
+        $waiting = app(BookingRepositoryContract::class)->sellerCounts((int) $seller->id)['incoming'] ?? 0;
+
+        return [[
+            'label' => 'Bookings',
+            'icon' => 'calendar',
+            'active' => 'seller.booking.*',
+            'badge' => $waiting > 0 ? (string) $waiting : null,
+            'badgeColour' => 'danger',
+            'children' => [
+                ['label' => 'All bookings', 'route' => 'seller.booking.index', 'active' => 'seller.booking.index'],
+                ['label' => 'Weekly slots', 'route' => 'seller.booking.slots', 'active' => 'seller.booking.slots'],
+                ['label' => 'Packages', 'route' => 'seller.booking.packages', 'active' => 'seller.booking.packages'],
+                ['label' => 'Enquiries', 'route' => 'seller.enquiry.index', 'active' => 'seller.enquiry.*'],
+            ],
+        ]];
+    }
+
     private function restrictedMenu(): array
     {
         return [

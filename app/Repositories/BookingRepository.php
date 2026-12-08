@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Enums\BookingStatus;
+use App\Models\Booking;
+use App\Repositories\Contracts\BookingRepositoryContract;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+
+final class BookingRepository implements BookingRepositoryContract
+{
+    private const WITH = ['seller', 'service.category', 'package', 'events'];
+
+    public function findForCustomer(int $bookingId, int $customerId): ?Booking
+    {
+        return Booking::query()->forCustomer($customerId)->with(self::WITH)->find($bookingId);
+    }
+
+    public function findForSeller(int $bookingId, int $sellerId): ?Booking
+    {
+        return Booking::query()->forSeller($sellerId)->with([...self::WITH, 'customer'])->find($bookingId);
+    }
+
+    public function customerQuery(int $customerId, string $tab = 'all', string $sort = 'newest'): Builder
+    {
+        $query = Booking::query()->forCustomer($customerId)->with(['seller', 'service']);
+
+        $this->applyCustomerTab($query, $tab);
+
+        return $sort === 'oldest'
+            ? $query->orderBy('starts_at')->orderBy('id')
+            : $query->orderByDesc('starts_at')->orderByDesc('id');
+    }
+
+    public function customerCounts(int $customerId): array
+    {
+        $counts = [];
+
+        foreach (['all', 'upcoming', 'completed', 'cancelled'] as $tab) {
+            $query = Booking::query()->forCustomer($customerId);
+            $this->applyCustomerTab($query, $tab);
+            $counts[$tab] = $query->count();
+        }
+
+        return $counts;
+    }
+
+    public function sellerQuery(int $sellerId, string $tab = 'incoming'): Builder
+    {
+        $query = Booking::query()->forSeller($sellerId)->with(['customer', 'service']);
+
+        match ($tab) {
+            'incoming' => $query->inStatuses([BookingStatus::AwaitingProvider]),
+            'upcoming' => $query->inStatuses([BookingStatus::Confirmed]),
+            'active' => $query->inStatuses([BookingStatus::InProgress]),
+            'completed' => $query->inStatuses([BookingStatus::Completed]),
+            'closed' => $query->inStatuses(BookingStatus::stopped()),
+            default => null,
+        };
+
+        return in_array($tab, ['completed', 'closed', 'all'], true)
+            ? $query->orderByDesc('starts_at')->orderByDesc('id')
+            : $query->orderBy('starts_at')->orderBy('id');
+    }
+
+    public function sellerCounts(int $sellerId): array
+    {
+        $byStatus = Booking::query()->forSeller($sellerId)
+            ->selectRaw('status, count(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $count = fn (BookingStatus ...$statuses): int => (int) collect($statuses)
+            ->sum(fn (BookingStatus $s): int => (int) ($byStatus[$s->value] ?? 0));
+
+        return [
+            'incoming' => $count(BookingStatus::AwaitingProvider),
+            'upcoming' => $count(BookingStatus::Confirmed),
+            'active' => $count(BookingStatus::InProgress),
+            'completed' => $count(BookingStatus::Completed),
+            'closed' => $count(...BookingStatus::stopped()),
+            'all' => (int) $byStatus->sum(),
+        ];
+    }
+
+    public function slotLoad(int $sellerId, CarbonImmutable $from, CarbonImmutable $to, ?int $ignoreBookingId = null): Collection
+    {
+        return Booking::query()
+            ->forSeller($sellerId)
+            ->inStatuses(BookingStatus::upcoming())
+            ->where('starts_at', '<', $to)
+            ->where('ends_at', '>', $from)
+            ->when($ignoreBookingId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreBookingId))
+            ->get(['id', 'starts_at', 'ends_at']);
+    }
+
+    public function referenceExists(string $reference): bool
+    {
+        return Booking::query()->where('reference', $reference)->exists();
+    }
+
+    private function applyCustomerTab(Builder $query, string $tab): void
+    {
+        match ($tab) {
+            'upcoming' => $query->inStatuses(BookingStatus::upcoming()),
+            'completed' => $query->inStatuses([BookingStatus::Completed]),
+            'cancelled' => $query->inStatuses(BookingStatus::stopped()),
+            default => null,
+        };
+    }
+}

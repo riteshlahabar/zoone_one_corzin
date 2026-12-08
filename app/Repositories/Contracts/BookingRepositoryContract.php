@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories\Contracts;
+
+use App\Models\Booking;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+
+/**
+ * Booking reads. Every per-booking lookup is scoped to its owner — the
+ * customer who placed it or the store it was placed with — so an id from a
+ * URL or a form can only ever resolve inside that party's own bookings.
+ */
+interface BookingRepositoryContract
+{
+    public function findForCustomer(int $bookingId, int $customerId): ?Booking;
+
+    public function findForSeller(int $bookingId, int $sellerId): ?Booking;
+
+    /**
+     * The "My Bookings" list.
+     *
+     * @param  string  $tab  all | upcoming | completed | cancelled
+     * @param  string  $sort  newest | oldest
+     */
+    public function customerQuery(int $customerId, string $tab = 'all', string $sort = 'newest'): Builder;
+
+    /** @return array{all: int, upcoming: int, completed: int, cancelled: int} */
+    public function customerCounts(int $customerId): array;
+
+    /**
+     * The provider's queue.
+     *
+     * @param  string  $tab  incoming | upcoming | active | completed | closed | all
+     */
+    public function sellerQuery(int $sellerId, string $tab = 'incoming'): Builder;
+
+    /** @return array<string, int> keyed by tab */
+    public function sellerCounts(int $sellerId): array;
+
+    /**
+     * Slot-holding bookings for one provider that overlap [from, to), as
+     * starts_at/ends_at pairs — the calendar counts them against capacity.
+     */
+    public function slotLoad(int $sellerId, CarbonImmutable $from, CarbonImmutable $to, ?int $ignoreBookingId = null): Collection;
+
+    public function referenceExists(string $reference): bool;
+}

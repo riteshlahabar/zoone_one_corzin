@@ -37,26 +37,6 @@ trait ChangesOrderStatus
         return $this->write($order, $target, $by, $reason);
     }
 
-    /**
-     * The admin override. Bypasses TransitionTable by design; the machine still
-     * insists on a reason and refuses a no-op move.
-     *
-     * @throws OrderTransitionDeniedException
-     */
-    private function forceStatus(
-        Order $order,
-        OrderStatus $target,
-        User $by,
-        string $reason,
-    ): Order {
-        return $this->write(
-            $order,
-            $target,
-            $by,
-            $this->machine->force($order->status, $target, $reason),
-        );
-    }
-
     private function write(
         Order $order,
         OrderStatus $target,
@@ -79,9 +59,8 @@ trait ChangesOrderStatus
     /**
      * placed_at and delivered_at are written once, by the move that earns them.
      *
-     * Only once: an admin forcing a status backwards and forwards again would
-     * otherwise reset the day an order was placed or received, and a payout run
-     * reads delivered_at as the settlement date.
+     * Only once: a payout run reads delivered_at as the settlement date, so no
+     * later write may move the day an order was placed or received.
      *
      * @return array<string, mixed>
      */
@@ -95,7 +74,7 @@ trait ChangesOrderStatus
     }
 
     /**
-     * Rejection, cancellation and force all owe the customer an explanation.
+     * Rejection and cancellation both owe the customer an explanation.
      *
      * @throws OrderTransitionDeniedException
      */

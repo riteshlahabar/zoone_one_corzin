@@ -42,7 +42,7 @@
 
     <div class="secure">
         <span>&#9635; Secure checkout</span><br>
-        Nothing is charged yet — the order is created awaiting payment.
+        Nothing is charged online — you pay the store on delivery or pickup.
     </div>
 </div>
 

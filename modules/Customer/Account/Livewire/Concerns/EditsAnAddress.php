@@ -6,6 +6,7 @@ namespace Modules\Customer\Account\Livewire\Concerns;
 
 use App\Actions\Customer\Data\AddressData;
 use App\Models\Address;
+use App\Support\Pincode;
 
 /**
  * The address form that lives inside the address book's modal: its fields, its
@@ -53,8 +54,8 @@ trait EditsAnAddress
             'contactPhone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/'],
             'addressLine' => ['required', 'string', 'max:255'],
             'city' => ['required', 'string', 'max:80'],
-            // An Indian pincode never starts with 0.
-            'pincode' => ['required', 'regex:/^[1-9][0-9]{5}$/'],
+            // The one shared spelling of the rule (board request from lane A).
+            'pincode' => ['required', Pincode::RULE],
         ];
     }
 
@@ -73,7 +74,7 @@ trait EditsAnAddress
             'city.required' => 'Please enter the city.',
             'city.max' => 'The city cannot exceed 80 characters.',
             'pincode.required' => 'Please enter the 6-digit pincode.',
-            'pincode.regex' => 'Enter a valid 6-digit Indian pincode, for example 411001.',
+            'pincode.regex' => Pincode::MESSAGE,
         ];
     }
 

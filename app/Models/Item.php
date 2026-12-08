@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A catalog row belonging to one store. Status and the admin stock block are
@@ -20,6 +21,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'seller_id', 'category_id', 'name', 'slug', 'sku',
     'unit_label', 'description', 'image_path', 'price_paise', 'is_in_stock',
+    // Services (lane C): a package is a child row of its service.
+    'parent_item_id', 'compare_at_price_paise', 'duration_min_minutes',
+    'duration_max_minutes', 'serves_at_customer', 'serves_at_provider', 'visit_fee_paise',
 ])]
 class Item extends Model
 {
@@ -42,6 +46,12 @@ class Item extends Model
             'is_in_stock' => 'boolean',
             'is_stock_blocked' => 'boolean',
             'status_changed_at' => 'datetime',
+            'compare_at_price_paise' => 'integer',
+            'duration_min_minutes' => 'integer',
+            'duration_max_minutes' => 'integer',
+            'serves_at_customer' => 'boolean',
+            'serves_at_provider' => 'boolean',
+            'visit_fee_paise' => 'integer',
         ];
     }
 
@@ -53,6 +63,24 @@ class Item extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /** The service a package belongs to; null on a service or a product. */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_item_id');
+    }
+
+    /** A service's package tiers, cheapest first. */
+    public function packages(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_item_id')->orderBy('price_paise')->orderBy('id');
+    }
+
+    /** The gallery beyond the cover image. */
+    public function images(): HasMany
+    {
+        return $this->hasMany(ItemImage::class)->orderBy('position')->orderBy('id');
     }
 
     public function statusChangedBy(): BelongsTo
@@ -87,12 +115,18 @@ class Item extends Model
         };
     }
 
+    /**
+     * Also excludes service packages (`parent_item_id` set): a package is sold
+     * only through its service's page, never listed on its own. Every public
+     * catalog query goes through here, so this one line is the whole guard.
+     */
     #[Scope]
     protected function sellable(Builder $query): void
     {
         $query->where('status', ItemStatus::Published->value)
             ->where('is_in_stock', true)
-            ->where('is_stock_blocked', false);
+            ->where('is_stock_blocked', false)
+            ->whereNull('parent_item_id');
     }
 
     #[Scope]

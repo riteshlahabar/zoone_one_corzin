@@ -29,19 +29,19 @@ final class TransitionTable
             OrderStatus::Placed->value => [
                 OrderStatus::Accepted->value => [OrderActor::Seller],
                 OrderStatus::Rejected->value => [OrderActor::Seller],
-                OrderStatus::Cancelled->value => [OrderActor::Customer, OrderActor::Admin],
+                OrderStatus::Cancelled->value => [OrderActor::Customer],
             ],
             OrderStatus::Accepted->value => [
                 OrderStatus::Preparing->value => [OrderActor::Seller],
-                OrderStatus::Cancelled->value => [OrderActor::Customer, OrderActor::Admin],
+                OrderStatus::Cancelled->value => [OrderActor::Customer],
             ],
             OrderStatus::Preparing->value => [
                 OrderStatus::Ready->value => [OrderActor::Seller],
-                OrderStatus::Cancelled->value => [OrderActor::Customer, OrderActor::Admin],
+                OrderStatus::Cancelled->value => [OrderActor::Customer],
             ],
             OrderStatus::Ready->value => [
                 OrderStatus::Dispatched->value => [OrderActor::Seller],
-                OrderStatus::Cancelled->value => [OrderActor::Customer, OrderActor::Admin],
+                OrderStatus::Cancelled->value => [OrderActor::Customer],
             ],
             // Cancel window closes here: the rider already has the goods.
             OrderStatus::Dispatched->value => [

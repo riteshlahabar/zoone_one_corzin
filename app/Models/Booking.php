@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\BookingStatus;
+use App\Enums\ServiceLocation;
+use App\Support\Money;
+use App\Support\ServiceDuration;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * A service booking between one customer and one provider.
+ *
+ * Status, the status stamps and the reschedule trio are NOT fillable: they
+ * move only through app/Actions/Booking, which asks BookingStateMachine first.
+ * Everything fillable is the snapshot PlaceBookingAction writes once.
+ */
+#[Fillable([
+    'reference', 'customer_id', 'seller_id', 'service_item_id', 'package_item_id',
+    'location', 'address_id', 'contact_phone', 'address_text', 'service_pincode',
+    'starts_at', 'ends_at', 'service_name', 'package_name',
+    'duration_min_minutes', 'duration_max_minutes',
+    'price_paise', 'visit_fee_paise', 'total_paise', 'payment_method',
+    'answers', 'notes',
+])]
+class Booking extends Model
+{
+    public const PAY_AFTER_SERVICE = 'pay_after_service';
+
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'status' => 'awaiting_provider',
+        'payment_method' => self::PAY_AFTER_SERVICE,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => BookingStatus::class,
+            'location' => ServiceLocation::class,
+            'starts_at' => 'datetime',
+            'ends_at' => 'datetime',
+            'reschedule_starts_at' => 'datetime',
+            'confirmed_at' => 'datetime',
+            'started_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'cancelled_at' => 'datetime',
+            'answers' => 'array',
+            'price_paise' => 'integer',
+            'visit_fee_paise' => 'integer',
+            'total_paise' => 'integer',
+            'duration_min_minutes' => 'integer',
+            'duration_max_minutes' => 'integer',
+        ];
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'customer_id');
+    }
+
+    public function seller(): BelongsTo
+    {
+        return $this->belongsTo(Seller::class);
+    }
+
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Item::class, 'service_item_id');
+    }
+
+    public function package(): BelongsTo
+    {
+        return $this->belongsTo(Item::class, 'package_item_id');
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(BookingEvent::class)->orderBy('id');
+    }
+
+    public function price(): Money
+    {
+        return Money::fromPaise($this->price_paise);
+    }
+
+    public function visitFee(): Money
+    {
+        return Money::fromPaise($this->visit_fee_paise);
+    }
+
+    public function total(): Money
+    {
+        return Money::fromPaise($this->total_paise);
+    }
+
+    public function duration(): ServiceDuration
+    {
+        return new ServiceDuration($this->duration_min_minutes, $this->duration_max_minutes);
+    }
+
+    public function hasPendingReschedule(): bool
+    {
+        return $this->reschedule_starts_at !== null;
+    }
+
+    /** @return list<array{label: string, answer: string}> */
+    public function answerList(): array
+    {
+        return array_values(array_filter(
+            (array) $this->answers,
+            fn (mixed $row): bool => is_array($row) && isset($row['label'], $row['answer']),
+        ));
+    }
+
+    #[Scope]
+    protected function forCustomer(Builder $query, int $customerId): void
+    {
+        $query->where('customer_id', $customerId);
+    }
+
+    #[Scope]
+    protected function forSeller(Builder $query, int $sellerId): void
+    {
+        $query->where('seller_id', $sellerId);
+    }
+
+    /** @param list<BookingStatus> $statuses */
+    #[Scope]
+    protected function inStatuses(Builder $query, array $statuses): void
+    {
+        $query->whereIn('status', array_map(fn (BookingStatus $s): string => $s->value, $statuses));
+    }
+}

@@ -6,6 +6,7 @@ namespace Tests\Smoke;
 
 use App\Actions\Payout\BuildSettlementAction;
 use App\Actions\Payout\Data\SettlementPeriod;
+use App\Enums\OrderStatus;
 use App\Models\Item;
 use App\Models\Order;
 use App\Models\Payout;
@@ -19,14 +20,11 @@ use Tests\Smoke\Concerns\DrivesCustomerOrders;
 use Tests\TestCase;
 
 /**
- * Menu 7 — the admin order console: the list, who may reach it, and the panel
- * discipline on the detail screen.
- *
- * The three powers an operator holds over an order are tested next door, in
- * AdminOrderPowersSmokeTest. What is worth a test here is the thing that makes
- * this screen different from every other order screen in the application: it
- * is unscoped, so what stands between a seller and every rival's orders is
- * EnsureAdmin and nothing else.
+ * Menu 7 — the admin order console: the list, who may reach it, and that the
+ * detail screen is read-only. Admin does not control orders (decision 05-12);
+ * an order is between the customer and the seller. What is worth a test here
+ * is that this screen is unscoped, so what stands between a seller and every
+ * rival's orders is EnsureAdmin and nothing else.
  *
  *   php artisan test --testsuite=Smoke
  */
@@ -101,19 +99,26 @@ final class AdminOrderSmokeTest extends TestCase
         $this->assertSame(2, (int) $row->lines_count);
     }
 
-    public function test_only_a_declared_panel_opens_and_only_one_at_a_time(): void
+    /** Decision 05-12: admin views orders but has no control over them. */
+    public function test_the_detail_screen_offers_no_status_change(): void
     {
         $order = $this->makePlacedOrder([[$this->item, 1]]);
 
         Livewire::test(OrderDetail::class, ['id' => $order->id])
-            ->call('openPanel', 'cancel')
-            ->assertSet('panel', 'cancel')
-            ->call('openPanel', 'force')
-            ->assertSet('panel', 'force')
-            ->call('openPanel', 'delete-everything')
-            ->assertSet('panel', 'force')
-            ->call('closePanel')
-            ->assertSet('panel', '');
+            ->assertSee($order->order_number)
+            ->assertDontSee('Admin actions')
+            ->assertDontSee('Cancel this order')
+            ->assertDontSee('Force a status')
+            ->assertDontSee('Send the money back');
+
+        foreach (['openPanel', 'cancelOrder', 'forceStatus', 'refundOrder'] as $method) {
+            $this->assertFalse(
+                method_exists(OrderDetail::class, $method),
+                "Admin OrderDetail must not expose {$method}().",
+            );
+        }
+
+        $this->assertSame(OrderStatus::Placed, $order->refresh()->status);
     }
 
     /** An order already settled says so, because that payout cannot be unwound. */

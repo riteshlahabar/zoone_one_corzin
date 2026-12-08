@@ -25,6 +25,10 @@
                 <h4>Explore</h4>
                 <a href="{{ route('customer.categories') }}">All Categories</a>
                 <a href="{{ route('customer.stores') }}">Local Stores</a>
+                <a href="{{ route('customer.places') }}">Nearby Places</a>
+                @if (Route::has('customer.services'))
+                    <a href="{{ route('customer.services') }}">Local Services</a>
+                @endif
             </div>
 
             <div>
@@ -45,6 +49,9 @@
                 @auth
                     <a href="{{ route('customer.account.dashboard') }}">Dashboard</a>
                     <a href="{{ route('customer.orders') }}">My Orders</a>
+                    @if (Route::has('customer.bookings'))
+                        <a href="{{ route('customer.bookings') }}">My Bookings</a>
+                    @endif
                     <a href="{{ route('customer.account.addresses') }}">My Addresses</a>
                 @else
                     <a href="{{ route('customer.login') }}">Sign in or register</a>

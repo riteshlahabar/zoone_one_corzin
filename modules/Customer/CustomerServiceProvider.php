@@ -57,11 +57,41 @@ final class CustomerServiceProvider extends ServiceProvider
         'customer.store.store-directory' => 'Modules\Customer\Store\Livewire\StoreDirectory',
         'customer.store.store-profile' => 'Modules\Customer\Store\Livewire\StoreProfile',
 
+        // Nearby places — an approved store seen as a place to visit
+        'customer.place.nearby-places' => 'Modules\Customer\Place\Livewire\NearbyPlaces',
+        'customer.place.place-details' => 'Modules\Customer\Place\Livewire\PlaceDetails',
+
         // Account
         'customer.account.login-register' => 'Modules\Customer\Account\Livewire\LoginRegister',
         'customer.account.account-profile' => 'Modules\Customer\Account\Livewire\AccountProfile',
         'customer.account.address-book' => 'Modules\Customer\Account\Livewire\AddressBook',
         'customer.account.account-dashboard' => 'Modules\Customer\Account\Livewire\AccountDashboard',
+        'customer.account.account-security' => 'Modules\Customer\Account\Livewire\AccountSecurity',
+
+        // Engagement — lane B. The two buttons are nested on the item and store
+        // pages and have no route; the four lists are account screens.
+        'customer.engagement.wishlist-button' => 'Modules\Customer\Engagement\Livewire\WishlistButton',
+        'customer.engagement.favourite-store-button' => 'Modules\Customer\Engagement\Livewire\FavouriteStoreButton',
+        'customer.engagement.wishlist' => 'Modules\Customer\Engagement\Livewire\Wishlist',
+        'customer.engagement.favourite-stores' => 'Modules\Customer\Engagement\Livewire\FavouriteStores',
+        'customer.engagement.recently-viewed' => 'Modules\Customer\Engagement\Livewire\RecentlyViewed',
+        'customer.engagement.reviews-ratings' => 'Modules\Customer\Engagement\Livewire\ReviewsRatings',
+
+        // Support — lane B
+        'customer.support.help-support' => 'Modules\Customer\Support\Livewire\HelpSupport',
+
+        // Services and bookings — lane C
+        'customer.service.service-directory' => 'Modules\Customer\Service\Livewire\ServiceDirectory',
+        'customer.service.provider-selection' => 'Modules\Customer\Service\Livewire\ProviderSelection',
+        'customer.service.service-detail' => 'Modules\Customer\Service\Livewire\ServiceDetail',
+        'customer.service.booking-form' => 'Modules\Customer\Service\Livewire\BookingForm',
+        'customer.service.booking-slot' => 'Modules\Customer\Service\Livewire\BookingSlot',
+        'customer.service.booking-checkout' => 'Modules\Customer\Service\Livewire\BookingCheckout',
+        'customer.service.booking-confirmation' => 'Modules\Customer\Service\Livewire\BookingConfirmation',
+        'customer.service.booking-detail' => 'Modules\Customer\Service\Livewire\BookingDetail',
+        'customer.service.booking-tracking' => 'Modules\Customer\Service\Livewire\BookingTracking',
+        'customer.service.manage-booking' => 'Modules\Customer\Service\Livewire\ManageBooking',
+        'customer.service.my-bookings' => 'Modules\Customer\Service\Livewire\MyBookings',
     ];
 
     public function boot(Router $router): void

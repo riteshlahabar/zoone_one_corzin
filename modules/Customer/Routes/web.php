@@ -47,7 +47,8 @@ Route::livewire('categories', 'customer.catalog.category-directory')->name('cate
 Route::livewire('c/{category}', 'customer.catalog.item-listing')->name('catalog');
 
 /*
- * `/i/{id}` and `/stores/{id}` are the only public ids on the storefront.
+ * `/i/{id}`, `/stores/{id}` and `/places/{id}` are the only public ids on the
+ * storefront (`/places/{id}` is a seller id, through the same filter).
  * Both are numeric and both must be resolved through a repository method that
  * filters on publicly-listed status — a published item, an approved and
  * tradeable seller. An id that does not pass that filter is a 404, never a
@@ -57,6 +58,17 @@ Route::livewire('i/{id}', 'customer.catalog.item-detail')->whereNumber('id')->na
 
 Route::livewire('stores', 'customer.store.store-directory')->name('stores');
 Route::livewire('stores/{id}', 'customer.store.store-profile')->whereNumber('id')->name('store');
+
+Route::livewire('places', 'customer.place.nearby-places')->name('places');
+Route::livewire('places/{id}', 'customer.place.place-details')->whereNumber('id')->name('place');
+/*
+ * Services (lane C). `{id}` is a service — a top-level items row — and is
+ * resolved through ServiceRepository::findPublicService(), so a package id,
+ * an unpublished service or a withdrawn provider is a 404.
+ */
+Route::livewire('services', 'customer.service.service-directory')->name('services');
+Route::livewire('services/category/{category}', 'customer.service.provider-selection')->name('services.category');
+Route::livewire('services/{id}', 'customer.service.service-detail')->whereNumber('id')->name('services.show');
 
 /*
  * Sign in and register are one screen, as the design has them. `guest` keeps
@@ -113,4 +125,41 @@ Route::middleware('customer')->group(function (): void {
     Route::livewire('account', 'customer.account.account-profile')->name('account');
     Route::livewire('account/dashboard', 'customer.account.account-dashboard')->name('account.dashboard');
     Route::livewire('account/addresses', 'customer.account.address-book')->name('account.addresses');
+    Route::livewire('account/security', 'customer.account.account-security')->name('account.security');
+
+    /*
+     * Engagement and support (lane B). No ids in these URLs either: every list
+     * is read through a repository with Auth::id(), and an item, store, order
+     * or review id appears only as a Livewire action argument that the screen
+     * re-resolves inside the account.
+     */
+    Route::livewire('account/wishlist', 'customer.engagement.wishlist')->name('account.wishlist');
+    Route::livewire('account/favourite-stores', 'customer.engagement.favourite-stores')
+        ->name('account.favourite-stores');
+    Route::livewire('account/recently-viewed', 'customer.engagement.recently-viewed')
+        ->name('account.recently-viewed');
+    Route::livewire('account/reviews', 'customer.engagement.reviews-ratings')->name('account.reviews');
+    Route::livewire('account/help', 'customer.support.help-support')->name('account.help');
+
+    /*
+     * Bookings (lane C). The three `book/{id}` steps carry a SERVICE id and
+     * keep the choices in the session; nothing is written until the last
+     * step's PlaceBookingAction. Every `bookings/{id}` is loaded through
+     * BookingRepository::findForCustomer(), so another customer's booking is
+     * a 404 on every render.
+     */
+    Route::livewire('book/{id}', 'customer.service.booking-form')->whereNumber('id')->name('book');
+    Route::livewire('book/{id}/time', 'customer.service.booking-slot')->whereNumber('id')->name('book.time');
+    Route::livewire('book/{id}/review', 'customer.service.booking-checkout')->whereNumber('id')->name('book.review');
+    Route::livewire('account/bookings', 'customer.service.my-bookings')->name('bookings');
+    Route::livewire('bookings/{id}', 'customer.service.booking-detail')->whereNumber('id')->name('booking');
+    Route::livewire('bookings/{id}/confirmation', 'customer.service.booking-confirmation')
+        ->whereNumber('id')
+        ->name('booking.confirmation');
+    Route::livewire('bookings/{id}/tracking', 'customer.service.booking-tracking')
+        ->whereNumber('id')
+        ->name('booking.tracking');
+    Route::livewire('bookings/{id}/manage', 'customer.service.manage-booking')
+        ->whereNumber('id')
+        ->name('booking.manage');
 });

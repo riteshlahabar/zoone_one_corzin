@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\Admin\BookingQuestion\Livewire\BookingQuestions;
 use Modules\Admin\Auth\Http\Controllers\LogoutController;
 use Modules\Admin\Auth\Livewire\LoginForm;
 use Modules\Admin\Catalog\Livewire\ItemList;
@@ -64,6 +65,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         });
 
         // Menu 3 — sellers
+        // Services vertical (lane C): the questions a category asks at booking.
+        Route::get('booking-questions', BookingQuestions::class)->name('booking-question.index');
+
         Route::prefix('sellers')->name('seller.')->group(function (): void {
             Route::get('/', SellerList::class)->name('index');
             Route::get('{id}', SellerReview::class)->whereNumber('id')->name('review');

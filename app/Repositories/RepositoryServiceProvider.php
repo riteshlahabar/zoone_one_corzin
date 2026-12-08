@@ -4,20 +4,29 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Repositories\Contracts\AccountSessionRepositoryContract;
 use App\Repositories\Contracts\AddressRepositoryContract;
+use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\CommissionRepositoryContract;
 use App\Repositories\Contracts\CustomerRepositoryContract;
+use App\Repositories\Contracts\EnquiryRepositoryContract;
+use App\Repositories\Contracts\FavouriteStoreRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Repositories\Contracts\PaymentRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Repositories\Contracts\PincodeRepositoryContract;
+use App\Repositories\Contracts\ProviderSlotRepositoryContract;
+use App\Repositories\Contracts\RecentlyViewedRepositoryContract;
 use App\Repositories\Contracts\ReportRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
+use App\Repositories\Contracts\WishlistRepositoryContract;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -28,20 +37,29 @@ class RepositoryServiceProvider extends ServiceProvider
 {
     /** @var array<class-string, class-string> */
     private array $repositories = [
+        AccountSessionRepositoryContract::class => AccountSessionRepository::class,
         AddressRepositoryContract::class => AddressRepository::class,
+        BookingRepositoryContract::class => BookingRepository::class,
         CartRepositoryContract::class => CartRepository::class,
         CatalogRepositoryContract::class => CatalogRepository::class,
         CommissionRepositoryContract::class => CommissionRepository::class,
         CustomerRepositoryContract::class => CustomerRepository::class,
+        EnquiryRepositoryContract::class => EnquiryRepository::class,
+        FavouriteStoreRepositoryContract::class => FavouriteStoreRepository::class,
         ItemRepositoryContract::class => ItemRepository::class,
+        NearbyPlaceRepositoryContract::class => NearbyPlaceRepository::class,
         OrderRepositoryContract::class => OrderRepository::class,
         PaymentRepositoryContract::class => PaymentRepository::class,
         PayoutRepositoryContract::class => PayoutRepository::class,
         PincodeRepositoryContract::class => PincodeRepository::class,
+        ProviderSlotRepositoryContract::class => ProviderSlotRepository::class,
+        RecentlyViewedRepositoryContract::class => RecentlyViewedRepository::class,
         ReportRepositoryContract::class => ReportRepository::class,
         ReviewRepositoryContract::class => ReviewRepository::class,
         SellerRepositoryContract::class => SellerRepository::class,
+        ServiceRepositoryContract::class => ServiceRepository::class,
         ServingStoreRepositoryContract::class => ServingStoreRepository::class,
+        WishlistRepositoryContract::class => WishlistRepository::class,
     ];
 
     public function register(): void

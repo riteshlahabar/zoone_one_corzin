@@ -19,8 +19,6 @@ enum OrderActor: string
 
     case Seller = 'seller';
 
-    case Admin = 'admin';
-
     /** Razorpay webhook — capture and refund callbacks. */
     case System = 'system';
 
@@ -29,7 +27,6 @@ enum OrderActor: string
         return match ($this) {
             self::Customer => 'Customer',
             self::Seller => 'Seller',
-            self::Admin => 'Admin',
             self::System => 'System',
         };
     }

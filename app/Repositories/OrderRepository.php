@@ -197,22 +197,6 @@ final class OrderRepository implements OrderRepositoryContract
         return $all;
     }
 
-    /**
-     * Dead orders still holding the customer's money. This is admin's own work
-     * queue, not the seller's: the console is the only screen that refunds, so
-     * nothing moves these rows on unless an operator sees them.
-     */
-    public function awaitingRefundCount(): int
-    {
-        return Order::query()
-            ->whereIn('status', [
-                OrderStatus::Rejected->value,
-                OrderStatus::Cancelled->value,
-            ])
-            ->whereHas('capturedPayment')
-            ->count();
-    }
-
     public function awaitingSellerCount(int $sellerId): int
     {
         return Order::query()->forSeller($sellerId)->awaitingSeller()->count();

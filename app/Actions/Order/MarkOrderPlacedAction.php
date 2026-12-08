@@ -10,8 +10,10 @@ use App\Enums\OrderStatus;
 use App\Models\Order;
 
 /**
- * Payment captured. Called by the Razorpay webhook, never by a screen — the
- * table gives this move to OrderActor::System alone.
+ * The order enters the seller's queue. Called by PlaceOrderAction while
+ * payment is offline (decision 05-12); VerifyPaymentAction calls it once
+ * Razorpay is wired. Never by a screen — the table gives this move to
+ * OrderActor::System alone.
  *
  * This is the point the commission snapshot on the lines becomes final and the
  * order enters the seller's queue. It stamps placed_at.

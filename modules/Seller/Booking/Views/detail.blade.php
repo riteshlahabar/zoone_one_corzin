@@ -1,0 +1,104 @@
+@php
+    use App\Enums\BookingStatus;
+    use App\Support\IstDate;
+    $labels = [
+        BookingStatus::Confirmed->value => 'Accept booking',
+        BookingStatus::Declined->value => 'Decline',
+        BookingStatus::InProgress->value => 'Start the job',
+        BookingStatus::Completed->value => 'Mark completed',
+    ];
+@endphp
+<div class="container-fluid">
+    @include('cuba.layouts.flash')
+    <div class="row">
+        <div class="col-xl-8">
+            <div class="card">
+                <div class="card-header pb-0 d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div>
+                        <h4 class="mb-1">{{ $booking->reference }}</h4>
+                        <p class="f-light mb-0">{{ $booking->customer?->name }} · {{ $booking->contact_phone ?: 'no phone' }} · booked {{ IstDate::dateTime($booking->created_at) }}</p>
+                    </div>
+                    <span class="badge badge-light-{{ $booking->status->colour() }} f-14">{{ $booking->status->label() }}</span>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordernone">
+                            <tbody>
+                                <tr><th scope="row" class="f-light">Service</th><td>{{ $booking->service_name }} · {{ $booking->package_name }}</td></tr>
+                                <tr><th scope="row" class="f-light">When</th><td>{{ IstDate::dateTime($booking->starts_at) }} – {{ $booking->ends_at->setTimezone(IstDate::TIMEZONE)->format('H:i') }} (blocks up to {{ $booking->duration()->label() }})</td></tr>
+                                <tr><th scope="row" class="f-light">Where</th><td>{{ $booking->location->label() }}@if ($booking->address_text)<br>{{ $booking->address_text }}@endif</td></tr>
+                                @foreach ($booking->answerList() as $row)
+                                    <tr><th scope="row" class="f-light">{{ $row['label'] }}</th><td>{{ $row['answer'] }}</td></tr>
+                                @endforeach
+                                @if ($booking->notes)<tr><th scope="row" class="f-light">Customer notes</th><td style="white-space:pre-line">{{ $booking->notes }}</td></tr>@endif
+                                @if ($booking->status_reason)<tr><th scope="row" class="f-light">Reason</th><td>{{ $booking->status_reason }}</td></tr>@endif
+                            </tbody>
+                            <tfoot>
+                                <tr><td class="text-end f-light">Package</td><td class="text-end">{{ $booking->price()->format() }}</td></tr>
+                                <tr><td class="text-end f-light">Visit fee</td><td class="text-end">{{ $booking->visitFee()->format() }}</td></tr>
+                                <tr><td class="text-end f-w-600">Collect after service</td><td class="text-end f-w-600">{{ $booking->total()->format() }}</td></tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header pb-0"><h5 class="mb-0">Activity</h5></div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        @foreach ($booking->events->sortBy('id') as $event)
+                            <li class="mb-2"><span class="f-w-600">{{ $event->kind->title() }}</span>
+                                <span class="f-light f-12">· {{ $event->actor->value === 'customer' ? 'customer' : 'you' }} · {{ IstDate::dateTime($event->created_at) }}</span>
+                                @if ($event->note)<div class="f-12">{{ $event->note }}</div>@endif</li>
+                        @endforeach
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4">
+            @if ($booking->hasPendingReschedule())
+                <div class="card border-warning">
+                    <div class="card-header pb-0"><h5 class="mb-0">Reschedule request</h5>
+                        <p class="f-light mb-0">The customer asks for {{ IstDate::dateTime($booking->reschedule_starts_at) }}.</p></div>
+                    <div class="card-body">
+                        <p class="mb-2">{{ $booking->reschedule_reason }}@if ($booking->reschedule_note) — {{ $booking->reschedule_note }}@endif</p>
+                        <label class="form-label" for="rescheduleNote">Note to the customer (if declining)</label>
+                        <input id="rescheduleNote" class="form-control mb-3" maxlength="300" wire:model="rescheduleNote">
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-primary" wire:click="approveReschedule" wire:loading.attr="disabled">Approve new time</button>
+                            <button type="button" class="btn btn-outline-danger" wire:click="declineReschedule" wire:loading.attr="disabled">Keep original</button>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            <div class="card">
+                <div class="card-header pb-0"><h5 class="mb-0">Next step</h5>
+                    <p class="f-light mb-0">{{ $moves === [] ? 'Nothing left for you to do on this booking.' : 'Allowed from '.$booking->status->label().'.' }}</p></div>
+                <div class="card-body">
+                    @if ($declining)
+                        <div data-crud-field="reason">
+                            <label class="form-label" for="decline-reason">Reason <span class="text-danger" aria-hidden="true">*</span></label>
+                            <textarea id="decline-reason" rows="3" class="form-control @error('reason') is-invalid @enderror" wire:model="reason" placeholder="The customer is shown exactly this text."></textarea>
+                            @error('reason')<div class="d-block invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="d-flex gap-2 mt-3">
+                            <button type="button" class="btn btn-danger" wire:click="move({{ Js::from(BookingStatus::Declined->value) }})">Confirm decline</button>
+                            <button type="button" class="btn btn-light" wire:click="cancelDecline">Cancel</button>
+                        </div>
+                    @else
+                        <div class="d-grid gap-2">
+                            @foreach ($moves as $target)
+                                <button type="button" class="btn btn-{{ $target === BookingStatus::Declined ? 'outline-danger' : 'primary' }}"
+                                    wire:click="move({{ Js::from($target->value) }})" wire:loading.attr="disabled">{{ $labels[$target->value] ?? $target->label() }}</button>
+                            @endforeach
+                        </div>
+                        <p class="f-light f-12 mb-0 mt-3">The customer pays you after the service. Only the customer can cancel; decline with a reason if you cannot take it.</p>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
