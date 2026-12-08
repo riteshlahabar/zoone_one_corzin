@@ -38,7 +38,7 @@
             @include('customer::account.sidebar', ['customer' => auth()->user()])
 
             <section class="accountbody">
-                <div class="headrow">
+                <div class="pagehead">
                     <div>
                         <h1>My Orders</h1>
                         <p>View your purchases, follow a delivery and download your order history.</p>
@@ -156,8 +156,6 @@
 
 @push('styles')
     <style>
-        #order-history{padding:6px 0 60px;background:var(--bg)}
-        #order-history h1{font-family:var(--font-display);font-size:25px;letter-spacing:-.7px;color:var(--navy);margin:0 0 5px}
 
         .flash{border-radius:12px;padding:13px 15px;font-size:11px;font-weight:700;margin-bottom:16px}
         .flash.ok{background:rgba(22,134,91,.10);color:var(--green)}
@@ -165,8 +163,6 @@
 
 
         /* --- Heading, filters, tabs, sort bar ------------------------------ */
-        .headrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:22px 0 18px}
-        .headrow p{font-size:11px;color:var(--muted);margin:0}
         .count{font-size:10px;color:var(--purple);font-weight:800;background:var(--purple-soft);border-radius:20px;padding:8px 11px;white-space:nowrap}
         .filters{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:15px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
         .ordersearch{flex:1;min-width:200px}
@@ -219,7 +215,6 @@
         }
 
         @media (max-width:560px){
-            .headrow{align-items:flex-start;flex-direction:column}
             .orderbody{align-items:flex-start;flex-wrap:wrap}
             .orderprice{width:100%;text-align:left}
             .orderfoot{align-items:flex-start;flex-direction:column}
