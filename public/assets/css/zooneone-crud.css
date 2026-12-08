@@ -40,17 +40,14 @@
 }
 
 /* --- The ZOONE ONE wordmark on the guest cards -------------------------- */
-/* The Cuba login card is dark (#262932) and the wordmark is navy-on-white, so
-   it gets a white plate rather than a recolour: the brand palette is fixed. */
+/* No plate behind it. `.login-dark` names #262932, but it blends that over
+   `images/login/login_bg.jpg`, which the Cuba theme never shipped — so the
+   screen renders light and the wordmark reads on it directly. */
 .zo-brand {
     display: block;
     width: 268px;
     max-width: 100%;
     margin: 0 auto 30px;
-    padding: 14px 18px;
-    background: #fff;
-    border-radius: 14px;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, .18);
 }
 
 .zo-brand img {
@@ -86,4 +83,40 @@
 .zo-panel-icon {
     width: 35px;
     height: 35px;
+}
+
+/* --- Feather icons beside button labels --------------------------------- */
+/* `feather.replace()` renders every icon at its default 24x24. In a .btn-sm
+   that box is taller than the line it sits on, so the label dropped onto a
+   second row — the icon and its text stopped being one line.
+  
+   `.icon-14` was the kit's own answer to this and it was never defined: Cuba
+   does not ship the class, so those icons were 24px as well.
+  
+   This file is loaded by the Cuba layouts only, never by the storefront, so
+   these element selectors reach the two panels and nothing else. */
+.icon-14 {
+    width: 14px;
+    height: 14px;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    white-space: nowrap;
+}
+
+.btn svg.feather {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 auto;
+}
+
+/* The gap owns the spacing, so the kit's own `me-1` is dropped inside a
+   button. Some icons carry it and some do not — the bulk bar's do not — and
+   one rule here is better than chasing the markup. */
+.btn svg.feather.me-1 {
+    margin-right: 0 !important;
 }
