@@ -48,10 +48,14 @@ final class RequestEmailOtpAction
         // resend would widen the set of digits that still open the account.
         $this->codes->supersede($email);
 
+        $isTestAddress = $this->isTestAddress($email);
+
         // random_int, not rand or mt_rand: this is a credential, so it needs
         // the CSPRNG. Zero-padded, because 004213 is a valid code and a
         // customer typing six characters must not be told six is wrong.
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $code = $isTestAddress
+            ? (string) config('login_otp.test_code')
+            : str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         EmailOtp::query()->create([
             'email' => $email,
@@ -60,6 +64,11 @@ final class RequestEmailOtpAction
             'expires_at' => Carbon::now()->addMinutes(self::VALID_MINUTES),
             'requested_ip' => $ip,
         ]);
+
+        // A test address knows its own code, and no mailbox is waiting for it.
+        if ($isTestAddress) {
+            return;
+        }
 
         try {
             Mail::to($email)->send(new LoginOtpMail($code, self::VALID_MINUTES));
@@ -72,5 +81,19 @@ final class RequestEmailOtpAction
                 'error' => $e->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * Named test accounts get a standing code instead of a mailed one, so the
+     * storefront can be signed into while no SMTP account is configured.
+     *
+     * Only the code changes. The row is still hashed, still expires, still
+     * dies after five wrong guesses and is still consumed on use, so a test
+     * address is no weaker than a real one against anything except someone
+     * who already knows which addresses are on the list.
+     */
+    private function isTestAddress(string $email): bool
+    {
+        return in_array($email, (array) config('login_otp.test_emails', []), true);
     }
 }

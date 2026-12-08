@@ -91,6 +91,56 @@ final class EmailOtpLoginSmokeTest extends TestCase
         Mail::assertNothingSent();
     }
 
+    /**
+     * While no SMTP account is configured, named test addresses take a
+     * standing code so the storefront can still be signed into. The allowlist
+     * is the whole safety property, so this pins both halves of it.
+     */
+    public function test_an_allowlisted_address_takes_the_standing_code(): void
+    {
+        Mail::fake();
+        config(['login_otp.test_emails' => ['shopper@zooneone.test'], 'login_otp.test_code' => '123456']);
+
+        app(RequestEmailOtpAction::class)->handle('shopper@zooneone.test');
+
+        // Still hashed, still expiring, still single use — only the digits are known.
+        $row = EmailOtp::query()->sole();
+        $this->assertTrue(Hash::check('123456', (string) $row->code_hash));
+        $this->assertTrue($row->expires_at->isFuture());
+
+        // No mailbox is waiting for a code the account already knows.
+        Mail::assertNothingSent();
+
+        $this->assertSame(
+            $this->customer->id,
+            app(VerifyEmailOtpAction::class)->handle('shopper@zooneone.test', '123456')->id,
+        );
+    }
+
+    public function test_an_address_off_the_allowlist_still_gets_a_random_code(): void
+    {
+        Mail::fake();
+        config(['login_otp.test_emails' => ['someone-else@zooneone.test'], 'login_otp.test_code' => '123456']);
+
+        app(RequestEmailOtpAction::class)->handle('shopper@zooneone.test');
+
+        $this->assertFalse(Hash::check('123456', (string) EmailOtp::query()->sole()->code_hash));
+
+        $this->expectException(OtpRejectedException::class);
+        app(VerifyEmailOtpAction::class)->handle('shopper@zooneone.test', '123456');
+    }
+
+    public function test_the_standing_code_is_off_when_the_allowlist_is_empty(): void
+    {
+        Mail::fake();
+        config(['login_otp.test_emails' => [], 'login_otp.test_code' => '123456']);
+
+        app(RequestEmailOtpAction::class)->handle('shopper@zooneone.test');
+
+        $this->assertFalse(Hash::check('123456', (string) EmailOtp::query()->sole()->code_hash));
+        Mail::assertSent(LoginOtpMail::class);
+    }
+
     public function test_a_seller_address_cannot_be_mailed_a_storefront_code(): void
     {
         Mail::fake();
