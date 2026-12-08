@@ -54,15 +54,6 @@ final class OrderStateMachine
         return TransitionTable::targetsFor($current, $actor);
     }
 
-    /** Stock held for this order must go back on sale. */
-    public function releasesStock(OrderStatus $target): bool
-    {
-        return in_array($target, [
-            OrderStatus::Rejected,
-            OrderStatus::Cancelled,
-        ], true);
-    }
-
     /** A refund is owed once the order dies after money was captured. */
     public function owesRefund(OrderStatus $previous, OrderStatus $target): bool
     {

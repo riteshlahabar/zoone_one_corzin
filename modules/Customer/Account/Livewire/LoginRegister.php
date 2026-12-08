@@ -16,6 +16,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Customer\Account\Livewire\Concerns\FocusesFirstInvalidField;
 use Modules\Customer\Account\Livewire\Concerns\ThrottlesCustomerLogin;
+use Modules\Customer\Account\Livewire\Concerns\ThrottlesCustomerSignup;
 
 /**
  * Sign in and create an account — one screen with two tabs, as the design has
@@ -36,6 +37,7 @@ final class LoginRegister extends Component
 {
     use FocusesFirstInvalidField;
     use ThrottlesCustomerLogin;
+    use ThrottlesCustomerSignup;
 
     /** 'login' or 'register'. Drives the tabs and which rule set runs. */
     public string $mode = 'login';
@@ -97,6 +99,8 @@ final class LoginRegister extends Component
             ['name', 'email', 'phone', 'password', 'passwordConfirmation'],
         );
 
+        $this->ensureSignupNotThrottled();
+
         // The role and the active flag are the Action's to set, never a posted
         // field — see App\Actions\Customer\Data\CustomerRegistrationData.
         $customer = app(RegisterCustomerAction::class)->handle(
@@ -108,8 +112,12 @@ final class LoginRegister extends Component
             ]),
         );
 
+        $this->countSignup();
+
         Auth::login($customer);
 
+        // The sign-in key, not the signup one: a brand-new account must not
+        // inherit a lockout that an attacker earned against this address.
         RateLimiter::clear($this->throttleKey());
         session()->regenerate();
 

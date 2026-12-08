@@ -27,9 +27,11 @@ final class ItemRepository implements ItemRepositoryContract
         private readonly ServingStoreRepositoryContract $servingStores,
     ) {}
 
+    /** Admin catalog lists. Package tiers are not items and never list here. */
     public function query(): Builder
     {
         return Item::query()
+            ->standalone()
             ->with([
                 'seller:id,store_name,super_category_id',
                 'category:id,name,super_category_id',
@@ -44,6 +46,7 @@ final class ItemRepository implements ItemRepositoryContract
     public function queryForSeller(int $sellerId): Builder
     {
         return Item::query()
+            ->standalone()
             ->with(['category:id,name'])
             ->forSeller($sellerId);
     }
@@ -200,6 +203,7 @@ final class ItemRepository implements ItemRepositoryContract
     public function countsByStatus(): array
     {
         $counts = Item::query()
+            ->standalone()
             ->selectRaw('status, count(*) as aggregate')
             ->groupBy('status')
             ->pluck('aggregate', 'status')
@@ -216,7 +220,7 @@ final class ItemRepository implements ItemRepositoryContract
 
     public function pendingReviewCount(): int
     {
-        return Item::query()->status(ItemStatus::PendingReview)->count();
+        return Item::query()->standalone()->status(ItemStatus::PendingReview)->count();
     }
 
     public function sellableCountForSeller(int $sellerId): int
@@ -226,12 +230,12 @@ final class ItemRepository implements ItemRepositoryContract
 
     public function countForSeller(int $sellerId): int
     {
-        return Item::query()->forSeller($sellerId)->count();
+        return Item::query()->standalone()->forSeller($sellerId)->count();
     }
 
     public function countWithStatus(ItemStatus $status): int
     {
-        return Item::query()->status($status)->count();
+        return Item::query()->standalone()->status($status)->count();
     }
 
     public function findMany(array $ids): Collection

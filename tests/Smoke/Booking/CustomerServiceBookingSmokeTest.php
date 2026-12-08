@@ -152,6 +152,17 @@ final class CustomerServiceBookingSmokeTest extends TestCase
         $this->assertSame($this->store->id, (int) Enquiry::query()->sole()->seller_id);
     }
 
+    public function test_the_account_rail_links_to_my_bookings(): void
+    {
+        // The rail drops any link whose route is missing, so this is the guard
+        // that My Bookings stays reachable now the services routes are up.
+        $this->actingAs($this->customer)
+            ->get(route('customer.account'))
+            ->assertOk()
+            ->assertSee('My Bookings')
+            ->assertSee(route('customer.bookings'), false);
+    }
+
     private function placeBooking(): Booking
     {
         return app(PlaceBookingAction::class)->handle(new PlaceBookingData(

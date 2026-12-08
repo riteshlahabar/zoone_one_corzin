@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
-use Modules\Admin\BookingQuestion\Livewire\BookingQuestions;
 use Modules\Admin\Auth\Http\Controllers\LogoutController;
 use Modules\Admin\Auth\Livewire\LoginForm;
+use Modules\Admin\BookingQuestion\Livewire\BookingQuestions;
 use Modules\Admin\Catalog\Livewire\ItemList;
 use Modules\Admin\Catalog\Livewire\ItemModeration;
 use Modules\Admin\Category\Livewire\CategoryForm;

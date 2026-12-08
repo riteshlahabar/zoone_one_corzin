@@ -3,8 +3,9 @@
     (design: `zoone_one_customer_dashboard.html` <main>, the <aside class="sidebar">).
 
     Links whose route is not registered are dropped rather than stubbed, the
-    same way the shell header and footer do it — so the design's Bookings,
-    Wallet, Offers, Returns and Notifications entries are not here yet.
+    same way the shell header and footer do it — so the design's Wallet,
+    Offers, Returns and Notifications entries are not here yet. Bookings
+    arrived with the services vertical and is guarded the same way.
 
     The grid that holds this rail beside the page body lives here too, because
     every account screen shares it and one copy is better than nine.
@@ -51,6 +52,12 @@
         <a class="snav @if (request()->routeIs('customer.orders')) active @endif"
             href="{{ route('customer.orders') }}">
             <span class="ic" aria-hidden="true">&#9636;</span>My Orders
+        </a>
+    @endif
+    @if (Route::has('customer.bookings'))
+        <a class="snav @if (request()->routeIs('customer.booking*')) active @endif"
+            href="{{ route('customer.bookings') }}">
+            <span class="ic" aria-hidden="true">&#9201;</span>My Bookings
         </a>
     @endif
     @if (Route::has('customer.cart'))

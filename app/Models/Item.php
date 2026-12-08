@@ -116,17 +116,25 @@ class Item extends Model
     }
 
     /**
-     * Also excludes service packages (`parent_item_id` set): a package is sold
-     * only through its service's page, never listed on its own. Every public
-     * catalog query goes through here, so this one line is the whole guard.
+     * A row a store sells in its own right, not a service package tier. A
+     * package is bought only through its service's page, so it must never
+     * appear in a catalog list or an item count — public, seller or admin
+     * alike. The rule lives here so no query restates it.
      */
+    #[Scope]
+    protected function standalone(Builder $query): void
+    {
+        $query->whereNull('parent_item_id');
+    }
+
+    /** The one definition of "a customer may buy this right now". */
     #[Scope]
     protected function sellable(Builder $query): void
     {
         $query->where('status', ItemStatus::Published->value)
             ->where('is_in_stock', true)
             ->where('is_stock_blocked', false)
-            ->whereNull('parent_item_id');
+            ->standalone();
     }
 
     #[Scope]

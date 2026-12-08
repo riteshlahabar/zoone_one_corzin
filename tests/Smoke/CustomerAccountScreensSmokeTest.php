@@ -7,7 +7,9 @@ namespace Tests\Smoke;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Customer\Account\Livewire\LoginRegister;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
@@ -228,5 +230,40 @@ final class CustomerAccountScreensSmokeTest extends TestCase
             ->assertSee('The two passwords do not match.');
 
         $this->assertGuest();
+    }
+
+    public function test_signup_is_throttled_after_five_accounts_from_one_connection(): void
+    {
+        RateLimiter::clear('customer-signup:127.0.0.1');
+
+        foreach (range(1, 5) as $n) {
+            $this->signUp("shopper-{$n}@example.com")
+                ->assertRedirect(route('customer.home'));
+
+            Auth::logout();
+        }
+
+        // Keyed by IP, not email, so a sixth brand-new address is refused too,
+        // and refused before RegisterCustomerAction is reached.
+        $this->signUp('shopper-6@example.com')
+            ->assertHasErrors('email')
+            ->assertSee('Several accounts have already been created from here')
+            ->assertDispatched('crud-focus-invalid', field: 'email');
+
+        $this->assertGuest();
+        $this->assertFalse(User::query()->where('email', 'shopper-6@example.com')->exists());
+    }
+
+    /** One well-formed signup, so the throttle test reads as five attempts. */
+    private function signUp(string $email): Testable
+    {
+        return Livewire::test(LoginRegister::class)
+            ->call('setMode', 'register')
+            ->set('name', 'New Shopper')
+            ->set('email', $email)
+            ->set('phone', '9876501234')
+            ->set('password', 'secret-password')
+            ->set('passwordConfirmation', 'secret-password')
+            ->call('register');
     }
 }

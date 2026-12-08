@@ -148,13 +148,6 @@ final class OrderStateMachineTest extends TestCase
         }
     }
 
-    public function test_stock_releases_only_when_the_order_dies(): void
-    {
-        $this->assertTrue($this->machine->releasesStock(OrderStatus::Rejected));
-        $this->assertTrue($this->machine->releasesStock(OrderStatus::Cancelled));
-        $this->assertFalse($this->machine->releasesStock(OrderStatus::Delivered));
-    }
-
     public function test_no_refund_is_owed_before_money_was_captured(): void
     {
         $this->assertFalse($this->machine->owesRefund(
