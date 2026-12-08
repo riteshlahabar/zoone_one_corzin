@@ -37,7 +37,7 @@
         <div class="accountlayout">
             @include('customer::account.sidebar', ['customer' => auth()->user()])
 
-            <section class="accountbody">
+            <div class="accountbody">
                 <div class="pagehead">
                     <div>
                         <h1>My Orders</h1>
@@ -149,7 +149,7 @@
                 @endforelse
 
                 @include('customer::order._pagination')
-            </section>
+            </div>
         </div>
     </div>
 </main>
