@@ -22,7 +22,11 @@ return new class extends Migration
             $table->id();
             $table->foreignId('customer_id')->constrained('users')->cascadeOnDelete();
             $table->foreignId('item_id')->constrained()->cascadeOnDelete();
-            $table->timestamp('viewed_at');
+            // `dateTime` for the same reason as `bookings.starts_at`: a bare
+            // `TIMESTAMP NOT NULL` would pick up MySQL's implicit
+            // `ON UPDATE CURRENT_TIMESTAMP`. RecordItemViewAction writes this
+            // column itself, so no default is wanted.
+            $table->dateTime('viewed_at');
 
             $table->unique(['customer_id', 'item_id'], 'recently_viewed_customer_item_unique');
             // The screen's default order: newest view first.

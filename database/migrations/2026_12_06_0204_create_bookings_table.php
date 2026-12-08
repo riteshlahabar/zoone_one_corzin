@@ -41,8 +41,16 @@ return new class extends Migration
             $table->string('address_text', 500)->nullable();
             $table->char('service_pincode', 6)->nullable();
 
-            $table->timestamp('starts_at');
-            $table->timestamp('ends_at');
+            // `dateTime`, not `timestamp`. MySQL gives a bare `TIMESTAMP NOT
+            // NULL` an implicit default: the first such column in a table
+            // silently becomes `DEFAULT CURRENT_TIMESTAMP ON UPDATE
+            // CURRENT_TIMESTAMP` — which would rewrite starts_at on every
+            // save — and the second fails outright with error 1067. `DATETIME`
+            // takes no implicit default, and it stores the UTC instant
+            // `StoredTime` hands it without the session-timezone conversion
+            // `TIMESTAMP` applies on the way in and out.
+            $table->dateTime('starts_at');
+            $table->dateTime('ends_at');
 
             $table->string('service_name', 150);
             $table->string('package_name', 150);
