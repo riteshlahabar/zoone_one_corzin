@@ -162,7 +162,12 @@ section{padding:68px 0}
     section{padding:48px 0}
     .announcement .wrap{justify-content:center}
     .announcement .wrap span:last-child{display:none}
-    .head{height:70px;gap:12px}
+    /* One row cannot hold logo, location, search and icons at phone width:
+       the search wraps onto its own full-width row below the rest. */
+    .head{height:auto;min-height:70px;gap:10px 12px;flex-wrap:wrap;padding:10px 0 12px}
+    .head-actions{margin-left:auto}
+    .search{order:5;flex:1 1 100%;min-width:0}
+    .search input{min-width:0}
     .brand-logo{width:178px;min-width:178px;height:49px}
     .footer-brand-logo{width:178px;min-width:178px;height:49px}
     .mobilemenu{display:block}
@@ -186,9 +191,16 @@ section{padding:68px 0}
     .footergrid{grid-template-columns:1fr 1fr;gap:22px}
     .footerbottom{flex-direction:column;gap:7px}
 }
-@media(max-width:390px){
-    .brand-logo{width:150px;min-width:150px}
+@media(max-width:430px){
+    .brand-logo{width:104px;min-width:104px}
     .head-actions{gap:2px}
+    .head-actions .iconbtn{padding:4px 3px}
+    .head{gap:8px}
+    .locbtn .chev{display:none}
+}
+@media(max-width:340px){
+    .brand-logo{width:88px;min-width:88px}
+    .head{gap:6px}
     .footergrid{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){
