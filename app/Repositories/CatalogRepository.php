@@ -62,6 +62,16 @@ final class CatalogRepository implements CatalogRepositoryContract
         return $this->flatten($all->groupBy('parent_id'), null, 0);
     }
 
+    public function activeCategoryOptions(int $superCategoryId): array
+    {
+        return Category::query()
+            ->inVertical($superCategoryId)
+            ->active()
+            ->ordered()
+            ->pluck('name', 'id')
+            ->all();
+    }
+
     public function categoryOptions(int $superCategoryId, ?int $excludeId = null): array
     {
         $excluded = [];

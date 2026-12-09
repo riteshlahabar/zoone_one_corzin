@@ -8,6 +8,7 @@ use App\Actions\Seller\Data\SellerRegistrationData;
 use App\Enums\SellerStatus;
 use App\Enums\UserRole;
 use App\Exceptions\RegistrationBlockedException;
+use App\Models\Category;
 use App\Models\Seller;
 use App\Models\SuperCategory;
 use App\Models\User;
@@ -55,6 +56,17 @@ final class RegisterSellerAction
             throw RegistrationBlockedException::verticalUnavailable();
         }
 
+        // The business category must sit in the chosen super-category and be live.
+        $categoryOk = $data->categoryId === null || Category::query()
+            ->inVertical($vertical->id)
+            ->active()
+            ->whereKey($data->categoryId)
+            ->exists();
+
+        if (! $categoryOk) {
+            throw RegistrationBlockedException::categoryUnavailable();
+        }
+
         $centroid = $this->pincodes->centroid($data->pincode);
 
         if ($centroid === null) {
@@ -94,6 +106,10 @@ final class RegisterSellerAction
             // instead of letting an unapproved store trade.
             if ($seller->status !== SellerStatus::Pending) {
                 throw RegistrationBlockedException::storeNotPending($seller->status->value);
+            }
+
+            if ($data->categoryId !== null) {
+                $seller->categories()->attach($data->categoryId);
             }
 
             return $seller;

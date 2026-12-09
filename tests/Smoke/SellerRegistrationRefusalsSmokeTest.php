@@ -47,7 +47,7 @@ final class SellerRegistrationRefusalsSmokeTest extends TestCase
             'email' => '',
             'phone' => '',
             'password' => '',
-            'passwordConfirmation' => '',
+            'acceptTerms' => false,
         ])
             ->call('submit')
             ->assertHasErrors([
@@ -59,6 +59,7 @@ final class SellerRegistrationRefusalsSmokeTest extends TestCase
                 'email' => 'required',
                 'phone' => 'required',
                 'password' => 'required',
+                'acceptTerms' => 'accepted',
             ]);
 
         $this->assertNothingWasWritten();
@@ -100,12 +101,12 @@ final class SellerRegistrationRefusalsSmokeTest extends TestCase
         $this->assertNothingWasWritten();
     }
 
-    /** The two passwords must match, and the message lands on the password. */
-    public function test_mismatched_passwords_are_refused(): void
+    /** The Partner Terms box must be ticked. */
+    public function test_unaccepted_terms_are_refused(): void
     {
-        $this->fillTheForm(['passwordConfirmation' => 'opensesesame'])
+        $this->fillTheForm(['acceptTerms' => false])
             ->call('submit')
-            ->assertHasErrors(['password' => 'same']);
+            ->assertHasErrors(['acceptTerms' => 'accepted']);
 
         $this->assertNothingWasWritten();
     }
@@ -113,7 +114,7 @@ final class SellerRegistrationRefusalsSmokeTest extends TestCase
     /** A password under eight characters is refused. */
     public function test_a_short_password_is_refused(): void
     {
-        $this->fillTheForm(['password' => 'short', 'passwordConfirmation' => 'short'])
+        $this->fillTheForm(['password' => 'short'])
             ->call('submit')
             ->assertHasErrors(['password' => 'min']);
 

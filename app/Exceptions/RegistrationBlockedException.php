@@ -30,6 +30,11 @@ final class RegistrationBlockedException extends RuntimeException
     }
 
     /** The vertical was deactivated between the form rendering and the submit. */
+    public static function categoryUnavailable(): self
+    {
+        return new self('That business category is no longer available. Choose another.');
+    }
+
     public static function verticalUnavailable(): self
     {
         return new self('That store type is no longer accepting new stores.');

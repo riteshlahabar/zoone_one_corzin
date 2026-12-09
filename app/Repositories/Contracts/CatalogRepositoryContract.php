@@ -40,6 +40,9 @@ interface CatalogRepositoryContract
     /** @return array<int, string> id => indented name, for a parent select box. */
     public function categoryOptions(int $superCategoryId, ?int $excludeId = null): array;
 
+    /** @return array<int, string> id => name, the active categories of one super-category, in display order. */
+    public function activeCategoryOptions(int $superCategoryId): array;
+
     /** Shared slabs a vertical can default to. @return array<int, string> id => label */
     public function commissionSlabOptions(): array;
 

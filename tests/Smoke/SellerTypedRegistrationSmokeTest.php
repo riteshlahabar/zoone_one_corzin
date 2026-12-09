@@ -33,7 +33,7 @@ final class SellerTypedRegistrationSmokeTest extends TestCase
         $this->untypedRow();
 
         $this->get(route('seller.register'))->assertOk()
-            ->assertSee('What this store sells')
+            ->assertSee('What do you want to list?')
             ->assertSeeInOrder(['Product', 'Services', 'Both'])
             ->assertDontSee('Legacy Food');
     }
@@ -60,7 +60,7 @@ final class SellerTypedRegistrationSmokeTest extends TestCase
         $this->fillTheForm(['superCategoryId' => $this->untypedRow()->id])
             ->call('submit')
             ->assertHasErrors(['superCategoryId' => 'exists'])
-            ->assertSee('Choose Product, Services or Both from the list.')
+            ->assertSee('Choose Products, Services or Both.')
             ->assertDispatched('crud-focus-invalid', field: 'superCategoryId');
 
         $this->assertSame(0, Seller::query()->count());
@@ -71,7 +71,7 @@ final class SellerTypedRegistrationSmokeTest extends TestCase
         $this->fillTheForm(['superCategoryId' => null])
             ->call('submit')
             ->assertHasErrors(['superCategoryId' => 'required'])
-            ->assertSee('Choose what this store sells: Product, Services or Both.');
+            ->assertSee('Choose what you want to list: Products, Services or Both.');
     }
 
     private function untypedRow(): SuperCategory

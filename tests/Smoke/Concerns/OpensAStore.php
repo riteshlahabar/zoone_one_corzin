@@ -31,6 +31,9 @@ trait OpensAStore
 {
     private SuperCategory $vertical;
 
+    /** Gives each registration its own mobile: phone is unique per seller. */
+    private int $registrations = 0;
+
     private function seedAVerticalAndAPincode(): void
     {
         RateLimiter::clear('seller-register:127.0.0.1');
@@ -89,9 +92,12 @@ trait OpensAStore
             'pincode' => '411001',
             'ownerName' => 'Anil Sharma',
             'email' => 'anil@example.com',
-            'phone' => '9876543210',
+            'phone' => (string) (9876543210 + $this->registrations++),
             'password' => 'opensesame',
-            'passwordConfirmation' => 'opensesame',
+            'acceptTerms' => true,
+            // Straight to the verification step with the fixed code.
+            'otpSent' => true,
+            'otp' => '123456',
         ], $overrides);
 
         $component = Livewire::test(Register::class);

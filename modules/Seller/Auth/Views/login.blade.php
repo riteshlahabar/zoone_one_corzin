@@ -1,65 +1,33 @@
-<div class="container-fluid p-0">
-    <div class="row m-0">
-        <div class="col-12 p-0">
-            <div class="login-card login-dark">
-                <div>
-                    <div>
-                        @include('cuba.layouts.brand')
-                    </div>
+{{-- Vendor login, client design. Email or mobile number plus password. --}}
+<section class="card">
+    @include('seller-auth::partials.card-top', ['active' => 'login'])
 
-                    <div class="login-main">
-                        <form class="theme-form" wire:submit="submit" novalidate>
-                            <h4>Seller sign in</h4>
-                            <p>Manage your store, orders and earnings.</p>
+    <div class="notice" id="forgot-notice">Password recovery is not available online yet. Contact ZOONE ONE support to reset your password.</div>
 
-                            <div class="form-group">
-                                <label class="col-form-label" for="seller-email">
-                                    Email address <span class="text-danger">*</span>
-                                </label>
-                                <input class="form-control @error('email') is-invalid @enderror" id="seller-email"
-                                    data-field="email" type="email" autocomplete="username" required
-                                    wire:model.blur="email" placeholder="you@example.com">
-                                @error('email')
-                                    <div class="invalid-feedback d-block">{{ $message }}</div>
-                                @enderror
-                            </div>
-
-                            <div class="form-group">
-                                <label class="col-form-label" for="seller-password">
-                                    Password <span class="text-danger">*</span>
-                                </label>
-                                <div class="form-input position-relative">
-                                    <input class="form-control @error('password') is-invalid @enderror"
-                                        id="seller-password" data-field="password" type="password"
-                                        autocomplete="current-password" required wire:model="password"
-                                        placeholder="••••••••">
-                                    @error('password')
-                                        <div class="invalid-feedback d-block">{{ $message }}</div>
-                                    @enderror
-                                </div>
-                            </div>
-
-                            <div class="form-group mb-0">
-                                <div class="checkbox p-0">
-                                    <input id="seller-remember" type="checkbox" wire:model="remember">
-                                    <label class="text-muted" for="seller-remember">Keep me signed in</label>
-                                </div>
-
-                                <button class="btn btn-primary btn-block w-100 mt-3" type="submit"
-                                    wire:loading.attr="disabled">
-                                    <span wire:loading.remove wire:target="submit">Sign in</span>
-                                    <span wire:loading wire:target="submit">Signing in…</span>
-                                </button>
-                            </div>
-
-                            <p class="mt-4 mb-0 text-muted">
-                                Not registered yet?
-                                <a class="ms-1" href="{{ route('seller.register') }}">Open a store</a>
-                            </p>
-                        </form>
-                    </div>
-                </div>
-            </div>
+    <form class="form active" wire:submit="submit" novalidate>
+        <div class="field">
+            <label for="loginId">Email address or mobile number <span class="req">*</span></label>
+            <input id="loginId" data-field="login" class="@error('login') is-invalid @enderror" required
+                autocomplete="username" wire:model="login" placeholder="Enter your registered email or mobile">
+            @error('login')<div class="err">{{ $message }}</div>@enderror
         </div>
-    </div>
-</div>
+
+        <div class="field">
+            <label for="loginPassword">Password <span class="req">*</span></label>
+            <div class="password">
+                <input id="loginPassword" data-field="password" type="password" class="@error('password') is-invalid @enderror"
+                    required autocomplete="current-password" wire:model="password" placeholder="Enter your password">
+                <button type="button" class="show" data-show="loginPassword">SHOW</button>
+            </div>
+            @error('password')<div class="err">{{ $message }}</div>@enderror
+        </div>
+
+        <div class="forgot">
+            <button type="button" onclick="document.getElementById('forgot-notice').classList.add('show')">Forgot password?</button>
+        </div>
+
+        <button class="primary" type="submit" wire:loading.attr="disabled">Sign in to Vendor Portal &nbsp; →</button>
+        <div class="divider">BUSINESS PARTNER ACCESS</div>
+        <div class="footnote">Use the email address or mobile number registered with your vendor account.</div>
+    </form>
+</section>

@@ -21,6 +21,12 @@ return [
     |
     */
 
+    /*
+    | The vendor registration verification code. Fixed until an SMS or mail
+    | sender is wired in; set SELLER_REGISTRATION_OTP to change it.
+    */
+    'registration_otp' => (string) env('SELLER_REGISTRATION_OTP', '123456'),
+
     'inactivity' => [
         'days' => (int) env('SELLER_INACTIVITY_DAYS', 30),
         'stamp_after_minutes' => 15,
