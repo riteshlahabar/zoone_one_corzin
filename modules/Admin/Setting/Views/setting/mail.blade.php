@@ -15,9 +15,9 @@
                             notifications all leave through it.
                         </p>
                     </div>
-                    <span class="badge badge-light-{{ $isConfigured ? 'success' : 'warning' }} text-nowrap">
-                        {{ $isConfigured ? 'Configured' : 'Not configured' }}
-                    </span>
+                    @if ($isConfigured)
+                        <span class="badge badge-light-success text-nowrap">Saved</span>
+                    @endif
                 </div>
 
                 <form class="card-body" wire:submit="save" novalidate>

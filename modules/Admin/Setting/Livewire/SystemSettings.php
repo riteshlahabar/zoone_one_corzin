@@ -51,7 +51,6 @@ class SystemSettings extends Component
     {
         return view('admin::setting.index', [
             'gateway' => app(PaymentGateway::class),
-            'configuredDriver' => (string) config('payment.driver'),
             'verticals' => $this->verticals(),
             'storeCount' => app(SellerRepositoryContract::class)->query()->count(),
             // Mail is the one setting on this page that has a form behind it,

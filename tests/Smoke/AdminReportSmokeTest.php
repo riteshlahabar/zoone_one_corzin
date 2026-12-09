@@ -198,11 +198,11 @@ final class AdminReportSmokeTest extends TestCase
      * Menu 11 reports where a setting lives and never a key. The offline driver
      * is what is bound until the merchant account opens.
      */
-    public function test_the_settings_screen_names_the_driver_and_no_secret(): void
+    public function test_the_settings_screen_says_payments_are_off_and_shows_no_secret(): void
     {
         Livewire::test(SystemSettings::class)
-            ->assertSee('Offline gateway')
-            ->assertSee('offline')
+            ->assertSee('Off — cash / offline')
+            ->assertSee('GST rates')
             ->assertSee($this->vertical->name)
             ->assertSee($this->vertical->minOrder()->format())
             ->assertDontSee('secret')
