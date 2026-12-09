@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Subscription;
+
+use App\Enums\SubscriptionStatus;
+use App\Exceptions\SubscriptionBlockedException;
+use App\Models\Seller;
+use App\Models\SellerSubscription;
+use App\Models\SubscriptionPlan;
+use App\Models\User;
+use App\Repositories\Contracts\SubscriptionRepositoryContract;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * A store picks a plan.
+ *
+ * A paid plan waits for an admin to confirm the money arrived: the offline
+ * gateway has no signed callback, so no seller-side screen may activate a
+ * paid period by itself. A free plan is activated at once, but only once per
+ * store — otherwise it would be an endless free subscription.
+ *
+ * One open request per store; the store row is locked so two quick clicks
+ * cannot open two.
+ */
+final class RequestSubscriptionAction
+{
+    public function __construct(
+        private readonly SubscriptionRepositoryContract $subscriptions,
+        private readonly ActivateSubscriptionAction $activate,
+    ) {}
+
+    /** @throws SubscriptionBlockedException */
+    public function handle(Seller $seller, SubscriptionPlan $plan, ?string $paymentReference, User $by): SellerSubscription
+    {
+        if (! $plan->is_active) {
+            throw new SubscriptionBlockedException('That plan is no longer offered. Pick another one.');
+        }
+
+        return DB::transaction(function () use ($seller, $plan, $paymentReference, $by): SellerSubscription {
+            Seller::query()->whereKey($seller->id)->lockForUpdate()->first();
+
+            if ($this->subscriptions->pendingFor((int) $seller->id) !== null) {
+                throw new SubscriptionBlockedException(
+                    'You already have a plan request waiting for a payment check. ZooneOne will confirm it shortly.',
+                );
+            }
+
+            if ($plan->isFree() && $this->usedFreePlan($seller, $plan)) {
+                throw new SubscriptionBlockedException('The free plan can be taken only once. Pick a paid plan to continue.');
+            }
+
+            $subscription = SellerSubscription::query()->create([
+                'seller_id' => $seller->id,
+                'subscription_plan_id' => $plan->id,
+                'plan_name' => $plan->name,
+                'price_paise' => $plan->price_paise,
+                'duration_days' => $plan->duration_days,
+                'payment_reference' => $plan->isFree() ? null : $paymentReference,
+            ]);
+
+            return $plan->isFree()
+                ? $this->activate->handle($subscription, $by, 'Free plan, activated on request.')
+                : $subscription;
+        });
+    }
+
+    private function usedFreePlan(Seller $seller, SubscriptionPlan $plan): bool
+    {
+        return $seller->subscriptions()
+            ->where('subscription_plan_id', $plan->id)
+            ->where('status', SubscriptionStatus::Active->value)
+            ->exists();
+    }
+}

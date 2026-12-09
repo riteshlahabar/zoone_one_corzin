@@ -14,6 +14,8 @@ use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\ExportHandler;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
+use App\Support\SubscriptionGate;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -89,6 +91,21 @@ final class ItemList extends OwnCatalogTable
             ->createButton('Add item', 'seller.item.create')
             ->exportAs('my-catalog')
             ->importable(self::IMPORT_COLUMNS);
+    }
+
+    /** The kit's table, with the plan notice above it while publishing is gated. */
+    public function render(): View
+    {
+        $config = $this->tableConfig();
+
+        return view('seller-catalog::list', [
+            'config' => $config,
+            'rows' => $this->rows($config),
+            'needsPlan' => ! app(SubscriptionGate::class)->allowsPublishing($this->storeId()),
+        ])->layoutData([
+            'pageTitle' => $config->title,
+            'breadcrumbs' => [['label' => 'Catalog'], ['label' => $this->breadcrumb()]],
+        ]);
     }
 
     /**

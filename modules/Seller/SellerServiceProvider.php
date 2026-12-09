@@ -37,6 +37,11 @@ final class SellerServiceProvider extends ServiceProvider
      */
     private function registerComponents(): void
     {
+        // Re-run the seller gates on every Livewire action call too, so a
+        // store that is suspended or no longer verified cannot keep pressing
+        // buttons from a page it loaded before.
+        Livewire::addPersistentMiddleware([EnsureSellerRole::class, EnsureSellerApproved::class]);
+
         Livewire::component('seller.store.shutter', StoreShutter::class);
         Livewire::component('seller.catalog.item-variants', ItemVariants::class);
         Livewire::component('seller.shell.live-counts', LiveCounts::class);

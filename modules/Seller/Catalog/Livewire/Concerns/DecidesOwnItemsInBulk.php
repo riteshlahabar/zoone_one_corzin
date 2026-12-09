@@ -8,6 +8,7 @@ use App\Actions\Catalog\AdjustItemPricesAction;
 use App\Actions\Catalog\PublishOwnItemsAction;
 use App\Actions\Catalog\SetItemsStockAction;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Support\SubscriptionGate;
 use InvalidArgumentException;
 
 /**
@@ -128,6 +129,14 @@ trait DecidesOwnItemsInBulk
 
         $live = $result['published'];
         $skipped = $result['skipped'];
+
+        if ($live === 0 && ! app(SubscriptionGate::class)->allowsPublishing($this->storeId())) {
+            session()->flash('warning', 'Nothing was published: your store needs an active subscription plan first.');
+            $this->clearSelection();
+            $this->redirectRoute('seller.subscription.index', navigate: true);
+
+            return;
+        }
 
         session()->flash(
             $live > 0 ? 'success' : 'error',

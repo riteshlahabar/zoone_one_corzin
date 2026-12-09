@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
-use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\Seller;
+use App\Repositories\Concerns\ScopesDeliveredWindow;
 use App\Repositories\Contracts\ReportRepositoryContract;
 use App\Support\SalesTotals;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 final class ReportRepository implements ReportRepositoryContract
 {
+    use ScopesDeliveredWindow;
+
     public function storeBreakdownQuery(
         ?DateTimeInterface $from = null,
         ?DateTimeInterface $to = null,
@@ -34,19 +37,23 @@ final class ReportRepository implements ReportRepositoryContract
             ->whereHas('orders', $window);
     }
 
+    public function deliveredOrderQuery(
+        ?DateTimeInterface $from = null,
+        ?DateTimeInterface $to = null,
+        ?int $superCategoryId = null,
+    ): Builder {
+        return $this->inVertical(
+            $this->delivered(Order::query(), $from, $to),
+            $superCategoryId,
+        )->with(['seller:id,store_name,super_category_id', 'seller.superCategory:id,name']);
+    }
+
     public function totals(
         ?DateTimeInterface $from = null,
         ?DateTimeInterface $to = null,
         ?int $superCategoryId = null,
     ): SalesTotals {
-        $row = $this->delivered(Order::query(), $from, $to)
-            ->when(
-                $superCategoryId !== null,
-                fn (Builder $q) => $q->whereHas(
-                    'seller',
-                    fn (Builder $s) => $s->where('super_category_id', $superCategoryId),
-                ),
-            )
+        $row = $this->inVertical($this->delivered(Order::query(), $from, $to), $superCategoryId)
             ->selectRaw('COUNT(*) as orders_count')
             ->selectRaw('COALESCE(SUM(grand_total_paise), 0) as gmv_paise')
             ->selectRaw('COALESCE(SUM(commission_total_paise), 0) as commission_paise')
@@ -55,36 +62,15 @@ final class ReportRepository implements ReportRepositoryContract
         return SalesTotals::fromAggregate($row);
     }
 
-    public function inFlightCount(?int $superCategoryId = null): int
+    public function deliveredFigures(DateTimeInterface $from, DateTimeInterface $to): Collection
     {
-        return Order::query()
-            ->live()
-            ->when(
-                $superCategoryId !== null,
-                fn (Builder $q) => $q->whereHas(
-                    'seller',
-                    fn (Builder $s) => $s->where('super_category_id', $superCategoryId),
-                ),
-            )
-            ->count();
+        return $this->delivered(Order::query(), $from, $to)
+            ->toBase()
+            ->get(['delivered_at', 'grand_total_paise', 'commission_total_paise']);
     }
 
-    /**
-     * The one definition of a reportable order, applied to every figure here.
-     *
-     * Delivered, and dated by `delivered_at` rather than `placed_at`: a report
-     * is read as "what did we earn in this window", and an order placed on the
-     * last of the month and delivered on the first belongs to the month the
-     * money was earned in — the same day settlement would claim it.
-     */
-    private function delivered(
-        Builder $query,
-        ?DateTimeInterface $from,
-        ?DateTimeInterface $to,
-    ): Builder {
-        return $query
-            ->where('status', OrderStatus::Delivered->value)
-            ->when($from !== null, fn (Builder $q) => $q->where('delivered_at', '>=', $from))
-            ->when($to !== null, fn (Builder $q) => $q->where('delivered_at', '<=', $to));
+    public function inFlightCount(?int $superCategoryId = null): int
+    {
+        return $this->inVertical(Order::query()->live(), $superCategoryId)->count();
     }
 }

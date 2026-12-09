@@ -104,6 +104,12 @@ final class SellerMenu
                     ['label' => 'Statements', 'route' => 'seller.payout.statements', 'active' => 'seller.payout.statements'],
                 ],
             ],
+            [
+                'label' => 'Subscription',
+                'route' => 'seller.subscription.index',
+                'icon' => 'subscribe',
+                'active' => 'seller.subscription.*',
+            ],
             ['heading' => 'Account'],
             ...$this->accountItems(),
         ];

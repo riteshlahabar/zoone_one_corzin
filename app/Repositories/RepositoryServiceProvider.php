@@ -17,6 +17,7 @@ use App\Repositories\Contracts\FavouriteStoreRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
 use App\Repositories\Contracts\MailSettingRepositoryContract;
+use App\Repositories\Contracts\MarketplaceReportRepositoryContract;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Repositories\Contracts\PaymentRepositoryContract;
@@ -30,6 +31,8 @@ use App\Repositories\Contracts\SellerActivityRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
+use App\Repositories\Contracts\SubscriptionReportRepositoryContract;
+use App\Repositories\Contracts\SubscriptionRepositoryContract;
 use App\Repositories\Contracts\WishlistRepositoryContract;
 use Illuminate\Support\ServiceProvider;
 
@@ -54,6 +57,7 @@ class RepositoryServiceProvider extends ServiceProvider
         ItemRepositoryContract::class => ItemRepository::class,
         ItemVariantRepositoryContract::class => ItemVariantRepository::class,
         MailSettingRepositoryContract::class => MailSettingRepository::class,
+        MarketplaceReportRepositoryContract::class => MarketplaceReportRepository::class,
         NearbyPlaceRepositoryContract::class => NearbyPlaceRepository::class,
         OrderRepositoryContract::class => OrderRepository::class,
         PaymentRepositoryContract::class => PaymentRepository::class,
@@ -67,6 +71,8 @@ class RepositoryServiceProvider extends ServiceProvider
         SellerRepositoryContract::class => SellerRepository::class,
         ServiceRepositoryContract::class => ServiceRepository::class,
         ServingStoreRepositoryContract::class => ServingStoreRepository::class,
+        SubscriptionRepositoryContract::class => SubscriptionRepository::class,
+        SubscriptionReportRepositoryContract::class => SubscriptionReportRepository::class,
         WishlistRepositoryContract::class => WishlistRepository::class,
     ];
 

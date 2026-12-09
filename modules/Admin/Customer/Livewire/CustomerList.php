@@ -10,6 +10,7 @@ use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
 use App\Repositories\Contracts\CustomerRepositoryContract;
+use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 
@@ -39,6 +40,7 @@ class CustomerList extends DataTable
                 Column::text('name', 'Name')->sortable()->searchable(),
                 Column::text('email', 'Email')->sortable()->searchable(),
                 Column::text('phone', 'Phone')->searchable(),
+                Column::text('ordered_store_names', 'Seller')->searchableOn('orderedStores.store_name'),
                 Column::number('orders_count', 'Orders')->sortable(),
                 Column::money('delivered_total_paise', 'Delivered spend')->sortable(),
                 Column::boolean('is_active', 'Active')->sortable(),
@@ -47,6 +49,8 @@ class CustomerList extends DataTable
             ->filters([
                 Filter::boolean('is_active', 'Active'),
                 Filter::select('has_ordered', 'Orders', self::ORDERED)->custom()->placeholder('Any'),
+                Filter::select('seller', 'Seller', app(SellerRepositoryContract::class)->sellerOptions())
+                    ->custom()->placeholder('Any seller'),
                 Filter::dateRange('created_at', 'Joined'),
             ])
             ->rowActions([RowAction::view('Open')])
@@ -69,6 +73,16 @@ class CustomerList extends DataTable
      */
     protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
     {
+        // A customer belongs to no store; "their seller" is any store they
+        // ordered from, so this is an existence check on their orders.
+        if ($key === 'seller') {
+            if (is_numeric($value)) {
+                $query->whereHas('orders', fn (Builder $q) => $q->where('seller_id', (int) $value));
+            }
+
+            return;
+        }
+
         if ($key !== 'has_ordered') {
             return;
         }

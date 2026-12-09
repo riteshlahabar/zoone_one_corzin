@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Admin\Report\Livewire\Concerns;
+
+use App\Support\IstDate;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * The date window and vertical a report table was filtered to. Both filters
+ * are ->custom(): they shape the aggregates built in tableQuery(), so the kit
+ * must not also apply them as a plain where.
+ */
+trait ReadsReportWindow
+{
+    /** The filter key holding the date range. */
+    protected function windowKey(): string
+    {
+        return 'delivered';
+    }
+
+    protected function from(): ?CarbonImmutable
+    {
+        return IstDate::parse($this->filters[$this->windowKey()]['from'] ?? null);
+    }
+
+    /** Inclusive, so a one-day window holds that whole Indian day. */
+    protected function to(): ?CarbonImmutable
+    {
+        return IstDate::parse($this->filters[$this->windowKey()]['to'] ?? null, endOfDay: true);
+    }
+
+    protected function verticalId(): ?int
+    {
+        $value = $this->filters['super_category_id'] ?? null;
+
+        return ($value === null || $value === '' || ! is_numeric($value)) ? null : (int) $value;
+    }
+
+    protected function windowLabel(): string
+    {
+        $from = $this->from();
+        $to = $this->to();
+
+        return match (true) {
+            $from !== null && $to !== null => IstDate::date($from).' to '.IstDate::date($to),
+            $from !== null => 'from '.IstDate::date($from),
+            $to !== null => 'up to '.IstDate::date($to),
+            default => 'all time',
+        };
+    }
+
+    /** Window and vertical are applied inside tableQuery(). */
+    protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
+    {
+        //
+    }
+}

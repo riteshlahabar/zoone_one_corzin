@@ -7,6 +7,7 @@ namespace App\Repositories\Contracts;
 use App\Support\SalesTotals;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * Marketplace reporting. Delivered orders only, everywhere — the same rule as
@@ -29,6 +30,24 @@ interface ReportRepositoryContract
         ?DateTimeInterface $to = null,
         ?int $superCategoryId = null,
     ): Builder;
+
+    /**
+     * Delivered orders in the window, one row each, with their store — the
+     * commission report's ledger.
+     */
+    public function deliveredOrderQuery(
+        ?DateTimeInterface $from = null,
+        ?DateTimeInterface $to = null,
+        ?int $superCategoryId = null,
+    ): Builder;
+
+    /**
+     * The bare figures of every delivered order in a bounded window, for the
+     * overview chart to bucket by IST day.
+     *
+     * @return Collection<int, object{delivered_at: mixed, grand_total_paise: int, commission_total_paise: int}>
+     */
+    public function deliveredFigures(DateTimeInterface $from, DateTimeInterface $to): Collection;
 
     /** The same window summed, for the report's own tiles. */
     public function totals(

@@ -15,6 +15,8 @@ final class CustomerRepository implements CustomerRepositoryContract
     {
         return User::query()
             ->role(UserRole::Customer)
+            // The stores this customer ordered from — the admin list's Seller column.
+            ->with('orderedStores:sellers.id,store_name')
             ->withCount('orders')
             // Delivered only. A pending_payment or cancelled order is not money
             // the customer spent, and counting it would make the list disagree

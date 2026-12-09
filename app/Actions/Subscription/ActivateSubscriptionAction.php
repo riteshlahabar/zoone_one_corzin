@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Subscription;
+
+use App\Enums\SubscriptionStatus;
+use App\Exceptions\SubscriptionBlockedException;
+use App\Models\SellerSubscription;
+use App\Models\User;
+use App\Repositories\Contracts\SubscriptionRepositoryContract;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Confirm a request and give it its window. A store that is still inside a
+ * period gets the new one queued behind it, so paying early never loses days.
+ */
+final class ActivateSubscriptionAction
+{
+    public function __construct(private readonly SubscriptionRepositoryContract $subscriptions) {}
+
+    /** @throws SubscriptionBlockedException */
+    public function handle(SellerSubscription $subscription, User $by, ?string $note = null): SellerSubscription
+    {
+        return DB::transaction(function () use ($subscription, $by, $note): SellerSubscription {
+            $fresh = SellerSubscription::query()->whereKey($subscription->id)->lockForUpdate()->firstOrFail();
+
+            if ($fresh->status !== SubscriptionStatus::Pending) {
+                throw new SubscriptionBlockedException('This request was already decided.');
+            }
+
+            $latestEnd = $this->subscriptions->latestEndFor((int) $fresh->seller_id);
+            $startsAt = $latestEnd !== null && $latestEnd->greaterThan(now()) ? $latestEnd->toImmutable() : now()->toImmutable();
+
+            $fresh->status = SubscriptionStatus::Active;
+            $fresh->starts_at = $startsAt;
+            $fresh->ends_at = $startsAt->addDays((int) $fresh->duration_days);
+            $fresh->decided_at = now();
+            $fresh->decided_by = $by->id;
+            $fresh->decision_note = $note;
+            $fresh->save();
+
+            return $fresh;
+        });
+    }
+}

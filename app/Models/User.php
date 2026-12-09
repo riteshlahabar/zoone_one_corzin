@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -57,6 +59,26 @@ class User extends Authenticatable
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class, 'customer_id');
+    }
+
+    /**
+     * The stores this customer has ordered from, once each. A customer is not
+     * owned by a store — ordering is the only link between the two, and it is
+     * what the admin customer list shows as the customer's sellers.
+     */
+    public function orderedStores(): BelongsToMany
+    {
+        return $this->belongsToMany(Seller::class, 'orders', 'customer_id', 'seller_id')->distinct();
+    }
+
+    /** "City Pharmacy, Fresh Mart" — the eager-loaded stores as one cell. */
+    protected function orderedStoreNames(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->orderedStores
+            ->pluck('store_name')
+            ->unique()
+            ->sort()
+            ->implode(', '));
     }
 
     public function isAdmin(): bool

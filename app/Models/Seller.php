@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\DeliveryType;
 use App\Enums\SellerDocumentType;
 use App\Enums\SellerStatus;
+use App\Enums\SubscriptionStatus;
 use App\Support\IstDate;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A store. Only an approved seller may trade; status changes go through
@@ -97,6 +99,22 @@ class Seller extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    /** Plan periods and requests. Read through SubscriptionRepository. */
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(SellerSubscription::class);
+    }
+
+    /** The period covering now, if any — eager-loaded by the seller report. */
+    public function runningSubscription(): HasOne
+    {
+        return $this->hasOne(SellerSubscription::class)
+            ->where('status', SubscriptionStatus::Active->value)
+            ->where('starts_at', '<=', now())
+            ->where('ends_at', '>', now())
+            ->orderByDesc('ends_at');
     }
 
     public function statusChangedBy(): BelongsTo

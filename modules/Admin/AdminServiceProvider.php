@@ -17,18 +17,29 @@ use Modules\Admin\Commission\Livewire\CommissionSlabList;
 use Modules\Admin\Customer\Livewire\CustomerDetail;
 use Modules\Admin\Customer\Livewire\CustomerList;
 use Modules\Admin\Dashboard\Livewire\Dashboard;
+use Modules\Admin\Http\Middleware\EnsureAdmin;
 use Modules\Admin\Order\Livewire\OrderDetail;
 use Modules\Admin\Order\Livewire\OrderList;
 use Modules\Admin\Payout\Livewire\PayoutLedger;
 use Modules\Admin\Payout\Livewire\PayoutStatement;
 use Modules\Admin\Payout\Livewire\SettlementRun;
+use Modules\Admin\Report\Livewire\CommissionReport;
+use Modules\Admin\Report\Livewire\CustomerReport;
+use Modules\Admin\Report\Livewire\ProductReport;
+use Modules\Admin\Report\Livewire\ReportsOverview;
 use Modules\Admin\Report\Livewire\SalesReport;
+use Modules\Admin\Report\Livewire\SellerReport;
+use Modules\Admin\Report\Livewire\SubscriptionReport;
 use Modules\Admin\Seller\Livewire\SellerCommissionForm;
 use Modules\Admin\Seller\Livewire\SellerList;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
 use Modules\Admin\Setting\Livewire\MailSettingsForm;
 use Modules\Admin\Setting\Livewire\SystemSettings;
+use Modules\Admin\Subscription\Livewire\SellerSubscriptionList;
+use Modules\Admin\Subscription\Livewire\SellerSubscriptionReview;
+use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
+use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryList;
 
@@ -61,7 +72,17 @@ class AdminServiceProvider extends ServiceProvider
         'admin.payout-statement' => PayoutStatement::class,
         'admin.customer-list' => CustomerList::class,
         'admin.customer-detail' => CustomerDetail::class,
+        'admin.reports-overview' => ReportsOverview::class,
         'admin.sales-report' => SalesReport::class,
+        'admin.commission-report' => CommissionReport::class,
+        'admin.subscription-report' => SubscriptionReport::class,
+        'admin.seller-report' => SellerReport::class,
+        'admin.customer-report' => CustomerReport::class,
+        'admin.product-report' => ProductReport::class,
+        'admin.subscription-plan-list' => SubscriptionPlanList::class,
+        'admin.subscription-plan-form' => SubscriptionPlanForm::class,
+        'admin.seller-subscription-list' => SellerSubscriptionList::class,
+        'admin.seller-subscription-review' => SellerSubscriptionReview::class,
         'admin.system-settings' => SystemSettings::class,
         'admin.mail-settings-form' => MailSettingsForm::class,
     ];
@@ -76,6 +97,12 @@ class AdminServiceProvider extends ServiceProvider
         foreach (self::COMPONENTS as $alias => $component) {
             Livewire::component($alias, $component);
         }
+
+        // Livewire action calls (/livewire/update) do not pass through the
+        // route group again; this re-runs the admin gate on every one of them,
+        // so a button on an admin screen cannot be pressed by a non-admin who
+        // replays its snapshot.
+        Livewire::addPersistentMiddleware([EnsureAdmin::class]);
     }
 
     /**

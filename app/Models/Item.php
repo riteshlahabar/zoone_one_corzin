@@ -96,6 +96,12 @@ class Item extends Model
         return $this->hasMany(self::class, 'parent_item_id')->orderBy('price_paise')->orderBy('id');
     }
 
+    /** Order lines that sold this item — read by the product report. */
+    public function orderLines(): HasMany
+    {
+        return $this->hasMany(OrderLine::class);
+    }
+
     /** The gallery beyond the cover image. */
     public function images(): HasMany
     {

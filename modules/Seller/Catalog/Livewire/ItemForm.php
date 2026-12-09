@@ -148,13 +148,23 @@ final class ItemForm extends ResourceForm
             'slug' => $item?->slug ?? app(ItemSlug::class)->free((string) $this->form['name'], (int) $store->id),
         ]);
 
-        $saved = app(PublishOwnItemAction::class)->handle(
+        $publish = app(PublishOwnItemAction::class);
+        $saved = $publish->handle(
             app(UpsertItemAction::class)->handle($data, $item),
             auth()->user(),
         );
 
         if ($this->countsStock()) {
             app(SyncItemVariantsAction::class)->handle($saved);
+        }
+
+        // Publishing is where the store is asked for a plan: the item is kept
+        // as a draft and the seller is taken to choose one.
+        if ($publish->waitsOnSubscription($saved)) {
+            session()->flash('warning', '"'.$saved->name.'" is saved as a draft. '
+                .'Choose a subscription plan to publish it on the storefront.');
+
+            return route('seller.subscription.index');
         }
 
         session()->flash('success', '"'.$saved->name.'" saved'

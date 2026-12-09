@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\SubscriptionState;
+use App\Enums\SubscriptionStatus;
+use App\Support\Money;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * One store's request for, or period on, a plan. Plan name, price and length
+ * are snapshots. status, the window and the decision stamps are not fillable:
+ * only the Actions in app/Actions/Subscription move them.
+ */
+#[Fillable([
+    'seller_id', 'subscription_plan_id', 'plan_name',
+    'price_paise', 'duration_days', 'payment_reference',
+])]
+class SellerSubscription extends Model
+{
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'status' => 'pending',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => SubscriptionStatus::class,
+            'price_paise' => 'integer',
+            'duration_days' => 'integer',
+            'starts_at' => 'datetime',
+            'ends_at' => 'datetime',
+            'decided_at' => 'datetime',
+        ];
+    }
+
+    public function seller(): BelongsTo
+    {
+        return $this->belongsTo(Seller::class);
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPlan::class, 'subscription_plan_id');
+    }
+
+    public function decidedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    public function price(): Money
+    {
+        return Money::fromPaise((int) $this->price_paise);
+    }
+
+    /** Status plus today's date — what every screen shows. */
+    protected function state(): Attribute
+    {
+        return Attribute::get(function (): SubscriptionState {
+            $now = now();
+
+            return match (true) {
+                $this->status === SubscriptionStatus::Pending => SubscriptionState::Pending,
+                $this->status === SubscriptionStatus::Rejected => SubscriptionState::Rejected,
+                $this->starts_at !== null && $this->starts_at->greaterThan($now) => SubscriptionState::Scheduled,
+                $this->ends_at !== null && $this->ends_at->lessThanOrEqualTo($now) => SubscriptionState::Expired,
+                default => SubscriptionState::Running,
+            };
+        });
+    }
+
+    /** Whole days left on a running period, rounded up; 0 when it is not running. */
+    public function daysLeft(): int
+    {
+        if ($this->state !== SubscriptionState::Running || $this->ends_at === null) {
+            return 0;
+        }
+
+        return (int) ceil(now()->diffInSeconds($this->ends_at) / 86400);
+    }
+
+    /** Active and covering this instant. */
+    #[Scope]
+    protected function runningAt(Builder $query, DateTimeInterface $at): void
+    {
+        $query->where('status', SubscriptionStatus::Active->value)
+            ->where('starts_at', '<=', $at)
+            ->where('ends_at', '>', $at);
+    }
+}

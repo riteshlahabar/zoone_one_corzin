@@ -22,7 +22,13 @@ use Modules\Admin\Order\Livewire\OrderList;
 use Modules\Admin\Payout\Livewire\PayoutLedger;
 use Modules\Admin\Payout\Livewire\PayoutStatement;
 use Modules\Admin\Payout\Livewire\SettlementRun;
+use Modules\Admin\Report\Livewire\CommissionReport;
+use Modules\Admin\Report\Livewire\CustomerReport;
+use Modules\Admin\Report\Livewire\ProductReport;
+use Modules\Admin\Report\Livewire\ReportsOverview;
 use Modules\Admin\Report\Livewire\SalesReport;
+use Modules\Admin\Report\Livewire\SellerReport;
+use Modules\Admin\Report\Livewire\SubscriptionReport;
 use Modules\Admin\Seller\Http\Controllers\SellerDocumentController;
 use Modules\Admin\Seller\Livewire\SellerCommissionForm;
 use Modules\Admin\Seller\Livewire\SellerList;
@@ -30,6 +36,10 @@ use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
 use Modules\Admin\Setting\Livewire\MailSettingsForm;
 use Modules\Admin\Setting\Livewire\SystemSettings;
+use Modules\Admin\Subscription\Livewire\SellerSubscriptionList;
+use Modules\Admin\Subscription\Livewire\SellerSubscriptionReview;
+use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
+use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryList;
 
@@ -119,9 +129,28 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('{id}', CustomerDetail::class)->whereNumber('id')->name('show');
         });
 
-        // Menu 10 — GMV, orders and AOV over delivered orders, with the store
-        // breakdown behind them.
-        Route::get('reports/sales', SalesReport::class)->name('report.sales');
+        // Reports — a menu of their own. Every report reads delivered orders
+        // only, the same rule settlement uses, and is reachable only through
+        // EnsureAdmin above.
+        Route::prefix('reports')->name('report.')->group(function (): void {
+            Route::get('/', ReportsOverview::class)->name('overview');
+            Route::get('sales', SalesReport::class)->name('sales');
+            Route::get('commission', CommissionReport::class)->name('commission');
+            Route::get('subscriptions', SubscriptionReport::class)->name('subscriptions');
+            Route::get('sellers', SellerReport::class)->name('sellers');
+            Route::get('customers', CustomerReport::class)->name('customers');
+            Route::get('products', ProductReport::class)->name('products');
+        });
+
+        // Subscription plans sellers buy beside commission, and the stores'
+        // requests on them. `plans` is declared before `{id}`.
+        Route::prefix('subscriptions')->name('subscription.')->group(function (): void {
+            Route::get('/', SellerSubscriptionList::class)->name('index');
+            Route::get('plans', SubscriptionPlanList::class)->name('plan.index');
+            Route::get('plans/create', SubscriptionPlanForm::class)->name('plan.create');
+            Route::get('plans/{id}/edit', SubscriptionPlanForm::class)->whereNumber('id')->name('plan.edit');
+            Route::get('{id}', SellerSubscriptionReview::class)->whereNumber('id')->name('show');
+        });
 
         // Menu 11 — where each operational setting lives, read-only. No
         // settings table: three of the four already have an owner and the

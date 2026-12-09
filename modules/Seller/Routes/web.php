@@ -29,6 +29,7 @@ use Modules\Seller\Shell\Livewire\Dashboard;
 use Modules\Seller\Store\Livewire\StoreProfileForm;
 use Modules\Seller\Store\Livewire\StoreTimingsForm;
 use Modules\Seller\Store\Livewire\StoreZoneForm;
+use Modules\Seller\Subscription\Livewire\SubscriptionPlans;
 
 /*
  * Seller panel. Prefixed /seller and named seller.* by SellerServiceProvider.
@@ -143,6 +144,10 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
             Route::get('/', EnquiryInbox::class)->name('index');
             Route::get('{id}', EnquiryReply::class)->whereNumber('id')->name('show');
         });
+
+        // The store's plan. No {id}: the store is CurrentStore, and a picked
+        // plan is re-read as an active plan before anything is written.
+        Route::get('subscription', SubscriptionPlans::class)->name('subscription.index');
 
         Route::prefix('earnings')->name('payout.')->group(function (): void {
             Route::get('/', EarningsSummary::class)->name('index');

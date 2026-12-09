@@ -7,6 +7,8 @@ namespace Modules\Admin\Navigation;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Repositories\Contracts\SubscriptionRepositoryContract;
+use Modules\Admin\Report\ReportCatalog;
 
 /**
  * The admin sidebar, as data. Only screens that exist are listed — a menu entry
@@ -19,11 +21,14 @@ final class AdminMenu
         private readonly SellerRepositoryContract $sellers,
         private readonly ItemRepositoryContract $items,
         private readonly PayoutRepositoryContract $payouts,
+        private readonly SubscriptionRepositoryContract $subscriptions,
     ) {}
 
     /** @return list<array<string, mixed>> */
     public function items(): array
     {
+        $pendingPlans = $this->subscriptionBadge();
+
         return [
             ['heading' => 'Dashboard'],
             [
@@ -86,6 +91,23 @@ final class AdminMenu
                 'active' => 'admin.commission.*',
             ],
             [
+                'label' => 'Subscriptions',
+                'icon' => 'subscribe',
+                'active' => 'admin.subscription.*',
+                'badge' => $pendingPlans,
+                'badgeColour' => 'warning',
+                'children' => [
+                    [
+                        'label' => 'Seller requests',
+                        'route' => 'admin.subscription.index',
+                        'active' => ['admin.subscription.index', 'admin.subscription.show'],
+                        'badge' => $pendingPlans,
+                        'badgeColour' => 'warning',
+                    ],
+                    ['label' => 'Plans', 'route' => 'admin.subscription.plan.index', 'active' => 'admin.subscription.plan.*'],
+                ],
+            ],
+            [
                 'label' => 'Settlements',
                 'route' => 'admin.payout.index',
                 'icon' => 'bonus-kit',
@@ -102,13 +124,10 @@ final class AdminMenu
                 'active' => 'admin.customer.*',
             ],
 
+            ['heading' => 'Reports'],
+            ...$this->reportItems(),
+
             ['heading' => 'System'],
-            [
-                'label' => 'Sales report',
-                'route' => 'admin.report.sales',
-                'icon' => 'charts',
-                'active' => 'admin.report.*',
-            ],
             [
                 'label' => 'System settings',
                 'route' => 'admin.setting.index',
@@ -151,5 +170,29 @@ final class AdminMenu
         $pending = $this->items->pendingReviewCount();
 
         return $pending > 0 ? (string) $pending : null;
+    }
+
+    /** Plan requests waiting on a payment check, or null when there are none. */
+    private function subscriptionBadge(): ?string
+    {
+        $pending = $this->subscriptions->pendingCount();
+
+        return $pending > 0 ? (string) $pending : null;
+    }
+
+    /**
+     * One sidebar entry per report, read from ReportCatalog so the sidebar,
+     * the report tabs and the overview cards can never list different reports.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function reportItems(): array
+    {
+        return array_map(fn (array $report): array => [
+            'label' => $report['label'],
+            'route' => $report['route'],
+            'icon' => $report['sprite'],
+            'active' => $report['route'],
+        ], ReportCatalog::all());
     }
 }
