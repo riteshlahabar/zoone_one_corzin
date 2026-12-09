@@ -4,6 +4,17 @@
 <div class="container-fluid">
     @include('seller-shell::partials.styles')
 
+    @if ($hiddenForPlan)
+        <div class="alert alert-light-danger d-flex align-items-center gap-3 flex-wrap" role="alert">
+            <i class="fa-solid fa-eye-slash fs-5 text-danger" aria-hidden="true"></i>
+            <div class="flex-grow-1">
+                <p class="mb-0 f-w-600">Your store is hidden from customers.</p>
+                <p class="mb-0 f-light">Your subscription plan has expired or was never started, so your store, products and services are not shown and cannot take orders.</p>
+            </div>
+            <a href="{{ route('seller.subscription.index') }}" class="btn btn-danger btn-sm" wire:navigate>Choose a plan</a>
+        </div>
+    @endif
+
     @if ($kycState !== null)
         {{-- Informative, not alarming: an approved store already passed the
              compulsory KYC check (App\Support\KycRequirement). --}}

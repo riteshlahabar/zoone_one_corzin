@@ -19,6 +19,7 @@ use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Modules\Seller\Catalog\Livewire\StockBoard;
 use Modules\Seller\Http\Controllers\LogoutController;
+use Modules\Seller\Http\Controllers\RazorpayWebhookController;
 use Modules\Seller\Order\Livewire\ActiveOrders;
 use Modules\Seller\Order\Livewire\CompletedOrders;
 use Modules\Seller\Order\Livewire\IncomingOrders;
@@ -56,6 +57,15 @@ use Modules\Seller\Subscription\Livewire\SubscriptionPlans;
  * the panel is not. That is the whole approval flow, and it was built before
  * anything could create a seller to walk it.
  */
+
+/*
+ * Razorpay's webhook. Outside every panel gate because Razorpay, not a
+ * person, calls it; the controller refuses anything whose HMAC signature does
+ * not verify. CSRF is exempted for this one path in bootstrap/app.php.
+ */
+Route::post('razorpay/webhook', RazorpayWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('razorpay.webhook');
 Route::middleware('guest')->group(function (): void {
     Route::get('login', Login::class)->name('login');
     Route::get('register', Register::class)->name('register');

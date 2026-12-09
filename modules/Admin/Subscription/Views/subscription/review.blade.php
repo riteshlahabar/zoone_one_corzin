@@ -22,7 +22,8 @@
                             'Payment reference' => $subscription->payment_reference ?: '—',
                             'Starts' => $subscription->starts_at ? IstDate::dateTime($subscription->starts_at) : 'On activation',
                             'Ends' => $subscription->ends_at ? IstDate::dateTime($subscription->ends_at) : '—',
-                            'Decided by' => $subscription->decidedBy?->name ?? '—',
+                            'Decided by' => $subscription->decidedBy?->name ?? ($subscription->gateway_payment_id ? 'Razorpay (paid online)' : '—'),
+                            'Razorpay order' => $subscription->gateway_order_id ?: '—',
                             'Decided at' => $subscription->decided_at ? IstDate::dateTime($subscription->decided_at) : '—',
                         ] as $label => $value)
                             <div class="col-md-4">

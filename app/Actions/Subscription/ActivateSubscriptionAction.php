@@ -20,7 +20,8 @@ final class ActivateSubscriptionAction
     public function __construct(private readonly SubscriptionRepositoryContract $subscriptions) {}
 
     /** @throws SubscriptionBlockedException */
-    public function handle(SellerSubscription $subscription, User $by, ?string $note = null): SellerSubscription
+    /** @param  User|null  $by  The admin who confirmed, or null when a verified online payment did. */
+    public function handle(SellerSubscription $subscription, ?User $by, ?string $note = null): SellerSubscription
     {
         return DB::transaction(function () use ($subscription, $by, $note): SellerSubscription {
             $fresh = SellerSubscription::query()->whereKey($subscription->id)->lockForUpdate()->firstOrFail();
@@ -36,7 +37,7 @@ final class ActivateSubscriptionAction
             $fresh->starts_at = $startsAt;
             $fresh->ends_at = $startsAt->addDays((int) $fresh->duration_days);
             $fresh->decided_at = now();
-            $fresh->decided_by = $by->id;
+            $fresh->decided_by = $by?->id;
             $fresh->decision_note = $note;
             $fresh->save();
 

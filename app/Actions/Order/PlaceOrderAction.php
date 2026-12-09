@@ -21,6 +21,7 @@ use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Serviceability\ServiceabilityChecker;
 use App\Support\KycRequirement;
 use App\Support\OrderNumber;
+use App\Support\SubscriptionGate;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -117,7 +118,9 @@ final class PlaceOrderAction
 
         // One call covers approval, suspension and the shutter: a store that is
         // not open right now cannot be given an order to prepare.
-        if (! $seller->isOpenNow() || ! app(KycRequirement::class)->allowsTrading($seller)) {
+        if (! $seller->isOpenNow()
+            || ! app(KycRequirement::class)->allowsTrading($seller)
+            || ! app(SubscriptionGate::class)->allowsSelling((int) $seller->id)) {
             throw CheckoutBlockedException::storeNotTrading($seller->store_name);
         }
     }

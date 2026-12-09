@@ -14,6 +14,7 @@ use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Modules\Seller\Shell\CurrentStore;
+use Modules\Seller\Subscription\Livewire\Concerns\PaysOnline;
 
 /**
  * The store's subscription: the plan it is on, any request waiting on a
@@ -26,6 +27,8 @@ use Modules\Seller\Shell\CurrentStore;
 #[Layout('cuba.layouts.master')]
 final class SubscriptionPlans extends Component
 {
+    use PaysOnline;
+
     public ?int $selectedPlanId = null;
 
     public string $paymentReference = '';
@@ -58,7 +61,9 @@ final class SubscriptionPlans extends Component
             return;
         }
 
-        if (! $plan->isFree()) {
+        $online = ! $plan->isFree() && $this->onlinePayments();
+
+        if (! $plan->isFree() && ! $online) {
             $this->validate(
                 ['paymentReference' => ['required', 'string', 'min:6', 'max:100', 'regex:/^[A-Za-z0-9\-\/ ]+$/']],
                 [
@@ -74,11 +79,27 @@ final class SubscriptionPlans extends Component
             $subscription = app(RequestSubscriptionAction::class)->handle(
                 $this->store(),
                 $plan,
-                $plan->isFree() ? null : trim($this->paymentReference),
+                ($plan->isFree() || $online) ? null : trim($this->paymentReference),
                 auth()->user(),
             );
         } catch (SubscriptionBlockedException $e) {
             $this->addError('paymentReference', $e->getMessage());
+
+            return;
+        }
+
+        if ($online) {
+            try {
+                $this->openCheckout($subscription);
+            } catch (SubscriptionBlockedException $e) {
+                session()->flash('error', $e->getMessage());
+                $this->redirectRoute('seller.subscription.index', navigate: true);
+
+                return;
+            }
+
+            // Checkout opens in the browser; the form closes behind it.
+            $this->selectedPlanId = null;
 
             return;
         }
@@ -102,6 +123,7 @@ final class SubscriptionPlans extends Component
             'history' => $repo->historyFor($storeId),
             'mayPublish' => app(SubscriptionGate::class)->allowsPublishing($storeId),
             'selectedPlan' => $this->selectedPlanId === null ? null : $repo->findActivePlan($this->selectedPlanId),
+            'online' => $this->onlinePayments(),
         ])->layoutData([
             'pageTitle' => 'Subscription',
             'breadcrumbs' => [['label' => 'Account'], ['label' => 'Subscription']],

@@ -10,6 +10,7 @@ use App\Enums\SellerStatus;
 use App\Enums\SubscriptionStatus;
 use App\Support\IstDate;
 use App\Support\Money;
+use App\Support\SubscriptionGate;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -216,6 +217,12 @@ class Seller extends Model
             $query->whereHas('documents', fn (Builder $doc) => $doc
                 ->where('type', $type->value)
                 ->whereNotNull('verified_at'));
+        }
+
+        // A store without a running plan is hidden once plans are offered.
+        // Read through the gate so "offered" has one definition.
+        if (app(SubscriptionGate::class)->enforced()) {
+            $query->whereHas('subscriptions', fn (Builder $plan) => $plan->runningAt(now()));
         }
     }
 

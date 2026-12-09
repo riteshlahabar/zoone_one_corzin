@@ -5,8 +5,8 @@
             <div class="alert alert-light-warning d-flex align-items-center gap-3 flex-wrap mb-3" role="alert">
                 <i class="fa-solid fa-crown fs-4 text-warning" aria-hidden="true"></i>
                 <div class="flex-grow-1">
-                    <p class="mb-0 f-w-600">Your items are saved as drafts until you choose a subscription plan.</p>
-                    <p class="mb-0 f-light">Pick a plan and every draft can go live on the storefront.</p>
+                    <p class="mb-0 f-w-600">Your store is hidden and new items stay drafts until you have an active subscription plan.</p>
+                    <p class="mb-0 f-light">Pick a plan and your store, products and drafts go live on the storefront.</p>
                 </div>
                 <a href="{{ route('seller.subscription.index') }}" class="btn btn-warning btn-sm" wire:navigate>
                     View plans

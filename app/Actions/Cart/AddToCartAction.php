@@ -11,6 +11,7 @@ use App\Models\Item;
 use App\Models\User;
 use App\Repositories\Contracts\CartRepositoryContract;
 use App\Support\KycRequirement;
+use App\Support\SubscriptionGate;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -86,7 +87,9 @@ final class AddToCartAction
     {
         $seller = $item->seller;
 
-        if ($seller === null || ! app(KycRequirement::class)->allowsTrading($seller)) {
+        if ($seller === null
+            || ! app(KycRequirement::class)->allowsTrading($seller)
+            || ! app(SubscriptionGate::class)->allowsSelling((int) $seller->id)) {
             throw CartLineDeniedException::storeNotTrading($seller?->store_name ?? 'This store');
         }
 

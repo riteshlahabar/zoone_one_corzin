@@ -24,15 +24,24 @@
                             <p class="mb-0">ZooneOne has not opened subscription plans yet, so your products publish as they are saved.</p>
                         @else
                             <p class="mb-1 f-light text-uppercase f-12 f-w-600">No active plan</p>
-                            <h3 class="mb-1">Choose a plan to publish your products</h3>
-                            <p class="mb-0">Products you add are kept as drafts. Once a plan is active they can go live on the storefront.</p>
+                            <h3 class="mb-1">Your store is hidden from customers</h3>
+                            <p class="mb-0">Without an active plan your store, products and services are not shown on ZOONE ONE and cannot take orders. Choose a plan to go live again.</p>
                         @endif
                     </div>
                     @if ($pending)
                         <div class="zo-subs-pending">
-                            <span class="badge badge-light-warning f-12 mb-1">Awaiting payment check</span>
+                            <span class="badge badge-light-warning f-12 mb-1">{{ $pending->payment_reference ? 'Awaiting payment check' : 'Payment not completed' }}</span>
                             <p class="mb-0 f-w-600">{{ $pending->plan_name }} · {{ $pending->price()->format() }}</p>
-                            <p class="mb-0 f-light f-12">Ref {{ $pending->payment_reference }} · sent {{ IstDate::dateTime($pending->created_at) }}</p>
+                            @if ($pending->payment_reference)
+                                <p class="mb-0 f-light f-12">Ref {{ $pending->payment_reference }} · sent {{ IstDate::dateTime($pending->created_at) }}</p>
+                            @else
+                                <div class="d-flex gap-2 mt-2">
+                                    @if ($online)
+                                        <button type="button" class="btn btn-primary btn-sm" wire:click="resumePayment" wire:loading.attr="disabled">Pay now</button>
+                                    @endif
+                                    <button type="button" class="btn btn-light btn-sm" wire:click="cancelRequest" wire:loading.attr="disabled">Cancel request</button>
+                                </div>
+                            @endif
                         </div>
                     @endif
                 </div>
@@ -86,6 +95,11 @@
                     <form class="card-body" wire:submit="subscribe" novalidate>
                         @if ($selectedPlan->isFree())
                             <p class="mb-3">This plan is free and starts as soon as you confirm. It can be taken once per store.</p>
+                        @elseif ($online)
+                            <p class="mb-3">
+                                Pay <strong>{{ $selectedPlan->price()->format() }}</strong> securely with Razorpay — UPI, cards,
+                                net banking or wallets. Your plan starts the moment the payment succeeds.
+                            </p>
                         @else
                             <p class="mb-3">
                                 Pay <strong>{{ $selectedPlan->price()->format() }}</strong> to ZooneOne by UPI or bank transfer,
@@ -103,7 +117,7 @@
                         @enderror
                         <div class="d-flex gap-2 mt-3">
                             <button type="submit" class="btn btn-primary" wire:loading.attr="disabled">
-                                {{ $selectedPlan->isFree() ? 'Start free plan' : 'Send for confirmation' }}
+                                {{ $selectedPlan->isFree() ? 'Start free plan' : ($online ? 'Pay ' . $selectedPlan->price()->format() . ' now' : 'Send for confirmation') }}
                             </button>
                             <button type="button" class="btn btn-light" wire:click="cancelChoice">Cancel</button>
                         </div>
@@ -143,6 +157,37 @@
         </div>
     </div>
 
+
+    @if ($online)
+        {{-- Razorpay Checkout. Loaded only when online payment is switched on.
+             The success handler posts the three ids back; the server verifies the
+             signature before anything changes. --}}
+        @script
+            <script>
+                const zoOpen = (options) => {
+                    const start = () => {
+                        const rzp = new window.Razorpay({
+                            ...options,
+                            handler: (r) => $wire.confirmRazorpay(r.razorpay_order_id, r.razorpay_payment_id, r.razorpay_signature),
+                            modal: { ondismiss: () => $wire.$refresh() },
+                        });
+                        rzp.open();
+                    };
+
+                    if (window.Razorpay) {
+                        return start();
+                    }
+
+                    const tag = document.createElement('script');
+                    tag.src = 'https://checkout.razorpay.com/v1/checkout.js';
+                    tag.onload = start;
+                    document.head.appendChild(tag);
+                };
+
+                $wire.on('zo-razorpay-open', (event) => zoOpen(event.options));
+            </script>
+        @endscript
+    @endif
     <style>
         .zo-subs-hero{border:0;color:#fff;overflow:hidden}
         .zo-subs-hero.is-on{background:linear-gradient(120deg,#7366ff 0%,#40b8f5 100%)}

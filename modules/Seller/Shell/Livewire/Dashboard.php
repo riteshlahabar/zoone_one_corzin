@@ -6,6 +6,7 @@ namespace Modules\Seller\Shell\Livewire;
 
 use App\Models\Seller;
 use App\Support\EarningsTotals;
+use App\Support\SubscriptionGate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Layout;
@@ -38,6 +39,7 @@ final class Dashboard extends Component
             // it, so the badge and the switch can never disagree.
             'minOrder' => $seller?->minOrder(),
             'kycState' => $this->kycState($seller),
+            'hiddenForPlan' => $sellerId !== null && ! app(SubscriptionGate::class)->allowsSelling($sellerId),
             'inactivity' => app(InactivityCountdown::class)->for($seller),
             'month' => $sellerId === null ? EarningsTotals::empty() : $figures->thisMonth($sellerId),
             'recentOrders' => $sellerId === null ? new Collection : $figures->recentOrders($sellerId),
