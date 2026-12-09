@@ -219,3 +219,4 @@ section{padding:68px 0}
 .acctmenu a,.acctmenu button{display:block;width:100%;text-align:left;padding:8px 16px;font-size:14px;color:#686579;background:none;border:0}
 .acctmenu a:hover,.acctmenu a.active,.acctmenu button:hover{color:var(--orange);background:var(--surface)}
 .acctmenu form{border-top:1px solid var(--line);margin-top:4px}
+.locgps{width:100%;margin-bottom:12px;padding:10px 12px;font-size:13px}

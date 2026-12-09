@@ -32,6 +32,12 @@ interface PincodeRepositoryContract
      */
     public function suggest(string $term, int $limit = 8): Collection;
 
+    /**
+     * The pincode whose centroid is closest to a point, searched within
+     * about 25 km; null when none is that close (outside the dataset).
+     */
+    public function nearest(float $lat, float $lng): ?PincodeCentroid;
+
     public function count(): int;
 
     /** Every pincode, for the admin list. */

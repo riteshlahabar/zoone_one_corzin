@@ -1,12 +1,8 @@
 {{--
-    The nearby explorer, exactly as the design has it.
-
-    PLACEHOLDER SECTION. There is no places domain and no nearby screen in
-    this phase, and App\Serviceability\ServiceabilityChecker answers a
-    different question — whether one store delivers to one saved address of a
-    signed-in customer — so it cannot drive a guest's map. Nothing was
-    invented: the map stays the design's own labelled Google Maps reference
-    and the five rows call the shell's notify().
+    The nearby explorer. The map is the free Google Maps embed (no API key),
+    centred on the customer's chosen pincode. Each row swaps the map to that
+    kind of place near them. With no location set, a row asks the browser for
+    the customer's GPS location first (see chrome.js zoUseMyLocation).
 --}}
 @push('styles')
     <style>
@@ -23,6 +19,7 @@
         .placeicon{width:49px;height:49px;border-radius:13px;background:var(--purple-soft);color:var(--purple);display:grid;place-items:center;font-size:23px;flex:none}
         .place h3{font-size:14px;margin:0 0 4px}
         .place p{font-size:12px;color:var(--muted);margin:0}
+        .place.active{border-color:var(--purple);box-shadow:var(--shadow-sm)}
         .place button{margin-left:auto;border:0;background:none;padding:0;color:var(--purple);font-size:12px;font-weight:800;white-space:nowrap}
         @media(max-width:760px){
             .neargrid{grid-template-columns:1fr}
@@ -34,7 +31,19 @@
     </style>
 @endpush
 
-<section class="nearby" id="nearby">
+@php
+    $places = [
+        ['icon' => '&#9981;', 'title' => 'Petrol Pumps', 'text' => 'Fuel stations and nearby facilities', 'query' => 'petrol pump'],
+        ['icon' => '&#9961;', 'title' => 'Hospitals &amp; Clinics', 'text' => 'Healthcare facilities around you', 'query' => 'hospital'],
+        ['icon' => '&#9971;', 'title' => 'Hotels &amp; Stays', 'text' => 'Accommodation and hospitality', 'query' => 'hotel'],
+        ['icon' => '&#9962;', 'title' => 'Restaurants', 'text' => 'Food and dining around you', 'query' => 'restaurant'],
+        ['icon' => '&#9889;', 'title' => 'Toll Plazas &amp; EV Charging', 'text' => 'Travel and route facilities', 'query' => 'EV charging station'],
+    ];
+    $near = $nearbyPoint === null ? null : $nearbyPoint['lat'].','.$nearbyPoint['lng'];
+    $mapSrc = 'https://www.google.com/maps?q='.rawurlencode($near === null ? 'India' : 'places near '.$near).'&z='.($near === null ? 5 : 14).'&output=embed';
+@endphp
+
+<section class="nearby" id="nearby" data-near="{{ $near }}">
     <div class="wrap">
         <div class="sectionhead">
             <div>
@@ -46,61 +55,54 @@
 
         <div class="neargrid">
             <div class="mapvisual map-reference">
-                <div class="map-reference-label"><span>MAP PREVIEW</span><b>Nearby places</b></div>
-                <iframe title="Google Maps nearby places reference"
-                    src="https://www.google.com/maps?q=petrol%20pumps%20hospitals%20hotels%20restaurants&output=embed"
+                <div class="map-reference-label">
+                    <span>{{ $near === null ? 'SET YOUR LOCATION' : 'NEAR YOU' }}</span>
+                    <b id="nearbyTitle">{{ $nearbyPoint['label'] ?? 'Nearby places' }}</b>
+                </div>
+                <iframe id="nearbyMap" title="Map of places near you" src="{{ $mapSrc }}"
                     loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-                <div class="map-reference-note">Illustrative Google Maps reference &middot; live location is not
-                    connected in this phase</div>
+                <div class="map-reference-note">
+                    @if ($near === null)
+                        Tap a row to share your location, or choose a pincode in the header.
+                    @else
+                        Showing places around {{ $nearbyPoint['label'] }} &middot; tap a row to filter the map
+                    @endif
+                </div>
             </div>
 
             <div class="placelist">
-                <div class="place">
-                    <span class="placeicon" aria-hidden="true">&#9981;</span>
-                    <div>
-                        <h3>Petrol Pumps</h3>
-                        <p>Fuel stations and nearby facilities</p>
+                @foreach ($places as $place)
+                    <div class="place">
+                        <span class="placeicon" aria-hidden="true">{!! $place['icon'] !!}</span>
+                        <div>
+                            <h3>{!! $place['title'] !!}</h3>
+                            <p>{{ $place['text'] }}</p>
+                        </div>
+                        <button type="button" data-place-query="{{ $place['query'] }}" data-place-title="{!! $place['title'] !!}"
+                            onclick="exploreNearby(this)">Explore &rarr;</button>
                     </div>
-                    <button type="button" onclick="notify('Nearby places are not connected yet.')">Explore
-                        &rarr;</button>
-                </div>
-                <div class="place">
-                    <span class="placeicon" aria-hidden="true">&#9961;</span>
-                    <div>
-                        <h3>Hospitals &amp; Clinics</h3>
-                        <p>Healthcare facilities around you</p>
-                    </div>
-                    <button type="button" onclick="notify('Nearby places are not connected yet.')">Explore
-                        &rarr;</button>
-                </div>
-                <div class="place">
-                    <span class="placeicon" aria-hidden="true">&#9971;</span>
-                    <div>
-                        <h3>Hotels &amp; Stays</h3>
-                        <p>Accommodation and hospitality</p>
-                    </div>
-                    <button type="button" onclick="notify('Nearby places are not connected yet.')">Explore
-                        &rarr;</button>
-                </div>
-                <div class="place">
-                    <span class="placeicon" aria-hidden="true">&#9962;</span>
-                    <div>
-                        <h3>Restaurants</h3>
-                        <p>Food and dining around you</p>
-                    </div>
-                    <button type="button" onclick="notify('Nearby places are not connected yet.')">Explore
-                        &rarr;</button>
-                </div>
-                <div class="place">
-                    <span class="placeicon" aria-hidden="true">&#9889;</span>
-                    <div>
-                        <h3>Toll Plazas &amp; EV Charging</h3>
-                        <p>Travel and route facilities</p>
-                    </div>
-                    <button type="button" onclick="notify('Nearby places are not connected yet.')">Explore
-                        &rarr;</button>
-                </div>
+                @endforeach
             </div>
         </div>
     </div>
 </section>
+
+@push('scripts')
+    <script>
+        window.exploreNearby = function (button) {
+            var near = document.getElementById('nearby').dataset.near;
+
+            if (!near) {
+                window.zoUseMyLocation(button);
+                return;
+            }
+
+            var query = button.dataset.placeQuery + ' near ' + near;
+            document.getElementById('nearbyMap').src = 'https://www.google.com/maps?q='
+                + encodeURIComponent(query) + '&z=14&output=embed';
+            document.getElementById('nearbyTitle').textContent = button.dataset.placeTitle + ' near you';
+            document.querySelectorAll('.place').forEach(function (row) { row.classList.remove('active'); });
+            button.closest('.place').classList.add('active');
+        };
+    </script>
+@endpush

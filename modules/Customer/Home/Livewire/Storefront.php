@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Home\Livewire;
 
+use App\Support\CustomerLocation;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -57,6 +58,24 @@ final class Storefront extends Component
             'storeCards' => $stores['cards'],
             'storesTopRated' => $stores['topRated'],
             'locationLabel' => $pincode,
+            'nearbyPoint' => $this->nearbyPoint(),
         ]);
+    }
+
+    /**
+     * Where the nearby map centres: the chosen pincode's centroid. Display
+     * only — no listing filters on it, so the no-coordinate rule above holds.
+     *
+     * @return array{lat: float, lng: float, label: string}|null
+     */
+    private function nearbyPoint(): ?array
+    {
+        $centroid = app(CustomerLocation::class)->centroid();
+
+        return $centroid === null ? null : [
+            'lat' => round((float) $centroid->lat, 5),
+            'lng' => round((float) $centroid->lng, 5),
+            'label' => $centroid->label(),
+        ];
     }
 }

@@ -22,6 +22,10 @@
     </button>
 
     <div class="locpanel @if ($open) open @endif" id="locpanel" @if (! $open) hidden @endif>
+        <button type="button" class="btn light locgps" onclick="zoUseMyLocation(this)">
+            &#8982; Use my current location
+        </button>
+
         <div class="field" data-field="pincode">
             <label for="loc-pin">Your pincode<span class="req">*</span></label>
             <input id="loc-pin" type="text" inputmode="numeric" maxlength="6"

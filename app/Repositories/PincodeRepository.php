@@ -60,6 +60,20 @@ final class PincodeRepository implements PincodeRepositoryContract
             ->get();
     }
 
+    public function nearest(float $lat, float $lng): ?PincodeCentroid
+    {
+        // A bounding box narrows the candidates; the exact order is
+        // then worked out in PHP, so no raw SQL is needed.
+        $box = 0.25;
+
+        return PincodeCentroid::query()
+            ->whereBetween('lat', [$lat - $box, $lat + $box])
+            ->whereBetween('lng', [$lng - $box, $lng + $box])
+            ->get()
+            ->sortBy(fn (PincodeCentroid $row): float => (($row->lat - $lat) ** 2) + ((($row->lng - $lng) * cos(deg2rad($lat))) ** 2))
+            ->first();
+    }
+
     public function count(): int
     {
         return PincodeCentroid::query()->count();

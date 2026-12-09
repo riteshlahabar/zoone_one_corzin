@@ -125,6 +125,34 @@ final class LocationPicker extends Component
         $this->apply();
     }
 
+    /**
+     * "Use my current location": the browser's GPS point, matched to the
+     * nearest pincode in our dataset. Only the pincode is kept — the point
+     * itself is never stored.
+     */
+    #[On('use-coordinates')]
+    public function useCoordinates(mixed $lat = null, mixed $lng = null): void
+    {
+        $this->open = true;
+
+        if (! is_numeric($lat) || ! is_numeric($lng) || abs((float) $lat) > 90 || abs((float) $lng) > 180) {
+            $this->addError('pincode', 'We could not read your location. Enter your pincode instead.');
+
+            return;
+        }
+
+        $nearest = app(PincodeRepositoryContract::class)->nearest((float) $lat, (float) $lng);
+
+        if ($nearest === null) {
+            $this->addError('pincode', 'We do not serve your current area yet. Enter a pincode instead.');
+
+            return;
+        }
+
+        $this->pincode = (string) $nearest->pincode;
+        $this->apply();
+    }
+
     /** Back to browsing everything, which is the unfiltered storefront. */
     public function clear(): void
     {
