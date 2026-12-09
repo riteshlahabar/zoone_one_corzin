@@ -47,11 +47,29 @@
         }
     };
 
+    /* Tap support for the account dropdown; hover/focus open it on desktop. */
+    window.toggleAccountMenu = function (event) {
+        if (event) {
+            event.preventDefault();
+        }
+
+        var menu = document.getElementById('acctmenu');
+
+        if (menu) {
+            menu.classList.toggle('open');
+        }
+    };
+
     document.addEventListener('click', function (event) {
         var mega = document.getElementById('mega');
+        var acct = document.getElementById('acctmenu');
 
         if (mega && !event.target.closest('.mega-wrap')) {
             mega.classList.remove('open');
+        }
+
+        if (acct && !event.target.closest('.acctwrap')) {
+            acct.classList.remove('open');
         }
 
         closeLocationPanel(event.target.closest('.locwrap'));

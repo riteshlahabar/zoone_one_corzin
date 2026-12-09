@@ -14,6 +14,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Razorpay signs its webhook with an HMAC instead of a CSRF token.
         $middleware->validateCsrfTokens(except: ['seller/razorpay/webhook']);
+
+        // A signed-in user who opens a `guest` page (login, seller register)
+        // goes to their own home, not a bare `/`.
+        $middleware->redirectUsersTo(
+            fn (Request $request): string => route($request->user()->role->homeRoute()),
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

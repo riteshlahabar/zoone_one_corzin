@@ -54,7 +54,9 @@
                     @endif
                     <a href="{{ route('customer.account.addresses') }}">My Addresses</a>
                 @else
-                    <a href="{{ route('customer.login') }}">Sign in or register</a>
+                    @guest
+                        <a href="{{ route('customer.login') }}">Sign in or register</a>
+                    @endguest
                 @endcustomer
                 <a href="{{ route('customer.cart') }}">Shopping Cart</a>
             </div>

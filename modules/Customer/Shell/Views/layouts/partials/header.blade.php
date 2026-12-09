@@ -83,24 +83,9 @@
                         </svg>
                         <small>Orders</small>
                     </a>
-                    <a class="iconbtn" href="{{ route('customer.account') }}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="8.5" r="3.5" />
-                            <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
-                        </svg>
-                        <small>Account</small>
-                    </a>
-                @else
-                    <a class="iconbtn" href="{{ route('customer.login') }}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="8.5" r="3.5" />
-                            <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
-                        </svg>
-                        <small>Sign in</small>
-                    </a>
                 @endcustomer
+
+                @include('customer::layouts.partials.account-menu')
             </div>
 
             <button type="button" class="mobilemenu" onclick="toggleMobileNav()"
@@ -161,9 +146,17 @@
             {{-- The design has this as a dead `href="#seller"`. It points at the
                  signup rather than the sign-in: someone clicking "Become a
                  Seller" does not have an account to sign in to yet. --}}
-            @if (Route::has('seller.register'))
-                <a class="seller" href="{{ route('seller.register') }}">Become a Seller &#8599;</a>
-            @endif
+            {{-- /seller/register is behind `guest`: a signed-in seller gets
+                 their panel instead, and other signed-in roles get no link. --}}
+            @guest
+                @if (Route::has('seller.register'))
+                    <a class="seller" href="{{ route('seller.register') }}">Become a Seller &#8599;</a>
+                @endif
+            @else
+                @if (auth()->user()->role === \App\Enums\UserRole::Seller)
+                    <a class="seller" href="{{ route('seller.dashboard') }}">Seller Dashboard &#8599;</a>
+                @endif
+            @endguest
         </nav>
     </div>
 </header>
