@@ -35,9 +35,12 @@
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
 
-    {{-- Tokens first, chrome second. Nothing else is global. --}}
-    <link rel="stylesheet" href="{{ asset('assets/customer/tokens.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/customer/chrome.css') }}">
+    {{-- Tokens first, chrome second. Nothing else is global.
+         ?v= is the file's mtime: the host caches assets for 7 days, so a
+         deploy must change the URL or browsers keep the old CSS/JS. --}}
+    @php($versioned = fn (string $path) => asset($path).'?v='.(@filemtime(public_path($path)) ?: '0'))
+    <link rel="stylesheet" href="{{ $versioned('assets/customer/tokens.css') }}">
+    <link rel="stylesheet" href="{{ $versioned('assets/customer/chrome.css') }}">
 
     @stack('styles')
 
@@ -54,7 +57,7 @@
     {{-- The shell owns the toast element; any page calls notify('…'). --}}
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="{{ asset('assets/customer/chrome.js') }}"></script>
+    <script src="{{ $versioned('assets/customer/chrome.js') }}"></script>
 
     @livewireScripts
 
