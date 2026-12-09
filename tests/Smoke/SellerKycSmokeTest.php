@@ -44,6 +44,9 @@ final class SellerKycSmokeTest extends TestCase
         Storage::fake('local');
 
         $this->buildApprovedStore('smoke-kyc');
+
+        // Approval needed verified papers; this file tests uploading from empty.
+        $this->store->documents()->delete();
     }
 
     /** A pending store is sent here, so approval must not gate it. */

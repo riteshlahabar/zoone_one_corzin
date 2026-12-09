@@ -60,7 +60,7 @@ final class ItemRepository implements ItemRepositoryContract
     {
         return $this->publiclyListed()
             ->with([
-                'seller:id,store_name,slug,city,status,pincode,is_open,opens_at,closes_at,min_order_paise,delivery_fee_paise,delivery_type',
+                'seller:id,store_name,slug,city,status,pincode,is_open,opens_at,closes_at,min_order_paise,delivery_fee_paise,delivery_type,return_policy',
                 'category:id,name,slug,parent_id,super_category_id',
                 'category.superCategory:id,name,slug',
             ])
@@ -157,8 +157,10 @@ final class ItemRepository implements ItemRepositoryContract
     {
         return Item::query()
             ->sellable()
+            // Loaded for the "From ₹X" price on cards and the option picker.
+            ->with('variants')
             ->whereHas('seller', function (Builder $seller): void {
-                $seller->approved();
+                $seller->trading();
             });
     }
 
@@ -231,6 +233,23 @@ final class ItemRepository implements ItemRepositoryContract
     public function countForSeller(int $sellerId): int
     {
         return Item::query()->standalone()->forSeller($sellerId)->count();
+    }
+
+    /**
+     * A null stock_qty means "not counted", which is never low, so it is
+     * excluded rather than read as zero. Emptiest first.
+     */
+    public function lowStockForSeller(int $sellerId, int $threshold, int $limit): Collection
+    {
+        return Item::query()
+            ->standalone()
+            ->forSeller($sellerId)
+            ->whereNotNull('stock_qty')
+            ->where('stock_qty', '<=', $threshold)
+            ->orderBy('stock_qty')
+            ->orderBy('name')
+            ->limit($limit)
+            ->get(['id', 'seller_id', 'name', 'unit_label', 'stock_qty']);
     }
 
     public function countWithStatus(ItemStatus $status): int

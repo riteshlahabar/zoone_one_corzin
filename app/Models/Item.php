@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\ItemStatus;
+use App\Models\Concerns\HasVariantOptions;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -20,13 +21,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'seller_id', 'category_id', 'name', 'slug', 'sku',
-    'unit_label', 'description', 'image_path', 'price_paise', 'is_in_stock',
+    'unit_label', 'description', 'specifications', 'return_policy',
+    'image_path', 'price_paise', 'is_in_stock', 'stock_qty',
     // Services (lane C): a package is a child row of its service.
     'parent_item_id', 'compare_at_price_paise', 'duration_min_minutes',
     'duration_max_minutes', 'serves_at_customer', 'serves_at_provider', 'visit_fee_paise',
 ])]
 class Item extends Model
 {
+    use HasVariantOptions;
+
     /**
      * A new item is a Draft before it reaches the database. The column default
      * alone is not read back onto a created model, which would leave status
@@ -45,6 +49,8 @@ class Item extends Model
             'price_paise' => 'integer',
             'is_in_stock' => 'boolean',
             'is_stock_blocked' => 'boolean',
+            'stock_qty' => 'integer',
+            'specifications' => 'array',
             'status_changed_at' => 'datetime',
             'compare_at_price_paise' => 'integer',
             'duration_min_minutes' => 'integer',
@@ -65,7 +71,10 @@ class Item extends Model
         return $this->belongsTo(Category::class);
     }
 
-    /** The service a package belongs to; null on a service or a product. */
+    /**
+     * The row this one hangs under: a service for a package tier, or a
+     * product for a variant (another size or pack). Null on a top-level row.
+     */
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_item_id');
@@ -73,6 +82,16 @@ class Item extends Model
 
     /** A service's package tiers, cheapest first. */
     public function packages(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_item_id')->orderBy('price_paise')->orderBy('id');
+    }
+
+    /**
+     * A product's other options (500 g, 2 kg …), cheapest first. The product
+     * row itself is the first option; these are the rest. Same column as
+     * packages — which one a child is depends on the store's vertical.
+     */
+    public function variants(): HasMany
     {
         return $this->hasMany(self::class, 'parent_item_id')->orderBy('price_paise')->orderBy('id');
     }
@@ -101,7 +120,33 @@ class Item extends Model
     {
         return $this->status->canSell()
             && $this->is_in_stock
-            && ! $this->is_stock_blocked;
+            && ! $this->isSoldOut()
+            && ! $this->is_stock_blocked
+            && $this->parentAllowsSale();
+    }
+
+    /**
+     * A variant sells only while its product does: a ZooneOne takedown or
+     * withdrawal of the product covers every size of it.
+     */
+    private function parentAllowsSale(): bool
+    {
+        $parent = $this->parent_item_id === null ? null : $this->parent;
+
+        return $parent === null
+            || ($parent->status->canSell() && ! $parent->is_stock_blocked);
+    }
+
+    /** A counted item with none left. A null count is not counted, never sold out. */
+    public function isSoldOut(): bool
+    {
+        return $this->stock_qty !== null && $this->stock_qty < 1;
+    }
+
+    /** Whether this many can be taken from the count. Uncounted items always can. */
+    public function hasStockFor(int $quantity): bool
+    {
+        return $this->stock_qty === null || $this->stock_qty >= $quantity;
     }
 
     /** Why a customer cannot buy this right now, or null when they can. */
@@ -110,7 +155,7 @@ class Item extends Model
         return match (true) {
             $this->is_stock_blocked => 'Withdrawn by admin',
             ! $this->status->canSell() => $this->status->label(),
-            ! $this->is_in_stock => 'Out of stock',
+            ! $this->is_in_stock, $this->isSoldOut() => 'Out of stock',
             default => null,
         };
     }
@@ -127,14 +172,29 @@ class Item extends Model
         $query->whereNull('parent_item_id');
     }
 
-    /** The one definition of "a customer may buy this right now". */
+    /**
+     * The one definition of "a customer may buy this right now": a published,
+     * un-withdrawn top-level row with at least one option in stock — itself,
+     * or one of its variants (or a service's package tiers).
+     */
     #[Scope]
     protected function sellable(Builder $query): void
     {
         $query->where('status', ItemStatus::Published->value)
-            ->where('is_in_stock', true)
             ->where('is_stock_blocked', false)
-            ->standalone();
+            ->standalone()
+            ->where(function (Builder $q): void {
+                $q->where(fn (Builder $own) => $this->hasStockLeft($own))
+                    ->orWhereHas('variants', fn (Builder $variant) => $this->hasStockLeft(
+                        $variant->where('status', ItemStatus::Published->value)->where('is_stock_blocked', false),
+                    ));
+            });
+    }
+
+    private function hasStockLeft(Builder $query): Builder
+    {
+        return $query->where('is_in_stock', true)
+            ->where(fn (Builder $q) => $q->whereNull('stock_qty')->orWhere('stock_qty', '>', 0));
     }
 
     #[Scope]

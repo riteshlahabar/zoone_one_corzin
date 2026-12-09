@@ -7,9 +7,11 @@ namespace App\Actions\Seller;
 use App\Actions\Seller\Concerns\ChangesSellerStatus;
 use App\Enums\SellerStatus;
 use App\Enums\UserRole;
+use App\Exceptions\KycIncompleteException;
 use App\Models\Seller;
 use App\Models\User;
 use App\Support\IstDate;
+use App\Support\KycRequirement;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,8 +22,18 @@ final class ApproveSellerAction
 {
     use ChangesSellerStatus;
 
+    public function __construct(private readonly KycRequirement $kyc) {}
+
+    /** @throws KycIncompleteException */
     public function handle(Seller $seller, User $by): Seller
     {
+        // KYC is compulsory: no verified PAN, Aadhaar and bank proof, no trading.
+        $unmet = $this->kyc->unmet($seller);
+
+        if ($unmet !== []) {
+            throw KycIncompleteException::for($unmet);
+        }
+
         return DB::transaction(function () use ($seller, $by): Seller {
             $seller = $this->applyStatus(
                 seller: $seller,

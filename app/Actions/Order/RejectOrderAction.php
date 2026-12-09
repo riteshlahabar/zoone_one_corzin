@@ -9,6 +9,7 @@ use App\Enums\OrderActor;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The seller refuses the order. Terminal except for the refund, which the
@@ -20,15 +21,21 @@ final class RejectOrderAction
 
     public function handle(Order $order, User $by, string $reason): Order
     {
-        return $this->applyStatus(
-            order: $order,
-            target: OrderStatus::Rejected,
-            actor: OrderActor::Seller,
-            by: $by,
-            reason: $this->requireReason(
-                $reason,
-                'Tell the customer why the order was rejected.',
-            ),
-        );
+        $reason = $this->requireReason($reason, 'Tell the customer why the order was rejected.');
+
+        // The goods never left the shop, so the stock goes back with the move.
+        return DB::transaction(function () use ($order, $by, $reason): Order {
+            $rejected = $this->applyStatus(
+                order: $order,
+                target: OrderStatus::Rejected,
+                actor: OrderActor::Seller,
+                by: $by,
+                reason: $reason,
+            );
+
+            app(RestoreOrderStockAction::class)->handle($rejected);
+
+            return $rejected;
+        });
     }
 }

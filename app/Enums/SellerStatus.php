@@ -63,7 +63,7 @@ enum SellerStatus: string
     public function sellerNotice(): string
     {
         return match ($this) {
-            self::Pending => 'Your store is waiting for review. Upload every KYC document below and an administrator will approve your store.',
+            self::Pending => 'Your store is waiting for review. KYC is compulsory: your store can be approved, and start selling, only once every required KYC paper is uploaded and verified by an administrator.',
             self::Approved => 'Your store is approved and can trade.',
             self::Rejected => 'Your application was not approved. Correct the points below and your store will be reviewed again.',
             self::Suspended => 'Your store is suspended and cannot trade. Contact support once the reason below is resolved.',

@@ -9,6 +9,7 @@ use App\Enums\OrderActor;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Cancellation by the customer, by an admin, or by the payment expiry job.
@@ -27,15 +28,22 @@ final class CancelOrderAction
         string $reason,
         ?User $by = null,
     ): Order {
-        return $this->applyStatus(
-            order: $order,
-            target: OrderStatus::Cancelled,
-            actor: $actor,
-            by: $by,
-            reason: $this->requireReason(
-                $reason,
-                'A cancellation needs a reason.',
-            ),
-        );
+        $reason = $this->requireReason($reason, 'A cancellation needs a reason.');
+
+        // Cancellation is refused once dispatched, so the goods are still in
+        // the shop and the stock goes back with the move.
+        return DB::transaction(function () use ($order, $actor, $reason, $by): Order {
+            $cancelled = $this->applyStatus(
+                order: $order,
+                target: OrderStatus::Cancelled,
+                actor: $actor,
+                by: $by,
+                reason: $reason,
+            );
+
+            app(RestoreOrderStockAction::class)->handle($cancelled);
+
+            return $cancelled;
+        });
     }
 }

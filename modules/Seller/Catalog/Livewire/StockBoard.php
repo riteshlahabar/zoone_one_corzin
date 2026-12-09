@@ -52,6 +52,7 @@ final class StockBoard extends OwnCatalogTable
                 Column::text('name', 'Item')->sortable()->searchable(),
                 Column::text('unit_label', 'Unit'),
                 Column::money('price_paise', 'Price')->sortable(),
+                Column::number('stock_qty', 'Qty')->sortable(),
                 Column::boolean('is_in_stock', 'In stock')->sortable(),
                 // Why a row will not sell, in one cell, so a seller is not left
                 // guessing which of the three conditions is the problem.
@@ -82,7 +83,7 @@ final class StockBoard extends OwnCatalogTable
             ->defaultSort('name')
             ->perPage(25)
             ->searchPlaceholder('Item name…')
-            ->emptyMessage('Nothing published yet. Items appear here once ZooneOne approves them.')
+            ->emptyMessage('Nothing on sale yet. Add an item and it appears here as soon as you save it.')
             ->exportAs('my-stock');
     }
 

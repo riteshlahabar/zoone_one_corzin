@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Catalog\Data;
 
 use App\Support\Money;
+use App\Support\SpecificationList;
 use Illuminate\Support\Str;
 
 /**
@@ -26,6 +27,14 @@ final readonly class ItemData
         public ?string $imagePath,
         public Money $price,
         public bool $isInStock,
+        /**
+         * Seller-panel fields, written only when the caller sent them, so an
+         * edit from a screen without them (admin catalog, import) leaves the
+         * stored value alone: stock_qty, specifications, return_policy.
+         *
+         * @var array<string, mixed>
+         */
+        public array $optional = [],
     ) {}
 
     /** @param  array<string, mixed>  $input */
@@ -45,7 +54,32 @@ final readonly class ItemData
             imagePath: self::nullIfBlank($input['image_path'] ?? null),
             price: Money::fromRupees((string) $input['price_rupees']),
             isInStock: (bool) ($input['is_in_stock'] ?? true),
+            optional: self::optionalFrom($input),
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private static function optionalFrom(array $input): array
+    {
+        $optional = [];
+
+        if (array_key_exists('stock_qty', $input)) {
+            $optional['stock_qty'] = self::countOrNull($input['stock_qty']);
+        }
+
+        if (array_key_exists('specifications', $input)) {
+            $rows = SpecificationList::parse((string) $input['specifications']);
+            $optional['specifications'] = $rows === [] ? null : $rows;
+        }
+
+        if (array_key_exists('return_policy', $input)) {
+            $optional['return_policy'] = self::nullIfBlank($input['return_policy']);
+        }
+
+        return $optional;
     }
 
     /** @return array<string, mixed> */
@@ -62,7 +96,16 @@ final readonly class ItemData
             'image_path' => $this->imagePath,
             'price_paise' => $this->price->toPaise(),
             'is_in_stock' => $this->isInStock,
+            ...$this->optional,
         ];
+    }
+
+    /** Blank means "not counted"; anything else is a whole, non-negative count. */
+    private static function countOrNull(mixed $value): ?int
+    {
+        $value = trim((string) $value);
+
+        return $value === '' ? null : max(0, (int) $value);
     }
 
     private static function nullIfBlank(mixed $value): ?string

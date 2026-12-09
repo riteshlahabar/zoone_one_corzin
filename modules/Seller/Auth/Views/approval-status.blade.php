@@ -21,7 +21,11 @@
                     <div class="card-body">
                         {{-- One line per status, defined on the enum: a new status
                              must not fall through to the suspension wording. --}}
-                        <p>{{ $seller->status->sellerNotice() }}</p>
+                        @if ($seller->status->canTrade() && ! $canTrade)
+                            <p>Your store is approved, but KYC is compulsory: it starts selling as soon as all required papers below are verified.</p>
+                        @else
+                            <p>{{ $seller->status->sellerNotice() }}</p>
+                        @endif
 
                         @if (filled($seller->status_reason))
                             <div class="alert alert-light-{{ $seller->status->colour() }} mt-3">
@@ -47,9 +51,15 @@
             </div>
 
             <div class="col-xl-5">
+                @include('seller-account::partials.kyc-requirement', [
+                    'requirements' => $requirements,
+                    'canTrade' => $canTrade,
+                    'showUploadLink' => true,
+                ])
+
                 <div class="card">
                     <div class="card-header">
-                        <h5>KYC documents</h5>
+                        <h5>Uploaded files</h5>
                     </div>
                     <div class="card-body">
                         @forelse ($documents as $document)

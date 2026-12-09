@@ -38,6 +38,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 final class ItemDetail extends Component
 {
     use Concerns\ChecksDeliveryPincode;
+    use Concerns\ChoosesOption;
     use Concerns\FocusesFirstInvalidField;
 
     /** @var list<string> */
@@ -86,6 +87,7 @@ final class ItemDetail extends Component
 
         return view('customer::catalog.detail', [
             'item' => $item,
+            'selected' => $this->selectedOption($item),
             'related' => app(ItemRepositoryContract::class)->relatedPubliclyListed($item),
             'maxQuantity' => CartLine::MAX_QUANTITY,
         ])->layoutData(['title' => $item->name.' — ZOONE ONE']);
@@ -152,6 +154,7 @@ final class ItemDetail extends Component
     private function putInBasket(bool $thenCheckout): void
     {
         $item = $this->itemOrFail();
+        $option = $this->selectedOption($item);
         $customer = $this->signedInCustomer();
 
         if ($customer === null) {
@@ -166,7 +169,7 @@ final class ItemDetail extends Component
         $this->validateFieldAndFocus('quantity');
 
         try {
-            app(AddToCartAction::class)->handle($customer, $item, $this->quantity);
+            app(AddToCartAction::class)->handle($customer, $option, $this->quantity);
         } catch (CartLineDeniedException $e) {
             // The message is already written for the customer to read.
             $this->announce($e->getMessage(), failed: true);
@@ -180,7 +183,9 @@ final class ItemDetail extends Component
             return;
         }
 
-        $this->announce("{$item->name} is in your basket.");
+        $this->announce($item->hasVariants()
+            ? "{$item->name} ({$option->unit_label}) is in your basket."
+            : "{$item->name} is in your basket.");
     }
 
     private function announce(string $message, bool $failed = false): void

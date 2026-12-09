@@ -9,10 +9,12 @@ use App\Actions\Seller\ReactivateSellerAction;
 use App\Actions\Seller\RejectSellerAction;
 use App\Actions\Seller\SuspendSellerAction;
 use App\Actions\Seller\VerifySellerDocumentAction;
+use App\Exceptions\KycIncompleteException;
 use App\Exceptions\StatusTransitionDeniedException;
 use App\Models\Seller;
 use App\Models\SellerDocument;
 use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Support\KycRequirement;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -44,8 +46,11 @@ class SellerReview extends Component
 
     public function render(): View
     {
+        $seller = $this->seller();
+
         return view('admin::seller.review', [
-            'seller' => $this->seller(),
+            'seller' => $seller,
+            'kycUnmet' => app(KycRequirement::class)->unmet($seller),
         ]);
     }
 
@@ -56,9 +61,11 @@ class SellerReview extends Component
         try {
             app(ApproveSellerAction::class)->handle($seller, auth()->user());
             session()->flash('success', "\"{$seller->store_name}\" is approved and can now trade.");
-        } catch (StatusTransitionDeniedException $e) {
+        } catch (StatusTransitionDeniedException|KycIncompleteException $e) {
             session()->flash('error', $e->getMessage());
         }
+
+        $this->reloadScreen();
     }
 
     public function askFor(string $decision): void
@@ -96,6 +103,18 @@ class SellerReview extends Component
         }
 
         $this->cancelDecision();
+        $this->reloadScreen();
+    }
+
+    /**
+     * Reloads this screen over wire:navigate after a decision. The flash
+     * banner and the sidebar's pending-sellers badge belong to the layout,
+     * which a Livewire update does not redraw, so without this the admin sees
+     * neither the outcome nor the new count until a full page load.
+     */
+    private function reloadScreen(): void
+    {
+        $this->redirectRoute('admin.seller.review', ['id' => $this->sellerId], navigate: true);
     }
 
     /** @throws StatusTransitionDeniedException */

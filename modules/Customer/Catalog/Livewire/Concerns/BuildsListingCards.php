@@ -39,7 +39,7 @@ trait BuildsListingCards
             'store' => (string) ($item->seller?->store_name ?? ''),
             'category' => (string) ($item->category?->name ?? ''),
             'unit' => (string) $item->unit_label,
-            'price' => $item->price()->format(),
+            'price' => $item->listingPriceLabel(),
             'photo' => self::photo($item->image_path),
             'url' => Route::has('customer.item')
                 ? route('customer.item', ['id' => (int) $item->id])

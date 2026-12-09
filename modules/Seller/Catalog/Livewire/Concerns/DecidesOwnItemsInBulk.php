@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Modules\Seller\Catalog\Livewire\Concerns;
 
 use App\Actions\Catalog\AdjustItemPricesAction;
+use App\Actions\Catalog\PublishOwnItemsAction;
 use App\Actions\Catalog\SetItemsStockAction;
-use App\Actions\Catalog\SubmitItemsForReviewAction;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use InvalidArgumentException;
 
 /**
  * The seller's bulk catalog decisions: reprice by a percentage, mark a shelf
- * in or out of stock, and send drafts for review.
+ * in or out of stock, and publish leftover drafts.
  *
  * The one rule this file exists to hold: **every id is narrowed to the store
  * before any Action sees it.** Ticked ids arrive from the browser, and the
@@ -37,7 +37,7 @@ trait DecidesOwnItemsInBulk
             'price' => $this->openPricePanel(),
             'in-stock' => $this->setStock($ids, true),
             'out-of-stock' => $this->setStock($ids, false),
-            'review' => $this->sendForReview($ids),
+            'publish' => $this->publishDrafts($ids),
             default => null,
         };
     }
@@ -121,26 +121,21 @@ trait DecidesOwnItemsInBulk
     }
 
     /** @param  list<int>  $ids */
-    private function sendForReview(array $ids): void
+    private function publishDrafts(array $ids): void
     {
-        $result = app(SubmitItemsForReviewAction::class)
+        $result = app(PublishOwnItemsAction::class)
             ->handle($this->ownedIds($ids), auth()->user());
 
-        if ($result['submitted'] === 0) {
-            session()->flash(
-                'error',
-                'Nothing was sent. Only a draft, or an item that came back rejected, can go for review.',
-            );
-        } else {
-            $sent = $result['submitted'];
-            $skipped = $result['skipped'];
+        $live = $result['published'];
+        $skipped = $result['skipped'];
 
-            session()->flash(
-                'success',
-                $sent.' '.str('item')->plural($sent).' sent for review.'
-                    .($skipped > 0 ? " {$skipped} were already published or queued and were left alone." : ''),
-            );
-        }
+        session()->flash(
+            $live > 0 ? 'success' : 'error',
+            $live === 0
+                ? 'Nothing was published. Those items are already live or were taken down by ZooneOne.'
+                : $live.' '.str('item')->plural($live).' published.'
+                    .($skipped > 0 ? " {$skipped} were already live or taken down and were left alone." : ''),
+        );
 
         $this->clearSelection();
     }

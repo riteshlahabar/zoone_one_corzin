@@ -227,6 +227,7 @@ final class CustomerStoresSmokeTest extends TestCase
     /** Approves the pending rival and adds more approved stores to page past. */
     private function approveManyStores(int $count): void
     {
+        $this->giveVerifiedKyc($this->pending);
         app(ApproveSellerAction::class)
             ->handle($this->pending, $this->marketplaceAdmin);
 
@@ -247,6 +248,7 @@ final class CustomerStoresSmokeTest extends TestCase
                 'delivery_type' => DeliveryType::Seller->value,
             ]);
 
+            $this->giveVerifiedKyc($store);
             app(ApproveSellerAction::class)
                 ->handle($store, $this->marketplaceAdmin);
         }

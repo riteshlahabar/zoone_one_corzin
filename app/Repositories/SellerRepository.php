@@ -90,7 +90,7 @@ final class SellerRepository implements SellerRepositoryContract
     public function publiclyListedStores(int $limit, ?string $servesPincode = null): Collection
     {
         return Seller::query()
-            ->approved()
+            ->trading()
             ->select(self::PUBLIC_COLUMNS)
             ->with('superCategory:id,name')
             ->when(
@@ -122,7 +122,7 @@ final class SellerRepository implements SellerRepositoryContract
         $fulfilment = (string) ($filters['fulfilment'] ?? '');
 
         return Seller::query()
-            ->approved()
+            ->trading()
             ->select(self::PUBLIC_COLUMNS)
             ->with('superCategory:id,name,slug,min_order_paise')
             ->when($search !== '', fn (Builder $q) => $this->matchNameCityOrPincode($q, $search))
@@ -153,7 +153,7 @@ final class SellerRepository implements SellerRepositoryContract
     public function findPubliclyListed(int $id): ?Seller
     {
         return Seller::query()
-            ->approved()
+            ->trading()
             ->select(self::PUBLIC_COLUMNS)
             ->with('superCategory:id,name,slug,min_order_paise')
             ->whereKey($id)

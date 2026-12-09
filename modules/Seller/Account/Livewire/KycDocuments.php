@@ -9,6 +9,7 @@ use App\Actions\Seller\StoreSellerDocumentAction;
 use App\Enums\SellerDocumentType;
 use App\Models\Seller;
 use App\Models\SellerDocument;
+use App\Support\KycRequirement;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
@@ -52,6 +53,8 @@ final class KycDocuments extends Component
         return view('seller-account::kyc', [
             'rows' => $checklist->for($store),
             'missing' => $checklist->missingRequired($store),
+            'requirements' => $checklist->requiredStates($store),
+            'canTrade' => app(KycRequirement::class)->allowsTrading($store),
             'typeOptions' => $this->selectableTypes($store),
             'maxKilobytes' => StoreSellerDocumentAction::MAX_KILOBYTES,
         ])->layoutData([

@@ -77,7 +77,12 @@ final class BookingDetail extends Component
         }
 
         $this->reset('declining', 'reason');
-        session()->now('success', 'Booking moved to '.$status->label().'.');
+        session()->flash('success', 'Booking moved to '.$status->label().'.');
+
+        // Reload over wire:navigate: the flash banner and the sidebar's
+        // Bookings badge belong to the layout, which a Livewire update does
+        // not redraw, so the seller would otherwise see a stale count.
+        $this->redirectRoute('seller.booking.show', ['id' => $this->bookingId], navigate: true);
     }
 
     public function cancelDecline(): void

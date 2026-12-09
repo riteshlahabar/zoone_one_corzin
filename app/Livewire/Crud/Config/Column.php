@@ -26,6 +26,9 @@ final class Column
 
     public bool $exportable = true;
 
+    /** False for a column that only exists in the export file, never on screen. */
+    public bool $listed = true;
+
     /** Blade view for ColumnFormat::View. */
     public ?string $view = null;
 
@@ -98,6 +101,18 @@ final class Column
         return $this;
     }
 
+    /**
+     * Searchable through a real column when the key is a computed attribute
+     * the database cannot filter on. Does not make the column sortable.
+     */
+    public function searchableOn(string $column): self
+    {
+        $this->searchable = true;
+        $this->sortColumn = $column;
+
+        return $this;
+    }
+
     public function alignEnd(): self
     {
         $this->align = 'end';
@@ -115,6 +130,14 @@ final class Column
     public function hidden(): self
     {
         $this->visible = false;
+
+        return $this;
+    }
+
+    /** In the CSV \/ Excel file only — not shown in the on-screen table. */
+    public function exportOnly(): self
+    {
+        $this->listed = false;
 
         return $this;
     }

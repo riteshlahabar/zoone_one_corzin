@@ -166,7 +166,7 @@ final class TableConfig
     /** @return list<Column> */
     public function visibleColumns(): array
     {
-        return array_values(array_filter($this->columns, fn (Column $c) => $c->visible));
+        return array_values(array_filter($this->columns, fn (Column $c) => $c->visible && $c->listed));
     }
 
     /** @return list<Column> */

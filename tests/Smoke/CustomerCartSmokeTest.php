@@ -62,6 +62,7 @@ final class CustomerCartSmokeTest extends TestCase
         $rivalItem = $this->makeRivalItem($rival);
 
         // The rival is built pending, and a pending store may not trade.
+        $this->giveVerifiedKyc($rival);
         app(ApproveSellerAction::class)->handle($rival, $this->marketplaceAdmin);
 
         $this->addToBasket($this->item, 1);

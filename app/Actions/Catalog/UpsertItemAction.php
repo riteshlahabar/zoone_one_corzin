@@ -14,7 +14,7 @@ use InvalidArgumentException;
  * Create or update one catalog row. Create and update share every rule here,
  * so they are one use case rather than two classes that drift apart.
  *
- * Status is never touched: a new row is a Draft and only a moderation action
+ * Status is never touched: a new row is a Draft; PublishOwnItemAction or a moderation action
  * moves it on.
  */
 final class UpsertItemAction

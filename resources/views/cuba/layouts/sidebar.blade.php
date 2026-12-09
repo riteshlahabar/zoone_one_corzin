@@ -2,9 +2,14 @@
      never names a route itself and both panels reuse it unchanged.
 
      Each item: ['label', 'route' => ?name, 'icon' => sprite id, 'badge' => ?string,
-                 'badgeColour' => ?string, 'active' => ?route pattern,
+                 'badgeColour' => ?string, 'active' => ?route pattern or list of patterns,
                  'children' => [['label', 'route'], ...]]
-     A heading is ['heading' => 'Label']. --}}
+     A heading is ['heading' => 'Label'].
+
+     Active state is decided here, server-side, and marked data-zo-active.
+     Cuba's sidebar-menu.js only matches the URL exactly, so on a page with no
+     menu link of its own (an edit or detail screen) it strips every active
+     class; zooneone-sidebar.js then restores the server's choice. --}}
 @php
     $panelMenu = $panelMenu ?? [];
 @endphp
@@ -47,11 +52,12 @@
 
                         @php
                             $hasChildren = ! empty($item['children']);
-                            $isActive = isset($item['active']) && request()->routeIs($item['active']);
+                            $isActive = isset($item['active']) && request()->routeIs(...(array) $item['active']);
                         @endphp
 
                         <li class="sidebar-list">
                             <a class="sidebar-link sidebar-title {{ $hasChildren ? '' : 'link-nav' }} {{ $isActive ? 'active' : '' }}"
+                                @if ($isActive) data-zo-active @endif
                                 href="{{ $hasChildren ? 'javascript:void(0)' : route($item['route']) }}">
                                 <svg class="stroke-icon">
                                     <use href="{{ asset('assets/svg/icon-sprite.svg#stroke-' . $item['icon']) }}">
@@ -68,11 +74,16 @@
                             </a>
 
                             @if ($hasChildren)
-                                <ul class="sidebar-submenu {{ $isActive ? 'd-block' : '' }}">
+                                <ul class="sidebar-submenu">
                                     @foreach ($item['children'] as $child)
+                                        @php
+                                            $childActive = isset($child['active'])
+                                                && request()->routeIs(...(array) $child['active']);
+                                        @endphp
                                         <li>
                                             <a href="{{ route($child['route']) }}"
-                                                class="{{ isset($child['active']) && request()->routeIs($child['active']) ? 'active' : '' }}">
+                                                class="{{ $childActive ? 'active' : '' }}"
+                                                @if ($childActive) data-zo-active @endif>
                                                 {{ $child['label'] }}
                                                 @if (! empty($child['badge']))
                                                     <span

@@ -57,7 +57,7 @@ enum SellerDocumentType: string
         };
     }
 
-    /** Approval is held up until every required type is uploaded. */
+    /** Approval is held up until every required type is uploaded and verified (KycRequirement). */
     public function isRequired(): bool
     {
         return match ($this) {

@@ -33,16 +33,19 @@
         @if ($activeTab === 'specifications')
             <div class="tab-panel" role="tabpanel" id="specifications">
                 <div class="spec-grid">
-                    <div class="spec"><b>Sold as</b><span>{{ $item->unit_label }}</span></div>
-                    <div class="spec"><b>Price</b><span>{{ $item->price()->format() }}</span></div>
+                    @foreach ($item->specifications ?? [] as $spec)
+                        <div class="spec"><b>{{ $spec['label'] }}</b><span>{{ $spec['value'] }}</span></div>
+                    @endforeach
+                    <div class="spec"><b>Sold as</b><span>{{ $selected->unit_label }}</span></div>
+                    <div class="spec"><b>Price</b><span>{{ $selected->price()->format() }}</span></div>
                     @if ($category)
                         <div class="spec"><b>Category</b><span>{{ $category->name }}</span></div>
                     @endif
                     @if ($vertical)
                         <div class="spec"><b>Department</b><span>{{ $vertical->name }}</span></div>
                     @endif
-                    @if ($item->sku)
-                        <div class="spec"><b>SKU</b><span>{{ $item->sku }}</span></div>
+                    @if ($selected->sku)
+                        <div class="spec"><b>SKU</b><span>{{ $selected->sku }}</span></div>
                     @endif
                     <div class="spec">
                         <b>Sold by</b><span>{{ $seller->store_name }}, {{ $seller->city }}</span>
@@ -73,11 +76,14 @@
                         &middot; minimum order <strong>{{ $seller->minOrder()->format() }}</strong>
                     @endif
                 </p>
-                <p>
-                    Returns and warranty follow {{ $seller->store_name }}'s own policy. The exact
-                    charge and the fulfilment you have chosen are confirmed on the checkout screen
-                    before you pay.
-                </p>
+                @php($returns = $item->return_policy ?: $seller->return_policy)
+                <h4 class="returns-title">Returns &amp; replacement</h4>
+                @if ($returns)
+                    <p class="returns-text">{!! nl2br(e($returns)) !!}</p>
+                @else
+                    <p>Returns and warranty follow {{ $seller->store_name }}'s own policy. Contact the store before you order if you need details.</p>
+                @endif
+                <p>The exact charge and the fulfilment you have chosen are confirmed on the checkout screen before you pay.</p>
             </div>
         @endif
     </div>

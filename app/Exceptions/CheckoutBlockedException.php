@@ -33,6 +33,11 @@ final class CheckoutBlockedException extends RuntimeException
         );
     }
 
+    public static function notEnoughStock(string $itemName, int $left): self
+    {
+        return new self("Only {$left} of {$itemName} left. Lower the quantity in your basket to place the order.");
+    }
+
     public static function belowMinimum(Money $minimum, Money $shortfall): self
     {
         return new self(

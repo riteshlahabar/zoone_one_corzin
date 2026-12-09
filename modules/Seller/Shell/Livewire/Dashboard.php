@@ -5,28 +5,31 @@ declare(strict_types=1);
 namespace Modules\Seller\Shell\Livewire;
 
 use App\Models\Seller;
-use App\Repositories\Contracts\ItemRepositoryContract;
-use App\Repositories\Contracts\OrderRepositoryContract;
+use App\Support\EarningsTotals;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Modules\Seller\Shell\CurrentStore;
+use Modules\Seller\Shell\DashboardFigures;
+use Modules\Seller\Shell\InactivityCountdown;
 
 /**
- * The approved store's landing screen: the shutter, the two order counts that
- * decide what a seller does next, and the store's own settings at a glance.
+ * The approved store's landing screen: quick actions, the shutter, live order
+ * and today's figures, this month's earnings, recent orders, low stock, and
+ * the store's own settings at a glance.
  *
- * It polls, like the incoming queue, because a seller leaves this screen open
- * and a new order must not wait for a refresh to be noticed. Money is left off
- * it on purpose: earnings belong on the Earnings screens, which read the same
- * snapshot columns and do not poll.
+ * Only the live counts poll, and they do it in the nested LiveCounts component
+ * so a poll re-renders four tiles rather than the whole screen. The store id
+ * always comes off the session, never from the browser.
  */
 #[Layout('cuba.layouts.master')]
 final class Dashboard extends Component
 {
     public function render(): View
     {
-        $seller = $this->seller();
+        $figures = app(DashboardFigures::class);
+        $seller = app(CurrentStore::class)->withVertical();
         $sellerId = $seller === null ? null : (int) $seller->id;
 
         return view('seller-shell::dashboard', [
@@ -34,8 +37,13 @@ final class Dashboard extends Component
             // Trading state is not passed down: the nested StoreShutter owns
             // it, so the badge and the switch can never disagree.
             'minOrder' => $seller?->minOrder(),
-            'pendingKyc' => (bool) $seller?->hasPendingKyc(),
-            ...$this->counts($sellerId),
+            'kycState' => $this->kycState($seller),
+            'inactivity' => app(InactivityCountdown::class)->for($seller),
+            'month' => $sellerId === null ? EarningsTotals::empty() : $figures->thisMonth($sellerId),
+            'recentOrders' => $sellerId === null ? new Collection : $figures->recentOrders($sellerId),
+            'lowStock' => $sellerId === null ? new Collection : $figures->lowStock($sellerId),
+            'lowStockAt' => DashboardFigures::LOW_STOCK_AT,
+            ...($sellerId === null ? ['onSale' => 0, 'catalogSize' => 0] : $figures->catalog($sellerId)),
         ])->layoutData([
             'pageTitle' => $seller?->store_name ?? 'Dashboard',
             'breadcrumbs' => [['label' => 'Dashboard']],
@@ -43,31 +51,16 @@ final class Dashboard extends Component
     }
 
     /**
-     * The three numbers worth a tile, each from a repository rather than a
-     * query written here.
-     *
-     * @return array<string, int>
+     * 'unverified' when an uploaded paper (an extra one, or a replacement) is
+     * still awaiting the admin, null otherwise. A store with no verified
+     * compulsory papers never reaches the dashboard (EnsureSellerApproved).
      */
-    private function counts(?int $sellerId): array
+    private function kycState(?Seller $seller): ?string
     {
-        if ($sellerId === null) {
-            return ['waiting' => 0, 'inProgress' => 0, 'onSale' => 0, 'catalogSize' => 0];
+        if ($seller === null) {
+            return null;
         }
 
-        $orders = app(OrderRepositoryContract::class);
-        $items = app(ItemRepositoryContract::class);
-
-        return [
-            'waiting' => $orders->awaitingSellerCount($sellerId),
-            'inProgress' => $orders->liveCountForSeller($sellerId),
-            'onSale' => $items->sellableCountForSeller($sellerId),
-            'catalogSize' => $items->countForSeller($sellerId),
-        ];
-    }
-
-    /** The signed-in account's own store, never one named in the URL. */
-    private function seller(): ?Seller
-    {
-        return app(CurrentStore::class)->withVertical();
+        return $seller->documents()->whereNull('verified_at')->exists() ? 'unverified' : null;
     }
 }

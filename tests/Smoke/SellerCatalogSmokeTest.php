@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
+use App\Actions\Catalog\RejectItemAction;
 use App\Enums\ItemStatus;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -74,8 +75,8 @@ final class SellerCatalogSmokeTest extends TestCase
             ->assertNotFound();
     }
 
-    /** A new row is a Draft, in the signed-in store, whatever the form says. */
-    public function test_a_seller_creates_an_item_as_a_draft(): void
+    /** A new row goes live at once, in the signed-in store, whatever the form says. */
+    public function test_a_seller_creates_an_item_that_is_published_at_once(): void
     {
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class)
@@ -83,13 +84,14 @@ final class SellerCatalogSmokeTest extends TestCase
             ->set('form.name', 'Paneer tikka')
             ->set('form.unit_label', '250 g')
             ->set('form.price_rupees', '180.50')
+            ->set('form.stock_qty', '10')
             ->call('submit')
             ->assertHasNoErrors();
 
         $item = Item::query()->where('name', 'Paneer tikka')->firstOrFail();
 
         $this->assertSame((int) $this->store->id, (int) $item->seller_id);
-        $this->assertSame(ItemStatus::Draft, $item->status);
+        $this->assertSame(ItemStatus::Published, $item->status);
         // Rupees in, integer paise stored — never a float.
         $this->assertSame(18050, (int) $item->price_paise);
         $this->assertSame('paneer-tikka', $item->slug);
@@ -103,6 +105,7 @@ final class SellerCatalogSmokeTest extends TestCase
             ->set('form.name', '')
             ->set('form.unit_label', '')
             ->set('form.price_rupees', '')
+            ->set('form.stock_qty', '10')
             ->call('submit')
             ->assertHasErrors([
                 'form.category_id' => 'required',
@@ -111,23 +114,40 @@ final class SellerCatalogSmokeTest extends TestCase
                 'form.price_rupees' => 'required',
             ])
             // The first invalid field in on-screen order, not the first reported.
-            ->assertDispatched('crud-focus-invalid', field: 'category_id');
+            ->assertDispatched('crud-focus-invalid', field: 'name');
     }
 
-    /** A slug is unique inside one catalog, and the clash is shown on that field. */
-    public function test_a_duplicate_slug_is_reported_on_the_slug_field(): void
+    /** The slug is not a field: a repeated name in one catalog gets a numbered slug. */
+    public function test_a_repeated_name_gets_a_numbered_slug(): void
     {
-        $existing = $this->makePublishedItem('Family pack');
+        $this->makePublishedItem('Family pack');
 
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class)
             ->set('form.category_id', (string) $this->category->id)
-            ->set('form.name', 'Something else')
+            ->set('form.name', 'Family pack')
             ->set('form.unit_label', '1 kg')
             ->set('form.price_rupees', '100')
-            ->set('form.slug', $existing->slug)
+            ->set('form.stock_qty', '10')
             ->call('submit')
-            ->assertHasErrors('form.slug');
+            ->assertHasNoErrors();
+
+        $this->assertTrue(Item::query()->where('slug', 'family-pack-2')->exists());
+    }
+
+    /** Renaming an item keeps its slug, so its storefront URL never moves. */
+    public function test_an_edit_keeps_the_slug(): void
+    {
+        $item = $this->makePublishedItem('Family pack');
+
+        Livewire::actingAs($this->owner)
+            ->test(ItemForm::class, ['id' => $item->id])
+            ->set('form.name', 'Party pack')
+            ->set('form.stock_qty', '10')
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $this->assertSame('family-pack', $item->refresh()->slug);
     }
 
     /** Two stores may both sell a masala-dosa, so the slug clash is per store. */
@@ -144,6 +164,7 @@ final class SellerCatalogSmokeTest extends TestCase
             ->set('form.name', 'Shared name')
             ->set('form.unit_label', '1 kg')
             ->set('form.price_rupees', '100')
+            ->set('form.stock_qty', '10')
             ->call('submit')
             ->assertHasNoErrors();
 
@@ -161,6 +182,7 @@ final class SellerCatalogSmokeTest extends TestCase
             ->set('form.name', 'Cough syrup')
             ->set('form.unit_label', '100 ml')
             ->set('form.price_rupees', '90')
+            ->set('form.stock_qty', '10')
             ->call('submit')
             ->assertHasErrors(['form.category_id']);
     }
@@ -173,6 +195,7 @@ final class SellerCatalogSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class, ['id' => $item->id])
             ->set('form.price_rupees', '260')
+            ->set('form.stock_qty', '10')
             ->call('submit')
             ->assertHasNoErrors();
 
@@ -182,43 +205,36 @@ final class SellerCatalogSmokeTest extends TestCase
         $this->assertSame(ItemStatus::Published, $item->status);
     }
 
-    /** The seller's one moderation move: Draft to PendingReview, and back from Rejected. */
-    public function test_a_draft_can_be_sent_for_review(): void
+    /** A leftover draft goes live the next time the seller saves it. */
+    public function test_saving_an_old_draft_publishes_it(): void
     {
         $draft = $this->makeDraftItem();
 
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class, ['id' => $draft->id])
-            ->assertSet('canSendForReview', true)
-            ->call('sendForReview')
-            ->assertSet('canSendForReview', false);
-
-        $this->assertSame(ItemStatus::PendingReview, $draft->refresh()->status);
-    }
-
-    /** A seller cannot publish its own row, so a queued item has nothing to send. */
-    public function test_an_already_queued_item_cannot_be_sent_again(): void
-    {
-        $draft = $this->makeDraftItem();
-
-        Livewire::actingAs($this->owner)
-            ->test(ItemForm::class, ['id' => $draft->id])
-            ->call('sendForReview')
-            ->call('sendForReview');
-
-        // Still queued, not published: the second click changed nothing.
-        $this->assertSame(ItemStatus::PendingReview, $draft->refresh()->status);
-    }
-
-    /** An unsaved draft has nothing to send, and says so rather than failing. */
-    public function test_an_unsaved_item_cannot_be_sent_for_review(): void
-    {
-        Livewire::actingAs($this->owner)
-            ->test(ItemForm::class)
-            ->assertSet('canSendForReview', false)
-            ->call('sendForReview')
+            ->set('form.stock_qty', '10')
+            ->call('submit')
             ->assertHasNoErrors();
 
-        $this->assertSame(0, Item::query()->count());
+        $this->assertSame(ItemStatus::Published, $draft->refresh()->status);
+    }
+
+    /** A ZooneOne takedown is not undone by the seller saving the row again. */
+    public function test_saving_a_taken_down_item_keeps_it_down(): void
+    {
+        $item = app(RejectItemAction::class)->handle(
+            $this->makePublishedItem(),
+            'Wrong photo',
+            $this->marketplaceAdmin,
+        );
+
+        Livewire::actingAs($this->owner)
+            ->test(ItemForm::class, ['id' => $item->id])
+            ->set('form.price_rupees', '150')
+            ->set('form.stock_qty', '10')
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $this->assertSame(ItemStatus::Rejected, $item->refresh()->status);
     }
 }

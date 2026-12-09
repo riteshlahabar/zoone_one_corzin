@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Support\EarningsTotals;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Order queries. Actions and Livewire screens depend on this interface, never
@@ -105,4 +106,18 @@ interface OrderRepositoryContract
 
     /** Accepted through dispatched: what the store still owes a customer. */
     public function liveCountForSeller(int $sellerId): int;
+
+    /**
+     * This store's latest placed orders, newest first, customer loaded — the
+     * seller dashboard's recent-orders card.
+     *
+     * @return Collection<int, Order>
+     */
+    public function recentForSeller(int $sellerId, int $limit = 5): Collection;
+
+    /**
+     * Orders this store received inside one window. Bounds are on the same IST
+     * wall clock placed_at is written in (see App\Support\IstDate).
+     */
+    public function placedCountForSeller(int $sellerId, DateTimeInterface $from, DateTimeInterface $to): int;
 }

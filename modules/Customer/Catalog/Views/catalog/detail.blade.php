@@ -64,19 +64,19 @@
                     <h1>{{ $item->name }}</h1>
 
                     <div class="unit-line">
-                        <span>Sold as <b>{{ $item->unit_label }}</b></span>
+                        <span>Sold as <b>{{ $selected->unit_label }}</b></span>
                         @if ($category)
                             <span>&middot;</span>
                             <span>{{ $category->name }}</span>
                         @endif
-                        @if ($item->sku)
+                        @if ($selected->sku)
                             <span>&middot;</span>
-                            <span>SKU {{ $item->sku }}</span>
+                            <span>SKU {{ $selected->sku }}</span>
                         @endif
                     </div>
 
                     <div class="price-row">
-                        <span class="detail-price">{{ $item->price()->format() }}</span>
+                        <span class="detail-price">{{ $selected->price()->format() }}</span>
                     </div>
                     <div class="tax-note">Inclusive of all taxes &middot; delivery is charged at checkout</div>
 

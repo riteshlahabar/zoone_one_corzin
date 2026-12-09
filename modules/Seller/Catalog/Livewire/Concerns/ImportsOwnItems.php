@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace Modules\Seller\Catalog\Livewire\Concerns;
 
 use App\Actions\Catalog\Data\ItemData;
+use App\Actions\Catalog\Data\VariantData;
+use App\Actions\Catalog\PublishOwnItemAction;
+use App\Actions\Catalog\SaveItemVariantAction;
 use App\Actions\Catalog\UpsertItemAction;
+use App\Enums\DisplayMode;
 use App\Livewire\Crud\Concerns\WithCrudImport;
 use App\Models\Category;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Repositories\Contracts\ItemVariantRepositoryContract;
 use RuntimeException;
 use Throwable;
 
@@ -24,8 +29,8 @@ use Throwable;
  *
  * A row whose slug already exists in this store updates it, so re-uploading a
  * corrected price sheet is an update rather than a unique-index failure.
- * Nothing imported changes a moderation status: a published row stays
- * published, and a fresh row arrives as a Draft for admin to decide on.
+ * A fresh row goes live at once, like one saved from the form; a row
+ * ZooneOne has taken down stays down.
  */
 trait ImportsOwnItems
 {
@@ -33,7 +38,7 @@ trait ImportsOwnItems
 
     /** The expected header, in order. Deliberately without seller_slug. */
     public const IMPORT_COLUMNS = [
-        'category_slug', 'name', 'slug', 'sku', 'unit_label', 'price_rupees', 'is_in_stock',
+        'category_slug', 'name', 'slug', 'sku', 'unit_label', 'price_rupees', 'is_in_stock', 'stock_qty', 'variant_of',
     ];
 
     /** Paise are an unsignedInteger, so a larger rupee amount cannot be stored. */
@@ -42,27 +47,33 @@ trait ImportsOwnItems
     protected function importRules(): array
     {
         return [
-            'category_slug' => ['required', 'string', 'exists:categories,slug'],
-            'name' => ['required', 'string', 'max:150'],
+            // A variant row takes its name and category from its product.
+            'category_slug' => ['required_without:variant_of', 'nullable', 'string', 'exists:categories,slug'],
+            'name' => ['required_without:variant_of', 'nullable', 'string', 'max:150'],
             'slug' => ['nullable', 'string', 'max:160', 'alpha_dash'],
             'sku' => ['nullable', 'string', 'max:60'],
             'unit_label' => ['required', 'string', 'max:40'],
             'price_rupees' => ['required', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES],
             'is_in_stock' => ['nullable', 'in:0,1,yes,no,true,false,Yes,No,TRUE,FALSE'],
+            'stock_qty' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'variant_of' => ['nullable', 'string', 'max:160', 'alpha_dash'],
         ];
     }
 
     protected function importMessages(): array
     {
         return [
-            'category_slug.required' => 'Every row needs a category_slug.',
+            'category_slug.required_without' => 'Every product row needs a category_slug (a variant row may leave it blank).',
             'category_slug.exists' => 'No category has this slug. Check the spelling against your category list.',
-            'name.required' => 'Every row needs a name.',
+            'name.required_without' => 'Every product row needs a name (a variant row may leave it blank).',
+            'variant_of.alpha_dash' => 'variant_of must be the slug of one of your products, such as green-capsicum.',
             'slug.alpha_dash' => 'A slug may hold only letters, numbers and hyphens.',
             'unit_label.required' => 'Give the selling unit, such as "1 kg" or "500 ml".',
             'price_rupees.required' => 'Every row needs a price in rupees.',
             'price_rupees.numeric' => 'The price must be a number, such as 249 or 249.50.',
             'price_rupees.max' => 'That price is beyond what the price column can hold.',
+            'stock_qty.integer' => 'The stock_qty must be a whole number, such as 25.',
+            'stock_qty.min' => 'The stock_qty cannot be negative.',
         ];
     }
 
@@ -70,6 +81,7 @@ trait ImportsOwnItems
     protected function persistImportRows(array $rows): int
     {
         $action = app(UpsertItemAction::class);
+        $publish = app(PublishOwnItemAction::class);
         $items = app(ItemRepositoryContract::class);
 
         $store = $this->store();
@@ -80,6 +92,13 @@ trait ImportsOwnItems
 
         foreach ($rows as $index => $row) {
             try {
+                if (trim((string) ($row['variant_of'] ?? '')) !== '') {
+                    $this->importVariantRow($row, $sellerId);
+                    $written++;
+
+                    continue;
+                }
+
                 $data = ItemData::fromArray([
                     // Never from the file. This is the line that makes the
                     // import safe, so it stays in one place.
@@ -91,9 +110,16 @@ trait ImportsOwnItems
                     'unit_label' => $row['unit_label'],
                     'price_rupees' => $row['price_rupees'],
                     'is_in_stock' => $this->truthy($row['is_in_stock'] ?? '1'),
+                    // A blank cell leaves the current count alone.
+                    ...(trim((string) ($row['stock_qty'] ?? '')) === ''
+                        ? []
+                        : ['stock_qty' => $row['stock_qty']]),
                 ]);
 
-                $action->handle($data, $items->findBySlug($sellerId, $data->slug));
+                $publish->handle(
+                    $action->handle($data, $items->findBySlug($sellerId, $data->slug)),
+                    auth()->user(),
+                );
             } catch (Throwable $e) {
                 // Named by line, since the whole file is rolled back on one bad row.
                 // +2: the header is line 1, and spreadsheet users count from 1.
@@ -104,6 +130,41 @@ trait ImportsOwnItems
         }
 
         return $written;
+    }
+
+    /**
+     * A row with variant_of is another size or pack of one of this store's
+     * products (earlier rows of the same file count). It is matched to an
+     * existing variant by its unit_label, so a re-uploaded sheet updates
+     * rather than duplicates. A blank stock_qty keeps the current count.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function importVariantRow(array $row, int $sellerId): void
+    {
+        if ($this->store()->superCategory?->display_mode === DisplayMode::Service) {
+            throw new RuntimeException('variant_of is for product stores; add service packages from the Services screen.');
+        }
+
+        $slug = trim((string) $row['variant_of']);
+        // findBySlug is scoped to this store, so another store's product
+        // cannot be named here.
+        $product = app(ItemRepositoryContract::class)->findBySlug($sellerId, $slug);
+
+        if ($product === null || $product->parent_item_id !== null) {
+            throw new RuntimeException("variant_of \"{$slug}\" is not one of your products.");
+        }
+
+        $existing = app(ItemVariantRepositoryContract::class)->findByLabel($product, (string) $row['unit_label']);
+        $stock = trim((string) ($row['stock_qty'] ?? ''));
+
+        app(SaveItemVariantAction::class)->handle($product, VariantData::fromArray([
+            'label' => $row['unit_label'],
+            'price_rupees' => $row['price_rupees'],
+            'sku' => $row['sku'] ?? null,
+            'stock_qty' => $stock === '' ? (int) ($existing?->stock_qty ?? 0) : (int) $stock,
+            'is_in_stock' => $this->truthy($row['is_in_stock'] ?? '1'),
+        ]), $existing);
     }
 
     /**

@@ -28,10 +28,14 @@ final class FormConfig
         return new self($title);
     }
 
-    /** @param  list<Field>  $fields */
-    public function section(?string $title, array $fields): self
+    /**
+     * @param  list<Field>  $fields
+     * @param  string|null  $description  One line under the section title.
+     * @param  string|null  $icon  A Font Awesome class, e.g. "fa-solid fa-tag".
+     */
+    public function section(?string $title, array $fields, ?string $description = null, ?string $icon = null): self
     {
-        $this->sections[] = ['title' => $title, 'fields' => $fields];
+        $this->sections[] = ['title' => $title, 'fields' => $fields, 'description' => $description, 'icon' => $icon];
 
         return $this;
     }
@@ -61,6 +65,22 @@ final class FormConfig
     public function subtitle(string $subtitle): self
     {
         $this->subtitle = $subtitle;
+
+        return $this;
+    }
+
+    /**
+     * A view rendered below the form card and outside the <form>, for a
+     * related panel with its own buttons (e.g. an item's variants).
+     *
+     * @var array{view: string, data: array<string, mixed>}|null
+     */
+    public ?array $after = null;
+
+    /** @param  array<string, mixed>  $data */
+    public function after(string $view, array $data = []): self
+    {
+        $this->after = ['view' => $view, 'data' => $data];
 
         return $this;
     }

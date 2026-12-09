@@ -10,6 +10,7 @@ use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -131,6 +132,16 @@ class Order extends Model
     public function isPayoutEligible(): bool
     {
         return $this->status->isPayoutEligible();
+    }
+
+    /**
+     * The number the store should ring about this order: the one the customer
+     * typed at checkout, else their profile number. A pickup order may carry
+     * neither, so callers still need a fallback for null.
+     */
+    protected function contactPhone(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->delivery_phone ?: ($this->customer?->phone ?: null));
     }
 
     /** A pickup order has no delivery address, so no screen should ask for one. */

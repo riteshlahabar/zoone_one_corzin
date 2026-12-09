@@ -170,3 +170,29 @@
 .crud-row-actions .crud-row-action-view i {
     color: #16c7f9;
 }
+
+/* Form section headings: icon tile, title, one-line description. */
+.crud-section-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 4px 0 16px;
+}
+
+.crud-section-divided {
+    border-top: 1px dashed var(--recent-dashed-border, #e6e9eb);
+    padding-top: 22px;
+    margin-top: 8px;
+}
+
+.crud-section-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(115, 102, 255, 0.1);
+    color: var(--theme-default, #7366ff);
+    font-size: 15px;
+}

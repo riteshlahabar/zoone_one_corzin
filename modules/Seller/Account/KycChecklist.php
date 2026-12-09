@@ -7,6 +7,7 @@ namespace Modules\Seller\Account;
 use App\Enums\SellerDocumentType;
 use App\Models\Seller;
 use App\Models\SellerDocument;
+use App\Support\KycRequirement;
 use Illuminate\Support\Collection;
 
 /**
@@ -22,6 +23,8 @@ use Illuminate\Support\Collection;
  */
 final class KycChecklist
 {
+    public function __construct(private readonly KycRequirement $requirement) {}
+
     /**
      * @return list<array{type: SellerDocumentType, document: ?SellerDocument}>
      */
@@ -39,19 +42,45 @@ final class KycChecklist
     }
 
     /**
-     * Required types with nothing uploaded against them. This is what holds
-     * approval up, so it is phrased as the seller's to-do list, not as a count
-     * of what is present.
+     * Each compulsory paper and where it stands: missing, uploaded but not yet
+     * verified, or verified. Delegates to KycRequirement — the same rule
+     * ApproveSellerAction enforces — so the seller is never told a different
+     * story from the one that decides approval.
+     *
+     * @return list<array{type: SellerDocumentType, state: KycPaperState}>
+     */
+    public function requiredStates(Seller $seller): array
+    {
+        $unmet = [];
+
+        foreach ($this->requirement->unmet($seller) as $row) {
+            $unmet[$row['type']->value] = $row['uploaded'] ? KycPaperState::Awaiting : KycPaperState::Missing;
+        }
+
+        return array_map(
+            fn (SellerDocumentType $type): array => [
+                'type' => $type,
+                'state' => $unmet[$type->value] ?? KycPaperState::Verified,
+            ],
+            SellerDocumentType::required(),
+        );
+    }
+
+    /**
+     * Required types with nothing uploaded against them — the seller's own
+     * to-do list. Papers awaiting an admin are not on it: the seller cannot
+     * speed those up.
      *
      * @return list<SellerDocumentType>
      */
     public function missingRequired(Seller $seller): array
     {
-        $uploads = $this->uploads($seller);
-
-        return array_values(array_filter(
-            SellerDocumentType::required(),
-            fn (SellerDocumentType $type) => $uploads->get($type->value) === null,
+        return array_values(array_map(
+            fn (array $row): SellerDocumentType => $row['type'],
+            array_filter(
+                $this->requiredStates($seller),
+                fn (array $row): bool => $row['state'] === KycPaperState::Missing,
+            ),
         ));
     }
 

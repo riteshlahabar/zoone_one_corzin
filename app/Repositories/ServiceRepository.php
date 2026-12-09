@@ -6,7 +6,6 @@ namespace App\Repositories;
 
 use App\Enums\DisplayMode;
 use App\Enums\ItemStatus;
-use App\Enums\SellerStatus;
 use App\Models\BookingQuestion;
 use App\Models\Category;
 use App\Models\Item;
@@ -45,7 +44,7 @@ final class ServiceRepository implements ServiceRepositoryContract
 
         $query = Seller::query()
             ->select('sellers.*')
-            ->where('sellers.status', SellerStatus::Approved->value)
+            ->trading()
             ->whereHas('items', fn (Builder $item) => $this->bookableService($item, $categoryIds))
             ->addSelect([
                 'from_price_paise' => $this->fromPriceSubquery($categoryIds),
@@ -206,7 +205,7 @@ final class ServiceRepository implements ServiceRepositoryContract
                 $category->where('is_active', true)
                     ->whereHas('superCategory', fn (Builder $sc) => $this->inServiceVertical($sc));
             })
-            ->whereHas('seller', fn (Builder $seller) => $seller->where('status', SellerStatus::Approved->value))
+            ->whereHas('seller', fn (Builder $seller) => $seller->trading())
             ->whereHas('packages', fn (Builder $package) => $this->bookablePackage($package));
 
         if ($categoryIds !== []) {

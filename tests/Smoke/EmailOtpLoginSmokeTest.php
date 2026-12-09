@@ -239,7 +239,7 @@ final class EmailOtpLoginSmokeTest extends TestCase
 
         for ($attempt = 1; $attempt <= EmailOtp::MAX_ATTEMPTS; $attempt++) {
             try {
-                $verify->handle('shopper@zooneone.test', '000000' === $code ? '111111' : '000000');
+                $verify->handle('shopper@zooneone.test', $code === '000000' ? '111111' : '000000');
             } catch (OtpRejectedException) {
                 // Expected — the point is the counter, not the message.
             }
