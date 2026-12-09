@@ -171,6 +171,12 @@ final class AdminMenu
                 'active' => 'admin.setting.mail',
             ],
             [
+                'label' => 'Pincodes',
+                'route' => 'admin.pincode.index',
+                'icon' => 'maps',
+                'active' => 'admin.pincode.*',
+            ],
+            [
                 'label' => 'Review settings',
                 'route' => 'admin.setting.reviews',
                 'icon' => 'knowledgebase',

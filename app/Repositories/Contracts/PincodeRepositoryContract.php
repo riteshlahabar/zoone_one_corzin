@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories\Contracts;
 
 use App\Models\PincodeCentroid;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -32,4 +33,7 @@ interface PincodeRepositoryContract
     public function suggest(string $term, int $limit = 8): Collection;
 
     public function count(): int;
+
+    /** Every pincode, for the admin list. */
+    public function listQuery(): Builder;
 }

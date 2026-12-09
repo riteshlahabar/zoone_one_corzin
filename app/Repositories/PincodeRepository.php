@@ -7,6 +7,7 @@ namespace App\Repositories;
 use App\Models\PincodeCentroid;
 use App\Repositories\Contracts\PincodeRepositoryContract;
 use App\Support\Pincode;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -62,5 +63,10 @@ final class PincodeRepository implements PincodeRepositoryContract
     public function count(): int
     {
         return PincodeCentroid::query()->count();
+    }
+
+    public function listQuery(): Builder
+    {
+        return PincodeCentroid::query();
     }
 }

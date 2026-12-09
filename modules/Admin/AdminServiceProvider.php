@@ -23,6 +23,8 @@ use Modules\Admin\Order\Livewire\OrderList;
 use Modules\Admin\Payout\Livewire\PayoutLedger;
 use Modules\Admin\Payout\Livewire\PayoutStatement;
 use Modules\Admin\Payout\Livewire\SettlementRun;
+use Modules\Admin\Pincode\Livewire\PincodeForm;
+use Modules\Admin\Pincode\Livewire\PincodeList;
 use Modules\Admin\Report\Livewire\CommissionReport;
 use Modules\Admin\Report\Livewire\CustomerReport;
 use Modules\Admin\Report\Livewire\ProductReport;
@@ -92,6 +94,8 @@ class AdminServiceProvider extends ServiceProvider
         'admin.mail-settings-form' => MailSettingsForm::class,
         'admin.review-settings-form' => ReviewSettingsForm::class,
         'admin.review-list' => ReviewList::class,
+        'admin.pincode-list' => PincodeList::class,
+        'admin.pincode-form' => PincodeForm::class,
         'admin.review-moderation' => ReviewModeration::class,
     ];
 

@@ -22,6 +22,8 @@ use Modules\Admin\Order\Livewire\OrderList;
 use Modules\Admin\Payout\Livewire\PayoutLedger;
 use Modules\Admin\Payout\Livewire\PayoutStatement;
 use Modules\Admin\Payout\Livewire\SettlementRun;
+use Modules\Admin\Pincode\Livewire\PincodeForm;
+use Modules\Admin\Pincode\Livewire\PincodeList;
 use Modules\Admin\Report\Livewire\CommissionReport;
 use Modules\Admin\Report\Livewire\CustomerReport;
 use Modules\Admin\Report\Livewire\ProductReport;
@@ -158,6 +160,12 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('{id}', SellerSubscriptionReview::class)->whereNumber('id')->name('show');
         });
 
+        // Pincodes on the map. A seller can only register at a listed one.
+        Route::prefix('pincodes')->name('pincode.')->group(function (): void {
+            Route::get('/', PincodeList::class)->name('index');
+            Route::get('create', PincodeForm::class)->name('create');
+            Route::get('{pincode}/edit', PincodeForm::class)->where('pincode', '[1-9][0-9]{5}')->name('edit');
+        });
         // Customer reviews: 1–3★ wait here for a decision; any review can be
         // hidden, but only for a listed reason.
         Route::prefix('reviews')->name('review.')->group(function (): void {
