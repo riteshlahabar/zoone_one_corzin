@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Catalog\Livewire;
 
+use App\Enums\DisplayMode;
 use App\Enums\ItemStatus;
 use App\Livewire\Crud\Concerns\WithBulkActions;
 use App\Livewire\Crud\Config\BulkAction;
@@ -88,7 +89,9 @@ final class ItemList extends OwnCatalogTable
             ->defaultSort('created_at', 'desc')
             ->searchPlaceholder('Item, SKU or category…')
             ->emptyMessage('Your catalog is empty. Add an item, or import a file.')
-            ->createButton('Add item', 'seller.item.create')
+            ->createButton(...($this->store()->superCategory?->display_mode === DisplayMode::Service
+                ? ['Add service', 'seller.service.create']
+                : ['Add item', 'seller.item.create']))
             ->exportAs('my-catalog')
             ->importable(self::IMPORT_COLUMNS);
     }

@@ -8,21 +8,17 @@ use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\SyncItemVariantsAction;
 use App\Actions\Catalog\UpsertItemAction;
-use App\Enums\ItemStatus;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
 use App\Models\Item;
-use App\Models\Seller;
-use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\GstRateRepositoryContract;
-use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\ItemSlug;
 use App\Support\SpecificationList;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
+use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesItemForm;
-use Modules\Seller\Shell\CurrentStore;
 
 /**
  * Add or edit one of this store's own items. Create and edit are one screen,
@@ -41,19 +37,20 @@ use Modules\Seller\Shell\CurrentStore;
 #[Layout('cuba.layouts.master')]
 final class ItemForm extends ResourceForm
 {
-    use ValidatesItemForm;
+    use LoadsOwnCatalogItem, ValidatesItemForm;
 
     public ?int $itemId = null;
 
-    /** Moderation state, for the status panel inside the form. */
-    public string $statusLabel = '';
-
-    public string $statusColour = 'light';
-
-    public ?string $statusReason = null;
-
     public function mount(?int $id = null): void
     {
+        // A Services store adds and edits services on their own form.
+        if ($this->sellsServices()) {
+            $this->redirectRoute($id === null ? 'seller.service.create' : 'seller.service.edit',
+                $id === null ? [] : ['id' => $id], navigate: true);
+
+            return;
+        }
+
         $this->form = $this->blankForm();
 
         if ($id === null) {
@@ -193,31 +190,5 @@ final class ItemForm extends ResourceForm
             'stock_qty' => $item->stock_qty === null ? '' : (string) $item->stock_qty,
             'gst_rate_id' => $item->gst_rate_id === null ? '' : (string) $item->gst_rate_id,
         ];
-    }
-
-    private function syncStatus(?Item $item): void
-    {
-        $status = $item?->status ?? ItemStatus::Draft;
-
-        $this->statusLabel = $status->label();
-        $this->statusColour = $status->colour();
-        $this->statusReason = $item?->status_reason;
-    }
-
-    private function ownItem(int $id): ?Item
-    {
-        return app(ItemRepositoryContract::class)->findForSeller($id, (int) $this->store()->id);
-    }
-
-    private function store(): Seller
-    {
-        return app(CurrentStore::class)->orFail();
-    }
-
-    /** @return array<int|string, string> */
-    private function categoryOptions(): array
-    {
-        return app(CatalogRepositoryContract::class)
-            ->categoryOptions((int) $this->store()->super_category_id);
     }
 }

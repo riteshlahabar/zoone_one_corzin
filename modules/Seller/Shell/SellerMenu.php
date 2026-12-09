@@ -140,7 +140,6 @@ final class SellerMenu
             'children' => [
                 ['label' => 'All bookings', 'route' => 'seller.booking.index', 'active' => ['seller.booking.index', 'seller.booking.show']],
                 ['label' => 'Weekly slots', 'route' => 'seller.booking.slots', 'active' => 'seller.booking.slots'],
-                ['label' => 'Packages', 'route' => 'seller.booking.packages', 'active' => 'seller.booking.packages'],
                 ['label' => 'Enquiries', 'route' => 'seller.enquiry.index', 'active' => 'seller.enquiry.*'],
             ],
         ]];

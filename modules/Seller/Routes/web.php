@@ -13,9 +13,9 @@ use Modules\Seller\Booking\Livewire\BookingDetail;
 use Modules\Seller\Booking\Livewire\BookingQueue;
 use Modules\Seller\Booking\Livewire\EnquiryInbox;
 use Modules\Seller\Booking\Livewire\EnquiryReply;
-use Modules\Seller\Booking\Livewire\ServicePackages;
 use Modules\Seller\Booking\Livewire\SlotSchedule;
 use Modules\Seller\Catalog\Livewire\ItemForm;
+use Modules\Seller\Catalog\Livewire\ServiceForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Modules\Seller\Catalog\Livewire\StockBoard;
 use Modules\Seller\Http\Controllers\LogoutController;
@@ -134,6 +134,12 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
             Route::get('{id}/edit', ItemForm::class)->whereNumber('id')->name('edit');
         });
 
+        // A Services store's own form. The {id} is scoped by findOwnedService().
+        Route::prefix('services')->name('service.')->group(function (): void {
+            Route::get('create', ServiceForm::class)->name('create');
+            Route::get('{id}/edit', ServiceForm::class)->whereNumber('id')->name('edit');
+        });
+
         /*
          * Earnings. Read-only, and derived: both screens sum the commission
          * and payout snapshots the orders already carry, so nothing here
@@ -148,7 +154,6 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
         Route::prefix('bookings')->name('booking.')->group(function (): void {
             Route::get('/', BookingQueue::class)->name('index');
             Route::get('slots', SlotSchedule::class)->name('slots');
-            Route::get('packages', ServicePackages::class)->name('packages');
             Route::get('{id}', BookingDetail::class)->whereNumber('id')->name('show');
         });
 

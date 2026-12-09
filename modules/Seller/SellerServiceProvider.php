@@ -8,6 +8,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
+use Modules\Seller\Booking\Livewire\ServicePackages;
 use Modules\Seller\Catalog\Livewire\ItemVariants;
 use Modules\Seller\Http\Middleware\EnsureSellerApproved;
 use Modules\Seller\Http\Middleware\EnsureSellerRole;
@@ -44,6 +45,7 @@ final class SellerServiceProvider extends ServiceProvider
 
         Livewire::component('seller.store.shutter', StoreShutter::class);
         Livewire::component('seller.catalog.item-variants', ItemVariants::class);
+        Livewire::component('seller.booking.service-packages', ServicePackages::class);
         Livewire::component('seller.shell.live-counts', LiveCounts::class);
     }
 

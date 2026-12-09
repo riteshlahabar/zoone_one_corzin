@@ -56,7 +56,7 @@ final class SellerBookingSmokeTest extends TestCase
         $this->get(route('seller.booking.index'))->assertOk()->assertSee($booking->reference);
         $this->get(route('seller.booking.show', ['id' => $booking->id]))->assertOk()->assertSee('Accept booking');
         $this->get(route('seller.booking.slots'))->assertOk();
-        $this->get(route('seller.booking.packages'))->assertOk()->assertSee('Premium');
+        $this->get(route('seller.service.edit', ['id' => $this->service->id]))->assertOk()->assertSee('Premium');
         $this->get(route('seller.enquiry.index'))->assertOk()->assertSee('Weekend?');
         $this->get(route('seller.enquiry.show', ['id' => $enquiry->id]))->assertOk();
     }
@@ -136,7 +136,7 @@ final class SellerBookingSmokeTest extends TestCase
             ->assertHasNoErrors();
         $this->assertDatabaseCount('provider_slots', 7);
 
-        Livewire::test(ServicePackages::class)
+        Livewire::test(ServicePackages::class, ['serviceId' => $this->service->id])
             ->set('form.name', 'Kitchen only')
             ->set('form.price_rupees', '799')
             ->set('form.duration_min_minutes', '60')

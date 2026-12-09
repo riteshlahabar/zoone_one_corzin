@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Seller\Catalog\Livewire;
+
+use App\Actions\Booking\Data\ServiceDetailsData;
+use App\Actions\Booking\SaveServiceDetailsAction;
+use App\Actions\Catalog\Data\ItemData;
+use App\Actions\Catalog\PublishOwnItemAction;
+use App\Actions\Catalog\UpsertItemAction;
+use App\Exceptions\BookingBlockedException;
+use App\Livewire\Crud\Config\Field;
+use App\Livewire\Crud\Config\FormConfig;
+use App\Livewire\Crud\ResourceForm;
+use App\Models\Item;
+use App\Repositories\Contracts\ServiceRepositoryContract;
+use App\Support\ItemSlug;
+use App\Support\Money;
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Layout;
+use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
+use Modules\Seller\Catalog\Livewire\Concerns\ValidatesServiceForm;
+
+/**
+ * Add or edit one of a Services store's services. A service is a catalog
+ * item with no stock, so it gets its own fields: duration, where the job is
+ * done and a visit fee. Its packages are managed below the form once saved.
+ *
+ * The {id} loads through findOwnedService(), scoped to the signed-in store,
+ * so another store's service, or a package row, is a 404.
+ */
+#[Layout('cuba.layouts.master')]
+final class ServiceForm extends ResourceForm
+{
+    use LoadsOwnCatalogItem, ValidatesServiceForm;
+
+    public ?int $itemId = null;
+
+    public function mount(?int $id = null): void
+    {
+        if (! $this->sellsServices()) {
+            $this->redirectRoute($id === null ? 'seller.item.create' : 'seller.item.edit',
+                $id === null ? [] : ['id' => $id], navigate: true);
+
+            return;
+        }
+
+        $this->form = $this->blankForm();
+
+        if ($id === null) {
+            $this->form = [...$this->form, 'serves_at_customer' => true, 'is_in_stock' => true,
+                'duration_min_minutes' => '60', 'duration_max_minutes' => '90'];
+            $this->syncStatus(null);
+
+            return;
+        }
+
+        $service = $this->ownService($id);
+        abort_if($service === null, 404);
+
+        $this->itemId = (int) $service->id;
+        $this->fillForm($this->valuesFrom($service));
+        $this->syncStatus($service);
+    }
+
+    public function render(): View
+    {
+        $title = $this->isEditing() ? 'Edit service' : 'Add service';
+
+        return parent::render()->layoutData([
+            'pageTitle' => $title,
+            'breadcrumbs' => [
+                ['label' => 'Catalog', 'route' => 'seller.item.index'],
+                ['label' => $title],
+            ],
+        ]);
+    }
+
+    public function isEditing(): bool
+    {
+        return $this->itemId !== null;
+    }
+
+    protected function formConfig(): FormConfig
+    {
+        $config = FormConfig::make($this->isEditing() ? 'Edit service' : 'Add service')
+            ->subtitle('Customers can book your service once it is live and you have weekly slots.')
+            ->section('Basic details', [
+                Field::text('name', 'Service name')->required()->width(6)
+                    ->placeholder('Deep Home Cleaning'),
+                Field::select('category_id', 'Category', $this->categoryOptions())->required()->width(6)
+                    ->hint('Only categories inside your own store category are listed.'),
+                Field::textarea('description', "What's included")->fullWidth()->rows(5)
+                    ->placeholder("Kitchen degreasing, bathroom scrub, dusting of every room.\nMaterials and equipment brought by us.")
+                    ->hint('Shown on the service page under "What this service includes".'),
+            ], 'What the service is and where customers find it.', 'fa-solid fa-screwdriver-wrench')
+            ->section('Price & time', $this->priceAndTimeFields(),
+                'Saving a new service also creates a "Standard" package from these values.',
+                'fa-solid fa-indian-rupee-sign')
+            ->section('Where & visit fee', $this->placeFields(), null, 'fa-solid fa-location-dot')
+            ->section('Status', [
+                Field::view('status', 'Status', 'seller-catalog::review-field'),
+            ], null, 'fa-solid fa-circle-check')
+            ->submitLabel($this->isEditing() ? 'Save service' : 'Create service')
+            ->cancelRoute('seller.item.index');
+
+        if ($this->isEditing()) {
+            $config->after('seller-catalog::service-packages-panel', ['itemId' => $this->itemId]);
+        }
+
+        return $config;
+    }
+
+    protected function persist(): ?string
+    {
+        $store = $this->store();
+        $service = $this->itemId === null ? null : $this->ownService($this->itemId);
+
+        if ($this->itemId !== null && $service === null) {
+            session()->flash('error', 'That service is no longer in your catalog.');
+
+            return route('seller.item.index');
+        }
+
+        $data = ItemData::fromArray([
+            'seller_id' => (int) $store->id,
+            'category_id' => $this->form['category_id'],
+            'name' => $this->form['name'],
+            'description' => $this->form['description'],
+            'price_rupees' => $this->form['price_rupees'],
+            'is_in_stock' => $this->form['is_in_stock'],
+            'unit_label' => 'service',
+            'slug' => $service?->slug ?? app(ItemSlug::class)->free((string) $this->form['name'], (int) $store->id),
+        ]);
+
+        $publish = app(PublishOwnItemAction::class);
+        $saved = $publish->handle(app(UpsertItemAction::class)->handle($data, $service), auth()->user());
+
+        try {
+            $saved = app(SaveServiceDetailsAction::class)->handle($saved, ServiceDetailsData::fromArray($this->form));
+        } catch (BookingBlockedException $e) {
+            $this->addError('form.'.$e->field, $e->getMessage());
+            $this->itemId = (int) $saved->id;
+
+            return null;
+        }
+
+        if ($publish->waitsOnSubscription($saved)) {
+            session()->flash('warning', '"'.$saved->name.'" is saved as a draft. '
+                .'Choose a subscription plan to publish it on the storefront.');
+
+            return route('seller.subscription.index');
+        }
+
+        session()->flash('success', '"'.$saved->name.'" saved'
+            .($saved->status->canSell() ? ' and live on the storefront.' : '.'));
+
+        return route('seller.service.edit', ['id' => $saved->id]);
+    }
+
+    /** @return array<string, mixed> */
+    private function valuesFrom(Item $service): array
+    {
+        $rupees = fn (?int $paise): string => $paise ? Money::fromPaise($paise)->toRupees() : '';
+
+        return [
+            'name' => $service->name,
+            'category_id' => (string) $service->category_id,
+            'description' => $service->description ?? '',
+            'price_rupees' => $service->price()->toRupees(),
+            'compare_at_rupees' => $rupees($service->compare_at_price_paise),
+            'duration_min_minutes' => (string) ($service->duration_min_minutes ?? ''),
+            'duration_max_minutes' => (string) ($service->duration_max_minutes ?? ''),
+            'serves_at_customer' => (bool) $service->serves_at_customer,
+            'serves_at_provider' => (bool) $service->serves_at_provider,
+            'visit_fee_rupees' => $rupees((int) $service->visit_fee_paise),
+            'is_in_stock' => (bool) $service->is_in_stock,
+        ];
+    }
+
+    private function ownService(int $id): ?Item
+    {
+        return app(ServiceRepositoryContract::class)->findOwnedService($id, (int) $this->store()->id);
+    }
+}

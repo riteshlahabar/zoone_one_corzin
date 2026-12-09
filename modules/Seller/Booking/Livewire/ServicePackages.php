@@ -5,50 +5,36 @@ declare(strict_types=1);
 namespace Modules\Seller\Booking\Livewire;
 
 use App\Actions\Booking\Data\ServicePackageData;
-use App\Actions\Booking\SaveServiceOptionsAction;
 use App\Actions\Booking\SaveServicePackageAction;
 use App\Exceptions\BookingBlockedException;
 use App\Models\Item;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use Illuminate\Contracts\View\View;
-use Livewire\Attributes\Layout;
-use Livewire\Attributes\Url;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
- * Packages, places and visit fee for one of the store's services. A service
- * is an ordinary catalog item (created under Catalog); a package is a child
- * row with its own price and duration, moderated with its parent.
+ * The packages of one service, shown below the seller's service form. A
+ * package is a child row with its own price and duration, moderated with its
+ * parent. The service id is re-checked against the signed-in store.
  */
-#[Layout('cuba.layouts.master')]
 final class ServicePackages extends Component
 {
-    #[Url(as: 'service')]
+    #[Locked]
     public int $serviceId = 0;
 
     public ?int $editingId = null;
 
+    public ?string $notice = null;
+
     /** @var array<string, mixed> */
     public array $form = [];
 
-    public bool $atCustomer = true;
-
-    public bool $atProvider = false;
-
-    public string $visitFee = '';
-
-    public function mount(ServiceRepositoryContract $services): void
+    public function mount(int $serviceId): void
     {
-        $owned = $services->ownedServices($this->sellerId());
-        $this->serviceId = $owned->contains('id', $this->serviceId) ? $this->serviceId : (int) ($owned->first()?->id ?? 0);
-        $this->loadOptions();
-        $this->resetForm();
-    }
-
-    public function updatedServiceId(): void
-    {
-        $this->loadOptions();
+        $this->serviceId = $serviceId;
+        abort_if($this->service() === null, 404);
         $this->resetForm();
     }
 
@@ -104,43 +90,13 @@ final class ServicePackages extends Component
             return;
         }
 
-        session()->now('success', 'Package saved.');
+        $this->notice = 'Package saved.';
         $this->resetForm();
     }
 
-    public function saveOptions(SaveServiceOptionsAction $save): void
+    public function render(): View
     {
-        $service = $this->service() ?? abort(404);
-        $this->validate(['visitFee' => ['nullable', 'numeric', 'min:0']], ['visitFee.numeric' => 'Enter the visit fee in rupees.']);
-
-        try {
-            $save->handle($service, $this->atCustomer, $this->atProvider, $this->visitFee);
-        } catch (BookingBlockedException $e) {
-            $this->addError($e->field === 'serves_at_customer' ? 'atCustomer' : 'visitFee', $e->getMessage());
-
-            return;
-        }
-
-        session()->now('success', 'Service options saved.');
-    }
-
-    public function render(ServiceRepositoryContract $services): View
-    {
-        return view('seller-booking::packages', [
-            'services' => $services->ownedServices($this->sellerId()),
-            'service' => $this->service(),
-        ])->layoutData([
-            'pageTitle' => 'Service packages',
-            'breadcrumbs' => [['label' => 'Bookings', 'route' => 'seller.booking.index'], ['label' => 'Packages']],
-        ]);
-    }
-
-    private function loadOptions(): void
-    {
-        $service = $this->service();
-        $this->atCustomer = (bool) ($service?->serves_at_customer ?? true);
-        $this->atProvider = (bool) ($service?->serves_at_provider ?? false);
-        $this->visitFee = $service ? number_format(((int) $service->visit_fee_paise) / 100, 2, '.', '') : '';
+        return view('seller-booking::packages', ['service' => $this->service()]);
     }
 
     private function service(): ?Item

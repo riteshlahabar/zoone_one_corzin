@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Catalog\Livewire\Concerns;
 
-use App\Enums\DisplayMode;
 use App\Livewire\Crud\Config\Field;
 use App\Support\SpecificationList;
 use Closure;
@@ -106,7 +105,7 @@ trait ValidatesItemForm
     /** Products are counted; a Services store's offerings are not. */
     private function countsStock(): bool
     {
-        return $this->store()->superCategory?->display_mode !== DisplayMode::Service;
+        return ! $this->sellsServices();
     }
 
     private function specificationRule(): Closure
