@@ -6,6 +6,7 @@ namespace Modules\Admin\Navigation;
 
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
+use App\Repositories\Contracts\SellerActivityRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
 use Modules\Admin\Report\ReportCatalog;
@@ -22,12 +23,14 @@ final class AdminMenu
         private readonly ItemRepositoryContract $items,
         private readonly PayoutRepositoryContract $payouts,
         private readonly SubscriptionRepositoryContract $subscriptions,
+        private readonly SellerActivityRepositoryContract $activity,
     ) {}
 
     /** @return list<array<string, mixed>> */
     public function items(): array
     {
         $pendingPlans = $this->subscriptionBadge();
+        $pendingSellers = $this->pendingBadge();
 
         return [
             ['heading' => 'Dashboard'],
@@ -70,11 +73,26 @@ final class AdminMenu
             ['heading' => 'Marketplace'],
             [
                 'label' => 'Sellers',
-                'route' => 'admin.seller.index',
                 'icon' => 'user',
                 'active' => 'admin.seller.*',
-                'badge' => $this->pendingBadge(),
+                'badge' => $pendingSellers,
                 'badgeColour' => 'warning',
+                'children' => [
+                    [
+                        'label' => 'All sellers',
+                        'route' => 'admin.seller.index',
+                        'active' => ['admin.seller.index', 'admin.seller.review', 'admin.seller.zone', 'admin.seller.commission'],
+                        'badge' => $pendingSellers,
+                        'badgeColour' => 'warning',
+                    ],
+                    [
+                        'label' => 'Deactivated',
+                        'route' => 'admin.seller.inactive',
+                        'active' => 'admin.seller.inactive',
+                        'badge' => $this->inactiveBadge(),
+                        'badgeColour' => 'danger',
+                    ],
+                ],
             ],
             [
                 'label' => 'Orders',
@@ -194,5 +212,13 @@ final class AdminMenu
             'icon' => $report['sprite'],
             'active' => $report['route'],
         ], ReportCatalog::all());
+    }
+
+    /** Stores the inactivity sweep has taken out of trading, or null when none. */
+    private function inactiveBadge(): ?string
+    {
+        $inactive = $this->activity->inactiveCount();
+
+        return $inactive > 0 ? (string) $inactive : null;
     }
 }

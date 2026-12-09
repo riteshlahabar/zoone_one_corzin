@@ -30,6 +30,7 @@ use Modules\Admin\Report\Livewire\ReportsOverview;
 use Modules\Admin\Report\Livewire\SalesReport;
 use Modules\Admin\Report\Livewire\SellerReport;
 use Modules\Admin\Report\Livewire\SubscriptionReport;
+use Modules\Admin\Seller\Livewire\InactiveSellerList;
 use Modules\Admin\Seller\Livewire\SellerCommissionForm;
 use Modules\Admin\Seller\Livewire\SellerList;
 use Modules\Admin\Seller\Livewire\SellerReview;
@@ -60,6 +61,7 @@ class AdminServiceProvider extends ServiceProvider
         'admin.item-list' => ItemList::class,
         'admin.item-moderation' => ItemModeration::class,
         'admin.seller-list' => SellerList::class,
+        'admin.inactive-seller-list' => InactiveSellerList::class,
         'admin.seller-review' => SellerReview::class,
         'admin.seller-zone-form' => SellerZoneForm::class,
         'admin.seller-commission-form' => SellerCommissionForm::class,

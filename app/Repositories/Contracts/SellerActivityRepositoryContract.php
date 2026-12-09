@@ -6,6 +6,7 @@ namespace App\Repositories\Contracts;
 
 use App\Models\Seller;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\LazyCollection;
 
 /**
@@ -30,4 +31,17 @@ interface SellerActivityRepositoryContract
      * @return LazyCollection<int, Seller>
      */
     public function idleApprovedStores(CarbonInterface $cutoff): LazyCollection;
+
+    /** Stores the sweep (or an earlier state) left Inactive, for the admin screen. */
+    public function inactiveQuery(): Builder;
+
+    /**
+     * Approved stores whose owner has not opened the panel since `$quietSince`
+     * — the ones the next sweeps will deactivate unless the owner comes back.
+     */
+    public function atRiskQuery(CarbonInterface $quietSince): Builder;
+
+    public function inactiveCount(): int;
+
+    public function atRiskCount(CarbonInterface $quietSince): int;
 }

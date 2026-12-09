@@ -30,6 +30,7 @@ use Modules\Admin\Report\Livewire\SalesReport;
 use Modules\Admin\Report\Livewire\SellerReport;
 use Modules\Admin\Report\Livewire\SubscriptionReport;
 use Modules\Admin\Seller\Http\Controllers\SellerDocumentController;
+use Modules\Admin\Seller\Livewire\InactiveSellerList;
 use Modules\Admin\Seller\Livewire\SellerCommissionForm;
 use Modules\Admin\Seller\Livewire\SellerList;
 use Modules\Admin\Seller\Livewire\SellerReview;
@@ -81,6 +82,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::prefix('sellers')->name('seller.')->group(function (): void {
             Route::get('/', SellerList::class)->name('index');
+            // Stores the inactivity sweep deactivated, and those it reaches next.
+            Route::get('inactive', InactiveSellerList::class)->name('inactive');
             Route::get('{id}', SellerReview::class)->whereNumber('id')->name('review');
             Route::get('{id}/zone', SellerZoneForm::class)->whereNumber('id')->name('zone');
             Route::get('{id}/commission', SellerCommissionForm::class)

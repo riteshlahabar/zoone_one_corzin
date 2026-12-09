@@ -13,6 +13,7 @@ use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -166,6 +167,27 @@ class Seller extends Model
         return $opens <= $closes
             ? $now >= $opens && $now <= $closes
             : $now >= $opens || $now <= $closes;
+    }
+
+    /** Whole days since the owner last opened the seller panel; null if never. */
+    protected function idleDays(): Attribute
+    {
+        return Attribute::get(fn (): ?int => $this->last_active_at === null
+            ? null
+            : (int) floor($this->last_active_at->diffInDays(IstDate::now())));
+    }
+
+    /** When the nightly sweep will deactivate this store if the owner stays away. */
+    protected function inactivityDueAt(): Attribute
+    {
+        return Attribute::get(fn () => $this->last_active_at?->copy()
+            ->addDays((int) config('seller.inactivity.days')));
+    }
+
+    /** Who made the last status decision: an admin's name, or the scheduler. */
+    protected function statusChangedByLabel(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->statusChangedBy?->name ?? 'System (inactivity sweep)');
     }
 
     /** Any KYC document still unverified, or none uploaded at all. */
