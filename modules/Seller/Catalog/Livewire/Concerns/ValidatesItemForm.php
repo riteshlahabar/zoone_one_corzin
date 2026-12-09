@@ -23,6 +23,7 @@ trait ValidatesItemForm
     protected function rules(): array
     {
         return [
+            ...$this->kindRules(),
             'form.category_id' => [
                 'required',
                 // Scoped to the store's own vertical, so a category id posted
@@ -39,15 +40,14 @@ trait ValidatesItemForm
             'form.return_policy' => ['nullable', 'string', 'max:500'],
             'form.is_in_stock' => ['boolean'],
             'form.gst_rate_id' => ['nullable', Rule::exists('gst_rates', 'id')->where('is_active', true)],
-            ...($this->countsStock()
-                ? ['form.stock_qty' => ['required', 'integer', 'min:0', 'max:'.self::MAX_STOCK]]
-                : []),
+            'form.stock_qty' => ['required', 'integer', 'min:0', 'max:'.self::MAX_STOCK],
         ];
     }
 
     protected function validationMessages(): array
     {
         return [
+            ...$this->kindMessages(),
             'form.category_id.required' => 'Choose the category this item belongs in.',
             'form.category_id.exists' => 'That category is not one your store can list under.',
             'form.name.required' => 'Enter the name customers will see.',
@@ -74,10 +74,6 @@ trait ValidatesItemForm
         $inStock = Field::checkbox('is_in_stock', 'In stock')
             ->hint('Switch off to pause selling without changing the quantity.');
 
-        if (! $this->countsStock()) {
-            return [$inStock];
-        }
-
         return [
             Field::number('stock_qty', 'Stock quantity')->required()->width(4)
                 ->placeholder('0')
@@ -100,12 +96,6 @@ trait ValidatesItemForm
                 ->placeholder('Not returnable — perishable')
                 ->hint('Optional. Left blank, your store return policy (My Store → Profile) is shown.'),
         ];
-    }
-
-    /** Products are counted; a Services store's offerings are not. */
-    private function countsStock(): bool
-    {
-        return ! $this->sellsServices();
     }
 
     private function specificationRule(): Closure

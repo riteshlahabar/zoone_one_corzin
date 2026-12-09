@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Catalog\Data;
 
+use App\Enums\ItemKind;
 use App\Support\Money;
 use App\Support\SpecificationList;
 use Illuminate\Support\Str;
@@ -30,7 +31,7 @@ final readonly class ItemData
         /**
          * Seller-panel fields, written only when the caller sent them, so an
          * edit from a screen without them (admin catalog, import) leaves the
-         * stored value alone: stock_qty, specifications, return_policy.
+         * stored value alone: stock_qty, specifications, return_policy, kind.
          *
          * @var array<string, mixed>
          */
@@ -79,11 +80,23 @@ final readonly class ItemData
             $optional['gst_rate_id'] = self::countOrNull($input['gst_rate_id']);
         }
 
+        if (array_key_exists('kind', $input)) {
+            $optional['kind'] = $input['kind'] instanceof ItemKind
+                ? $input['kind']
+                : ItemKind::from((string) $input['kind']);
+        }
+
         if (array_key_exists('return_policy', $input)) {
             $optional['return_policy'] = self::nullIfBlank($input['return_policy']);
         }
 
         return $optional;
+    }
+
+    /** The kind the caller set, or null when it leaves the stored one alone. */
+    public function kind(): ?ItemKind
+    {
+        return $this->optional['kind'] ?? null;
     }
 
     /** @return array<string, mixed> */

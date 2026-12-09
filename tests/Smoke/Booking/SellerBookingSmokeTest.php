@@ -9,7 +9,8 @@ use App\Actions\Booking\PlaceBookingAction;
 use App\Actions\Booking\RequestRescheduleAction;
 use App\Actions\Booking\SendEnquiryAction;
 use App\Enums\BookingStatus;
-use App\Enums\DisplayMode;
+use App\Enums\SuperCategoryType;
+use App\Models\SuperCategory;
 use App\Enums\ServiceLocation;
 use App\Enums\UserRole;
 use App\Models\Booking;
@@ -61,14 +62,18 @@ final class SellerBookingSmokeTest extends TestCase
         $this->get(route('seller.enquiry.show', ['id' => $enquiry->id]))->assertOk();
     }
 
-    public function test_the_menu_shows_bookings_for_a_service_store_only(): void
+    public function test_the_menu_shows_bookings_for_services_and_both_stores_only(): void
     {
-        $labels = collect(app(SellerMenu::class)->for($this->store->fresh('superCategory'), mayTrade: true))->pluck('label');
-        $this->assertContains('Bookings', $labels);
+        $labelsFor = function (SuperCategoryType $type): array {
+            $this->store->forceFill(['super_category_id' => SuperCategory::forType($type)->id])->save();
 
-        $this->vertical->forceFill(['display_mode' => DisplayMode::SellerFirst->value])->save();
-        $labels = collect(app(SellerMenu::class)->for($this->store->fresh('superCategory'), mayTrade: true))->pluck('label');
-        $this->assertNotContains('Bookings', $labels);
+            return collect(app(SellerMenu::class)->for($this->store->fresh('superCategory'), mayTrade: true))
+                ->pluck('label')->all();
+        };
+
+        $this->assertContains('Bookings', $labelsFor(SuperCategoryType::Service));
+        $this->assertContains('Bookings', $labelsFor(SuperCategoryType::Both));
+        $this->assertNotContains('Bookings', $labelsFor(SuperCategoryType::Product));
     }
 
     /** Detail and enquiry screens keep the Bookings menu open (data-zo-active). */

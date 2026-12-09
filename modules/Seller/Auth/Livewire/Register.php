@@ -143,14 +143,15 @@ final class Register extends Component
     }
 
     /**
-     * The verticals a store may be opened in. Inactive ones are absent, which
-     * is why the Action re-checks the posted id rather than trusting it.
+     * What a store may sell: the three fixed rows — Product, Services, Both.
+     * Inactive ones are absent, which is why the Action re-checks the posted
+     * id rather than trusting it.
      *
      * @return Collection<int, SuperCategory>
      */
     private function verticals(): Collection
     {
-        return SuperCategory::query()->active()->ordered()->get();
+        return SuperCategory::query()->active()->whereNotNull('type')->ordered()->get();
     }
 
     /**
@@ -224,7 +225,8 @@ final class Register extends Component
             'password' => ['required', 'string', 'min:8', 'same:passwordConfirmation'],
             'passwordConfirmation' => ['required', 'string'],
             'storeName' => ['required', 'string', 'max:150'],
-            'superCategoryId' => ['required', 'integer', Rule::exists('super_categories', 'id')],
+            'superCategoryId' => ['required', 'integer',
+                Rule::exists('super_categories', 'id')->whereNotNull('type')],
             'addressLine' => ['required', 'string', 'max:255'],
             'pincode' => ['required', 'string', Pincode::RULE],
         ];
@@ -248,9 +250,9 @@ final class Register extends Component
             'passwordConfirmation.required' => 'Repeat the password to confirm it.',
             'storeName.required' => 'Enter the name customers will see.',
             'storeName.max' => 'A store name cannot exceed 150 characters.',
-            'superCategoryId.required' => 'Choose what this store sells.',
-            'superCategoryId.integer' => 'Choose what this store sells.',
-            'superCategoryId.exists' => 'Choose what this store sells.',
+            'superCategoryId.required' => 'Choose what this store sells: Product, Services or Both.',
+            'superCategoryId.integer' => 'Choose what this store sells: Product, Services or Both.',
+            'superCategoryId.exists' => 'Choose Product, Services or Both from the list.',
             'addressLine.required' => 'Enter the street address of the store.',
             'addressLine.max' => 'An address cannot exceed 255 characters.',
             'pincode.required' => 'Enter the 6-digit pincode of the store.',

@@ -6,7 +6,7 @@ namespace Tests\Smoke\Concerns;
 
 use App\Actions\Seller\ApproveSellerAction;
 use App\Enums\DeliveryType;
-use App\Enums\DisplayMode;
+use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Models\CommissionSlab;
 use App\Models\Seller;
@@ -15,9 +15,10 @@ use App\Models\User;
 use App\Support\IstDate;
 
 /**
- * The fixture every seller-panel smoke test needs: a vertical with a ₹99
- * floor, a seller account, its store, and approval granted through the real
- * ApproveSellerAction so the fixture cannot drift from the domain.
+ * The fixture every seller-panel smoke test needs: one of the three fixed
+ * super-categories (Product by default) given a ₹99 floor, a seller account,
+ * its store, and approval granted through the real ApproveSellerAction so the
+ * fixture cannot drift from the domain.
  *
  * Kept apart from the assertions so neither file has two reasons to change.
  */
@@ -31,7 +32,7 @@ trait BuildsASellerStore
 
     private SuperCategory $vertical;
 
-    private function buildApprovedStore(string $emailPrefix): void
+    private function buildApprovedStore(string $emailPrefix, SuperCategoryType $type = SuperCategoryType::Product): void
     {
         $slab = CommissionSlab::query()->create([
             'name' => 'Smoke default',
@@ -40,18 +41,7 @@ trait BuildsASellerStore
             'is_active' => true,
         ]);
 
-        $this->vertical = SuperCategory::query()->create([
-            'name' => 'Food',
-            'slug' => 'food',
-            'icon' => 'home',
-            'sort_order' => 1,
-            'is_active' => true,
-            'display_mode' => DisplayMode::SellerFirst->value,
-            'delivery_type' => DeliveryType::Both->value,
-            'min_order_paise' => 9900,
-            'handler_key' => 'generic',
-            'default_commission_slab_id' => $slab->id,
-        ]);
+        $this->vertical = $this->typedVertical($type, $slab);
 
         $this->owner = User::query()->create([
             'name' => 'Smoke Seller',
@@ -90,5 +80,24 @@ trait BuildsASellerStore
 
         $this->store->refresh();
         $this->owner->refresh();
+    }
+
+    /**
+     * The migration-seeded row for a type, given the ₹99 floor and the slab
+     * the fixtures price against. Never a new vertical: there are only three.
+     */
+    private function typedVertical(SuperCategoryType $type, CommissionSlab $slab): SuperCategory
+    {
+        $vertical = SuperCategory::forType($type);
+
+        $vertical->forceFill([
+            'is_active' => true,
+            'delivery_type' => DeliveryType::Both->value,
+            'min_order_paise' => 9900,
+            'handler_key' => 'generic',
+            'default_commission_slab_id' => $slab->id,
+        ])->save();
+
+        return $vertical->refresh();
     }
 }

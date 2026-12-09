@@ -6,7 +6,11 @@ namespace App\Actions\Catalog\Data;
 
 use Illuminate\Support\Str;
 
-/** Validated input for creating or updating a category node. */
+/**
+ * Validated input for creating or updating a category node. The slug is only
+ * a base (an imported slug, else the name); the Action makes it unique inside
+ * the super-category.
+ */
 final readonly class CategoryData
 {
     public function __construct(

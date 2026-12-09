@@ -6,14 +6,16 @@ namespace Database\Seeders;
 
 use App\Enums\DeliveryType;
 use App\Enums\DisplayMode;
+use App\Enums\SuperCategoryType;
 use App\Models\CommissionSlab;
 use App\Models\SuperCategory;
 use App\Support\IstDate;
 use Illuminate\Database\Seeder;
 
 /**
- * Seed data, not a fixed list. These five verticals are rows an admin can edit,
- * rename or deactivate from the panel — nothing in the code depends on them.
+ * The three fixed super-categories — Product, Services, Both — keyed by type,
+ * plus the platform default commission slab. Admin creates categories under
+ * them; there are no other verticals.
  */
 class TaxonomySeeder extends Seeder
 {
@@ -31,27 +33,23 @@ class TaxonomySeeder extends Seeder
             ],
         );
 
-        $verticals = [
-            ['Food', 'food', 'home', DisplayMode::SellerFirst, DeliveryType::Both, 9900, false, false],
-            ['Medicine', 'medicine', 'support-ticket', DisplayMode::SearchFirst, DeliveryType::Seller, 0, true, false],
-            ['Products', 'products', 'ecommerce', DisplayMode::ItemFirst, DeliveryType::Both, 0, false, false],
-            ['Stationery', 'stationery', 'form', DisplayMode::ItemFirst, DeliveryType::Both, 0, false, false],
-            ['Water', 'water', 'charts', DisplayMode::SkuList, DeliveryType::Seller, 0, false, true],
+        $rows = [
+            [SuperCategoryType::Product, 'product', 'ecommerce', DisplayMode::ItemFirst],
+            [SuperCategoryType::Service, 'services', 'support-ticket', DisplayMode::Service],
+            [SuperCategoryType::Both, 'both', 'charts', DisplayMode::ItemFirst],
         ];
 
-        foreach ($verticals as $index => [$name, $slug, $icon, $mode, $delivery, $minOrder, $rx, $subscription]) {
+        foreach ($rows as $index => [$type, $slug, $icon, $mode]) {
             SuperCategory::query()->updateOrCreate(
-                ['slug' => $slug],
+                ['type' => $type->value],
                 [
-                    'name' => $name,
+                    'name' => $type->label(),
+                    'slug' => $slug,
                     'icon' => $icon,
                     'sort_order' => $index + 1,
                     'is_active' => true,
                     'display_mode' => $mode->value,
-                    'delivery_type' => $delivery->value,
-                    'requires_prescription' => $rx,
-                    'allows_subscription' => $subscription,
-                    'min_order_paise' => $minOrder,
+                    'delivery_type' => DeliveryType::Both->value,
                     'handler_key' => 'generic',
                     'default_commission_slab_id' => $slab->id,
                 ],

@@ -4,17 +4,28 @@ declare(strict_types=1);
 
 namespace App\Actions\Catalog;
 
+use App\Actions\Catalog\Concerns\SuffixesSlug;
 use App\Actions\Catalog\Data\CategoryData;
 use App\Models\Category;
+use App\Repositories\Contracts\CatalogRepositoryContract;
 use InvalidArgumentException;
 
 final class CreateCategoryAction
 {
+    use SuffixesSlug;
+
+    public function __construct(private readonly CatalogRepositoryContract $catalog) {}
+
     public function handle(CategoryData $data): Category
     {
         $this->assertParentInSameVertical($data);
 
-        return Category::query()->create($data->toAttributes());
+        $slug = $this->freeSlug(
+            $data->slug,
+            fn (string $s): bool => $this->catalog->categorySlugExists($s, $data->superCategoryId),
+        );
+
+        return Category::query()->create([...$data->toAttributes(), 'slug' => $slug]);
     }
 
     /** A category tree never spans verticals, so the parent must share the vertical. */

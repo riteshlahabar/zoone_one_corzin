@@ -12,8 +12,8 @@ use Illuminate\Support\Collection;
 
 /**
  * Public reads for the services vertical. A service is a published `items`
- * row in a category whose super-category has display_mode = service; its
- * packages are child rows. Nothing here branches on a slug.
+ * row of kind service in a category under the Services or Both
+ * super-category; its packages are child rows of kind service. Nothing here branches on a slug.
  *
  * Every method is guest-safe: it returns only what a visitor may see — a
  * published service with at least one bookable package, from an approved store.

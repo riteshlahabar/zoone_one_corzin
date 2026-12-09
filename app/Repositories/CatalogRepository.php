@@ -30,14 +30,12 @@ final class CatalogRepository implements CatalogRepositoryContract
 
     public function activeSuperCategories(): Collection
     {
-        return SuperCategory::query()->active()->ordered()->get();
+        return $this->storefrontSuperCategories()->get();
     }
 
     public function publicDirectory(): Collection
     {
-        return SuperCategory::query()
-            ->active()
-            ->ordered()
+        return $this->storefrontSuperCategories()
             ->with(['rootCategories' => function (HasMany $categories): void {
                 $categories
                     ->active()
@@ -178,6 +176,19 @@ final class CatalogRepository implements CatalogRepositoryContract
         }
 
         return $ids;
+    }
+
+    /**
+     * The storefront's verticals: the active typed rows (Product, Services,
+     * Both) that hold at least one active root category, in display order.
+     */
+    private function storefrontSuperCategories(): Builder
+    {
+        return SuperCategory::query()
+            ->active()
+            ->whereNotNull('type')
+            ->whereHas('rootCategories', fn (Builder $category) => $category->where('is_active', true))
+            ->ordered();
     }
 
     /**

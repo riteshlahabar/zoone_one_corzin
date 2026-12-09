@@ -8,7 +8,7 @@ use App\Actions\Catalog\DeleteSuperCategoryAction;
 use App\Actions\Seller\ApproveSellerAction;
 use App\Actions\Seller\SuspendSellerAction;
 use App\Enums\DeliveryType;
-use App\Enums\DisplayMode;
+use App\Enums\SuperCategoryType;
 use App\Enums\SellerDocumentType;
 use App\Enums\SellerStatus;
 use App\Enums\UserRole;
@@ -66,16 +66,9 @@ final class AdminPanelSmokeTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->vertical = SuperCategory::query()->create([
-            'name' => 'Food',
-            'slug' => 'food',
-            'icon' => 'home',
-            'sort_order' => 1,
-            'is_active' => true,
-            'display_mode' => DisplayMode::SellerFirst->value,
-            'delivery_type' => DeliveryType::Both->value,
+        $this->vertical = SuperCategory::forType(SuperCategoryType::Product);
+        $this->vertical->update([
             'min_order_paise' => 9900,
-            'handler_key' => 'generic',
             'default_commission_slab_id' => $slab->id,
         ]);
 
@@ -286,7 +279,7 @@ final class AdminPanelSmokeTest extends TestCase
             ->set('form.name', '')
             ->set('form.icon', '')
             ->call('submit')
-            ->assertHasErrors(['form.name' => 'required'])
-            ->assertDispatched('crud-focus-invalid', field: 'name');
+            ->assertHasErrors(['form.type' => 'required', 'form.name' => 'required'])
+            ->assertDispatched('crud-focus-invalid', field: 'type');
     }
 }

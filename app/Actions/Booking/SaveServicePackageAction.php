@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Booking;
 
 use App\Actions\Booking\Data\ServicePackageData;
+use App\Enums\ItemKind;
 use App\Exceptions\BookingBlockedException;
 use App\Models\Item;
 use Illuminate\Support\Str;
@@ -37,6 +38,7 @@ final class SaveServicePackageAction
             'seller_id' => $service->seller_id,
             'category_id' => $service->category_id,
             'parent_item_id' => $service->id,
+            'kind' => ItemKind::Service->value,
             'name' => $data->name,
             'slug' => Str::slug($service->slug.'-'.$data->name).'-'.Str::lower(Str::random(4)),
             'unit_label' => 'package',

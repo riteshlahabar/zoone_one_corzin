@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
-use App\Enums\DisplayMode;
+use App\Enums\ItemKind;
 use App\Enums\ItemStatus;
+use App\Enums\SuperCategoryType;
 use App\Models\BookingQuestion;
 use App\Models\Category;
 use App\Models\Item;
@@ -194,14 +195,16 @@ final class ServiceRepository implements ServiceRepositoryContract
     }
 
     /**
-     * A sellable root item, in an active service category, from an approved
-     * store, with at least one bookable package.
+     * A sellable root item of kind service, in an active category under the
+     * Services or Both super-category, from an approved store, with at least
+     * one bookable package.
      *
      * @param  list<int>  $categoryIds
      */
     private function bookableService(Builder $item, array $categoryIds = []): void
     {
         $item->sellable()
+            ->where('items.kind', ItemKind::Service->value)
             ->whereHas('category', function (Builder $category): void {
                 $category->where('is_active', true)
                     ->whereHas('superCategory', fn (Builder $sc) => $this->inServiceVertical($sc));
@@ -221,7 +224,8 @@ final class ServiceRepository implements ServiceRepositoryContract
      */
     private function bookablePackage(Builder|HasMany $package): void
     {
-        $package->where('is_in_stock', true)
+        $package->where('kind', ItemKind::Service->value)
+            ->where('is_in_stock', true)
             ->where('is_stock_blocked', false)
             ->whereNotNull('duration_max_minutes');
     }
@@ -229,7 +233,7 @@ final class ServiceRepository implements ServiceRepositoryContract
     private function inServiceVertical(Builder $superCategory): void
     {
         $superCategory->where('is_active', true)
-            ->where('display_mode', DisplayMode::Service->value);
+            ->whereIn('type', [SuperCategoryType::Service->value, SuperCategoryType::Both->value]);
     }
 
     /** @param list<int> $categoryIds */
@@ -241,6 +245,8 @@ final class ServiceRepository implements ServiceRepositoryContract
             ->selectRaw('min(pkg.price_paise)')
             ->whereColumn('svc.seller_id', 'sellers.id')
             ->where('svc.status', ItemStatus::Published->value)
+            ->where('svc.kind', ItemKind::Service->value)
+            ->where('pkg.kind', ItemKind::Service->value)
             ->where('svc.is_in_stock', true)
             ->where('svc.is_stock_blocked', false)
             ->where('pkg.is_in_stock', true)

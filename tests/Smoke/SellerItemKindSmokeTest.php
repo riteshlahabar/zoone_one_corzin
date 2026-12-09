@@ -1,0 +1,210 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Smoke;
+
+use App\Actions\Catalog\Data\ItemData;
+use App\Actions\Catalog\UpsertItemAction;
+use App\Enums\ItemKind;
+use App\Enums\SuperCategoryType;
+use App\Models\Category;
+use App\Models\Item;
+use App\Models\SuperCategory;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use InvalidArgumentException;
+use Livewire\Livewire;
+use Modules\Seller\Catalog\Livewire\ItemForm;
+use Modules\Seller\Catalog\Livewire\ItemList;
+use Modules\Seller\Catalog\Livewire\ServiceForm;
+use Modules\Seller\Shell\SellerMenu;
+use Tests\Smoke\Concerns\BuildsASellerStore;
+use Tests\TestCase;
+
+/**
+ * What a store may add follows its super-category's type: a Product store
+ * adds products, a Services store services, and a Both store picks one on
+ * the add screen. Every row records its kind.
+ *
+ *   php artisan test --filter=SellerItemKindSmokeTest
+ */
+final class SellerItemKindSmokeTest extends TestCase
+{
+    use BuildsASellerStore, RefreshDatabase;
+
+    private Category $category;
+
+    private function storeOfType(SuperCategoryType $type): void
+    {
+        $this->buildApprovedStore('kind-'.$type->value, $type);
+
+        $this->category = Category::query()->create([
+            'super_category_id' => $this->vertical->id,
+            'name' => 'Shelf '.$type->value,
+            'slug' => 'shelf-'.$type->value,
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->owner);
+    }
+
+    public function test_a_both_store_chooses_product_or_service_on_the_add_screen(): void
+    {
+        $this->storeOfType(SuperCategoryType::Both);
+
+        $this->get(route('seller.item.create'))->assertOk()
+            ->assertSee('What are you adding?')->assertSee('Stock quantity');
+        $this->get(route('seller.service.create'))->assertOk()
+            ->assertSee('What are you adding?')->assertSee('Shortest time (minutes)');
+
+        Livewire::test(ItemForm::class)
+            ->assertSet('form.kind', 'product')
+            ->call('switchKind', 'service')
+            ->assertRedirect(route('seller.service.create'));
+
+        Livewire::test(ServiceForm::class)
+            ->assertSet('form.kind', 'service')
+            ->call('switchKind', 'product')
+            ->assertRedirect(route('seller.item.create'));
+    }
+
+    public function test_a_both_store_saves_each_kind_from_its_own_form(): void
+    {
+        $this->storeOfType(SuperCategoryType::Both);
+
+        Livewire::test(ItemForm::class)
+            ->set('form.name', 'Steel Bottle')
+            ->set('form.category_id', (string) $this->category->id)
+            ->set('form.unit_label', '1 piece')
+            ->set('form.price_rupees', '349')
+            ->set('form.stock_qty', '10')
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        Livewire::test(ServiceForm::class)
+            ->set('form.name', 'Bottle Engraving')
+            ->set('form.category_id', (string) $this->category->id)
+            ->set('form.price_rupees', '199')
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $this->assertSame(ItemKind::Product, Item::query()->where('name', 'Steel Bottle')->sole()->kind);
+        $service = Item::query()->where('name', 'Bottle Engraving')->sole();
+        $this->assertSame(ItemKind::Service, $service->kind);
+        $this->assertSame(ItemKind::Service, $service->packages()->sole()->kind);
+    }
+
+    public function test_the_item_kind_decides_which_edit_form_opens(): void
+    {
+        $this->storeOfType(SuperCategoryType::Both);
+        $service = $this->makeItem(ItemKind::Service);
+        $product = $this->makeItem(ItemKind::Product);
+
+        $this->get(route('seller.item.edit', ['id' => $service->id]))
+            ->assertRedirect(route('seller.service.edit', ['id' => $service->id]));
+        $this->get(route('seller.service.edit', ['id' => $product->id]))
+            ->assertRedirect(route('seller.item.edit', ['id' => $product->id]));
+        // No choice once the row exists.
+        $this->get(route('seller.item.edit', ['id' => $product->id]))->assertOk()
+            ->assertDontSee('What are you adding?');
+
+        Livewire::test(ItemList::class)->call('rowAction', 'edit', $service->id)
+            ->assertRedirect(route('seller.service.edit', ['id' => $service->id]));
+    }
+
+    public function test_the_add_button_and_menu_follow_the_store_type(): void
+    {
+        $this->storeOfType(SuperCategoryType::Both);
+        $this->get(route('seller.item.index'))->assertOk()->assertSee('Add item or service');
+        $this->assertSame(['Add item', 'Add service'], $this->addLinks());
+
+        $this->moveStoreTo(SuperCategoryType::Product);
+        $this->get(route('seller.item.index'))->assertOk()->assertSee('Add item')->assertDontSee('Add service');
+        $this->assertSame(['Add item'], $this->addLinks());
+
+        $this->moveStoreTo(SuperCategoryType::Service);
+        $this->get(route('seller.item.index'))->assertOk()->assertSee('Add service');
+        $this->assertSame(['Add service'], $this->addLinks());
+        $this->get(route('seller.item.create'))->assertRedirect(route('seller.service.create'));
+    }
+
+    public function test_a_product_store_is_preset_and_saves_products(): void
+    {
+        $this->storeOfType(SuperCategoryType::Product);
+
+        $this->get(route('seller.item.create'))->assertOk()->assertDontSee('What are you adding?');
+        $this->get(route('seller.service.create'))->assertRedirect(route('seller.item.create'));
+
+        // A crafted call cannot switch a Product store to the service form.
+        Livewire::test(ItemForm::class)->call('switchKind', 'service')->assertNoRedirect();
+
+        $this->assertSame(ItemKind::Product, $this->makeItem(ItemKind::Product)->kind);
+    }
+
+    public function test_the_category_list_holds_only_the_stores_own_super_category(): void
+    {
+        $this->storeOfType(SuperCategoryType::Both);
+        $foreign = Category::query()->create([
+            'super_category_id' => SuperCategory::forType(SuperCategoryType::Product)->id,
+            'name' => 'Foreign Shelf', 'slug' => 'foreign-shelf', 'sort_order' => 1, 'is_active' => true,
+        ]);
+
+        $this->get(route('seller.item.create'))->assertSee('Shelf both')->assertDontSee('Foreign Shelf');
+
+        Livewire::test(ServiceForm::class)
+            ->set('form.name', 'Repair')
+            ->set('form.category_id', (string) $foreign->id)
+            ->set('form.price_rupees', '99')
+            ->call('submit')
+            ->assertHasErrors(['form.category_id' => 'exists']);
+    }
+
+    public function test_the_action_refuses_a_kind_the_store_does_not_sell(): void
+    {
+        $this->storeOfType(SuperCategoryType::Product);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->makeItem(ItemKind::Service);
+    }
+
+    public function test_a_services_store_cannot_add_a_product(): void
+    {
+        $this->storeOfType(SuperCategoryType::Service);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->makeItem(ItemKind::Product);
+    }
+
+    private function makeItem(ItemKind $kind): Item
+    {
+        return app(UpsertItemAction::class)->handle(ItemData::fromArray([
+            'seller_id' => $this->store->id,
+            'category_id' => $this->category->id,
+            'kind' => $kind,
+            'name' => 'A '.$kind->value,
+            'unit_label' => $kind === ItemKind::Service ? 'service' : '1 piece',
+            'price_rupees' => '100',
+        ]));
+    }
+
+    /** The store moves to a type's row, taking its category along. */
+    private function moveStoreTo(SuperCategoryType $type): void
+    {
+        $id = SuperCategory::forType($type)->id;
+        $this->store->forceFill(['super_category_id' => $id])->save();
+        $this->category->forceFill(['super_category_id' => $id])->save();
+        // A fresh user, so the sidebar does not read a cached seller relation.
+        $this->actingAs($this->owner->fresh());
+    }
+
+    /** @return list<string> */
+    private function addLinks(): array
+    {
+        $menu = app(SellerMenu::class)->for($this->store->fresh('superCategory'), mayTrade: true);
+        $catalog = collect($menu)->firstWhere('label', 'Catalog');
+
+        return collect($catalog['children'])->pluck('label')
+            ->filter(fn (string $label) => str_starts_with($label, 'Add '))->values()->all();
+    }
+}

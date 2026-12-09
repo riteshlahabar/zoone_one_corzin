@@ -6,7 +6,7 @@ namespace Tests\Smoke;
 
 use App\Actions\Seller\SetSellerCommissionAction;
 use App\Enums\DeliveryType;
-use App\Enums\DisplayMode;
+use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Models\CommissionSlab;
 use App\Models\Seller;
@@ -57,18 +57,14 @@ final class SellerSettingsSmokeTest extends TestCase
             'is_active' => true,
         ]);
 
-        $vertical = SuperCategory::query()->create([
-            'name' => 'Food',
-            'slug' => 'food',
-            'icon' => 'home',
-            'sort_order' => 1,
+        $vertical = SuperCategory::forType(SuperCategoryType::Product);
+        $vertical->forceFill([
             'is_active' => true,
-            'display_mode' => DisplayMode::SellerFirst->value,
             'delivery_type' => DeliveryType::Both->value,
             'min_order_paise' => 9900,
             'handler_key' => 'generic',
             'default_commission_slab_id' => $this->verticalSlab->id,
-        ]);
+        ])->save();
 
         $owner = User::query()->create([
             'name' => 'Settings Seller',

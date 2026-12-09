@@ -46,6 +46,7 @@ final class RegisterSellerAction
     {
         $vertical = SuperCategory::query()
             ->active()
+            ->whereNotNull('type')
             ->find($data->superCategoryId);
 
         // Checked here and not only on the screen: the select was rendered

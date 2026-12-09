@@ -8,6 +8,7 @@ use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\SyncItemVariantsAction;
 use App\Actions\Catalog\UpsertItemAction;
+use App\Enums\ItemKind;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
@@ -43,10 +44,9 @@ final class ItemForm extends ResourceForm
 
     public function mount(?int $id = null): void
     {
-        // A Services store adds and edits services on their own form.
-        if ($this->sellsServices()) {
-            $this->redirectRoute($id === null ? 'seller.service.create' : 'seller.service.edit',
-                $id === null ? [] : ['id' => $id], navigate: true);
+        // A Services store adds services on their own form.
+        if ($id === null && ! $this->storeSells(ItemKind::Product)) {
+            $this->redirectRoute('seller.service.create', navigate: true);
 
             return;
         }
@@ -54,7 +54,7 @@ final class ItemForm extends ResourceForm
         $this->form = $this->blankForm();
 
         if ($id === null) {
-            $this->form['is_in_stock'] = true;
+            $this->form = [...$this->form, 'is_in_stock' => true, 'kind' => ItemKind::Product->value];
             $this->syncStatus(null);
 
             return;
@@ -64,6 +64,13 @@ final class ItemForm extends ResourceForm
 
         // 404, not 403: a store has no business learning the row exists.
         abort_if($item === null, 404);
+
+        // The item's own kind decides the form, whatever the store sells now.
+        if ($item->kind === ItemKind::Service) {
+            $this->redirectRoute('seller.service.edit', ['id' => $id], navigate: true);
+
+            return;
+        }
 
         $this->itemId = (int) $item->id;
         $this->fillForm($this->valuesFrom($item));
@@ -93,6 +100,7 @@ final class ItemForm extends ResourceForm
         $config = FormConfig::make($this->isEditing() ? 'Edit item' : 'Add item')
             ->subtitle('Your item goes live on the storefront as soon as you save it.')
             ->section('Basic details', [
+                ...$this->kindFields(),
                 Field::text('name', 'Item name')->required()->width(6)
                     ->placeholder('Green Capsicum'),
                 Field::select('category_id', 'Category', $this->categoryOptions())->required()->width(6)
@@ -119,9 +127,8 @@ final class ItemForm extends ResourceForm
             ->submitLabel($this->isEditing() ? 'Save item' : 'Create item')
             ->cancelRoute('seller.item.index');
 
-        // Other sizes or packs, once the product exists. Products only:
-        // a Services store adds package tiers from its own screen.
-        if ($this->isEditing() && $this->countsStock()) {
+        // Other sizes or packs, once the product exists.
+        if ($this->isEditing()) {
             $config->after('seller-catalog::variants-panel', ['itemId' => $this->itemId]);
         }
 
@@ -144,6 +151,9 @@ final class ItemForm extends ResourceForm
             ...$this->form,
             // Always the signed-in store. The form carries no field for this.
             'seller_id' => (int) $store->id,
+            // This screen only ever writes products; UpsertItemAction refuses
+            // one for a store that does not sell them.
+            'kind' => ItemKind::Product,
             // Not a form field: kept on edit so the item's URL never moves,
             // and made from the name on create.
             'slug' => $item?->slug ?? app(ItemSlug::class)->free((string) $this->form['name'], (int) $store->id),
@@ -155,9 +165,7 @@ final class ItemForm extends ResourceForm
             auth()->user(),
         );
 
-        if ($this->countsStock()) {
-            app(SyncItemVariantsAction::class)->handle($saved);
-        }
+        app(SyncItemVariantsAction::class)->handle($saved);
 
         // Publishing is where the store is asked for a plan: the item is kept
         // as a draft and the seller is taken to choose one.
@@ -172,6 +180,11 @@ final class ItemForm extends ResourceForm
             .($saved->status->canSell() ? ' and live on the storefront.' : '.'));
 
         return route('seller.item.edit', ['id' => $saved->id]);
+    }
+
+    protected function formKind(): ItemKind
+    {
+        return ItemKind::Product;
     }
 
     /** @return array<string, mixed> */

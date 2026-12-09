@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\DeliveryType;
 use App\Enums\DisplayMode;
+use App\Enums\SuperCategoryType;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * columns, or resolve handler_key to a FulfilmentStrategy.
  */
 #[Fillable([
-    'name', 'slug', 'icon', 'accent_colour', 'sort_order', 'is_active',
+    'type', 'name', 'slug', 'icon', 'accent_colour', 'sort_order', 'is_active',
     'display_mode', 'delivery_type', 'requires_prescription', 'allows_subscription',
     'min_order_paise', 'handler_key', 'default_commission_slab_id',
 ])]
@@ -28,6 +29,7 @@ class SuperCategory extends Model
     protected function casts(): array
     {
         return [
+            'type' => SuperCategoryType::class,
             'sort_order' => 'integer',
             'is_active' => 'boolean',
             'display_mode' => DisplayMode::class,
@@ -66,6 +68,18 @@ class SuperCategory extends Model
     public function minOrder(): Money
     {
         return Money::fromPaise((int) $this->min_order_paise);
+    }
+
+    /** The fixed row for a type: Product, Services or Both. */
+    public static function forType(SuperCategoryType $type): ?self
+    {
+        return static::query()->where('type', $type->value)->first();
+    }
+
+    /** Whether stores in this super-category take bookings (Services or Both). */
+    public function sellsServices(): bool
+    {
+        return $this->type?->sellsServices() ?? false;
     }
 
     #[Scope]

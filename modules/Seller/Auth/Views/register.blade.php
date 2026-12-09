@@ -31,7 +31,7 @@
 
                             <div class="form-group">
                                 <label class="col-form-label" for="store-vertical">
-                                    What does it sell? <span class="text-danger">*</span>
+                                    What this store sells <span class="text-danger">*</span>
                                 </label>
                                 <select class="form-control @error('superCategoryId') is-invalid @enderror"
                                     id="store-vertical" data-field="superCategoryId" required

@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
-use App\Enums\DeliveryType;
-use App\Enums\DisplayMode;
 use App\Enums\SellerStatus;
+use App\Enums\SuperCategoryType;
+use App\Models\Category;
 use App\Models\SuperCategory;
+use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route as Router;
@@ -161,25 +162,25 @@ final class CustomerHomeSmokeTest extends TestCase
             ->assertDontSee($this->owner->email);
     }
 
-    /** Category tiles are admin's active verticals, in admin's own order. */
+    /** Category tiles are the active typed rows that hold an active root category. */
     public function test_only_active_verticals_are_offered_as_category_tiles(): void
     {
-        $hidden = SuperCategory::query()->create([
-            'name' => 'Switched Off Vertical',
-            'slug' => 'switched-off',
-            'icon' => 'home',
-            'sort_order' => 9,
-            'is_active' => false,
-            'display_mode' => DisplayMode::ItemFirst->value,
-            'delivery_type' => DeliveryType::Both->value,
-            'handler_key' => 'generic',
+        $hidden = SuperCategory::forType(SuperCategoryType::Both);
+        $hidden->forceFill(['is_active' => false])->save();
+        Category::query()->create([
+            'super_category_id' => $hidden->id, 'name' => 'Switched Off Branch',
+            'slug' => 'switched-off-branch', 'sort_order' => 1, 'is_active' => true,
         ]);
 
         $response = $this->get(route('customer.home'));
 
         $response->assertOk();
         $response->assertSee($this->vertical->name);
-        $response->assertDontSee($hidden->name);
+        // Both is switched off and Services holds no category: neither is a tile.
+        $this->assertSame(
+            [$this->vertical->name],
+            app(CatalogRepositoryContract::class)->activeSuperCategories()->pluck('name')->all(),
+        );
     }
 
     /**

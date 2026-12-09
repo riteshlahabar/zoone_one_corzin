@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Smoke\Booking;
 
-use App\Enums\DisplayMode;
+use App\Enums\ItemKind;
+use App\Enums\SuperCategoryType;
+use App\Models\SuperCategory;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -47,7 +49,7 @@ final class SellerServiceFormSmokeTest extends TestCase
 
     public function test_a_product_store_never_sees_the_service_form(): void
     {
-        $this->vertical->forceFill(['display_mode' => DisplayMode::SellerFirst->value])->save();
+        $this->store->forceFill(['super_category_id' => SuperCategory::forType(SuperCategoryType::Product)->id])->save();
 
         $this->get(route('seller.service.create'))->assertRedirect(route('seller.item.create'));
     }
@@ -69,12 +71,14 @@ final class SellerServiceFormSmokeTest extends TestCase
 
         $service = Item::query()->where('name', 'Sofa Shampoo')->firstOrFail();
         $this->assertSame('service', $service->unit_label);
+        $this->assertSame(ItemKind::Service, $service->kind);
         $this->assertSame(99900, (int) $service->compare_at_price_paise);
         $this->assertSame([45, 75], [(int) $service->duration_min_minutes, (int) $service->duration_max_minutes]);
         $this->assertTrue((bool) $service->serves_at_customer && (bool) $service->serves_at_provider);
         $this->assertSame(4900, (int) $service->visit_fee_paise);
 
         $package = $service->packages()->sole();
+        $this->assertSame(ItemKind::Service, $package->kind);
         $this->assertSame(['Standard', 69900, 75], [$package->name, (int) $package->price_paise, (int) $package->duration_max_minutes]);
     }
 
@@ -91,7 +95,9 @@ final class SellerServiceFormSmokeTest extends TestCase
                 'form.name' => 'required', 'form.category_id' => 'required',
                 'form.compare_at_rupees', 'form.duration_max_minutes', 'form.serves_at_customer',
             ])
-            ->assertDispatched('crud-focus-invalid', field: 'name');
+            ->assertDispatched('crud-focus-invalid', field: 'name')
+            // A one-type store is preset: no Product / Service choice.
+            ->assertDontSee('What are you adding?');
     }
 
     public function test_editing_keeps_packages_and_another_stores_service_is_not_found(): void

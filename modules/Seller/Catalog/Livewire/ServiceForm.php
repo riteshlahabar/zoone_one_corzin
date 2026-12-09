@@ -9,6 +9,7 @@ use App\Actions\Booking\SaveServiceDetailsAction;
 use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\UpsertItemAction;
+use App\Enums\ItemKind;
 use App\Exceptions\BookingBlockedException;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
@@ -23,7 +24,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesServiceForm;
 
 /**
- * Add or edit one of a Services store's services. A service is a catalog
+ * Add or edit one of a Services or Both store's services. A service is a catalog
  * item with no stock, so it gets its own fields: duration, where the job is
  * done and a visit fee. Its packages are managed below the form once saved.
  *
@@ -39,9 +40,9 @@ final class ServiceForm extends ResourceForm
 
     public function mount(?int $id = null): void
     {
-        if (! $this->sellsServices()) {
-            $this->redirectRoute($id === null ? 'seller.item.create' : 'seller.item.edit',
-                $id === null ? [] : ['id' => $id], navigate: true);
+        // A Product store adds products on their own form.
+        if ($id === null && ! $this->storeSells(ItemKind::Service)) {
+            $this->redirectRoute('seller.item.create', navigate: true);
 
             return;
         }
@@ -49,7 +50,8 @@ final class ServiceForm extends ResourceForm
         $this->form = $this->blankForm();
 
         if ($id === null) {
-            $this->form = [...$this->form, 'serves_at_customer' => true, 'is_in_stock' => true,
+            $this->form = [...$this->form, 'kind' => ItemKind::Service->value,
+                'serves_at_customer' => true, 'is_in_stock' => true,
                 'duration_min_minutes' => '60', 'duration_max_minutes' => '90'];
             $this->syncStatus(null);
 
@@ -58,6 +60,13 @@ final class ServiceForm extends ResourceForm
 
         $service = $this->ownService($id);
         abort_if($service === null, 404);
+
+        // The row's own kind decides the form, whatever the store sells now.
+        if ($service->kind !== ItemKind::Service) {
+            $this->redirectRoute('seller.item.edit', ['id' => $id], navigate: true);
+
+            return;
+        }
 
         $this->itemId = (int) $service->id;
         $this->fillForm($this->valuesFrom($service));
@@ -87,6 +96,7 @@ final class ServiceForm extends ResourceForm
         $config = FormConfig::make($this->isEditing() ? 'Edit service' : 'Add service')
             ->subtitle('Customers can book your service once it is live and you have weekly slots.')
             ->section('Basic details', [
+                ...$this->kindFields(),
                 Field::text('name', 'Service name')->required()->width(6)
                     ->placeholder('Deep Home Cleaning'),
                 Field::select('category_id', 'Category', $this->categoryOptions())->required()->width(6)
@@ -125,6 +135,8 @@ final class ServiceForm extends ResourceForm
 
         $data = ItemData::fromArray([
             'seller_id' => (int) $store->id,
+            // UpsertItemAction refuses a service for a store that sells none.
+            'kind' => ItemKind::Service,
             'category_id' => $this->form['category_id'],
             'name' => $this->form['name'],
             'description' => $this->form['description'],
@@ -157,6 +169,11 @@ final class ServiceForm extends ResourceForm
             .($saved->status->canSell() ? ' and live on the storefront.' : '.'));
 
         return route('seller.service.edit', ['id' => $saved->id]);
+    }
+
+    protected function formKind(): ItemKind
+    {
+        return ItemKind::Service;
     }
 
     /** @return array<string, mixed> */

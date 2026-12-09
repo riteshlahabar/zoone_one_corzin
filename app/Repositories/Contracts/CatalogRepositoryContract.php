@@ -20,11 +20,12 @@ interface CatalogRepositoryContract
 
     public function categoryQuery(): Builder;
 
-    /** Active verticals in display order, for select boxes. */
+    /** Storefront verticals: active typed rows holding an active root category, in display order. */
     public function activeSuperCategories(): Collection;
 
     /**
-     * The public category directory: active verticals in display order, each
+     * The public category directory: active typed super-categories holding an
+     * active root category, in display order, each
      * with its active root categories eager-loaded and counted. Inactive rows
      * never leave this method, so the storefront cannot show one.
      */

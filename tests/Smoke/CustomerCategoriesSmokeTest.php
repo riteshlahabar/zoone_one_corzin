@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
-use App\Enums\DeliveryType;
-use App\Enums\DisplayMode;
+use App\Enums\SuperCategoryType;
 use App\Models\Category;
 use App\Models\SuperCategory;
 use App\Repositories\Contracts\CatalogRepositoryContract;
@@ -33,9 +32,10 @@ final class CustomerCategoriesSmokeTest extends TestCase
     {
         parent::setUp();
 
-        $food = $this->makeVertical('Food', 'food', 1, true, 9900);
-        $hidden = $this->makeVertical('Hidden Vertical', 'hidden-vertical', 2, false);
-        $water = $this->makeVertical('Water', 'water', 3, true, 0, subscription: true);
+        // The three fixed rows: Product (1) and Services (2) live, Both (3) off.
+        $food = $this->typedVertical(SuperCategoryType::Product, true, 9900);
+        $water = $this->typedVertical(SuperCategoryType::Service, true, 0, subscription: true);
+        $hidden = $this->typedVertical(SuperCategoryType::Both, false);
 
         $biryani = $this->makeCategory($food, 'Biryani', 'biryani');
         $this->makeCategory($food, 'Retired Snacks', 'retired-snacks', active: false);
@@ -66,12 +66,12 @@ final class CustomerCategoriesSmokeTest extends TestCase
         $html = $this->get(route('customer.categories'))->assertOk()->getContent();
 
         $this->assertIsString($html);
-        $this->assertStringContainsString('id="vertical-food"', $html);
-        $this->assertStringContainsString('id="vertical-water"', $html);
-        $this->assertStringContainsString('href="#vertical-food"', $html);
+        $this->assertStringContainsString('id="vertical-product"', $html);
+        $this->assertStringContainsString('id="vertical-services"', $html);
+        $this->assertStringContainsString('href="#vertical-product"', $html);
 
         $this->assertTrue(
-            mb_strpos($html, 'id="vertical-food"') < mb_strpos($html, 'id="vertical-water"'),
+            mb_strpos($html, 'id="vertical-product"') < mb_strpos($html, 'id="vertical-services"'),
             'Verticals must render in sort_order'
         );
 
@@ -99,10 +99,9 @@ final class CustomerCategoriesSmokeTest extends TestCase
     {
         $response = $this->get(route('customer.categories'))->assertOk();
 
-        $response->assertDontSee('Hidden Vertical');
+        $response->assertDontSee('id="vertical-both"', false);
         $response->assertDontSee('Hidden Branch');
         $response->assertDontSee('Retired Snacks');
-        $response->assertDontSee('id="vertical-hidden-vertical"', false);
         $response->assertDontSee(route('customer.catalog', ['category' => 'hidden-branch']), false);
     }
 
@@ -111,12 +110,24 @@ final class CustomerCategoriesSmokeTest extends TestCase
     {
         $verticals = app(CatalogRepositoryContract::class)->publicDirectory();
 
-        $this->assertSame(['Food', 'Water'], $verticals->pluck('name')->all());
+        $this->assertSame(['Product', 'Services'], $verticals->pluck('name')->all());
 
-        $food = $verticals->firstWhere('slug', 'food');
+        $food = $verticals->firstWhere('type', SuperCategoryType::Product);
         $this->assertNotNull($food);
         $this->assertSame(['Biryani'], $food->rootCategories->pluck('name')->all());
         $this->assertSame(1, (int) $food->rootCategories->first()->children_count);
+    }
+
+    /** A live typed row with no live root category is not a section on the page. */
+    public function test_a_super_category_without_active_root_categories_is_left_out(): void
+    {
+        SuperCategory::forType(SuperCategoryType::Both)->forceFill(['is_active' => true])->save();
+        Category::query()->where('slug', 'hidden-branch')->update(['is_active' => false]);
+
+        $verticals = app(CatalogRepositoryContract::class)->publicDirectory();
+
+        $this->assertSame(['Product', 'Services'], $verticals->pluck('name')->all());
+        $this->get(route('customer.categories'))->assertOk()->assertDontSee('id="vertical-both"', false);
     }
 
     /** Chrome comes from the shell exactly once; the page prints none of its own. */
@@ -181,26 +192,22 @@ final class CustomerCategoriesSmokeTest extends TestCase
             ->assertViewHas('verticals', fn ($verticals): bool => $verticals->count() === 2);
     }
 
-    private function makeVertical(
-        string $name,
-        string $slug,
-        int $order,
+    /** One of the three migration-seeded rows, with the behaviour columns this test reads. */
+    private function typedVertical(
+        SuperCategoryType $type,
         bool $active,
         int $minOrderPaise = 0,
         bool $subscription = false,
     ): SuperCategory {
-        return SuperCategory::query()->create([
-            'name' => $name,
-            'slug' => $slug,
-            'icon' => 'home',
-            'sort_order' => $order,
+        $vertical = SuperCategory::forType($type);
+
+        $vertical->forceFill([
             'is_active' => $active,
-            'display_mode' => DisplayMode::ItemFirst->value,
-            'delivery_type' => DeliveryType::Both->value,
             'allows_subscription' => $subscription,
             'min_order_paise' => $minOrderPaise,
-            'handler_key' => 'generic',
-        ]);
+        ])->save();
+
+        return $vertical;
     }
 
     private function makeCategory(

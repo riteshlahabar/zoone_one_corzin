@@ -9,7 +9,7 @@ use App\Actions\Catalog\Data\VariantData;
 use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\SaveItemVariantAction;
 use App\Actions\Catalog\UpsertItemAction;
-use App\Enums\DisplayMode;
+use App\Enums\ItemKind;
 use App\Livewire\Crud\Concerns\WithCrudImport;
 use App\Models\Category;
 use App\Repositories\Contracts\ItemRepositoryContract;
@@ -103,6 +103,10 @@ trait ImportsOwnItems
                     // Never from the file. This is the line that makes the
                     // import safe, so it stays in one place.
                     'seller_id' => $sellerId,
+                    // The sheet carries product columns only; services are
+                    // added on their own form. A Services store is refused
+                    // by UpsertItemAction.
+                    'kind' => ItemKind::Product,
                     'category_id' => $this->categoryIdForSlug((string) $row['category_slug'], $verticalId),
                     'name' => $row['name'],
                     'slug' => $row['slug'] ?? '',
@@ -116,10 +120,13 @@ trait ImportsOwnItems
                         : ['stock_qty' => $row['stock_qty']]),
                 ]);
 
-                $publish->handle(
-                    $action->handle($data, $items->findBySlug($sellerId, $data->slug)),
-                    auth()->user(),
-                );
+                $existing = $items->findBySlug($sellerId, $data->slug);
+
+                if ($existing !== null && $existing->kind !== ItemKind::Product) {
+                    throw new RuntimeException("\"{$data->slug}\" is one of your services; edit it from its service screen.");
+                }
+
+                $publish->handle($action->handle($data, $existing), auth()->user());
             } catch (Throwable $e) {
                 // Named by line, since the whole file is rolled back on one bad row.
                 // +2: the header is line 1, and spreadsheet users count from 1.
@@ -142,16 +149,13 @@ trait ImportsOwnItems
      */
     private function importVariantRow(array $row, int $sellerId): void
     {
-        if ($this->store()->superCategory?->display_mode === DisplayMode::Service) {
-            throw new RuntimeException('variant_of is for product stores; add service packages from the Services screen.');
-        }
-
         $slug = trim((string) $row['variant_of']);
         // findBySlug is scoped to this store, so another store's product
         // cannot be named here.
         $product = app(ItemRepositoryContract::class)->findBySlug($sellerId, $slug);
 
-        if ($product === null || $product->parent_item_id !== null) {
+        // A service's packages are added from its own screen, never as variants.
+        if ($product === null || $product->parent_item_id !== null || $product->kind !== ItemKind::Product) {
             throw new RuntimeException("variant_of \"{$slug}\" is not one of your products.");
         }
 

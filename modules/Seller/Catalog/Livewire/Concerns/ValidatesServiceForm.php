@@ -23,6 +23,7 @@ trait ValidatesServiceForm
         $maxMinutes = SaveServicePackageAction::MAX_DURATION_MINUTES;
 
         return [
+            ...$this->kindRules(),
             'form.name' => ['required', 'string', 'max:150'],
             'form.category_id' => [
                 'required',
@@ -44,6 +45,7 @@ trait ValidatesServiceForm
     protected function validationMessages(): array
     {
         return [
+            ...$this->kindMessages(),
             'form.name.required' => 'Enter the service name customers will see.',
             'form.name.max' => 'The service name cannot exceed 150 characters.',
             'form.category_id.required' => 'Choose the category this service belongs in.',

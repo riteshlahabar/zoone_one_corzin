@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Smoke\Concerns;
 
 use App\Enums\DeliveryType;
-use App\Enums\DisplayMode;
+use App\Enums\SuperCategoryType;
 use App\Models\CommissionSlab;
 use App\Models\PincodeCentroid;
 use App\Models\SuperCategory;
@@ -16,8 +16,8 @@ use Livewire\Livewire;
 use Modules\Seller\Auth\Livewire\Register;
 
 /**
- * The fixture the two registration smoke tests share: one active vertical to
- * open a store in, one mapped pincode to put it on, and a filled-in form.
+ * The fixture the two registration smoke tests share: the active Product super-category
+ * to open a store in, one mapped pincode to put it on, and a filled-in form.
  *
  * BuildsASellerStore writes an approved store straight into the database,
  * which is what the panel tests need. This trait does the opposite — it drives
@@ -42,18 +42,14 @@ trait OpensAStore
             'is_active' => true,
         ]);
 
-        $this->vertical = SuperCategory::query()->create([
-            'name' => 'Food',
-            'slug' => 'food',
-            'icon' => 'home',
-            'sort_order' => 1,
+        $this->vertical = SuperCategory::forType(SuperCategoryType::Product);
+        $this->vertical->forceFill([
             'is_active' => true,
-            'display_mode' => DisplayMode::SellerFirst->value,
             'delivery_type' => DeliveryType::Both->value,
             'min_order_paise' => 9900,
             'handler_key' => 'generic',
             'default_commission_slab_id' => $slab->id,
-        ]);
+        ])->save();
 
         PincodeCentroid::query()->create([
             'pincode' => '411001',

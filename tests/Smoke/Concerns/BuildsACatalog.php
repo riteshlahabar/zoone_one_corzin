@@ -7,7 +7,7 @@ namespace Tests\Smoke\Concerns;
 use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\DeliveryType;
-use App\Enums\DisplayMode;
+use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\CommissionSlab;
@@ -21,7 +21,7 @@ use Illuminate\Http\UploadedFile;
 use Modules\Admin\Catalog\Livewire\ItemList;
 
 /**
- * The fixture the admin menu 5 smoke tests need: an admin, a vertical, one
+ * The fixture the admin menu 5 smoke tests need: an admin, the Product super-category, one
  * category and a store to list items under. Items are built through the real
  * UpsertItemAction, so the fixture cannot drift from the domain.
  *
@@ -52,17 +52,13 @@ trait BuildsACatalog
             'is_active' => true,
         ]);
 
-        $vertical = SuperCategory::query()->create([
-            'name' => 'Food',
-            'slug' => 'food',
-            'icon' => 'home',
-            'sort_order' => 1,
+        $vertical = SuperCategory::forType(SuperCategoryType::Product);
+        $vertical->forceFill([
             'is_active' => true,
-            'display_mode' => DisplayMode::SellerFirst->value,
             'delivery_type' => DeliveryType::Both->value,
             'handler_key' => 'generic',
             'default_commission_slab_id' => $slab->id,
-        ]);
+        ])->save();
 
         $this->category = Category::query()->create([
             'super_category_id' => $vertical->id,

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Catalog\Livewire;
 
-use App\Enums\DisplayMode;
+use App\Enums\ItemKind;
 use App\Enums\ItemStatus;
 use App\Livewire\Crud\Concerns\WithBulkActions;
 use App\Livewire\Crud\Config\BulkAction;
@@ -15,6 +15,7 @@ use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\ExportHandler;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
+use App\Support\SellerItemKinds;
 use App\Support\SubscriptionGate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -89,9 +90,7 @@ final class ItemList extends OwnCatalogTable
             ->defaultSort('created_at', 'desc')
             ->searchPlaceholder('Item, SKU or category…')
             ->emptyMessage('Your catalog is empty. Add an item, or import a file.')
-            ->createButton(...($this->store()->superCategory?->display_mode === DisplayMode::Service
-                ? ['Add service', 'seller.service.create']
-                : ['Add item', 'seller.item.create']))
+            ->createButton(...$this->createButton())
             ->exportAs('my-catalog')
             ->importable(self::IMPORT_COLUMNS);
     }
@@ -154,13 +153,39 @@ final class ItemList extends OwnCatalogTable
 
     private function openEdit(int $id): void
     {
-        if ($this->ownItem($id) === null) {
+        $item = $this->ownItem($id);
+
+        if ($item === null) {
             session()->flash('error', 'That item is not in your catalog.');
 
             return;
         }
 
-        $this->redirectRoute('seller.item.edit', ['id' => $id], navigate: true);
+        // The row's own kind picks the form, so a Both store's service opens
+        // the service form straight away.
+        $route = $item->kind === ItemKind::Service ? 'seller.service.edit' : 'seller.item.edit';
+
+        $this->redirectRoute($route, ['id' => $id], navigate: true);
+    }
+
+    /**
+     * What the add button opens: the product form for a Product store, the
+     * service form for a Services store, and for a Both store the product
+     * form, whose Product / Service choice switches to the service form.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function createButton(): array
+    {
+        $store = $this->store()->loadMissing('superCategory');
+
+        if (SellerItemKinds::chooses($store)) {
+            return ['Add item or service', 'seller.item.create'];
+        }
+
+        return SellerItemKinds::allows($store, ItemKind::Service)
+            ? ['Add service', 'seller.service.create']
+            : ['Add item', 'seller.item.create'];
     }
 
     /** @return array<int|string, string> */

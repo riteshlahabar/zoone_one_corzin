@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Modules\Admin\SuperCategory\Livewire;
 
 use App\Actions\Catalog\DeleteSuperCategoryAction;
-use App\Enums\DeliveryType;
-use App\Enums\DisplayMode;
+use App\Enums\SuperCategoryType;
 use App\Exceptions\DeleteBlockedException;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
@@ -33,18 +32,14 @@ class SuperCategoryList extends DataTable
                 Column::number('sort_order', '#')->sortable(),
                 Column::text('name', 'Name')->sortable()->searchable(),
                 Column::text('slug', 'Slug')->sortable()->searchable(),
-                Column::badge('display_mode', 'Display mode'),
-                Column::badge('delivery_type', 'Delivery'),
-                Column::money('min_order_paise', 'Min order')->sortable(),
+                Column::badge('type', 'Type')->sortable(),
                 Column::number('categories_count', 'Categories')->sortable(),
                 Column::number('sellers_count', 'Sellers')->sortable(),
                 Column::boolean('is_active', 'Active')->sortable(),
-                Column::text('handler_key', 'Handler')->notExportable(),
             ])
             ->filters([
                 Filter::boolean('is_active', 'Active'),
-                Filter::select('display_mode', 'Display mode', DisplayMode::options()),
-                Filter::select('delivery_type', 'Delivery', DeliveryType::options()),
+                Filter::select('type', 'Type', SuperCategoryType::options()),
             ])
             ->rowActions([
                 RowAction::edit(),

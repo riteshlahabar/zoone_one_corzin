@@ -68,7 +68,7 @@
                             <thead class="table-light">
                                 <tr>
                                     <th scope="col">Vertical</th>
-                                    <th scope="col">Display</th>
+                                    <th scope="col">Type</th>
                                     <th scope="col">Delivery</th>
                                     <th scope="col" class="text-end">Minimum order</th>
                                     <th scope="col">Default commission</th>
@@ -80,7 +80,7 @@
                                 @forelse ($verticals as $vertical)
                                     <tr>
                                         <td class="f-w-500">{{ $vertical->name }}</td>
-                                        <td>{{ $vertical->display_mode->label() }}</td>
+                                        <td>{{ $vertical->type?->label() ?? '—' }}</td>
                                         <td>{{ $vertical->delivery_type->label() }}</td>
                                         <td class="text-end">{{ $vertical->minOrder()->format() }}</td>
                                         <td>

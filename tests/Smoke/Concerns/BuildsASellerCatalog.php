@@ -6,8 +6,7 @@ namespace Tests\Smoke\Concerns;
 
 use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\UpsertItemAction;
-use App\Enums\DeliveryType;
-use App\Enums\DisplayMode;
+use App\Enums\SuperCategoryType;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\SuperCategory;
@@ -40,22 +39,12 @@ trait BuildsASellerCatalog
     }
 
     /**
-     * A category under a different vertical, which this store may not list
+     * A category under the Services super-category, which this Product store may not list
      * under however it is named — by a form field or by an import column.
      */
     private function makeForeignCategory(): Category
     {
-        $vertical = SuperCategory::query()->create([
-            'name' => 'Medicine',
-            'slug' => 'medicine',
-            'icon' => 'activity',
-            'sort_order' => 2,
-            'is_active' => true,
-            'display_mode' => DisplayMode::SellerFirst->value,
-            'delivery_type' => DeliveryType::Both->value,
-            'handler_key' => 'generic',
-            'default_commission_slab_id' => $this->slab->id,
-        ]);
+        $vertical = SuperCategory::forType(SuperCategoryType::Service);
 
         return Category::query()->create([
             'super_category_id' => $vertical->id,

@@ -10,7 +10,8 @@ use App\Actions\Booking\SaveServicePackageAction;
 use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\PublishItemAction;
 use App\Actions\Catalog\UpsertItemAction;
-use App\Enums\DisplayMode;
+use App\Enums\ItemKind;
+use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Models\Address;
 use App\Models\Category;
@@ -19,7 +20,7 @@ use App\Models\User;
 use Tests\Smoke\Concerns\BuildsASellerStore;
 
 /**
- * An approved provider in a Services vertical: one service with two
+ * An approved provider in the Services super-category: one service with two
  * packages, a daily slot template, and a customer with an address inside the
  * provider's zone. Every row goes through the real actions.
  */
@@ -41,8 +42,7 @@ trait BuildsAServiceProvider
 
     private function buildServiceProvider(string $prefix): void
     {
-        $this->buildApprovedStore($prefix);
-        $this->vertical->forceFill(['name' => 'Services', 'slug' => 'services', 'display_mode' => DisplayMode::Service->value])->save();
+        $this->buildApprovedStore($prefix, SuperCategoryType::Service);
 
         $this->serviceCategory = Category::query()->create([
             'super_category_id' => $this->vertical->id,
@@ -66,7 +66,7 @@ trait BuildsAServiceProvider
             'price_rupees' => '1499.00',
         ]));
         $this->service = app(PublishItemAction::class)->handle($service, $moderator);
-        $this->service->forceFill(['visit_fee_paise' => 4900])->save();
+        $this->service->forceFill(['kind' => ItemKind::Service->value, 'visit_fee_paise' => 4900])->save();
 
         $save = app(SaveServicePackageAction::class);
         $this->basic = $save->handle($this->service, $this->package('Basic', '1499', '1999', 120, 180));

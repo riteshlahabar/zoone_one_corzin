@@ -13,7 +13,7 @@ use App\Actions\Catalog\RejectItemAction;
 use App\Actions\Catalog\ToggleStockAction;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\DeliveryType;
-use App\Enums\DisplayMode;
+use App\Enums\SuperCategoryType;
 use App\Enums\ItemStatus;
 use App\Enums\UserRole;
 use App\Exceptions\DeleteBlockedException;
@@ -66,17 +66,13 @@ final class ItemCatalogSmokeTest extends TestCase
             'is_active' => true,
         ]);
 
-        $vertical = SuperCategory::query()->create([
-            'name' => 'Food',
-            'slug' => 'food',
-            'icon' => 'home',
-            'sort_order' => 1,
+        $vertical = SuperCategory::forType(SuperCategoryType::Product);
+        $vertical->forceFill([
             'is_active' => true,
-            'display_mode' => DisplayMode::SellerFirst->value,
             'delivery_type' => DeliveryType::Both->value,
             'handler_key' => 'generic',
             'default_commission_slab_id' => $slab->id,
-        ]);
+        ])->save();
 
         $this->category = Category::query()->create([
             'super_category_id' => $vertical->id,
@@ -177,17 +173,7 @@ final class ItemCatalogSmokeTest extends TestCase
 
     public function test_an_item_cannot_be_listed_under_another_verticals_category(): void
     {
-        $otherVertical = SuperCategory::query()->create([
-            'name' => 'Medicine',
-            'slug' => 'medicine',
-            'icon' => 'activity',
-            'sort_order' => 2,
-            'is_active' => true,
-            'display_mode' => DisplayMode::SearchFirst->value,
-            'delivery_type' => DeliveryType::Seller->value,
-            'handler_key' => 'generic',
-            'default_commission_slab_id' => CommissionSlab::query()->firstOrFail()->id,
-        ]);
+        $otherVertical = SuperCategory::forType(SuperCategoryType::Service);
 
         $foreign = Category::query()->create([
             'super_category_id' => $otherVertical->id,

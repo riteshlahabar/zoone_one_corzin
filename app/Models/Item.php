@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\ItemKind;
 use App\Enums\ItemStatus;
 use App\Models\Concerns\HasVariantOptions;
 use App\Support\Money;
@@ -20,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * through app/Actions/Catalog, never through a mass assignment.
  */
 #[Fillable([
-    'seller_id', 'category_id', 'name', 'slug', 'sku',
+    'seller_id', 'category_id', 'kind', 'name', 'slug', 'sku',
     'unit_label', 'description', 'specifications', 'return_policy',
     'image_path', 'price_paise', 'is_in_stock', 'stock_qty', 'gst_rate_id',
     // Services (lane C): a package is a child row of its service.
@@ -40,12 +41,14 @@ class Item extends Model
      */
     protected $attributes = [
         'status' => 'draft',
+        'kind' => 'product',
     ];
 
     protected function casts(): array
     {
         return [
             'status' => ItemStatus::class,
+            'kind' => ItemKind::class,
             'price_paise' => 'integer',
             'is_in_stock' => 'boolean',
             'is_stock_blocked' => 'boolean',
