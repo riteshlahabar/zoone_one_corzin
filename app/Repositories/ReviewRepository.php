@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Enums\OrderStatus;
+use App\Enums\ReviewStatus;
 use App\Models\OrderLine;
 use App\Models\Review;
 use App\Repositories\Contracts\ReviewRepositoryContract;
@@ -33,6 +34,7 @@ final class ReviewRepository implements ReviewRepositoryContract
         return SellerRating::fromAggregate(
             Review::query()
                 ->forSeller($sellerId)
+                ->published()
                 ->selectRaw(self::AGGREGATE)
                 ->first()
         );
@@ -56,6 +58,7 @@ final class ReviewRepository implements ReviewRepositoryContract
 
         $rows = Review::query()
             ->whereIn('seller_id', $ids)
+            ->published()
             ->groupBy('seller_id')
             ->selectRaw('seller_id, '.self::AGGREGATE)
             ->get()
@@ -75,6 +78,7 @@ final class ReviewRepository implements ReviewRepositoryContract
         return SellerRating::fromAggregate(
             Review::query()
                 ->where('item_id', $itemId)
+                ->published()
                 ->selectRaw(self::AGGREGATE)
                 ->first()
         );
@@ -151,5 +155,34 @@ final class ReviewRepository implements ReviewRepositoryContract
             ->where('order_id', $orderId)
             ->where('item_id', $itemId)
             ->exists();
+    }
+
+    public function publishedForItem(int $itemId): Builder
+    {
+        return Review::query()
+            ->published()
+            ->with('customer:id,name')
+            ->where('item_id', $itemId)
+            ->ordered();
+    }
+
+    public function moderationQuery(): Builder
+    {
+        return Review::query()->with([
+            'customer:id,name,email',
+            'seller:id,store_name',
+            'item:id,name',
+            'moderatedBy:id,name',
+        ]);
+    }
+
+    public function findForModeration(int $reviewId): ?Review
+    {
+        return $this->moderationQuery()->with('order:id,order_number')->find($reviewId);
+    }
+
+    public function pendingCount(): int
+    {
+        return Review::query()->where('status', ReviewStatus::Pending->value)->count();
     }
 }

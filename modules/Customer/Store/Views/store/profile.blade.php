@@ -37,6 +37,10 @@
 
         <div class="stats">
             <div class="stat">
+                <b>{{ $rating->isUnrated() ? 'New' : $rating->stars().' ★' }}</b>
+                <span>{{ $rating->isUnrated() ? 'No reviews yet' : $rating->count.' '.\Illuminate\Support\Str::plural('review', $rating->count) }}</span>
+            </div>
+            <div class="stat">
                 <b>{{ $shelfCount }}</b>
                 <span>{{ \Illuminate\Support\Str::plural('Product', $shelfCount) }}</span>
             </div>

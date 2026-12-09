@@ -27,7 +27,7 @@ final class SellerRepository implements SellerRepositoryContract
      *
      * @var list<string>
      */
-    private const PUBLIC_COLUMNS = [
+    public const PUBLIC_COLUMNS = [
         'id', 'super_category_id', 'store_name', 'slug', 'status',
         'phone', 'email', 'address_line', 'city', 'state', 'pincode',
         'lat', 'lng', 'zone_radius_km', 'delivery_type',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Engagement;
 
 use App\Enums\OrderStatus;
+use App\Enums\ReviewStatus;
 use App\Exceptions\ReviewBlockedException;
 use App\Models\Review;
 use App\Models\User;
@@ -51,6 +52,8 @@ final class SubmitReviewAction
         $review->seller_id = (int) $order->seller_id;
         $review->order_id = (int) $order->id;
         $review->item_id = $itemId;
+        // 4★ and up go live at once; 1–3★ wait for an admin (decided 09-12-2026).
+        $review->status = ReviewStatus::forNewRating($rating);
 
         try {
             $review->save();

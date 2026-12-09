@@ -6,6 +6,7 @@ namespace Modules\Admin\Navigation;
 
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
+use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\SellerActivityRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
@@ -24,6 +25,7 @@ final class AdminMenu
         private readonly PayoutRepositoryContract $payouts,
         private readonly SubscriptionRepositoryContract $subscriptions,
         private readonly SellerActivityRepositoryContract $activity,
+        private readonly ReviewRepositoryContract $reviews,
     ) {}
 
     /** @return list<array<string, mixed>> */
@@ -141,6 +143,14 @@ final class AdminMenu
                 'icon' => 'contact',
                 'active' => 'admin.customer.*',
             ],
+            [
+                'label' => 'Customer reviews',
+                'route' => 'admin.review.index',
+                'icon' => 'bookmark',
+                'active' => 'admin.review.*',
+                'badge' => $this->reviewBadge(),
+                'badgeColour' => 'warning',
+            ],
 
             ['heading' => 'Reports'],
             ...$this->reportItems(),
@@ -159,6 +169,12 @@ final class AdminMenu
                 'route' => 'admin.setting.mail',
                 'icon' => 'email',
                 'active' => 'admin.setting.mail',
+            ],
+            [
+                'label' => 'Review settings',
+                'route' => 'admin.setting.reviews',
+                'icon' => 'knowledgebase',
+                'active' => 'admin.setting.reviews',
             ],
         ];
     }
@@ -220,5 +236,13 @@ final class AdminMenu
         $inactive = $this->activity->inactiveCount();
 
         return $inactive > 0 ? (string) $inactive : null;
+    }
+
+    /** 1–3★ reviews waiting for a decision, or null when none. */
+    private function reviewBadge(): ?string
+    {
+        $pending = $this->reviews->pendingCount();
+
+        return $pending > 0 ? (string) $pending : null;
     }
 }

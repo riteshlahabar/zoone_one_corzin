@@ -6,6 +6,7 @@ namespace Modules\Customer\Engagement\Livewire\Concerns;
 
 use App\Actions\Engagement\SubmitReviewAction;
 use App\Actions\Engagement\UpdateReviewAction;
+use App\Enums\ReviewStatus;
 use App\Exceptions\ReviewBlockedException;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use Livewire\Attributes\Locked;
@@ -85,8 +86,13 @@ trait WritesAReview
             return;
         }
 
+        $live = $this->rating >= ReviewStatus::AUTO_PUBLISH_FROM;
         $this->resetReviewForm();
-        $this->js($editing ? "notify('Your review was updated.')" : "notify('Thanks — your review is published.')");
+        $this->js(match (true) {
+            $live && $editing => "notify('Your review was updated.')",
+            $live => "notify('Thanks — your review is published.')",
+            default => "notify('Thanks — your review will appear after a quick check by our team.')",
+        });
     }
 
     private function submitNew(): void

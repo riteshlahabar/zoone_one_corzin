@@ -97,7 +97,11 @@
                             </div>
                             <p>{{ $review->body }}</p>
                             <div class="rv-reviewfoot">
-                                <small>Order {{ $review->order?->order_number ?? '—' }}</small>
+                                <small>Order {{ $review->order?->order_number ?? '—' }}
+                                    @if ($review->status !== \App\Enums\ReviewStatus::Published)
+                                        &middot; <b>{{ $review->status === \App\Enums\ReviewStatus::Pending ? 'Awaiting check — not public yet' : 'Not shown publicly' }}</b>
+                                    @endif
+                                </small>
                                 <button type="button" class="btn light" wire:click="editReview({{ (int) $review->id }})">Edit review</button>
                             </div>
                         </article>

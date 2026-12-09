@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Admin\Review\Livewire;
+
+use App\Enums\ReviewStatus;
+use App\Livewire\Crud\Config\Column;
+use App\Livewire\Crud\Config\Filter;
+use App\Livewire\Crud\Config\RowAction;
+use App\Livewire\Crud\Config\TableConfig;
+use App\Livewire\Crud\DataTable;
+use App\Repositories\Contracts\ReviewRepositoryContract;
+use App\Repositories\Contracts\SellerRepositoryContract;
+use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Layout;
+
+/**
+ * Every customer review. 4★ and up are already live; 1–3★ wait here as
+ * "Awaiting check" until an admin publishes or hides them (decided
+ * 09-12-2026). Deciding happens on the detail screen.
+ *
+ * No import, on purpose: a review typed into a spreadsheet is a review no
+ * customer wrote — exactly what consumer rules call a fake review.
+ */
+#[Layout('cuba.layouts.master')]
+class ReviewList extends DataTable
+{
+    public function mount(): void
+    {
+        // Open on the queue that needs a decision.
+        $this->filters['status'] ??= ReviewStatus::Pending->value;
+
+        parent::mount();
+    }
+
+    protected function tableQuery(): Builder
+    {
+        return app(ReviewRepositoryContract::class)->moderationQuery();
+    }
+
+    protected function tableConfig(): TableConfig
+    {
+        return TableConfig::make('Customer reviews')
+            ->columns([
+                Column::text('seller.store_name', 'Store')->searchable(),
+                Column::text('item.name', 'Product')->searchable(),
+                Column::text('customer.name', 'Customer')->searchable(),
+                Column::number('rating', 'Stars')->sortable(),
+                Column::text('body', 'Review')->searchable(),
+                Column::badge('status', 'Status')->sortable(),
+                Column::dateTime('created_at', 'Written')->sortable(),
+                Column::text('moderatedBy.name', 'Decided by')->exportOnly(),
+            ])
+            ->filters([
+                Filter::select('status', 'Status', ReviewStatus::options()),
+                Filter::select('rating', 'Stars', [1 => '1 ★', 2 => '2 ★', 3 => '3 ★', 4 => '4 ★', 5 => '5 ★']),
+                Filter::select('seller_id', 'Store', app(SellerRepositoryContract::class)->sellerOptions()),
+                Filter::dateRange('created_at', 'Written'),
+            ])
+            ->rowActions([RowAction::view('Open')])
+            ->defaultSort('created_at', 'desc')
+            ->searchPlaceholder('Store, product, customer or text…')
+            ->emptyMessage('No reviews match these filters.')
+            ->exportAs('customer-reviews');
+    }
+
+    protected function handleRowAction(string $key, int $id): void
+    {
+        if ($key === 'view') {
+            $this->redirectRoute('admin.review.show', ['id' => $id], navigate: true);
+        }
+    }
+}

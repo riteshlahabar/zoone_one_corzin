@@ -1,14 +1,9 @@
 {{--
-    Popular local stores. Real data: approved stores only — the one status
-    allowed to trade — selected by SellerRepository, which never joins KYC
-    documents, commission slabs or payout figures.
-
-    The design's star rating and "1.2 km away" are dropped: there is no
-    reviews table, and a distance needs a location the storefront does not ask
-    a guest for. The slots carry real facts instead — the vertical, whether
-    the store is trading right now (Seller::isOpenNow(), IST), and its city.
-    Store artwork is the design's Unsplash placeholder set: there is no image
-    column on `sellers` and none was invented.
+    Top-rated stores: published average at or above the admin minimum (default
+    4.0) over at least the admin minimum count of reviews (default 3), chosen
+    by TopRatedStoreRepository. When none qualify yet, the plain store list is
+    shown under the old heading and no rating is claimed.
+    Store artwork is the design's placeholder set: `sellers` has no image column.
 --}}
 @push('styles')
     <style>
@@ -25,7 +20,8 @@
         .store-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:13px;margin-top:13px}
         .store-bottom small{font-size:11px;color:var(--muted)}
         .store-bottom span{font-size:12px;color:var(--purple);font-weight:800;white-space:nowrap}
-        .store-empty{color:var(--muted);font-size:14px;margin:0}
+        .store-rating{font-weight:700;color:var(--ink,#111b50)!important}.store-rating span{color:#f5a524}
+$1color:var(--muted);font-size:14px;margin:0}
         @media(max-width:1050px){.storegrid-modern{grid-template-columns:repeat(2,1fr)}}
         @media(max-width:760px){
             .storegrid-modern{grid-template-columns:1fr 1fr;gap:11px}
@@ -43,9 +39,9 @@
     <div class="wrap">
         <div class="sectionhead">
             <div>
-                <div class="kicker">MEET YOUR NEIGHBOURHOOD</div>
-                <h2>Popular local stores</h2>
-                <p>Discover trusted businesses and independent sellers around you.</p>
+                <div class="kicker">{{ $storesTopRated ? 'TOP RATED BY CUSTOMERS' : 'MEET YOUR NEIGHBOURHOOD' }}</div>
+                <h2>{{ $storesTopRated ? 'Top-rated local stores' : 'Popular local stores' }}</h2>
+                <p>{{ $storesTopRated ? 'Stores our customers love, based on verified purchase reviews.' : 'Discover trusted businesses and independent sellers around you.' }}</p>
             </div>
             <a class="textlink" href="{{ route('customer.stores') }}">View all stores &#8599;</a>
         </div>
@@ -75,7 +71,11 @@
                                     @endif
                                 </div>
                                 <h3>{{ $card['name'] }}</h3>
-                                <p>{{ $card['vertical'] }} store on ZOONE ONE.</p>
+                                @if ($card['rating'])
+                                    <p class="store-rating"><span>&#9733;</span> {{ $card['rating'] }}</p>
+                                @else
+                                    <p>{{ $card['vertical'] }} store on ZOONE ONE.</p>
+                                @endif
                                 <div class="store-bottom">
                                     <small>&#9673; {{ $card['city'] }}</small>
                                     <span>Visit store &#8599;</span>

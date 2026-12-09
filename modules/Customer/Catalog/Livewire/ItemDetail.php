@@ -40,9 +40,10 @@ final class ItemDetail extends Component
     use Concerns\ChecksDeliveryPincode;
     use Concerns\ChoosesOption;
     use Concerns\FocusesFirstInvalidField;
+    use Concerns\ShowsReviews;
 
     /** @var list<string> */
-    public const TABS = ['description', 'specifications', 'delivery'];
+    public const TABS = ['description', 'specifications', 'reviews', 'delivery'];
 
     public int $itemId;
 
@@ -90,6 +91,7 @@ final class ItemDetail extends Component
             'selected' => $this->selectedOption($item),
             'related' => app(ItemRepositoryContract::class)->relatedPubliclyListed($item),
             'maxQuantity' => CartLine::MAX_QUANTITY,
+            ...$this->reviewData($item),
         ])->layoutData(['title' => $item->name.' — ZOONE ONE']);
     }
 

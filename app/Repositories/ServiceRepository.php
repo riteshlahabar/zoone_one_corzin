@@ -48,7 +48,7 @@ final class ServiceRepository implements ServiceRepositoryContract
             ->whereHas('items', fn (Builder $item) => $this->bookableService($item, $categoryIds))
             ->addSelect([
                 'from_price_paise' => $this->fromPriceSubquery($categoryIds),
-                'rating_average' => Review::query()
+                'rating_average' => Review::query()->published()
                     ->selectRaw('avg(rating)')
                     ->whereColumn('reviews.seller_id', 'sellers.id'),
             ]);
@@ -70,7 +70,7 @@ final class ServiceRepository implements ServiceRepositoryContract
 
         if (($filters['min_rating'] ?? 0) > 0) {
             $query->where(
-                Review::query()->selectRaw('avg(rating)')->whereColumn('reviews.seller_id', 'sellers.id'),
+                Review::query()->published()->selectRaw('avg(rating)')->whereColumn('reviews.seller_id', 'sellers.id'),
                 '>=',
                 (float) $filters['min_rating'],
             );
@@ -177,6 +177,7 @@ final class ServiceRepository implements ServiceRepositoryContract
     {
         return Review::query()
             ->where('seller_id', $sellerId)
+            ->published()
             ->with('customer:id,name')
             ->latest('id')
             ->limit($limit)

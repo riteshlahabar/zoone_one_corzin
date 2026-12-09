@@ -43,19 +43,19 @@ final class Storefront extends Component
     /** One row of four, as the design has it. */
     private const PRODUCT_CARDS = 4;
 
-    private const STORE_CARDS = 4;
-
     public function render(): View
     {
         // Read once and passed down, never re-read per strip: the repositories
         // resolve the centroid themselves, and this screen must not carry a
         // coordinate. See docs/status/parallel/names.md.
         $pincode = $this->locationPincode();
+        $stores = $this->storeCards($pincode);
 
         return view('customer::home.storefront', [
             'categoryTiles' => $this->categoryTiles(self::CATEGORY_TILES),
             'productCards' => $this->productCards(self::PRODUCT_CARDS, $pincode),
-            'storeCards' => $this->storeCards(self::STORE_CARDS, $pincode),
+            'storeCards' => $stores['cards'],
+            'storesTopRated' => $stores['topRated'],
             'locationLabel' => $pincode,
         ]);
     }

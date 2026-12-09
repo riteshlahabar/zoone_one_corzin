@@ -130,6 +130,7 @@
                             <b>{{ $seller->store_name }}</b>
                             <small>
                                 Local store &middot; {{ $seller->city }}
+                                &middot; <span class="rv-stars">&#9733;</span> {{ $storeRating->label() }}
                                 @if (! $seller->minOrder()->isZero())
                                     &middot; min order {{ $seller->minOrder()->format() }}
                                 @endif

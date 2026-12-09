@@ -6,7 +6,9 @@ namespace Modules\Customer\Home\Livewire\Concerns;
 
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Repositories\Contracts\ReviewSettingRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Repositories\Contracts\TopRatedStoreRepositoryContract;
 use Illuminate\Support\Str;
 
 /**
@@ -123,20 +125,36 @@ trait BuildsStorefrontCards
     }
 
     /**
-     * @return list<array{
-     *     name: string, vertical: string, city: string,
-     *     isOpen: bool, photo: string, url: string
-     * }>
+     * Top-rated stores (published average ≥ the admin's minimum over at least
+     * the admin's minimum count of reviews, decided 09-12-2026). When no store
+     * qualifies yet the strip falls back to the plain store list, and says so
+     * by its heading — it never claims a rating a store does not have.
+     *
+     * @return array{topRated: bool, cards: list<array{
+     *     name: string, vertical: string, city: string, isOpen: bool,
+     *     photo: string, url: string, rating: ?string
+     * }>}
      */
-    private function storeCards(int $limit, ?string $servesPincode): array
+    private function storeCards(?string $servesPincode): array
     {
+        $settings = app(ReviewSettingRepositoryContract::class)->current();
+
+        $stores = app(TopRatedStoreRepositoryContract::class)->topRated(
+            (int) $settings->home_store_limit,
+            $settings->homeMinAverage(),
+            (int) $settings->home_min_reviews,
+            $servesPincode,
+        );
+        $topRated = $stores->isNotEmpty();
+
+        if (! $topRated) {
+            $stores = app(SellerRepositoryContract::class)
+                ->publiclyListedStores((int) $settings->home_store_limit, $servesPincode);
+        }
+
         $cards = [];
 
-        $stores = app(SellerRepositoryContract::class)
-            ->publiclyListedStores($limit, $servesPincode)
-            ->values();
-
-        foreach ($stores as $index => $store) {
+        foreach ($stores->values() as $index => $store) {
             $cards[] = [
                 'name' => (string) $store->store_name,
                 'vertical' => (string) ($store->superCategory?->name ?? ''),
@@ -144,10 +162,13 @@ trait BuildsStorefrontCards
                 'isOpen' => $store->isOpenNow(),
                 'photo' => self::placeholder(self::STORE_PHOTOS, $index),
                 'url' => route('customer.store', ['id' => (int) $store->id]),
+                'rating' => $topRated
+                    ? number_format((float) $store->reviews_avg, 1).' ('.(int) $store->reviews_total.' reviews)'
+                    : null,
             ];
         }
 
-        return $cards;
+        return ['topRated' => $topRated, 'cards' => $cards];
     }
 
     /** @param  list<string>  $pool */

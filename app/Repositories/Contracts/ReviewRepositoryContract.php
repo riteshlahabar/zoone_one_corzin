@@ -64,4 +64,15 @@ interface ReviewRepositoryContract
 
     /** Whether this line already has a review, so submit cannot double up. */
     public function existsForOrderItem(int $customerId, int $orderId, int $itemId): bool;
+
+    /** One product's public reviews, newest first. Paginate the result. */
+    public function publishedForItem(int $itemId): Builder;
+
+    /** Every review, any status, for the admin queue. */
+    public function moderationQuery(): Builder;
+
+    public function findForModeration(int $reviewId): ?Review;
+
+    /** 1–3★ reviews waiting for an admin. */
+    public function pendingCount(): int;
 }

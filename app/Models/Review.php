@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\ReviewHideReason;
+use App\Enums\ReviewStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,6 +23,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * order_id and item_id are absent for the same reason: SubmitReviewAction
  * resolves them through OrderRepository::findForCustomer(), which is what
  * stops a posted order id from reviewing an order the customer never placed.
+ *
+ * status, hide_reason and moderated_* are never fillable: SubmitReviewAction
+ * sets the first status from the rating and only admin actions change it.
  */
 #[Fillable(['rating', 'body'])]
 class Review extends Model
@@ -29,6 +34,9 @@ class Review extends Model
     {
         return [
             'rating' => 'integer',
+            'status' => ReviewStatus::class,
+            'hide_reason' => ReviewHideReason::class,
+            'moderated_at' => 'datetime',
         ];
     }
 
@@ -50,6 +58,18 @@ class Review extends Model
     public function item(): BelongsTo
     {
         return $this->belongsTo(Item::class);
+    }
+
+    public function moderatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'moderated_by');
+    }
+
+    /** What customers may see and what every public average counts. */
+    #[Scope]
+    protected function published(Builder $query): void
+    {
+        $query->where('reviews.status', ReviewStatus::Published->value);
     }
 
     #[Scope]

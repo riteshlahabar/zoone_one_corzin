@@ -29,6 +29,8 @@ use Modules\Admin\Report\Livewire\ReportsOverview;
 use Modules\Admin\Report\Livewire\SalesReport;
 use Modules\Admin\Report\Livewire\SellerReport;
 use Modules\Admin\Report\Livewire\SubscriptionReport;
+use Modules\Admin\Review\Livewire\ReviewList;
+use Modules\Admin\Review\Livewire\ReviewModeration;
 use Modules\Admin\Seller\Http\Controllers\SellerDocumentController;
 use Modules\Admin\Seller\Livewire\InactiveSellerList;
 use Modules\Admin\Seller\Livewire\SellerCommissionForm;
@@ -36,6 +38,7 @@ use Modules\Admin\Seller\Livewire\SellerList;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
 use Modules\Admin\Setting\Livewire\MailSettingsForm;
+use Modules\Admin\Setting\Livewire\ReviewSettingsForm;
 use Modules\Admin\Setting\Livewire\SystemSettings;
 use Modules\Admin\Subscription\Livewire\SellerSubscriptionList;
 use Modules\Admin\Subscription\Livewire\SellerSubscriptionReview;
@@ -155,6 +158,13 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('{id}', SellerSubscriptionReview::class)->whereNumber('id')->name('show');
         });
 
+        // Customer reviews: 1–3★ wait here for a decision; any review can be
+        // hidden, but only for a listed reason.
+        Route::prefix('reviews')->name('review.')->group(function (): void {
+            Route::get('/', ReviewList::class)->name('index');
+            Route::get('{id}', ReviewModeration::class)->whereNumber('id')->name('show');
+        });
+
         // Menu 11 — where each operational setting lives, read-only. No
         // settings table: three of the four already have an owner and the
         // fourth, tax, has no column to configure.
@@ -167,6 +177,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::prefix('settings')->name('setting.')->group(function (): void {
             Route::get('/', SystemSettings::class)->name('index');
             Route::get('mail', MailSettingsForm::class)->name('mail');
+            Route::get('reviews', ReviewSettingsForm::class)->name('reviews');
         });
     });
 });

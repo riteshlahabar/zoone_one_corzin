@@ -30,12 +30,15 @@ use Modules\Admin\Report\Livewire\ReportsOverview;
 use Modules\Admin\Report\Livewire\SalesReport;
 use Modules\Admin\Report\Livewire\SellerReport;
 use Modules\Admin\Report\Livewire\SubscriptionReport;
+use Modules\Admin\Review\Livewire\ReviewList;
+use Modules\Admin\Review\Livewire\ReviewModeration;
 use Modules\Admin\Seller\Livewire\InactiveSellerList;
 use Modules\Admin\Seller\Livewire\SellerCommissionForm;
 use Modules\Admin\Seller\Livewire\SellerList;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
 use Modules\Admin\Setting\Livewire\MailSettingsForm;
+use Modules\Admin\Setting\Livewire\ReviewSettingsForm;
 use Modules\Admin\Setting\Livewire\SystemSettings;
 use Modules\Admin\Subscription\Livewire\SellerSubscriptionList;
 use Modules\Admin\Subscription\Livewire\SellerSubscriptionReview;
@@ -87,6 +90,9 @@ class AdminServiceProvider extends ServiceProvider
         'admin.seller-subscription-review' => SellerSubscriptionReview::class,
         'admin.system-settings' => SystemSettings::class,
         'admin.mail-settings-form' => MailSettingsForm::class,
+        'admin.review-settings-form' => ReviewSettingsForm::class,
+        'admin.review-list' => ReviewList::class,
+        'admin.review-moderation' => ReviewModeration::class,
     ];
 
     public function boot(): void
