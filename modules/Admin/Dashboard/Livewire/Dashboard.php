@@ -25,6 +25,7 @@ class Dashboard extends Component
             'categoryCount' => $catalog->categoryQuery()->count(),
             'sellerCounts' => $sellers->countsByStatus(),
             'pendingCount' => $sellers->countWithStatus(SellerStatus::Pending),
+            'newSellers' => $sellers->latestRegistered(5),
         ]);
     }
 }

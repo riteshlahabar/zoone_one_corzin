@@ -271,4 +271,14 @@ final class SellerRepository implements SellerRepositoryContract
             ->first()
             ?? $seller->superCategory?->defaultCommissionSlab;
     }
+
+    public function latestRegistered(int $limit = 5): Collection
+    {
+        return Seller::query()
+            ->with(['owner:id,name,email', 'superCategory:id,name'])
+            ->latest('created_at')
+            ->latest('id')
+            ->limit($limit)
+            ->get();
+    }
 }

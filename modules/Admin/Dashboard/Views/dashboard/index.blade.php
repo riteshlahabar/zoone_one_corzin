@@ -38,6 +38,53 @@
         @endforeach
     </div>
 
+
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header pb-0 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Newly registered sellers</h5>
+                    <a href="{{ route('admin.seller.index') }}" class="btn btn-outline-primary btn-sm" wire:navigate>All sellers</a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">Store</th>
+                                    <th scope="col">Owner</th>
+                                    <th scope="col">Vertical</th>
+                                    <th scope="col">City</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Registered</th>
+                                    <th scope="col" class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($newSellers as $seller)
+                                    <tr wire:key="new-seller-{{ $seller->id }}">
+                                        <td class="f-w-600">{{ $seller->store_name }}</td>
+                                        <td>{{ $seller->owner?->name ?? '—' }}</td>
+                                        <td>{{ $seller->superCategory?->name ?? '—' }}</td>
+                                        <td>{{ $seller->city }}</td>
+                                        <td><span class="badge badge-light-{{ $seller->status->colour() }}">{{ $seller->status->label() }}</span></td>
+                                        <td>{{ \App\Support\IstDate::dateTime($seller->created_at) }}</td>
+                                        <td class="text-end">
+                                            <a href="{{ route('admin.seller.review', ['id' => $seller->id]) }}" class="btn btn-primary btn-xs" wire:navigate>
+                                                {{ $seller->status === SellerStatus::Pending ? 'Review' : 'Open' }}
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="7" class="text-center py-4 f-light">No sellers have registered yet.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
     {{-- Tones are the Cuba palette's primary/info/warning/success (the values
          its font-* classes resolve to), so the cards sit in the panel's theme. --}}
     <style>

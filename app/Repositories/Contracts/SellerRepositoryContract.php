@@ -79,4 +79,11 @@ interface SellerRepositoryContract
 
     /** The slab a new order would snapshot today: the override if one is live, else the vertical default. */
     public function effectiveCommissionSlab(Seller $seller): ?CommissionSlab;
+
+    /**
+     * The most recently registered stores, any status, for the admin dashboard.
+     *
+     * @return Collection<int, Seller>
+     */
+    public function latestRegistered(int $limit = 5): Collection;
 }
