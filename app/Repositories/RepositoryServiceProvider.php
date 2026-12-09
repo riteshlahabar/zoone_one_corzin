@@ -14,6 +14,7 @@ use App\Repositories\Contracts\CustomerRepositoryContract;
 use App\Repositories\Contracts\EmailOtpRepositoryContract;
 use App\Repositories\Contracts\EnquiryRepositoryContract;
 use App\Repositories\Contracts\FavouriteStoreRepositoryContract;
+use App\Repositories\Contracts\GstRateRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
 use App\Repositories\Contracts\MailSettingRepositoryContract;
@@ -59,6 +60,7 @@ class RepositoryServiceProvider extends ServiceProvider
         ItemRepositoryContract::class => ItemRepository::class,
         ItemVariantRepositoryContract::class => ItemVariantRepository::class,
         MailSettingRepositoryContract::class => MailSettingRepository::class,
+        GstRateRepositoryContract::class => GstRateRepository::class,
         ReviewSettingRepositoryContract::class => ReviewSettingRepository::class,
         TopRatedStoreRepositoryContract::class => TopRatedStoreRepository::class,
         MarketplaceReportRepositoryContract::class => MarketplaceReportRepository::class,

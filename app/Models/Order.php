@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'order_number', 'customer_id', 'seller_id', 'delivery_type',
     'items_total_paise', 'delivery_fee_paise', 'grand_total_paise',
     'commission_total_paise', 'seller_payout_paise',
+    'gst_total_paise', 'gst_supply', 'seller_gstin',
     'delivery_name', 'delivery_phone', 'delivery_address_line',
     'delivery_city', 'delivery_pincode', 'delivery_lat', 'delivery_lng',
 ])]

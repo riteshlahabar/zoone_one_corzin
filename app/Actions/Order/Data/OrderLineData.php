@@ -6,6 +6,7 @@ namespace App\Actions\Order\Data;
 
 use App\Models\CommissionSlab;
 use App\Models\Item;
+use App\Support\GstSplit;
 use App\Support\Money;
 use InvalidArgumentException;
 
@@ -33,9 +34,10 @@ final readonly class OrderLineData
         public int $commissionRateBps,
         public Money $commissionFlatFee,
         public Money $commission,
+        public int $gstRateBps = 0,
     ) {}
 
-    public static function fromItem(Item $item, int $quantity, CommissionSlab $slab): self
+    public static function fromItem(Item $item, int $quantity, CommissionSlab $slab, int $gstRateBps = 0): self
     {
         if ($quantity < 1) {
             throw new InvalidArgumentException('An order line needs a quantity of at least 1.');
@@ -55,7 +57,14 @@ final readonly class OrderLineData
             commissionRateBps: (int) $slab->rate_bps,
             commissionFlatFee: $slab->flatFee(),
             commission: self::cap($slab->commissionOn($lineTotal), $lineTotal),
+            gstRateBps: $gstRateBps,
         );
+    }
+
+    /** The GST inside this GST-inclusive line. */
+    public function gst(): GstSplit
+    {
+        return GstSplit::ofInclusive($this->lineTotal->toPaise(), $this->gstRateBps);
     }
 
     /** What the seller keeps on this line. */
@@ -79,6 +88,7 @@ final readonly class OrderLineData
             'commission_rate_bps' => $this->commissionRateBps,
             'commission_flat_fee_paise' => $this->commissionFlatFee->toPaise(),
             'commission_paise' => $this->commission->toPaise(),
+            ...$this->gst()->toAttributes(),
         ];
     }
 

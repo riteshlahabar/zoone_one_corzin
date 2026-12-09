@@ -171,6 +171,12 @@ final class AdminMenu
                 'active' => 'admin.setting.mail',
             ],
             [
+                'label' => 'GST rates',
+                'route' => 'admin.gst.index',
+                'icon' => 'price',
+                'active' => 'admin.gst.*',
+            ],
+            [
                 'label' => 'Pincodes',
                 'route' => 'admin.pincode.index',
                 'icon' => 'maps',

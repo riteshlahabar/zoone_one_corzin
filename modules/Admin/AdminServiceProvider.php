@@ -17,6 +17,8 @@ use Modules\Admin\Commission\Livewire\CommissionSlabList;
 use Modules\Admin\Customer\Livewire\CustomerDetail;
 use Modules\Admin\Customer\Livewire\CustomerList;
 use Modules\Admin\Dashboard\Livewire\Dashboard;
+use Modules\Admin\Gst\Livewire\GstRateForm;
+use Modules\Admin\Gst\Livewire\GstRateList;
 use Modules\Admin\Http\Middleware\EnsureAdmin;
 use Modules\Admin\Order\Livewire\OrderDetail;
 use Modules\Admin\Order\Livewire\OrderList;
@@ -95,6 +97,8 @@ class AdminServiceProvider extends ServiceProvider
         'admin.review-settings-form' => ReviewSettingsForm::class,
         'admin.review-list' => ReviewList::class,
         'admin.pincode-list' => PincodeList::class,
+        'admin.gst-rate-list' => GstRateList::class,
+        'admin.gst-rate-form' => GstRateForm::class,
         'admin.pincode-form' => PincodeForm::class,
         'admin.review-moderation' => ReviewModeration::class,
     ];

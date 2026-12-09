@@ -19,6 +19,8 @@ use App\Pricing\Data\PricedLine;
 use App\Pricing\DeliveryFeeCalculator;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Serviceability\ServiceabilityChecker;
+use App\Support\GstRateResolver;
+use App\Support\GstSupply;
 use App\Support\KycRequirement;
 use App\Support\OrderNumber;
 use App\Support\SubscriptionGate;
@@ -55,6 +57,8 @@ final class PlaceOrderAction
         private readonly ClearCartAction $clearCart,
         private readonly MarkOrderPlacedAction $markPlaced,
         private readonly DeductOrderStockAction $deductStock,
+        private readonly GstRateResolver $gstRates,
+        private readonly GstSupply $gstSupply,
     ) {}
 
     /** @throws CheckoutBlockedException */
@@ -74,7 +78,12 @@ final class PlaceOrderAction
         $slab = $this->resolveSlab($seller);
 
         $lines = array_map(
-            fn (PricedLine $line): OrderLineData => OrderLineData::fromItem($line->item, $line->quantity, $slab),
+            fn (PricedLine $line): OrderLineData => OrderLineData::fromItem(
+                $line->item,
+                $line->quantity,
+                $slab,
+                $this->gstRates->bpsFor($line->item, $seller),
+            ),
             $priced->availableLines(),
         );
 
@@ -84,7 +93,7 @@ final class PlaceOrderAction
             $this->deliveryFees->sellerKeepsFee($data->deliveryType),
         );
 
-        return DB::transaction(function () use ($cart, $data, $lines, $totals, $delivery): Order {
+        return DB::transaction(function () use ($cart, $data, $lines, $totals, $delivery, $seller): Order {
             $order = Order::query()->create([
                 'order_number' => $this->orderNumber(),
                 'customer_id' => $cart->customer_id,
@@ -92,6 +101,8 @@ final class PlaceOrderAction
                 'delivery_type' => $data->deliveryType->value,
                 ...$totals->toAttributes(),
                 ...($delivery?->toAttributes() ?? []),
+                'seller_gstin' => $seller->gstin ?: null,
+                'gst_supply' => $this->gstSupply->for($seller, $delivery?->pincode),
             ]);
 
             foreach ($lines as $line) {

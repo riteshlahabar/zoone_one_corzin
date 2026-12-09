@@ -29,6 +29,7 @@ final readonly class OrderTotals
         public Money $grandTotal,
         public Money $commissionTotal,
         public Money $sellerPayout,
+        public int $gstTotalPaise = 0,
     ) {}
 
     /** @param  list<OrderLineData>  $lines */
@@ -36,10 +37,12 @@ final readonly class OrderTotals
     {
         $itemsTotal = Money::zero();
         $commission = Money::zero();
+        $gst = 0;
 
         foreach ($lines as $line) {
             $itemsTotal = $itemsTotal->add($line->lineTotal);
             $commission = $commission->add($line->commission);
+            $gst += $line->gst()->gstPaise;
         }
 
         $payout = $itemsTotal->subtract($commission);
@@ -50,6 +53,7 @@ final readonly class OrderTotals
             grandTotal: $itemsTotal->add($deliveryFee),
             commissionTotal: $commission,
             sellerPayout: $sellerKeepsFee ? $payout->add($deliveryFee) : $payout,
+            gstTotalPaise: $gst,
         );
     }
 
@@ -62,6 +66,7 @@ final readonly class OrderTotals
             'grand_total_paise' => $this->grandTotal->toPaise(),
             'commission_total_paise' => $this->commissionTotal->toPaise(),
             'seller_payout_paise' => $this->sellerPayout->toPaise(),
+            'gst_total_paise' => $this->gstTotalPaise,
         ];
     }
 }

@@ -75,6 +75,10 @@ final readonly class ItemData
             $optional['specifications'] = $rows === [] ? null : $rows;
         }
 
+        if (array_key_exists('gst_rate_id', $input)) {
+            $optional['gst_rate_id'] = self::countOrNull($input['gst_rate_id']);
+        }
+
         if (array_key_exists('return_policy', $input)) {
             $optional['return_policy'] = self::nullIfBlank($input['return_policy']);
         }

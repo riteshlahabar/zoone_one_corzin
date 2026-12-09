@@ -12,6 +12,7 @@ use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
 use App\Models\Category;
 use App\Repositories\Contracts\CatalogRepositoryContract;
+use App\Repositories\Contracts\GstRateRepositoryContract;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use Livewire\Attributes\Layout;
@@ -45,6 +46,7 @@ class CategoryForm extends ResourceForm
             'icon' => $record->icon ?? '',
             'sort_order' => (string) $record->sort_order,
             'is_active' => (bool) $record->is_active,
+            'default_gst_rate_id' => (string) ($record->default_gst_rate_id ?? ''),
         ]);
     }
 
@@ -82,6 +84,8 @@ class CategoryForm extends ResourceForm
                     ->hint('Optional sprite id.'),
                 Field::number('sort_order', 'Sort order')->required()->width(4),
                 Field::checkbox('is_active', 'Active')->width(4),
+                Field::select('default_gst_rate_id', 'Default GST rate', app(GstRateRepositoryContract::class)->options())->width(4)
+                    ->placeholder('None (0%)')->hint('Used for products whose seller picked no GST rate.'),
             ])
             ->submitLabel($editing ? 'Save changes' : 'Create category')
             ->cancelRoute('admin.category.index');
@@ -106,6 +110,7 @@ class CategoryForm extends ResourceForm
             'form.icon' => ['nullable', 'string', 'max:80'],
             'form.sort_order' => ['required', 'integer', 'min:0', 'max:65535'],
             'form.is_active' => ['boolean'],
+            'form.default_gst_rate_id' => ['nullable', 'integer', 'exists:gst_rates,id'],
         ];
     }
 
@@ -119,6 +124,7 @@ class CategoryForm extends ResourceForm
             'form.slug.unique' => 'Another category in this vertical already uses this slug.',
             'form.slug.alpha_dash' => 'A slug may hold only letters, numbers and hyphens.',
             'form.sort_order.required' => 'Enter a sort order. Use 0 to put it first.',
+            'form.default_gst_rate_id.exists' => 'Choose one of the listed GST rates.',
         ];
     }
 

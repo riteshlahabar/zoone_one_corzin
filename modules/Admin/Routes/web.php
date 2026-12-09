@@ -15,6 +15,9 @@ use Modules\Admin\Commission\Livewire\CommissionSlabList;
 use Modules\Admin\Customer\Livewire\CustomerDetail;
 use Modules\Admin\Customer\Livewire\CustomerList;
 use Modules\Admin\Dashboard\Livewire\Dashboard;
+use Modules\Admin\Gst\Livewire\GstRateForm;
+use Modules\Admin\Gst\Livewire\GstRateList;
+use Modules\Admin\Http\Controllers\OrderInvoiceController;
 use Modules\Admin\Http\Middleware\EnsureAdmin;
 use Modules\Admin\Http\Middleware\ShareAdminNavigation;
 use Modules\Admin\Order\Livewire\OrderDetail;
@@ -119,6 +122,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::prefix('orders')->name('order.')->group(function (): void {
             Route::get('/', OrderList::class)->name('index');
             Route::get('{id}', OrderDetail::class)->whereNumber('id')->name('show');
+            Route::get('{id}/invoice', OrderInvoiceController::class)->whereNumber('id')->name('invoice');
         });
 
         // Menu 8 — settlement. `run` is declared before `{id}` so the literal
@@ -160,6 +164,12 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('{id}', SellerSubscriptionReview::class)->whereNumber('id')->name('show');
         });
 
+        // GST slabs sellers pick per product.
+        Route::prefix('gst-rates')->name('gst.')->group(function (): void {
+            Route::get('/', GstRateList::class)->name('index');
+            Route::get('create', GstRateForm::class)->name('create');
+            Route::get('{id}/edit', GstRateForm::class)->whereNumber('id')->name('edit');
+        });
         // Pincodes on the map. A seller can only register at a listed one.
         Route::prefix('pincodes')->name('pincode.')->group(function (): void {
             Route::get('/', PincodeList::class)->name('index');

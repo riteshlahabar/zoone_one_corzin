@@ -39,6 +39,7 @@ trait ValidatesItemForm
             'form.specifications' => ['nullable', 'string', 'max:5000', $this->specificationRule()],
             'form.return_policy' => ['nullable', 'string', 'max:500'],
             'form.is_in_stock' => ['boolean'],
+            'form.gst_rate_id' => ['nullable', Rule::exists('gst_rates', 'id')->where('is_active', true)],
             ...($this->countsStock()
                 ? ['form.stock_qty' => ['required', 'integer', 'min:0', 'max:'.self::MAX_STOCK]]
                 : []),
@@ -60,6 +61,7 @@ trait ValidatesItemForm
             'form.description.max' => 'Keep the description under 2000 characters.',
             'form.specifications.max' => 'Keep the specifications under 5000 characters.',
             'form.return_policy.max' => 'Keep the return policy under 500 characters.',
+            'form.gst_rate_id.exists' => 'Choose one of the listed GST rates.',
             'form.stock_qty.required' => 'Enter how many you have in stock. Enter 0 if none.',
             'form.stock_qty.integer' => 'The stock quantity must be a whole number, such as 25.',
             'form.stock_qty.min' => 'The stock quantity cannot be negative.',

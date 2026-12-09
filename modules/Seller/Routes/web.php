@@ -19,6 +19,7 @@ use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Modules\Seller\Catalog\Livewire\StockBoard;
 use Modules\Seller\Http\Controllers\LogoutController;
+use Modules\Seller\Http\Controllers\OrderInvoiceController;
 use Modules\Seller\Http\Controllers\RazorpayWebhookController;
 use Modules\Seller\Order\Livewire\ActiveOrders;
 use Modules\Seller\Order\Livewire\CompletedOrders;
@@ -118,6 +119,7 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
             Route::get('active', ActiveOrders::class)->name('active');
             Route::get('completed', CompletedOrders::class)->name('completed');
             Route::get('{id}', OrderDetail::class)->whereNumber('id')->name('show');
+            Route::get('{id}/invoice', OrderInvoiceController::class)->whereNumber('id')->name('invoice');
         });
 
         /*

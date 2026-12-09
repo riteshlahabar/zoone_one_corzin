@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Modules\Customer\Http\Controllers\LogoutController;
+use Modules\Customer\Http\Controllers\OrderInvoiceController;
 
 /*
  * The customer storefront. Mounted at the site root and named customer.* by
@@ -117,6 +118,9 @@ Route::middleware('customer')->group(function (): void {
     Route::livewire('orders/{id}', 'customer.order.order-detail')
         ->whereNumber('id')
         ->name('order');
+    Route::get('orders/{id}/invoice', OrderInvoiceController::class)
+        ->whereNumber('id')
+        ->name('order.invoice');
     Route::livewire('orders/{id}/confirmation', 'customer.order.order-confirmation')
         ->whereNumber('id')
         ->name('order.confirmation');

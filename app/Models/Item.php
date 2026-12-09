@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'seller_id', 'category_id', 'name', 'slug', 'sku',
     'unit_label', 'description', 'specifications', 'return_policy',
-    'image_path', 'price_paise', 'is_in_stock', 'stock_qty',
+    'image_path', 'price_paise', 'is_in_stock', 'stock_qty', 'gst_rate_id',
     // Services (lane C): a package is a child row of its service.
     'parent_item_id', 'compare_at_price_paise', 'duration_min_minutes',
     'duration_max_minutes', 'serves_at_customer', 'serves_at_provider', 'visit_fee_paise',
@@ -75,6 +75,11 @@ class Item extends Model
      * The row this one hangs under: a service for a package tier, or a
      * product for a variant (another size or pack). Null on a top-level row.
      */
+    public function gstRate(): BelongsTo
+    {
+        return $this->belongsTo(GstRate::class);
+    }
+
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_item_id');

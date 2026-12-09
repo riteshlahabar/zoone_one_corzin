@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'super_category_id', 'parent_id', 'name', 'slug',
-    'icon', 'image_path', 'sort_order', 'is_active',
+    'icon', 'image_path', 'sort_order', 'is_active', 'default_gst_rate_id',
 ])]
 class Category extends Model
 {
@@ -32,6 +32,12 @@ class Category extends Model
     public function superCategory(): BelongsTo
     {
         return $this->belongsTo(SuperCategory::class);
+    }
+
+    /** Used when a product has no GST rate of its own. */
+    public function defaultGstRate(): BelongsTo
+    {
+        return $this->belongsTo(GstRate::class, 'default_gst_rate_id');
     }
 
     public function parent(): BelongsTo

@@ -15,6 +15,7 @@ use App\Livewire\Crud\ResourceForm;
 use App\Models\Item;
 use App\Models\Seller;
 use App\Repositories\Contracts\CatalogRepositoryContract;
+use App\Repositories\Contracts\GstRateRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\ItemSlug;
 use App\Support\SpecificationList;
@@ -107,6 +108,9 @@ final class ItemForm extends ResourceForm
                 Field::money('price_rupees', 'Price')->required()->width(4),
                 Field::text('sku', 'SKU')->width(4)
                     ->hint('Optional. Your own code for this item.'),
+                Field::select('gst_rate_id', 'GST rate', app(GstRateRepositoryContract::class)->options())->width(4)
+                    ->placeholder('Use the category default')
+                    ->hint('Price already includes GST. No GSTIN on your store means no GST is charged.'),
                 ...$this->stockFields(),
             ], 'Other sizes or packs can be added as variants after you save.', 'fa-solid fa-indian-rupee-sign')
             ->section('Product page', $this->productPageFields(),
@@ -187,6 +191,7 @@ final class ItemForm extends ResourceForm
             'return_policy' => $item->return_policy ?? '',
             'is_in_stock' => (bool) $item->is_in_stock,
             'stock_qty' => $item->stock_qty === null ? '' : (string) $item->stock_qty,
+            'gst_rate_id' => $item->gst_rate_id === null ? '' : (string) $item->gst_rate_id,
         ];
     }
 

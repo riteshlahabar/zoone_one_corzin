@@ -4,8 +4,8 @@
     Taken from inside that file's <main> only; its header, footer, demo nav and
     "illustrative demo data" footnote are not design. The design's two vendor
     blocks collapse to one (one order, one store in this domain), and its
-    discount, tax, invoice-download and return buttons are absent because no
-    column, Action or route backs any of them.
+    discount and return buttons are absent because no column, Action or route
+    backs them. The GST invoice download is real (App\Invoice\GstInvoice).
 --}}
 <main id="order-detail">
     <div class="wrap">
@@ -32,6 +32,9 @@
             </div>
             <div class="headactions">
                 <a class="btn light" href="{{ route('customer.order.tracking', ['id' => $order->id]) }}">Track order &rarr;</a>
+                @if (app(\App\Invoice\GstInvoice::class)->isAvailable($order))
+                    <a class="btn light" href="{{ route('customer.order.invoice', ['id' => $order->id]) }}">Download invoice</a>
+                @endif
                 @if (Route::has('customer.catalog') || Route::has('customer.home'))
                     <a class="btn primary" href="{{ route('customer.home') }}">Shop again</a>
                 @endif

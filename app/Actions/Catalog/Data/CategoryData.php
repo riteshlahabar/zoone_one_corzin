@@ -18,6 +18,8 @@ final readonly class CategoryData
         public ?string $imagePath,
         public int $sortOrder,
         public bool $isActive,
+        /** Only keys the caller sent, so an import without the column keeps the stored value. */
+        public array $optional = [],
     ) {}
 
     /** @param  array<string, mixed>  $input */
@@ -35,6 +37,9 @@ final readonly class CategoryData
             imagePath: self::nullIfBlank($input['image_path'] ?? null),
             sortOrder: (int) ($input['sort_order'] ?? 0),
             isActive: (bool) ($input['is_active'] ?? true),
+            optional: array_key_exists('default_gst_rate_id', $input)
+                ? ['default_gst_rate_id' => self::intOrNull($input['default_gst_rate_id'])]
+                : [],
         );
     }
 
@@ -50,6 +55,7 @@ final readonly class CategoryData
             'image_path' => $this->imagePath,
             'sort_order' => $this->sortOrder,
             'is_active' => $this->isActive,
+            ...$this->optional,
         ];
     }
 

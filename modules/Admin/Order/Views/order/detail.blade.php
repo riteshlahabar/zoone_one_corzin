@@ -8,7 +8,11 @@
             <div class="card">
                 <div class="card-header pb-0 d-flex justify-content-between align-items-start flex-wrap gap-2">
                     <div>
-                        <h4 class="mb-1">{{ $order->order_number }}</h4>
+                        <h4 class="mb-1">{{ $order->order_number }}
+                            @if (app(\App\Invoice\GstInvoice::class)->isAvailable($order))
+                                <a href="{{ route('admin.order.invoice', ['id' => $order->id]) }}" class="btn btn-outline-primary btn-xs ms-2 align-middle"><i class="fa-solid fa-file-invoice me-1"></i>Invoice</a>
+                            @endif
+                        </h4>
                         <p class="f-light mb-0">
                             <a href="{{ route('admin.seller.review', ['id' => $order->seller_id]) }}" wire:navigate>
                                 {{ $order->seller->store_name }}

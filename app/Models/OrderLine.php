@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'unit_price_paise', 'quantity', 'line_total_paise',
     'commission_slab_id', 'commission_rate_bps',
     'commission_flat_fee_paise', 'commission_paise',
+    'gst_rate_bps', 'taxable_paise', 'gst_paise',
 ])]
 class OrderLine extends Model
 {
