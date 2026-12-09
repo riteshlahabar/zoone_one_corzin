@@ -7,13 +7,11 @@ namespace Modules\Admin\SuperCategory\Livewire;
 use App\Actions\Catalog\CreateSuperCategoryAction;
 use App\Actions\Catalog\Data\SuperCategoryData;
 use App\Actions\Catalog\UpdateSuperCategoryAction;
-use App\Enums\SuperCategoryType;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
 use App\Models\SuperCategory;
 use App\Repositories\Contracts\CatalogRepositoryContract;
-use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 
 /**
@@ -43,7 +41,6 @@ class SuperCategoryForm extends ResourceForm
         abort_if($record === null, 404);
 
         $this->fillForm([
-            'type' => $record->type?->value ?? '',
             'name' => $record->name,
             'icon' => $record->icon,
             'accent_colour' => $record->accent_colour ?? '#7366ff',
@@ -59,11 +56,9 @@ class SuperCategoryForm extends ResourceForm
         return FormConfig::make($editing ? 'Edit super category' : 'New super category')
             ->subtitle('There is one super category per type. Categories hang off one of them.')
             ->section('Details', [
-                Field::select('type', 'Type', SuperCategoryType::options())->required()->width(4)
-                    ->hint('Product sells items, Services takes bookings, Both does either.'),
-                Field::text('name', 'Name')->required()->width(4)
+                Field::text('name', 'Name')->required()->width(6)
                     ->placeholder('Product, Services, Both…'),
-                Field::text('icon', 'Icon')->required()->width(4)
+                Field::text('icon', 'Icon')->required()->width(6)
                     ->hint('Sprite id from assets/svg/icon-sprite.svg, e.g. widget.'),
                 Field::colour('accent_colour', 'Accent colour')->required()->width(4),
                 Field::number('sort_order', 'Sort order')->required()->width(4)
@@ -78,10 +73,6 @@ class SuperCategoryForm extends ResourceForm
     protected function rules(): array
     {
         return [
-            'form.type' => [
-                'required', Rule::enum(SuperCategoryType::class),
-                Rule::unique('super_categories', 'type')->ignore($this->superCategoryId),
-            ],
             'form.name' => ['required', 'string', 'max:120'],
             'form.icon' => ['required', 'string', 'max:80'],
             'form.accent_colour' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
@@ -93,9 +84,6 @@ class SuperCategoryForm extends ResourceForm
     protected function validationMessages(): array
     {
         return [
-            'form.type.required' => 'Choose whether this is Product, Services or Both.',
-            'form.type.enum' => 'Choose Product, Services or Both.',
-            'form.type.unique' => 'A super category of this type already exists. Edit that one instead.',
             'form.name.required' => 'Give this super category a name, for example Product.',
             'form.name.max' => 'Keep the name to 120 characters or fewer.',
             'form.icon.required' => 'Pick an icon sprite id so it shows in the sidebar.',

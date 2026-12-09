@@ -43,7 +43,6 @@ class CategoryList extends DataTable
         return TableConfig::make('Categories')
             ->columns([
                 Column::text('name', 'Name')->sortable()->searchable(),
-                Column::text('slug', 'Slug')->sortable()->searchable(),
                 Column::text('superCategory.name', 'Super category')->searchable(),
                 Column::text('parent.name', 'Parent'),
                 Column::number('children_count', 'Children')->sortable(),
@@ -65,7 +64,7 @@ class CategoryList extends DataTable
                 ),
             ])
             ->defaultSort('name')
-            ->searchPlaceholder('Name or slug…')
+            ->searchPlaceholder('Name…')
             ->emptyMessage('No categories yet. Create one, or import a file.')
             ->createButton('New category', 'admin.category.create')
             ->exportAs('categories')

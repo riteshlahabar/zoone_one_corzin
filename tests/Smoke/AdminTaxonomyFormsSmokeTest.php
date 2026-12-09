@@ -14,13 +14,14 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Admin\Category\Livewire\CategoryForm;
+use Modules\Admin\Category\Livewire\CategoryList;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryList;
 use Tests\TestCase;
 
 /**
  * The admin side of the three-type taxonomy: super-category form (Type, no
- * Behaviour, no Slug), its list (Type column/filter), the category form
+ * Behaviour, no Slug, no Type), its list (no Type or Slug column), the category form
  * (super category first, no Parent, no Slug) and the settings table.
  */
 final class AdminTaxonomyFormsSmokeTest extends TestCase
@@ -47,11 +48,10 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
         $this->services = SuperCategory::forType(SuperCategoryType::Service);
     }
 
-    public function test_super_category_form_shows_type_and_hides_behaviour_and_slug(): void
+    public function test_super_category_form_hides_type_behaviour_and_slug(): void
     {
         $this->get(route('admin.super-category.edit', ['id' => $this->product->id]))
             ->assertOk()
-            ->assertSee('Type')
             ->assertSee('Accent colour')
             ->assertDontSee('Display mode')
             ->assertDontSee('Delivery type')
@@ -60,15 +60,14 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
             ->assertDontSee('Default commission slab')
             ->assertDontSee('Requires prescription');
 
-        $form = Livewire::test(SuperCategoryForm::class, ['id' => $this->product->id])
-            ->assertSet('form.type', 'product')
-            ->get('form');
+        $form = Livewire::test(SuperCategoryForm::class, ['id' => $this->product->id])->get('form');
 
+        $this->assertArrayNotHasKey('type', $form);
         $this->assertArrayNotHasKey('slug', $form);
         $this->assertArrayNotHasKey('display_mode', $form);
     }
 
-    public function test_editing_keeps_behaviour_columns_and_follows_the_name_for_slug(): void
+    public function test_editing_keeps_type_and_behaviour_columns_and_follows_the_name_for_slug(): void
     {
         $this->product->update([
             'display_mode' => DisplayMode::SellerFirst->value,
@@ -87,6 +86,7 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
             ->assertRedirect(route('admin.super-category.index'));
 
         $fresh = $this->product->refresh();
+        $this->assertSame(SuperCategoryType::Product, $fresh->type);
         $this->assertSame('Shop Goods', $fresh->name);
         $this->assertSame('shop-goods', $fresh->slug);
         $this->assertSame('#112233', $fresh->accent_colour);
@@ -96,64 +96,42 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
         $this->assertSame('custom', $fresh->handler_key);
     }
 
-    public function test_a_type_can_exist_only_once(): void
+    public function test_a_type_cannot_be_posted_through_the_form(): void
     {
         Livewire::test(SuperCategoryForm::class, ['id' => $this->services->id])
             ->set('form.type', 'product')
             ->call('submit')
-            ->assertHasErrors(['form.type' => 'unique'])
-            ->assertSee('A super category of this type already exists.')
-            ->assertDispatched('crud-focus-invalid', field: 'type');
-
-        $this->assertSame(SuperCategoryType::Service, $this->services->refresh()->type);
-    }
-
-    public function test_creating_a_freed_type_uses_db_defaults_for_behaviour(): void
-    {
-        SuperCategory::forType(SuperCategoryType::Both)->delete();
-
-        Livewire::test(SuperCategoryForm::class)
-            ->set('form.type', 'both')
-            ->set('form.name', 'Product')
-            ->set('form.icon', 'charts')
-            ->set('form.accent_colour', '#7366ff')
-            ->set('form.sort_order', '3')
-            ->call('submit')
             ->assertHasNoErrors();
 
-        $both = SuperCategory::forType(SuperCategoryType::Both);
-        // "product" is taken by the Product row, so the slug is suffixed.
-        $this->assertSame('product-2', $both->slug);
-        $this->assertSame(DisplayMode::ItemFirst, $both->refresh()->display_mode);
-        $this->assertSame(DeliveryType::Both, $both->delivery_type);
+        $this->assertSame(SuperCategoryType::Service, $this->services->refresh()->type);
     }
 
     public function test_super_category_required_fields_have_their_own_messages(): void
     {
         Livewire::test(SuperCategoryForm::class, ['id' => $this->product->id])
-            ->set('form.type', '')
             ->set('form.name', '')
             ->set('form.icon', '')
             ->set('form.accent_colour', 'red')
             ->set('form.sort_order', '')
             ->call('submit')
-            ->assertHasErrors(['form.type', 'form.name', 'form.icon', 'form.accent_colour', 'form.sort_order'])
-            ->assertSee('Choose whether this is Product, Services or Both.')
+            ->assertHasErrors(['form.name', 'form.icon', 'form.accent_colour', 'form.sort_order'])
+            ->assertSee('Give this super category a name')
             ->assertSee('Use a six-digit hex colour')
-            ->assertDispatched('crud-focus-invalid', field: 'type');
+            ->assertDispatched('crud-focus-invalid', field: 'name');
     }
 
-    public function test_super_category_list_shows_and_filters_by_type(): void
+    public function test_super_category_list_has_no_type_or_slug_column(): void
     {
         $this->get(route('admin.super-category.index'))
             ->assertOk()
-            ->assertSee('Type')
-            ->assertDontSee('Display mode');
+            ->assertSee($this->product->name);
 
         Livewire::test(SuperCategoryList::class)
-            ->set('filters.type', 'service')
-            ->assertSee('Services')
-            ->assertDontSee($this->product->slug.'</td>', false);
+            ->assertDontSee($this->product->slug.'</td>', false)
+            ->assertDontSeeHtml('>Slug<')
+            ->assertDontSeeHtml('>Type<');
+
+        Livewire::test(CategoryList::class)->assertDontSeeHtml('>Slug<');
     }
 
     public function test_category_form_has_no_parent_or_slug_field(): void

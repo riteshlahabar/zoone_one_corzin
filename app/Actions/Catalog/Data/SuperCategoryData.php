@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace App\Actions\Catalog\Data;
 
-use App\Enums\SuperCategoryType;
 use Illuminate\Support\Str;
 
 /**
- * Validated input for creating or updating one of the three typed
- * super-categories. Behaviour columns are not carried: the DB defaults fill
+ * Validated input for creating or updating a super-category. Its type is
+ * fixed by the data migration and never edited here. Behaviour columns are
+ * not carried: the DB defaults fill
  * them on create and an update leaves them alone. The slug is derived from the
  * name; the Action makes it unique.
  */
 final readonly class SuperCategoryData
 {
     public function __construct(
-        public SuperCategoryType $type,
         public string $name,
         public string $slug,
         public string $icon,
@@ -32,7 +31,6 @@ final readonly class SuperCategoryData
         $accent = trim((string) ($input['accent_colour'] ?? ''));
 
         return new self(
-            type: SuperCategoryType::from((string) $input['type']),
             name: $name,
             slug: Str::slug($name),
             icon: trim((string) $input['icon']),
@@ -46,7 +44,6 @@ final readonly class SuperCategoryData
     public function toAttributes(): array
     {
         return [
-            'type' => $this->type->value,
             'name' => $this->name,
             'icon' => $this->icon,
             'accent_colour' => $this->accentColour,

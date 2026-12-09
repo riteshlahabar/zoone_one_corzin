@@ -279,7 +279,7 @@ final class AdminPanelSmokeTest extends TestCase
             ->set('form.name', '')
             ->set('form.icon', '')
             ->call('submit')
-            ->assertHasErrors(['form.type' => 'required', 'form.name' => 'required'])
-            ->assertDispatched('crud-focus-invalid', field: 'type');
+            ->assertHasErrors(['form.name' => 'required', 'form.icon' => 'required'])
+            ->assertDispatched('crud-focus-invalid', field: 'name');
     }
 }
