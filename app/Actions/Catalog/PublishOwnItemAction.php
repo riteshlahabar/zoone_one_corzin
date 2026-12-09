@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Catalog;
+
+use App\Actions\Catalog\Concerns\ChangesItemStatus;
+use App\Enums\ItemStatus;
+use App\Models\Item;
+use App\Models\User;
+
+/**
+ * A seller's own item goes live as soon as it is saved — there is no review
+ * queue in front of the storefront (decided 09-12-2026).
+ *
+ * Only a Draft or a row still sitting in the old PendingReview queue is
+ * published. A Rejected row is ZooneOne's takedown, and a seller saving it
+ * again must not undo that, so it is left exactly as it is. A row that is
+ * already Published is returned untouched.
+ */
+final class PublishOwnItemAction
+{
+    use ChangesItemStatus;
+
+    /** Statuses a seller's save moves to Published. */
+    private const PUBLISHABLE = [ItemStatus::Draft, ItemStatus::PendingReview];
+
+    public function handle(Item $item, User $by): Item
+    {
+        if (! $this->publishable($item)) {
+            return $item;
+        }
+
+        return $this->applyStatus(item: $item, target: ItemStatus::Published, by: $by);
+    }
+
+    public function publishable(Item $item): bool
+    {
+        return in_array($item->status, self::PUBLISHABLE, true);
+    }
+}

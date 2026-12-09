@@ -147,6 +147,24 @@ final class SellerPayoutSmokeTest extends TestCase
         $this->travelBack();
     }
 
+    /**
+     * The other edge: a delivery on the evening of the last day belongs to
+     * that month. With UTC bounds it slid into the next one (fixed 09-12).
+     */
+    public function test_an_evening_delivery_on_the_last_day_stays_in_its_month(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-11-30 20:00:00', IstDate::TIMEZONE));
+        $this->deliveredOrder();
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 12:00:00', IstDate::TIMEZONE));
+        $earnings = $this->earnings();
+
+        $this->assertSame(0, $earnings->month($this->storeId())->orders, 'December');
+        $this->assertSame(1, $earnings->month($this->storeId(), 1)->orders, 'November');
+
+        $this->travelBack();
+    }
+
     /** Six months, newest first, and a month with no trade still has a row. */
     public function test_the_breakdown_covers_six_months_newest_first(): void
     {

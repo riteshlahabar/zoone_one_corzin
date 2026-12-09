@@ -23,6 +23,8 @@ use App\Support\IstDate;
  */
 trait BuildsASellerStore
 {
+    use VerifiesKyc;
+
     private User $owner;
 
     private Seller $store;
@@ -83,6 +85,7 @@ trait BuildsASellerStore
             'is_active' => true,
         ]);
 
+        $this->giveVerifiedKyc($this->store);
         app(ApproveSellerAction::class)->handle($this->store, $admin);
 
         $this->store->refresh();

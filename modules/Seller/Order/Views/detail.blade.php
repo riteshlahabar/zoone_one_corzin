@@ -13,7 +13,7 @@
                         <h4 class="mb-1">{{ $order->order_number }}</h4>
                         <p class="f-light mb-0">
                             {{ $order->customer->name }} ·
-                            {{ $order->customer->phone ?: 'no phone on file' }} ·
+                            {{ $order->contact_phone ?? 'no phone on file' }} ·
                             placed {{ IstDate::dateTime($order->placed_at) ?: 'not yet' }}
                         </p>
                     </div>

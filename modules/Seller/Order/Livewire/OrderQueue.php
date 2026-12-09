@@ -64,7 +64,9 @@ abstract class OrderQueue extends DataTable
         return [
             Column::text('order_number', 'Order')->searchable()->sortable(),
             Column::text('customer.name', 'Customer')->searchable(),
-            Column::text('customer.phone', 'Phone')->searchable(),
+            // The number typed at checkout first, the profile phone only as a
+            // fallback (Order::contact_phone). Searched on the checkout column.
+            Column::text('contact_phone', 'Phone')->searchableOn('delivery_phone'),
             Column::number('lines_count', 'Items'),
             Column::money('grand_total_paise', 'Total')->sortable(),
         ];

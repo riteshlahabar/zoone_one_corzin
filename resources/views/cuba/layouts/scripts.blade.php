@@ -10,6 +10,8 @@
 {{-- sidebar --}}
 <script src="{{ asset('assets/js/config.js') }}"></script>
 <script src="{{ asset('assets/js/sidebar-menu.js') }}"></script>
+{{-- keeps the right menu open on edit/detail screens Cuba cannot match by URL --}}
+<script src="{{ asset('assets/js/zooneone-sidebar.js') }}"></script>
 <script src="{{ asset('assets/js/sidebar-pin.js') }}"></script>
 {{-- theme --}}
 <script src="{{ asset('assets/js/script.js') }}"></script>

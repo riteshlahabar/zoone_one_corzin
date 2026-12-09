@@ -10,6 +10,7 @@ use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Support\EarningsTotals;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 final class OrderRepository implements OrderRepositoryContract
 {
@@ -205,6 +206,31 @@ final class OrderRepository implements OrderRepositoryContract
     public function liveCountForSeller(int $sellerId): int
     {
         return Order::query()->forSeller($sellerId)->live()->count();
+    }
+
+    /**
+     * An order that never reached placed has no placed_at: it is the
+     * customer's abandoned checkout, not the store's business.
+     */
+    public function recentForSeller(int $sellerId, int $limit = 5): Collection
+    {
+        return Order::query()
+            ->with(['customer:id,name'])
+            ->forSeller($sellerId)
+            ->whereNotNull('placed_at')
+            ->orderByDesc('placed_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    public function placedCountForSeller(int $sellerId, DateTimeInterface $from, DateTimeInterface $to): int
+    {
+        return Order::query()
+            ->forSeller($sellerId)
+            ->where('placed_at', '>=', $from)
+            ->where('placed_at', '<=', $to)
+            ->count();
     }
 
     /**

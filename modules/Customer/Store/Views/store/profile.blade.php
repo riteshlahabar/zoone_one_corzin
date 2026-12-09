@@ -110,7 +110,7 @@
                                     <div class="productbody">
                                         <h4>{{ $item->name }}</h4>
                                         <span class="unit">{{ $item->unit_label }}</span>
-                                        <div><span class="price">{{ $item->price()->format() }}</span></div>
+                                        <div><span class="price">{{ $item->listingPriceLabel() }}</span></div>
                                         <a class="smallbtn" wire:navigate
                                             href="{{ route('customer.item', ['id' => $item->id]) }}">View item</a>
                                     </div>

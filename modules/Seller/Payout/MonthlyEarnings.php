@@ -12,14 +12,13 @@ use Carbon\CarbonImmutable;
 /**
  * Earnings cut into IST calendar months.
  *
- * It exists because a month is a calendar question, not a query: delivered_at
- * is stored in UTC, and midnight on the 1st in Kolkata is 18:30 on the last of
- * the previous month in UTC. Grouping by a SQL month function would therefore
- * file the first five and a half hours of every month under the wrong one.
+ * It exists because a month is a calendar question, not a query: the windows
+ * are built here as IST calendar bounds and handed to the repository as plain
+ * values. delivered_at holds an IST wall-clock reading (see App\Support\IstDate),
+ * so the bounds stay in IST too — converting them to UTC shifted every month
+ * 5½ hours early and filed a 20:00 delivery on the 30th under the next month.
  *
- * So the windows are built here, in IST, converted to UTC instants, and handed
- * to the repository as plain bounds. One aggregate query per month shown, each
- * on the (seller_id, delivered_at) index — the price of being right about the
+ * One aggregate query per month shown, each on the (seller_id, delivered_at) index — the price of being right about the
  * boundary, and the reason the breakdown is six months rather than sixty.
  */
 final class MonthlyEarnings
@@ -36,8 +35,8 @@ final class MonthlyEarnings
 
         return $this->orders->earningsTotals(
             $sellerId,
-            $start->utc(),
-            $start->endOfMonth()->utc(),
+            $start,
+            $start->endOfMonth(),
         );
     }
 

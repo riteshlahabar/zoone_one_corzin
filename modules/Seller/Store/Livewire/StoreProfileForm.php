@@ -52,6 +52,11 @@ final class StoreProfileForm extends StoreSettingsForm
                 Field::text('pincode', 'Pincode')->required()->width(4)
                     ->placeholder('411001'),
             ])
+            ->section('Delivery & returns', [
+                Field::textarea('return_policy', 'Return & replacement policy')
+                    ->placeholder('e.g. Fresh produce can be replaced at delivery if damaged. Packaged goods: return unopened within 2 days.')
+                    ->hint('Shown on every product page under Delivery & Returns, unless an item has its own policy.'),
+            ])
             ->submitLabel('Save profile')
             ->cancelRoute('seller.dashboard');
     }
@@ -68,6 +73,7 @@ final class StoreProfileForm extends StoreSettingsForm
             'city' => $store->city,
             'state' => $store->state,
             'pincode' => $store->pincode,
+            'return_policy' => $store->return_policy ?? '',
         ];
     }
 
@@ -88,6 +94,7 @@ final class StoreProfileForm extends StoreSettingsForm
             // The store's pincode is what the customer-side location filter
             // falls back to, so the two must agree on what a pincode is.
             'form.pincode' => ['required', Pincode::RULE],
+            'form.return_policy' => ['nullable', 'string', 'max:2000'],
         ];
     }
 
@@ -107,6 +114,7 @@ final class StoreProfileForm extends StoreSettingsForm
             'form.state.required' => 'Please enter the state.',
             'form.pincode.required' => 'Please enter the 6-digit pincode.',
             'form.pincode.regex' => Pincode::MESSAGE,
+            'form.return_policy.max' => 'Keep the return policy under 2000 characters.',
         ];
     }
 

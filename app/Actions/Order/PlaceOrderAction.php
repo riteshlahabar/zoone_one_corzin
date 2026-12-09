@@ -19,6 +19,7 @@ use App\Pricing\Data\PricedLine;
 use App\Pricing\DeliveryFeeCalculator;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Serviceability\ServiceabilityChecker;
+use App\Support\KycRequirement;
 use App\Support\OrderNumber;
 use Illuminate\Support\Facades\DB;
 
@@ -52,6 +53,7 @@ final class PlaceOrderAction
         private readonly SellerRepositoryContract $sellers,
         private readonly ClearCartAction $clearCart,
         private readonly MarkOrderPlacedAction $markPlaced,
+        private readonly DeductOrderStockAction $deductStock,
     ) {}
 
     /** @throws CheckoutBlockedException */
@@ -95,6 +97,9 @@ final class PlaceOrderAction
                 $order->lines()->create($line->toAttributes());
             }
 
+            // Locks and takes the counts; not enough left rolls the order back.
+            $this->deductStock->handle($order);
+
             // The basket has become the order. Leaving it would let the same
             // items be placed twice.
             $this->clearCart->handle($cart);
@@ -112,7 +117,7 @@ final class PlaceOrderAction
 
         // One call covers approval, suspension and the shutter: a store that is
         // not open right now cannot be given an order to prepare.
-        if (! $seller->isOpenNow()) {
+        if (! $seller->isOpenNow() || ! app(KycRequirement::class)->allowsTrading($seller)) {
             throw CheckoutBlockedException::storeNotTrading($seller->store_name);
         }
     }

@@ -9,6 +9,26 @@
     <p class="item-notice @if ($noticeFailed) failed @endif" role="status">{{ $notice }}</p>
 @endif
 
+@if ($item->hasVariants())
+    <div class="info-label">Choose an option</div>
+    <div class="option-row" role="radiogroup" aria-label="Choose an option">
+        @foreach ($item->options() as $option)
+            @php($available = $option->isSellable())
+            <button type="button" role="radio" wire:key="option-{{ $option->id }}"
+                class="option-chip @if ($option->id === $selected->id) active @endif"
+                aria-checked="{{ $option->id === $selected->id ? 'true' : 'false' }}"
+                wire:click="chooseOption({{ $option->id }})" @disabled(! $available)>
+                <b>{{ $option->unit_label }}</b>
+                <span>{{ $available ? $option->price()->format() : 'Sold out' }}</span>
+            </button>
+        @endforeach
+    </div>
+@endif
+
+@if ($selected->stock_qty !== null && $selected->stock_qty <= 5 && $selected->stock_qty > 0)
+    <p class="low-stock-note">Only {{ $selected->stock_qty }} left</p>
+@endif
+
 <div class="info-label">Quantity</div>
 
 <div class="buy-row" data-field="quantity">

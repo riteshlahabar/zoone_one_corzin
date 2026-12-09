@@ -10,6 +10,7 @@ use App\Models\CartLine;
 use App\Models\Item;
 use App\Models\User;
 use App\Repositories\Contracts\CartRepositoryContract;
+use App\Support\KycRequirement;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -40,6 +41,12 @@ final class AddToCartAction
                 ]);
 
             $line = $this->carts->findLine($cart, (int) $item->id);
+
+            $wanted = $quantity + (int) ($line?->quantity ?? 0);
+
+            if (! $item->hasStockFor($wanted)) {
+                throw CartLineDeniedException::notEnoughStock($item);
+            }
 
             if ($line === null) {
                 $cart->lines()->create([
@@ -79,7 +86,7 @@ final class AddToCartAction
     {
         $seller = $item->seller;
 
-        if ($seller === null || ! $seller->status->canTrade()) {
+        if ($seller === null || ! app(KycRequirement::class)->allowsTrading($seller)) {
             throw CartLineDeniedException::storeNotTrading($seller?->store_name ?? 'This store');
         }
 

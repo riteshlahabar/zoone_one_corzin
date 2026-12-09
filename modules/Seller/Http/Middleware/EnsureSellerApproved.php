@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Http\Middleware;
 
+use App\Support\KycRequirement;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,7 +23,8 @@ final class EnsureSellerApproved
     {
         $seller = Auth::user()?->seller;
 
-        if ($seller === null || ! $seller->status->canTrade()) {
+        // KYC is compulsory: approved but not yet verified still means "not yet".
+        if ($seller === null || ! app(KycRequirement::class)->allowsTrading($seller)) {
             return redirect()->route('seller.status');
         }
 

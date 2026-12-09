@@ -34,4 +34,9 @@ final class CartLineDeniedException extends RuntimeException
     {
         return new self("{$storeName} is not taking orders at the moment.");
     }
+
+    public static function notEnoughStock(Item $item): self
+    {
+        return new self("Only {$item->stock_qty} of {$item->name} left.");
+    }
 }

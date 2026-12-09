@@ -79,6 +79,7 @@ final class OrderDetail extends Component
 
         if ($status === null || ! in_array($status, $this->availableMoves($order), true)) {
             session()->flash('error', 'That is not a move you can make on this order now.');
+            $this->reloadScreen();
 
             return;
         }
@@ -154,6 +155,18 @@ final class OrderDetail extends Component
         }
 
         $this->cancelReason();
+        $this->reloadScreen();
+    }
+
+    /**
+     * Reloads this screen over wire:navigate after a move. The layout around a
+     * Livewire component — the flash banner and the sidebar's "Incoming" badge
+     * — is drawn once per page, so without this the seller would see neither
+     * the outcome nor the new count until their next full page load.
+     */
+    private function reloadScreen(): void
+    {
+        $this->redirectRoute('seller.order.show', ['id' => $this->orderId], navigate: true);
     }
 
     /** @throws NotFoundHttpException */

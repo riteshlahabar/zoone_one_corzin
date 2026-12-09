@@ -25,6 +25,12 @@ final class UpdateCartLineAction
             throw CartLineDeniedException::quantityOutOfRange($quantity);
         }
 
+        $item = $line->item;
+
+        if ($item !== null && ! $item->hasStockFor($quantity)) {
+            throw CartLineDeniedException::notEnoughStock($item);
+        }
+
         $line->update(['quantity' => $quantity]);
 
         $cart = $line->cart;

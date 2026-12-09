@@ -22,6 +22,7 @@ final readonly class StoreProfileData
         public string $city,
         public string $state,
         public string $pincode,
+        public ?string $returnPolicy = null,
     ) {}
 
     /** @param  array<string, mixed>  $input */
@@ -37,6 +38,7 @@ final readonly class StoreProfileData
             city: trim((string) $input['city']),
             state: trim((string) $input['state']),
             pincode: trim((string) $input['pincode']),
+            returnPolicy: self::nullIfBlank($input['return_policy'] ?? null),
         );
     }
 
@@ -53,6 +55,7 @@ final readonly class StoreProfileData
             'city' => $this->city,
             'state' => $this->state,
             'pincode' => $this->pincode,
+            'return_policy' => $this->returnPolicy,
         ];
     }
 

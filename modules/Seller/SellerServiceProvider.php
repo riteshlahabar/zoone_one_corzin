@@ -8,10 +8,12 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
+use Modules\Seller\Catalog\Livewire\ItemVariants;
 use Modules\Seller\Http\Middleware\EnsureSellerApproved;
 use Modules\Seller\Http\Middleware\EnsureSellerRole;
 use Modules\Seller\Http\Middleware\ShareSellerMenu;
 use Modules\Seller\Http\Middleware\TouchSellerActivity;
+use Modules\Seller\Shell\Livewire\LiveCounts;
 use Modules\Seller\Store\Livewire\StoreShutter;
 
 /**
@@ -36,6 +38,8 @@ final class SellerServiceProvider extends ServiceProvider
     private function registerComponents(): void
     {
         Livewire::component('seller.store.shutter', StoreShutter::class);
+        Livewire::component('seller.catalog.item-variants', ItemVariants::class);
+        Livewire::component('seller.shell.live-counts', LiveCounts::class);
     }
 
     private function registerMiddleware(Router $router): void

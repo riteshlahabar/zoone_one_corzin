@@ -51,20 +51,20 @@ final class ServingStoreRepository implements ServingStoreRepositoryContract
             // Not in the dataset, so nothing can be measured. Fall back to the
             // smallest provable area: stores in that exact pincode.
             return Seller::query()
-                ->approved()
+                ->trading()
                 ->where('pincode', Pincode::normalise($pincode))
                 ->pluck('id')
                 ->all();
         }
 
-        $widestZoneKm = (float) (Seller::query()->approved()->max('zone_radius_km') ?? 0);
+        $widestZoneKm = (float) (Seller::query()->trading()->max('zone_radius_km') ?? 0);
 
         if ($widestZoneKm <= 0) {
             return [];
         }
 
         return Seller::query()
-            ->approved()
+            ->trading()
             ->select(['id', 'lat', 'lng', 'zone_radius_km'])
             ->withinBox($centroid->lat, $centroid->lng, $widestZoneKm)
             ->get()

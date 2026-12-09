@@ -151,7 +151,9 @@
                                         Reactivate after verifying
                                     </button>
                                 @elseif ($target === \App\Enums\SellerStatus::Approved)
-                                    <button type="button" class="btn btn-success" wire:click="approve">
+                                    {{-- KYC is compulsory: disabled until every required paper is verified. --}}
+                                    <button type="button" class="btn btn-success" wire:click="approve"
+                                        @disabled($kycUnmet !== [])>
                                         Approve this seller
                                     </button>
                                 @elseif ($target === \App\Enums\SellerStatus::Rejected)
@@ -168,9 +170,18 @@
                             @endforeach
                         </div>
 
-                        @if ($seller->hasPendingKyc())
+                        @if ($kycUnmet !== [])
                             <div class="alert alert-warning dark mt-3 mb-0">
-                                <p class="mb-0">KYC is not fully verified yet.</p>
+                                <p class="mb-1 f-w-600">KYC is compulsory — approval is blocked until these are verified:</p>
+                                <ul class="mb-0 ps-3">
+                                    @foreach ($kycUnmet as $row)
+                                        <li>{{ $row['type']->label() }} — {{ $row['uploaded'] ? 'uploaded, verify it below' : 'not uploaded yet' }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @elseif ($seller->hasPendingKyc())
+                            <div class="alert alert-light-warning mt-3 mb-0">
+                                <p class="mb-0">Required KYC is verified. An optional document is still unchecked.</p>
                             </div>
                         @endif
                     @else

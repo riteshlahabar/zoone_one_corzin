@@ -37,7 +37,7 @@ final class SellerMenuTest extends TestCase
             'seller.kyc', 'seller.account',
         ]);
 
-        $labels = $this->labels($this->menu->for($this->seller(SellerStatus::Approved)));
+        $labels = $this->labels($this->menu->for($this->seller(SellerStatus::Approved), mayTrade: true));
 
         $this->assertSame(
             ['Dashboard', 'Orders', 'Catalog', 'My store', 'Earnings', 'KYC documents', 'Profile'],
@@ -49,7 +49,7 @@ final class SellerMenuTest extends TestCase
     {
         $this->registerRoutes(['seller.dashboard', 'seller.status', 'seller.kyc', 'seller.account']);
 
-        $labels = $this->labels($this->menu->for($this->seller(SellerStatus::Pending)));
+        $labels = $this->labels($this->menu->for($this->seller(SellerStatus::Pending), mayTrade: false));
 
         $this->assertSame(['Approval status', 'KYC documents', 'Profile'], $labels);
         $this->assertNotContains('Orders', $labels);
@@ -61,7 +61,7 @@ final class SellerMenuTest extends TestCase
 
         $this->assertNotContains(
             'Catalog',
-            $this->labels($this->menu->for($this->seller(SellerStatus::Suspended))),
+            $this->labels($this->menu->for($this->seller(SellerStatus::Suspended), mayTrade: false)),
         );
     }
 
@@ -69,7 +69,7 @@ final class SellerMenuTest extends TestCase
     {
         $this->registerRoutes(['seller.status', 'seller.kyc', 'seller.account']);
 
-        $this->assertContains('Approval status', $this->labels($this->menu->for(null)));
+        $this->assertContains('Approval status', $this->labels($this->menu->for(null, mayTrade: false)));
     }
 
     /**
@@ -81,7 +81,7 @@ final class SellerMenuTest extends TestCase
      */
     public function test_the_live_route_table_backs_every_menu_item(): void
     {
-        $menu = $this->menu->for($this->seller(SellerStatus::Approved));
+        $menu = $this->menu->for($this->seller(SellerStatus::Approved), mayTrade: true);
 
         $this->assertSame(
             ['Dashboard', 'Orders', 'Catalog', 'My store', 'Earnings', 'KYC documents', 'Profile'],
@@ -109,7 +109,7 @@ final class SellerMenuTest extends TestCase
             'seller.account',
         ]);
 
-        $menu = $this->menu->for($this->seller(SellerStatus::Approved));
+        $menu = $this->menu->for($this->seller(SellerStatus::Approved), mayTrade: true);
 
         $this->assertNotContains('KYC documents', $this->labels($menu));
         $this->assertContains('Profile', $this->labels($menu));
@@ -121,7 +121,7 @@ final class SellerMenuTest extends TestCase
     {
         $this->onlyRoutes(['seller.dashboard']);
 
-        $menu = $this->menu->for($this->seller(SellerStatus::Approved));
+        $menu = $this->menu->for($this->seller(SellerStatus::Approved), mayTrade: true);
 
         $this->assertSame(['Dashboard'], $this->labels($menu));
         $this->assertSame(['Store'], $this->headings($menu));
@@ -139,7 +139,7 @@ final class SellerMenuTest extends TestCase
     {
         $this->onlyRoutes(['seller.payout.index']);
 
-        $earnings = collect($this->menu->for($this->seller(SellerStatus::Approved)))
+        $earnings = collect($this->menu->for($this->seller(SellerStatus::Approved), mayTrade: true))
             ->firstWhere('label', 'Earnings');
 
         $this->assertNotNull($earnings);
@@ -155,10 +155,21 @@ final class SellerMenuTest extends TestCase
     {
         $this->registerRoutes(['seller.dashboard', 'seller.order.incoming']);
 
-        $orders = collect($this->menu->for($this->seller(SellerStatus::Approved)))
+        $orders = collect($this->menu->for($this->seller(SellerStatus::Approved), mayTrade: true))
             ->firstWhere('label', 'Orders');
 
         $this->assertNull($orders['badge']);
+    }
+
+    /** KYC is compulsory: an approved store whose papers are not verified gets the restricted menu. */
+    public function test_an_approved_store_without_verified_kyc_sees_the_restricted_menu(): void
+    {
+        $this->registerRoutes(['seller.dashboard', 'seller.order.incoming', 'seller.status', 'seller.kyc']);
+
+        $labels = $this->labels($this->menu->for($this->seller(SellerStatus::Approved), mayTrade: false));
+
+        $this->assertNotContains('Orders', $labels);
+        $this->assertContains('Approval status', $labels);
     }
 
     private function seller(SellerStatus $status): Seller

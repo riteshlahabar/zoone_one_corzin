@@ -24,7 +24,17 @@
 
                         @foreach ($config->sections as $section)
                             @if ($section['title'])
-                                <h6 class="mt-2 mb-3 f-w-600">{{ $section['title'] }}</h6>
+                                <div class="crud-section-head @unless ($loop->first) crud-section-divided @endunless">
+                                    @if ($section['icon'])
+                                        <span class="crud-section-icon"><i class="{{ $section['icon'] }}"></i></span>
+                                    @endif
+                                    <div>
+                                        <h6 class="mb-0 f-w-600">{{ $section['title'] }}</h6>
+                                        @if ($section['description'])
+                                            <p class="f-light f-12 mb-0">{{ $section['description'] }}</p>
+                                        @endif
+                                    </div>
+                                </div>
                             @endif
 
                             <div class="row g-3 mb-4">
@@ -47,6 +57,10 @@
                     </div>
                 </div>
             </form>
+
+            @if ($config->after)
+                @include($config->after['view'], $config->after['data'])
+            @endif
         </div>
     </div>
 </div>

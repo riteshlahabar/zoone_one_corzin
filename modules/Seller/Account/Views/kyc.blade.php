@@ -9,15 +9,20 @@
     @if ($missing !== [])
         <div class="row">
             <div class="col-12">
-                <div class="alert alert-light-warning" role="alert">
-                    <strong>Still needed before your store can be reviewed:</strong>
-                    <p class="mb-0">
-                        {{ collect($missing)->map(fn ($type) => $type->label())->join(', ', ' and ') }}
-                    </p>
+                <div class="alert alert-light-danger" role="alert">
+                    <strong>Still to upload:</strong>
+                    {{ collect($missing)->map(fn ($type) => $type->label())->join(', ', ' and ') }}.
+                    Use the form below.
                 </div>
             </div>
         </div>
     @endif
+
+    <div class="row">
+        <div class="col-12">
+            @include('seller-account::partials.kyc-requirement', ['requirements' => $requirements, 'canTrade' => $canTrade])
+        </div>
+    </div>
 
     <div class="row">
         <div class="col-xl-4">

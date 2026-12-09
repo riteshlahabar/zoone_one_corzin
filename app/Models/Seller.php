@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\DeliveryType;
+use App\Enums\SellerDocumentType;
 use App\Enums\SellerStatus;
 use App\Support\IstDate;
 use App\Support\Money;
@@ -25,7 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'phone', 'email', 'gstin', 'fssai',
     'address_line', 'city', 'state', 'pincode', 'lat', 'lng', 'zone_radius_km',
     'delivery_type', 'opens_at', 'closes_at', 'is_open',
-    'min_order_paise', 'delivery_fee_paise',
+    'min_order_paise', 'delivery_fee_paise', 'return_policy',
 ])]
 class Seller extends Model
 {
@@ -160,6 +161,22 @@ class Seller extends Model
     protected function approved(Builder $query): void
     {
         $query->where('status', SellerStatus::Approved->value);
+    }
+
+    /**
+     * The storefront's "may sell": approved AND every compulsory KYC paper
+     * verified. Mirrors AppSupportKycRequirement::allowsTrading().
+     */
+    #[Scope]
+    protected function trading(Builder $query): void
+    {
+        $query->where('status', SellerStatus::Approved->value);
+
+        foreach (SellerDocumentType::required() as $type) {
+            $query->whereHas('documents', fn (Builder $doc) => $doc
+                ->where('type', $type->value)
+                ->whereNotNull('verified_at'));
+        }
     }
 
     #[Scope]

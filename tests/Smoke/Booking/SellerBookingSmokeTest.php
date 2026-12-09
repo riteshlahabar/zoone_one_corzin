@@ -25,6 +25,7 @@ use Modules\Seller\Booking\Livewire\ServicePackages;
 use Modules\Seller\Booking\Livewire\SlotSchedule;
 use Modules\Seller\Shell\SellerMenu;
 use Tests\Smoke\Booking\Concerns\BuildsAServiceProvider;
+use Tests\Smoke\Concerns\ReadsTheSidebar;
 use Tests\TestCase;
 
 /**
@@ -37,6 +38,7 @@ use Tests\TestCase;
 final class SellerBookingSmokeTest extends TestCase
 {
     use BuildsAServiceProvider;
+    use ReadsTheSidebar;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -61,12 +63,28 @@ final class SellerBookingSmokeTest extends TestCase
 
     public function test_the_menu_shows_bookings_for_a_service_store_only(): void
     {
-        $labels = collect(app(SellerMenu::class)->for($this->store->fresh('superCategory')))->pluck('label');
+        $labels = collect(app(SellerMenu::class)->for($this->store->fresh('superCategory'), mayTrade: true))->pluck('label');
         $this->assertContains('Bookings', $labels);
 
         $this->vertical->forceFill(['display_mode' => DisplayMode::SellerFirst->value])->save();
-        $labels = collect(app(SellerMenu::class)->for($this->store->fresh('superCategory')))->pluck('label');
+        $labels = collect(app(SellerMenu::class)->for($this->store->fresh('superCategory'), mayTrade: true))->pluck('label');
         $this->assertNotContains('Bookings', $labels);
+    }
+
+    /** Detail and enquiry screens keep the Bookings menu open (data-zo-active). */
+    public function test_detail_screens_keep_the_bookings_menu_open(): void
+    {
+        $booking = $this->placeBooking('09:00');
+        $enquiry = app(SendEnquiryAction::class)->handle($this->customer->id, $this->service->id, 'Weekend?');
+        $this->actingAs($this->owner);
+
+        $show = $this->get(route('seller.booking.show', ['id' => $booking->id]))->getContent();
+        $this->assertTrue($this->sidebarMarksActive($show, 'Bookings'));
+        $this->assertTrue($this->sidebarMarksActive($show, 'All bookings'));
+
+        $reply = $this->get(route('seller.enquiry.show', ['id' => $enquiry->id]))->getContent();
+        $this->assertTrue($this->sidebarMarksActive($reply, 'Bookings'));
+        $this->assertTrue($this->sidebarMarksActive($reply, 'Enquiries'));
     }
 
     public function test_the_provider_walks_a_booking_to_completed(): void

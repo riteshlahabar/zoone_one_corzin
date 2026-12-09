@@ -9,9 +9,11 @@ use App\Actions\Seller\ApproveSellerAction;
 use App\Actions\Seller\SuspendSellerAction;
 use App\Enums\DeliveryType;
 use App\Enums\DisplayMode;
+use App\Enums\SellerDocumentType;
 use App\Enums\SellerStatus;
 use App\Enums\UserRole;
 use App\Exceptions\DeleteBlockedException;
+use App\Exceptions\KycIncompleteException;
 use App\Exceptions\StatusTransitionDeniedException;
 use App\Models\Category;
 use App\Models\CommissionSlab;
@@ -24,6 +26,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
+use Tests\Smoke\Concerns\VerifiesKyc;
 use Tests\TestCase;
 
 /**
@@ -36,6 +39,7 @@ use Tests\TestCase;
 final class AdminPanelSmokeTest extends TestCase
 {
     use RefreshDatabase;
+    use VerifiesKyc;
 
     private User $admin;
 
@@ -196,6 +200,8 @@ final class AdminPanelSmokeTest extends TestCase
 
     public function test_approving_a_seller_lets_it_trade_and_promotes_its_owner(): void
     {
+        $this->giveVerifiedKyc($this->seller);
+
         $approved = app(ApproveSellerAction::class)
             ->handle($this->seller, $this->admin);
 
@@ -214,15 +220,48 @@ final class AdminPanelSmokeTest extends TestCase
     public function test_the_review_screen_button_approves_the_seller(): void
     {
         $this->actingAs($this->admin);
+        $this->giveVerifiedKyc($this->seller);
 
+        // Reloads over wire:navigate, so the "Sellers" badge is redrawn.
         Livewire::test(SellerReview::class, ['id' => $this->seller->id])
             ->call('approve')
-            ->assertHasNoErrors();
+            ->assertHasNoErrors()
+            ->assertRedirect(route('admin.seller.review', ['id' => $this->seller->id]));
 
         $this->seller->refresh();
 
         $this->assertSame(SellerStatus::Approved, $this->seller->status);
         $this->assertSame(UserRole::Seller, $this->seller->owner->refresh()->role);
+    }
+
+    /** KYC is compulsory: no documents at all, no approval. */
+    public function test_a_seller_without_kyc_cannot_be_approved(): void
+    {
+        try {
+            app(ApproveSellerAction::class)->handle($this->seller, $this->admin);
+            $this->fail('Approval without KYC should have been refused.');
+        } catch (KycIncompleteException $e) {
+            $this->assertStringContainsString('PAN card (not uploaded)', $e->getMessage());
+        }
+
+        $this->assertSame(SellerStatus::Pending, $this->seller->refresh()->status);
+    }
+
+    /** Uploaded is not enough — every required paper must be verified by an admin. */
+    public function test_unverified_kyc_still_blocks_approval(): void
+    {
+        $this->giveVerifiedKyc($this->seller);
+        $this->seller->documents()->where('type', SellerDocumentType::BankProof->value)
+            ->first()->forceFill(['verified_at' => null])->save();
+
+        $this->actingAs($this->admin);
+
+        Livewire::test(SellerReview::class, ['id' => $this->seller->id])
+            ->assertSee('approval is blocked')
+            ->assertSee('Bank proof — uploaded, verify it below')
+            ->call('approve');
+
+        $this->assertSame(SellerStatus::Pending, $this->seller->refresh()->status);
     }
 
     public function test_an_illegal_status_change_is_denied(): void

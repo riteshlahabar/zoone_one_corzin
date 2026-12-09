@@ -130,6 +130,14 @@ interface ItemRepositoryContract
     /** One store's whole catalog, however each row stands. */
     public function countForSeller(int $sellerId): int;
 
+    /**
+     * One store's counted items at or below $threshold units, emptiest first —
+     * the dashboard's low-stock card. Uncounted rows (null stock_qty) never list.
+     *
+     * @return Collection<int, Item>
+     */
+    public function lowStockForSeller(int $sellerId, int $threshold, int $limit): Collection;
+
     public function countWithStatus(ItemStatus $status): int;
 
     /**

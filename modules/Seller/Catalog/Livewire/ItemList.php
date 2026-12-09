@@ -11,12 +11,15 @@ use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
+use App\Livewire\Crud\ExportHandler;
 use App\Repositories\Contracts\CatalogRepositoryContract;
+use App\Repositories\Contracts\ItemVariantRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * This store's own catalog: list, import, export, and the bulk jobs a shop
- * actually does — reprice a shelf, mark it sold out, send drafts for review.
+ * actually does — reprice a shelf, mark it sold out, publish leftover drafts.
  *
  * Stock is shown as the two flags the domain keeps rather than one "available"
  * column, because a seller needs to see which of them is holding a row back:
@@ -43,9 +46,13 @@ final class ItemList extends OwnCatalogTable
                 Column::text('unit_label', 'Unit'),
                 Column::money('price_paise', 'Price')->sortable(),
                 Column::badge('status', 'Status')->sortable(),
+                Column::number('stock_qty', 'Qty')->sortable(),
                 Column::boolean('is_in_stock', 'In stock')->sortable(),
                 Column::boolean('is_stock_blocked', 'Withdrawn')->sortable(),
                 Column::date('created_at', 'Added')->sortable(),
+                // File only: what the import reads, so a sheet can go back in.
+                Column::text('slug', 'Slug')->exportOnly(),
+                Column::text('parent.slug', 'Variant of')->exportOnly(),
             ])
             ->filters([
                 Filter::select('status', 'Status', ItemStatus::options()),
@@ -64,7 +71,7 @@ final class ItemList extends OwnCatalogTable
                 RowAction::make('stock', 'In stock / out of stock')->icon('package')->variant('secondary'),
             ])
             ->bulkActions([
-                BulkAction::make('review', 'Send for review')->icon('send')->variant('primary'),
+                BulkAction::make('publish', 'Publish drafts')->icon('send')->variant('primary'),
                 BulkAction::make('price', 'Change price')->icon('percent')->variant('primary'),
                 BulkAction::make('in-stock', 'Mark in stock')->icon('check-circle')->variant('success'),
                 BulkAction::make('out-of-stock', 'Mark out of stock')
@@ -84,6 +91,22 @@ final class ItemList extends OwnCatalogTable
             ->importable(self::IMPORT_COLUMNS);
     }
 
+    /**
+     * The on-screen list shows products only; the file adds each product's
+     * variants straight after it, marked in the "Variant of" column.
+     */
+    public function export(string $format): StreamedResponse
+    {
+        $config = $this->tableConfig();
+
+        return app(ExportHandler::class)->download(
+            query: app(ItemVariantRepositoryContract::class)
+                ->withVariantsForExport($this->storeId(), $this->filteredQuery($config)),
+            config: $config,
+            format: $format,
+        );
+    }
+
     protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
     {
         if ($key !== 'availability') {
@@ -92,7 +115,7 @@ final class ItemList extends OwnCatalogTable
 
         match ($value) {
             'sellable' => $query->sellable(),
-            'out' => $query->where('is_in_stock', false),
+            'out' => $query->where(fn (Builder $q) => $q->where('is_in_stock', false)->orWhere('stock_qty', 0)),
             'withdrawn' => $query->where('is_stock_blocked', true),
             default => null,
         };

@@ -8,6 +8,7 @@ use App\Enums\DisplayMode;
 use App\Models\Seller;
 use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
+use App\Support\KycRequirement;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -28,12 +29,14 @@ final class SellerMenu
 {
     public function __construct(private readonly OrderRepositoryContract $orders) {}
 
-    /** @return list<array<string, mixed>> */
-    public function for(?Seller $seller): array
+    /**
+     * @param  bool  $mayTrade  KycRequirement::allowsTrading() — approved AND
+     *                          KYC verified — worked out by the caller.
+     * @return list<array<string, mixed>>
+     */
+    public function for(?Seller $seller, bool $mayTrade): array
     {
-        $canTrade = $seller !== null && $seller->status->canTrade();
-
-        return $this->prune($canTrade ? $this->tradingMenu($seller) : $this->restrictedMenu());
+        return $this->prune($seller !== null && $mayTrade ? $this->tradingMenu($seller) : $this->restrictedMenu());
     }
 
     /** The full menu, for an approved store. */
@@ -76,7 +79,7 @@ final class SellerMenu
                 'icon' => 'package',
                 'active' => 'seller.item.*',
                 'children' => [
-                    ['label' => 'All items', 'route' => 'seller.item.index', 'active' => 'seller.item.index'],
+                    ['label' => 'All items', 'route' => 'seller.item.index', 'active' => ['seller.item.index', 'seller.item.edit']],
                     ['label' => 'Add item', 'route' => 'seller.item.create', 'active' => 'seller.item.create'],
                     ['label' => 'Stock & price', 'route' => 'seller.item.stock', 'active' => 'seller.item.stock'],
                 ],
@@ -124,11 +127,12 @@ final class SellerMenu
         return [[
             'label' => 'Bookings',
             'icon' => 'calendar',
-            'active' => 'seller.booking.*',
+            // Enquiries sit under Bookings, so their screens keep this open too.
+            'active' => ['seller.booking.*', 'seller.enquiry.*'],
             'badge' => $waiting > 0 ? (string) $waiting : null,
             'badgeColour' => 'danger',
             'children' => [
-                ['label' => 'All bookings', 'route' => 'seller.booking.index', 'active' => 'seller.booking.index'],
+                ['label' => 'All bookings', 'route' => 'seller.booking.index', 'active' => ['seller.booking.index', 'seller.booking.show']],
                 ['label' => 'Weekly slots', 'route' => 'seller.booking.slots', 'active' => 'seller.booking.slots'],
                 ['label' => 'Packages', 'route' => 'seller.booking.packages', 'active' => 'seller.booking.packages'],
                 ['label' => 'Enquiries', 'route' => 'seller.enquiry.index', 'active' => 'seller.enquiry.*'],

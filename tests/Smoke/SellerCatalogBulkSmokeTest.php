@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
+use App\Actions\Catalog\Data\ItemData;
+use App\Actions\Catalog\RejectItemAction;
+use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\ItemStatus;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -133,8 +136,8 @@ final class SellerCatalogBulkSmokeTest extends TestCase
         $this->assertTrue((bool) $theirs->refresh()->is_in_stock);
     }
 
-    /** A mixed selection sends the drafts and leaves the rest alone. */
-    public function test_a_bulk_review_sends_the_drafts_and_skips_the_rest(): void
+    /** A mixed selection publishes the drafts and leaves the rest alone. */
+    public function test_a_bulk_publish_publishes_the_drafts_and_skips_the_rest(): void
     {
         $draft = $this->makeDraftItem('Draft one');
         $published = $this->makePublishedItem('Already live');
@@ -142,23 +145,35 @@ final class SellerCatalogBulkSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(ItemList::class)
             ->set('selected', [(string) $draft->id, (string) $published->id])
-            ->call('bulkAction', 'review');
+            ->call('bulkAction', 'publish');
 
-        $this->assertSame(ItemStatus::PendingReview, $draft->refresh()->status);
+        $this->assertSame(ItemStatus::Published, $draft->refresh()->status);
         $this->assertSame(ItemStatus::Published, $published->refresh()->status);
     }
 
-    /** A bulk review that could move nothing says so rather than claiming success. */
-    public function test_a_bulk_review_of_published_rows_changes_nothing(): void
+    /** A bulk publish never revives a row ZooneOne took down, nor a rival's draft. */
+    public function test_a_bulk_publish_skips_takedowns_and_rival_rows(): void
     {
-        $published = $this->makePublishedItem('Already live');
+        $down = app(RejectItemAction::class)->handle(
+            $this->makePublishedItem('Taken down'),
+            'Wrong photo',
+            $this->marketplaceAdmin,
+        );
+        $theirs = app(UpsertItemAction::class)->handle(ItemData::fromArray([
+            'seller_id' => $this->makeRivalStore('smoke-seller-bulk')->id,
+            'category_id' => $this->category->id,
+            'name' => 'Their draft',
+            'unit_label' => '1 kg',
+            'price_rupees' => '150',
+        ]));
 
         Livewire::actingAs($this->owner)
             ->test(ItemList::class)
-            ->set('selected', [(string) $published->id])
-            ->call('bulkAction', 'review');
+            ->set('selected', [(string) $down->id, (string) $theirs->id])
+            ->call('bulkAction', 'publish');
 
-        $this->assertSame(ItemStatus::Published, $published->refresh()->status);
+        $this->assertSame(ItemStatus::Rejected, $down->refresh()->status);
+        $this->assertSame(ItemStatus::Draft, $theirs->refresh()->status);
     }
 
     /**
@@ -180,7 +195,7 @@ final class SellerCatalogBulkSmokeTest extends TestCase
         $item = Item::query()->where('name', 'Imported dosa')->firstOrFail();
 
         $this->assertSame((int) $this->store->id, (int) $item->seller_id);
-        $this->assertSame(ItemStatus::Draft, $item->status);
+        $this->assertSame(ItemStatus::Published, $item->status);
         $this->assertSame(6000, (int) $item->price_paise);
     }
 
@@ -200,7 +215,6 @@ final class SellerCatalogBulkSmokeTest extends TestCase
         $existing->refresh();
 
         $this->assertSame(22500, (int) $existing->price_paise);
-        // An import never moves a moderation status.
         $this->assertSame(ItemStatus::Published, $existing->status);
         $this->assertSame(1, Item::query()->where('slug', $existing->slug)->count());
     }
