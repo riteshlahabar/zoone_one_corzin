@@ -181,6 +181,30 @@ final class CustomerHomeSmokeTest extends TestCase
             [$this->vertical->name],
             app(CatalogRepositoryContract::class)->activeSuperCategories()->pluck('name')->all(),
         );
+        $response->assertDontSee('Switched Off Branch');
+    }
+
+    /** "What are you looking for?" shows category names, linked by super-category type. */
+    public function test_category_tiles_show_category_names_with_type_links(): void
+    {
+        $services = SuperCategory::forType(SuperCategoryType::Service);
+        $services->forceFill(['is_active' => true])->save();
+        Category::query()->create([
+            'super_category_id' => $services->id, 'name' => 'Home Cleaning',
+            'slug' => 'home-cleaning', 'sort_order' => 1, 'is_active' => true,
+        ]);
+        Category::query()->create([
+            'super_category_id' => $this->vertical->id, 'name' => 'Hidden Aisle',
+            'slug' => 'hidden-aisle', 'sort_order' => 2, 'is_active' => false,
+        ]);
+        $productCategory = Category::query()->where('super_category_id', $this->vertical->id)
+            ->where('is_active', true)->whereNull('parent_id')->firstOrFail();
+
+        $this->get(route('customer.home'))->assertOk()
+            ->assertSeeInOrder(['What are you looking for?', $productCategory->name, 'Home Cleaning'])
+            ->assertSee(route('customer.catalog', ['category' => $productCategory->slug]), false)
+            ->assertSee(route('customer.services.category', ['category' => 'home-cleaning']), false)
+            ->assertDontSee('Hidden Aisle');
     }
 
     /**

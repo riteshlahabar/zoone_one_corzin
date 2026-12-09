@@ -1,11 +1,9 @@
 {{--
-    The horizontal category carousel. Real data: the super-categories admin
-    has switched on, in admin's own `sort_order`. Each tile goes to the
-    category directory — a vertical is not a `/c/{category}` slug, so linking
-    one there would 404.
-
-    Tile artwork is the design's Unsplash placeholder set, reused in order:
-    there is no image column on `super_categories` and none was invented.
+    The horizontal category carousel. Real data: the categories admin created
+    (Grocery, Cleaning…) under the live super-categories, in admin's own
+    order. A Services category opens its provider list; others open the
+    item listing. Artwork is the category's own image URL, else the
+    design's placeholder set.
 --}}
 @push('styles')
     <style>
@@ -82,7 +80,7 @@
                             <img src="{{ $tile['photo'] }}" alt="{{ $tile['name'] }}" loading="lazy">
                             <span class="cat-shade"></span>
                             <span class="cat-content">
-                                <small>SHOP LOCAL</small>
+                                <small>{{ $tile['label'] }}</small>
                                 <strong>{{ $tile['name'] }}</strong>
                                 <em>Explore <b>&#8599;</b></em>
                             </span>

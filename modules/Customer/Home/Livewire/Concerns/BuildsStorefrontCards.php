@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Home\Livewire\Concerns;
 
+use App\Enums\SuperCategoryType;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ReviewSettingRepositoryContract;
@@ -69,28 +70,36 @@ trait BuildsStorefrontCards
     ];
 
     /**
-     * The verticals admin has switched on, in admin's own display order. Each
-     * tile goes to the category directory rather than to /c/{category}: a
-     * vertical is not a category slug, and guessing one would 404.
+     * The categories admin created (Grocery, Cleaning…) under the live
+     * super-categories, in admin's own order: super-category first, then
+     * category. A Services category opens its provider list; any other
+     * opens the item listing.
      *
-     * @return list<array{name: string, photo: string, url: string}>
+     * @return list<array{name: string, label: string, photo: string, url: string}>
      */
     private function categoryTiles(int $limit): array
     {
-        $url = route('customer.categories');
         $tiles = [];
 
-        $verticals = app(CatalogRepositoryContract::class)
-            ->activeSuperCategories()
-            ->take($limit)
-            ->values();
+        foreach (app(CatalogRepositoryContract::class)->publicDirectory() as $vertical) {
+            $isService = $vertical->type === SuperCategoryType::Service;
 
-        foreach ($verticals as $index => $vertical) {
-            $tiles[] = [
-                'name' => (string) $vertical->name,
-                'photo' => self::placeholder(self::CATEGORY_PHOTOS, $index),
-                'url' => $url,
-            ];
+            foreach ($vertical->rootCategories as $category) {
+                if (count($tiles) >= $limit) {
+                    return $tiles;
+                }
+
+                $tiles[] = [
+                    'name' => (string) $category->name,
+                    'label' => Str::upper((string) $vertical->name),
+                    'photo' => Str::startsWith((string) $category->image_path, ['http://', 'https://'])
+                        ? (string) $category->image_path
+                        : self::placeholder(self::CATEGORY_PHOTOS, count($tiles)),
+                    'url' => $isService
+                        ? route('customer.services.category', ['category' => $category->slug])
+                        : route('customer.catalog', ['category' => $category->slug]),
+                ];
+            }
         }
 
         return $tiles;
