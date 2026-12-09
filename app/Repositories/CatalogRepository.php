@@ -24,8 +24,7 @@ final class CatalogRepository implements CatalogRepositoryContract
     public function categoryQuery(): Builder
     {
         return Category::query()
-            ->with(['superCategory:id,name', 'parent:id,name'])
-            ->withCount('children');
+            ->with('superCategory:id,name');
     }
 
     public function activeSuperCategories(): Collection

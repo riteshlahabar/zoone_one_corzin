@@ -131,7 +131,11 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
             ->assertDontSeeHtml('>Slug<')
             ->assertDontSeeHtml('>Type<');
 
-        Livewire::test(CategoryList::class)->assertDontSeeHtml('>Slug<');
+        Livewire::test(CategoryList::class)
+            ->assertDontSeeHtml('>Slug<')
+            ->assertDontSeeHtml('>Parent<')
+            ->assertDontSeeHtml('>Children<')
+            ->assertDontSee('Root only');
     }
 
     public function test_category_form_has_no_parent_or_slug_field(): void

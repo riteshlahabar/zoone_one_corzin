@@ -24,7 +24,7 @@ use Livewire\Attributes\Layout;
  * Menu 2 — the category list, with import and export.
  *
  * The list is flat and paginated server-side, as the tables rule requires; the
- * parent column carries the hierarchy. Filtering by vertical gives the tree view.
+ * super category column and filter group the rows.
  */
 #[Layout('cuba.layouts.master')]
 class CategoryList extends DataTable
@@ -44,8 +44,6 @@ class CategoryList extends DataTable
             ->columns([
                 Column::text('name', 'Name')->sortable()->searchable(),
                 Column::text('superCategory.name', 'Super category')->searchable(),
-                Column::text('parent.name', 'Parent'),
-                Column::number('children_count', 'Children')->sortable(),
                 Column::number('sort_order', 'Sort')->sortable(),
                 Column::boolean('is_active', 'Active')->sortable(),
                 Column::date('created_at', 'Created')->sortable(),
@@ -53,7 +51,6 @@ class CategoryList extends DataTable
             ->filters([
                 Filter::select('super_category_id', 'Super category', $catalog->superCategoryOptions()),
                 Filter::boolean('is_active', 'Active'),
-                Filter::select('level', 'Level', ['root' => 'Root only', 'child' => 'Children only'])->custom(),
             ])
             ->rowActions([
                 RowAction::edit(),
@@ -69,17 +66,6 @@ class CategoryList extends DataTable
             ->createButton('New category', 'admin.category.create')
             ->exportAs('categories')
             ->importable(['super_category_slug', 'parent_slug', 'name', 'slug', 'sort_order', 'is_active']);
-    }
-
-    protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
-    {
-        if ($key !== 'level') {
-            return;
-        }
-
-        $value === 'root'
-            ? $query->whereNull('parent_id')
-            : $query->whereNotNull('parent_id');
     }
 
     protected function handleRowAction(string $key, int $id): void
