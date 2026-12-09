@@ -58,11 +58,11 @@
                 swap them for. `currentColor` keeps them on the theme.
             --}}
             <div class="head-actions">
-                @auth
+                @customer
                     <span class="welcome">
                         Welcome <b>{{ Str::before(auth()->user()->name, ' ') }}</b>
                     </span>
-                @endauth
+                @endcustomer
 
                 <a class="iconbtn" href="{{ route('customer.cart') }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -74,7 +74,7 @@
                     <small>Cart</small>
                 </a>
 
-                @auth
+                @customer
                     <a class="iconbtn" href="{{ route('customer.orders') }}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -100,7 +100,7 @@
                         </svg>
                         <small>Sign in</small>
                     </a>
-                @endauth
+                @endcustomer
             </div>
 
             <button type="button" class="mobilemenu" onclick="toggleMobileNav()"

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Customer;
 
+use App\Enums\UserRole;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
@@ -99,6 +102,10 @@ final class CustomerServiceProvider extends ServiceProvider
     {
         $this->registerMiddleware($router);
         $this->registerViewNamespace();
+        // The storefront treats only a customer as signed in. Sellers and admins
+        // share the session guard but have their own panels, so on this site
+        // they see the guest header and keep their panel session.
+        Blade::if('customer', fn (): bool => Auth::user()?->role === UserRole::Customer);
         $this->registerComponents();
         $this->registerRoutes();
     }

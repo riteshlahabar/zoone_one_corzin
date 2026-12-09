@@ -46,7 +46,7 @@
 
             <div>
                 <h4>Your Account</h4>
-                @auth
+                @customer
                     <a href="{{ route('customer.account.dashboard') }}">Dashboard</a>
                     <a href="{{ route('customer.orders') }}">My Orders</a>
                     @if (Route::has('customer.bookings'))
@@ -55,7 +55,7 @@
                     <a href="{{ route('customer.account.addresses') }}">My Addresses</a>
                 @else
                     <a href="{{ route('customer.login') }}">Sign in or register</a>
-                @endauth
+                @endcustomer
                 <a href="{{ route('customer.cart') }}">Shopping Cart</a>
             </div>
         </div>
