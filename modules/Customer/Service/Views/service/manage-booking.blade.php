@@ -13,12 +13,12 @@
     <section class="hero">
         <div class="eyebrow">MY BOOKINGS &middot; MANAGE APPOINTMENT</div>
         <h1>Cancellation &amp; rescheduling</h1>
-        <p>Ask the provider for a new time, or cancel. Cancelling is free until the job starts.</p>
+        <p>Ask the provider for a new time, or cancel. Cancelling is free, within the store's booking rules.</p>
     </section>
 
     <div class="refrow">
         <div class="ref">BOOKING REFERENCE &nbsp; <b>{{ $booking->reference }}</b></div>
-        <span class="status tone-{{ $booking->status->tone() }}">{{ mb_strtoupper($booking->status->label()) }}</span>
+        <span class="status tone-{{ $booking->status->tone() }}">{{ mb_strtoupper($booking->statusLabel()) }}</span>
     </div>
 
     <div class="layout">
@@ -30,9 +30,11 @@
             @if (! $canCancel && ! $canReschedule)
                 <h2>This booking can no longer be changed</h2>
                 <p class="sub">{{ $booking->status->hint() }}</p>
+                @include('customer::service.booking-change-notices')
             @else
                 <h2>What would you like to do?</h2>
                 <p class="sub">Choose an action and fill in the details below.</p>
+                @include('customer::service.booking-change-notices')
                 <div class="tabs">
                     @if ($canReschedule) <button type="button" class="tab {{ $mode === 'reschedule' ? 'active' : '' }}" wire:click="setMode('reschedule')">&#8635; &nbsp; Reschedule booking</button> @endif
                     @if ($canCancel) <button type="button" class="tab {{ $mode === 'cancel' ? 'active' : '' }}" wire:click="setMode('cancel')">&times; &nbsp; Cancel booking</button> @endif
@@ -93,8 +95,11 @@
             </div>
             <div class="panel">
                 <h2>Before you continue</h2>
-                <div class="policy"><b>Rescheduling:</b> your new time is a request. The provider must approve it; until then your current time stays booked.</div>
-                <div class="policy"><b>Cancellation:</b> free until the provider starts the job. Nothing has been charged, so there is nothing to refund.</div>
+                @include('customer::service.booking-rules', ['rules' => $rules])
+                @if ($rules->maxReschedules > 0)
+                    <div class="policy"><b>Reschedules used:</b> {{ $reschedulesUsed }} of {{ $rules->maxReschedules }}. Your new time is a request; until the provider approves it your current time stays booked.</div>
+                @endif
+                <div class="policy"><b>Nothing has been charged,</b> so a cancellation has nothing to refund.</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <a class="btn" style="background:#fff;border:1px solid #ddd9eb;color:var(--purple)" href="{{ route('customer.booking', ['id' => $booking->id]) }}" wire:navigate>Booking details</a>

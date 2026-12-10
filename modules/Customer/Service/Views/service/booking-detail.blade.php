@@ -22,7 +22,7 @@
     </section>
 
     <div class="toolbar">
-        <span class="status tone-{{ $booking->status->tone() }}">{{ mb_strtoupper($booking->status->label()) }}</span>
+        <span class="status tone-{{ $booking->status->tone() }}">{{ mb_strtoupper($booking->statusLabel()) }}</span>
         <div class="crumb-actions">
             <a class="btn secondary" href="{{ route('customer.booking.tracking', ['id' => $booking->id]) }}" wire:navigate>Track booking &rarr;</a>
             <a class="btn primary" href="{{ route('customer.bookings') }}" wire:navigate>All bookings</a>
@@ -68,13 +68,15 @@
                         <a class="action-row" href="{{ route('customer.booking.manage', ['id' => $booking->id]) }}?do=reschedule" wire:navigate><div><b>Request reschedule</b><br><span>Change the date or time</span></div><b>&rarr;</b></a>
                     @endif
                     @if ($canCancel)
-                        <a class="action-row" href="{{ route('customer.booking.manage', ['id' => $booking->id]) }}?do=cancel" wire:navigate><div><b>Cancel booking</b><br><span>Free until the job starts</span></div><b>&rarr;</b></a>
+                        <a class="action-row" href="{{ route('customer.booking.manage', ['id' => $booking->id]) }}?do=cancel" wire:navigate><div><b>Cancel booking</b><br><span>Free, within the provider's rules</span></div><b>&rarr;</b></a>
                     @endif
+                    @include('customer::service.booking-change-notices')
                 </div>
             </div>
             <div class="panel">
                 <h2 style="margin-bottom:8px">Service policy &amp; support</h2>
-                <p class="policy">Cancelling is free until the provider starts the job. A reschedule needs the provider's approval; until then your current time stays booked.</p>
+                @include('customer::service.booking-rules', ['rules' => $rules])
+                <p class="policy">A reschedule needs the provider's approval; until then your current time stays booked.</p>
                 @if (Route::has('customer.account.help'))
                     <p class="policy">Need help? <a class="link" href="{{ route('customer.account.help') }}" wire:navigate>Visit Help Centre &#8599;</a></p>
                 @endif

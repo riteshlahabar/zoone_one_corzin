@@ -18,7 +18,7 @@
                         <h4 class="mb-1">{{ $booking->reference }}</h4>
                         <p class="f-light mb-0">{{ $booking->customer?->name }} · {{ $booking->contact_phone ?: 'no phone' }} · booked {{ IstDate::dateTime($booking->created_at) }}</p>
                     </div>
-                    <span class="badge badge-light-{{ $booking->status->colour() }} f-14">{{ $booking->status->label() }}</span>
+                    <span class="badge badge-light-{{ $booking->status->colour() }} f-14">{{ $booking->statusLabel() }}</span>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
@@ -95,10 +95,32 @@
                                     wire:click="move({{ Js::from($target->value) }})" wire:loading.attr="disabled">{{ $labels[$target->value] ?? $target->label() }}</button>
                             @endforeach
                         </div>
-                        <p class="f-light f-12 mb-0 mt-3">The customer pays you after the service. Only the customer can cancel; decline with a reason if you cannot take it.</p>
+                        <p class="f-light f-12 mb-0 mt-3">The customer pays you after the service. Decline with a reason if you cannot take it.</p>
                     @endif
                 </div>
             </div>
+
+            @if ($canCancel)
+                <div class="card border-danger">
+                    <div class="card-header pb-0"><h5 class="mb-0">Cancel booking</h5>
+                        <p class="f-light mb-0">Frees the slot. The customer sees "Cancelled by provider" and your reason.</p></div>
+                    <div class="card-body">
+                        @if ($cancelling)
+                            <div data-crud-field="cancelReason">
+                                <label class="form-label" for="cancelReason">Reason <span class="text-danger" aria-hidden="true">*</span></label>
+                                <textarea id="cancelReason" rows="3" maxlength="500" class="form-control @error('cancelReason') is-invalid @enderror" wire:model="cancelReason" placeholder="5 to 500 characters. The customer is shown exactly this text."></textarea>
+                                @error('cancelReason')<div class="d-block invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="d-flex gap-2 mt-3">
+                                <button type="button" class="btn btn-danger" wire:click="cancelBooking" wire:loading.attr="disabled">Confirm cancellation</button>
+                                <button type="button" class="btn btn-light" wire:click="stopCancel">Keep booking</button>
+                            </div>
+                        @else
+                            <button type="button" class="btn btn-outline-danger w-100" wire:click="startCancel">Cancel booking</button>
+                        @endif
+                    </div>
+                </div>
+            @endif
         </div>
     </div>
 </div>

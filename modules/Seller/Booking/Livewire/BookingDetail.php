@@ -26,11 +26,14 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * One booking and the moves the provider may make on it. The buttons come
  * from BookingStateMachine::next() as the provider; findForSeller() scopes
- * the id to the signed-in store, so another store's booking is a 404.
+ * the id to the signed-in store, so another store's booking is a 404 —
+ * that covers every action below, provider cancel included.
  */
 #[Layout('cuba.layouts.master')]
 final class BookingDetail extends Component
 {
+    use Concerns\CancelsAsProvider;
+
     public int $bookingId;
 
     public bool $declining = false;
@@ -119,6 +122,7 @@ final class BookingDetail extends Component
         return view('seller-booking::detail', [
             'booking' => $booking,
             'moves' => $this->moves($booking),
+            'canCancel' => $this->providerMayCancel($booking),
         ])->layoutData([
             'pageTitle' => $booking->reference,
             'breadcrumbs' => [['label' => 'Bookings', 'route' => 'seller.booking.index'], ['label' => $booking->reference]],
@@ -128,7 +132,11 @@ final class BookingDetail extends Component
     /** @return list<BookingStatus> */
     private function moves(Booking $booking): array
     {
-        return app(BookingStateMachine::class)->next($booking->status, BookingActor::Provider);
+        // Cancelling has its own button and reason box (CancelsAsProvider).
+        return array_values(array_filter(
+            app(BookingStateMachine::class)->next($booking->status, BookingActor::Provider),
+            fn (BookingStatus $target): bool => $target !== BookingStatus::Cancelled,
+        ));
     }
 
     private function validateReason(): string

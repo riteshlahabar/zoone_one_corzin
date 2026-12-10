@@ -34,6 +34,7 @@ use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\ReviewSettingRepositoryContract;
 use App\Repositories\Contracts\SellerActivityRepositoryContract;
 use App\Repositories\Contracts\SellerBankAccountRepositoryContract;
+use App\Repositories\Contracts\SellerBookingRuleRepositoryContract;
 use App\Repositories\Contracts\SellerCoverageRepositoryContract;
 use App\Repositories\Contracts\SellerHolidayRepositoryContract;
 use App\Repositories\Contracts\SellerLedgerRepositoryContract;
@@ -86,6 +87,7 @@ class RepositoryServiceProvider extends ServiceProvider
         ReviewRepositoryContract::class => ReviewRepository::class,
         SellerActivityRepositoryContract::class => SellerActivityRepository::class,
         SellerCoverageRepositoryContract::class => SellerCoverageRepository::class,
+        SellerBookingRuleRepositoryContract::class => SellerBookingRuleRepository::class,
         SellerHolidayRepositoryContract::class => SellerHolidayRepository::class,
         SellerRepositoryContract::class => SellerRepository::class,
         ServiceRepositoryContract::class => ServiceRepository::class,

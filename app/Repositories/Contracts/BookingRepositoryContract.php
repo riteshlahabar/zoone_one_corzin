@@ -48,4 +48,7 @@ interface BookingRepositoryContract
     public function slotLoad(int $sellerId, CarbonImmutable $from, CarbonImmutable $to, ?int $ignoreBookingId = null): Collection;
 
     public function referenceExists(string $reference): bool;
+
+    /** Reschedule requests the provider approved on this booking, counted from booking_events. */
+    public function approvedRescheduleCount(int $bookingId): int;
 }
