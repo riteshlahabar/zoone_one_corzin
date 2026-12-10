@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 final class FavouriteStoreRepository implements FavouriteStoreRepositoryContract
 {
     /** What a favourite card shows. No KYC, commission or contact column. */
-    private const SELLER_COLUMNS = 'seller:id,store_name,slug,city,status,is_open,opens_at,closes_at,'
+    private const SELLER_COLUMNS = 'seller:id,store_name,slug,city,status,is_open,cover_path,logo_path,'
         .'delivery_type,super_category_id';
 
     public function listQuery(int $customerId): Builder
@@ -21,7 +21,7 @@ final class FavouriteStoreRepository implements FavouriteStoreRepositoryContract
             ->join('sellers', 'sellers.id', '=', 'favourite_stores.seller_id')
             ->select('favourite_stores.*')
             ->addSelect('sellers.store_name as store_name')
-            ->with([self::SELLER_COLUMNS, 'seller.superCategory:id,name'])
+            ->with([self::SELLER_COLUMNS, 'seller.superCategory:id,name', 'seller.weeklyHours', 'seller.upcomingHolidays'])
             ->orderByDesc('favourite_stores.id');
     }
 

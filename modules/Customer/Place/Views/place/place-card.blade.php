@@ -1,13 +1,13 @@
 {{--
-    One place card. The image is the neutral placeholder: sellers
-    have no image column. Distance shows only when it was measured.
+    One place card. The image is the store cover, or the neutral placeholder
+    when it has none. Distance shows only when it was measured.
 
     Expects: $place (App\Support\NearbyPlace)
 --}}
 @php($store = $place->store)
 <article class="place" wire:key="place-{{ $store->id }}">
     <div class="place-img">
-        <img src="{{ asset('assets/customer/placeholder.svg') }}"
+        <img src="{{ $store->coverUrl() ?? asset('assets/customer/placeholder.svg') }}"
             alt="{{ $store->store_name }}" loading="lazy">
         @if ($store->isOpenNow())
             <span class="badge">OPEN NOW</span>

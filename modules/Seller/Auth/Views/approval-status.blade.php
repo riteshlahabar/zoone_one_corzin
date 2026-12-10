@@ -9,12 +9,14 @@
             </div>
         </div>
     @else
+        @include('seller-auth::partials.approval-steps', ['steps' => $steps])
+
         <div class="row">
             <div class="col-xl-7">
                 <div class="card">
-                    <div class="card-header">
-                        <h5>{{ $seller->store_name }}</h5>
-                        <span class="badge badge-light-{{ $seller->status->colour() }}">
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <h5 class="mb-0">{{ $seller->store_name }}</h5>
+                        <span class="badge badge-light-{{ $seller->status->colour() }}" data-status-badge>
                             {{ $seller->status->label() }}
                         </span>
                     </div>
@@ -46,6 +48,18 @@
                                 </li>
                             @endif
                         </ul>
+
+                        <div class="d-flex flex-wrap gap-2 mt-4" data-next-actions>
+                            {{-- Once every paper is verified there is nothing left to upload. --}}
+                            @if (collect($requirements)->contains(fn ($row) => $row['state'] !== \Modules\Seller\Account\KycPaperState::Verified))
+                                <a class="btn btn-primary" href="{{ route('seller.kyc') }}">Upload KYC documents</a>
+                            @endif
+                            <a class="btn btn-outline-primary" href="{{ route('seller.account') }}">Store profile</a>
+                            <form method="POST" action="{{ route('seller.logout') }}" class="ms-sm-auto">
+                                @csrf
+                                <button type="submit" class="btn btn-light">Log out</button>
+                            </form>
+                        </div>
                     </div>
                 </div>
             </div>

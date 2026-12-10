@@ -177,6 +177,7 @@
         #storeDirectory .cover-badge{position:absolute;top:12px;left:12px;padding:8px 11px;border-radius:9px;background:var(--white);color:var(--green);font-size:10px;font-weight:800;letter-spacing:.3px}
         #storeDirectory .store-content{padding:18px}
         #storeDirectory .store-heading{display:flex;align-items:flex-start;gap:10px}
+        #storeDirectory .storelogo{flex:0 0 40px;width:40px;height:40px;border-radius:11px;object-fit:cover;border:1px solid var(--line);background:var(--purple-soft);color:var(--purple);display:grid;place-items:center;font-weight:900;font-size:16px}
         #storeDirectory .store-heading h3{font-family:var(--font-display);font-size:16px;letter-spacing:-.35px;color:var(--navy);margin:1px 0 5px}
         #storeDirectory .type{font-size:11px;font-weight:800;color:var(--purple)}
         #storeDirectory .statetag{margin-left:auto;padding:6px 9px;border-radius:9px;font-size:11px;font-weight:800;white-space:nowrap}

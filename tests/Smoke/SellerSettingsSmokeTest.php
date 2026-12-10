@@ -97,7 +97,6 @@ final class SellerSettingsSmokeTest extends TestCase
 
         Livewire::test(SellerZoneForm::class, ['id' => $this->seller->id])
             ->set('form.zone_radius_km', '8.5')
-            ->set('form.closes_at', '23:30')
             ->set('form.min_order_rupees', '149.50')
             ->call('submit')
             ->assertHasNoErrors();
@@ -106,9 +105,6 @@ final class SellerSettingsSmokeTest extends TestCase
 
         $this->assertSame('8.50', (string) $this->seller->zone_radius_km);
         $this->assertSame(14950, $this->seller->min_order_paise);
-
-        // Stored as H:i:s, so Seller::isOpenNow() compares it against a full clock.
-        $this->assertSame('23:30:00', (string) $this->seller->closes_at);
     }
 
     public function test_a_blank_minimum_falls_back_to_the_vertical_floor(): void

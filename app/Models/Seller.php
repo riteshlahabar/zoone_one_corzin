@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Actions\Seller\SeedWeeklyHoursAction;
 use App\Enums\DeliveryType;
 use App\Enums\SellerDocumentType;
 use App\Enums\SellerStatus;
@@ -11,6 +12,7 @@ use App\Enums\SubscriptionStatus;
 use App\Support\IstDate;
 use App\Support\Money;
 use App\Support\SubscriptionGate;
+use App\Support\TradingHours;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * A store. Only an approved seller may trade; status changes go through
@@ -29,7 +32,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'user_id', 'super_category_id', 'store_name', 'slug',
     'phone', 'email', 'gstin', 'fssai',
     'address_line', 'city', 'state', 'pincode', 'lat', 'lng', 'zone_radius_km',
-    'delivery_type', 'opens_at', 'closes_at', 'is_open',
+    'delivery_type', 'is_open', 'prep_minutes', 'description',
+    'logo_path', 'cover_path',
     'min_order_paise', 'delivery_fee_paise', 'return_policy',
 ])]
 class Seller extends Model
@@ -54,12 +58,19 @@ class Seller extends Model
             'lng' => 'decimal:7',
             'zone_radius_km' => 'decimal:2',
             'is_open' => 'boolean',
+            'prep_minutes' => 'integer',
             'min_order_paise' => 'integer',
             'delivery_fee_paise' => 'integer',
             'approved_at' => 'datetime',
             'status_changed_at' => 'datetime',
             'last_active_at' => 'datetime',
         ];
+    }
+
+    /** Every new store starts with the default seven-day week, so it is never hourless. */
+    protected static function booted(): void
+    {
+        static::created(fn (Seller $seller) => app(SeedWeeklyHoursAction::class)->handle($seller));
     }
 
     public function owner(): BelongsTo
@@ -154,20 +165,46 @@ class Seller extends Model
         };
     }
 
-    /** Manual toggle plus the IST trading window. Overnight windows are supported. */
+    /** Seven rows, Monday first. Written by UpdateStoreTimingsAction. */
+    public function weeklyHours(): HasMany
+    {
+        return $this->hasMany(SellerWeeklyHour::class)->orderBy('weekday');
+    }
+
+    /** Holidays from yesterday on — all that "open now" can ever need. */
+    public function upcomingHolidays(): HasMany
+    {
+        return $this->hasMany(SellerHoliday::class)
+            ->whereDate('closed_on', '>=', IstDate::today()->subDay()->format('Y-m-d'))
+            ->orderBy('closed_on');
+    }
+
+    /** Weekly hours and holidays read against the IST clock. */
+    public function tradingHours(): TradingHours
+    {
+        return new TradingHours(
+            $this->weeklyHours,
+            $this->upcomingHolidays->map(fn (SellerHoliday $h): string => $h->closed_on->format('Y-m-d'))->all(),
+            IstDate::now(),
+        );
+    }
+
+    /** Status, the manual shutter, then weekly hours and holidays (IST). */
     public function isOpenNow(): bool
     {
-        if (! $this->is_open || ! $this->status->canTrade()) {
-            return false;
-        }
+        return $this->is_open
+            && $this->status->canTrade()
+            && $this->tradingHours()->isOpen();
+    }
 
-        $now = IstDate::now()->format('H:i:s');
-        $opens = (string) $this->opens_at;
-        $closes = (string) $this->closes_at;
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null;
+    }
 
-        return $opens <= $closes
-            ? $now >= $opens && $now <= $closes
-            : $now >= $opens || $now <= $closes;
+    public function coverUrl(): ?string
+    {
+        return $this->cover_path ? Storage::disk('public')->url($this->cover_path) : null;
     }
 
     /** Whole days since the owner last opened the seller panel; null if never. */
@@ -239,18 +276,11 @@ class Seller extends Model
     }
 
     /**
-     * Stores whose pin sits inside a square of `$km` around a point.
-     *
-     * A square, not a circle, and deliberately so: the exact test is
-     * `distance <= zone_radius_km`, and `zone_radius_km` is a *column*, which
-     * no `where` can do arithmetic on without raw SQL — which `CLAUDE.md`
-     * forbids. So this narrows in SQL using plain comparisons and
-     * SellerRepository refines the corners away with Haversine.
-     *
-     * One degree of latitude is ~111.32 km everywhere. A degree of longitude
-     * shrinks with the cosine of the latitude, so the longitude span is
-     * widened by that factor — without it the box would be too narrow in the
-     * east-west direction and would drop real stores.
+     * Stores whose pin sits inside a square of `$km` around a point. A square,
+     * not a circle: `zone_radius_km` is a column, and arithmetic on it needs
+     * raw SQL, which CLAUDE.md forbids — SellerRepository refines the corners
+     * with Haversine. A degree of longitude shrinks with cos(latitude), so
+     * the longitude span is widened by that factor.
      */
     #[Scope]
     protected function withinBox(Builder $query, float $lat, float $lng, float $km): void
