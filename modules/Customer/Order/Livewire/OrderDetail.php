@@ -17,7 +17,7 @@ use Livewire\WithFileUploads;
  * the single move a customer may make on it.
  *
  * Three jobs, three concerns: LoadsOwnOrder is the customer-scoped lookup,
- * DerivesOrderProgress turns the status into the design's four-step strip, and
+ * DerivesOrderProgress and DerivesStatusTrail draw the timed step strip, and
  * CancelsOwnOrder owns the cancellation form, RequestsRefund the refund /
  * return request on a delivered order. The class itself only renders.
  */
@@ -27,6 +27,7 @@ final class OrderDetail extends Component
 {
     use Concerns\CancelsOwnOrder;
     use Concerns\DerivesOrderProgress;
+    use Concerns\DerivesStatusTrail;
     use Concerns\LoadsOwnOrder;
     use Concerns\RequestsRefund;
     use WithFileUploads;
@@ -41,7 +42,7 @@ final class OrderDetail extends Component
             'refundReasons' => RefundReason::cases(),
             'refundWindowDays' => app(RefundWindow::class)->days(),
             'order' => $order,
-            'milestones' => $this->milestones($order),
+            'trail' => $this->statusTrail($order),
             'stopped' => $this->isStopped($order->status),
             'tone' => $this->statusTone($order->status),
             'headline' => $this->progressHeadline($order),

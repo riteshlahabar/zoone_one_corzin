@@ -65,7 +65,7 @@ final class OrderRepository implements OrderRepositoryContract
     public function findForCustomer(int $id, int $customerId): ?Order
     {
         return Order::query()
-            ->with(['seller:id,store_name,phone,address_line,city,pincode', 'lines'])
+            ->with(['seller:id,store_name,phone,address_line,city,pincode', 'lines', 'statusEvents'])
             ->forCustomer($customerId)
             ->whereKey($id)
             ->first();

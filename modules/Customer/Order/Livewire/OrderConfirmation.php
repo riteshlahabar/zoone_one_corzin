@@ -22,6 +22,7 @@ use Livewire\Component;
 final class OrderConfirmation extends Component
 {
     use Concerns\DerivesOrderProgress;
+    use Concerns\DerivesStatusTrail;
     use Concerns\LoadsOwnOrder;
 
     public function render(): View
@@ -30,7 +31,7 @@ final class OrderConfirmation extends Component
 
         return view('customer::order.confirmation', [
             'order' => $order,
-            'milestones' => $this->milestones($order),
+            'trail' => $this->statusTrail($order),
             'stopped' => $this->isStopped($order->status),
             'tone' => $this->statusTone($order->status),
             'headline' => $this->progressHeadline($order),

@@ -64,6 +64,13 @@ Route::livewire('stores/{id}', 'customer.store.store-profile')->whereNumber('id'
 Route::livewire('places', 'customer.place.nearby-places')->name('places');
 Route::livewire('places/{id}', 'customer.place.place-details')->whereNumber('id')->name('place');
 /*
+ * A public place from OpenStreetMap (not ours, so nothing to scope): the
+ * element type is whitelisted and the id numeric; OsmPlaceDetails fetches it
+ * by id through NearbyPlacesSource and 404s on anything not a place type.
+ */
+Route::livewire('places/osm/{osmType}/{osmId}', 'customer.place.osm-place-details')
+    ->whereIn('osmType', ['node', 'way', 'relation'])->whereNumber('osmId')->name('place.osm');
+/*
  * Services (lane C). `{id}` is a service — a top-level items row — and is
  * resolved through ServiceRepository::findPublicService(), so a package id,
  * an unpublished service or a withdrawn provider is a 404.

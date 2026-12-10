@@ -60,12 +60,13 @@
     .detailrow p{font-size:9px;color:var(--muted);line-height:1.6;margin:4px 0 0}
 
     /* --- The four-step progress strip ------------------------------------ */
-    .timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:20px 0 8px}
+    .timeline{display:grid;grid-template-columns:repeat(var(--steps,4),minmax(0,1fr));gap:6px;margin:20px 0 8px}
     .milestone{text-align:center;position:relative}
     .milestone:not(:last-child)::after{content:"";position:absolute;height:2px;background:var(--line);left:60%;right:-40%;top:13px}
     .milestone.done:not(:last-child)::after{background:rgba(22,134,91,.45)}
     .dot{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;margin:0 auto 9px;background:var(--surface);color:var(--muted);font-size:10px;font-weight:800;position:relative;z-index:1}
     .milestone.done .dot{background:rgba(22,134,91,.10);color:var(--green)}
+    .milestone.stopped .dot{background:rgba(214,69,69,.12);color:#C0392B}
     .milestone.current .dot{background:var(--purple);color:var(--white);box-shadow:0 0 0 5px var(--purple-soft)}
     .milestone b{display:block;font-size:10px;color:var(--navy)}
     .milestone small{display:block;font-size:9px;color:var(--muted);margin-top:4px}
