@@ -36,6 +36,9 @@ final class PanelMenuIconSmokeTest extends TestCase
     public function test_every_seller_menu_icon_exists_in_the_sprite(): void
     {
         $this->assertIconsExist(base_path('modules/Seller/Shell/SellerMenu.php'));
+        // The Catalog and Services groups are built in their own files.
+        $this->assertIconsExist(base_path('modules/Seller/Shell/CatalogMenuItems.php'));
+        $this->assertIconsExist(base_path('modules/Seller/Shell/ServiceMenuItems.php'));
     }
 
     private function assertIconsExist(string $menuFile): void

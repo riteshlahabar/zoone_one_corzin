@@ -23,6 +23,7 @@ use App\Repositories\Contracts\ItemVariantRepositoryContract;
 use App\Repositories\Contracts\MailSettingRepositoryContract;
 use App\Repositories\Contracts\MarketplaceReportRepositoryContract;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
+use App\Repositories\Contracts\OfferRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Repositories\Contracts\PaymentRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
@@ -78,6 +79,7 @@ class RepositoryServiceProvider extends ServiceProvider
         TopRatedStoreRepositoryContract::class => TopRatedStoreRepository::class,
         MarketplaceReportRepositoryContract::class => MarketplaceReportRepository::class,
         NearbyPlaceRepositoryContract::class => NearbyPlaceRepository::class,
+        OfferRepositoryContract::class => OfferRepository::class,
         OrderRepositoryContract::class => OrderRepository::class,
         PaymentRepositoryContract::class => PaymentRepository::class,
         PayoutRepositoryContract::class => PayoutRepository::class,

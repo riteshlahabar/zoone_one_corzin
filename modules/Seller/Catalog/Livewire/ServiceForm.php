@@ -80,7 +80,7 @@ final class ServiceForm extends ResourceForm
         return parent::render()->layoutData([
             'pageTitle' => $title,
             'breadcrumbs' => [
-                ['label' => 'Catalog', 'route' => 'seller.item.index'],
+                ['label' => 'Services', 'route' => 'seller.service.index'],
                 ['label' => $title],
             ],
         ]);
@@ -113,7 +113,7 @@ final class ServiceForm extends ResourceForm
                 Field::view('status', 'Status', 'seller-catalog::review-field'),
             ], null, 'fa-solid fa-circle-check')
             ->submitLabel($this->isEditing() ? 'Save service' : 'Create service')
-            ->cancelRoute('seller.item.index');
+            ->cancelRoute('seller.service.index');
 
         if ($this->isEditing()) {
             $config->after('seller-catalog::service-packages-panel', ['itemId' => $this->itemId]);
@@ -130,7 +130,7 @@ final class ServiceForm extends ResourceForm
         if ($this->itemId !== null && $service === null) {
             session()->flash('error', 'That service is no longer in your catalog.');
 
-            return route('seller.item.index');
+            return route('seller.service.index');
         }
 
         $data = ItemData::fromArray([
