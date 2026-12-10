@@ -28,7 +28,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable([
     'user_id', 'super_category_id', 'store_name', 'slug',
     'phone', 'email', 'gstin', 'fssai',
-    'address_line', 'city', 'state', 'pincode', 'lat', 'lng', 'zone_radius_km',
+    'address_line', 'address_line_2', 'landmark', 'city', 'state', 'pincode',
+    'lat', 'lng', 'zone_radius_km', 'covers_all_india',
     'delivery_type', 'opens_at', 'closes_at', 'is_open',
     'min_order_paise', 'delivery_fee_paise', 'return_policy',
 ])]
@@ -54,6 +55,7 @@ class Seller extends Model
             'lng' => 'decimal:7',
             'zone_radius_km' => 'decimal:2',
             'is_open' => 'boolean',
+            'covers_all_india' => 'boolean',
             'min_order_paise' => 'integer',
             'delivery_fee_paise' => 'integer',
             'approved_at' => 'datetime',
@@ -75,6 +77,12 @@ class Seller extends Model
     public function categories(): BelongsToMany
     {
         return $this->belongsToMany(Category::class);
+    }
+
+    /** States, cities and pincodes it sells to. Read through ServingStoreRepository. */
+    public function coverages(): HasMany
+    {
+        return $this->hasMany(SellerCoverage::class);
     }
 
     public function documents(): HasMany
