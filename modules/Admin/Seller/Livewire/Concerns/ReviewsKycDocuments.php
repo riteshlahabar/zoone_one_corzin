@@ -45,7 +45,7 @@ trait ReviewsKycDocuments
         $document = $this->documentOfThisSeller($documentId);
 
         if ($document !== null && ! $document->isVerified()) {
-            app(VerifySellerDocumentAction::class)->handle($document);
+            app(VerifySellerDocumentAction::class)->handle($document, true, auth()->user());
         }
     }
 

@@ -150,6 +150,24 @@ final class SellerAccountHistorySmokeTest extends TestCase
         $this->assertSame(2, SellerAccountEvent::query()->count());
     }
 
+    public function test_kyc_card_buttons_record_events_and_a_refused_reject_records_none(): void
+    {
+        $document = $this->store->documents()->firstOrFail();
+        $document->forceFill(['verified_at' => null])->save();
+
+        Livewire::actingAs($this->admin)->test(SellerReview::class, ['id' => $this->store->id])
+            ->call('verifyDocument', $document->id)
+            ->call('askRejectDocument', $document->id)
+            ->call('rejectDocument')
+            ->assertHasErrors(['documentReason' => 'required'])
+            ->set('documentReason', 'Cheque is not cancelled.')
+            ->call('rejectDocument');
+
+        $events = SellerAccountEvent::query()->orderBy('id')->get()->pluck('event')->all();
+        $this->assertSame([SellerEvent::Approved, SellerEvent::KycDocumentVerified, SellerEvent::KycDocumentRejected], $events);
+        $this->assertSame('History Admin', $this->latest()->actor_label);
+    }
+
     public function test_zone_edit_records_old_and_new_values_and_a_no_op_records_nothing(): void
     {
         $data = SellerZoneData::fromArray([
