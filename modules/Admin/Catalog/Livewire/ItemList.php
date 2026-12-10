@@ -93,7 +93,18 @@ class ItemList extends DataTable
             ->searchPlaceholder('Item, SKU, store or category…')
             ->emptyMessage('No catalog items yet. Import a file, or wait for a seller to list one.')
             ->exportAs('catalog')
-            ->importable(self::IMPORT_COLUMNS);
+            ->importable(self::IMPORT_COLUMNS)
+            ->importSample(
+                ['seller_slug' => 'fresh-mart', 'category_slug' => 'fresh-fruits', 'name' => 'Alphonso Mango', 'slug' => 'alphonso-mango',
+                    'sku' => 'MANGO-1KG', 'unit_label' => '1 kg', 'price_rupees' => '349.00', 'is_in_stock' => 'yes'],
+                ['seller_slug' => 'fresh-mart', 'category_slug' => 'fresh-fruits', 'name' => 'Robusta Banana', 'slug' => 'robusta-banana',
+                    'sku' => 'BANANA-DOZ', 'unit_label' => '1 dozen', 'price_rupees' => '60', 'is_in_stock' => 'yes'],
+            )
+            ->importNotes([
+                'seller_slug' => 'Example only: replace with the slug of an approved store in this marketplace.',
+                'category_slug' => 'Example only: replace with a category slug in that store\'s super category.',
+                'slug' => 'An existing slug in that store updates the item; blank makes one from the name.',
+            ]);
     }
 
     protected function applyCustomFilter(Builder $query, string $key, mixed $value): void

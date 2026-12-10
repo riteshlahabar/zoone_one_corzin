@@ -46,7 +46,15 @@ class CmsPageList extends DataTable
             ->emptyMessage('No content pages yet.')
             ->createButton('New page', 'admin.cms.create')
             ->exportAs('content-pages')
-            ->importable(['title', 'slug', 'body', 'is_published']);
+            ->importable(['title', 'slug', 'body', 'is_published'])
+            ->importSample(
+                ['title' => 'Shipping Policy', 'slug' => 'shipping-policy', 'body' => '<p>Orders are delivered by the store within the time shown at checkout.</p>', 'is_published' => 'yes'],
+                ['title' => 'Cancellation Policy', 'slug' => 'cancellation-policy', 'body' => '<p>You can cancel an order until the store accepts it.</p>', 'is_published' => 'no'],
+            )
+            ->importNotes([
+                'slug' => 'Web address part, lowercase with hyphens. An existing slug updates that page.',
+                'body' => 'Page content; simple HTML such as <p> and <strong> is allowed.',
+            ]);
     }
 
     protected function handleRowAction(string $key, int $id): void

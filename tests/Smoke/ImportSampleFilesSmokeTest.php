@@ -1,0 +1,244 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Smoke;
+
+use App\Enums\ItemKind;
+use App\Enums\SuperCategoryType;
+use App\Enums\UserRole;
+use App\Livewire\Crud\Concerns\WithCrudImport;
+use App\Livewire\Crud\Config\TableConfig;
+use App\Livewire\Crud\DataTable;
+use App\Livewire\Crud\Import\ImportSampleWriter;
+use App\Models\Category;
+use App\Models\Item;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Testing\TestResponse;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
+use Livewire\Mechanisms\HandleRequests\HandleRequests;
+use Modules\Admin\Catalog\Livewire\ItemList as AdminItemList;
+use Modules\Admin\Category\Livewire\CategoryList;
+use Modules\Admin\Cms\Livewire\CmsPageList;
+use Modules\Admin\Gst\Livewire\GstRateList;
+use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
+use Modules\Seller\Catalog\Livewire\ItemList as SellerItemList;
+use Modules\Seller\Catalog\Livewire\ProductCategoryList;
+use Modules\Seller\Catalog\Livewire\ServiceCategoryList;
+use Modules\Seller\Catalog\Livewire\ServiceList;
+use Modules\Seller\Marketing\Livewire\CouponList;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use ReflectionClass;
+use ReflectionMethod;
+use Symfony\Component\Finder\Finder;
+use Tests\Smoke\Concerns\BuildsASellerStore;
+use Tests\Smoke\Concerns\MakesSellerCategories;
+use Tests\TestCase;
+
+/**
+ * "Download sample" on every CRUD-kit import screen: the button shows, the
+ * xlsx header is exactly the importer's column list, the example rows import
+ * back cleanly, and the action is gated like the import itself.
+ *
+ *   php artisan test --filter=ImportSampleFilesSmokeTest
+ */
+final class ImportSampleFilesSmokeTest extends TestCase
+{
+    use BuildsASellerStore, MakesSellerCategories, RefreshDatabase;
+
+    /** Every import-enabled list: class => [route, who opens it]. */
+    private const SCREENS = [
+        AdminItemList::class => ['admin.item.index', 'admin'],
+        CategoryList::class => ['admin.category.index', 'admin'],
+        CmsPageList::class => ['admin.cms.index', 'admin'],
+        GstRateList::class => ['admin.gst.index', 'admin'],
+        SubscriptionPlanList::class => ['admin.subscription.plan.index', 'admin'],
+        SellerItemList::class => ['seller.item.index', 'seller'],
+        ServiceList::class => ['seller.service.index', 'seller'],
+        ProductCategoryList::class => ['seller.product-category.index', 'seller'],
+        ServiceCategoryList::class => ['seller.service-category.index', 'seller'],
+        CouponList::class => ['seller.coupon.index', 'seller'],
+    ];
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->buildApprovedStore('import-sample', SuperCategoryType::Both);
+        $this->admin = User::query()->create([
+            'name' => 'Sample Admin', 'email' => 'sample-admin@zooneone.test', 'password' => 'password',
+            'role' => UserRole::Admin, 'is_active' => true,
+        ]);
+
+        $produce = Category::query()->create([
+            'super_category_id' => $this->vertical->id, 'name' => 'Produce', 'slug' => 'produce', 'sort_order' => 1, 'is_active' => true,
+        ]);
+        $this->ownCategory($produce, ItemKind::Product, null, 'Fruits');
+        $this->ownCategory($produce, ItemKind::Service, null, 'Cleaning');
+    }
+
+    public function test_every_import_screen_is_covered(): void
+    {
+        $found = [];
+
+        foreach ((new Finder)->files()->in(base_path('modules'))->path('Livewire')->name('*.php') as $file) {
+            $class = 'Modules\\'.str_replace(['/', '.php'], ['\\', ''], $file->getRelativePathname());
+
+            if (class_exists($class) && is_subclass_of($class, DataTable::class)
+                && ! (new ReflectionClass($class))->isAbstract()
+                && in_array(WithCrudImport::class, class_uses_recursive($class), true)) {
+                $found[] = $class;
+            }
+        }
+
+        sort($found);
+        $expected = array_keys(self::SCREENS);
+        sort($expected);
+        $this->assertSame($expected, $found);
+    }
+
+    public function test_the_button_shows_and_the_sample_header_is_the_importers(): void
+    {
+        foreach (self::SCREENS as $class => [$route, $who]) {
+            $this->actingAs($this->actor($who))->get(route($route))->assertOk()->assertSee('Download sample');
+
+            $screen = Livewire::actingAs($this->actor($who))->test($class)->call('downloadImportSample');
+            $download = $screen->effects['download'] ?? null;
+            $this->assertNotNull($download, "{$class} produced no sample.");
+            $this->assertStringEndsWith('-import-sample.xlsx', $download['name']);
+
+            $config = $this->configOf($screen);
+            $sheets = $this->sheetsOf($screen);
+            $this->assertSame($config->importColumns, $sheets['Import'][0], "{$class} header drifted.");
+            $this->assertCount(3, $sheets['Import'], "{$class} needs two example rows.");
+            $this->assertSame($config->importColumns, array_slice(array_column($sheets['Notes'], 0), 3), "{$class} notes.");
+        }
+    }
+
+    public function test_each_downloaded_sample_imports_back(): void
+    {
+        foreach (self::SCREENS as $class => [, $who]) {
+            if ($class === AdminItemList::class) {
+                continue; // References a store and category by slug: see the next test.
+            }
+
+            $this->assertRoundTrip($class, $who);
+        }
+
+        $this->assertSame(1, Item::query()->where('seller_id', $this->store->id)->where('slug', 'alphonso-mango')->count());
+    }
+
+    public function test_the_admin_catalog_sample_imports_once_its_store_and_category_exist(): void
+    {
+        $this->store->forceFill(['slug' => 'fresh-mart'])->save();
+        Category::query()->create([
+            'super_category_id' => $this->vertical->id, 'name' => 'Fresh Fruits', 'slug' => 'fresh-fruits', 'sort_order' => 2, 'is_active' => true,
+        ]);
+
+        $this->assertRoundTrip(AdminItemList::class, 'admin');
+        $this->assertSame(1, Item::query()->where('slug', 'robusta-banana')->count());
+    }
+
+    public function test_the_sample_is_gated_like_the_import(): void
+    {
+        $snapshot = $this->snapshotFrom($this->actingAs($this->admin)->get(route('admin.gst.index')));
+        $this->actingAs($this->owner);
+        $this->callAction($snapshot, 'downloadImportSample')->assertForbidden();
+
+        $snapshot = $this->snapshotFrom($this->actingAs($this->owner)->get(route('seller.coupon.index')));
+        $this->actingAs($this->admin);
+        $refused = $this->callAction($snapshot, 'downloadImportSample');
+        $this->assertNotSame(200, $refused->status());
+        $this->assertStringNotContainsString('import-sample.xlsx', (string) $refused->getContent());
+
+        auth()->logout();
+        $this->assertNotSame(200, $this->callAction($snapshot, 'downloadImportSample')->status());
+    }
+
+    public function test_a_leading_formula_character_is_neutralised(): void
+    {
+        $this->assertSame("'=1+1", ImportSampleWriter::safe('=1+1'));
+        $this->assertSame("'-5", ImportSampleWriter::safe('-5'));
+        $this->assertSame("'@x", ImportSampleWriter::safe('@x'));
+        $this->assertSame('Mango', ImportSampleWriter::safe('Mango'));
+    }
+
+    private function assertRoundTrip(string $class, string $who): void
+    {
+        $bytes = $this->bytesOf(Livewire::actingAs($this->actor($who))->test($class)->call('downloadImportSample'));
+
+        session()->forget(['success', 'error']);
+        $screen = Livewire::actingAs($this->actor($who))->test($class)
+            ->call('openImport')
+            ->set('importFile', UploadedFile::fake()->createWithContent('sample.xlsx', $bytes))
+            ->call('import')
+            ->assertHasNoErrors();
+
+        $this->assertSame([], $screen->get('importErrors'), "{$class} sample failed validation: ".json_encode($screen->get('importErrors')));
+        $this->assertNull(session('error'), "{$class}: ".session('error'));
+        // The panel closes only once every row is written.
+        $this->assertFalse($screen->get('showImport'), "{$class} did not import its sample.");
+    }
+
+    private function actor(string $who): User
+    {
+        return $who === 'admin' ? $this->admin : $this->owner;
+    }
+
+    private function configOf(Testable $screen): TableConfig
+    {
+        return (new ReflectionMethod($screen->instance(), 'tableConfig'))->invoke($screen->instance());
+    }
+
+    private function bytesOf(Testable $screen): string
+    {
+        return base64_decode((string) ($screen->effects['download']['content'] ?? ''), true) ?: '';
+    }
+
+    /** @return array<string, list<list<string>>> */
+    private function sheetsOf(Testable $screen): array
+    {
+        $path = tempnam(sys_get_temp_dir(), 'sample').'.xlsx';
+        file_put_contents($path, $this->bytesOf($screen));
+        $book = IOFactory::load($path);
+        $sheets = [];
+
+        foreach ($book->getAllSheets() as $sheet) {
+            $sheets[$sheet->getTitle()] = array_map(
+                fn (array $row): array => array_map(fn ($v): string => (string) $v, $row),
+                $sheet->toArray(null, false, false),
+            );
+        }
+
+        $book->disconnectWorksheets();
+        @unlink($path);
+
+        return $sheets;
+    }
+
+    private function snapshotFrom(TestResponse $page): string
+    {
+        $page->assertOk();
+        preg_match('/wire:snapshot="([^"]+)"/', (string) $page->getContent(), $match);
+        $this->assertNotEmpty($match, 'No Livewire snapshot on the page.');
+
+        return html_entity_decode($match[1], ENT_QUOTES);
+    }
+
+    private function callAction(string $snapshot, string $method): TestResponse
+    {
+        return $this->withHeaders(['X-Livewire' => '1'])->postJson(app(HandleRequests::class)->getUpdateUri(), [
+            '_token' => csrf_token(),
+            'components' => [[
+                'snapshot' => $snapshot,
+                'updates' => (object) [],
+                'calls' => [['path' => '', 'method' => $method, 'params' => []]],
+            ]],
+        ]);
+    }
+}

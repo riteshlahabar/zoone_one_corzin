@@ -94,7 +94,9 @@ final class ServiceList extends OwnCatalogTable
             ->emptyMessage('You have no services yet. Add a service, or import a file.')
             ->createButton('Add service', 'seller.service.create')
             ->exportAs('my-services')
-            ->importable(self::IMPORT_COLUMNS);
+            ->importable(self::IMPORT_COLUMNS)
+            ->importSample(fn (): array => $this->ownServiceSample())
+            ->importNotes(self::SAMPLE_NOTES);
     }
 
     public function render(): View

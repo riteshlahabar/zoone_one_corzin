@@ -65,7 +65,15 @@ class CategoryList extends DataTable
             ->emptyMessage('No categories yet. Create one, or import a file.')
             ->createButton('New category', 'admin.category.create')
             ->exportAs('categories')
-            ->importable(['super_category_slug', 'parent_slug', 'name', 'slug', 'sort_order', 'is_active']);
+            ->importable(['super_category_slug', 'parent_slug', 'name', 'slug', 'sort_order', 'is_active'])
+            ->importSample(
+                ['super_category_slug' => 'product', 'parent_slug' => '', 'name' => 'Fruits & Vegetables', 'slug' => 'fruits-vegetables', 'sort_order' => '1', 'is_active' => 'yes'],
+                ['super_category_slug' => 'product', 'parent_slug' => 'fruits-vegetables', 'name' => 'Fresh Fruits', 'slug' => 'fresh-fruits', 'sort_order' => '2', 'is_active' => 'yes'],
+            )
+            ->importNotes([
+                'super_category_slug' => 'Slug of a super category in this marketplace (e.g. product, services, both).',
+                'parent_slug' => 'Blank for a top-level category, or the slug of a category in the same super category (earlier rows count).',
+            ]);
     }
 
     protected function handleRowAction(string $key, int $id): void
