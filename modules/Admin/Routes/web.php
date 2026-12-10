@@ -14,6 +14,7 @@ use Modules\Admin\Cms\Livewire\CmsPageForm;
 use Modules\Admin\Cms\Livewire\CmsPageList;
 use Modules\Admin\Commission\Livewire\CommissionSlabForm;
 use Modules\Admin\Commission\Livewire\CommissionSlabList;
+use Modules\Admin\Coupon\Livewire\SellerCouponList;
 use Modules\Admin\Customer\Livewire\CustomerDetail;
 use Modules\Admin\Customer\Livewire\CustomerList;
 use Modules\Admin\Dashboard\Livewire\Dashboard;
@@ -210,6 +211,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         });
         // Customer reviews: 1–3★ wait here for a decision; any review can be
         // hidden, but only for a listed reason.
+        // Seller coupons: read-only list, export, deactivate for abuse. No {id} route.
+        Route::get('coupons', SellerCouponList::class)->name('coupon.index');
+
         Route::prefix('reviews')->name('review.')->group(function (): void {
             Route::get('/', ReviewList::class)->name('index');
             Route::get('{id}', ReviewModeration::class)->whereNumber('id')->name('show');

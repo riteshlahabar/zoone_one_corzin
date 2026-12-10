@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\CouponType;
+use App\Support\IstDate;
+use App\Support\Money;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * One store's coupon. Seller-funded: the discount comes out of the store's
+ * share, never the platform's.
+ *
+ * used_count, blocked_at and blocked_by are absent from $fillable: the counter
+ * moves only through RedeemCouponAction / ReleaseCouponRedemptionAction, and a
+ * block only through the admin's DeactivateCouponAction.
+ */
+#[Fillable([
+    'seller_id', 'code', 'title', 'type', 'percent_off', 'max_discount_paise',
+    'flat_off_paise', 'min_order_paise', 'starts_at', 'ends_at', 'usage_limit',
+    'per_customer_limit', 'first_order_only', 'is_active',
+])]
+class Coupon extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'type' => CouponType::class,
+            'percent_off' => 'integer',
+            'max_discount_paise' => 'integer',
+            'flat_off_paise' => 'integer',
+            'min_order_paise' => 'integer',
+            'starts_at' => 'datetime',
+            'ends_at' => 'datetime',
+            'usage_limit' => 'integer',
+            'per_customer_limit' => 'integer',
+            'first_order_only' => 'boolean',
+            'is_active' => 'boolean',
+            'used_count' => 'integer',
+            'blocked_at' => 'datetime',
+        ];
+    }
+
+    public function seller(): BelongsTo
+    {
+        return $this->belongsTo(Seller::class);
+    }
+
+    public function redemptions(): HasMany
+    {
+        return $this->hasMany(CouponRedemption::class);
+    }
+
+    public function minOrder(): Money
+    {
+        return Money::fromPaise((int) $this->min_order_paise);
+    }
+
+    public function isBlocked(): bool
+    {
+        return $this->blocked_at !== null;
+    }
+
+    public function isExhausted(): bool
+    {
+        return $this->usage_limit !== null && (int) $this->used_count >= (int) $this->usage_limit;
+    }
+
+    /** "20% off up to ₹100" / "₹50 off" — what the offers list prints. */
+    public function offerLabel(): string
+    {
+        if ($this->type === CouponType::Percent) {
+            $cap = $this->max_discount_paise ? ' up to '.Money::fromPaise((int) $this->max_discount_paise)->format() : '';
+
+            return "{$this->percent_off}% off{$cap}";
+        }
+
+        return Money::fromPaise((int) $this->flat_off_paise)->format().' off';
+    }
+
+    /** Value column for the list screens. */
+    public function getOfferAttribute(): string
+    {
+        return $this->offerLabel();
+    }
+
+    public function getWindowAttribute(): string
+    {
+        return IstDate::dateTime($this->starts_at).' – '.IstDate::dateTime($this->ends_at);
+    }
+}

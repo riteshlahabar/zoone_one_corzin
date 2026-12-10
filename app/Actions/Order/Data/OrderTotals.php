@@ -30,30 +30,42 @@ final readonly class OrderTotals
         public Money $commissionTotal,
         public Money $sellerPayout,
         public int $gstTotalPaise = 0,
+        public int $discountPaise = 0,
     ) {}
 
-    /** @param  list<OrderLineData>  $lines */
+    /**
+     * A seller-funded coupon discount is the sum of the lines' shares:
+     * grand = items − discount + fee, payout = items − discount − commission
+     * (+ fee). Commission on each line was already taken on the discounted
+     * amount, so grand − payout is still exactly the commission.
+     *
+     * @param  list<OrderLineData>  $lines
+     */
     public static function fromLines(array $lines, Money $deliveryFee, bool $sellerKeepsFee): self
     {
         $itemsTotal = Money::zero();
         $commission = Money::zero();
         $gst = 0;
+        $discount = 0;
 
         foreach ($lines as $line) {
             $itemsTotal = $itemsTotal->add($line->lineTotal);
             $commission = $commission->add($line->commission);
             $gst += $line->gst()->gstPaise;
+            $discount += $line->discountPaise;
         }
 
-        $payout = $itemsTotal->subtract($commission);
+        $paid = $itemsTotal->subtract(Money::fromPaise($discount));
+        $payout = $paid->subtract($commission);
 
         return new self(
             itemsTotal: $itemsTotal,
             deliveryFee: $deliveryFee,
-            grandTotal: $itemsTotal->add($deliveryFee),
+            grandTotal: $paid->add($deliveryFee),
             commissionTotal: $commission,
             sellerPayout: $sellerKeepsFee ? $payout->add($deliveryFee) : $payout,
             gstTotalPaise: $gst,
+            discountPaise: $discount,
         );
     }
 
@@ -67,6 +79,7 @@ final readonly class OrderTotals
             'commission_total_paise' => $this->commissionTotal->toPaise(),
             'seller_payout_paise' => $this->sellerPayout->toPaise(),
             'gst_total_paise' => $this->gstTotalPaise,
+            'discount_paise' => $this->discountPaise,
         ];
     }
 }

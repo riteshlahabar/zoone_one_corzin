@@ -4,10 +4,9 @@
     pass). Header, footer, announcement bar and that page's demo navigator are
     not here: the shell owns the chrome.
 
-    Three things the design showed and this screen does not, because no
-    requirement, table or Action backs them: the coupon box and its Discount
-    line (there is no coupon in the domain and a fake one would promise money),
-    the "♡ Save" wishlist link, and a hard-coded delivery ETA. The store's real
+    The design's coupon box sits in each store's basket (a coupon is one
+    store's offer), and its Discount line in the summary. Not shown: the
+    "♡ Save" wishlist link and a hard-coded delivery ETA. The store's real
     fulfilment and fee are shown instead.
 --}}
 <main id="cartpage" class="wrap">
@@ -47,6 +46,8 @@
                         'cart' => $basket['cart'],
                         'priced' => $basket['priced'],
                         'ready' => $basket['ready'],
+                        'coupon' => $basket['coupon'],
+                        'offers' => $basket['offers'],
                     ])
                 @endforeach
             </section>

@@ -152,7 +152,7 @@ final class OrderRepository implements OrderRepositoryContract
             ->when($to !== null, fn (Builder $q) => $q->where('delivered_at', '<=', $to))
             ->selectRaw(
                 'count(*) as orders_count, '
-                .'coalesce(sum(items_total_paise), 0) as gross_paise, '
+                .'coalesce(sum(items_total_paise - discount_paise), 0) as gross_paise, '
                 .'coalesce(sum(commission_total_paise), 0) as commission_paise, '
                 .'coalesce(sum(delivery_fee_paise), 0) as delivery_paise, '
                 .'coalesce(sum(seller_payout_paise), 0) as net_paise'

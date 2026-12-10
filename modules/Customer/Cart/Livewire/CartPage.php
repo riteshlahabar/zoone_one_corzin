@@ -30,6 +30,7 @@ use Livewire\Component;
 #[Title('Shopping Cart — ZOONE ONE')]
 final class CartPage extends Component
 {
+    use Concerns\AppliesCoupons;
     use Concerns\EditsCartLines;
     use Concerns\PricesTheBaskets;
 

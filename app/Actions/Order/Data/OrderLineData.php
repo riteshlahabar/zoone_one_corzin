@@ -37,7 +37,44 @@ final readonly class OrderLineData
         public int $gstRateBps = 0,
         /** HSN/SAC as it stood at placement — printed on the GST invoice. */
         public ?string $hsnCode = null,
+        /** This line's share of a seller-funded coupon discount. */
+        public int $discountPaise = 0,
     ) {}
+
+    /**
+     * The same line carrying its share of a coupon discount. The discount is
+     * the seller's, so commission is charged on what the customer actually
+     * pays for the line, and GST (prices are inclusive) is taken out of that
+     * same discounted amount — see gst().
+     */
+    public function withDiscount(int $discountPaise, CommissionSlab $slab): self
+    {
+        $discountPaise = max(0, min($discountPaise, $this->lineTotal->toPaise()));
+        $net = $this->lineTotal->subtract(Money::fromPaise($discountPaise));
+
+        return new self(
+            itemId: $this->itemId,
+            itemName: $this->itemName,
+            unitLabel: $this->unitLabel,
+            sku: $this->sku,
+            unitPrice: $this->unitPrice,
+            quantity: $this->quantity,
+            lineTotal: $this->lineTotal,
+            commissionSlabId: $this->commissionSlabId,
+            commissionRateBps: $this->commissionRateBps,
+            commissionFlatFee: $this->commissionFlatFee,
+            commission: self::cap($slab->commissionOn($net), $net),
+            gstRateBps: $this->gstRateBps,
+            hsnCode: $this->hsnCode,
+            discountPaise: $discountPaise,
+        );
+    }
+
+    /** What the customer pays for this line: line total less its discount share. */
+    public function net(): Money
+    {
+        return $this->lineTotal->subtract(Money::fromPaise($this->discountPaise));
+    }
 
     public static function fromItem(Item $item, int $quantity, CommissionSlab $slab, int $gstRateBps = 0): self
     {
@@ -64,16 +101,21 @@ final readonly class OrderLineData
         );
     }
 
-    /** The GST inside this GST-inclusive line. */
+    /**
+     * The GST inside this GST-inclusive line, after its discount share: a
+     * discount known at the time of supply and shown on the invoice reduces
+     * the transaction value (CGST Act s.15(3)(a)), so taxable + GST equals
+     * what the customer paid for the line.
+     */
     public function gst(): GstSplit
     {
-        return GstSplit::ofInclusive($this->lineTotal->toPaise(), $this->gstRateBps);
+        return GstSplit::ofInclusive($this->net()->toPaise(), $this->gstRateBps);
     }
 
     /** What the seller keeps on this line. */
     public function netToSeller(): Money
     {
-        return $this->lineTotal->subtract($this->commission);
+        return $this->net()->subtract($this->commission);
     }
 
     /** @return array<string, mixed> */
@@ -92,6 +134,7 @@ final readonly class OrderLineData
             'commission_rate_bps' => $this->commissionRateBps,
             'commission_flat_fee_paise' => $this->commissionFlatFee->toPaise(),
             'commission_paise' => $this->commission->toPaise(),
+            'discount_paise' => $this->discountPaise,
             ...$this->gst()->toAttributes(),
         ];
     }

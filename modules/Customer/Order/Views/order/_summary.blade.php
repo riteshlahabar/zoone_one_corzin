@@ -3,8 +3,8 @@
     columns a customer is entitled to see: items total, delivery fee and the
     grand total that was charged.
 
-    There is no discount row and no tax row — no coupon or tax column exists,
-    and a zero line nothing writes would be a lie on a receipt. There is no
+    The coupon row appears only when the order carried a seller coupon.
+    Prices are GST-inclusive, so there is no tax row. There is no
     commission or payout row either: that is the marketplace's and the store's
     business. Every figure is integer paise formatted by App\Support\Money.
 
@@ -21,6 +21,12 @@
         <span>Delivery charges</span>
         <b>{{ $order->deliveryFee()->isZero() ? 'Free' : $order->deliveryFee() }}</b>
     </div>
+    @unless ($order->discount()->isZero())
+        <div class="sumrow discount">
+            <span>Coupon {{ $order->coupon_code }}</span>
+            <b>&minus; {{ $order->discount() }}</b>
+        </div>
+    @endunless
     <div class="sumrow total"><span>Order total</span><strong>{{ $order->grandTotal() }}</strong></div>
 
     <p class="paynote">

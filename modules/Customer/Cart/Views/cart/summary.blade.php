@@ -19,6 +19,12 @@
         <span>Delivery charges</span>
         <b>{{ $rollup['deliveryFee']->isZero() ? 'FREE' : $rollup['deliveryFee']->format() }}</b>
     </div>
+    @unless ($rollup['discount']->isZero())
+        <div class="line discount">
+            <span>Coupon discount</span>
+            <b>&minus; {{ $rollup['discount']->format() }}</b>
+        </div>
+    @endunless
 
     <div class="divider"></div>
 

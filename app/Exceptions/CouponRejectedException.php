@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Exceptions;
+
+use App\Support\IstDate;
+use App\Support\Money;
+use DateTimeInterface;
+use RuntimeException;
+
+/**
+ * Why a coupon cannot be used on this basket. One named constructor per
+ * reason, so the cart shows a message specific to the rule that failed.
+ */
+final class CouponRejectedException extends RuntimeException
+{
+    public static function invalidCode(string $storeName): self
+    {
+        return new self("This code is not valid at {$storeName}. Check the spelling or pick an available offer.");
+    }
+
+    public static function inactive(): self
+    {
+        return new self('This coupon is not active right now.');
+    }
+
+    public static function notStarted(DateTimeInterface $startsAt): self
+    {
+        return new self('This coupon starts on '.IstDate::dateTime($startsAt).' IST.');
+    }
+
+    public static function expired(DateTimeInterface $endsAt): self
+    {
+        return new self('This coupon expired on '.IstDate::dateTime($endsAt).' IST.');
+    }
+
+    public static function usageLimitReached(): self
+    {
+        return new self('This coupon has reached its usage limit.');
+    }
+
+    public static function alreadyUsed(int $limit): self
+    {
+        return new self($limit === 1
+            ? 'You have already used this coupon.'
+            : "You have already used this coupon {$limit} times, the most allowed.");
+    }
+
+    public static function firstOrderOnly(string $storeName): self
+    {
+        return new self("This coupon is only for your first order at {$storeName}.");
+    }
+
+    public static function belowMinimum(Money $minimum, Money $shortfall): self
+    {
+        return new self("Minimum order {$minimum->format()} for this coupon. Add {$shortfall->format()} more to use it.");
+    }
+}

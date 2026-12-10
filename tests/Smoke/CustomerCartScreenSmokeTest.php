@@ -112,7 +112,8 @@ final class CustomerCartScreenSmokeTest extends TestCase
             (new ReflectionClass(CartPage::class))->getProperties(ReflectionProperty::IS_PUBLIC),
         );
 
-        $this->assertSame(['quantities'], $public);
+        // A coupon code is text, never money; every figure is still server-side.
+        $this->assertSame(['quantities', 'couponCodes'], $public);
     }
 
     public function test_typing_a_quantity_goes_through_the_action_and_reprices(): void

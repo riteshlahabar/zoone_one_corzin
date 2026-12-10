@@ -30,6 +30,9 @@ enum FieldType: string
 
     case Time = 'time';
 
+    /** An IST wall-clock date and time (datetime-local, Y-m-d\TH:i). */
+    case DateTime = 'datetime';
+
     case Colour = 'colour';
 
     case File = 'file';
@@ -46,6 +49,7 @@ enum FieldType: string
             self::Number, self::Money => 'number',
             self::Date => 'date',
             self::Time => 'time',
+            self::DateTime => 'datetime-local',
             self::Colour => 'color',
             self::File => 'file',
             default => 'text',

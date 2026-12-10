@@ -1,0 +1,130 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Seller\Marketing\Livewire;
+
+use App\Actions\Coupon\Data\CouponData;
+use App\Actions\Coupon\SaveCouponAction;
+use App\Enums\CouponType;
+use App\Livewire\Crud\Concerns\WithCrudImport;
+use App\Livewire\Crud\Config\Column;
+use App\Livewire\Crud\Config\Filter;
+use App\Livewire\Crud\Config\RowAction;
+use App\Livewire\Crud\Config\TableConfig;
+use App\Livewire\Crud\DataTable;
+use App\Repositories\Contracts\CouponRepositoryContract;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Layout;
+use Modules\Seller\Shell\CurrentStore;
+
+/**
+ * Marketing → Coupons: the store's own coupons. Every query and every row id
+ * goes through CouponRepository's *ForSeller methods with the CurrentStore
+ * id, so another store's coupon is never listed, opened or overwritten.
+ *
+ * Import upserts by code inside this store. Export columns match the import
+ * columns, dates in dd-mm-yyyy HH:mm, so a file can round-trip.
+ */
+#[Layout('cuba.layouts.master')]
+final class CouponList extends DataTable
+{
+    use WithCrudImport;
+
+    protected function tableQuery(): Builder
+    {
+        return app(CouponRepositoryContract::class)->queryForSeller($this->storeId());
+    }
+
+    protected function tableConfig(): TableConfig
+    {
+        return TableConfig::make('Coupons')
+            ->columns([
+                Column::text('code', 'Code')->sortable()->searchable(),
+                Column::text('title', 'Title')->searchable(),
+                Column::badge('type', 'Type')->sortable(),
+                Column::text('offer', 'Offer')->notExportable(),
+                Column::number('percent_off', 'Percent off')->exportOnly(),
+                Column::money('max_discount_paise', 'Max discount')->exportOnly(),
+                Column::money('flat_off_paise', 'Flat off')->exportOnly(),
+                Column::money('min_order_paise', 'Min order')->sortable(),
+                Column::dateTime('starts_at', 'Starts')->sortable(),
+                Column::dateTime('ends_at', 'Ends')->sortable(),
+                Column::number('used_count', 'Used')->sortable(),
+                Column::number('usage_limit', 'Limit')->sortable(),
+                Column::number('per_customer_limit', 'Per customer')->exportOnly(),
+                Column::boolean('first_order_only', 'First order only')->exportOnly(),
+                Column::boolean('is_active', 'Active')->sortable(),
+                Column::dateTime('blocked_at', 'Blocked by ZooneOne')->sortable(),
+            ])
+            ->filters([
+                Filter::boolean('is_active', 'Active'),
+                Filter::select('type', 'Type', CouponType::options()),
+            ])
+            ->rowActions([RowAction::edit()])
+            ->defaultSort('ends_at', 'desc')
+            ->searchPlaceholder('Code or title…')
+            ->emptyMessage('No coupons yet. Create one to reward your customers.')
+            ->createButton('New coupon', 'seller.coupon.create')
+            ->exportAs('coupons')
+            ->importable([
+                'code', 'title', 'type', 'percent_off', 'max_discount_rupees', 'flat_off_rupees',
+                'min_order_rupees', 'starts_at', 'ends_at', 'usage_limit', 'per_customer_limit',
+                'first_order_only', 'is_active',
+            ]);
+    }
+
+    protected function handleRowAction(string $key, int $id): void
+    {
+        $coupon = app(CouponRepositoryContract::class)->findForSeller($id, $this->storeId());
+
+        abort_if($coupon === null, 404);
+
+        if ($key === 'edit') {
+            $this->redirectRoute('seller.coupon.edit', ['id' => $coupon->id], navigate: true);
+        }
+    }
+
+    protected function importRules(): array
+    {
+        $flag = ['nullable', 'in:0,1,yes,no,true,false,Yes,No,TRUE,FALSE'];
+        $rules = CouponRules::rules('', CouponRules::IMPORT_DATE_TIME);
+        $rules['code'] = ['required', 'string', 'regex:/^[A-Za-z0-9]{4,20}$/'];
+
+        return $rules + ['first_order_only' => $flag, 'is_active' => $flag];
+    }
+
+    protected function importMessages(): array
+    {
+        return CouponRules::messages();
+    }
+
+    /** A row whose code exists in this store updates that coupon. */
+    protected function persistImportRows(array $rows): int
+    {
+        $repo = app(CouponRepositoryContract::class);
+        $save = app(SaveCouponAction::class);
+        $storeId = $this->storeId();
+
+        foreach ($rows as $row) {
+            $data = CouponData::fromArray($row);
+            $save->handle($storeId, $data, $repo->findByCodeForSeller($data->code, $storeId));
+        }
+
+        return count($rows);
+    }
+
+    public function render(): View
+    {
+        return parent::render()->layoutData([
+            'pageTitle' => 'Coupons',
+            'breadcrumbs' => [['label' => 'Marketing'], ['label' => 'Coupons']],
+        ]);
+    }
+
+    private function storeId(): int
+    {
+        return (int) app(CurrentStore::class)->orFail()->id;
+    }
+}
