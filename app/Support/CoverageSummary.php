@@ -27,7 +27,7 @@ final class CoverageSummary
             return 'All India';
         }
 
-        $names = $this->coverages->forSeller((int) $seller->id)
+        $names = $this->coverages->forSeller((int) $seller->id)->toBase()
             ->sortBy(fn (SellerCoverage $row): int => match ($row->level) {
                 CoverageLevel::State => 0,
                 CoverageLevel::City => 1,

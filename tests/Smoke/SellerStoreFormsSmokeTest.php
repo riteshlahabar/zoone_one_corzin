@@ -9,6 +9,7 @@ use App\Enums\SellerStatus;
 use App\Enums\UserRole;
 use App\Models\Seller;
 use App\Models\User;
+use Database\Seeders\PincodeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Seller\Store\Livewire\StoreProfileForm;
@@ -34,6 +35,8 @@ final class SellerStoreFormsSmokeTest extends TestCase
         parent::setUp();
 
         $this->buildApprovedStore('smoke-forms');
+        // The profile form accepts only pincodes in the master.
+        $this->seed(PincodeSeeder::class);
     }
 
     public function test_the_profile_form_saves_through_its_action(): void

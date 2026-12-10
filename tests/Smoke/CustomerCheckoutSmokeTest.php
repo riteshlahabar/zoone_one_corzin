@@ -268,7 +268,7 @@ final class CustomerCheckoutSmokeTest extends TestCase
         ]);
 
         $this->expectException(CheckoutBlockedException::class);
-        $this->expectExceptionMessage('does not deliver to that address');
+        $this->expectExceptionMessage('does not deliver to pincode');
 
         app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart, $faraway));
     }
@@ -292,7 +292,7 @@ final class CustomerCheckoutSmokeTest extends TestCase
         $elsewhere = $this->makeAddress(['pincode' => '411099', 'lat' => '', 'lng' => '']);
 
         $this->expectException(CheckoutBlockedException::class);
-        $this->expectExceptionMessage('does not deliver to that address');
+        $this->expectExceptionMessage('does not deliver to pincode');
 
         app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart, $elsewhere));
     }
