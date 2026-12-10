@@ -277,9 +277,9 @@ final class AdminPanelSmokeTest extends TestCase
 
         Livewire::test(SuperCategoryForm::class)
             ->set('form.name', '')
-            ->set('form.icon', '')
+            ->set('form.sort_order', '')
             ->call('submit')
-            ->assertHasErrors(['form.name' => 'required', 'form.icon' => 'required'])
+            ->assertHasErrors(['form.name' => 'required', 'form.sort_order' => 'required'])
             ->assertDispatched('crud-focus-invalid', field: 'name');
     }
 }

@@ -15,15 +15,18 @@ use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\GstRateRepositoryContract;
 use InvalidArgumentException;
 use Livewire\Attributes\Layout;
+use Modules\Admin\Category\Livewire\Concerns\HandlesCategoryImage;
 
 /**
  * Menu 2 — create and edit a category under Product, Services or Both. The
  * slug follows the name (unique inside its super category); a new category is
- * always top-level.
+ * always top-level. The image replaces the old icon field.
  */
 #[Layout('cuba.layouts.master')]
 class CategoryForm extends ResourceForm
 {
+    use HandlesCategoryImage;
+
     public ?int $categoryId = null;
 
     public function mount(?int $id = null): void
@@ -41,10 +44,10 @@ class CategoryForm extends ResourceForm
         $record = app(CatalogRepositoryContract::class)->findCategory($id);
         abort_if($record === null, 404);
 
+        $this->currentImage = $record->image_path;
         $this->fillForm([
             'super_category_id' => (string) $record->super_category_id,
             'name' => $record->name,
-            'icon' => $record->icon ?? '',
             'sort_order' => (string) $record->sort_order,
             'is_active' => (bool) $record->is_active,
             'default_gst_rate_id' => (string) ($record->default_gst_rate_id ?? ''),
@@ -65,12 +68,11 @@ class CategoryForm extends ResourceForm
                     ->placeholder('Product, Services or Both')
                     ->hint('Product, Services or Both.'),
                 Field::text('name', 'Name')->required()->width(4),
-                Field::text('icon', 'Icon')->width(4)
-                    ->hint('Optional sprite id.'),
                 Field::number('sort_order', 'Sort order')->required()->width(4),
                 Field::select('default_gst_rate_id', 'Default GST rate', app(GstRateRepositoryContract::class)->options())->width(4)
                     ->placeholder('None (0%)')->hint('Used for products whose seller picked no GST rate.'),
                 Field::checkbox('is_active', 'Active')->width(4),
+                Field::view('image', 'Image', 'admin::category.image-field')->width(6),
             ])
             ->submitLabel($editing ? 'Save changes' : 'Create category')
             ->cancelRoute('admin.category.index');
@@ -81,10 +83,10 @@ class CategoryForm extends ResourceForm
         return [
             'form.super_category_id' => ['required', 'integer', 'exists:super_categories,id'],
             'form.name' => ['required', 'string', 'max:120'],
-            'form.icon' => ['nullable', 'string', 'max:80'],
             'form.sort_order' => ['required', 'integer', 'min:0', 'max:65535'],
             'form.is_active' => ['boolean'],
             'form.default_gst_rate_id' => ['nullable', 'integer', 'exists:gst_rates,id'],
+            ...$this->imageRules(),
         ];
     }
 
@@ -96,11 +98,11 @@ class CategoryForm extends ResourceForm
             'form.super_category_id.exists' => 'That super category no longer exists.',
             'form.name.required' => 'Give this category a name.',
             'form.name.max' => 'Keep the name to 120 characters or fewer.',
-            'form.icon.max' => 'An icon sprite id is at most 80 characters.',
             'form.sort_order.required' => 'Enter a sort order. Use 0 to put it first.',
             'form.sort_order.integer' => 'The sort order must be a whole number.',
             'form.sort_order.min' => 'The sort order cannot be negative.',
             'form.default_gst_rate_id.exists' => 'Choose one of the listed GST rates.',
+            ...$this->imageMessages(),
         ];
     }
 
@@ -115,6 +117,8 @@ class CategoryForm extends ResourceForm
                 app(UpdateCategoryAction::class)->handle($record, $this->dataKeepingParent($record));
                 session()->flash('success', "\"{$record->name}\" was updated.");
             }
+
+            $this->saveImage($record);
         } catch (InvalidArgumentException $e) {
             $this->addError('form.super_category_id', $e->getMessage());
             $this->focusFirstInvalid();

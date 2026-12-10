@@ -10,6 +10,7 @@ use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ReviewSettingRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\TopRatedStoreRepositoryContract;
+use App\Support\CategoryImageUrl;
 use App\Support\ItemPhotoUrl;
 use Illuminate\Support\Str;
 
@@ -55,9 +56,7 @@ trait BuildsStorefrontCards
                 $tiles[] = [
                     'name' => (string) $category->name,
                     'label' => Str::upper((string) $vertical->name),
-                    'photo' => Str::startsWith((string) $category->image_path, ['http://', 'https://'])
-                        ? (string) $category->image_path
-                        : self::placeholder(),
+                    'photo' => CategoryImageUrl::orPlaceholder($category->image_path),
                     'url' => $isService
                         ? route('customer.services.category', ['category' => $category->slug])
                         : route('customer.catalog', ['category' => $category->slug]),
@@ -91,9 +90,7 @@ trait BuildsStorefrontCards
                 $tiles[] = [
                     'name' => (string) $category->name,
                     'label' => Str::upper((string) $vertical->name),
-                    'photo' => Str::startsWith((string) $category->image_path, ['http://', 'https://'])
-                        ? (string) $category->image_path
-                        : self::placeholder(),
+                    'photo' => CategoryImageUrl::orPlaceholder($category->image_path),
                     'url' => route('customer.services.category', ['category' => $category->slug]),
                 ];
             }

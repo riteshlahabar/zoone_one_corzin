@@ -11,14 +11,14 @@ use Illuminate\Support\Str;
  * fixed by the data migration and never edited here. Behaviour columns are
  * not carried: the DB defaults fill
  * them on create and an update leaves them alone. The slug is derived from the
- * name; the Action makes it unique.
+ * name; the Action makes it unique. The legacy icon column is not carried;
+ * the image goes through SaveCategoryImageAction.
  */
 final readonly class SuperCategoryData
 {
     public function __construct(
         public string $name,
         public string $slug,
-        public string $icon,
         public ?string $accentColour,
         public int $sortOrder,
         public bool $isActive,
@@ -35,7 +35,6 @@ final readonly class SuperCategoryData
         return new self(
             name: $name,
             slug: Str::slug($name),
-            icon: trim((string) $input['icon']),
             accentColour: $accent === '' ? null : $accent,
             sortOrder: (int) ($input['sort_order'] ?? 0),
             isActive: (bool) ($input['is_active'] ?? true),
@@ -48,7 +47,6 @@ final readonly class SuperCategoryData
     {
         return [
             'name' => $this->name,
-            'icon' => $this->icon,
             'accent_colour' => $this->accentColour,
             'sort_order' => $this->sortOrder,
             'is_active' => $this->isActive,

@@ -35,12 +35,16 @@
             </nav>
 
             <div class="hero-row">
-                <div>
+                <div class="hero-title">
+                    <img class="hero-thumb" src="{{ \App\Support\CategoryImageUrl::orPlaceholder($shelf->image_path) }}"
+                        alt="{{ $shelf->name }}">
+                    <div>
                     <h1>Explore {{ $shelf->name }}</h1>
                     <p>
                         Discover {{ Str::lower($shelf->name) }} from approved local stores
                         and sellers around you.
                     </p>
+                    </div>
                 </div>
                 <div class="hero-stat">
                     <b>{{ $items->total() }}</b>

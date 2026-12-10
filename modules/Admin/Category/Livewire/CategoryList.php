@@ -42,11 +42,14 @@ class CategoryList extends DataTable
 
         return TableConfig::make('Categories')
             ->columns([
+                Column::view('image_thumb', 'Image', 'admin::category.image-cell')->notExportable(),
                 Column::text('name', 'Name')->sortable()->searchable(),
                 Column::text('superCategory.name', 'Super category')->searchable(),
                 Column::number('sort_order', 'Sort')->sortable(),
                 Column::boolean('is_active', 'Active')->sortable(),
                 Column::date('created_at', 'Created')->sortable(),
+                // Export only. Import ignores an image path: files are uploaded per category.
+                Column::text('image_path', 'Image path')->exportOnly(),
             ])
             ->filters([
                 Filter::select('super_category_id', 'Super category', $catalog->superCategoryOptions()),
