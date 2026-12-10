@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Seller\Wallet\Livewire;
+namespace Modules\Seller\Account\Livewire;
 
 use App\Actions\Wallet\SaveBankAccountAction;
 use App\Livewire\Crud\Config\Field;
@@ -11,19 +11,19 @@ use App\Livewire\Crud\ResourceForm;
 use App\Models\SellerBankAccount;
 use App\Repositories\Contracts\SellerBankAccountRepositoryContract;
 use Illuminate\Contracts\View\View;
-use Livewire\Attributes\Layout;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
- * Wallet → Bank details. The store's own row only: no id on the route, the
- * store comes from CurrentStore.
+ * Bank details, nested below the KYC documents table: the one place a store
+ * enters the account its payouts are transferred to. /seller/wallet/bank
+ * redirects here, so there is a single source of truth.
  *
+ * The store's own row only: no id anywhere, the store comes from CurrentStore.
  * The account number is never sent back to the browser: the box starts empty,
  * the saved one is shown masked, and leaving it blank keeps it. Any change to
  * a verified account clears the verification (SaveBankAccountAction).
  */
-#[Layout('cuba.layouts.master')]
-final class BankAccountForm extends ResourceForm
+final class BankDetailsForm extends ResourceForm
 {
     public function mount(): void
     {
@@ -36,6 +36,7 @@ final class BankAccountForm extends ResourceForm
                 'account_holder' => $account->account_holder,
                 'ifsc' => $account->ifsc,
                 'bank_name' => $account->bank_name,
+                'branch' => $account->branch ?? '',
                 'upi_id' => $account->upi_id ?? '',
             ]);
         }
@@ -43,10 +44,16 @@ final class BankAccountForm extends ResourceForm
 
     public function render(): View
     {
-        return parent::render()->layoutData([
-            'pageTitle' => 'Bank details',
-            'breadcrumbs' => [['label' => 'Wallet'], ['label' => 'Bank details']],
+        return view('seller-account::partials.bank-details', [
+            'config' => $this->formConfig(),
+            'account' => $this->account(),
         ]);
+    }
+
+    /** Uppercases the IFSC as the seller types it, so what is shown is what is saved. */
+    public function updatedFormIfsc(mixed $value): void
+    {
+        $this->form['ifsc'] = strtoupper(trim((string) $value));
     }
 
     protected function formConfig(): FormConfig
@@ -57,19 +64,18 @@ final class BankAccountForm extends ResourceForm
             : 'Saved: '.$account->masked_account_number.'. Leave blank to keep it.';
 
         return FormConfig::make('Bank details')
-            ->subtitle($this->statusLine($account))
-            ->section('Where ZooneOne sends your withdrawals', [
+            ->section(null, [
                 Field::text('account_holder', 'Account holder name')->required()->width(6),
                 Field::text('bank_name', 'Bank name')->required()->width(6),
                 Field::text('account_number', 'Account number')->required($account === null)->width(6)
                     ->hint($numberHint),
-                Field::text('account_number_confirmation', 'Repeat account number')->required($account === null)->width(6),
+                Field::text('account_number_confirmation', 'Confirm account number')->required($account === null)->width(6),
                 Field::text('ifsc', 'IFSC')->required()->width(6)->placeholder('SBIN0001234')
                     ->hint('11 characters: 4 letters, a zero, then 6 letters or digits.'),
+                Field::text('branch', 'Branch')->width(6)->hint('Optional.'),
                 Field::text('upi_id', 'UPI ID')->width(6)->placeholder('name@bank')->hint('Optional.'),
             ])
-            ->submitLabel('Save bank details')
-            ->cancelRoute('seller.wallet.index');
+            ->submitLabel('Save bank details');
     }
 
     protected function rules(): array
@@ -82,6 +88,7 @@ final class BankAccountForm extends ResourceForm
             'form.account_number' => [$numberRequired, 'regex:'.SellerBankAccount::ACCOUNT_PATTERN],
             'form.account_number_confirmation' => [$numberRequired, 'required_with:form.account_number', 'same:form.account_number'],
             'form.ifsc' => ['required', 'regex:'.SellerBankAccount::IFSC_PATTERN],
+            'form.branch' => ['nullable', 'string', 'max:120'],
             'form.upi_id' => ['nullable', 'max:80', 'regex:'.SellerBankAccount::UPI_PATTERN],
         ];
     }
@@ -100,6 +107,7 @@ final class BankAccountForm extends ResourceForm
             'form.account_number_confirmation.same' => 'The two account numbers do not match.',
             'form.ifsc.required' => 'Enter your branch IFSC.',
             'form.ifsc.regex' => 'An IFSC is 11 capitals and digits, like SBIN0001234 (the fifth is always 0).',
+            'form.branch.max' => 'The branch name cannot exceed 120 characters.',
             'form.upi_id.regex' => 'A UPI ID looks like name@bank.',
             'form.upi_id.max' => 'The UPI ID cannot exceed 80 characters.',
         ];
@@ -116,14 +124,15 @@ final class BankAccountForm extends ResourceForm
             'account_number' => $number !== '' ? $number : (string) $account?->account_number,
             'ifsc' => (string) $this->form['ifsc'],
             'bank_name' => (string) $this->form['bank_name'],
+            'branch' => (string) $this->form['branch'],
             'upi_id' => (string) $this->form['upi_id'],
         ]);
 
         session()->flash('success', $saved->isVerified()
             ? 'Bank details saved.'
-            : 'Bank details saved. ZooneOne will verify them before your next withdrawal.');
+            : 'Bank details saved. ZooneOne will verify them before your next payout.');
 
-        return route('seller.wallet.bank');
+        return route('seller.kyc').'#bank-details';
     }
 
     /** IFSC is case-insensitive to type; store and validate it in capitals. */
@@ -138,15 +147,6 @@ final class BankAccountForm extends ResourceForm
             $this->form['account_number'] = '';
             $this->form['account_number_confirmation'] = '';
         }
-    }
-
-    private function statusLine(?SellerBankAccount $account): string
-    {
-        return match (true) {
-            $account === null => 'Add the account your withdrawals should be paid into.',
-            $account->isVerified() => 'Verified by ZooneOne. Changing any detail sends it back for verification.',
-            default => 'Waiting for ZooneOne to verify. Withdrawals open once verified.',
-        };
     }
 
     private function account(): ?SellerBankAccount

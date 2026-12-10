@@ -20,6 +20,9 @@
                 wire:click="chooseOption({{ $option->id }})" @disabled(! $available)>
                 <b>{{ $option->unit_label }}</b>
                 <span>{{ $available ? $option->price()->format() : 'Sold out' }}</span>
+                @if ($available && $option->stock_qty !== null)
+                    <small class="option-stock">{{ $option->stock_qty }} in stock</small>
+                @endif
             </button>
         @endforeach
     </div>

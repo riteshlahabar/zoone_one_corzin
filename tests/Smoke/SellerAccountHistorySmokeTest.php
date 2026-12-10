@@ -8,6 +8,7 @@ use App\Actions\Seller\ApproveSellerAction;
 use App\Actions\Seller\Data\SellerZoneData;
 use App\Actions\Seller\ReactivateSellerAction;
 use App\Actions\Seller\RejectSellerAction;
+use App\Actions\Seller\RejectSellerDocumentAction;
 use App\Actions\Seller\SetSellerCommissionAction;
 use App\Actions\Seller\SuspendSellerAction;
 use App\Actions\Seller\UpdateSellerZoneAction;
@@ -136,6 +137,17 @@ final class SellerAccountHistorySmokeTest extends TestCase
         $this->assertSame(SellerEvent::KycDocumentVerified, $event->event);
         $this->assertSame($document->type->label(), $event->meta['document']);
         $this->assertSame(3, SellerAccountEvent::query()->count());
+    }
+
+    public function test_kyc_document_reject_writes_one_event_with_its_reason(): void
+    {
+        app(RejectSellerDocumentAction::class)->handle($this->store->documents()->firstOrFail(), 'Photo is blurred', $this->admin);
+
+        $event = $this->latest();
+        $this->assertSame(SellerEvent::KycDocumentRejected, $event->event);
+        $this->assertSame('Photo is blurred', $event->reason);
+        $this->assertSame(SellerEventActor::Admin, $event->actor_type);
+        $this->assertSame(2, SellerAccountEvent::query()->count());
     }
 
     public function test_zone_edit_records_old_and_new_values_and_a_no_op_records_nothing(): void

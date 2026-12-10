@@ -23,6 +23,7 @@ enum SellerEvent: string
     case DeactivatedInactive = 'deactivated_inactive';
     case KycDocumentVerified = 'kyc_document_verified';
     case KycDocumentUnverified = 'kyc_document_unverified';
+    case KycDocumentRejected = 'kyc_document_rejected';
     case ZoneUpdated = 'zone_updated';
     case CommissionSet = 'commission_set';
     case SubscriptionActivated = 'subscription_activated';
@@ -45,6 +46,7 @@ enum SellerEvent: string
             self::DeactivatedInactive => 'Deactivated (inactive)',
             self::KycDocumentVerified => 'KYC document verified',
             self::KycDocumentUnverified => 'KYC document unverified',
+            self::KycDocumentRejected => 'KYC document rejected',
             self::ZoneUpdated => 'Zone / trading settings changed',
             self::CommissionSet => 'Commission override set',
             self::SubscriptionActivated => 'Subscription activated',
@@ -63,7 +65,7 @@ enum SellerEvent: string
         return match ($this) {
             self::Approved, self::Reinstated, self::Reactivated, self::KycDocumentVerified,
             self::SubscriptionActivated, self::BankVerified, self::WithdrawalApproved => 'success',
-            self::Rejected, self::SubscriptionRejected, self::WithdrawalRejected => 'danger',
+            self::Rejected, self::KycDocumentRejected, self::SubscriptionRejected, self::WithdrawalRejected => 'danger',
             self::Suspended, self::DeactivatedInactive, self::CouponDeactivated,
             self::KycDocumentUnverified => 'warning',
             default => 'primary',

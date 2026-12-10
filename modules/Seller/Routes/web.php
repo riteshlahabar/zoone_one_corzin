@@ -40,7 +40,6 @@ use Modules\Seller\Store\Livewire\StoreStorefrontForm;
 use Modules\Seller\Store\Livewire\StoreTimingsForm;
 use Modules\Seller\Store\Livewire\StoreZoneForm;
 use Modules\Seller\Subscription\Livewire\SubscriptionPlans;
-use Modules\Seller\Wallet\Livewire\BankAccountForm;
 use Modules\Seller\Wallet\Livewire\WalletLedger;
 use Modules\Seller\Wallet\Livewire\WithdrawalForm;
 use Modules\Seller\Wallet\Livewire\WithdrawalList;
@@ -202,7 +201,8 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
             Route::get('/', WalletLedger::class)->name('index');
             Route::get('withdrawals', WithdrawalList::class)->name('withdrawals');
             Route::get('withdrawals/request', WithdrawalForm::class)->name('withdraw');
-            Route::get('bank', BankAccountForm::class)->name('bank');
+            // Bank details live on the KYC screen — one source of truth.
+            Route::redirect('bank', '/seller/kyc#bank-details')->name('bank');
         });
 
         /*

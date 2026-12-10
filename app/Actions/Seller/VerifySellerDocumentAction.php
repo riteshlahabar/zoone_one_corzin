@@ -10,7 +10,10 @@ use App\Models\User;
 use App\Support\IstDate;
 use Illuminate\Support\Facades\DB;
 
-/** Marks one KYC upload checked, or clears the mark, and records who did it. */
+/**
+ * Marks one KYC upload checked, or clears the mark, and records who did it.
+ * Verifying clears any rejection.
+ */
 final class VerifySellerDocumentAction
 {
     public function __construct(private readonly RecordSellerEventAction $history) {}
@@ -18,9 +21,10 @@ final class VerifySellerDocumentAction
     public function handle(SellerDocument $document, bool $verified, User $by): SellerDocument
     {
         return DB::transaction(function () use ($document, $verified, $by): SellerDocument {
-            $document->forceFill([
-                'verified_at' => $verified ? IstDate::now() : null,
-            ])->save();
+            $document->forceFill($verified
+                ? ['verified_at' => IstDate::now(), 'rejected_at' => null, 'rejection_reason' => null]
+                : ['verified_at' => null]
+            )->save();
 
             $this->history->handle(
                 sellerId: (int) $document->seller_id,

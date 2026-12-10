@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Customer\Catalog\Livewire\Concerns;
 
 use App\Models\Item;
+use App\Support\ItemPhotoUrl;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
@@ -51,6 +52,10 @@ trait BuildsListingCards
     private static function photo(?string $path): string
     {
         $path = trim((string) $path);
+
+        if (ItemPhotoUrl::isStored($path)) {
+            return (string) ItemPhotoUrl::for($path);
+        }
 
         return Str::startsWith($path, ['https://', '/']) ? $path : asset('assets/customer/placeholder.svg');
     }

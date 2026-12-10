@@ -11,6 +11,7 @@ use App\Models\Booking;
 use App\Models\Coupon;
 use App\Models\CouponRedemption;
 use App\Models\Order;
+use App\Repositories\Concerns\FiltersLiveCoupons;
 use App\Repositories\Contracts\CouponRepositoryContract;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,6 +19,8 @@ use Illuminate\Database\Eloquent\Collection;
 
 final class CouponRepository implements CouponRepositoryContract
 {
+    use FiltersLiveCoupons;
+
     public function queryForSeller(int $sellerId): Builder
     {
         return Coupon::query()->where('seller_id', $sellerId);
@@ -117,16 +120,5 @@ final class CouponRepository implements CouponRepositoryContract
     public function find(int $id): ?Coupon
     {
         return Coupon::query()->find($id);
-    }
-
-    /** Active, not blocked, inside its window, uses left. */
-    private function live(Builder $query, DateTimeInterface $now): Builder
-    {
-        return $query
-            ->where('is_active', true)
-            ->whereNull('blocked_at')
-            ->where('starts_at', '<=', $now)
-            ->where('ends_at', '>=', $now)
-            ->where(fn (Builder $q) => $q->whereNull('usage_limit')->orWhereColumn('used_count', '<', 'usage_limit'));
     }
 }

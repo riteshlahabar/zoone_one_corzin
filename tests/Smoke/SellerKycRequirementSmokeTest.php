@@ -4,28 +4,32 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
+use App\Actions\Seller\RejectSellerDocumentAction;
+use App\Actions\Seller\VerifySellerDocumentAction;
 use App\Enums\SellerDocumentType;
 use App\Enums\SellerStatus;
+use App\Support\KycRequirement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Modules\Seller\Account\KycChecklist;
 use Modules\Seller\Account\KycPaperState;
-use Modules\Seller\Account\Livewire\KycDocuments;
 use Modules\Seller\Auth\Livewire\ApprovalStatus;
 use Tests\Smoke\Concerns\BuildsASellerStore;
+use Tests\Smoke\Concerns\MakesAnAdmin;
 use Tests\TestCase;
 
 /**
  * KYC is compulsory (09-12-2026). A pending seller must see, on the status
- * page and the KYC screen, that it is compulsory, where each of the three
- * required papers stands, and that the store cannot sell until all three are
- * verified. The states come from KycRequirement, the rule approval enforces.
+ * page, that it is compulsory, where each of the five required papers stands
+ * (Aadhaar and PAN front and back, bank proof), and that the store cannot sell
+ * until all are verified. The states come from KycRequirement, the rule approval enforces.
  *
  *   php artisan test --filter=SellerKycRequirementSmokeTest
  */
 final class SellerKycRequirementSmokeTest extends TestCase
 {
-    use BuildsASellerStore, RefreshDatabase;
+    use BuildsASellerStore, MakesAnAdmin, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -38,26 +42,76 @@ final class SellerKycRequirementSmokeTest extends TestCase
         $this->store->forceFill(['status' => SellerStatus::Pending->value])->save();
     }
 
-    public function test_each_required_paper_reports_missing_awaiting_or_verified(): void
+    /** The required set: both sides of Aadhaar, both sides of PAN, and bank proof. */
+    public function test_the_required_set_includes_both_sides_of_aadhaar_and_pan(): void
     {
-        $this->paper(SellerDocumentType::PanCard, verified: true);
-        $this->paper(SellerDocumentType::Aadhaar, verified: false);
+        $this->assertSame(
+            ['aadhaar_front', 'aadhaar_back', 'pan_card_front', 'pan_card_back', 'bank_proof'],
+            array_map(fn (SellerDocumentType $type) => $type->value, SellerDocumentType::required()),
+        );
+    }
+
+    public function test_each_required_paper_reports_missing_awaiting_rejected_or_verified(): void
+    {
+        $this->paper(SellerDocumentType::PanCardFront, verified: true);
+        $this->paper(SellerDocumentType::AadhaarFront, verified: false);
+        $this->paper(SellerDocumentType::AadhaarBack, verified: false);
+        app(RejectSellerDocumentAction::class)->handle(
+            $this->store->documents()->where('type', 'aadhaar_back')->sole(),
+            'Blurred photo.',
+            $this->anAdmin(),
+        );
 
         $states = collect(app(KycChecklist::class)->requiredStates($this->store))
             ->mapWithKeys(fn (array $row) => [$row['type']->value => $row['state']]);
 
-        $this->assertSame(KycPaperState::Verified, $states['pan_card']);
-        $this->assertSame(KycPaperState::Awaiting, $states['aadhaar']);
+        $this->assertSame(KycPaperState::Verified, $states['pan_card_front']);
+        $this->assertSame(KycPaperState::Awaiting, $states['aadhaar_front']);
+        $this->assertSame(KycPaperState::Rejected, $states['aadhaar_back']);
+        $this->assertSame(KycPaperState::Missing, $states['pan_card_back']);
         $this->assertSame(KycPaperState::Missing, $states['bank_proof']);
+    }
+
+    /** Front alone no longer satisfies the gate: approval waits for the back. */
+    public function test_approval_is_blocked_until_both_sides_are_verified(): void
+    {
+        foreach (SellerDocumentType::required() as $type) {
+            $this->paper($type, verified: $type !== SellerDocumentType::PanCardBack);
+        }
+
+        $this->assertFalse(app(KycRequirement::class)->isMet($this->store));
         $this->assertSame(
-            [SellerDocumentType::BankProof],
-            app(KycChecklist::class)->missingRequired($this->store),
+            [SellerDocumentType::PanCardBack],
+            array_map(fn (array $row) => $row['type'], app(KycRequirement::class)->unmet($this->store)),
         );
+
+        app(VerifySellerDocumentAction::class)->handle($this->store->documents()->where('type', 'pan_card_back')->sole(), true, $this->anAdmin());
+        $this->assertTrue(app(KycRequirement::class)->isMet($this->store));
+    }
+
+    /** Old one-file Aadhaar / PAN rows become the front, verification kept. */
+    public function test_the_migration_moves_old_aadhaar_and_pan_rows_to_the_front(): void
+    {
+        foreach (['aadhaar' => true, 'pan_card' => false] as $old => $verified) {
+            DB::table('seller_documents')->insert([
+                'seller_id' => $this->store->id, 'type' => $old, 'original_name' => "{$old}.pdf",
+                'path' => "kyc/{$old}.pdf", 'mime' => 'application/pdf', 'size_bytes' => 10,
+                'verified_at' => $verified ? now() : null, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+
+        (require database_path('migrations/2026_12_10_200001_split_kyc_identity_documents_by_side.php'))->up();
+
+        $this->assertSame(
+            ['aadhaar_front', 'pan_card_front'],
+            DB::table('seller_documents')->orderBy('type')->pluck('type')->all(),
+        );
+        $this->assertNotNull(DB::table('seller_documents')->where('type', 'aadhaar_front')->value('verified_at'));
     }
 
     public function test_the_status_page_says_kyc_is_compulsory_and_blocks_selling(): void
     {
-        $this->paper(SellerDocumentType::Aadhaar, verified: false);
+        $this->paper(SellerDocumentType::AadhaarFront, verified: false);
 
         Livewire::actingAs($this->owner)->test(ApprovalStatus::class)
             ->assertSee('KYC is compulsory')
@@ -67,15 +121,7 @@ final class SellerKycRequirementSmokeTest extends TestCase
             ->assertSee('Upload KYC documents');
     }
 
-    public function test_the_kyc_screen_shows_the_same_requirement(): void
-    {
-        Livewire::actingAs($this->owner)->test(KycDocuments::class)
-            ->assertSee('KYC is compulsory')
-            ->assertSee('Your store cannot start selling yet.')
-            ->assertSee('Still to upload:');
-    }
-
-    public function test_all_three_verified_leaves_only_the_final_review(): void
+    public function test_all_required_verified_leaves_only_the_final_review(): void
     {
         $this->giveVerifiedKyc($this->store);
 

@@ -7,6 +7,7 @@ namespace App\Repositories;
 use App\Enums\CouponType;
 use App\Models\Coupon;
 use App\Models\Seller;
+use App\Repositories\Concerns\FiltersLiveCoupons;
 use App\Repositories\Contracts\OfferRepositoryContract;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -23,6 +24,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class OfferRepository implements OfferRepositoryContract
 {
+    use FiltersLiveCoupons;
+
     /** Discount as basis points of the order (percent × 100), as one SQL expression. */
     private const DISCOUNT_BPS = 'CASE WHEN coupons.type = ? THEN coupons.percent_off * 100 '
         .'WHEN coupons.min_order_paise > 0 '
@@ -57,14 +60,7 @@ final class OfferRepository implements OfferRepositoryContract
             ? Seller::query()->trading()->select('sellers.id')
             : array_map('intval', $sellerIds);
 
-        return Coupon::query()
-            ->select('coupons.*')
-            ->whereIn('seller_id', $stores)
-            ->where('is_active', true)
-            ->whereNull('blocked_at')
-            ->where('starts_at', '<=', $now)
-            ->where('ends_at', '>=', $now)
-            ->where(fn (Builder $q) => $q->whereNull('usage_limit')->orWhereColumn('used_count', '<', 'usage_limit'));
+        return $this->live(Coupon::query()->select('coupons.*')->whereIn('seller_id', $stores), $now);
     }
 
     /** @param  array{search?: string, super_category_id?: int, deal?: string}  $filters */

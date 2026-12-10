@@ -18,7 +18,10 @@ use App\Support\ItemSlug;
 use App\Support\SpecificationList;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\WithFileUploads;
+use Modules\Seller\Catalog\Livewire\Concerns\CollectsNewVariants;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemExtras;
+use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesItemForm;
 
@@ -39,7 +42,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\ValidatesItemForm;
 #[Layout('cuba.layouts.master')]
 final class ItemForm extends ResourceForm
 {
-    use HandlesItemExtras, LoadsOwnCatalogItem, ValidatesItemForm;
+    use CollectsNewVariants, HandlesItemExtras, HandlesItemPhotos, LoadsOwnCatalogItem, ValidatesItemForm, WithFileUploads;
 
     public ?int $itemId = null;
 
@@ -76,6 +79,7 @@ final class ItemForm extends ResourceForm
 
         $this->itemId = (int) $item->id;
         $this->fillForm($this->valuesFrom($item));
+        $this->loadPhotos($item);
         $this->syncStatus($item);
     }
 
@@ -109,6 +113,9 @@ final class ItemForm extends ResourceForm
                     ->hint('Only categories inside your own store category are listed.'),
                 ...$this->foodTypeFields(),
             ], 'What the item is and where customers find it.', 'fa-solid fa-tag')
+            ->section('Photos', [
+                Field::view('photos', 'Product photos', 'seller-catalog::photos-field'),
+            ], 'Up to 8 photos, JPG, PNG or WEBP, 2 MB each. The first photo is the cover.', 'fa-solid fa-images')
             ->section('Price & stock', [
                 Field::text('unit_label', 'Selling unit')->required()->width(4)
                     ->placeholder('1 kg')
@@ -121,7 +128,11 @@ final class ItemForm extends ResourceForm
                     ->hint('Price already includes GST. No GSTIN on your store means no GST is charged.'),
                 ...$this->stockFields(),
                 ...$this->extraPriceFields(),
-            ], 'Other sizes or packs can be added as variants after you save.', 'fa-solid fa-indian-rupee-sign')
+            ], 'The price and stock of the main option.', 'fa-solid fa-indian-rupee-sign')
+            ->section('Variants', [
+                Field::view('variants', 'Other sizes or packs', 'seller-catalog::variants-field'),
+            ], 'Optional. Sell the same product in more sizes or packs, each with its own price and stock.',
+                'fa-solid fa-layer-group')
             ->section('Product page', $this->productPageFields(),
                 'What customers read in the Description, Specifications and Delivery & Returns tabs.',
                 'fa-solid fa-file-lines')
@@ -169,6 +180,8 @@ final class ItemForm extends ResourceForm
             auth()->user(),
         );
 
+        $this->persistPhotos($saved);
+        $this->persistNewVariants($saved);
         app(SyncItemVariantsAction::class)->handle($saved);
 
         // Publishing is where the store is asked for a plan: the item is kept
@@ -181,7 +194,8 @@ final class ItemForm extends ResourceForm
         }
 
         session()->flash('success', '"'.$saved->name.'" saved'
-            .($saved->status->canSell() ? ' and live on the storefront.' : '.'));
+            .($saved->status->canSell() ? ' and live on the storefront.' : '.')
+            .($item === null ? ' Add more sizes or packs any time in the Variants card below.' : ''));
 
         // Saved anyway: selling below cost is the seller's call, not an error.
         if ($saved->sellsBelowCost()) {

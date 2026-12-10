@@ -1,6 +1,7 @@
 {{--
     The design's gallery: a thumbnail rail beside the main photo. `$photos`
-    holds only safe http(s) URLs (cover first, then item_images by position),
+    holds only safe URLs from App\Support\ItemPhotoUrl — http(s) or our own
+    uploads on the public disk (cover first, then item_images by position),
     built by Concerns\BuildsDetailView. One photo draws no rail; none draws the
     neutral placeholder. Switching photos is client-side only (Alpine, bundled
     with Livewire) and wire:ignore keeps a re-render from resetting it.

@@ -42,6 +42,8 @@ trait ValidatesItemForm
             'form.gst_rate_id' => ['nullable', Rule::exists('gst_rates', 'id')->where('is_active', true)],
             'form.stock_qty' => ['required', 'integer', 'min:0', 'max:'.self::MAX_STOCK],
             ...$this->extraRules(),
+            ...$this->photoRules(),
+            ...$this->newVariantRules(),
         ];
     }
 
@@ -67,6 +69,8 @@ trait ValidatesItemForm
             'form.stock_qty.min' => 'The stock quantity cannot be negative.',
             'form.stock_qty.max' => 'The stock quantity cannot exceed '.number_format(self::MAX_STOCK).'.',
             ...$this->extraMessages(),
+            ...$this->photoMessages(),
+            ...$this->newVariantMessages(),
         ];
     }
 

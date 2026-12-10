@@ -116,7 +116,7 @@
                             @foreach ($shelf as $item)
                                 <article class="product">
                                     {{-- The item's own image URL, else the neutral placeholder. --}}
-                                    @php($photo = (string) $item->image_path)
+                                    @php($photo = (string) (\App\Support\ItemPhotoUrl::for($item->image_path) ?? ''))
                                     @php($itemUrl = route('customer.item', ['id' => $item->id]))
                                     <a href="{{ $itemUrl }}" wire:navigate tabindex="-1" aria-hidden="true">
                                         <img src="{{ preg_match('#^https?://#i', $photo) === 1 ? $photo : asset('assets/customer/placeholder.svg') }}"

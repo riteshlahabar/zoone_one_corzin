@@ -6,6 +6,7 @@ namespace Modules\Customer\Catalog\Livewire\Concerns;
 
 use App\Models\Item;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Support\ItemPhotoUrl;
 use App\Support\Money;
 use Illuminate\Support\Collection;
 
@@ -21,8 +22,9 @@ trait BuildsDetailView
 
     /**
      * The cover image, then the gallery rows, in position order. A stored
-     * path reaches an <img src> only when it is an http(s) URL, so a value can
-     * never become a javascript: or data: URI. Empty when there is no photo
+     * value reaches an <img src> only through ItemPhotoUrl: an http(s) URL or
+     * one of our own uploads on the public disk, so it can never become a
+     * javascript: or data: URI or point outside that folder. Empty when there is no photo
      * at all — the view then draws the neutral placeholder.
      *
      * @return list<string>
@@ -31,7 +33,8 @@ trait BuildsDetailView
     {
         $paths = collect([$item->image_path])
             ->merge($item->images->pluck('path'))
-            ->filter(fn ($path): bool => is_string($path) && preg_match('#^https?://#i', $path) === 1)
+            ->map(fn ($path): ?string => is_string($path) ? ItemPhotoUrl::for($path) : null)
+            ->filter()
             ->unique()
             ->values();
 
