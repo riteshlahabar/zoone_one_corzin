@@ -24,7 +24,7 @@ trait BuildsListingCards
     /**
      * @return array{
      *     id: int, name: string, store: string, category: string,
-     *     unit: string, price: string, photo: string, url: ?string
+     *     unit: string, price: string, food: string, photo: string, url: ?string
      * }
      */
     private function listingCard(Item $item): array
@@ -36,6 +36,7 @@ trait BuildsListingCards
             'category' => (string) ($item->category?->name ?? ''),
             'unit' => (string) $item->unit_label,
             'price' => $item->listingPriceLabel(),
+            'food' => $item->foodType()->value,
             'photo' => self::photo($item->image_path),
             'url' => Route::has('customer.item')
                 ? route('customer.item', ['id' => (int) $item->id])

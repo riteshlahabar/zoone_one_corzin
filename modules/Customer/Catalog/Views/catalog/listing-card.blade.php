@@ -10,6 +10,7 @@
     <div class="product-info">
         <div class="vendor">{{ $card['store'] }} &middot; {{ $card['category'] }}</div>
         <h3>
+            @include('customer::catalog.food-dot', ['foodType' => $card['food']])
             @if ($card['url'])
                 <a href="{{ $card['url'] }}">{{ $card['name'] }}</a>
             @else

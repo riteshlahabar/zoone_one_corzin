@@ -112,7 +112,7 @@
                                     <img src="{{ preg_match('#^https?://#i', $photo) === 1 ? $photo : asset('assets/customer/placeholder.svg') }}"
                                         alt="{{ $item->name }}" loading="lazy">
                                     <div class="productbody">
-                                        <h4>{{ $item->name }}</h4>
+                                        <h4>@include('customer::catalog.food-dot', ['foodType' => $item->foodType()]) {{ $item->name }}</h4>
                                         <span class="unit">{{ $item->unit_label }}</span>
                                         <div><span class="price">{{ $item->listingPriceLabel() }}</span></div>
                                         <a class="smallbtn" wire:navigate

@@ -46,6 +46,7 @@ class SuperCategoryForm extends ResourceForm
             'accent_colour' => $record->accent_colour ?? '#7366ff',
             'sort_order' => (string) $record->sort_order,
             'is_active' => (bool) $record->is_active,
+            'uses_food_type' => (bool) $record->uses_food_type,
         ]);
     }
 
@@ -65,6 +66,8 @@ class SuperCategoryForm extends ResourceForm
                     ->hint('Lower numbers appear first.'),
                 Field::checkbox('is_active', 'Active')->width(4)
                     ->hint('Hides the super category without a deploy.'),
+                Field::checkbox('uses_food_type', 'Items have a food type')->width(6)
+                    ->hint('Sellers mark each item veg, non-veg or egg; the storefront shows the dot.'),
             ])
             ->submitLabel($editing ? 'Save changes' : 'Create super category')
             ->cancelRoute('admin.super-category.index');
@@ -78,6 +81,7 @@ class SuperCategoryForm extends ResourceForm
             'form.accent_colour' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'form.sort_order' => ['required', 'integer', 'min:0', 'max:65535'],
             'form.is_active' => ['boolean'],
+            'form.uses_food_type' => ['boolean'],
         ];
     }
 

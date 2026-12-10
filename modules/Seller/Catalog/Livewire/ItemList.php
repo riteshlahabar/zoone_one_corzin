@@ -49,6 +49,8 @@ final class ItemList extends OwnCatalogTable
                 Column::text('category.name', 'Category')->searchable(),
                 Column::text('unit_label', 'Unit'),
                 Column::money('price_paise', 'Price')->sortable(),
+                // Price minus purchase price; blank until a cost is entered.
+                Column::money('margin_paise', 'Margin'),
                 Column::badge('status', 'Status')->sortable(),
                 Column::number('stock_qty', 'Qty')->sortable(),
                 Column::boolean('is_in_stock', 'In stock')->sortable(),
@@ -57,6 +59,11 @@ final class ItemList extends OwnCatalogTable
                 // File only: what the import reads, so a sheet can go back in.
                 Column::text('slug', 'Slug')->exportOnly(),
                 Column::text('parent.slug', 'Variant of')->exportOnly(),
+                Column::money('purchase_price_paise', 'Purchase price')->exportOnly(),
+                Column::text('hsn_code', 'HSN code')->exportOnly(),
+                Column::number('max_per_order', 'Max per order')->exportOnly(),
+                Column::text('food_type', 'Food type')->exportOnly(),
+                Column::text('tags', 'Tags')->exportOnly(),
             ])
             ->filters([
                 Filter::select('status', 'Status', ItemStatus::options()),

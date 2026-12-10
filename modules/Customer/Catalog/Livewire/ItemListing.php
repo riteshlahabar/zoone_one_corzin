@@ -128,6 +128,7 @@ final class ItemListing extends Component
                 // not cleared by clearFilters(): the location is shared by
                 // every storefront screen and only the header changes it.
                 $this->locationPincode(),
+                $this->searchTerm(),
             )
             ->paginate(self::PER_PAGE)
             ->through(fn ($item): array => $this->listingCard($item));
