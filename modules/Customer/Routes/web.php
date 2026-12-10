@@ -118,7 +118,7 @@ Route::middleware('customer')->group(function (): void {
     Route::livewire('checkout', 'customer.checkout.checkout-page')->name('checkout');
 
     /*
-     * Orders. One list and three per-order screens. Every `{id}` below must be
+     * Orders. One list and the per-order screens. Every `{id}` below must be
      * loaded through OrderRepository's customer-scoped lookup, so another
      * customer's order id is a 404 rather than a leak — and it is checked on
      * every render, not only on mount.
@@ -136,6 +136,9 @@ Route::middleware('customer')->group(function (): void {
     Route::livewire('orders/{id}/tracking', 'customer.order.order-tracking')
         ->whereNumber('id')
         ->name('order.tracking');
+    Route::livewire('orders/{id}/returns', 'customer.order.order-returns')
+        ->whereNumber('id')
+        ->name('order.returns');
 
     /*
      * The account. None of these carries an id either: the record is always
