@@ -80,6 +80,14 @@ Route::livewire('services/category/{category}', 'customer.service.provider-selec
 Route::livewire('services/{id}', 'customer.service.service-detail')->whereNumber('id')->name('services.show');
 
 /*
+ * Offers & Deals. `{id}` is a coupon id, resolved through
+ * OfferRepository::findLiveOffer() with the stores covering the header's
+ * pincode — an expired, blocked, used-up or out-of-area coupon is a 404.
+ */
+Route::livewire('offers', 'customer.offer.offer-list')->name('offers');
+Route::livewire('offers/{id}', 'customer.offer.offer-details')->whereNumber('id')->name('offer');
+
+/*
  * Admin-written content pages (terms, privacy…). `{slug}` resolves through
  * CmsPageRepository::findPublishedBySlug — an unpublished page is a 404.
  * `brand/logo` streams the logo from Admin → Business settings.
