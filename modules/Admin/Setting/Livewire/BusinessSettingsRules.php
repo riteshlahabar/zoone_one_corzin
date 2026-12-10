@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Admin\Setting\Livewire;
+
+/** Validation for Admin → Settings → Business, one message per field and rule. */
+final class BusinessSettingsRules
+{
+    /** @return array<string, list<mixed>> */
+    public static function rules(): array
+    {
+        $url = fn (string $host): array => ['nullable', 'url:https', 'max:255', 'regex:#^https://([a-z0-9-]+\.)*'.$host.'/#i'];
+
+        return [
+            'form.business_name' => ['required', 'string', 'max:80'],
+            'form.support_email' => ['nullable', 'email', 'max:150'],
+            'form.support_phone' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9][0-9 \-]{6,18}$/'],
+            'form.address' => ['nullable', 'string', 'max:500'],
+            'form.facebook_url' => $url('facebook\.com'),
+            'form.instagram_url' => $url('instagram\.com'),
+            'form.x_url' => $url('(x|twitter)\.com'),
+            'form.youtube_url' => $url('(youtube\.com|youtu\.be)'),
+            'form.whatsapp_number' => ['nullable', 'string', 'regex:/^\+?[0-9 ]{10,15}$/'],
+            'form.seller_signup_enabled' => ['boolean'],
+            'form.maintenance_enabled' => ['boolean'],
+            'form.maintenance_message' => ['nullable', 'string', 'max:500'],
+            // No SVG: an SVG can carry script, and the logo is served from this origin.
+            'logo' => ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg,webp', 'mimetypes:image/png,image/jpeg,image/webp', 'max:1024', 'dimensions:max_width=2000,max_height=2000'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function messages(): array
+    {
+        $social = fn (string $key, string $site, string $example): array => [
+            "form.{$key}.url" => "Enter the full {$site} link starting with https://, e.g. {$example}.",
+            "form.{$key}.max" => "Keep the {$site} link under 255 characters.",
+            "form.{$key}.regex" => "This does not look like a {$site} link, e.g. {$example}.",
+        ];
+
+        return [
+            'form.business_name.required' => 'Enter the business name shown on the storefront.',
+            'form.business_name.max' => 'Keep the business name under 80 characters.',
+            'form.support_email.email' => 'Enter a valid support email, e.g. support@yourdomain.in.',
+            'form.support_email.max' => 'Keep the support email under 150 characters.',
+            'form.support_phone.regex' => 'Enter a phone number with digits, spaces or hyphens, e.g. +91 98765 43210.',
+            'form.support_phone.max' => 'Keep the phone number under 20 characters.',
+            'form.address.max' => 'Keep the address under 500 characters.',
+            ...$social('facebook_url', 'Facebook', 'https://facebook.com/yourpage'),
+            ...$social('instagram_url', 'Instagram', 'https://instagram.com/yourhandle'),
+            ...$social('x_url', 'X', 'https://x.com/yourhandle'),
+            ...$social('youtube_url', 'YouTube', 'https://youtube.com/@yourchannel'),
+            'form.whatsapp_number.regex' => 'Enter the WhatsApp number with country code, 10–15 digits, e.g. 919876543210.',
+            'form.maintenance_message.max' => 'Keep the maintenance message under 500 characters.',
+            'logo.file' => 'The logo did not upload. Choose the file again.',
+            'logo.image' => 'The logo must be an image.',
+            'logo.mimes' => 'The logo must be a PNG, JPG or WebP file.',
+            'logo.mimetypes' => 'The logo must be a PNG, JPG or WebP file.',
+            'logo.max' => 'The logo must be 1 MB or smaller.',
+            'logo.dimensions' => 'The logo must be at most 2000 × 2000 pixels.',
+            'logo.uploaded' => 'The logo did not upload. It must be 1 MB or smaller.',
+        ];
+    }
+}

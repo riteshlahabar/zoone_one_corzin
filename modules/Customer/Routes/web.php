@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\Customer\Http\Controllers\BrandLogoController;
 use Modules\Customer\Http\Controllers\LogoutController;
 use Modules\Customer\Http\Controllers\OrderInvoiceController;
 
@@ -70,6 +71,14 @@ Route::livewire('places/{id}', 'customer.place.place-details')->whereNumber('id'
 Route::livewire('services', 'customer.service.service-directory')->name('services');
 Route::livewire('services/category/{category}', 'customer.service.provider-selection')->name('services.category');
 Route::livewire('services/{id}', 'customer.service.service-detail')->whereNumber('id')->name('services.show');
+
+/*
+ * Admin-written content pages (terms, privacy…). `{slug}` resolves through
+ * CmsPageRepository::findPublishedBySlug — an unpublished page is a 404.
+ * `brand/logo` streams the logo from Admin → Business settings.
+ */
+Route::livewire('page/{slug}', 'customer.page.cms-page')->where('slug', '[a-z0-9-]+')->name('page');
+Route::get('brand/logo', BrandLogoController::class)->name('brand.logo');
 
 /*
  * Sign in and register are one screen, as the design has them. `guest` keeps

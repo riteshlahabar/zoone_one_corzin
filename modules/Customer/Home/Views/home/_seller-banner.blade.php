@@ -35,7 +35,7 @@
                  notify('Vendor registration will be available soon.'). It is
                  available now, so the banner links to it; the fallback stays
                  for the case where the Seller module is not loaded at all. --}}
-            @if (Route::has('seller.register'))
+            @if (Route::has('seller.register') && $business->seller_signup_enabled)
                 <a class="btn" href="{{ route('seller.register') }}">Become a Seller <span>&rarr;</span></a>
             @else
                 <button type="button" class="btn"

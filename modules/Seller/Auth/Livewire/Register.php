@@ -8,6 +8,7 @@ use App\Actions\Seller\Data\SellerRegistrationData;
 use App\Actions\Seller\RegisterSellerAction;
 use App\Exceptions\RegistrationBlockedException;
 use App\Models\SuperCategory;
+use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\PincodeRepositoryContract;
 use App\Support\Pincode;
@@ -71,6 +72,12 @@ final class Register extends Component
 
     public function render(): View
     {
+        // Admin → Business settings can close self-signup; checked on every
+        // render, so a form opened before the switch closes on its next submit.
+        if (! $this->signupOpen()) {
+            return view('seller-auth::register-closed');
+        }
+
         return view('seller-auth::register', [
             'verticals' => $this->verticals(),
             'categoryOptions' => $this->categories(),
@@ -109,6 +116,10 @@ final class Register extends Component
 
     public function submit(): mixed
     {
+        if (! $this->signupOpen()) {
+            return null;
+        }
+
         if (! $this->otpSent) {
             $this->validateAndFocus($this->rules());
             $this->otpSent = true;
@@ -164,6 +175,11 @@ final class Register extends Component
 
         // Not the dashboard: EnsureSellerApproved would bounce a pending store.
         return $this->redirectRoute('seller.status', navigate: false);
+    }
+
+    private function signupOpen(): bool
+    {
+        return app(BusinessSettingRepositoryContract::class)->current()->seller_signup_enabled;
     }
 
     /** @return Collection<int, SuperCategory> The three typed rows a store may sell under. */
