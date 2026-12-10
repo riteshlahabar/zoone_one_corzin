@@ -6,8 +6,10 @@ namespace App\Models;
 
 use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
+use App\Observers\OrderLedgerObserver;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -31,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'delivery_name', 'delivery_phone', 'delivery_address_line',
     'delivery_city', 'delivery_pincode', 'delivery_lat', 'delivery_lng',
 ])]
+#[ObservedBy(OrderLedgerObserver::class)]
 class Order extends Model
 {
     /**

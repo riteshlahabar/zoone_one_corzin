@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Actions\Wallet\RecordOrderDeliveryAction;
+use App\Actions\Wallet\RecordOrderRefundAction;
 use App\Enums\LedgerDirection;
 use App\Enums\LedgerEntryType;
+use App\Enums\OrderStatus;
 use App\Models\SellerBankAccount;
 use App\Models\SellerLedgerEntry;
 use App\Models\WithdrawalRequest;
@@ -183,6 +185,42 @@ final class SellerWalletSmokeTest extends TestCase
         Livewire::actingAs($this->owner)->test(WithdrawalList::class)->assertDontSee('5,555.00');
 
         $this->assertSame(0, app(SellerWallet::class)->summary((int) $this->store->id)->balance->toPaise());
+    }
+
+    /**
+     * A refunded delivered order reverses its wallet entry, once. The status
+     * is written directly here because the return-refund flow that moves a
+     * delivered order to Refunded lives on another branch; the observer
+     * reacts to the status write, whoever makes it.
+     */
+    public function test_a_refund_reverses_the_delivery_entry_once(): void
+    {
+        $cod = $this->deliveredCodOrder();
+        $online = $this->deliveredOnlineOrder();
+
+        foreach ([$cod, $online] as $order) {
+            $order->forceFill(['status' => OrderStatus::Refunded->value])->save();
+            app(RecordOrderRefundAction::class)->handle($order->refresh());
+        }
+
+        $codRefund = SellerLedgerEntry::query()->where('order_id', $cod->id)->where('type', 'refund')->sole();
+        $this->assertSame(LedgerDirection::Credit, $codRefund->direction);
+        $this->assertSame($cod->commission_total_paise, $codRefund->amount_paise);
+
+        $onlineRefund = SellerLedgerEntry::query()->where('order_id', $online->id)->where('type', 'refund')->sole();
+        $this->assertSame(LedgerDirection::Debit, $onlineRefund->direction);
+        $this->assertSame($online->seller_payout_paise, $onlineRefund->amount_paise);
+
+        $this->assertSame(0, app(SellerWallet::class)->summary((int) $this->store->id)->balance->toPaise());
+    }
+
+    /** An order refunded before delivery never touched the wallet. */
+    public function test_refunding_an_undelivered_order_posts_nothing(): void
+    {
+        $order = $this->makePlacedOrder([[$this->makePublishedItem(), 1]]);
+        $order->forceFill(['status' => OrderStatus::Refunded->value])->save();
+
+        $this->assertSame(0, SellerLedgerEntry::query()->count());
     }
 
     public function test_the_ledger_exports(): void
