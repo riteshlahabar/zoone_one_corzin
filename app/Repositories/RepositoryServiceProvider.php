@@ -30,6 +30,8 @@ use App\Repositories\Contracts\ReportRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\ReviewSettingRepositoryContract;
 use App\Repositories\Contracts\SellerActivityRepositoryContract;
+use App\Repositories\Contracts\SellerBankAccountRepositoryContract;
+use App\Repositories\Contracts\SellerLedgerRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
@@ -37,6 +39,7 @@ use App\Repositories\Contracts\SubscriptionReportRepositoryContract;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
 use App\Repositories\Contracts\TopRatedStoreRepositoryContract;
 use App\Repositories\Contracts\WishlistRepositoryContract;
+use App\Repositories\Contracts\WithdrawalRepositoryContract;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -80,6 +83,9 @@ class RepositoryServiceProvider extends ServiceProvider
         SubscriptionRepositoryContract::class => SubscriptionRepository::class,
         SubscriptionReportRepositoryContract::class => SubscriptionReportRepository::class,
         WishlistRepositoryContract::class => WishlistRepository::class,
+        SellerLedgerRepositoryContract::class => SellerLedgerRepository::class,
+        WithdrawalRepositoryContract::class => WithdrawalRepository::class,
+        SellerBankAccountRepositoryContract::class => SellerBankAccountRepository::class,
     ];
 
     public function register(): void

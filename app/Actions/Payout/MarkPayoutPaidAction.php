@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Actions\Payout;
 
+use App\Actions\Wallet\RecordPayoutPaidAction;
 use App\Enums\PayoutStatus;
 use App\Enums\UserRole;
 use App\Exceptions\PayoutBlockedException;
 use App\Models\Payout;
 use App\Models\User;
 use App\Support\IstDate;
+use Illuminate\Support\Facades\DB;
 
 /**
  * An admin confirming the transfer left the bank.
@@ -26,6 +28,8 @@ use App\Support\IstDate;
  */
 final class MarkPayoutPaidAction
 {
+    public function __construct(private readonly RecordPayoutPaidAction $ledger) {}
+
     /** @throws PayoutBlockedException */
     public function handle(Payout $payout, User $by, string $reference): Payout
     {
@@ -43,13 +47,18 @@ final class MarkPayoutPaidAction
             throw PayoutBlockedException::referenceRequired();
         }
 
-        $payout->forceFill([
-            'status' => PayoutStatus::Paid->value,
-            'reference' => $reference,
-            'paid_at' => IstDate::now(),
-            'paid_by' => $by->id,
-        ])->save();
+        // The status and the wallet debit land together or not at all.
+        return DB::transaction(function () use ($payout, $by, $reference): Payout {
+            $payout->forceFill([
+                'status' => PayoutStatus::Paid->value,
+                'reference' => $reference,
+                'paid_at' => IstDate::now(),
+                'paid_by' => $by->id,
+            ])->save();
 
-        return $payout->refresh();
+            $this->ledger->handle($payout);
+
+            return $payout->refresh();
+        });
     }
 }

@@ -47,4 +47,11 @@ interface PayoutRepositoryContract
 
     /** What is owed across every pending settlement, for the ledger header. */
     public function pendingTotal(): Money;
+
+    /**
+     * What is owed to one store across its pending settlements. Scoped by the
+     * id passed in; the wallet subtracts it so a withdrawal never claims money
+     * a built settlement is about to send.
+     */
+    public function pendingTotalForSeller(int $sellerId): Money;
 }
