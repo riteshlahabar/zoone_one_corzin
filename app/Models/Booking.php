@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'starts_at', 'ends_at', 'service_name', 'package_name',
     'duration_min_minutes', 'duration_max_minutes',
     'price_paise', 'visit_fee_paise', 'total_paise', 'payment_method',
-    'answers', 'notes',
+    'answers', 'notes', 'coupon_id', 'coupon_code', 'discount_paise',
 ])]
 class Booking extends Model
 {
@@ -57,6 +57,7 @@ class Booking extends Model
             'price_paise' => 'integer',
             'visit_fee_paise' => 'integer',
             'total_paise' => 'integer',
+            'discount_paise' => 'integer',
             'duration_min_minutes' => 'integer',
             'duration_max_minutes' => 'integer',
         ];
@@ -97,6 +98,13 @@ class Booking extends Model
         return Money::fromPaise($this->visit_fee_paise);
     }
 
+    /** The seller's coupon discount, already taken off total(). */
+    public function discount(): Money
+    {
+        return Money::fromPaise((int) $this->discount_paise);
+    }
+
+    /** The amount due after service: price + visit fee − coupon discount. */
     public function total(): Money
     {
         return Money::fromPaise($this->total_paise);

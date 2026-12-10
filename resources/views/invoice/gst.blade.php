@@ -3,6 +3,7 @@
     use App\Support\Money;
     $rs = fn (int $paise) => 'Rs. ' . Money::fromPaise($paise)->format(false);
     $seller = $order->seller;
+    $hasDiscount = (int) $order->discount_paise > 0;
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -67,6 +68,7 @@
         <thead>
             <tr>
                 <th>#</th><th>Item</th><th>HSN/SAC</th><th class="r">Qty</th><th class="r">Rate (incl.)</th>
+                @if ($hasDiscount)<th class="r">Discount</th>@endif
                 @if ($registered)<th class="r">Taxable</th><th class="r">GST</th><th class="r">GST amt</th>@endif
                 <th class="r">Amount</th>
             </tr>
@@ -79,12 +81,13 @@
                     <td>{{ $line->hsn_code ?: '—' }}</td>
                     <td class="r">{{ $line->quantity }}</td>
                     <td class="r">{{ $rs((int) $line->unit_price_paise) }}</td>
+                    @if ($hasDiscount)<td class="r">- {{ $rs((int) $line->discount_paise) }}</td>@endif
                     @if ($registered)
                         <td class="r">{{ $rs((int) $line->taxable_paise) }}</td>
                         <td class="r">{{ rtrim(rtrim(number_format($line->gst_rate_bps / 100, 2), '0'), '.') }}%</td>
                         <td class="r">{{ $rs((int) $line->gst_paise) }}</td>
                     @endif
-                    <td class="r">{{ $rs((int) $line->line_total_paise) }}</td>
+                    <td class="r">{{ $rs((int) $line->line_total_paise - (int) $line->discount_paise) }}</td>
                 </tr>
             @endforeach
         </tbody>
@@ -101,12 +104,16 @@
             @endif
         @endif
         <tr><td>Items total</td><td class="r">{{ $rs((int) $order->items_total_paise) }}</td></tr>
+        @if ($hasDiscount)
+            <tr><td>Coupon {{ $order->coupon_code }} (by the store)</td><td class="r">- {{ $rs((int) $order->discount_paise) }}</td></tr>
+        @endif
         <tr><td>Delivery</td><td class="r">{{ $rs((int) $order->delivery_fee_paise) }}</td></tr>
         <tr class="grand"><td>Total paid</td><td class="r">{{ $rs((int) $order->grand_total_paise) }}</td></tr>
     </table>
 
     <div class="foot">
-        Prices include GST where applicable. This is a computer-generated invoice and needs no signature.
+        Prices include GST where applicable.
+        @if ($hasDiscount) The store's discount is given on this invoice, so taxable value and GST are on the discounted amount. @endif This is a computer-generated invoice and needs no signature.
         Issued by {{ $seller->store_name }} through the ZOONE ONE marketplace.
     </div>
 </body>

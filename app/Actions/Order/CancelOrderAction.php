@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Order;
 
+use App\Actions\Coupon\ReleaseCouponRedemptionAction;
 use App\Actions\Order\Concerns\ChangesOrderStatus;
 use App\Enums\OrderActor;
 use App\Enums\OrderStatus;
@@ -42,6 +43,7 @@ final class CancelOrderAction
             );
 
             app(RestoreOrderStockAction::class)->handle($cancelled);
+            app(ReleaseCouponRedemptionAction::class)->handle($cancelled);
 
             return $cancelled;
         });

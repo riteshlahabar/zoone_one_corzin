@@ -124,6 +124,12 @@ final class Field
         return new self($key, $label, FieldType::Time);
     }
 
+    /** Date and time in IST; the value is Y-m-d\TH:i (IstDate::forInput(..., true)). */
+    public static function dateTime(string $key, string $label): self
+    {
+        return new self($key, $label, FieldType::DateTime);
+    }
+
     public static function colour(string $key, string $label): self
     {
         return new self($key, $label, FieldType::Colour);

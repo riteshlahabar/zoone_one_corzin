@@ -27,7 +27,10 @@ use Illuminate\Support\Facades\Route;
  */
 final class SellerMenu
 {
-    public function __construct(private readonly OrderRepositoryContract $orders) {}
+    public function __construct(
+        private readonly OrderRepositoryContract $orders,
+        private readonly SellerMenuPruner $pruner = new SellerMenuPruner,
+    ) {}
 
     /**
      * @param  bool  $mayTrade  KycRequirement::allowsTrading() — approved AND
@@ -36,7 +39,7 @@ final class SellerMenu
      */
     public function for(?Seller $seller, bool $mayTrade): array
     {
-        return $this->prune($seller !== null && $mayTrade ? $this->tradingMenu($seller) : $this->restrictedMenu());
+        return $this->pruner->prune($seller !== null && $mayTrade ? $this->tradingMenu($seller) : $this->restrictedMenu());
     }
 
     /** The full menu, for an approved store. */
@@ -96,6 +99,14 @@ final class SellerMenu
                     ['label' => 'Timings & holidays', 'route' => 'seller.store.timings', 'active' => 'seller.store.timings'],
                     ['label' => 'Delivery zone', 'route' => 'seller.store.zone', 'active' => 'seller.store.zone'],
                     ['label' => 'Sales coverage', 'route' => 'seller.store.coverage', 'active' => 'seller.store.coverage'],
+                ],
+            ],
+            [
+                'label' => 'Marketing',
+                'icon' => 'bonus-kit',
+                'active' => 'seller.coupon.*',
+                'children' => [
+                    ['label' => 'Coupons', 'route' => 'seller.coupon.index', 'active' => 'seller.coupon.*'],
                 ],
             ],
             [
@@ -199,69 +210,5 @@ final class SellerMenu
         $waiting = $this->orders->awaitingSellerCount((int) $seller->getKey());
 
         return $waiting > 0 ? (string) $waiting : null;
-    }
-
-    /**
-     * Drops items whose route does not exist yet, then any parent left with no
-     * children and any heading left with nothing under it.
-     *
-     * @param  list<array<string, mixed>>  $items
-     * @return list<array<string, mixed>>
-     */
-    private function prune(array $items): array
-    {
-        $kept = [];
-
-        foreach ($items as $item) {
-            if (isset($item['heading'])) {
-                $kept[] = $item;
-
-                continue;
-            }
-
-            if (! empty($item['children'])) {
-                $children = array_values(array_filter(
-                    $item['children'],
-                    fn (array $child) => Route::has($child['route']),
-                ));
-
-                if ($children === []) {
-                    continue;
-                }
-
-                $item['children'] = $children;
-                $item['route'] ??= $children[0]['route'];
-                $kept[] = $item;
-
-                continue;
-            }
-
-            if (Route::has($item['route'])) {
-                $kept[] = $item;
-            }
-        }
-
-        return $this->dropEmptyHeadings($kept);
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $items
-     * @return list<array<string, mixed>>
-     */
-    private function dropEmptyHeadings(array $items): array
-    {
-        $kept = [];
-        $count = count($items);
-
-        foreach ($items as $index => $item) {
-            $isTrailingHeading = isset($item['heading'])
-                && ($index + 1 >= $count || isset($items[$index + 1]['heading']));
-
-            if (! $isTrailingHeading) {
-                $kept[] = $item;
-            }
-        }
-
-        return $kept;
     }
 }

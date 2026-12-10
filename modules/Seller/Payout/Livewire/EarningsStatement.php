@@ -46,6 +46,7 @@ final class EarningsStatement extends DataTable
                 Column::text('customer.name', 'Customer')->searchable(),
                 Column::number('lines_count', 'Items'),
                 Column::money('items_total_paise', 'Sale')->sortable(),
+                Column::money('discount_paise', 'Your coupon')->sortable(),
                 Column::money('commission_total_paise', 'Commission')->sortable(),
                 Column::money('seller_payout_paise', 'You earned')->sortable(),
             ])
