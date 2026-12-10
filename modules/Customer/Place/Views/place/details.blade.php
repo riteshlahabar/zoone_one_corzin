@@ -39,7 +39,7 @@
                     <span class="chip">&#8982; {{ $place->distanceLabel() }} away</span>
                 @endif
                 @if ($store->isOpenNow())
-                    <span class="chip open">&bull; Open until {{ substr((string) $store->closes_at, 0, 5) }}</span>
+                    <span class="chip open">&bull; Open until {{ $store->tradingHours()->closesAtLabel() }}</span>
                 @else
                     <span class="chip">&bull; Closed now</span>
                 @endif
@@ -56,8 +56,9 @@
             <div class="tab-body">
                 @if ($tab === 'hours')
                     <ul class="info-list">
-                        <li><span>Every day</span><b>{{ substr((string) $store->opens_at, 0, 5) }} &ndash;
-                            {{ substr((string) $store->closes_at, 0, 5) }}</b></li>
+                        @foreach ($store->tradingHours()->week() as $row)
+                            <li><span>{{ $row['day'] }}</span><b>{{ $row['label'] }}</b></li>
+                        @endforeach
                         <li><span>Right now</span><b>{{ $store->isOpenNow() ? 'Open' : 'Closed' }}</b></li>
                     </ul>
                     <p class="note">Times are India Standard Time. The store can close early on the day.</p>
@@ -92,7 +93,7 @@
             <h3>Plan your visit</h3>
             <p class="status {{ $store->isOpenNow() ? 'open' : '' }}">
                 {{ $store->isOpenNow() ? 'Open now' : 'Closed now' }} &middot;
-                {{ substr((string) $store->opens_at, 0, 5) }} &ndash; {{ substr((string) $store->closes_at, 0, 5) }}
+                Today {{ $store->tradingHours()->todayLabel() }}
             </p>
             <a class="act primary" target="_blank" rel="noopener noreferrer"
                 href="{{ $place->directionsUrl() }}">Get Directions</a>

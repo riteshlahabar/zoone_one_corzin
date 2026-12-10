@@ -7,8 +7,8 @@ namespace Tests\Smoke;
 use App\Actions\Seller\ToggleStoreOpenAction;
 use App\Enums\SellerStatus;
 use App\Enums\UserRole;
+use App\Models\SellerWeeklyHour;
 use App\Models\User;
-use App\Support\IstDate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Seller\Store\Livewire\StoreShutter;
@@ -172,13 +172,9 @@ final class SellerPanelSmokeTest extends TestCase
      */
     public function test_the_trading_window_and_the_shutter_both_decide_open_now(): void
     {
-        $now = IstDate::now();
-
-        $this->store->forceFill([
-            'is_open' => true,
-            'opens_at' => $now->subHours(2)->format('H:i:s'),
-            'closes_at' => $now->addHours(2)->format('H:i:s'),
-        ])->save();
+        SellerWeeklyHour::query()->where('seller_id', $this->store->id)
+            ->update(['opens_at' => '00:00:00', 'closes_at' => '23:59:59', 'is_closed' => false]);
+        $this->store->forceFill(['is_open' => true])->save();
 
         $this->assertTrue($this->store->refresh()->isOpenNow());
 

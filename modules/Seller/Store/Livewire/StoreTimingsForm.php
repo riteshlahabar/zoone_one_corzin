@@ -10,14 +10,16 @@ use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Models\Seller;
 use App\Support\Money;
+use App\Support\TradingHours;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
- * Trading hours and the order floor.
+ * Weekly trading hours and the order floor. Holidays are the card below the
+ * form (StoreHolidays), because each one saves on its own.
  *
  * Times are IST wall-clock. An overnight window (opens 18:00, closes 02:00)
- * is legitimate, so the two times are only required to differ — `closes_at`
- * is never required to be later than `opens_at`.
+ * is legitimate, so on an open day the two times are only required to
+ * differ. A closed day keeps its times, so re-opening it restores them.
  */
 final class StoreTimingsForm extends StoreSettingsForm
 {
@@ -28,61 +30,82 @@ final class StoreTimingsForm extends StoreSettingsForm
 
     protected function formConfig(): FormConfig
     {
+        $fields = [];
+
+        foreach (StoreTimingsData::PREFIXES as $weekday => $prefix) {
+            $day = TradingHours::DAY_NAMES[$weekday];
+            $fields[] = Field::time("{$prefix}_opens", "{$day} opens")->required()->width(5);
+            $fields[] = Field::time("{$prefix}_closes", "{$day} closes")->required()->width(5);
+            $fields[] = Field::checkbox("{$prefix}_closed", 'Closed')->width(2);
+        }
+
         return FormConfig::make('Store timings')
-            ->subtitle('All times are IST. Within this window your store still has to be switched on to take orders.')
-            ->section('Trading window', [
-                Field::time('opens_at', 'Opens at')->required()->width(4),
-                Field::time('closes_at', 'Closes at')->required()->width(4)
-                    ->hint('May be earlier than the opening time for an overnight store.'),
-            ])
+            ->subtitle('All times are IST. Within these hours your store still has to be switched on to take orders.')
+            ->section('Weekly hours', $fields, 'A closing time earlier than the opening time runs past midnight.')
             ->section('Order floor', [
                 Field::money('min_order_rupees', 'Minimum order')->width(4)
                     ->hint($this->floorHint()),
             ])
             ->submitLabel('Save timings')
-            ->cancelRoute('seller.dashboard');
+            ->cancelRoute('seller.dashboard')
+            ->after('seller-store::holidays-panel');
     }
 
     protected function valuesFrom(Seller $store): array
     {
-        return [
-            // The column is a `time`; an <input type="time"> wants HH:MM.
-            'opens_at' => $this->forInput($store->opens_at),
-            'closes_at' => $this->forInput($store->closes_at),
-            // Blank, not 0.00, so leaving it empty keeps inheriting the floor.
-            'min_order_rupees' => $store->min_order_paise === null
-                ? ''
-                : Money::fromPaise((int) $store->min_order_paise)->toRupees(),
-        ];
+        $values = [];
+        $days = $store->weeklyHours->keyBy('weekday');
+
+        foreach (StoreTimingsData::PREFIXES as $weekday => $prefix) {
+            $day = $days->get($weekday);
+            $values["{$prefix}_opens"] = $this->forInput($day->opens_at ?? TradingHours::DEFAULT_OPENS);
+            $values["{$prefix}_closes"] = $this->forInput($day->closes_at ?? TradingHours::DEFAULT_CLOSES);
+            $values["{$prefix}_closed"] = (bool) ($day->is_closed ?? false);
+        }
+
+        // Blank, not 0.00, so leaving it empty keeps inheriting the floor.
+        $values['min_order_rupees'] = $store->min_order_paise === null
+            ? ''
+            : Money::fromPaise((int) $store->min_order_paise)->toRupees();
+
+        return $values;
     }
 
     protected function rules(): array
     {
-        return [
-            'form.opens_at' => ['required', 'date_format:H:i'],
-            'form.closes_at' => ['required', 'date_format:H:i', 'different:form.opens_at'],
-            'form.min_order_rupees' => ['nullable', 'numeric', 'min:0', 'max:999999'],
-        ];
+        $rules = [];
+
+        foreach (StoreTimingsData::PREFIXES as $prefix) {
+            $rules["form.{$prefix}_opens"] = ['required', 'date_format:H:i'];
+            $rules["form.{$prefix}_closes"] = ['required', 'date_format:H:i', "different:form.{$prefix}_opens"];
+            $rules["form.{$prefix}_closed"] = ['boolean'];
+        }
+
+        $rules['form.min_order_rupees'] = ['nullable', 'numeric', 'min:0', 'max:999999'];
+
+        return $rules;
     }
 
     protected function validationMessages(): array
     {
-        return [
-            'form.opens_at.required' => 'Please set the time your store opens.',
-            'form.opens_at.date_format' => 'Enter the opening time as HH:MM, for example 09:00.',
-            'form.closes_at.required' => 'Please set the time your store closes.',
-            'form.closes_at.date_format' => 'Enter the closing time as HH:MM, for example 21:00.',
-            'form.closes_at.different' => 'The closing time cannot be the same as the opening time.',
+        $messages = [];
+
+        foreach (StoreTimingsData::PREFIXES as $weekday => $prefix) {
+            $day = TradingHours::DAY_NAMES[$weekday];
+            $messages["form.{$prefix}_opens.required"] = "Please set the time your store opens on {$day}.";
+            $messages["form.{$prefix}_opens.date_format"] = "Enter {$day}'s opening time as HH:MM, for example 09:00.";
+            $messages["form.{$prefix}_closes.required"] = "Please set the time your store closes on {$day}.";
+            $messages["form.{$prefix}_closes.date_format"] = "Enter {$day}'s closing time as HH:MM, for example 21:00.";
+            $messages["form.{$prefix}_closes.different"] = "{$day}'s closing time cannot be the same as its opening time.";
+        }
+
+        return $messages + [
             'form.min_order_rupees.numeric' => 'The minimum order must be an amount in rupees, like 149.50.',
             'form.min_order_rupees.min' => 'The minimum order cannot be negative.',
         ];
     }
 
-    /**
-     * The HH:mm the time input posts is widened to HH:mm:ss by
-     * StoreTimingsData itself, so this screen hands it over untouched rather
-     * than keeping a second copy of that rule.
-     */
+    /** StoreTimingsData widens HH:mm to HH:mm:ss itself; one copy of that rule. */
     protected function save(Seller $store): void
     {
         app(UpdateStoreTimingsAction::class)->handle($store, StoreTimingsData::fromArray($this->form));

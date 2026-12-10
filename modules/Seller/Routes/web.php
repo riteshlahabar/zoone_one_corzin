@@ -15,8 +15,8 @@ use Modules\Seller\Booking\Livewire\EnquiryInbox;
 use Modules\Seller\Booking\Livewire\EnquiryReply;
 use Modules\Seller\Booking\Livewire\SlotSchedule;
 use Modules\Seller\Catalog\Livewire\ItemForm;
-use Modules\Seller\Catalog\Livewire\ServiceForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
+use Modules\Seller\Catalog\Livewire\ServiceForm;
 use Modules\Seller\Catalog\Livewire\StockBoard;
 use Modules\Seller\Http\Controllers\LogoutController;
 use Modules\Seller\Http\Controllers\OrderInvoiceController;
@@ -29,6 +29,7 @@ use Modules\Seller\Payout\Livewire\EarningsStatement;
 use Modules\Seller\Payout\Livewire\EarningsSummary;
 use Modules\Seller\Shell\Livewire\Dashboard;
 use Modules\Seller\Store\Livewire\StoreProfileForm;
+use Modules\Seller\Store\Livewire\StoreStorefrontForm;
 use Modules\Seller\Store\Livewire\StoreTimingsForm;
 use Modules\Seller\Store\Livewire\StoreZoneForm;
 use Modules\Seller\Subscription\Livewire\SubscriptionPlans;
@@ -181,6 +182,7 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
          */
         Route::prefix('store')->name('store.')->group(function (): void {
             Route::get('profile', StoreProfileForm::class)->name('profile');
+            Route::get('storefront', StoreStorefrontForm::class)->name('storefront');
             Route::get('timings', StoreTimingsForm::class)->name('timings');
             Route::get('zone', StoreZoneForm::class)->name('zone');
         });

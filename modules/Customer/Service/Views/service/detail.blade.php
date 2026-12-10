@@ -98,7 +98,7 @@
                     <div class="info-row"><span class="info-icon">&check;</span><span><b>Verified business</b><br>Approved by ZOONE ONE</span></div>
                     <div class="info-row"><span class="info-icon">&#9733;</span><span><b>{{ $rating->isUnrated() ? 'No ratings yet' : number_format($rating->average, 1).' average rating' }}</b><br>{{ $rating->label() }}</span></div>
                     <div class="info-row"><span class="info-icon">&#8982;</span><span><b>Service area</b><br>Within {{ rtrim(rtrim((string) $seller->zone_radius_km, '0'), '.') }} km of {{ $seller->city }}</span></div>
-                    <div class="info-row"><span class="info-icon">&#9711;</span><span><b>Business hours</b><br>{{ substr((string) $seller->opens_at, 0, 5) }} &ndash; {{ substr((string) $seller->closes_at, 0, 5) }}</span></div>
+                    <div class="info-row"><span class="info-icon">&#9711;</span><span><b>Business hours</b><br>Today {{ $seller->tradingHours()->todayLabel() }}</span></div>
                 </div>
                 @if ($service->serves_at_customer && $service->visit_fee_paise > 0)
                     <div class="side-card">

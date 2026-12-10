@@ -92,7 +92,8 @@ final class SellerMenu
                 'active' => 'seller.store.*',
                 'children' => [
                     ['label' => 'Profile', 'route' => 'seller.store.profile', 'active' => 'seller.store.profile'],
-                    ['label' => 'Timings', 'route' => 'seller.store.timings', 'active' => 'seller.store.timings'],
+                    ['label' => 'Storefront', 'route' => 'seller.store.storefront', 'active' => 'seller.store.storefront'],
+                    ['label' => 'Timings & holidays', 'route' => 'seller.store.timings', 'active' => 'seller.store.timings'],
                     ['label' => 'Delivery zone', 'route' => 'seller.store.zone', 'active' => 'seller.store.zone'],
                 ],
             ],
