@@ -107,6 +107,16 @@ final class SellerMenu
                 ],
             ],
             [
+                'label' => 'Wallet',
+                'icon' => 'price',
+                'active' => 'seller.wallet.*',
+                'children' => [
+                    ['label' => 'Balance & ledger', 'route' => 'seller.wallet.index', 'active' => 'seller.wallet.index'],
+                    ['label' => 'Withdrawals', 'route' => 'seller.wallet.withdrawals', 'active' => ['seller.wallet.withdrawals', 'seller.wallet.withdraw']],
+                    ['label' => 'Bank details', 'route' => 'seller.wallet.bank', 'active' => 'seller.wallet.bank'],
+                ],
+            ],
+            [
                 'label' => 'Subscription',
                 'route' => 'seller.subscription.index',
                 'icon' => 'subscribe',

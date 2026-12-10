@@ -34,6 +34,10 @@ use Modules\Seller\Store\Livewire\StoreProfileForm;
 use Modules\Seller\Store\Livewire\StoreTimingsForm;
 use Modules\Seller\Store\Livewire\StoreZoneForm;
 use Modules\Seller\Subscription\Livewire\SubscriptionPlans;
+use Modules\Seller\Wallet\Livewire\BankAccountForm;
+use Modules\Seller\Wallet\Livewire\WalletLedger;
+use Modules\Seller\Wallet\Livewire\WithdrawalForm;
+use Modules\Seller\Wallet\Livewire\WithdrawalList;
 
 /*
  * Seller panel. Prefixed /seller and named seller.* by SellerServiceProvider.
@@ -174,6 +178,15 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
         Route::prefix('earnings')->name('payout.')->group(function (): void {
             Route::get('/', EarningsSummary::class)->name('index');
             Route::get('statement', EarningsStatement::class)->name('statements');
+        });
+
+        // Wallet: ledger, withdrawals, bank details. No {id} anywhere — the
+        // store is CurrentStore and every query is scoped to it.
+        Route::prefix('wallet')->name('wallet.')->group(function (): void {
+            Route::get('/', WalletLedger::class)->name('index');
+            Route::get('withdrawals', WithdrawalList::class)->name('withdrawals');
+            Route::get('withdrawals/request', WithdrawalForm::class)->name('withdraw');
+            Route::get('bank', BankAccountForm::class)->name('bank');
         });
 
         /*

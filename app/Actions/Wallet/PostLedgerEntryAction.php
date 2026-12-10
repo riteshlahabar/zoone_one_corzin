@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Wallet;
+
+use App\Enums\LedgerDirection;
+use App\Enums\LedgerEntryType;
+use App\Models\SellerLedgerEntry;
+
+/**
+ * The only writer of seller_ledger_entries.
+ *
+ * Idempotent per source: an order posts each type once, a payout and a
+ * withdrawal once each — checked here and enforced by the table's unique
+ * keys. A zero amount writes nothing (a 0% commission owes nothing).
+ */
+final class PostLedgerEntryAction
+{
+    public function handle(
+        int $sellerId,
+        LedgerEntryType $type,
+        LedgerDirection $direction,
+        int $amountPaise,
+        ?int $orderId = null,
+        ?int $payoutId = null,
+        ?int $withdrawalId = null,
+        ?string $note = null,
+        ?int $createdBy = null,
+    ): ?SellerLedgerEntry {
+        if ($amountPaise <= 0) {
+            return null;
+        }
+
+        $existing = $this->existing($type, $orderId, $payoutId, $withdrawalId);
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        return SellerLedgerEntry::query()->create([
+            'seller_id' => $sellerId,
+            'type' => $type->value,
+            'direction' => $direction->value,
+            'amount_paise' => $amountPaise,
+            'order_id' => $orderId,
+            'payout_id' => $payoutId,
+            'withdrawal_request_id' => $withdrawalId,
+            'note' => $note,
+            'created_by' => $createdBy,
+        ]);
+    }
+
+    private function existing(LedgerEntryType $type, ?int $orderId, ?int $payoutId, ?int $withdrawalId): ?SellerLedgerEntry
+    {
+        return match (true) {
+            $orderId !== null => SellerLedgerEntry::query()
+                ->where('order_id', $orderId)->where('type', $type->value)->first(),
+            $payoutId !== null => SellerLedgerEntry::query()->where('payout_id', $payoutId)->first(),
+            $withdrawalId !== null => SellerLedgerEntry::query()->where('withdrawal_request_id', $withdrawalId)->first(),
+            default => null,
+        };
+    }
+}
