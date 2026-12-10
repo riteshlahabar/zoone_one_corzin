@@ -11,6 +11,7 @@ use Modules\Seller\Auth\Livewire\Login;
 use Modules\Seller\Auth\Livewire\Register;
 use Modules\Seller\Booking\Livewire\BookingDetail;
 use Modules\Seller\Booking\Livewire\BookingQueue;
+use Modules\Seller\Booking\Livewire\BookingRulesForm;
 use Modules\Seller\Booking\Livewire\EnquiryInbox;
 use Modules\Seller\Booking\Livewire\EnquiryReply;
 use Modules\Seller\Booking\Livewire\SlotSchedule;
@@ -164,6 +165,7 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
         Route::prefix('bookings')->name('booking.')->group(function (): void {
             Route::get('/', BookingQueue::class)->name('index');
             Route::get('slots', SlotSchedule::class)->name('slots');
+            Route::get('rules', BookingRulesForm::class)->name('rules');
             Route::get('{id}', BookingDetail::class)->whereNumber('id')->name('show');
         });
 

@@ -13,6 +13,7 @@ enum BookingEventKind: string
     case Started = 'started';
     case Completed = 'completed';
     case Cancelled = 'cancelled';
+    case ProviderCancelled = 'provider_cancelled';
     case RescheduleRequested = 'reschedule_requested';
     case RescheduleApproved = 'reschedule_approved';
     case RescheduleDeclined = 'reschedule_declined';
@@ -26,6 +27,7 @@ enum BookingEventKind: string
             self::Started => 'Service started',
             self::Completed => 'Service completed',
             self::Cancelled => 'Booking cancelled',
+            self::ProviderCancelled => 'Cancelled by provider',
             self::RescheduleRequested => 'Reschedule requested',
             self::RescheduleApproved => 'Reschedule approved',
             self::RescheduleDeclined => 'Reschedule declined',

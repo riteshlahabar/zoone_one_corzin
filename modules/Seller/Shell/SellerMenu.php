@@ -6,7 +6,6 @@ namespace Modules\Seller\Shell;
 
 use App\Enums\ItemKind;
 use App\Models\Seller;
-use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Support\KycRequirement;
 use App\Support\SellerItemKinds;
@@ -75,7 +74,7 @@ final class SellerMenu
                     ['label' => 'Refund requests', 'route' => 'seller.order.refunds', 'active' => 'seller.order.refunds'],
                 ],
             ],
-            ...$this->bookingItems($seller),
+            ...app(BookingMenuItems::class)->for($seller),
             [
                 'label' => 'Catalog',
                 'icon' => 'package',
@@ -146,35 +145,6 @@ final class SellerMenu
         }
 
         return $links;
-    }
-
-    /**
-     * Bookings, for a Services or Both store only. Decided by the
-     * super-category's type, never by its slug.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function bookingItems(Seller $seller): array
-    {
-        if (! SellerItemKinds::allows($seller, ItemKind::Service)) {
-            return [];
-        }
-
-        $waiting = app(BookingRepositoryContract::class)->sellerCounts((int) $seller->id)['incoming'] ?? 0;
-
-        return [[
-            'label' => 'Bookings',
-            'icon' => 'calendar',
-            // Enquiries sit under Bookings, so their screens keep this open too.
-            'active' => ['seller.booking.*', 'seller.enquiry.*'],
-            'badge' => $waiting > 0 ? (string) $waiting : null,
-            'badgeColour' => 'danger',
-            'children' => [
-                ['label' => 'All bookings', 'route' => 'seller.booking.index', 'active' => ['seller.booking.index', 'seller.booking.show']],
-                ['label' => 'Weekly slots', 'route' => 'seller.booking.slots', 'active' => 'seller.booking.slots'],
-                ['label' => 'Enquiries', 'route' => 'seller.enquiry.index', 'active' => 'seller.enquiry.*'],
-            ],
-        ]];
     }
 
     /** What a pending, rejected or suspended store sees: only what it may do. */

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Service\Livewire;
 
-use App\StateMachine\BookingStateMachine;
+use App\Booking\BookingChangeGate;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -21,14 +21,13 @@ final class BookingConfirmation extends Component
         $this->booking();
     }
 
-    public function render(BookingStateMachine $machine): View
+    public function render(BookingChangeGate $gate): View
     {
         $booking = $this->booking();
 
         return view('customer::service.booking-confirmation', [
             'booking' => $booking,
-            'canCancel' => $machine->customerCanCancel($booking->status),
-            'canReschedule' => $machine->customerCanReschedule($booking->status),
+            ...$gate->forScreen($booking),
         ])->title('Booking placed · '.$booking->reference.' | ZOONE ONE');
     }
 }
