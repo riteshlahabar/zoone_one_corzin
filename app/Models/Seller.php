@@ -6,11 +6,11 @@ namespace App\Models;
 
 use App\Actions\Seller\SeedWeeklyHoursAction;
 use App\Enums\DeliveryType;
-use App\Enums\SellerDocumentType;
 use App\Enums\SellerStatus;
 use App\Enums\SubscriptionStatus;
 use App\Models\Concerns\HasSalesCoverage;
 use App\Support\IstDate;
+use App\Support\KycRequirement;
 use App\Support\Money;
 use App\Support\SubscriptionGate;
 use App\Support\TradingHours;
@@ -62,6 +62,7 @@ class Seller extends Model
             'zone_radius_km' => 'decimal:2',
             'is_open' => 'boolean',
             'covers_all_india' => 'boolean',
+            'kyc_back_sides_waived' => 'boolean',
             'prep_minutes' => 'integer',
             'min_order_paise' => 'integer',
             'delivery_fee_paise' => 'integer',
@@ -247,18 +248,14 @@ class Seller extends Model
 
     /**
      * The storefront's "may sell": approved AND every compulsory KYC paper
-     * verified. Mirrors AppSupportKycRequirement::allowsTrading().
+     * verified. The KYC half is KycRequirement's own rule, as a constraint.
      */
     #[Scope]
     protected function trading(Builder $query): void
     {
         $query->where('status', SellerStatus::Approved->value);
 
-        foreach (SellerDocumentType::required() as $type) {
-            $query->whereHas('documents', fn (Builder $doc) => $doc
-                ->where('type', $type->value)
-                ->whereNotNull('verified_at'));
-        }
+        app(KycRequirement::class)->constrainToMet($query);
 
         // A store without a running plan is hidden once plans are offered.
         // Read through the gate so "offered" has one definition.
