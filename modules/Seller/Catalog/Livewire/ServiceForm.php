@@ -20,6 +20,8 @@ use App\Support\ItemSlug;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\WithFileUploads;
+use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
 use Modules\Seller\Catalog\Livewire\Concerns\PicksOwnSellerCategory;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesServiceForm;
@@ -35,6 +37,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\ValidatesServiceForm;
 #[Layout('cuba.layouts.master')]
 final class ServiceForm extends ResourceForm
 {
+    use HandlesItemPhotos, WithFileUploads;
     use LoadsOwnCatalogItem, PicksOwnSellerCategory, ValidatesServiceForm;
 
     public ?int $itemId = null;
@@ -71,6 +74,7 @@ final class ServiceForm extends ResourceForm
 
         $this->itemId = (int) $service->id;
         $this->fillForm($this->valuesFrom($service));
+        $this->loadPhotos($service);
         $this->syncStatus($service);
     }
 
@@ -105,6 +109,9 @@ final class ServiceForm extends ResourceForm
                     ->placeholder("Kitchen degreasing, bathroom scrub, dusting of every room.\nMaterials and equipment brought by us.")
                     ->hint('Shown on the service page under "What this service includes".'),
             ], 'What the service is and where customers find it.', 'fa-solid fa-screwdriver-wrench')
+            ->section('Photos', [
+                Field::view('photos', 'Service photos', 'seller-catalog::photos-field'),
+            ], 'Up to 8 photos, JPG, PNG or WEBP, 2 MB each. The first photo is the cover.', 'fa-solid fa-images')
             ->section('Price & time', $this->priceAndTimeFields(),
                 'Saving a new service also creates a "Standard" package from these values.',
                 'fa-solid fa-indian-rupee-sign')
@@ -157,6 +164,8 @@ final class ServiceForm extends ResourceForm
 
             return null;
         }
+
+        $this->persistPhotos($saved);
 
         if ($publish->waitsOnSubscription($saved)) {
             session()->flash('warning', '"'.$saved->name.'" is saved as a draft. '

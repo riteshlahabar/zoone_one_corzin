@@ -47,12 +47,9 @@
     .cat-card:hover img{transform:scale(1.07)}
     .cat-card:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(12,17,51,.88),rgba(12,17,51,.08) 72%)}
 
-    /* Art stand-in when a category carries no image. The tone rotates by
-       position, the way the design rotates its own tile tints. */
-    .cat-art{position:absolute;inset:0;z-index:-2;display:grid;place-items:center;font-family:var(--font-display);font-size:92px;font-weight:800;color:rgba(255,255,255,.3)}
-    .cat-card.tone-0 .cat-art{background:linear-gradient(135deg,var(--purple),var(--purple2))}
-    .cat-card.tone-1 .cat-art{background:linear-gradient(135deg,var(--navy),var(--purple))}
-    .cat-card.tone-2 .cat-art{background:linear-gradient(135deg,#2A1C6B,var(--orange))}
+    /* Super-category image beside its section heading. */
+    .vertical-head{display:flex;align-items:center;gap:18px}
+    .vertical-thumb{flex:0 0 auto;width:72px;height:72px;border-radius:20px;object-fit:cover;background:var(--surface);box-shadow:var(--shadow-sm)}
 
     /* --- Card copy ------------------------------------------------------- */
     .cat-info{position:absolute;left:20px;right:18px;bottom:18px;color:var(--white)}
@@ -81,6 +78,6 @@
 
     @media (max-width:390px){
         .cat-card{min-height:160px}
-        .cat-art{font-size:64px}
+        .vertical-thumb{width:56px;height:56px;border-radius:16px}
     }
 </style>

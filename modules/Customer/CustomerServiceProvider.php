@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
+use Modules\Customer\Home\Composers\HeroBannerComposer;
 use Modules\Customer\Http\Middleware\EnsureCustomer;
 use Modules\Customer\Http\Middleware\ShowMaintenancePage;
 use Modules\Customer\Shell\Composers\StorefrontChromeComposer;
@@ -125,6 +126,7 @@ final class CustomerServiceProvider extends ServiceProvider
             ['customer::layouts.partials.header', 'customer::layouts.partials.footer', 'customer::home._seller-banner'],
             StorefrontChromeComposer::class,
         );
+        View::composer('customer::home._hero', HeroBannerComposer::class);
     }
 
     private function registerMiddleware(Router $router): void

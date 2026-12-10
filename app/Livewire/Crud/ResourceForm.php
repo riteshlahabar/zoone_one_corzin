@@ -95,7 +95,8 @@ abstract class ResourceForm extends Component
         $failed = array_keys($this->getErrorBag()->messages());
 
         foreach ($this->formConfig()->fieldOrder() as $key) {
-            if (in_array("form.{$key}", $failed, true)) {
+            // A file field binds to its own property, so its key has no `form.`.
+            if (in_array("form.{$key}", $failed, true) || in_array($key, $failed, true)) {
                 $this->dispatch('crud-focus-invalid', field: $key);
 
                 return;

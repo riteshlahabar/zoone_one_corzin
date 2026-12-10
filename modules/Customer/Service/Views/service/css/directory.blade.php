@@ -25,7 +25,7 @@
 #serviceDirectory .category-row{display:grid;grid-template-columns:repeat(8,1fr);gap:13px}
 #serviceDirectory .cat{border:1px solid var(--line);border-radius:17px;padding:17px 10px;text-align:center;transition:.22s;background:#fff}
 #serviceDirectory .cat:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:#d9cef3}
-#serviceDirectory .cat-icon{width:54px;height:54px;border-radius:17px;margin:0 auto 11px;display:grid;place-items:center;font-size:25px;background:#f0eaff;color:var(--purple)}
+#serviceDirectory .cat-icon{width:54px;height:54px;border-radius:17px;margin:0 auto 11px;display:block;object-fit:cover;background:#f0eaff}
 #serviceDirectory .cat:nth-child(3n+1) .cat-icon{background:#fff0df;color:#e97800}
 #serviceDirectory .cat:nth-child(3n) .cat-icon{background:#eaf0ff;color:#29469a}
 #serviceDirectory .cat b{display:block;font-size:12px;color:var(--navy);line-height:1.35}

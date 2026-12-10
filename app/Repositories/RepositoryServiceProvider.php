@@ -6,6 +6,7 @@ namespace App\Repositories;
 
 use App\Repositories\Contracts\AccountSessionRepositoryContract;
 use App\Repositories\Contracts\AddressRepositoryContract;
+use App\Repositories\Contracts\BannerLinkTargetRepositoryContract;
 use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use App\Repositories\Contracts\CartRepositoryContract;
@@ -18,6 +19,7 @@ use App\Repositories\Contracts\EmailOtpRepositoryContract;
 use App\Repositories\Contracts\EnquiryRepositoryContract;
 use App\Repositories\Contracts\FavouriteStoreRepositoryContract;
 use App\Repositories\Contracts\GstRateRepositoryContract;
+use App\Repositories\Contracts\HomeBannerRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
 use App\Repositories\Contracts\MailSettingRepositoryContract;
@@ -106,6 +108,8 @@ class RepositoryServiceProvider extends ServiceProvider
         WithdrawalRepositoryContract::class => WithdrawalRepository::class,
         SellerBankAccountRepositoryContract::class => SellerBankAccountRepository::class,
         SellerAccountEventRepositoryContract::class => SellerAccountEventRepository::class,
+        HomeBannerRepositoryContract::class => HomeBannerRepository::class,
+        BannerLinkTargetRepositoryContract::class => BannerLinkTargetRepository::class,
     ];
 
     public function register(): void

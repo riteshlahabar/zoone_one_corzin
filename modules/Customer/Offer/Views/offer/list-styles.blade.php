@@ -18,6 +18,7 @@
         #offersDeals .quick-cats{display:flex;gap:11px;overflow:auto;padding:3px 1px 12px}
         #offersDeals .cat{flex:0 0 auto;border:1px solid var(--line);background:var(--white);border-radius:15px;padding:13px 18px;display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12px;font-weight:750;cursor:pointer;transition:.2s}
         #offersDeals .cat .ico{width:31px;height:31px;border-radius:10px;background:var(--purple-soft);display:grid;place-items:center;font-size:16px}
+        #offersDeals .cat img.ico{display:block;object-fit:cover}
         #offersDeals .cat.active,#offersDeals .cat:hover{border-color:var(--purple2);background:var(--purple-soft);color:var(--purple);transform:translateY(-2px)}
 
         #offersDeals .feature-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:28px 0}

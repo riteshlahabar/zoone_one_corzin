@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * columns, or resolve handler_key to a FulfilmentStrategy.
  */
 #[Fillable([
-    'type', 'name', 'slug', 'icon', 'accent_colour', 'sort_order', 'is_active',
+    'type', 'name', 'slug', 'icon', 'image_path', 'accent_colour', 'sort_order', 'is_active',
     'display_mode', 'delivery_type', 'requires_prescription', 'allows_subscription',
     'min_order_paise', 'handler_key', 'default_commission_slab_id', 'uses_food_type',
 ])]

@@ -13,15 +13,19 @@ use App\Livewire\Crud\ResourceForm;
 use App\Models\SuperCategory;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use Livewire\Attributes\Layout;
+use Modules\Admin\Category\Livewire\Concerns\HandlesCategoryImage;
 
 /**
  * Menu 1 — edit one of the three typed super-categories (Product, Services,
  * Both). Behaviour columns are not on this form: the DB defaults fill them on
- * create and an update leaves them alone. The slug follows the name.
+ * create and an update leaves them alone. The slug follows the name. The
+ * image replaces the old icon field (the icon column is left untouched).
  */
 #[Layout('cuba.layouts.master')]
 class SuperCategoryForm extends ResourceForm
 {
+    use HandlesCategoryImage;
+
     public ?int $superCategoryId = null;
 
     public function mount(?int $id = null): void
@@ -40,9 +44,9 @@ class SuperCategoryForm extends ResourceForm
         $record = app(CatalogRepositoryContract::class)->findSuperCategory($id);
         abort_if($record === null, 404);
 
+        $this->currentImage = $record->image_path;
         $this->fillForm([
             'name' => $record->name,
-            'icon' => $record->icon,
             'accent_colour' => $record->accent_colour ?? '#7366ff',
             'sort_order' => (string) $record->sort_order,
             'is_active' => (bool) $record->is_active,
@@ -59,8 +63,7 @@ class SuperCategoryForm extends ResourceForm
             ->section('Details', [
                 Field::text('name', 'Name')->required()->width(6)
                     ->placeholder('Product, Services, Both…'),
-                Field::text('icon', 'Icon')->required()->width(6)
-                    ->hint('Sprite id from assets/svg/icon-sprite.svg, e.g. widget.'),
+                Field::view('image', 'Image', 'admin::category.image-field')->width(6),
                 Field::colour('accent_colour', 'Accent colour')->required()->width(4),
                 Field::number('sort_order', 'Sort order')->required()->width(4)
                     ->hint('Lower numbers appear first.'),
@@ -77,11 +80,11 @@ class SuperCategoryForm extends ResourceForm
     {
         return [
             'form.name' => ['required', 'string', 'max:120'],
-            'form.icon' => ['required', 'string', 'max:80'],
             'form.accent_colour' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'form.sort_order' => ['required', 'integer', 'min:0', 'max:65535'],
             'form.is_active' => ['boolean'],
             'form.uses_food_type' => ['boolean'],
+            ...$this->imageRules(),
         ];
     }
 
@@ -90,12 +93,12 @@ class SuperCategoryForm extends ResourceForm
         return [
             'form.name.required' => 'Give this super category a name, for example Product.',
             'form.name.max' => 'Keep the name to 120 characters or fewer.',
-            'form.icon.required' => 'Pick an icon sprite id so it shows in the sidebar.',
             'form.accent_colour.required' => 'Pick an accent colour.',
             'form.accent_colour.regex' => 'Use a six-digit hex colour, for example #7366ff.',
             'form.sort_order.required' => 'Enter a sort order. Use 0 to put it first.',
             'form.sort_order.integer' => 'The sort order must be a whole number.',
             'form.sort_order.min' => 'The sort order cannot be negative.',
+            ...$this->imageMessages(),
         ];
     }
 
@@ -111,6 +114,8 @@ class SuperCategoryForm extends ResourceForm
             app(UpdateSuperCategoryAction::class)->handle($record, $data);
             session()->flash('success', "\"{$record->name}\" was updated.");
         }
+
+        $this->saveImage($record);
 
         return route('admin.super-category.index');
     }

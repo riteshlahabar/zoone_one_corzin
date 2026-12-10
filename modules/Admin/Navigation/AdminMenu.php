@@ -182,6 +182,12 @@ final class AdminMenu
                 'active' => 'admin.setting.business',
             ],
             [
+                'label' => 'Home banners',
+                'route' => 'admin.banner.index',
+                'icon' => 'gallery',
+                'active' => 'admin.banner.*',
+            ],
+            [
                 'label' => 'Content pages',
                 'route' => 'admin.cms.index',
                 'icon' => 'blog',

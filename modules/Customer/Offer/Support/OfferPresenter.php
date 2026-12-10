@@ -7,6 +7,7 @@ namespace Modules\Customer\Offer\Support;
 use App\Enums\CouponAppliesTo;
 use App\Enums\CouponType;
 use App\Models\Coupon;
+use App\Models\Seller;
 use App\Support\IstDate;
 use App\Support\Money;
 
@@ -18,6 +19,17 @@ use App\Support\Money;
  */
 final class OfferPresenter
 {
+    /**
+     * The card / hero picture: the offer's own image, else the store's
+     * cover, else the neutral placeholder.
+     */
+    public static function image(Coupon $coupon, ?Seller $store = null): string
+    {
+        $store ??= $coupon->seller;
+
+        return $coupon->imageUrl() ?? $store?->coverUrl() ?? asset('assets/customer/placeholder.svg');
+    }
+
     /** "30% OFF" / "₹100 OFF". */
     public static function badge(Coupon $coupon): string
     {

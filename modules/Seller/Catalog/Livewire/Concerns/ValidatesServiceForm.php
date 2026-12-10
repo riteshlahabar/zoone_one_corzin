@@ -34,6 +34,7 @@ trait ValidatesServiceForm
             'form.serves_at_provider' => ['boolean'],
             'form.visit_fee_rupees' => ['nullable', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES],
             'form.is_in_stock' => ['boolean'],
+            ...$this->photoRules(),
         ];
     }
 
@@ -63,6 +64,7 @@ trait ValidatesServiceForm
             'form.visit_fee_rupees.numeric' => 'The visit fee must be a number, such as 49.',
             'form.visit_fee_rupees.min' => 'The visit fee cannot be negative.',
             'form.visit_fee_rupees.max' => 'That visit fee is beyond what can be stored.',
+            ...$this->photoMessages(),
         ];
     }
 

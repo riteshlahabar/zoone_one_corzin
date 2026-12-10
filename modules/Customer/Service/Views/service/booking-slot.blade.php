@@ -11,7 +11,8 @@
         <b>Date &amp; time</b>
     </div>
 
-    <section class="hero">
+    @php($heroPhoto = \App\Support\ItemPhotoUrl::cssUrl($service->image_path))
+    <section class="hero" @if ($heroPhoto) style="--hero-photo: {{ $heroPhoto }}" @endif>
         <div>
             <div class="eyebrow">STEP 03 &middot; PICK A TIME THAT WORKS</div>
             <h1>When should we come?</h1>

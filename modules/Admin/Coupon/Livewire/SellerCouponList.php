@@ -38,6 +38,7 @@ final class SellerCouponList extends DataTable
     {
         return TableConfig::make('Seller coupons')
             ->columns([
+                Column::view('image', 'Image', 'admin::coupon.thumb')->notExportable(),
                 Column::text('seller.store_name', 'Store')->searchable(),
                 Column::text('code', 'Code')->sortable()->searchable(),
                 Column::text('title', 'Title')->searchable(),

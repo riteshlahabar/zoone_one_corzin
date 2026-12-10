@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Modules\Admin\Auth\Http\Controllers\LogoutController;
 use Modules\Admin\Auth\Livewire\LoginForm;
+use Modules\Admin\Banner\Livewire\HomeBannerForm;
+use Modules\Admin\Banner\Livewire\HomeBannerList;
 use Modules\Admin\BookingQuestion\Livewire\BookingQuestions;
 use Modules\Admin\Catalog\Livewire\ItemList;
 use Modules\Admin\Catalog\Livewire\ItemModeration;
@@ -205,6 +207,12 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('/', CmsPageList::class)->name('index');
             Route::get('create', CmsPageForm::class)->name('create');
             Route::get('{id}/edit', CmsPageForm::class)->whereNumber('id')->name('edit');
+        });
+        // Home hero banners shown on the storefront home page.
+        Route::prefix('banners')->name('banner.')->group(function (): void {
+            Route::get('/', HomeBannerList::class)->name('index');
+            Route::get('create', HomeBannerForm::class)->name('create');
+            Route::get('{id}/edit', HomeBannerForm::class)->whereNumber('id')->name('edit');
         });
         // Customer reviews: 1–3★ wait here for a decision; any review can be
         // hidden, but only for a listed reason.
