@@ -83,22 +83,30 @@
                                     <th>File</th>
                                     <th>Size</th>
                                     <th>Uploaded</th>
-                                    <th class="text-center">Verified</th>
+                                    <th class="text-center">Status</th>
                                     <th class="text-end">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @forelse ($seller->documents as $document)
+                                @forelse ($seller->documents->sortBy(fn ($doc) => array_search($doc->type, \App\Enums\SellerDocumentType::cases(), true)) as $document)
                                     <tr wire:key="doc-{{ $document->id }}">
-                                        <td>{{ $document->type->label() }}</td>
+                                        <td>
+                                            {{ $document->type->label() }}
+                                            @if ($document->type->isRequired())
+                                                <span class="text-danger" title="Required">*</span>
+                                            @endif
+                                        </td>
                                         <td>{{ $document->original_name }}</td>
                                         <td>{{ $document->sizeForHumans() }}</td>
                                         <td>{{ IstDate::date($document->created_at) }}</td>
                                         <td class="text-center">
                                             @if ($document->isVerified())
-                                                <span class="badge badge-light-success">Yes</span>
+                                                <span class="badge badge-light-success">Verified</span>
+                                            @elseif ($document->isRejected())
+                                                <span class="badge badge-light-danger">Rejected</span>
+                                                <span class="d-block f-12 f-light">{{ $document->rejection_reason }}</span>
                                             @else
-                                                <span class="badge badge-light-warning">No</span>
+                                                <span class="badge badge-light-warning">Pending</span>
                                             @endif
                                         </td>
                                         <td class="text-end">
@@ -110,8 +118,37 @@
                                                 wire:click="toggleDocument({{ $document->id }})">
                                                 {{ $document->isVerified() ? 'Unverify' : 'Verify' }}
                                             </button>
+                                            @unless ($document->isVerified() || $document->isRejected())
+                                                <button type="button" class="btn btn-sm btn-outline-danger"
+                                                    wire:click="askRejectDocument({{ $document->id }})">
+                                                    Reject
+                                                </button>
+                                            @endunless
                                         </td>
                                     </tr>
+                                    @if ($rejectingDocumentId === $document->id)
+                                        <tr wire:key="doc-reject-{{ $document->id }}">
+                                            <td colspan="6">
+                                                <form wire:submit="rejectDocument" novalidate class="d-flex gap-2 align-items-start"
+                                                    data-crud-field="documentReason">
+                                                    <div class="flex-grow-1">
+                                                        <label class="form-label" for="field-documentReason">
+                                                            Reason shown to the seller
+                                                            <span class="text-danger" aria-hidden="true">*</span>
+                                                        </label>
+                                                        <input id="field-documentReason" type="text" wire:model="documentReason"
+                                                            class="form-control @error('documentReason') is-invalid @enderror"
+                                                            placeholder="e.g. The photo is blurred — the number cannot be read.">
+                                                        @error('documentReason')
+                                                            <div class="d-block invalid-feedback" data-crud-error>{{ $message }}</div>
+                                                        @enderror
+                                                    </div>
+                                                    <button type="submit" class="btn btn-danger mt-4">Reject document</button>
+                                                    <button type="button" class="btn btn-light mt-4" wire:click="cancelRejectDocument">Cancel</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    @endif
                                 @empty
                                     <tr>
                                         <td colspan="6" class="text-center py-4 f-light">
@@ -175,7 +212,7 @@
                                 <p class="mb-1 f-w-600">KYC is compulsory — approval is blocked until these are verified:</p>
                                 <ul class="mb-0 ps-3">
                                     @foreach ($kycUnmet as $row)
-                                        <li>{{ $row['type']->label() }} — {{ $row['uploaded'] ? 'uploaded, verify it below' : 'not uploaded yet' }}</li>
+                                        <li>{{ $row['type']->label() }} — {{ $row['rejected'] ? 'rejected, waiting for the seller to re-upload' : ($row['uploaded'] ? 'uploaded, verify it below' : 'not uploaded yet') }}</li>
                                     @endforeach
                                 </ul>
                             </div>

@@ -54,7 +54,11 @@ final class KycChecklist
         $unmet = [];
 
         foreach ($this->requirement->unmet($seller) as $row) {
-            $unmet[$row['type']->value] = $row['uploaded'] ? KycPaperState::Awaiting : KycPaperState::Missing;
+            $unmet[$row['type']->value] = match (true) {
+                $row['rejected'] => KycPaperState::Rejected,
+                $row['uploaded'] => KycPaperState::Awaiting,
+                default => KycPaperState::Missing,
+            };
         }
 
         return array_map(
@@ -64,24 +68,6 @@ final class KycChecklist
             ],
             SellerDocumentType::required(),
         );
-    }
-
-    /**
-     * Required types with nothing uploaded against them — the seller's own
-     * to-do list. Papers awaiting an admin are not on it: the seller cannot
-     * speed those up.
-     *
-     * @return list<SellerDocumentType>
-     */
-    public function missingRequired(Seller $seller): array
-    {
-        return array_values(array_map(
-            fn (array $row): SellerDocumentType => $row['type'],
-            array_filter(
-                $this->requiredStates($seller),
-                fn (array $row): bool => $row['state'] === KycPaperState::Missing,
-            ),
-        ));
     }
 
     /** @return Collection<string, SellerDocument> keyed by type value */

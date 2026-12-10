@@ -16,7 +16,7 @@ use App\Models\SellerBankAccount;
  */
 final class SaveBankAccountAction
 {
-    /** @param  array{account_holder: string, account_number: string, ifsc: string, bank_name: string, upi_id: ?string}  $details */
+    /** @param  array{account_holder: string, account_number: string, ifsc: string, bank_name: string, branch?: ?string, upi_id: ?string}  $details */
     public function handle(Seller $seller, array $details): SellerBankAccount
     {
         $account = SellerBankAccount::query()->firstOrNew(['seller_id' => $seller->id]);
@@ -26,6 +26,7 @@ final class SaveBankAccountAction
             'account_number' => preg_replace('/\s+/', '', $details['account_number']),
             'ifsc' => strtoupper(trim($details['ifsc'])),
             'bank_name' => trim($details['bank_name']),
+            'branch' => ($branch = trim((string) ($details['branch'] ?? ''))) === '' ? null : $branch,
             'upi_id' => ($upi = trim((string) ($details['upi_id'] ?? ''))) === '' ? null : $upi,
         ]);
 

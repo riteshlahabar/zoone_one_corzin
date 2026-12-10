@@ -15,6 +15,8 @@ enum KycPaperState: string
 
     case Awaiting = 'awaiting';
 
+    case Rejected = 'rejected';
+
     case Verified = 'verified';
 
     public function label(): string
@@ -22,6 +24,7 @@ enum KycPaperState: string
         return match ($this) {
             self::Missing => 'Not uploaded',
             self::Awaiting => 'Uploaded — awaiting verification',
+            self::Rejected => 'Rejected — upload again',
             self::Verified => 'Verified',
         };
     }
@@ -32,6 +35,7 @@ enum KycPaperState: string
         return match ($this) {
             self::Missing => 'danger',
             self::Awaiting => 'warning',
+            self::Rejected => 'danger',
             self::Verified => 'success',
         };
     }
