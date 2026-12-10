@@ -103,6 +103,24 @@
 .related-card:hover{box-shadow:var(--shadow-sm);transform:translateY(-2px)}
 .related-card img{width:100%;height:150px;object-fit:contain}
 .related-card b{display:block;color:var(--navy);margin:9px 0 5px;font-size:14px}
+.related+.related{padding-top:0}
+.related-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding-top:28px}
+.related-more{color:var(--purple);font-size:13px;font-weight:800;white-space:nowrap}
+
+/* --- Gallery rail, compare-at price, store line, returns --------------- */
+.gallery.has-thumbs{display:grid;grid-template-columns:78px 1fr;gap:12px}
+.thumbs{display:flex;flex-direction:column;gap:10px}
+.thumb{border:1px solid var(--line);background:var(--white);border-radius:14px;padding:5px;cursor:pointer;height:76px}
+.thumb.active{border:2px solid var(--orange)}
+.thumb img{width:100%;height:100%;object-fit:contain}
+.old-price{text-decoration:line-through;color:var(--muted);font-size:16px}
+.discount{background:var(--orange-soft);color:#d66d00;padding:6px 9px;border-radius:8px;font-size:12px;font-weight:800}
+.sold-by{font-size:13px;color:var(--muted);margin:0 0 12px}
+.sold-by a{color:var(--purple);font-weight:800}
+.returns-box{border:1px solid var(--line);border-radius:var(--radius-md);padding:13px 15px;margin-top:12px;font-size:12px;color:var(--muted)}
+.returns-box>b{color:var(--navy);font-size:13px}
+.returns-box p{margin:6px 0}
+.returns-box button{border:0;background:none;padding:0;color:var(--purple);font-weight:800;font-size:12px}
 
 @media(max-width:900px){
     .product-layout{grid-template-columns:1fr;gap:20px}
@@ -123,6 +141,9 @@
     .trust{display:flex;justify-content:space-between;gap:10px}
     .details-tabs{padding:15px;border-radius:18px}
     .spec-grid{grid-template-columns:1fr}
+    .gallery.has-thumbs{grid-template-columns:1fr}
+    .thumbs{flex-direction:row;order:2;overflow:auto}
+    .thumb{width:64px;height:64px;flex:none}
     .related-grid{gap:10px}
     .related-card{padding:10px}
     .related-card img{height:115px}
