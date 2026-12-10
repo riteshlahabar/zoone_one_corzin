@@ -114,7 +114,9 @@ final class ItemList extends OwnCatalogTable
             ->emptyMessage('Your catalog is empty. Add an item, or import a file.')
             ->createButton(...$this->createButton())
             ->exportAs('my-catalog')
-            ->importable(self::IMPORT_COLUMNS);
+            ->importable(self::IMPORT_COLUMNS)
+            ->importSample(fn (): array => $this->ownItemSample())
+            ->importNotes(self::SAMPLE_NOTES);
     }
 
     /** The kit's table, with the plan notice above it while publishing is gated. */

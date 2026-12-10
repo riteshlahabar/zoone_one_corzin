@@ -35,6 +35,13 @@
                             <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="openImport">
                                 <i data-feather="upload" class="me-1"></i> Import
                             </button>
+
+                            @if ($config->hasImportSample())
+                                <button type="button" class="btn btn-outline-secondary btn-sm"
+                                    wire:click="downloadImportSample" data-import-sample>
+                                    <i data-feather="file-text" class="me-1"></i> Download sample
+                                </button>
+                            @endif
                         @endif
 
                         @if ($config->createRoute !== null)

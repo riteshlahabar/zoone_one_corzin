@@ -6,6 +6,7 @@ namespace Modules\Seller\Catalog\Livewire\Concerns;
 
 use App\Actions\Catalog\Data\SellerCategoryData;
 use App\Actions\Catalog\SellerCategory\SaveSellerCategoryAction;
+use App\Enums\ItemKind;
 use App\Exceptions\SellerCategoryBlockedException;
 use App\Livewire\Crud\Concerns\WithCrudImport;
 use App\Repositories\Contracts\SellerCategoryRepositoryContract;
@@ -47,6 +48,31 @@ trait ImportsOwnCategories
             'sort_order.max' => 'sort_order cannot exceed 65535.',
         ];
     }
+
+    /**
+     * "Download sample": two categories linked to this store's registered
+     * marketplace categories when it has them, else a clear example name.
+     *
+     * @return list<array<string, string>>
+     */
+    private function ownCategorySample(): array
+    {
+        $linkable = array_values(app(SellerCategoryRepositoryContract::class)
+            ->linkableCategoryOptions((int) $this->store()->id, $this->kind()));
+        $first = (string) ($linkable[0] ?? 'Fruits');
+        $products = $this->kind() === ItemKind::Product;
+
+        return [
+            ['name' => $products ? 'Seasonal Fruits' : 'Deep Cleaning', 'linked_category' => $first, 'active' => 'yes', 'sort_order' => '1'],
+            ['name' => $products ? 'Daily Essentials' : 'Quick Repairs', 'linked_category' => (string) ($linkable[1] ?? $first), 'active' => 'yes', 'sort_order' => '2'],
+        ];
+    }
+
+    /** @var array<string, string> */
+    private const SAMPLE_NOTES = [
+        'name' => 'Your category name. An existing name updates that category.',
+        'linked_category' => 'Name of one of the marketplace categories your store is registered for.',
+    ];
 
     /** @param  list<array<string, mixed>>  $rows */
     protected function persistImportRows(array $rows): int

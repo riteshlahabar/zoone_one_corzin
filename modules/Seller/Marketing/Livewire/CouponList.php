@@ -15,6 +15,7 @@ use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
 use App\Repositories\Contracts\CouponRepositoryContract;
+use App\Support\IstDate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
@@ -77,6 +78,12 @@ final class CouponList extends DataTable
                 'code', 'title', 'type', 'applies_to', 'percent_off', 'max_discount_rupees', 'flat_off_rupees',
                 'min_order_rupees', 'starts_at', 'ends_at', 'usage_limit', 'per_customer_limit',
                 'first_order_only', 'is_active',
+            ])
+            ->importSample(fn (): array => $this->sampleCoupons())
+            ->importNotes([
+                'code' => 'Code customers type: 4 to 20 letters and digits. An existing code updates that coupon.',
+                'starts_at' => 'IST, dd-mm-yyyy HH:mm.',
+                'ends_at' => 'IST, dd-mm-yyyy HH:mm, after starts_at.',
             ]);
     }
 
@@ -128,6 +135,22 @@ final class CouponList extends DataTable
             'pageTitle' => 'Coupons',
             'breadcrumbs' => [['label' => 'Marketing'], ['label' => 'Coupons']],
         ]);
+    }
+
+    /** @return list<array<string, string>> Two valid coupons, dated from today. */
+    private function sampleCoupons(): array
+    {
+        $start = IstDate::now()->addDay()->startOfDay();
+        $end = $start->addDays(30)->setTime(23, 59);
+        $dates = ['starts_at' => $start->format(CouponRules::IMPORT_DATE_TIME), 'ends_at' => $end->format(CouponRules::IMPORT_DATE_TIME)];
+
+        return [
+            ['code' => 'DIWALI20', 'title' => '20% off up to Rs 100', 'type' => 'percent', 'applies_to' => 'both', 'percent_off' => '20',
+                'max_discount_rupees' => '100', 'min_order_rupees' => '499', 'usage_limit' => '500', 'per_customer_limit' => '1',
+                'first_order_only' => 'no', 'is_active' => 'yes', ...$dates],
+            ['code' => 'WELCOME50', 'title' => 'Rs 50 off your first order', 'type' => 'flat', 'applies_to' => 'products', 'flat_off_rupees' => '50',
+                'min_order_rupees' => '299', 'per_customer_limit' => '1', 'first_order_only' => 'yes', 'is_active' => 'yes', ...$dates],
+        ];
     }
 
     private function storeId(): int

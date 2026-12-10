@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Livewire\Crud\Config;
 
+use Closure;
+
 /**
  * Everything a list screen declares. A screen returns one of these and writes
  * no table markup of its own.
@@ -52,6 +54,17 @@ final class TableConfig
 
     /** @var list<string> Expected import header, in order. */
     public array $importColumns = [];
+
+    /**
+     * Example rows for "Download sample", keyed by import column, or a closure
+     * returning them when they read the account (run only on download).
+     *
+     * @var list<array<string, string>>|Closure
+     */
+    public array|Closure $importSample = [];
+
+    /** @var array<string, string> Per-column hints for the sample's Notes sheet. */
+    public array $importNotes = [];
 
     private function __construct(public readonly string $title) {}
 
@@ -159,6 +172,38 @@ final class TableConfig
     {
         $this->importable = true;
         $this->importColumns = $columns;
+
+        return $this;
+    }
+
+    /**
+     * Example rows for the sample file, keyed by import column. The header
+     * itself always comes from importable(), so it cannot drift.
+     *
+     * @param  array<string, string>|Closure(): list<array<string, string>>  ...$rows
+     */
+    public function importSample(array|Closure ...$rows): self
+    {
+        $this->importSample = count($rows) === 1 && $rows[0] instanceof Closure ? $rows[0] : array_values($rows);
+
+        return $this;
+    }
+
+    public function hasImportSample(): bool
+    {
+        return $this->importSample instanceof Closure || $this->importSample !== [];
+    }
+
+    /** @return list<array<string, string>> */
+    public function importSampleRows(): array
+    {
+        return $this->importSample instanceof Closure ? ($this->importSample)() : $this->importSample;
+    }
+
+    /** @param  array<string, string>  $notes  Column => hint for the sample's Notes sheet. */
+    public function importNotes(array $notes): self
+    {
+        $this->importNotes = $notes;
 
         return $this;
     }

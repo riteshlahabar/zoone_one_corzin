@@ -204,6 +204,35 @@ trait ImportsOwnItems
         ]), $existing);
     }
 
+    /**
+     * "Download sample": a product and one more size of it as a variant row.
+     *
+     * @return list<array<string, string>>
+     */
+    private function ownItemSample(): array
+    {
+        $category = $this->sampleCategoryName(ItemKind::Product, 'Fruits');
+
+        return [
+            ['category' => $category, 'name' => 'Alphonso Mango', 'slug' => 'alphonso-mango', 'sku' => 'MANGO-1KG',
+                'unit_label' => '1 kg', 'price_rupees' => '349.00', 'is_in_stock' => 'yes', 'stock_qty' => '40',
+                'purchase_rupees' => '280', 'hsn_code' => '0804', 'max_per_order' => '5', 'food_type' => 'veg',
+                'tags' => 'mango, fresh fruit'],
+            ['name' => '', 'sku' => 'MANGO-2KG', 'unit_label' => '2 kg', 'price_rupees' => '679', 'is_in_stock' => 'yes',
+                'stock_qty' => '20', 'variant_of' => 'alphonso-mango'],
+        ];
+    }
+
+    /** @var array<string, string> */
+    private const SAMPLE_NOTES = [
+        'category' => 'Name of one of your own product categories (create it first). Blank on a variant row.',
+        'slug' => 'An existing slug updates that product; blank makes one from the name.',
+        'variant_of' => 'Slug of one of your products (earlier rows count) to add this row as another size or pack.',
+        'hsn_code' => '4 to 8 digits, e.g. 0804 (keep the leading zero).',
+        'food_type' => 'veg | non_veg | egg | na',
+        'tags' => 'Search words, separated by commas.',
+    ];
+
     private function truthy(mixed $value): bool
     {
         return in_array(strtolower(trim((string) $value)), ['1', 'yes', 'true'], true);

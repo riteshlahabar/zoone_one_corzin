@@ -59,7 +59,12 @@ class SubscriptionPlanList extends DataTable
             ->emptyMessage('No plans yet. Until one is offered, sellers publish without a subscription.')
             ->createButton('New plan', 'admin.subscription.plan.create')
             ->exportAs('subscription-plans')
-            ->importable(['name', 'description', 'price_rupees', 'duration_days', 'is_active']);
+            ->importable(['name', 'description', 'price_rupees', 'duration_days', 'is_active'])
+            ->importSample(
+                ['name' => 'Monthly Starter', 'description' => 'List up to 100 items for 30 days.', 'price_rupees' => '499', 'duration_days' => '30', 'is_active' => 'yes'],
+                ['name' => 'Yearly Growth', 'description' => 'Unlimited listings for a full year.', 'price_rupees' => '4999.00', 'duration_days' => '365', 'is_active' => 'yes'],
+            )
+            ->importNotes(['name' => 'A row whose name already exists updates that plan.', 'duration_days' => 'Plan length in days.']);
     }
 
     protected function handleRowAction(string $key, int $id): void

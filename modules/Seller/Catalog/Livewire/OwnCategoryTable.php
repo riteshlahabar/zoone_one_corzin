@@ -93,7 +93,9 @@ abstract class OwnCategoryTable extends DataTable
             ->emptyMessage("You have no {$noun} categories yet. Add one before adding {$noun}s.")
             ->createButton('Add '.$noun.' category', 'seller.'.$this->routeStem().'.create')
             ->exportAs('my-'.$noun.'-categories')
-            ->importable(self::IMPORT_COLUMNS);
+            ->importable(self::IMPORT_COLUMNS)
+            ->importSample(fn (): array => $this->ownCategorySample())
+            ->importNotes(self::SAMPLE_NOTES);
     }
 
     public function render(): View
