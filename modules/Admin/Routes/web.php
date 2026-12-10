@@ -57,6 +57,10 @@ use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
 use Modules\Admin\SuperCategory\Livewire\SuperCategoryList;
+use Modules\Admin\Wallet\Livewire\AdjustmentForm;
+use Modules\Admin\Wallet\Livewire\BankAccountList;
+use Modules\Admin\Wallet\Livewire\LedgerList;
+use Modules\Admin\Wallet\Livewire\WithdrawalQueue;
 
 /*
  * The admin panel. Sign-in is always /admin/login; every other route sits
@@ -144,6 +148,15 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('/', PayoutLedger::class)->name('index');
             Route::get('run', SettlementRun::class)->name('run');
             Route::get('{id}', PayoutStatement::class)->whereNumber('id')->name('show');
+        });
+
+        // Seller wallets: ledger, adjustments, withdrawal decisions, bank
+        // verification. No {id} routes — rows are picked inside the screens.
+        Route::prefix('wallets')->name('wallet.')->group(function (): void {
+            Route::get('/', LedgerList::class)->name('ledger');
+            Route::get('adjust', AdjustmentForm::class)->name('adjust');
+            Route::get('withdrawals', WithdrawalQueue::class)->name('withdrawals');
+            Route::get('bank-accounts', BankAccountList::class)->name('bank');
         });
 
         // Menu 9 — customer accounts. The id is scoped to UserRole::Customer in

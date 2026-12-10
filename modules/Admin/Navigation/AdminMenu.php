@@ -145,6 +145,16 @@ final class AdminMenu
                 'badge' => $this->unpaidBadge(),
                 'badgeColour' => 'warning',
             ],
+            [
+                'label' => 'Seller wallets',
+                'icon' => 'price',
+                'active' => 'admin.wallet.*',
+                'children' => [
+                    ['label' => 'Withdrawals', 'route' => 'admin.wallet.withdrawals', 'active' => 'admin.wallet.withdrawals'],
+                    ['label' => 'Ledger', 'route' => 'admin.wallet.ledger', 'active' => ['admin.wallet.ledger', 'admin.wallet.adjust']],
+                    ['label' => 'Bank accounts', 'route' => 'admin.wallet.bank', 'active' => 'admin.wallet.bank'],
+                ],
+            ],
 
             ['heading' => 'People'],
             [
