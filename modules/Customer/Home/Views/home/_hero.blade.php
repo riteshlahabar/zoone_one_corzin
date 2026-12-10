@@ -5,6 +5,9 @@
     exist: services and the nearby explorer are not screens in this phase, so
     those slides send a visitor to the category directory and the store
     directory rather than to a dead link.
+
+    The three image frames show Admin → Home banners ($heroBanners, from
+    HeroBannerComposer); a frame with no banner keeps the neutral placeholder.
 --}}
 @push('styles')
     <style>
@@ -29,6 +32,8 @@
         .hero-image-frame{position:absolute;inset:12px 24px 13px 40px;border-radius:34px;overflow:hidden;background:var(--purple-soft);box-shadow:0 28px 65px rgba(17,27,80,.18);border:7px solid rgba(255,255,255,.82)}
         .hero-image-frame:after{content:'';position:absolute;inset:0;background:linear-gradient(145deg,rgba(17,27,80,.03),rgba(17,27,80,.22))}
         .hero-image-frame img{width:100%;height:100%;object-fit:cover;display:block}
+        .hero-image-frame:after{pointer-events:none}
+        .hero-banner-link{display:block;width:100%;height:100%}
         .hero-sticker{position:absolute;z-index:2;background:var(--white);border:1px solid var(--line);border-radius:var(--radius-md);padding:15px 18px;box-shadow:0 15px 38px rgba(17,27,80,.16)}
         .hero-sticker small{display:block;color:var(--purple);font-size:9px;font-weight:900;letter-spacing:1px;margin-bottom:7px}
         .hero-sticker b{display:block;color:var(--navy);font-family:var(--font-display);font-size:18px;line-height:1.2}
@@ -104,10 +109,7 @@
                     </div>
                 </div>
                 <div class="hero-art">
-                    <div class="hero-image-frame">
-                        <img src="{{ asset('assets/customer/placeholder.svg') }}"
-                            alt="A modern retail shopping experience">
-                    </div>
+                    @include('customer::home._hero-frame', ['banner' => $heroBanners[0] ?? null, 'fallbackAlt' => 'A modern retail shopping experience'])
                     <div class="hero-sticker sticker-top"><small>DISCOVER MORE</small><b>Local finds.<br>Smart
                             buys.</b></div>
                     <div class="hero-sticker sticker-bottom">
@@ -139,10 +141,7 @@
                     </div>
                 </div>
                 <div class="hero-art">
-                    <div class="hero-image-frame">
-                        <img src="{{ asset('assets/customer/placeholder.svg') }}"
-                            alt="A local business serving a customer">
-                    </div>
+                    @include('customer::home._hero-frame', ['banner' => $heroBanners[1] ?? null, 'fallbackAlt' => 'A local business serving a customer'])
                     <div class="hero-sticker sticker-top"><small>SHOP WITH EASE</small><b>Stores that<br>fit your
                             day.</b></div>
                     <div class="hero-sticker sticker-bottom">
@@ -174,10 +173,7 @@
                     </div>
                 </div>
                 <div class="hero-art">
-                    <div class="hero-image-frame">
-                        <img src="{{ asset('assets/customer/placeholder.svg') }}"
-                            alt="City neighbourhood at dusk">
-                    </div>
+                    @include('customer::home._hero-frame', ['banner' => $heroBanners[2] ?? null, 'fallbackAlt' => 'City neighbourhood at dusk'])
                     <div class="hero-sticker sticker-top"><small>EXPLORE YOUR CITY</small><b>Find what you<br>need,
                             nearby.</b></div>
                     <div class="hero-sticker sticker-bottom">

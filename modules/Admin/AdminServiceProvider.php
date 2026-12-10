@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Modules\Admin\Auth\Livewire\LoginForm;
+use Modules\Admin\Banner\Livewire\HomeBannerForm;
+use Modules\Admin\Banner\Livewire\HomeBannerList;
 use Modules\Admin\Catalog\Livewire\ItemList;
 use Modules\Admin\Catalog\Livewire\ItemModeration;
 use Modules\Admin\Category\Livewire\CategoryForm;
@@ -111,6 +113,8 @@ class AdminServiceProvider extends ServiceProvider
         'admin.business-settings-form' => BusinessSettingsForm::class,
         'admin.refund-request-list' => RefundRequestList::class,
         'admin.refund-request-review' => RefundRequestReview::class,
+        'admin.home-banner-list' => HomeBannerList::class,
+        'admin.home-banner-form' => HomeBannerForm::class,
     ];
 
     public function boot(): void
