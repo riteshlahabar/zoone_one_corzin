@@ -83,7 +83,7 @@
             <div class="panel">
                 <h2>Current booking</h2>
                 <p class="sub">Check your appointment before making a change</p>
-                <div class="booking"><img src="https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=320" alt="{{ $booking->service_name }}">
+                <div class="booking"><img src="{{ asset('assets/customer/placeholder.svg') }}" alt="{{ $booking->service_name }}">
                     <div><strong>{{ $booking->service_name }}</strong><small>{{ $booking->package_name }} &middot; {{ $booking->location->shortLabel() }}<br>{{ $booking->seller?->store_name }}</small></div></div>
                 <div class="rule"></div>
                 <div class="info"><span class="ico">&#9638;</span><div><strong>CURRENT DATE</strong><small>{{ $start->format('l') }}, {{ \App\Support\IstDate::date($start) }}</small></div></div>

@@ -62,7 +62,7 @@
                             </div>
                             <div class="productbody">
                                 <small>{{ $card['category'] }} &middot; {{ $card['store'] }}</small>
-                                <h3>{{ $card['name'] }}</h3>
+                                <h3>@include('customer::catalog.food-dot', ['foodType' => $card['food'] ?? null]) {{ $card['name'] }}</h3>
                                 <span class="price">{{ $card['price'] }}</span>
                             </div>
                         </a>

@@ -1,12 +1,12 @@
 {{--
     One provider card (`<article class="provider">` of the service listing design).
-    The cover keeps the design's placeholder photo: sellers have no image column.
+    The cover is the neutral placeholder: sellers have no image column.
     Expects: $provider (Seller with from_price_paise), $services, $rating, $distance
 --}}
 @php($first = $services[0] ?? null)
 <article class="provider">
     <div class="provider-img">
-        <img src="https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=700" alt="{{ $provider->store_name }}" loading="lazy">
+        <img src="{{ asset('assets/customer/placeholder.svg') }}" alt="{{ $provider->store_name }}" loading="lazy">
         <span class="tag">&check; VERIFIED</span>
     </div>
     <div class="provider-body">

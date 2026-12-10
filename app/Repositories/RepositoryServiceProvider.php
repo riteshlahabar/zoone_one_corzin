@@ -7,8 +7,10 @@ namespace App\Repositories;
 use App\Repositories\Contracts\AccountSessionRepositoryContract;
 use App\Repositories\Contracts\AddressRepositoryContract;
 use App\Repositories\Contracts\BookingRepositoryContract;
+use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\CatalogRepositoryContract;
+use App\Repositories\Contracts\CmsPageRepositoryContract;
 use App\Repositories\Contracts\CommissionRepositoryContract;
 use App\Repositories\Contracts\CustomerRepositoryContract;
 use App\Repositories\Contracts\EmailOtpRepositoryContract;
@@ -26,6 +28,7 @@ use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Repositories\Contracts\PincodeRepositoryContract;
 use App\Repositories\Contracts\ProviderSlotRepositoryContract;
 use App\Repositories\Contracts\RecentlyViewedRepositoryContract;
+use App\Repositories\Contracts\RefundRequestRepositoryContract;
 use App\Repositories\Contracts\ReportRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\ReviewSettingRepositoryContract;
@@ -50,7 +53,9 @@ class RepositoryServiceProvider extends ServiceProvider
         AccountSessionRepositoryContract::class => AccountSessionRepository::class,
         AddressRepositoryContract::class => AddressRepository::class,
         BookingRepositoryContract::class => BookingRepository::class,
+        BusinessSettingRepositoryContract::class => BusinessSettingRepository::class,
         CartRepositoryContract::class => CartRepository::class,
+        CmsPageRepositoryContract::class => CmsPageRepository::class,
         CatalogRepositoryContract::class => CatalogRepository::class,
         CommissionRepositoryContract::class => CommissionRepository::class,
         CustomerRepositoryContract::class => CustomerRepository::class,
@@ -71,6 +76,7 @@ class RepositoryServiceProvider extends ServiceProvider
         PincodeRepositoryContract::class => PincodeRepository::class,
         ProviderSlotRepositoryContract::class => ProviderSlotRepository::class,
         RecentlyViewedRepositoryContract::class => RecentlyViewedRepository::class,
+        RefundRequestRepositoryContract::class => RefundRequestRepository::class,
         ReportRepositoryContract::class => ReportRepository::class,
         ReviewRepositoryContract::class => ReviewRepository::class,
         SellerActivityRepositoryContract::class => SellerActivityRepository::class,

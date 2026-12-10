@@ -22,9 +22,9 @@
 <header class="header">
     <div class="wrap">
         <div class="head">
-            <a class="brand brand-logo" href="{{ route('customer.home') }}" aria-label="ZOONE ONE home">
-                <img src="{{ asset('assets/customer/zoone-one-logo.webp') }}"
-                    alt="ZOONE ONE — Discover Offers. Shop Smart.">
+            <a class="brand brand-logo" href="{{ route('customer.home') }}" aria-label="{{ $business->business_name }} home">
+                <img src="{{ $business->logo_path ? route('customer.brand.logo') : asset('assets/customer/zoone-one-logo.webp') }}"
+                    alt="{{ $business->business_name }}">
             </a>
 
             {{--
@@ -149,7 +149,7 @@
             {{-- /seller/register is behind `guest`: a signed-in seller gets
                  their panel instead, and other signed-in roles get no link. --}}
             @guest
-                @if (Route::has('seller.register'))
+                @if (Route::has('seller.register') && $business->seller_signup_enabled)
                     <a class="seller" href="{{ route('seller.register') }}">Become a Seller &#8599;</a>
                 @endif
             @else

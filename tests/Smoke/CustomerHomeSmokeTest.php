@@ -207,6 +207,37 @@ final class CustomerHomeSmokeTest extends TestCase
             ->assertDontSee('Hidden Aisle');
     }
 
+    /** The design's demo content is gone: no fake offers, testimonials or stock photos. */
+    public function test_the_storefront_carries_no_demo_content(): void
+    {
+        $this->get(route('customer.home'))->assertOk()
+            ->assertDontSee('Offers around you')
+            ->assertDontSee('Good experiences, shared')
+            ->assertDontSee('Aditi S.')
+            ->assertDontSee('Illustrative')
+            ->assertDontSee('images.unsplash.com', false)
+            ->assertSee('assets/customer/placeholder.svg', false);
+    }
+
+    /** "Services near you" lists real service categories, or says there are none. */
+    public function test_the_services_strip_is_real_data_or_an_empty_state(): void
+    {
+        $this->get(route('customer.home'))->assertOk()
+            ->assertSee('No services are listed yet.');
+
+        $services = SuperCategory::forType(SuperCategoryType::Service);
+        $services->forceFill(['is_active' => true])->save();
+        Category::query()->create([
+            'super_category_id' => $services->id, 'name' => 'Plumbing Help',
+            'slug' => 'plumbing-help', 'sort_order' => 1, 'is_active' => true,
+        ]);
+
+        $this->get(route('customer.home'))->assertOk()
+            ->assertSeeInOrder(['Services near you', 'Plumbing Help'])
+            ->assertSee(route('customer.services.category', ['category' => 'plumbing-help']), false)
+            ->assertDontSee('No services are listed yet.');
+    }
+
     /**
      * Tokens live in exactly one file. A page may consume var(--…) but must
      * never declare a :root block, and must never bring back one of the
@@ -252,7 +283,7 @@ final class CustomerHomeSmokeTest extends TestCase
         $files = glob(base_path('modules/Customer/Home/Views/home/*.blade.php'));
 
         $this->assertIsArray($files);
-        $this->assertGreaterThanOrEqual(10, count((array) $files));
+        $this->assertGreaterThanOrEqual(9, count((array) $files));
 
         return array_values((array) $files);
     }

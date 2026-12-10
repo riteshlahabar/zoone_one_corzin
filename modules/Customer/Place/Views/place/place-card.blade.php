@@ -1,5 +1,5 @@
 {{--
-    One place card. The image is the design's Unsplash placeholder: sellers
+    One place card. The image is the neutral placeholder: sellers
     have no image column. Distance shows only when it was measured.
 
     Expects: $place (App\Support\NearbyPlace)
@@ -7,7 +7,7 @@
 @php($store = $place->store)
 <article class="place" wire:key="place-{{ $store->id }}">
     <div class="place-img">
-        <img src="https://images.unsplash.com/photo-1604719312566-8912e9227c6a?w=600"
+        <img src="{{ asset('assets/customer/placeholder.svg') }}"
             alt="{{ $store->store_name }}" loading="lazy">
         @if ($store->isOpenNow())
             <span class="badge">OPEN NOW</span>

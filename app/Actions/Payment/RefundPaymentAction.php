@@ -11,6 +11,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Exceptions\PaymentFailedException;
 use App\Models\Payment;
+use App\Models\User;
 use App\Payment\Contracts\PaymentGateway;
 use App\StateMachine\OrderStateMachine;
 use App\Support\IstDate;
@@ -37,8 +38,12 @@ final class RefundPaymentAction
     ) {}
 
     /** @throws PaymentFailedException */
-    public function handle(Payment $payment): Payment
-    {
+    public function handle(
+        Payment $payment,
+        OrderActor $actor = OrderActor::System,
+        ?User $by = null,
+        ?string $reason = null,
+    ): Payment {
         $payment->loadMissing('order');
         $order = $payment->order;
 
@@ -56,19 +61,19 @@ final class RefundPaymentAction
             );
         }
 
-        if (! $this->machine->allows($order->status, OrderStatus::Refunded, OrderActor::System)) {
+        if (! $this->machine->allows($order->status, OrderStatus::Refunded, $actor)) {
             throw PaymentFailedException::refundNotOwed($order->status);
         }
 
         $refund = $this->gateway->refund($payment);
 
-        return DB::transaction(function () use ($payment, $order, $refund): Payment {
+        return DB::transaction(function () use ($payment, $order, $refund, $actor, $by, $reason): Payment {
             $refunded = $this->applyPaymentStatus($payment, PaymentStatus::Refunded, [
                 'gateway_refund_id' => $refund->gatewayRefundId,
                 'refunded_at' => IstDate::now(),
             ]);
 
-            $this->markRefunded->handle($order);
+            $this->markRefunded->handle($order, $actor, $by, $reason);
 
             return $refunded;
         });

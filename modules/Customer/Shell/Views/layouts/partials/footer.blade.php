@@ -13,12 +13,32 @@
         <div class="footergrid">
             <div>
                 <a class="brand brand-logo footer-brand-logo" href="{{ route('customer.home') }}"
-                    aria-label="ZOONE ONE home">
-                    <img src="{{ asset('assets/customer/zoone-one-logo.webp') }}"
-                        alt="ZOONE ONE — Discover Offers. Shop Smart.">
+                    aria-label="{{ $business->business_name }} home">
+                    <img src="{{ $business->logo_path ? route('customer.brand.logo') : asset('assets/customer/zoone-one-logo.webp') }}"
+                        alt="{{ $business->business_name }}">
                 </a>
                 <p style="max-width:290px">Discover local stores, shop products, book services and explore
                     useful places — all in one place.</p>
+
+                {{-- Admin → Business settings. Each line shows only when set. --}}
+                <div class="footer-contact">
+                    @if (filled($business->address))
+                        <p>{{ $business->address }}</p>
+                    @endif
+                    @if (filled($business->support_email))
+                        <a href="mailto:{{ $business->support_email }}">{{ $business->support_email }}</a>
+                    @endif
+                    @if (filled($business->support_phone))
+                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $business->support_phone) }}">{{ $business->support_phone }}</a>
+                    @endif
+                </div>
+                @if ($business->socialLinks() !== [])
+                    <div class="footer-social">
+                        @foreach ($business->socialLinks() as $label => $url)
+                            <a href="{{ $url }}" target="_blank" rel="noopener noreferrer">{{ $label }}</a>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
             <div>
@@ -36,7 +56,7 @@
                 {{-- Two links, two destinations: the design listed both and
                      they were both pointed at the sign-in while no signup
                      existed. "Become a Seller" is the signup now. --}}
-                @if (Route::has('seller.register'))
+                @if (Route::has('seller.register') && $business->seller_signup_enabled)
                     <a href="{{ route('seller.register') }}">Become a Seller</a>
                 @endif
                 @if (Route::has('seller.login'))
@@ -60,10 +80,19 @@
                 @endcustomer
                 <a href="{{ route('customer.cart') }}">Shopping Cart</a>
             </div>
+
+            @if ($footerPages !== [])
+                <div>
+                    <h4>Help &amp; Policies</h4>
+                    @foreach ($footerPages as $slug => $title)
+                        <a href="{{ route('customer.page', ['slug' => $slug]) }}">{{ $title }}</a>
+                    @endforeach
+                </div>
+            @endif
         </div>
 
         <div class="footerbottom">
-            <span>&copy; {{ \App\Support\IstDate::now()->format('Y') }} ZOONE ONE. All rights reserved.</span>
+            <span>&copy; {{ \App\Support\IstDate::now()->format('Y') }} {{ $business->business_name }}. All rights reserved.</span>
             <span>Discover Offers. Shop Smart.</span>
         </div>
     </div>

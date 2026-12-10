@@ -8,8 +8,9 @@
 @php($max = \App\Models\CartLine::MAX_QUANTITY)
 @php($typed = (int) ($quantities[$lineId] ?? $line->quantity))
 <div @class(['item', 'gone' => !$line->isAvailable()])>
-    {{-- Placeholder image, as in the design: there is no item image uploader yet. --}}
-    <img class="productimg" src="https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400&q=85" alt=""
+    {{-- The item's own image URL (http/https only), else the neutral placeholder. --}}
+    @php($photo = (string) $line->item->image_path)
+    <img class="productimg" src="{{ preg_match('#^https?://#i', $photo) === 1 ? $photo : asset('assets/customer/placeholder.svg') }}" alt=""
         aria-hidden="true">
 
     <div class="iteminfo">

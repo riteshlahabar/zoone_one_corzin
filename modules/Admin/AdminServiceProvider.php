@@ -12,6 +12,8 @@ use Modules\Admin\Catalog\Livewire\ItemList;
 use Modules\Admin\Catalog\Livewire\ItemModeration;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Category\Livewire\CategoryList;
+use Modules\Admin\Cms\Livewire\CmsPageForm;
+use Modules\Admin\Cms\Livewire\CmsPageList;
 use Modules\Admin\Commission\Livewire\CommissionSlabForm;
 use Modules\Admin\Commission\Livewire\CommissionSlabList;
 use Modules\Admin\Customer\Livewire\CustomerDetail;
@@ -27,6 +29,8 @@ use Modules\Admin\Payout\Livewire\PayoutStatement;
 use Modules\Admin\Payout\Livewire\SettlementRun;
 use Modules\Admin\Pincode\Livewire\PincodeForm;
 use Modules\Admin\Pincode\Livewire\PincodeList;
+use Modules\Admin\Refund\Livewire\RefundRequestList;
+use Modules\Admin\Refund\Livewire\RefundRequestReview;
 use Modules\Admin\Report\Livewire\CommissionReport;
 use Modules\Admin\Report\Livewire\CustomerReport;
 use Modules\Admin\Report\Livewire\ProductReport;
@@ -41,6 +45,7 @@ use Modules\Admin\Seller\Livewire\SellerCommissionForm;
 use Modules\Admin\Seller\Livewire\SellerList;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
+use Modules\Admin\Setting\Livewire\BusinessSettingsForm;
 use Modules\Admin\Setting\Livewire\MailSettingsForm;
 use Modules\Admin\Setting\Livewire\ReviewSettingsForm;
 use Modules\Admin\Setting\Livewire\SystemSettings;
@@ -101,6 +106,11 @@ class AdminServiceProvider extends ServiceProvider
         'admin.gst-rate-form' => GstRateForm::class,
         'admin.pincode-form' => PincodeForm::class,
         'admin.review-moderation' => ReviewModeration::class,
+        'admin.cms-page-list' => CmsPageList::class,
+        'admin.cms-page-form' => CmsPageForm::class,
+        'admin.business-settings-form' => BusinessSettingsForm::class,
+        'admin.refund-request-list' => RefundRequestList::class,
+        'admin.refund-request-review' => RefundRequestReview::class,
     ];
 
     public function boot(): void

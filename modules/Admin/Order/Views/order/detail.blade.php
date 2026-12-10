@@ -66,8 +66,9 @@
             </div>
         </div>
 
-        {{-- Read-only: the order is between the customer and the seller --}}
         <div class="col-xl-4">
+            @include('admin::order._actions')
+
             <div class="card">
                 <div class="card-header pb-0">
                     <h5 class="mb-0">Marketplace split</h5>

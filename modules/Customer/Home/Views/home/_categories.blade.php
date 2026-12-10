@@ -3,7 +3,7 @@
     (Grocery, Cleaning…) under the live super-categories, in admin's own
     order. A Services category opens its provider list; others open the
     item listing. Artwork is the category's own image URL, else the
-    design's placeholder set.
+    neutral placeholder.
 --}}
 @push('styles')
     <style>

@@ -54,7 +54,8 @@ final class OrderStateMachineTest extends TestCase
             $this->machine->assert($path[$i], $path[$i + 1], OrderActor::Seller);
         }
 
-        $this->assertTrue(OrderStatus::Delivered->isTerminal());
+        // Delivered's one exit is an approved refund request, never the seller.
+        $this->assertSame([], $this->machine->next(OrderStatus::Delivered, OrderActor::Seller));
     }
 
     public function test_capture_is_a_webhook_not_a_screen(): void
@@ -121,8 +122,12 @@ final class OrderStateMachineTest extends TestCase
 
     public function test_terminal_statuses_have_no_exit(): void
     {
-        $this->assertTrue(OrderStatus::Delivered->isTerminal());
         $this->assertTrue(OrderStatus::Refunded->isTerminal());
+
+        // Delivered refunds only as System (an approved refund request).
+        $this->assertSame([OrderStatus::Refunded], OrderStatus::Delivered->allowedTransitions());
+        $this->assertFalse($this->machine->allows(OrderStatus::Delivered, OrderStatus::Refunded, OrderActor::Admin));
+        $this->assertFalse($this->machine->allows(OrderStatus::Delivered, OrderStatus::Refunded, OrderActor::Customer));
 
         $this->assertFalse(OrderStatus::Rejected->isTerminal());
         $this->assertFalse(OrderStatus::Cancelled->isTerminal());
@@ -162,11 +167,12 @@ final class OrderStateMachineTest extends TestCase
     }
 
     /** Decision 05-12: admin does not control orders, so only the customer cancels. */
-    public function test_only_the_customer_may_cancel_a_live_order(): void
+    /** The seller never cancels; the customer and (since 10-12-2026) an admin may. */
+    public function test_only_the_customer_or_an_admin_may_cancel_a_live_order(): void
     {
         foreach ([OrderStatus::Placed, OrderStatus::Accepted, OrderStatus::Preparing, OrderStatus::Ready] as $live) {
             $this->assertSame(
-                [OrderActor::Customer],
+                [OrderActor::Customer, OrderActor::Admin],
                 TransitionTable::all()[$live->value][OrderStatus::Cancelled->value],
             );
         }

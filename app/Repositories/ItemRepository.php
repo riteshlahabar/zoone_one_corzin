@@ -84,6 +84,7 @@ final class ItemRepository implements ItemRepositoryContract
         ?int $maxPaise = null,
         string $sort = 'recommended',
         ?string $servesPincode = null,
+        ?string $search = null,
     ): Builder {
         $ids = array_values(array_unique(array_filter(array_map('intval', $categoryIds))));
 
@@ -93,6 +94,7 @@ final class ItemRepository implements ItemRepositoryContract
             ->whereIn('category_id', $ids === [] ? [0] : $ids)
             ->when($minPaise !== null, fn (Builder $q) => $q->where('price_paise', '>=', $minPaise))
             ->when($maxPaise !== null, fn (Builder $q) => $q->where('price_paise', '<=', $maxPaise))
+            ->matchingSearch((string) $search)
             ->tap(fn (Builder $q) => $this->servedBy($q, $servesPincode));
 
         // The sort key is matched against the vocabulary, never interpolated:

@@ -91,7 +91,7 @@
                     <div class="hero-kicker">THE SMARTER WAY TO SHOP LOCAL</div>
                     <h1>Shop smart.<br><em>Save more.</em></h1>
                     <p class="hero-description">Discover everyday favourites, explore trusted neighbourhood
-                        stores and unlock offers waiting around you.</p>
+                        stores and order from the businesses around you.</p>
                     <div class="hero-cta">
                         <a class="btn hero-primary" href="{{ route('customer.categories') }}">Explore categories
                             <span>&rarr;</span></a>
@@ -100,20 +100,19 @@
                     </div>
                     <div class="hero-proof">
                         <span>&#10022; Local stores</span>
-                        <span>&#10022; Great offers</span>
                         <span>&#10022; Easy discovery</span>
                     </div>
                 </div>
                 <div class="hero-art">
                     <div class="hero-image-frame">
-                        <img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1100&q=90"
+                        <img src="{{ asset('assets/customer/placeholder.svg') }}"
                             alt="A modern retail shopping experience">
                     </div>
                     <div class="hero-sticker sticker-top"><small>DISCOVER MORE</small><b>Local finds.<br>Smart
                             buys.</b></div>
                     <div class="hero-sticker sticker-bottom">
                         <span class="sticker-icon">&#65285;</span>
-                        <div><small>OFFERS AROUND YOU</small><b>More value, nearby</b></div>
+                        <div><small>SHOP NEARBY</small><b>More value, nearby</b></div>
                     </div>
                 </div>
             </div>
@@ -141,7 +140,7 @@
                 </div>
                 <div class="hero-art">
                     <div class="hero-image-frame">
-                        <img src="https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1100&q=90"
+                        <img src="{{ asset('assets/customer/placeholder.svg') }}"
                             alt="A local business serving a customer">
                     </div>
                     <div class="hero-sticker sticker-top"><small>SHOP WITH EASE</small><b>Stores that<br>fit your
@@ -176,7 +175,7 @@
                 </div>
                 <div class="hero-art">
                     <div class="hero-image-frame">
-                        <img src="https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1100&q=90"
+                        <img src="{{ asset('assets/customer/placeholder.svg') }}"
                             alt="City neighbourhood at dusk">
                     </div>
                     <div class="hero-sticker sticker-top"><small>EXPLORE YOUR CITY</small><b>Find what you<br>need,

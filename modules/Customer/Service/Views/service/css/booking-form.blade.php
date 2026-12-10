@@ -6,7 +6,7 @@
 #bookingForm{max-width:1190px;margin:30px auto 70px;padding:0 22px}
 #bookingForm .crumb{font-size:11px;color:#9296a6;margin-bottom:17px}
 #bookingForm .crumb b{color:var(--navy)}
-#bookingForm .hero{position:relative;min-height:225px;border-radius:22px;overflow:hidden;background:linear-gradient(105deg,rgba(15,24,69,.97) 0%,rgba(36,24,93,.91) 55%,rgba(47,29,112,.38) 100%),url('https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=1500') center 48%/cover;color:#fff;padding:30px 36px;display:flex;align-items:center;justify-content:space-between;gap:25px;box-shadow:0 16px 35px rgba(20,22,66,.12)}
+#bookingForm .hero{position:relative;min-height:225px;border-radius:22px;overflow:hidden;background:linear-gradient(105deg,rgba(15,24,69,.97) 0%,rgba(36,24,93,.91) 55%,rgba(47,29,112,.38) 100%);color:#fff;padding:30px 36px;display:flex;align-items:center;justify-content:space-between;gap:25px;box-shadow:0 16px 35px rgba(20,22,66,.12)}
 #bookingForm .hero:after{content:"";position:absolute;width:290px;height:290px;border:1px solid #ffffff20;border-radius:50%;right:13%;top:-100px;box-shadow:0 0 0 32px #ffffff09,0 0 0 64px #ffffff07}
 #bookingForm .hero-copy{position:relative;z-index:1;max-width:590px}
 #bookingForm .eyebrow{font-size:10px;font-weight:900;letter-spacing:2px;color:#ffb65e;text-transform:uppercase}

@@ -6,6 +6,7 @@ namespace Modules\Admin\Navigation;
 
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
+use App\Repositories\Contracts\RefundRequestRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\SellerActivityRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
@@ -26,6 +27,7 @@ final class AdminMenu
         private readonly SubscriptionRepositoryContract $subscriptions,
         private readonly SellerActivityRepositoryContract $activity,
         private readonly ReviewRepositoryContract $reviews,
+        private readonly RefundRequestRepositoryContract $refunds,
     ) {}
 
     /** @return list<array<string, mixed>> */
@@ -102,6 +104,14 @@ final class AdminMenu
                 'icon' => 'ecommerce',
                 'active' => 'admin.order.*',
             ],
+            [
+                'label' => 'Refund requests',
+                'route' => 'admin.refund.index',
+                'icon' => 'support-tickets',
+                'active' => 'admin.refund.*',
+                'badge' => $this->refundBadge(),
+                'badgeColour' => 'danger',
+            ],
 
             ['heading' => 'Money'],
             [
@@ -163,6 +173,18 @@ final class AdminMenu
                 // Not 'admin.setting.*': mail has its own entry below, and a
                 // wildcard here would light both rows on the mail screen.
                 'active' => 'admin.setting.index',
+            ],
+            [
+                'label' => 'Business settings',
+                'route' => 'admin.setting.business',
+                'icon' => 'landing-page',
+                'active' => 'admin.setting.business',
+            ],
+            [
+                'label' => 'Content pages',
+                'route' => 'admin.cms.index',
+                'icon' => 'blog',
+                'active' => 'admin.cms.*',
             ],
             [
                 'label' => 'Mail settings',
@@ -248,6 +270,14 @@ final class AdminMenu
         $inactive = $this->activity->inactiveCount();
 
         return $inactive > 0 ? (string) $inactive : null;
+    }
+
+    /** Refund requests waiting on a decision, or null when none. */
+    private function refundBadge(): ?string
+    {
+        $pending = $this->refunds->pendingCount();
+
+        return $pending > 0 ? (string) $pending : null;
     }
 
     /** 1–3★ reviews waiting for a decision, or null when none. */
