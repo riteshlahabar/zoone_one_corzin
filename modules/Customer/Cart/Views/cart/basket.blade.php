@@ -41,8 +41,16 @@
         @include('customer::cart.line', ['line' => $line])
     @endforeach
 
+    @include('customer::cart.coupon')
+
+    @php($discount = $coupon?->discount ?? \App\Support\Money::zero())
     <div class="vendorfoot">
-        <span>Basket total <b>{{ $priced->grandTotal->format() }}</b></span>
+        <span>
+            @unless ($discount->isZero())
+                Coupon <b class="discount">&minus; {{ $discount->format() }}</b> &middot;
+            @endunless
+            Basket total <b>{{ $priced->grandTotal->subtract($discount)->format() }}</b>
+        </span>
         <button type="button" class="actionlink" wire:click="clearBasket({{ $cart->id }})"
             wire:confirm="Empty your {{ $priced->seller->store_name }} basket?">Clear basket</button>
     </div>

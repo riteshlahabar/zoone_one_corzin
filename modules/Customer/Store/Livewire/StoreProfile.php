@@ -13,6 +13,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Modules\Customer\Shell\PendingCoupon;
 
 /**
  * `/stores/{id}` — one store's public profile and its shelf.
@@ -52,6 +53,11 @@ final class StoreProfile extends Component
 
         // Resolved now so a store that is not publicly listed 404s on arrival.
         $this->store();
+
+        // `?coupon=CODE` from an offer link: applied at this store's basket or booking.
+        if (request()->filled('coupon')) {
+            app(PendingCoupon::class)->remember($id, request()->query('coupon'));
+        }
     }
 
     public function showTab(string $tab): void

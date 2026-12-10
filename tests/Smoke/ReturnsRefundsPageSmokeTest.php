@@ -102,6 +102,8 @@ final class ReturnsRefundsPageSmokeTest extends TestCase
     {
         $order = $this->deliveredOrder();
         [$riceLine, $dalLine] = $order->lines()->orderBy('id')->get()->all();
+        // A ₹30 coupon share on the rice line: 3 packs paid ₹570.
+        $riceLine->forceFill(['discount_paise' => 3000])->save();
 
         $page = Livewire::actingAs($this->customer)
             ->test(OrderReturns::class, ['id' => $order->id])
@@ -119,10 +121,10 @@ final class ReturnsRefundsPageSmokeTest extends TestCase
             ->call('submit')
             ->assertHasErrors(["quantities.{$riceLine->id}" => 'min']);
 
-        // 2 of 3 rice at ₹200 + the whole dal line (1 × ₹150) = ₹550.
+        // 2 of 3 rice = ₹570 × 2/3 = ₹380, + the whole dal line (₹150) = ₹530.
         $page->set("quantities.{$riceLine->id}", 2)
             ->set("include.{$dalLine->id}", true)
-            ->assertSee(Money::fromPaise(55000)->format())
+            ->assertSee(Money::fromPaise(53000)->format())
             ->assertSee('2 items')
             ->set('requestType', RefundRequestType::ReturnRefund->value)
             ->call('submit')
@@ -131,7 +133,7 @@ final class ReturnsRefundsPageSmokeTest extends TestCase
 
         $request = RefundRequest::query()->where('order_id', $order->id)->sole();
         $this->assertSame(RefundRequestType::ReturnRefund, $request->request_type);
-        $this->assertSame(55000, $request->requestedAmount()->toPaise());
+        $this->assertSame(53000, $request->requestedAmount()->toPaise());
         $this->assertSame([2, 1], $request->lines()->orderBy('order_line_id')->pluck('qty')->all());
 
         // Success state on both screens.

@@ -156,6 +156,12 @@ final class AdminMenu
                 'badge' => $this->badges->reviewBadge(),
                 'badgeColour' => 'warning',
             ],
+            [
+                'label' => 'Seller coupons',
+                'route' => 'admin.coupon.index',
+                'icon' => 'bonus-kit',
+                'active' => 'admin.coupon.*',
+            ],
 
             ['heading' => 'Reports'],
             ...$this->reportItems(),

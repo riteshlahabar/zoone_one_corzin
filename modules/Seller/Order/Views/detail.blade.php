@@ -66,6 +66,12 @@
                                     <td colspan="4" class="text-end f-light">Items</td>
                                     <td class="text-end">{{ $order->itemsTotal()->format() }}</td>
                                 </tr>
+                                @unless ($order->discount()->isZero())
+                                    <tr>
+                                        <td colspan="4" class="text-end f-light">Your coupon {{ $order->coupon_code }}</td>
+                                        <td class="text-end text-success">&minus; {{ $order->discount()->format() }}</td>
+                                    </tr>
+                                @endunless
                                 <tr>
                                     <td colspan="4" class="text-end f-light">Delivery</td>
                                     <td class="text-end">{{ $order->deliveryFee()->format() }}</td>
@@ -170,6 +176,12 @@
                         <span class="f-light">Items</span>
                         <span>{{ $order->itemsTotal()->format() }}</span>
                     </div>
+                    @unless ($order->discount()->isZero())
+                        <div class="d-flex justify-content-between">
+                            <span class="f-light">Your coupon {{ $order->coupon_code }}</span>
+                            <span>&minus; {{ $order->discount()->format() }}</span>
+                        </div>
+                    @endunless
                     <div class="d-flex justify-content-between">
                         <span class="f-light">ZooneOne commission</span>
                         <span>&minus; {{ $order->commissionTotal()->format() }}</span>

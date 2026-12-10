@@ -27,6 +27,7 @@ use Modules\Customer\Service\Support\BookingDraft;
 #[Layout('customer::layouts.app')]
 final class BookingCheckout extends Component
 {
+    use Concerns\AppliesBookingCoupon;
     use Concerns\ReportsBookingErrors;
     use Concerns\ResolvesPublicService;
 
@@ -44,6 +45,8 @@ final class BookingCheckout extends Component
         if ($draft->startsAt($id) === null) {
             return $this->redirectRoute('customer.book.time', ['id' => $id], navigate: true);
         }
+
+        $this->applyPendingCoupon();
 
         return null;
     }
@@ -64,6 +67,7 @@ final class BookingCheckout extends Component
                 startsAt: $draft->startsAt($service->id),
                 answers: array_map('strval', (array) ($saved['answers'] ?? [])),
                 notes: $notes === '' ? null : $notes,
+                couponCode: $this->appliedCode(),
             ));
         } catch (BookingBlockedException $e) {
             $this->showBlocked($e);
@@ -83,6 +87,7 @@ final class BookingCheckout extends Component
         $package = $service->packages->firstWhere('id', $draft->packageId($service->id)) ?? $service->packages->first();
         $location = $draft->location($service->id) ?? ServiceLocation::AtCustomer;
         $fee = $location === ServiceLocation::AtCustomer ? (int) $service->visit_fee_paise : 0;
+        $coupon = $this->couponQuote($service);
         $answers = [];
 
         foreach ($services->questionsForCategory((int) $service->category_id) as $question) {
@@ -99,7 +104,9 @@ final class BookingCheckout extends Component
             'address' => isset($saved['address_id']) ? $addresses->findForCustomer((int) $saved['address_id'], (int) Auth::id()) : null,
             'answers' => $answers,
             'fee' => $fee,
-            'total' => (int) $package->price_paise + $fee,
+            'total' => (int) $package->price_paise + $fee - ($coupon?->discount->toPaise() ?? 0),
+            'coupon' => $coupon,
+            'offers' => $this->couponOffers($service),
             'rating' => $reviews->ratingForSeller((int) $service->seller_id),
             'rules' => app(SellerBookingRuleRepositoryContract::class)->forSeller((int) $service->seller_id),
         ])->title('Review your booking | ZOONE ONE');

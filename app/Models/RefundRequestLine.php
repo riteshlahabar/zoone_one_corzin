@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One order line a refund request covers, with the quantity chosen and the
- * amount snapshot (unit price × qty, integer paise) taken when it was raised.
+ * amount snapshot (paid for that qty after coupon, integer paise) taken when it was raised.
  * Written once by RequestRefundAction, never edited.
  */
 #[Fillable(['refund_request_id', 'order_line_id', 'qty', 'amount_paise'])]

@@ -23,6 +23,8 @@ use Modules\Seller\Http\Controllers\LogoutController;
 use Modules\Seller\Http\Controllers\OrderInvoiceController;
 use Modules\Seller\Http\Controllers\RazorpayWebhookController;
 use Modules\Seller\Http\Controllers\RefundPhotoController;
+use Modules\Seller\Marketing\Livewire\CouponForm;
+use Modules\Seller\Marketing\Livewire\CouponList;
 use Modules\Seller\Order\Livewire\ActiveOrders;
 use Modules\Seller\Order\Livewire\CompletedOrders;
 use Modules\Seller\Order\Livewire\IncomingOrders;
@@ -173,6 +175,13 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
         Route::prefix('enquiries')->name('enquiry.')->group(function (): void {
             Route::get('/', EnquiryInbox::class)->name('index');
             Route::get('{id}', EnquiryReply::class)->whereNumber('id')->name('show');
+        });
+
+        // Marketing → Coupons. The {id} is scoped by CouponRepository::findForSeller().
+        Route::prefix('coupons')->name('coupon.')->group(function (): void {
+            Route::get('/', CouponList::class)->name('index');
+            Route::get('create', CouponForm::class)->name('create');
+            Route::get('{id}/edit', CouponForm::class)->whereNumber('id')->name('edit');
         });
 
         // The store's plan. No {id}: the store is CurrentStore, and a picked

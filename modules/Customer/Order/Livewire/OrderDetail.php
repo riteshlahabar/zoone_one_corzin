@@ -14,8 +14,8 @@ use Livewire\Component;
  * One of the customer's own orders: its lines, its totals, its address, and
  * the single move a customer may make on it.
  *
- * LoadsOwnOrder is the customer-scoped lookup, DerivesOrderProgress turns the
- * status into the design's four-step strip, and CancelsOwnOrder owns the
+ * LoadsOwnOrder is the customer-scoped lookup, DerivesOrderProgress and
+ * DerivesStatusTrail draw the timed step strip, and CancelsOwnOrder owns the
  * cancellation form. A return / refund is raised on its own page
  * (OrderReturns); this screen links there and shows the request's status.
  */
@@ -25,6 +25,7 @@ final class OrderDetail extends Component
 {
     use Concerns\CancelsOwnOrder;
     use Concerns\DerivesOrderProgress;
+    use Concerns\DerivesStatusTrail;
     use Concerns\LoadsOwnOrder;
 
     public function render(): View
@@ -37,7 +38,7 @@ final class OrderDetail extends Component
             'refundRequest' => $order->refundRequest,
             'refundWindowDays' => $window->days(),
             'order' => $order,
-            'milestones' => $this->milestones($order),
+            'trail' => $this->statusTrail($order),
             'stopped' => $this->isStopped($order->status),
             'tone' => $this->statusTone($order->status),
             'headline' => $this->progressHeadline($order),

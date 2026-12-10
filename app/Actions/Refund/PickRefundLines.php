@@ -14,8 +14,7 @@ use App\Models\OrderLine;
  * never from anything the client sent.
  *
  * Every id must be a line of this order and every quantity 1..ordered qty.
- * The whole line keeps its charged line total; a part quantity is unit price
- * × qty, all integer paise.
+ * Amounts are what was paid (after the line's coupon share), integer paise.
  */
 final class PickRefundLines
 {
@@ -52,11 +51,16 @@ final class PickRefundLines
         return $picked;
     }
 
-    /** The one pricing rule, also read by the page's live refund summary. */
+    /**
+     * The one pricing rule, also read by the page's live refund summary: what
+     * the customer actually paid for the line (line total less its coupon
+     * share), prorated by quantity and rounded down to whole paise.
+     */
     public static function amountPaise(OrderLine $line, int $qty): int
     {
-        return $qty === (int) $line->quantity
-            ? (int) $line->line_total_paise
-            : (int) $line->unit_price_paise * $qty;
+        $ordered = max(1, (int) $line->quantity);
+        $paid = max(0, (int) $line->line_total_paise - (int) $line->discount_paise);
+
+        return $qty >= $ordered ? $paid : intdiv($paid * $qty, $ordered);
     }
 }

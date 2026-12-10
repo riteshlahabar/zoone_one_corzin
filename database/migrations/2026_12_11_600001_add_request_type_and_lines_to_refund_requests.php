@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Schema;
  * order lines, in what quantity, the request covers.
  *
  * refund_request_lines.amount_paise is a snapshot taken when the request is
- * raised (unit price × quantity, integer paise); the requested amount is their
+ * raised (paid for that quantity, after coupon; integer paise); the requested amount is their
  * sum. Requests raised before this page have no lines.
  *
  * The reason list now follows the design: the old "quality_issue" reads as
