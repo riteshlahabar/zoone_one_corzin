@@ -18,6 +18,7 @@ use Modules\Seller\Booking\Livewire\SlotSchedule;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Modules\Seller\Catalog\Livewire\ServiceForm;
+use Modules\Seller\Catalog\Livewire\ServiceList;
 use Modules\Seller\Catalog\Livewire\StockBoard;
 use Modules\Seller\Http\Controllers\LogoutController;
 use Modules\Seller\Http\Controllers\OrderInvoiceController;
@@ -148,8 +149,10 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
             Route::get('{id}/edit', ItemForm::class)->whereNumber('id')->name('edit');
         });
 
-        // A Services store's own form. The {id} is scoped by findOwnedService().
+        // Services: the list narrows OwnCatalogTable to kind = service; the form's
+        // {id} is scoped by findOwnedService().
         Route::prefix('services')->name('service.')->group(function (): void {
+            Route::get('/', ServiceList::class)->name('index');
             Route::get('create', ServiceForm::class)->name('create');
             Route::get('{id}/edit', ServiceForm::class)->whereNumber('id')->name('edit');
         });
