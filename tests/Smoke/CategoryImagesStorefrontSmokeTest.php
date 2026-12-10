@@ -44,7 +44,7 @@ final class CategoryImagesStorefrontSmokeTest extends TestCase
     public function test_home_tiles_show_the_image_or_the_placeholder(): void
     {
         $this->get(route('customer.home'))->assertOk()
-            ->assertSee('/storage/categories/Fruit01.png', false)
+            ->assertSee('/uploads/categories/Fruit01.png', false)
             ->assertSee(self::PLACEHOLDER, false)
             ->assertDontSee('evil.test', false);
     }
@@ -52,8 +52,8 @@ final class CategoryImagesStorefrontSmokeTest extends TestCase
     public function test_all_categories_page_shows_category_and_super_category_images(): void
     {
         $this->get(route('customer.categories'))->assertOk()
-            ->assertSee('/storage/categories/Fruit01.png', false)
-            ->assertSee('/storage/super-categories/Prod01.webp', false)
+            ->assertSee('/uploads/categories/Fruit01.png', false)
+            ->assertSee('/uploads/super-categories/Prod01.webp', false)
             ->assertSee(self::PLACEHOLDER, false)
             ->assertDontSee('evil.test', false);
     }
@@ -61,7 +61,7 @@ final class CategoryImagesStorefrontSmokeTest extends TestCase
     public function test_category_listing_header_shows_its_image(): void
     {
         $this->get(route('customer.catalog', ['category' => 'fruits']))->assertOk()
-            ->assertSee('/storage/categories/Fruit01.png', false);
+            ->assertSee('/uploads/categories/Fruit01.png', false);
 
         $this->get(route('customer.catalog', ['category' => 'evil']))->assertOk()
             ->assertSee(self::PLACEHOLDER, false)
@@ -71,10 +71,10 @@ final class CategoryImagesStorefrontSmokeTest extends TestCase
     public function test_services_and_offers_pages_render_images(): void
     {
         $this->get(route('customer.services'))->assertOk()
-            ->assertSee('/storage/categories/Plumb01.jpg', false);
+            ->assertSee('/uploads/categories/Plumb01.jpg', false);
 
         $this->get(route('customer.offers'))->assertOk()
-            ->assertSee('/storage/super-categories/Prod01.webp', false);
+            ->assertSee('/uploads/super-categories/Prod01.webp', false);
     }
 
     public function test_unsafe_paths_are_refused(): void
@@ -88,8 +88,8 @@ final class CategoryImagesStorefrontSmokeTest extends TestCase
             $this->assertStringEndsWith(self::PLACEHOLDER, CategoryImageUrl::orPlaceholder($bad));
         }
 
-        $this->assertStringEndsWith('/storage/categories/Ab9.jpeg', (string) CategoryImageUrl::for('categories/Ab9.jpeg'));
-        $this->assertStringEndsWith('/storage/super-categories/Z1.webp', (string) CategoryImageUrl::for('super-categories/Z1.webp'));
+        $this->assertStringEndsWith('/uploads/categories/Ab9.jpeg', (string) CategoryImageUrl::for('categories/Ab9.jpeg'));
+        $this->assertStringEndsWith('/uploads/super-categories/Z1.webp', (string) CategoryImageUrl::for('super-categories/Z1.webp'));
     }
 
     private function category(SuperCategory $vertical, string $name, string $slug, ?string $image): void

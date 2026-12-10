@@ -6,13 +6,14 @@ namespace App\Support;
 
 use App\Models\SuperCategory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Turns a stored category / super-category image path into an <img src>.
  *
  * Only files SaveCategoryImageAction wrote are accepted: they always look
  * like `categories/{random}.{jpg|jpeg|png|webp}` or the same under
- * `super-categories/`. No URL, no `..`, no other folder or host can pass —
+ * `super-categories/` (public disk = public/uploads). No URL, no `..`, no other folder or host can pass —
  * anything else gives null and the caller draws the placeholder.
  */
 final class CategoryImageUrl
@@ -23,11 +24,11 @@ final class CategoryImageUrl
 
     public const PLACEHOLDER = 'assets/customer/placeholder.svg';
 
-    private const STORED = '#^(?:categories|super-categories)/[A-Za-z0-9]{1,100}\.(?:jpe?g|png|webp)$#';
+    private const STORED = '#\A(?:categories|super-categories)/[A-Za-z0-9]{1,100}\.(?:jpe?g|png|webp)\z#';
 
     public static function for(?string $path): ?string
     {
-        return self::isStored($path) ? asset('storage/'.$path) : null;
+        return self::isStored($path) ? Storage::disk('public')->url((string) $path) : null;
     }
 
     /** The image, or the neutral storefront placeholder. */

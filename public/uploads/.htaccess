@@ -1,0 +1,37 @@
+# Uploaded images only: nothing in this folder may run as code.
+
+# No directory listings.
+Options -Indexes
+
+# Never hand a file to PHP or a CGI handler.
+RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .phps .pht .cgi .pl .py .sh .asp .aspx .jsp
+RemoveType .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .phps .pht
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+
+# Serve only images; refuse everything else (scripts, html, svg, .htaccess).
+<FilesMatch "(?i)\.(jpe?g|png|webp)$">
+    Require all granted
+</FilesMatch>
+<FilesMatch "(?i)^(?!.*\.(jpe?g|png|webp)$).*$">
+    Require all denied
+</FilesMatch>
+
+# Browsers must not guess a different type for an uploaded file.
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Content-Security-Policy "default-src 'none'; img-src 'self'; sandbox"
+</IfModule>
+
+# The root public/.htaccess rewrites unknown paths to index.php; keep
+# missing images a plain 404 instead of booting the app.
+<IfModule mod_rewrite.c>
+    RewriteEngine Off
+</IfModule>

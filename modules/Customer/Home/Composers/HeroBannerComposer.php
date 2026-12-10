@@ -6,8 +6,8 @@ namespace Modules\Customer\Home\Composers;
 
 use App\Enums\HomeBannerLinkType;
 use App\Repositories\Contracts\HomeBannerRepositoryContract;
+use App\Support\BannerImagePath;
 use App\Support\IstDate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 /**
@@ -49,7 +49,7 @@ final class HeroBannerComposer
         };
 
         return [
-            'src' => Storage::disk('public')->url((string) $banner['image_path']),
+            'src' => BannerImagePath::urlOrPlaceholder((string) $banner['image_path']),
             'alt' => $banner['title'] ?: null,
             'href' => $href,
             'external' => $href !== null && preg_match('#^https?://#i', $href) === 1 && ! str_starts_with($href, url('/')),

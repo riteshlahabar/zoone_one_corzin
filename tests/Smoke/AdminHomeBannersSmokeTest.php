@@ -32,7 +32,7 @@ final class AdminHomeBannersSmokeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Storage::fake('public');
+        Storage::fake('public', ['url' => config('filesystems.disks.public.url')]);
     }
 
     private ?User $adminUser = null;
@@ -149,7 +149,7 @@ final class AdminHomeBannersSmokeTest extends TestCase
 
         $this->assertSame(3, substr_count($html, '<div class="hero-image-frame">'));
         $this->assertStringNotContainsString('class="hero-banner-link"', $html);
-        $this->assertStringNotContainsString('/storage/banners/', $html);
+        $this->assertStringNotContainsString('/uploads/banners/', $html);
     }
 
     public function test_replacing_and_deleting_remove_the_file_and_refresh_the_cache(): void
@@ -172,7 +172,7 @@ final class AdminHomeBannersSmokeTest extends TestCase
 
         $this->assertDatabaseCount('home_banners', 0);
         Storage::disk('public')->assertMissing($banner->image_path);
-        $this->get(route('customer.home'))->assertDontSee('/storage/banners/', false);
+        $this->get(route('customer.home'))->assertDontSee('/uploads/banners/', false);
     }
 
     public function test_import_updates_by_id_and_needs_an_image_for_new_rows(): void

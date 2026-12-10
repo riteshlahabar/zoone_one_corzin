@@ -29,7 +29,7 @@ final class StoreStorefrontSmokeTest extends TestCase
     {
         parent::setUp();
 
-        Storage::fake('public');
+        Storage::fake('public', ['url' => config('filesystems.disks.public.url')]);
         $this->buildBasketFixture('storefront');
     }
 
@@ -116,8 +116,8 @@ final class StoreStorefrontSmokeTest extends TestCase
         ]);
 
         $this->get($profile)->assertOk()
-            ->assertSee('/storage/stores/'.$this->store->id.'/logo-abc.png', false)
-            ->assertSee('/storage/stores/'.$this->store->id.'/cover-abc.png', false)
+            ->assertSee('/uploads/stores/'.$this->store->id.'/logo-abc.png', false)
+            ->assertSee('/uploads/stores/'.$this->store->id.'/cover-abc.png', false)
             ->assertSeeText('~25 min');
 
         Livewire::test(StoreProfile::class, ['id' => $this->store->id])
@@ -125,7 +125,7 @@ final class StoreStorefrontSmokeTest extends TestCase
             ->assertSeeText('Family bakery since 1990.');
 
         $this->get(route('customer.stores'))->assertOk()
-            ->assertSee('/storage/stores/'.$this->store->id.'/cover-abc.png', false)
+            ->assertSee('/uploads/stores/'.$this->store->id.'/cover-abc.png', false)
             ->assertSeeText('Ready in ~25 min');
     }
 
