@@ -10,7 +10,7 @@
         ['Commission', 'What the platform takes on each order.', 'admin.commission.index', 'fa-percent'],
         ['GST rates', 'Rates sellers pick for their products.', 'admin.gst.index', 'fa-file-invoice'],
         ['Review settings', 'Which stores show as top-rated on the home page.', 'admin.setting.reviews', 'fa-star'],
-        ['Pincodes', 'Areas where stores can register and deliver.', 'admin.pincode.index', 'fa-location-dot'],
+        ['Pincodes', 'India pincode list and how many sellers cover each.', 'admin.pincode.index', 'fa-location-dot'],
         ['Sellers', $storeCount . ' ' . Str::plural('store', $storeCount) . ' — delivery fee, hours and radius are set per store.', 'admin.seller.index', 'fa-store'],
     ];
 @endphp

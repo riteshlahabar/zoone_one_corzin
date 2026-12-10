@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Seller\Auth\Livewire\Concerns;
 
 use App\Enums\UserRole;
+use App\Support\IndianStates;
 use App\Support\Pincode;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -18,7 +19,7 @@ trait ValidatesRegistration
     /** On-screen order, for the scroll-to-first-invalid rule. */
     private const FIELD_ORDER = [
         'ownerName', 'phone', 'email', 'superCategoryId', 'storeName',
-        'addressLine', 'pincode', 'categoryId', 'password', 'acceptTerms', 'otp',
+        'addressLine', 'addressLine2', 'landmark', 'city', 'state', 'pincode', 'categoryId', 'password', 'acceptTerms', 'otp',
     ];
 
     /**
@@ -61,7 +62,11 @@ trait ValidatesRegistration
                 Rule::exists('super_categories', 'id')->whereNotNull('type')->where('is_active', true)],
             'storeName' => ['required', 'string', 'max:150'],
             'addressLine' => ['required', 'string', 'max:255'],
-            'pincode' => ['required', 'string', Pincode::RULE],
+            'addressLine2' => ['nullable', 'string', 'max:255'],
+            'landmark' => ['nullable', 'string', 'max:150'],
+            'city' => ['required', 'string', 'max:80'],
+            'state' => ['required', 'string', Rule::in(IndianStates::ALL)],
+            'pincode' => ['required', 'string', Pincode::RULE, Rule::exists('pincodes', 'pincode')],
             'categoryId' => [
                 $this->categories()->isNotEmpty() ? 'required' : 'nullable', 'integer',
                 Rule::in($this->categories()->keys()->all()),
@@ -89,10 +94,17 @@ trait ValidatesRegistration
             'superCategoryId.exists' => 'Choose Products, Services or Both.',
             'storeName.required' => 'Enter your business or brand name.',
             'storeName.max' => 'A business name cannot exceed 150 characters.',
-            'addressLine.required' => 'Enter the street address of the business.',
+            'addressLine.required' => 'Enter address line 1: shop number, building and street.',
             'addressLine.max' => 'An address cannot exceed 255 characters.',
             'pincode.required' => 'Enter the 6-digit pincode of the business.',
+            'addressLine2.max' => 'Address line 2 cannot exceed 255 characters.',
+            'landmark.max' => 'A landmark cannot exceed 150 characters.',
+            'city.required' => 'Enter the city or district of the business.',
+            'city.max' => 'A city name cannot exceed 80 characters.',
+            'state.required' => 'Choose the state or union territory.',
+            'state.in' => 'Choose a state or union territory from the list.',
             'pincode.regex' => Pincode::MESSAGE,
+            'pincode.exists' => 'We do not recognise that pincode. Check the 6 digits and try again.',
             'categoryId.required' => 'Choose your business category.',
             'categoryId.integer' => 'Choose your business category from the list.',
             'categoryId.in' => 'Choose a business category from the list.',

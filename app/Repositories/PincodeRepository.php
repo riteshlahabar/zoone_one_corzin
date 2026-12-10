@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Models\PincodeCentroid;
+use App\Repositories\Concerns\MatchesSalesCoverage;
 use App\Repositories\Contracts\PincodeRepositoryContract;
 use App\Support\Pincode;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,6 +18,8 @@ use Illuminate\Support\Collection;
  */
 final class PincodeRepository implements PincodeRepositoryContract
 {
+    use MatchesSalesCoverage;
+
     public function centroid(string $pincode): ?PincodeCentroid
     {
         $pincode = Pincode::normalise($pincode);
@@ -79,8 +82,55 @@ final class PincodeRepository implements PincodeRepositoryContract
         return PincodeCentroid::query()->count();
     }
 
+    /**
+     * Every pincode with how many approved stores sell to it. The count is a
+     * correlated subquery of builder calls; `count(*)` is a constant
+     * expression, the same one Eloquent's own withCount() emits.
+     */
     public function listQuery(): Builder
     {
-        return PincodeCentroid::query();
+        return PincodeCentroid::query()
+            ->select('pincodes.*')
+            ->selectSub($this->approvedSellersCoveringPincodeRow()->selectRaw('count(*)'), 'sellers_count');
+    }
+
+    public function onlyWithSellers(Builder $query): void
+    {
+        $query->whereExists($this->approvedSellersCoveringPincodeRow());
+    }
+
+    public function states(): array
+    {
+        return PincodeCentroid::query()->distinct()->orderBy('state')->pluck('state')->all();
+    }
+
+    public function stateExists(string $state): bool
+    {
+        return PincodeCentroid::query()->where('state', $state)->exists();
+    }
+
+    public function cityExists(string $state, string $city): bool
+    {
+        return PincodeCentroid::query()->where('state', $state)->where('city', $city)->exists();
+    }
+
+    public function suggestCities(string $term, int $limit = 8): array
+    {
+        $term = mb_substr(trim($term), 0, 80);
+
+        if ($term === '') {
+            return [];
+        }
+
+        return PincodeCentroid::query()
+            ->select(['city', 'state'])
+            ->distinct()
+            ->where('city', 'like', addcslashes($term, '%_\\').'%')
+            ->orderBy('city')
+            ->orderBy('state')
+            ->limit($limit)
+            ->get()
+            ->map(fn (PincodeCentroid $row): array => ['city' => (string) $row->city, 'state' => (string) $row->state])
+            ->all();
     }
 }

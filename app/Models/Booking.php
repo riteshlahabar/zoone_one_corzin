@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\BookingEventKind;
 use App\Enums\BookingStatus;
 use App\Enums\ServiceLocation;
 use App\Support\Money;
@@ -109,6 +110,19 @@ class Booking extends Model
     public function hasPendingReschedule(): bool
     {
         return $this->reschedule_starts_at !== null;
+    }
+
+    /** Cancelled, and the provider did it (ProviderCancelBookingAction's event). */
+    public function cancelledByProvider(): bool
+    {
+        return $this->status === BookingStatus::Cancelled
+            && $this->events->contains(fn (BookingEvent $event): bool => $event->kind === BookingEventKind::ProviderCancelled);
+    }
+
+    /** The status chip text, naming the provider when it cancelled. */
+    public function statusLabel(): string
+    {
+        return $this->cancelledByProvider() ? 'Cancelled by provider' : $this->status->label();
     }
 
     /** @return list<array{label: string, answer: string}> */

@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Enums\UserRole;
 use App\Models\PincodeCentroid;
+use App\Models\User;
+use App\Repositories\Contracts\AddressRepositoryContract;
 use App\Repositories\Contracts\PincodeRepositoryContract;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * The customer's chosen location, for the length of a session.
@@ -29,12 +33,21 @@ final class CustomerLocation
     public function __construct(
         private readonly Session $session,
         private readonly PincodeRepositoryContract $pincodes,
+        private readonly AddressRepositoryContract $addresses,
     ) {}
 
-    /** The six digits, or null when the customer has not chosen yet. */
+    /**
+     * The six digits, or null when the customer has not chosen yet.
+     *
+     * A signed-in customer who has not chosen in this session starts from
+     * their default address pincode. "Show everywhere" stores an empty value,
+     * which is a choice too, so the default does not creep back.
+     */
     public function pincode(): ?string
     {
-        $pincode = (string) $this->session->get(self::SESSION_KEY, '');
+        $pincode = $this->session->has(self::SESSION_KEY)
+            ? (string) $this->session->get(self::SESSION_KEY, '')
+            : $this->defaultAddressPincode();
 
         // A session written by an older build, or edited by hand, is ignored
         // rather than trusted — this value reaches a database lookup.
@@ -62,7 +75,18 @@ final class CustomerLocation
 
     public function forget(): void
     {
-        $this->session->forget(self::SESSION_KEY);
+        $this->session->put(self::SESSION_KEY, '');
+    }
+
+    private function defaultAddressPincode(): string
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User || $user->role !== UserRole::Customer) {
+            return '';
+        }
+
+        return (string) ($this->addresses->defaultForCustomer((int) $user->id)?->pincode ?? '');
     }
 
     /**

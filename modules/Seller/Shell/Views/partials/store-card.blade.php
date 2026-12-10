@@ -17,7 +17,7 @@
             <div>
                 <p class="mb-0 f-w-600">{{ $seller->delivery_type->label() }}</p>
                 <span class="f-12 f-light">
-                    Serving {{ rtrim(rtrim((string) $seller->zone_radius_km, '0'), '.') }} km around {{ $seller->city }}
+                    Selling to {{ app(\App\Support\CoverageSummary::class)->for($seller) }}
                 </span>
             </div>
         </div>

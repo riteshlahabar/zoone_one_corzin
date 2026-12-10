@@ -30,7 +30,22 @@
         </div>
 
         @include('seller-auth::partials.input', ['name' => 'storeName', 'id' => 'business', 'label' => 'Business name', 'placeholder' => 'Enter your business / brand name', 'autocomplete' => 'organization'])
-        @include('seller-auth::partials.input', ['name' => 'addressLine', 'id' => 'address', 'label' => 'Business address', 'placeholder' => 'Shop number, building, street, area', 'autocomplete' => 'street-address'])
+        @include('seller-auth::partials.input', ['name' => 'addressLine', 'id' => 'address', 'label' => 'Address line 1', 'placeholder' => 'Shop number, building, street', 'autocomplete' => 'address-line1'])
+
+        <div class="two">
+            <div class="field">
+                <label for="address2">Address line 2</label>
+                <input id="address2" data-field="addressLine2" class="@error('addressLine2') is-invalid @enderror"
+                    wire:model="addressLine2" placeholder="Area, locality (optional)" autocomplete="address-line2">
+                @error('addressLine2')<div class="err">{{ $message }}</div>@enderror
+            </div>
+            <div class="field">
+                <label for="landmark">Landmark</label>
+                <input id="landmark" data-field="landmark" class="@error('landmark') is-invalid @enderror"
+                    wire:model="landmark" placeholder="Near … (optional)">
+                @error('landmark')<div class="err">{{ $message }}</div>@enderror
+            </div>
+        </div>
 
         <div class="two">
             <div class="field">
@@ -40,6 +55,21 @@
                 @error('pincode')<div class="err">{{ $message }}</div>@enderror
                 @if ($resolvedPlace !== '')<div class="hint">{{ $resolvedPlace }}</div>@endif
             </div>
+            @include('seller-auth::partials.input', ['name' => 'city', 'id' => 'city', 'label' => 'City', 'placeholder' => 'City or district', 'autocomplete' => 'address-level2'])
+        </div>
+
+        <div class="field">
+            <label for="state">State <span class="req">*</span></label>
+            <select id="state" data-field="state" class="@error('state') is-invalid @enderror" wire:model="state" autocomplete="address-level1">
+                <option value="">Select state / union territory</option>
+                @foreach ($states as $stateName)
+                    <option value="{{ $stateName }}">{{ $stateName }}</option>
+                @endforeach
+            </select>
+            @error('state')<div class="err">{{ $message }}</div>@enderror
+        </div>
+
+        <div class="two">
             <div class="field">
                 <label for="category">Business category @if ($categoryOptions->isNotEmpty())<span class="req">*</span>@endif</label>
                 <select id="category" data-field="categoryId" class="@error('categoryId') is-invalid @enderror" wire:model="categoryId">

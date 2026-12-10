@@ -11,6 +11,7 @@ use Modules\Seller\Auth\Livewire\Login;
 use Modules\Seller\Auth\Livewire\Register;
 use Modules\Seller\Booking\Livewire\BookingDetail;
 use Modules\Seller\Booking\Livewire\BookingQueue;
+use Modules\Seller\Booking\Livewire\BookingRulesForm;
 use Modules\Seller\Booking\Livewire\EnquiryInbox;
 use Modules\Seller\Booking\Livewire\EnquiryReply;
 use Modules\Seller\Booking\Livewire\SlotSchedule;
@@ -32,6 +33,7 @@ use Modules\Seller\Order\Livewire\RefundRequests;
 use Modules\Seller\Payout\Livewire\EarningsStatement;
 use Modules\Seller\Payout\Livewire\EarningsSummary;
 use Modules\Seller\Shell\Livewire\Dashboard;
+use Modules\Seller\Store\Livewire\SalesCoverage;
 use Modules\Seller\Store\Livewire\StoreProfileForm;
 use Modules\Seller\Store\Livewire\StoreStorefrontForm;
 use Modules\Seller\Store\Livewire\StoreTimingsForm;
@@ -166,6 +168,7 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
         Route::prefix('bookings')->name('booking.')->group(function (): void {
             Route::get('/', BookingQueue::class)->name('index');
             Route::get('slots', SlotSchedule::class)->name('slots');
+            Route::get('rules', BookingRulesForm::class)->name('rules');
             Route::get('{id}', BookingDetail::class)->whereNumber('id')->name('show');
         });
 
@@ -212,6 +215,8 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
             Route::get('storefront', StoreStorefrontForm::class)->name('storefront');
             Route::get('timings', StoreTimingsForm::class)->name('timings');
             Route::get('zone', StoreZoneForm::class)->name('zone');
+            // Sales coverage: always the signed-in store's own, never an id.
+            Route::get('coverage', SalesCoverage::class)->name('coverage');
         });
     });
 });

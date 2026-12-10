@@ -27,15 +27,12 @@ final class StoreZoneForm extends StoreSettingsForm
     protected function formConfig(): FormConfig
     {
         return FormConfig::make('Delivery zone')
-            ->subtitle('Customers outside this radius will not see your store. Keep it to the area you can actually reach.')
+            ->subtitle('How customers get their order, and where your shop is on the map. Where you sell is set on My store → Sales coverage.')
             ->section('Fulfilment', [
-                Field::checkbox('offers_delivery', 'Home delivery')->width(3)
+                Field::checkbox('offers_delivery', 'Home delivery')->width(6)
                     ->hint('You deliver to the customer.'),
-                Field::checkbox('offers_pickup', 'Pickup')->width(3)
+                Field::checkbox('offers_pickup', 'Pickup')->width(6)
                     ->hint('The customer collects from your shop. Keep at least one on.'),
-                Field::number('zone_radius_km', 'Service radius')
-                    ->required()->width(6)->suffix('km')->step('0.1')
-                    ->hint('Between 0.5 and 50 km.'),
             ])
             ->section('Shop location', [
                 // step=any: a coordinate is seven decimal places, and the
@@ -55,7 +52,6 @@ final class StoreZoneForm extends StoreSettingsForm
         return [
             'offers_delivery' => $store->delivery_type->allowsDelivery(),
             'offers_pickup' => $store->delivery_type->allowsPickup(),
-            'zone_radius_km' => (string) $store->zone_radius_km,
             'lat' => (string) $store->lat,
             'lng' => (string) $store->lng,
         ];
@@ -67,8 +63,6 @@ final class StoreZoneForm extends StoreSettingsForm
             'form.offers_delivery' => ['boolean'],
             // Both off would leave a store with no way to hand over an order.
             'form.offers_pickup' => ['boolean', 'accepted_if:form.offers_delivery,false'],
-            // The column is decimal(5,2); 50 km is the operational cap for v1.
-            'form.zone_radius_km' => ['required', 'numeric', 'min:0.5', 'max:50'],
             'form.lat' => ['required', 'numeric', 'between:-90,90'],
             'form.lng' => ['required', 'numeric', 'between:-180,180'],
         ];
@@ -78,10 +72,6 @@ final class StoreZoneForm extends StoreSettingsForm
     {
         return [
             'form.offers_pickup.accepted_if' => 'Turn on home delivery, pickup or both — customers need a way to get their order.',
-            'form.zone_radius_km.required' => 'Enter how many kilometres around your shop you serve.',
-            'form.zone_radius_km.numeric' => 'The radius must be a number of kilometres, like 5 or 7.5.',
-            'form.zone_radius_km.min' => 'The radius must be at least 0.5 km.',
-            'form.zone_radius_km.max' => 'The radius cannot exceed 50 km.',
             'form.lat.required' => 'Enter your shop latitude so customers nearby can find you.',
             'form.lat.numeric' => 'Latitude must be a number, like 18.5204303.',
             'form.lat.between' => 'Latitude must be between -90 and 90.',

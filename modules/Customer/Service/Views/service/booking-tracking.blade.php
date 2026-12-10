@@ -28,7 +28,7 @@
     </section>
 
     <div class="toolbar" wire:poll.60s>
-        <span class="status tone-{{ $booking->status->tone() }}">{{ mb_strtoupper($booking->status->label()) }}</span>
+        <span class="status tone-{{ $booking->status->tone() }}">{{ mb_strtoupper($booking->statusLabel()) }}</span>
         <a class="btn primary" href="{{ route('customer.booking', ['id' => $booking->id]) }}" wire:navigate>View full booking details &rarr;</a>
     </div>
 
@@ -37,7 +37,7 @@
             <div class="panel">
                 <div class="panel-head"><div><h2>Booking progress</h2><p class="sub">Your service request, from placement to completion</p></div></div>
                 <div class="livebar">@unless ($booking->status->isTerminal())<span class="pulse"></span>@endunless
-                    <div><strong>{{ $booking->status->label() }}</strong><small>{{ $booking->status->hint() }}{{ $booking->status_reason ? ' Reason: '.$booking->status_reason : '' }}</small></div></div>
+                    <div><strong>{{ $booking->statusLabel() }}</strong><small>{{ $booking->status->hint() }}{{ $booking->status_reason ? ' Reason: '.$booking->status_reason : '' }}</small></div></div>
                 <div class="progress">
                     @foreach ($steps as $i => $title)
                         @php($done = ! $stopped && $i + 1 <= $stage)
@@ -78,12 +78,13 @@
                 <div class="total"><span>Total</span><strong>{{ $booking->total()->format() }}</strong></div>
                 <div class="price" style="margin-top:13px"><span>Payment method</span><b>Pay after service</b></div>
             </div>
-            @if ($canCancel || $canReschedule)
+            @if ($canCancel || $canReschedule || $cancelNotice || $rescheduleNotice)
                 <div class="panel">
                     <h2 style="margin-bottom:7px">Need to make a change?</h2>
                     <p class="sub">Cancel free, or ask the provider for another time.</p>
                     @if ($canReschedule) <a class="btn secondary wide" href="{{ route('customer.booking.manage', ['id' => $booking->id]) }}?do=reschedule" wire:navigate>Request reschedule</a> @endif
                     @if ($canCancel) <a class="btn secondary wide" href="{{ route('customer.booking.manage', ['id' => $booking->id]) }}?do=cancel" wire:navigate>Cancel booking</a> @endif
+                    @include('customer::service.booking-change-notices')
                 </div>
             @endif
             @if (Route::has('customer.account.help'))
