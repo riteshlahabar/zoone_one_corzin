@@ -12,6 +12,7 @@ use App\Models\CartLine;
 use App\Models\Item;
 use App\Models\User;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Support\OrderQuantityLimit;
 use App\Support\Pincode;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -85,12 +86,15 @@ final class ItemDetail extends Component
     public function render(): View
     {
         $item = $this->itemOrFail();
+        $selected = $this->selectedOption($item);
 
         return view('customer::catalog.detail', [
             'item' => $item,
-            'selected' => $this->selectedOption($item),
+            'selected' => $selected,
             'related' => app(ItemRepositoryContract::class)->relatedPubliclyListed($item),
-            'maxQuantity' => CartLine::MAX_QUANTITY,
+            // The seller's per-order cap when there is one, else the ceiling.
+            'maxQuantity' => OrderQuantityLimit::for($selected),
+            'orderCap' => $selected->orderCap(),
             ...$this->reviewData($item),
         ])->layoutData(['title' => $item->name.' — ZOONE ONE']);
     }
@@ -127,7 +131,8 @@ final class ItemDetail extends Component
     /** The stepper. Clamped here so the buttons can never post a bad quantity. */
     public function step(int $by): void
     {
-        $this->quantity = max(1, min(CartLine::MAX_QUANTITY, $this->quantity + $by));
+        $limit = OrderQuantityLimit::for($this->selectedOption($this->itemOrFail()));
+        $this->quantity = max(1, min($limit, $this->quantity + $by));
         $this->resetValidation('quantity');
     }
 

@@ -125,6 +125,7 @@ trait BuildsStorefrontCards
                 'store' => (string) ($item->seller?->store_name ?? ''),
                 'category' => (string) ($item->category?->name ?? ''),
                 'price' => $item->listingPriceLabel(),
+                'food' => $item->foodType()->value,
                 'photo' => self::photo($item->image_path, self::PRODUCT_PHOTOS, $index),
                 'url' => route('customer.item', ['id' => (int) $item->id]),
             ];

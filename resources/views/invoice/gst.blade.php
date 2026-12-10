@@ -66,7 +66,7 @@
     <table class="lines">
         <thead>
             <tr>
-                <th>#</th><th>Item</th><th class="r">Qty</th><th class="r">Rate (incl.)</th>
+                <th>#</th><th>Item</th><th>HSN/SAC</th><th class="r">Qty</th><th class="r">Rate (incl.)</th>
                 @if ($registered)<th class="r">Taxable</th><th class="r">GST</th><th class="r">GST amt</th>@endif
                 <th class="r">Amount</th>
             </tr>
@@ -76,6 +76,7 @@
                 <tr>
                     <td>{{ $i + 1 }}</td>
                     <td>{{ $line->item_name }} <span class="muted">({{ $line->unit_label }})</span></td>
+                    <td>{{ $line->hsn_code ?: '—' }}</td>
                     <td class="r">{{ $line->quantity }}</td>
                     <td class="r">{{ $rs((int) $line->unit_price_paise) }}</td>
                     @if ($registered)

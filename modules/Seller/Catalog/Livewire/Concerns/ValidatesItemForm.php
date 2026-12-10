@@ -41,6 +41,7 @@ trait ValidatesItemForm
             'form.is_in_stock' => ['boolean'],
             'form.gst_rate_id' => ['nullable', Rule::exists('gst_rates', 'id')->where('is_active', true)],
             'form.stock_qty' => ['required', 'integer', 'min:0', 'max:'.self::MAX_STOCK],
+            ...$this->extraRules(),
         ];
     }
 
@@ -65,6 +66,7 @@ trait ValidatesItemForm
             'form.stock_qty.integer' => 'The stock quantity must be a whole number, such as 25.',
             'form.stock_qty.min' => 'The stock quantity cannot be negative.',
             'form.stock_qty.max' => 'The stock quantity cannot exceed '.number_format(self::MAX_STOCK).'.',
+            ...$this->extraMessages(),
         ];
     }
 
@@ -95,6 +97,7 @@ trait ValidatesItemForm
             Field::textarea('return_policy', 'Return policy for this item')->width(6)->rows(3)
                 ->placeholder('Not returnable — perishable')
                 ->hint('Optional. Left blank, your store return policy (My Store → Profile) is shown.'),
+            $this->tagsField(),
         ];
     }
 

@@ -61,9 +61,13 @@
                 <div class="product-info">
                     <span class="store-tag">&#10022; VERIFIED LOCAL STORE</span>
 
-                    <h1>{{ $item->name }}</h1>
+                    <h1>@include('customer::catalog.food-dot', ['foodType' => $item->foodType()]) {{ $item->name }}</h1>
 
                     <div class="unit-line">
+                        @if ($item->foodType()->hasMark())
+                            <span>{{ $item->foodType()->label() }}</span>
+                            <span>&middot;</span>
+                        @endif
                         <span>Sold as <b>{{ $selected->unit_label }}</b></span>
                         @if ($category)
                             <span>&middot;</span>

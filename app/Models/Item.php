@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\FoodType;
 use App\Enums\ItemKind;
 use App\Enums\ItemStatus;
+use App\Models\Concerns\HasItemExtras;
 use App\Models\Concerns\HasVariantOptions;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -27,10 +29,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     // Services (lane C): a package is a child row of its service.
     'parent_item_id', 'compare_at_price_paise', 'duration_min_minutes',
     'duration_max_minutes', 'serves_at_customer', 'serves_at_provider', 'visit_fee_paise',
+    // Item extra fields (10-12).
+    'hsn_code', 'purchase_price_paise', 'max_per_order', 'food_type', 'tags',
 ])]
 class Item extends Model
 {
-    use HasVariantOptions;
+    use HasItemExtras, HasVariantOptions;
+
+    /**
+     * The cost price is the seller's business alone: never in a toArray() or
+     * a JSON response that could reach a customer.
+     *
+     * @var list<string>
+     */
+    protected $hidden = ['purchase_price_paise'];
 
     /**
      * A new item is a Draft before it reaches the database. The column default
@@ -42,6 +54,7 @@ class Item extends Model
     protected $attributes = [
         'status' => 'draft',
         'kind' => 'product',
+        'food_type' => 'na',
     ];
 
     protected function casts(): array
@@ -61,6 +74,9 @@ class Item extends Model
             'serves_at_customer' => 'boolean',
             'serves_at_provider' => 'boolean',
             'visit_fee_paise' => 'integer',
+            'purchase_price_paise' => 'integer',
+            'max_per_order' => 'integer',
+            'food_type' => FoodType::class,
         ];
     }
 

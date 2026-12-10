@@ -90,7 +90,7 @@ final readonly class ItemData
             $optional['return_policy'] = self::nullIfBlank($input['return_policy']);
         }
 
-        return $optional;
+        return [...$optional, ...ItemExtras::fromInput($input)];
     }
 
     /** The kind the caller set, or null when it leaves the stored one alone. */

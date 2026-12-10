@@ -33,6 +33,7 @@ class SuperCategoryList extends DataTable
                 Column::number('categories_count', 'Categories')->sortable(),
                 Column::number('sellers_count', 'Sellers')->sortable(),
                 Column::boolean('is_active', 'Active')->sortable(),
+                Column::boolean('uses_food_type', 'Food type')->sortable(),
             ])
             ->filters([
                 Filter::boolean('is_active', 'Active'),

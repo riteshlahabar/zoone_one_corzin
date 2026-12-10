@@ -23,6 +23,7 @@ use App\Support\GstRateResolver;
 use App\Support\GstSupply;
 use App\Support\KycRequirement;
 use App\Support\OrderNumber;
+use App\Support\OrderQuantityLimit;
 use App\Support\SubscriptionGate;
 use Illuminate\Support\Facades\DB;
 
@@ -148,6 +149,13 @@ final class PlaceOrderAction
                 fn (PricedLine $line): string => $line->item->name,
                 $priced->unavailableLines(),
             ));
+        }
+
+        // The seller may have lowered a cap after the item went in the basket.
+        foreach ($priced->availableLines() as $line) {
+            if (OrderQuantityLimit::exceedsSellerCap($line->item, $line->quantity)) {
+                throw CheckoutBlockedException::overOrderLimit($line->item->name, OrderQuantityLimit::for($line->item));
+            }
         }
     }
 
