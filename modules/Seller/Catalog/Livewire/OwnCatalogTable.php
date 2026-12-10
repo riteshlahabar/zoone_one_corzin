@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Modules\Seller\Catalog\Livewire;
 
 use App\Actions\Catalog\ToggleStockAction;
+use App\Enums\ItemKind;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
 use App\Models\Item;
 use App\Models\Seller;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Support\SubscriptionGate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
@@ -32,9 +34,28 @@ abstract class OwnCatalogTable extends DataTable
     /** Breadcrumb trail under "Catalog". */
     abstract protected function breadcrumb(): string;
 
+    /** Breadcrumb root: the sidebar group this screen sits under. */
+    protected function breadcrumbRoot(): string
+    {
+        return 'Catalog';
+    }
+
+    /**
+     * The one kind this screen lists, or null for every kind. The services
+     * list and a Both store's product list narrow here, so one scoped query
+     * and one single-row load serve every catalog screen.
+     */
+    protected function onlyKind(): ?ItemKind
+    {
+        return null;
+    }
+
     protected function tableQuery(): Builder
     {
-        return app(ItemRepositoryContract::class)->queryForSeller($this->storeId());
+        $query = app(ItemRepositoryContract::class)->queryForSeller($this->storeId());
+        $kind = $this->onlyKind();
+
+        return $kind === null ? $query : $query->where('kind', $kind->value);
     }
 
     protected function tableConfig(): TableConfig
@@ -46,7 +67,22 @@ abstract class OwnCatalogTable extends DataTable
     {
         return parent::render()->layoutData([
             'pageTitle' => $this->tableConfig()->title,
-            'breadcrumbs' => [['label' => 'Catalog'], ['label' => $this->breadcrumb()]],
+            'breadcrumbs' => [['label' => $this->breadcrumbRoot()], ['label' => $this->breadcrumb()]],
+        ]);
+    }
+
+    /** The kit's table, with the plan notice above it while publishing is gated. */
+    protected function listPage(): View
+    {
+        $config = $this->tableConfig();
+
+        return view('seller-catalog::list', [
+            'config' => $config,
+            'rows' => $this->rows($config),
+            'needsPlan' => ! app(SubscriptionGate::class)->allowsPublishing($this->storeId()),
+        ])->layoutData([
+            'pageTitle' => $config->title,
+            'breadcrumbs' => [['label' => $this->breadcrumbRoot()], ['label' => $this->breadcrumb()]],
         ]);
     }
 
@@ -92,6 +128,9 @@ abstract class OwnCatalogTable extends DataTable
     /** The only single-row load path on a seller catalog screen. */
     protected function ownItem(int $id): ?Item
     {
-        return app(ItemRepositoryContract::class)->findForSeller($id, $this->storeId());
+        $item = app(ItemRepositoryContract::class)->findForSeller($id, $this->storeId());
+        $kind = $this->onlyKind();
+
+        return $kind === null || $item?->kind === $kind ? $item : null;
     }
 }
