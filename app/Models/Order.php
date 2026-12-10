@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\DeliveryType;
+use App\Enums\LedgerHoldStatus;
 use App\Enums\OrderStatus;
+use App\Enums\RefundRequestStatus;
 use App\Observers\OrderLedgerObserver;
 use App\Support\Money;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -113,6 +116,12 @@ class Order extends Model
         return $this->hasOne(RefundRequest::class);
     }
 
+    /** Wallet rows this order posted (delivery entry, refund reversal). */
+    public function ledgerEntries(): HasMany
+    {
+        return $this->hasMany(SellerLedgerEntry::class);
+    }
+
     public function itemsTotal(): Money
     {
         return Money::fromPaise((int) $this->items_total_paise);
@@ -213,5 +222,19 @@ class Order extends Model
     protected function payoutEligible(Builder $query): void
     {
         $query->where('status', OrderStatus::Delivered->value);
+    }
+
+    /**
+     * Past the return window and free to settle: delivered on or before the
+     * cutoff, no refund request awaiting a decision, no wallet entry on hold.
+     */
+    #[Scope]
+    protected function clearOfReturnWindow(Builder $query, DateTimeInterface $deliveredBefore): void
+    {
+        $query->where('delivered_at', '<=', $deliveredBefore)
+            ->whereDoesntHave('refundRequest', fn (Builder $q) => $q
+                ->where('status', RefundRequestStatus::Pending->value))
+            ->whereDoesntHave('ledgerEntries', fn (Builder $q) => $q
+                ->where('hold_status', LedgerHoldStatus::OnHold->value));
     }
 }

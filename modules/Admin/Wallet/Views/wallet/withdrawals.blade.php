@@ -32,7 +32,8 @@
                             @endif
 
                             <p class="f-light f-12 mb-3">
-                                Wallet balance {{ $summary->balance->format() }} · pending withdrawals
+                                Wallet balance {{ $summary->balance->format() }} · on hold
+                                {{ $summary->onHold->format() }} · available {{ $summary->available()->format() }} · pending withdrawals
                                 {{ $summary->pendingWithdrawals->format() }} · pending settlements
                                 {{ $summary->pendingSettlements->format() }}
                             </p>

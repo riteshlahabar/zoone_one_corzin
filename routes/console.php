@@ -31,3 +31,13 @@ Schedule::command('otp:prune')
     ->dailyAt('02:45')
     ->timezone('Asia/Kolkata')
     ->withoutOverlapping();
+
+/*
+ * Held online earnings become available once their return window closes.
+ * Every five minutes so a seller sees the money soon after the release time
+ * shown on the wallet; one indexed query that usually finds nothing.
+ * Idempotent, so overlap or a double cron fire is harmless.
+ */
+Schedule::command('wallet:release-holds')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();

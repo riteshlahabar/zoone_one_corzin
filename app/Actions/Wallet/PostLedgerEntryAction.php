@@ -6,7 +6,9 @@ namespace App\Actions\Wallet;
 
 use App\Enums\LedgerDirection;
 use App\Enums\LedgerEntryType;
+use App\Enums\LedgerHoldStatus;
 use App\Models\SellerLedgerEntry;
+use Carbon\CarbonInterface;
 
 /**
  * The only writer of seller_ledger_entries.
@@ -27,6 +29,8 @@ final class PostLedgerEntryAction
         ?int $withdrawalId = null,
         ?string $note = null,
         ?int $createdBy = null,
+        ?CarbonInterface $releaseAt = null,
+        ?int $holdDays = null,
     ): ?SellerLedgerEntry {
         if ($amountPaise <= 0) {
             return null;
@@ -48,6 +52,10 @@ final class PostLedgerEntryAction
             'withdrawal_request_id' => $withdrawalId,
             'note' => $note,
             'created_by' => $createdBy,
+            // A release date makes the row a held credit (see LedgerHoldStatus).
+            'hold_status' => $releaseAt === null ? null : LedgerHoldStatus::OnHold->value,
+            'release_at' => $releaseAt,
+            'hold_days' => $releaseAt === null ? null : $holdDays,
         ]);
     }
 

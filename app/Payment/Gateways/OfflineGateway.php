@@ -9,6 +9,7 @@ use App\Payment\Contracts\PaymentGateway;
 use App\Payment\Data\GatewayCallback;
 use App\Payment\Data\GatewayOrder;
 use App\Payment\Data\GatewayRefund;
+use Carbon\CarbonInterface;
 
 /**
  * The driver bound until the Razorpay merchant account is open.
@@ -61,6 +62,16 @@ final class OfflineGateway implements PaymentGateway
             gatewayRefundId: $this->reference('OFR'),
             amountPaise: (int) $payment->amount_paise,
         );
+    }
+
+    /**
+     * No-op: offline money is cash or a bank transfer the store or ZooneOne
+     * already holds, so there is no provider account to move it between. The
+     * hold lives only on the wallet ledger.
+     */
+    public function holdSellerShare(Payment $payment, int $amountPaise, CarbonInterface $releaseAt): ?string
+    {
+        return null;
     }
 
     /** 16 hex characters of randomness behind a prefix, so a glance says which. */

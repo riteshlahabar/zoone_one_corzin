@@ -44,6 +44,9 @@ final class AdminPayoutSmokeTest extends TestCase
     {
         parent::setUp();
 
+        // These test the run itself; the return-window gate has its own test
+        // (SellerPaymentHoldSmokeTest), so same-day deliveries settle here.
+        config(['refunds.window_days' => 0]);
         $this->buildOrderFixture('smoke-admin-payout');
         $this->item = $this->makePublishedItem();
         $this->actingAs($this->marketplaceAdmin);
