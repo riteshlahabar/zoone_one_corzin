@@ -66,7 +66,7 @@ final class KycChecklist
                 'type' => $type,
                 'state' => $unmet[$type->value] ?? KycPaperState::Verified,
             ],
-            SellerDocumentType::required(),
+            $this->requirement->requiredFor($seller),
         );
     }
 

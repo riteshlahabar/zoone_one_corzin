@@ -77,6 +77,12 @@ enum SellerDocumentType: string
         };
     }
 
+    /** Back sides became required on 11-12-2026; stores approved earlier are excused (KycRequirement). */
+    public function isBackSide(): bool
+    {
+        return $this === self::AadhaarBack || $this === self::PanCardBack;
+    }
+
     /** @return list<self> */
     public static function required(): array
     {
