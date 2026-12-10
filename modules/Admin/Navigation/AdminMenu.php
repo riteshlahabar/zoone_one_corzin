@@ -6,6 +6,7 @@ namespace Modules\Admin\Navigation;
 
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
+use App\Repositories\Contracts\RefundRequestRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\SellerActivityRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
@@ -26,6 +27,7 @@ final class AdminMenu
         private readonly SubscriptionRepositoryContract $subscriptions,
         private readonly SellerActivityRepositoryContract $activity,
         private readonly ReviewRepositoryContract $reviews,
+        private readonly RefundRequestRepositoryContract $refunds,
     ) {}
 
     /** @return list<array<string, mixed>> */
@@ -101,6 +103,14 @@ final class AdminMenu
                 'route' => 'admin.order.index',
                 'icon' => 'ecommerce',
                 'active' => 'admin.order.*',
+            ],
+            [
+                'label' => 'Refund requests',
+                'route' => 'admin.refund.index',
+                'icon' => 'support-tickets',
+                'active' => 'admin.refund.*',
+                'badge' => $this->refundBadge(),
+                'badgeColour' => 'danger',
             ],
 
             ['heading' => 'Money'],
@@ -248,6 +258,14 @@ final class AdminMenu
         $inactive = $this->activity->inactiveCount();
 
         return $inactive > 0 ? (string) $inactive : null;
+    }
+
+    /** Refund requests waiting on a decision, or null when none. */
+    private function refundBadge(): ?string
+    {
+        $pending = $this->refunds->pendingCount();
+
+        return $pending > 0 ? (string) $pending : null;
     }
 
     /** 1–3★ reviews waiting for a decision, or null when none. */

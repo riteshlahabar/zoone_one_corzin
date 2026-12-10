@@ -99,24 +99,19 @@ final class AdminOrderSmokeTest extends TestCase
         $this->assertSame(2, (int) $row->lines_count);
     }
 
-    /** Decision 05-12: admin views orders but has no control over them. */
-    public function test_the_detail_screen_offers_no_status_change(): void
+    /**
+     * Admin actions were reinstated 10-12-2026 (AdminOrderActionsSmokeTest
+     * drives them). Opening the screen alone still changes nothing.
+     */
+    public function test_the_detail_screen_offers_only_what_the_machine_allows(): void
     {
         $order = $this->makePlacedOrder([[$this->item, 1]]);
 
         Livewire::test(OrderDetail::class, ['id' => $order->id])
             ->assertSee($order->order_number)
-            ->assertDontSee('Admin actions')
-            ->assertDontSee('Cancel this order')
-            ->assertDontSee('Force a status')
-            ->assertDontSee('Send the money back');
-
-        foreach (['openPanel', 'cancelOrder', 'forceStatus', 'refundOrder'] as $method) {
-            $this->assertFalse(
-                method_exists(OrderDetail::class, $method),
-                "Admin OrderDetail must not expose {$method}().",
-            );
-        }
+            ->assertSee('Admin actions')
+            ->assertSee('Cancel this order')
+            ->assertDontSee('Mark as refunded');
 
         $this->assertSame(OrderStatus::Placed, $order->refresh()->status);
     }

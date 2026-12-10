@@ -27,6 +27,9 @@ use Modules\Admin\Payout\Livewire\PayoutStatement;
 use Modules\Admin\Payout\Livewire\SettlementRun;
 use Modules\Admin\Pincode\Livewire\PincodeForm;
 use Modules\Admin\Pincode\Livewire\PincodeList;
+use Modules\Admin\Refund\Http\Controllers\RefundPhotoController;
+use Modules\Admin\Refund\Livewire\RefundRequestList;
+use Modules\Admin\Refund\Livewire\RefundRequestReview;
 use Modules\Admin\Report\Livewire\CommissionReport;
 use Modules\Admin\Report\Livewire\CustomerReport;
 use Modules\Admin\Report\Livewire\ProductReport;
@@ -123,6 +126,13 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('/', OrderList::class)->name('index');
             Route::get('{id}', OrderDetail::class)->whereNumber('id')->name('show');
             Route::get('{id}/invoice', OrderInvoiceController::class)->whereNumber('id')->name('invoice');
+        });
+
+        // Customer refund / return requests on delivered orders, and the decision.
+        Route::prefix('refunds')->name('refund.')->group(function (): void {
+            Route::get('/', RefundRequestList::class)->name('index');
+            Route::get('{id}', RefundRequestReview::class)->whereNumber('id')->name('show');
+            Route::get('{id}/photo', RefundPhotoController::class)->whereNumber('id')->name('photo');
         });
 
         // Menu 8 — settlement. `run` is declared before `{id}` so the literal
