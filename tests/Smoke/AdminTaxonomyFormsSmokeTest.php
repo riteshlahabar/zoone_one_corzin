@@ -78,7 +78,6 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
 
         Livewire::test(SuperCategoryForm::class, ['id' => $this->product->id])
             ->set('form.name', 'Shop Goods')
-            ->set('form.icon', 'widget')
             ->set('form.accent_colour', '#112233')
             ->set('form.sort_order', '5')
             ->call('submit')
@@ -110,11 +109,10 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
     {
         Livewire::test(SuperCategoryForm::class, ['id' => $this->product->id])
             ->set('form.name', '')
-            ->set('form.icon', '')
             ->set('form.accent_colour', 'red')
             ->set('form.sort_order', '')
             ->call('submit')
-            ->assertHasErrors(['form.name', 'form.icon', 'form.accent_colour', 'form.sort_order'])
+            ->assertHasErrors(['form.name', 'form.accent_colour', 'form.sort_order'])
             ->assertSee('Give this super category a name')
             ->assertSee('Use a six-digit hex colour')
             ->assertDispatched('crud-focus-invalid', field: 'name');

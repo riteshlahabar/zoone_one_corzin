@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Admin\Category\Livewire\Concerns;
+
+use App\Actions\Catalog\SaveCategoryImageAction;
+use App\Models\Category;
+use App\Models\SuperCategory;
+use App\Support\CategoryImageUrl;
+use Livewire\Attributes\Locked;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
+
+/**
+ * The Image field shared by the category and super-category forms: upload,
+ * preview, replace and remove. The file binds to its own `$image` property
+ * (not `$form`), so its error key is `image`. Validated by extension, real
+ * mime type and size; the Action does the storing and the old-file delete.
+ */
+trait HandlesCategoryImage
+{
+    use WithFileUploads;
+
+    public ?TemporaryUploadedFile $image = null;
+
+    public bool $removeImage = false;
+
+    /** The stored path, read from the row on mount — never from the browser. */
+    #[Locked]
+    public ?string $currentImage = null;
+
+    public function updatedImage(): void
+    {
+        $this->removeImage = false;
+        $this->validateOnly('image', $this->imageRules(), $this->imageMessages());
+    }
+
+    public function clearNewImage(): void
+    {
+        $this->image = null;
+        $this->resetErrorBag('image');
+    }
+
+    /** URL of the saved image for the preview, or null. */
+    public function currentImageUrl(): ?string
+    {
+        return CategoryImageUrl::for($this->currentImage);
+    }
+
+    /** Preview of a just-picked file, only once it passed validation. */
+    public function newImagePreviewUrl(): ?string
+    {
+        if ($this->image === null || $this->getErrorBag()->has('image') || ! $this->image->isPreviewable()) {
+            return null;
+        }
+
+        return $this->image->temporaryUrl();
+    }
+
+    /** @return array<string, list<string>> */
+    protected function imageRules(): array
+    {
+        return [
+            'image' => [
+                'bail',
+                'nullable',
+                'file',
+                'mimes:'.implode(',', SaveCategoryImageAction::MIMES),
+                'mimetypes:'.implode(',', SaveCategoryImageAction::MIME_TYPES),
+                'max:'.SaveCategoryImageAction::MAX_KILOBYTES,
+                // Reads the real pixels, so a renamed non-image fails here too.
+                'dimensions:min_width=50,min_height=50',
+            ],
+        ];
+    }
+
+    /** @return array<string, string> */
+    protected function imageMessages(): array
+    {
+        return [
+            'image.file' => 'The image did not upload. Please pick the file again.',
+            'image.mimes' => 'Upload the image as a JPG, PNG or WebP file.',
+            'image.mimetypes' => 'That file is not a real JPG, PNG or WebP image.',
+            'image.max' => 'The image must be 1 MB or smaller.',
+            'image.dimensions' => 'That file is not a readable image, or it is smaller than 50 × 50 px.',
+            'image.uploaded' => 'The image did not upload. It must be 1 MB or smaller.',
+        ];
+    }
+
+    protected function saveImage(Category|SuperCategory $record): void
+    {
+        app(SaveCategoryImageAction::class)->handle($record, $this->image, $this->removeImage);
+    }
+}

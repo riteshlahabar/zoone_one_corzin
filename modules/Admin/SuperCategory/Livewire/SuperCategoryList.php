@@ -29,11 +29,13 @@ class SuperCategoryList extends DataTable
         return TableConfig::make('Super Categories')
             ->columns([
                 Column::number('sort_order', '#')->sortable(),
+                Column::view('image_thumb', 'Image', 'admin::category.image-cell')->notExportable(),
                 Column::text('name', 'Name')->sortable()->searchable(),
                 Column::number('categories_count', 'Categories')->sortable(),
                 Column::number('sellers_count', 'Sellers')->sortable(),
                 Column::boolean('is_active', 'Active')->sortable(),
                 Column::boolean('uses_food_type', 'Food type')->sortable(),
+                Column::text('image_path', 'Image path')->exportOnly(),
             ])
             ->filters([
                 Filter::boolean('is_active', 'Active'),

@@ -2,8 +2,8 @@
     The horizontal category carousel. Real data: the categories admin created
     (Grocery, Cleaning…) under the live super-categories, in admin's own
     order. A Services category opens its provider list; others open the
-    item listing. Artwork is the category's own image URL, else the
-    neutral placeholder.
+    item listing. Artwork is the category's admin-uploaded image
+    (CategoryImageUrl), else the neutral placeholder.
 --}}
 @push('styles')
     <style>

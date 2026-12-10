@@ -13,6 +13,9 @@
 <section id="vertical-{{ $vertical->slug }}" @class(['softsection' => $soft])>
     <div class="wrap">
         <div class="sectionhead">
+            <div class="vertical-head">
+            <img class="vertical-thumb" src="{{ \App\Support\CategoryImageUrl::orPlaceholder($vertical->image_path) }}"
+                alt="{{ $vertical->name }}" loading="lazy">
             <div>
                 <div class="kicker">{{ $vertical->name }} &middot; {{ $vertical->rootCategories->count() }} {{ Str::plural('category', $vertical->rootCategories->count()) }}</div>
                 <h2>Shop {{ $vertical->name }} by category</h2>
@@ -29,6 +32,7 @@
                     @endif
                 </p>
             </div>
+            </div>
         </div>
 
         @if ($vertical->rootCategories->isEmpty())
@@ -38,12 +42,9 @@
                 @foreach ($vertical->rootCategories as $category)
                     <a class="cat-card tone-{{ $loop->index % 3 }}"
                         href="{{ route('customer.catalog', ['category' => $category->slug]) }}">
-                        @if (Str::startsWith((string) $category->image_path, ['http://', 'https://']))
-                            <img src="{{ $category->image_path }}" alt="{{ $category->name }}">
-                        @else
-                            {{-- No public URL convention exists for a stored category image. --}}
-                            <span class="cat-art" aria-hidden="true">{{ Str::upper(Str::substr($category->name, 0, 1)) }}</span>
-                        @endif
+                        {{-- Admin-uploaded image (own stored paths only), else the placeholder. --}}
+                        <img src="{{ \App\Support\CategoryImageUrl::orPlaceholder($category->image_path) }}"
+                            alt="{{ $category->name }}" loading="lazy">
 
                         <div class="cat-info">
                             <small>{{ $vertical->name }}</small>
