@@ -9,6 +9,7 @@ use App\Actions\Seller\VerifySellerDocumentAction;
 use App\Enums\SellerDocumentType;
 use App\Models\Seller;
 use App\Models\SellerDocument;
+use App\Support\KycRequirement;
 
 /**
  * Open, verify, unverify or reject one KYC paper from the seller review screen.
@@ -92,18 +93,24 @@ trait ReviewsKycDocuments
 
     /**
      * One card per document type, in enum order, holding the latest upload of
-     * that type, or null when the seller has not uploaded it.
+     * that type, or null when the seller has not uploaded it. `required`
+     * follows KycRequirement, so a grandfathered store's back sides are not.
      *
-     * @return list<array{type: SellerDocumentType, document: ?SellerDocument}>
+     * @return list<array{type: SellerDocumentType, document: ?SellerDocument, required: bool}>
      */
     private function kycCards(Seller $seller): array
     {
         $latest = $seller->documents
             ->sortBy('created_at')
             ->keyBy(fn (SellerDocument $document) => $document->type->value);
+        $required = app(KycRequirement::class)->requiredFor($seller);
 
         return array_map(
-            fn (SellerDocumentType $type) => ['type' => $type, 'document' => $latest->get($type->value)],
+            fn (SellerDocumentType $type) => [
+                'type' => $type,
+                'document' => $latest->get($type->value),
+                'required' => in_array($type, $required, true),
+            ],
             SellerDocumentType::cases(),
         );
     }

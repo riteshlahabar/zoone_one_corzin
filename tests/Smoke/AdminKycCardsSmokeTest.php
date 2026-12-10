@@ -59,7 +59,16 @@ final class AdminKycCardsSmokeTest extends TestCase
         $this->assertSame(2, substr_count($html, 'data-kyc-verify'));
         $this->assertStringContainsString('data-kyc-reject', $html);
         $this->assertStringNotContainsString('target="_blank"', $html);
-        $this->assertMatchesRegularExpression('/Uploaded \d{2}-\d{2}-\d{4} \d{2}:\d{2} IST/', $html);
+        $this->assertMatchesRegularExpression('#Uploaded \d{2}[-/]\d{2}[-/]\d{4} \d{2}:\d{2} IST#', $html);
+    }
+
+    public function test_a_grandfathered_store_sees_its_back_sides_waived(): void
+    {
+        $this->store->forceFill(['kyc_back_sides_waived' => true])->save();
+        $this->paper(SellerDocumentType::AadhaarBack)->delete();
+
+        Livewire::actingAs($this->admin)->test(SellerReview::class, ['id' => $this->store->id])
+            ->assertSee('Waived: this store was approved before back sides were required.');
     }
 
     public function test_open_shows_the_modal_and_verify_works_inside_it(): void

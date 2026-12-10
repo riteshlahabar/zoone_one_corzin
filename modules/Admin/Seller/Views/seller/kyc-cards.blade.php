@@ -11,7 +11,11 @@
         <div class="row g-3">
             @foreach ($kycCards as $card)
                 <div class="col-sm-6 col-xxl-4" wire:key="kyc-card-{{ $card['type']->value }}">
-                    @include('admin::seller.kyc-card', ['type' => $card['type'], 'document' => $card['document']])
+                    @include('admin::seller.kyc-card', [
+                        'type' => $card['type'],
+                        'document' => $card['document'],
+                        'required' => $card['required'],
+                    ])
                 </div>
             @endforeach
         </div>

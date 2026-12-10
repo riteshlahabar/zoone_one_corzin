@@ -1,4 +1,5 @@
-{{-- One KYC document card. Expects: $seller, $type (SellerDocumentType), $document (?SellerDocument). --}}
+{{-- One KYC document card. Expects: $seller, $type (SellerDocumentType), $document (?SellerDocument),
+     $required (bool, per KycRequirement for this store). --}}
 @php
     $url = $document ? route('admin.seller.document', ['seller' => $seller->id, 'document' => $document->id]) : null;
 @endphp
@@ -23,7 +24,7 @@
     <div class="card-body p-3">
         <h6 class="mb-1">
             {{ $type->label() }}
-            @if ($type->isRequired())
+            @if ($required)
                 <span class="text-danger" title="Required">*</span>
             @endif
         </h6>
@@ -31,6 +32,8 @@
             @if ($document)
                 Uploaded {{ \App\Support\IstDate::dateTime($document->created_at) }} IST
                 · {{ $document->sizeForHumans() }}
+            @elseif ($type->isRequired() && ! $required)
+                Waived: this store was approved before back sides were required.
             @else
                 The seller has not uploaded this yet.
             @endif
