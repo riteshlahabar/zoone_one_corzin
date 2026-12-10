@@ -6,10 +6,12 @@ namespace Modules\Admin\Seller\Livewire\Concerns;
 
 use App\Actions\Seller\RejectSellerDocumentAction;
 use App\Actions\Seller\VerifySellerDocumentAction;
+use App\Enums\SellerDocumentType;
+use App\Models\Seller;
 use App\Models\SellerDocument;
 
 /**
- * Verify, unverify or reject one KYC paper from the seller review screen.
+ * Open, verify, unverify or reject one KYC paper from the seller review screen.
  * Every lookup is scoped to the seller under review, so a document id from
  * another store is "not on this seller", never a change.
  *
@@ -21,6 +23,30 @@ trait ReviewsKycDocuments
     public ?int $rejectingDocumentId = null;
 
     public string $documentReason = '';
+
+    /** The document shown in the viewer modal. */
+    public ?int $viewingDocumentId = null;
+
+    public function openDocument(int $documentId): void
+    {
+        $this->cancelRejectDocument();
+        $this->viewingDocumentId = $this->documentOfThisSeller($documentId)?->id;
+    }
+
+    public function closeDocument(): void
+    {
+        $this->viewingDocumentId = null;
+        $this->cancelRejectDocument();
+    }
+
+    public function verifyDocument(int $documentId): void
+    {
+        $document = $this->documentOfThisSeller($documentId);
+
+        if ($document !== null && ! $document->isVerified()) {
+            app(VerifySellerDocumentAction::class)->handle($document);
+        }
+    }
 
     public function toggleDocument(int $documentId): void
     {
@@ -62,6 +88,24 @@ trait ReviewsKycDocuments
         }
 
         $this->cancelRejectDocument();
+    }
+
+    /**
+     * One card per document type, in enum order, holding the latest upload of
+     * that type, or null when the seller has not uploaded it.
+     *
+     * @return list<array{type: SellerDocumentType, document: ?SellerDocument}>
+     */
+    private function kycCards(Seller $seller): array
+    {
+        $latest = $seller->documents
+            ->sortBy('created_at')
+            ->keyBy(fn (SellerDocument $document) => $document->type->value);
+
+        return array_map(
+            fn (SellerDocumentType $type) => ['type' => $type, 'document' => $latest->get($type->value)],
+            SellerDocumentType::cases(),
+        );
     }
 
     private function documentOfThisSeller(int $documentId): ?SellerDocument

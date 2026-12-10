@@ -52,6 +52,10 @@ class SellerReview extends Component
         return view('admin::seller.review', [
             'seller' => $seller,
             'kycUnmet' => app(KycRequirement::class)->unmet($seller),
+            'kycCards' => $this->kycCards($seller),
+            'viewing' => $this->viewingDocumentId === null
+                ? null
+                : $seller->documents->firstWhere('id', $this->viewingDocumentId),
         ]);
     }
 
