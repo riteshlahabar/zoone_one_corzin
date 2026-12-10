@@ -142,6 +142,10 @@
                 <a href="{{ route('customer.services') }}"
                     @class(['active' => request()->routeIs('customer.services*', 'customer.book*', 'customer.booking*')])>Services</a>
             @endif
+            @if (Route::has('customer.offers'))
+                <a href="{{ route('customer.offers') }}"
+                    @class(['active' => request()->routeIs('customer.offers', 'customer.offer')])>Offers</a>
+            @endif
 
             {{-- The design has this as a dead `href="#seller"`. It points at the
                  signup rather than the sign-in: someone clicking "Become a
