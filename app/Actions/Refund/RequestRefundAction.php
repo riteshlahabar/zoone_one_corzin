@@ -6,9 +6,11 @@ namespace App\Actions\Refund;
 
 use App\Enums\OrderStatus;
 use App\Enums\RefundReason;
+use App\Enums\RefundRequestType;
 use App\Exceptions\RefundBlockedException;
 use App\Models\Order;
 use App\Models\RefundRequest;
+use App\Models\RefundRequestLine;
 use App\Models\User;
 use App\Support\RefundWindow;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -22,7 +24,8 @@ use RuntimeException;
  *
  * The rules live here, not on the screen: the order must be the customer's
  * own and delivered, the refund window must still be open, and one request
- * per order, ever. The optional photo is re-checked against the real file
+ * per order, ever, covering at least one of its lines (PickRefundLines prices
+ * them from the order's snapshot). The optional photo is re-checked against the real file
  * and stored under a generated name on the private disk, outside the webroot.
  */
 final class RequestRefundAction
@@ -32,13 +35,22 @@ final class RequestRefundAction
 
     public const PHOTO_MAX_KILOBYTES = 4096;
 
-    public function __construct(private readonly RefundWindow $window) {}
+    public function __construct(
+        private readonly RefundWindow $window,
+        private readonly PickRefundLines $pickLines,
+    ) {}
 
-    /** @throws RefundBlockedException */
+    /**
+     * @param  array<int|string, int|string>  $quantities  order line id => qty, at least one
+     *
+     * @throws RefundBlockedException
+     */
     public function handle(
         Order $order,
         User $customer,
+        RefundRequestType $type,
         RefundReason $reason,
+        array $quantities,
         ?string $note = null,
         ?UploadedFile $photo = null,
     ): RefundRequest {
@@ -54,18 +66,24 @@ final class RequestRefundAction
             throw RefundBlockedException::alreadyRequested();
         }
 
+        $lines = $this->pickLines->handle($order, $quantities);
         $path = $photo === null ? null : $this->storePhoto($order, $photo);
 
         try {
-            return DB::transaction(function () use ($order, $customer, $reason, $note, $path): RefundRequest {
+            return DB::transaction(function () use ($order, $customer, $type, $reason, $lines, $note, $path): RefundRequest {
                 $request = new RefundRequest([
                     'order_id' => $order->getKey(),
                     'customer_id' => $customer->getKey(),
                     'seller_id' => $order->seller_id,
+                    'request_type' => $type->value,
                     'reason' => $reason->value,
                     'note' => ($note = trim((string) $note)) === '' ? null : mb_substr($note, 0, 1000),
                 ]);
                 $request->forceFill(['photo_path' => $path])->save();
+
+                foreach ($lines as $line) {
+                    (new RefundRequestLine($line + ['refund_request_id' => $request->getKey()]))->save();
+                }
 
                 return $request;
             });

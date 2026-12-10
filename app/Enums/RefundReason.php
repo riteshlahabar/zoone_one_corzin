@@ -6,7 +6,7 @@ namespace App\Enums;
 
 use App\Enums\Concerns\HasOptions;
 
-/** Why a customer asks for money back on a delivered order. */
+/** Why a customer raises a refund / return request. The list is the design's. */
 enum RefundReason: string
 {
     use HasOptions;
@@ -17,18 +17,24 @@ enum RefundReason: string
 
     case MissingItem = 'missing_item';
 
-    case QualityIssue = 'quality_issue';
+    case SizeFit = 'size_fit';
+
+    case NotAsDescribed = 'not_as_described';
+
+    case ChangedMind = 'changed_mind';
 
     case Other = 'other';
 
     public function label(): string
     {
         return match ($this) {
-            self::Damaged => 'Arrived damaged',
-            self::WrongItem => 'Wrong item sent',
-            self::MissingItem => 'Item missing',
-            self::QualityIssue => 'Quality not as expected',
-            self::Other => 'Something else',
+            self::Damaged => 'Damaged or defective item',
+            self::WrongItem => 'Wrong item received',
+            self::MissingItem => 'Item missing from package',
+            self::SizeFit => 'Size or fit issue',
+            self::NotAsDescribed => 'Product not as described',
+            self::ChangedMind => 'Changed my mind',
+            self::Other => 'Other',
         };
     }
 }

@@ -1,0 +1,80 @@
+{{-- The request form. Expects: $order, $requestTypes, $reasons --}}
+<h2>Start a return or refund request</h2>
+<p class="sub">Select the item(s) you want us to review and share the reason.</p>
+
+@include('customer::order._returns-orderhead')
+
+<form wire:submit="submit" novalidate>
+    <div data-field="include">
+        <div class="vendor">{{ $order->seller->store_name }} &middot; {{ $order->lines->count() }} {{ Str::plural('item', $order->lines->count()) }}</div>
+
+        @foreach ($order->lines as $line)
+            <div class="item" wire:key="line-{{ $line->id }}">
+                <div class="thumb" aria-hidden="true">{{ mb_strtoupper(mb_substr($line->item_name, 0, 1)) }}</div>
+                <div>
+                    <div class="itemname">{{ $line->item_name }}</div>
+                    <div class="meta">{{ $line->unit_label }} &middot; Qty {{ $line->quantity }} &middot; {{ $line->unitPrice() }} each</div>
+                    <div class="selectline">
+                        <label class="selectline" style="margin:0">
+                            <input type="checkbox" wire:model.live="include.{{ $line->id }}"> Include this item
+                        </label>
+                        @if (! empty($include[$line->id]) && $line->quantity > 1)
+                            <span data-field="quantities.{{ $line->id }}">
+                                <label for="qty-{{ $line->id }}">Qty<span class="req">*</span></label>
+                                <input id="qty-{{ $line->id }}" class="qty" type="number" min="1" max="{{ $line->quantity }}"
+                                    wire:model.live.debounce.400ms="quantities.{{ $line->id }}">
+                            </span>
+                        @endif
+                    </div>
+                    @error('quantities.'.$line->id) <span class="field-error">{{ $message }}</span> @enderror
+                </div>
+                <div class="price">{{ $line->lineTotal() }}</div>
+            </div>
+        @endforeach
+        @error('include') <span class="field-error">{{ $message }}</span> @enderror
+    </div>
+
+    <div class="formgrid">
+        <div class="field" data-field="requestType">
+            <label for="requestType">Request type<span class="req">*</span></label>
+            <select id="requestType" wire:model="requestType">
+                @foreach ($requestTypes as $type)
+                    <option value="{{ $type->value }}">{{ $type->label() }}</option>
+                @endforeach
+            </select>
+            @error('requestType') <span class="field-error">{{ $message }}</span> @enderror
+        </div>
+        <div class="field" data-field="reason">
+            <label for="reason">Reason for request<span class="req">*</span></label>
+            <select id="reason" wire:model="reason">
+                <option value="">Select a reason</option>
+                @foreach ($reasons as $option)
+                    <option value="{{ $option->value }}">{{ $option->label() }}</option>
+                @endforeach
+            </select>
+            @error('reason') <span class="field-error">{{ $message }}</span> @enderror
+        </div>
+        <div class="field full" data-field="note">
+            <label for="details">Tell us more<span class="req">*</span></label>
+            <textarea id="details" wire:model="note" maxlength="1000"
+                placeholder="Describe the issue so the seller can help resolve it…"></textarea>
+            <div class="hint">10 to 1000 characters. Please include useful details. Do not share passwords or payment PINs.</div>
+            @error('note') <span class="field-error">{{ $message }}</span> @enderror
+        </div>
+        <div class="field full" data-field="photo">
+            <label for="photo">Upload a photo (optional)</label>
+            <label class="upload">＋ &nbsp; Add a product photo
+                <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" wire:model="photo">
+                <span>JPG, PNG or WEBP &middot; One image up to 4 MB</span>
+            </label>
+            <div class="hint" wire:loading wire:target="photo">Uploading…</div>
+            <div class="hint" wire:loading.remove wire:target="photo">{{ $photo ? $photo->getClientOriginalName() : 'No file selected' }}</div>
+            @error('photo') <span class="field-error">{{ $message }}</span> @enderror
+        </div>
+    </div>
+
+    <div class="actions">
+        <a class="secondary" href="{{ route('customer.order', ['id' => $order->id]) }}">Back to order</a>
+        <button class="primary" type="submit" wire:loading.attr="disabled" wire:target="submit,photo">Submit request &rarr;</button>
+    </div>
+</form>

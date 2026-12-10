@@ -6,10 +6,12 @@ namespace App\Models;
 
 use App\Enums\RefundReason;
 use App\Enums\RefundRequestStatus;
+use App\Enums\RefundRequestType;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A customer's refund / return request on one delivered order.
@@ -17,18 +19,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * status, photo_path and the decision columns are absent from $fillable on
  * purpose: app/Actions/Refund writes them, so nothing can post a decision.
  */
-#[Fillable(['order_id', 'customer_id', 'seller_id', 'reason', 'note'])]
+#[Fillable(['order_id', 'customer_id', 'seller_id', 'request_type', 'reason', 'note'])]
 class RefundRequest extends Model
 {
     /** @var array<string, mixed> */
     protected $attributes = [
         'status' => 'pending',
+        'request_type' => 'return_refund',
     ];
 
     protected function casts(): array
     {
         return [
             'status' => RefundRequestStatus::class,
+            'request_type' => RefundRequestType::class,
             'reason' => RefundReason::class,
             'approved_paise' => 'integer',
             'decided_at' => 'datetime',
@@ -50,6 +54,12 @@ class RefundRequest extends Model
         return $this->belongsTo(Seller::class);
     }
 
+    /** The order lines this request covers (none on requests raised before 11-12-2026). */
+    public function lines(): HasMany
+    {
+        return $this->hasMany(RefundRequestLine::class);
+    }
+
     public function decidedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
@@ -63,5 +73,17 @@ class RefundRequest extends Model
     public function approvedAmount(): ?Money
     {
         return $this->approved_paise === null ? null : Money::fromPaise((int) $this->approved_paise);
+    }
+
+    /**
+     * Sum of the selected lines' snapshots — null when the request has no
+     * lines. Reads the repository's withSum alias (requested_paise) if loaded.
+     */
+    public function requestedAmount(): ?Money
+    {
+        $paise = $this->getAttribute('requested_paise')
+            ?? ($this->relationLoaded('lines') ? $this->lines->sum('amount_paise') : $this->lines()->sum('amount_paise'));
+
+        return (int) $paise === 0 ? null : Money::fromPaise((int) $paise);
     }
 }

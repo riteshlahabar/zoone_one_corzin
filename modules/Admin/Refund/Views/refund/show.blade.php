@@ -21,7 +21,9 @@
                 <div class="card-body">
                     <div class="row g-3">
                         @foreach ([
+                            'Request type' => $request->request_type->label(),
                             'Reason' => $request->reason->label(),
+                            'Requested' => $request->requestedAmount()?->format() ?? '—',
                             'Order total' => $order->grandTotal()->format(),
                             'Delivered' => IstDate::dateTime($order->delivered_at) ?: '—',
                             'Order status' => $order->status->label(),
@@ -34,6 +36,27 @@
                             </div>
                         @endforeach
                     </div>
+
+                    @if ($request->lines->isNotEmpty())
+                        <p class="f-light f-12 mb-1 mt-4">Selected items</p>
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead class="table-light">
+                                    <tr><th>Item</th><th class="text-end">Qty</th><th class="text-end">Ordered</th><th class="text-end">Amount</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($request->lines as $requestLine)
+                                        <tr>
+                                            <td>{{ $requestLine->orderLine?->item_name }}</td>
+                                            <td class="text-end">{{ $requestLine->qty }}</td>
+                                            <td class="text-end">{{ $requestLine->orderLine?->quantity }}</td>
+                                            <td class="text-end">{{ $requestLine->amount()->format() }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
 
                     <p class="f-light f-12 mb-1 mt-4">Customer note</p>
                     <p style="white-space:pre-line">{{ $request->note ?: 'No note.' }}</p>
@@ -70,31 +93,44 @@
                             <button type="button" class="btn btn-success" wire:click="openMode('approve')">
                                 <i class="fa-solid fa-check me-1"></i> Approve…
                             </button>
+                            @if ($request->request_type->resolvableWithoutRefund())
+                                <button type="button" class="btn btn-outline-primary" wire:click="openMode('resolve')">
+                                    <i class="fa-solid fa-box me-1"></i> Resolve without refund…
+                                </button>
+                            @endif
                             <button type="button" class="btn btn-outline-danger" wire:click="openMode('reject')">
                                 <i class="fa-solid fa-xmark me-1"></i> Reject…
                             </button>
                         </div>
+                        @if ($request->request_type->resolvableWithoutRefund())
+                            <p class="f-light f-12 mt-3 mb-0">
+                                Resolving records the decision only: the order stays Delivered and no money moves.
+                            </p>
+                        @endif
                     @else
                         <form wire:submit="{{ $mode }}" novalidate>
                             @if ($mode === 'approve')
                                 <div class="mb-3" data-crud-field="amountRupees">
                                     <label class="form-label" for="amountRupees">Refund amount (₹) <span class="text-danger">*</span></label>
                                     <input id="amountRupees" type="text" inputmode="decimal" class="form-control @error('amountRupees') is-invalid @enderror" wire:model="amountRupees">
-                                    <small class="f-light">At most {{ $order->grandTotal()->format() }}.</small>
+                                    <small class="f-light">
+                                        @if ($request->requestedAmount()) Customer asked for {{ $request->requestedAmount()->format() }}. @endif
+                                        At most {{ $order->grandTotal()->format() }}.
+                                    </small>
                                     @error('amountRupees') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                                 </div>
                             @endif
                             <div class="mb-3" data-crud-field="decisionNote">
                                 <label class="form-label" for="decisionNote">
-                                    {{ $mode === 'approve' ? 'Note (optional)' : 'Reason' }}
-                                    @if ($mode === 'reject') <span class="text-danger">*</span> @endif
+                                    {{ ['approve' => 'Note (optional)', 'reject' => 'Reason', 'resolve' => 'How it was resolved'][$mode] }}
+                                    @if ($mode !== 'approve') <span class="text-danger">*</span> @endif
                                 </label>
                                 <textarea id="decisionNote" rows="3" class="form-control @error('decisionNote') is-invalid @enderror" wire:model="decisionNote"></textarea>
                                 @error('decisionNote') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                             </div>
                             <div class="d-flex gap-2">
-                                <button type="submit" class="btn {{ $mode === 'approve' ? 'btn-success' : 'btn-danger' }}" wire:loading.attr="disabled">
-                                    {{ $mode === 'approve' ? 'Approve refund' : 'Reject request' }}
+                                <button type="submit" class="btn {{ ['approve' => 'btn-success', 'reject' => 'btn-danger', 'resolve' => 'btn-primary'][$mode] }}" wire:loading.attr="disabled">
+                                    {{ ['approve' => 'Approve refund', 'reject' => 'Reject request', 'resolve' => 'Resolve without refund'][$mode] }}
                                 </button>
                                 <button type="button" class="btn btn-light" wire:click="openMode('')">Back</button>
                             </div>

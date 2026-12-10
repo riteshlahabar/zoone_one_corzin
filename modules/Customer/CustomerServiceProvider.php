@@ -62,6 +62,7 @@ final class CustomerServiceProvider extends ServiceProvider
         'customer.order.order-detail' => 'Modules\Customer\Order\Livewire\OrderDetail',
         'customer.order.order-confirmation' => 'Modules\Customer\Order\Livewire\OrderConfirmation',
         'customer.order.order-tracking' => 'Modules\Customer\Order\Livewire\OrderTracking',
+        'customer.order.order-returns' => 'Modules\Customer\Order\Livewire\OrderReturns',
 
         // Stores
         'customer.store.store-directory' => 'Modules\Customer\Store\Livewire\StoreDirectory',
