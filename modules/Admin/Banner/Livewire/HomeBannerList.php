@@ -14,6 +14,7 @@ use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
 use App\Repositories\Contracts\HomeBannerRepositoryContract;
+use App\Support\IstDate;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 
@@ -59,7 +60,21 @@ class HomeBannerList extends DataTable
             ->emptyMessage('No banners yet. The home page shows neutral placeholders until you add one.')
             ->createButton('New banner', 'admin.banner.create')
             ->exportAs('home-banners')
-            ->importable(HomeBannerImportRules::COLUMNS);
+            ->importable(HomeBannerImportRules::COLUMNS)
+            ->importSample(fn (): array => [
+                ['image_path' => 'banners/diwali-sale.jpg', 'title' => 'Diwali Sale: up to 40% off', 'link_type' => 'url', 'link_url' => '/offers', 'sort_order' => '1', 'active' => 'yes',
+                    'starts_at' => IstDate::now()->addDay()->format('d-m-Y 00:00'), 'ends_at' => IstDate::now()->addDays(15)->format('d-m-Y 23:59')],
+                ['image_path' => 'banners/fresh-fruits.png', 'title' => 'Fresh fruits delivered today', 'link_type' => 'none', 'sort_order' => '2', 'active' => 'yes'],
+            ])
+            ->importNotes([
+                'id' => 'Blank for a new banner; an existing banner id updates it and keeps its image.',
+                'image_path' => 'Example only: a new banner must name an image already uploaded under banners/ (as the export writes it).',
+                'link_type' => 'none | store | category | offer | url',
+                'link_target_id' => 'Id of the store, category or offer when link_type is one of those.',
+                'link_url' => 'For link_type url: starts with https:// or / (a page on this site).',
+                'starts_at' => 'Optional, IST, dd-mm-yyyy HH:mm.',
+                'ends_at' => 'Optional, IST, dd-mm-yyyy HH:mm.',
+            ]);
     }
 
     protected function handleRowAction(string $key, int $id): void

@@ -31,4 +31,12 @@ trait ResolvesOwnCategoryName
 
         return (int) $category->id;
     }
+
+    /** For the sample file: one of this store's own categories, else a clear example. */
+    private function sampleCategoryName(ItemKind $kind, string $example): string
+    {
+        $names = app(SellerCategoryRepositoryContract::class)->options((int) $this->store()->id, $kind);
+
+        return (string) (reset($names) ?: $example);
+    }
 }

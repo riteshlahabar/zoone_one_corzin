@@ -137,6 +137,34 @@ trait ImportsOwnServices
         }
     }
 
+    /**
+     * "Download sample": two services that pass this import's rules.
+     *
+     * @return list<array<string, string>>
+     */
+    private function ownServiceSample(): array
+    {
+        $category = $this->sampleCategoryName(ItemKind::Service, 'Home Cleaning');
+
+        return [
+            ['category' => $category, 'name' => 'Full Home Deep Cleaning', 'slug' => 'full-home-deep-cleaning',
+                'price_rupees' => '2499', 'compare_at_rupees' => '2999', 'duration_min_minutes' => '180',
+                'duration_max_minutes' => '240', 'serves_at_customer' => 'yes', 'serves_at_provider' => 'no',
+                'visit_fee_rupees' => '0', 'is_in_stock' => 'yes'],
+            ['category' => $category, 'name' => 'Sofa Shampoo Cleaning (5 seats)', 'slug' => 'sofa-shampoo-cleaning',
+                'price_rupees' => '899.00', 'duration_min_minutes' => '60', 'duration_max_minutes' => '90',
+                'serves_at_customer' => 'yes', 'serves_at_provider' => 'no', 'visit_fee_rupees' => '49', 'is_in_stock' => 'yes'],
+        ];
+    }
+
+    /** @var array<string, string> */
+    private const SAMPLE_NOTES = [
+        'category' => 'Name of one of your own service categories (create it first).',
+        'slug' => 'An existing slug updates that service; blank makes one from the name.',
+        'duration_min_minutes' => 'Shortest time the service takes, in minutes (15 or more).',
+        'duration_max_minutes' => 'Longest time, in minutes; not less than the shortest.',
+    ];
+
     /** A blank cell keeps the given default. */
     private function yes(mixed $value, bool $default): bool
     {

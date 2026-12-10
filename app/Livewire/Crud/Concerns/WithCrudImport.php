@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Crud\Concerns;
 
 use App\Livewire\Crud\Import\ImportResult;
+use App\Livewire\Crud\Import\ImportSampleWriter;
 use App\Livewire\Crud\ImportHandler;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportFileUploads\WithFileUploads;
@@ -109,6 +110,21 @@ trait WithCrudImport
         $this->resetPage();
 
         session()->flash('success', "{$written} ".str('row')->plural($written).' imported.');
+    }
+
+    /**
+     * The "Download sample" file. A Livewire action like import() itself, so
+     * the same panel gate (persistent middleware) authorizes both.
+     */
+    public function downloadImportSample(): ?StreamedResponse
+    {
+        $config = $this->tableConfig();
+
+        if (! $config->importable || ! $config->hasImportSample()) {
+            return null;
+        }
+
+        return app(ImportSampleWriter::class)->download($config, $this->importRules());
     }
 
     public function downloadImportErrors(): ?StreamedResponse

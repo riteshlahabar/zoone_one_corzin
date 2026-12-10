@@ -51,7 +51,12 @@ class GstRateList extends DataTable
             ->emptyMessage('No GST rates yet.')
             ->createButton('New GST rate', 'admin.gst.create')
             ->exportAs('gst-rates')
-            ->importable(['name', 'percent', 'is_active']);
+            ->importable(['name', 'percent', 'is_active'])
+            ->importSample(
+                ['name' => 'GST 5%', 'percent' => '5', 'is_active' => 'yes'],
+                ['name' => 'GST 18%', 'percent' => '18', 'is_active' => 'yes'],
+            )
+            ->importNotes(['name' => 'A row whose name already exists updates that rate.']);
     }
 
     protected function handleRowAction(string $key, int $id): void
