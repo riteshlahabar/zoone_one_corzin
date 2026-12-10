@@ -17,12 +17,16 @@ enum RefundRequestStatus: string
 
     case Rejected = 'rejected';
 
+    /** Settled with no money moving: a replacement or missing item resent. */
+    case Resolved = 'resolved';
+
     public function label(): string
     {
         return match ($this) {
             self::Pending => 'Awaiting decision',
             self::Approved => 'Approved',
             self::Rejected => 'Rejected',
+            self::Resolved => 'Resolved without refund',
         };
     }
 
@@ -32,6 +36,7 @@ enum RefundRequestStatus: string
             self::Pending => 'warning',
             self::Approved => 'success',
             self::Rejected => 'danger',
+            self::Resolved => 'info',
         };
     }
 }

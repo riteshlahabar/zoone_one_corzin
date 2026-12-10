@@ -9,6 +9,7 @@ use App\Actions\Refund\RequestRefundAction;
 use App\Enums\OrderStatus;
 use App\Enums\RefundReason;
 use App\Enums\RefundRequestStatus;
+use App\Enums\RefundRequestType;
 use App\Exceptions\RefundBlockedException;
 use App\Models\Item;
 use App\Models\Order;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Modules\Admin\Refund\Livewire\RefundRequestList;
 use Modules\Admin\Refund\Livewire\RefundRequestReview;
-use Modules\Customer\Order\Livewire\OrderDetail;
+use Modules\Customer\Order\Livewire\OrderReturns;
 use Modules\Seller\Order\Livewire\RefundRequests;
 use Tests\Smoke\Concerns\DrivesCustomerOrders;
 use Tests\TestCase;
@@ -53,15 +54,15 @@ final class RefundRequestSmokeTest extends TestCase
         $order = $this->deliveredOrder();
 
         Livewire::actingAs($this->customer)
-            ->test(OrderDetail::class, ['id' => $order->id])
-            ->assertSee('Request a refund / return')
-            ->call('askForRefund')
-            ->call('submitRefund')
-            ->assertHasErrors(['refundReason' => 'required', 'refundNote' => 'required'])
-            ->set('refundReason', RefundReason::Damaged->value)
-            ->set('refundNote', 'The box arrived crushed and leaking.')
-            ->set('refundPhoto', UploadedFile::fake()->image('box.jpg'))
-            ->call('submitRefund')
+            ->test(OrderReturns::class, ['id' => $order->id])
+            ->assertSee('Start a return or refund request')
+            ->set('include.'.$order->lines()->value('id'), true)
+            ->call('submit')
+            ->assertHasErrors(['reason' => 'required', 'note' => 'required'])
+            ->set('reason', RefundReason::Damaged->value)
+            ->set('note', 'The box arrived crushed and leaking.')
+            ->set('photo', UploadedFile::fake()->image('box.jpg'))
+            ->call('submit')
             ->assertHasNoErrors();
 
         $request = RefundRequest::query()->where('order_id', $order->id)->firstOrFail();
@@ -75,13 +76,13 @@ final class RefundRequestSmokeTest extends TestCase
         $order = $this->deliveredOrder();
 
         Livewire::actingAs($this->customer)
-            ->test(OrderDetail::class, ['id' => $order->id])
-            ->call('askForRefund')
-            ->set('refundReason', RefundReason::Damaged->value)
-            ->set('refundNote', 'The box arrived crushed and leaking.')
-            ->set('refundPhoto', UploadedFile::fake()->create('evil.php', 10, 'application/x-php'))
-            ->call('submitRefund')
-            ->assertHasErrors(['refundPhoto' => 'mimes']);
+            ->test(OrderReturns::class, ['id' => $order->id])
+            ->set('include.'.$order->lines()->value('id'), true)
+            ->set('reason', RefundReason::Damaged->value)
+            ->set('note', 'The box arrived crushed and leaking.')
+            ->set('photo', UploadedFile::fake()->create('evil.php', 10, 'application/x-php'))
+            ->call('submit')
+            ->assertHasErrors(['photo' => 'mimes']);
 
         $this->assertSame(0, RefundRequest::query()->count());
     }
@@ -94,7 +95,7 @@ final class RefundRequestSmokeTest extends TestCase
 
         $this->expectException(RefundBlockedException::class);
 
-        app(RequestRefundAction::class)->handle($order->refresh(), $this->customer, RefundReason::Other, 'Too late now');
+        app(RequestRefundAction::class)->handle($order->refresh(), $this->customer, RefundRequestType::RefundOnly, RefundReason::Other, $this->allLines($order->refresh()), 'Too late now');
     }
 
     public function test_only_delivered_orders_and_only_once(): void
@@ -102,16 +103,16 @@ final class RefundRequestSmokeTest extends TestCase
         $placed = $this->makePlacedOrder([[$this->item, 1]]);
 
         try {
-            app(RequestRefundAction::class)->handle($placed, $this->customer, RefundReason::Other, 'Not delivered');
+            app(RequestRefundAction::class)->handle($placed, $this->customer, RefundRequestType::RefundOnly, RefundReason::Other, $this->allLines($placed), 'Not delivered');
             $this->fail('A placed order must not be refundable.');
         } catch (RefundBlockedException) {
         }
 
         $order = $this->deliveredOrder();
-        app(RequestRefundAction::class)->handle($order, $this->customer, RefundReason::Other, 'First request');
+        app(RequestRefundAction::class)->handle($order, $this->customer, RefundRequestType::RefundOnly, RefundReason::Other, $this->allLines($order), 'First request');
 
         $this->expectException(RefundBlockedException::class);
-        app(RequestRefundAction::class)->handle($order->refresh(), $this->customer, RefundReason::Other, 'Second request');
+        app(RequestRefundAction::class)->handle($order->refresh(), $this->customer, RefundRequestType::RefundOnly, RefundReason::Other, $this->allLines($order->refresh()), 'Second request');
     }
 
     public function test_admin_approves_a_part_refund_and_the_order_is_refunded(): void
@@ -194,8 +195,14 @@ final class RefundRequestSmokeTest extends TestCase
     private function requestOn(Order $order): RefundRequest
     {
         return app(RequestRefundAction::class)
-            ->handle($order, $this->customer, RefundReason::WrongItem, 'Got the wrong pack entirely.')
+            ->handle($order, $this->customer, RefundRequestType::RefundOnly, RefundReason::WrongItem, $this->allLines($order), 'Got the wrong pack entirely.')
             ->load('order');
+    }
+
+    /** @return array<int, int> every line of the order at its full quantity */
+    private function allLines(Order $order): array
+    {
+        return $order->lines()->pluck('quantity', 'id')->map(fn ($qty): int => (int) $qty)->all();
     }
 
     private function rivalRequest(): RefundRequest
