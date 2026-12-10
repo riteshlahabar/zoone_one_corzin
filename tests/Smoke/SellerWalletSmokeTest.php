@@ -15,7 +15,7 @@ use App\Models\WithdrawalRequest;
 use App\Support\Wallet\SellerWallet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Modules\Seller\Wallet\Livewire\BankAccountForm;
+use Modules\Seller\Account\Livewire\BankDetailsForm;
 use Modules\Seller\Wallet\Livewire\WalletLedger;
 use Modules\Seller\Wallet\Livewire\WithdrawalForm;
 use Modules\Seller\Wallet\Livewire\WithdrawalList;
@@ -42,7 +42,10 @@ final class SellerWalletSmokeTest extends TestCase
     {
         $this->actingAs($this->owner);
 
-        foreach (['seller.wallet.index', 'seller.wallet.withdrawals', 'seller.wallet.withdraw', 'seller.wallet.bank'] as $route) {
+        // Bank details moved to the KYC screen; the old address redirects there.
+        $this->get(route('seller.wallet.bank'))->assertRedirect('/seller/kyc#bank-details');
+
+        foreach (['seller.wallet.index', 'seller.wallet.withdrawals', 'seller.wallet.withdraw'] as $route) {
             $this->get(route($route))->assertOk();
         }
     }
@@ -83,7 +86,7 @@ final class SellerWalletSmokeTest extends TestCase
 
     public function test_bank_details_validate_per_field(): void
     {
-        Livewire::actingAs($this->owner)->test(BankAccountForm::class)
+        Livewire::actingAs($this->owner)->test(BankDetailsForm::class)
             ->set('form.account_holder', '')
             ->set('form.account_number', '12ab')
             ->set('form.account_number_confirmation', '999')
@@ -104,21 +107,23 @@ final class SellerWalletSmokeTest extends TestCase
 
     public function test_bank_details_save_encrypted_and_show_masked(): void
     {
-        Livewire::actingAs($this->owner)->test(BankAccountForm::class)
+        Livewire::actingAs($this->owner)->test(BankDetailsForm::class)
             ->set('form.account_holder', 'Smoke Kitchen LLP')
             ->set('form.bank_name', 'HDFC Bank')
             ->set('form.account_number', '50100012345678')
             ->set('form.account_number_confirmation', '50100012345678')
             ->set('form.ifsc', 'hdfc0001234')
+            ->set('form.branch', 'Baner, Pune')
             ->call('submit')
             ->assertHasNoErrors();
 
         $account = SellerBankAccount::query()->sole();
         $this->assertSame('HDFC0001234', $account->ifsc);
+        $this->assertSame('Baner, Pune', $account->branch);
         $this->assertSame('XXXXXXXXXX5678', $account->masked_account_number);
         $this->assertStringNotContainsString('50100012345678', (string) $account->getRawOriginal('account_number'));
 
-        Livewire::actingAs($this->owner)->test(BankAccountForm::class)
+        Livewire::actingAs($this->owner)->test(BankDetailsForm::class)
             ->assertSee('XXXXXXXXXX5678')
             ->assertDontSee('50100012345678');
     }
@@ -128,10 +133,10 @@ final class SellerWalletSmokeTest extends TestCase
         $this->assertTrue($this->saveBank()->isVerified());
 
         // Saving unchanged keeps the tick; changing the bank clears it.
-        Livewire::actingAs($this->owner)->test(BankAccountForm::class)->call('submit')->assertHasNoErrors();
+        Livewire::actingAs($this->owner)->test(BankDetailsForm::class)->call('submit')->assertHasNoErrors();
         $this->assertTrue(SellerBankAccount::query()->sole()->isVerified());
 
-        Livewire::actingAs($this->owner)->test(BankAccountForm::class)
+        Livewire::actingAs($this->owner)->test(BankDetailsForm::class)
             ->set('form.bank_name', 'Another Bank')
             ->call('submit')
             ->assertHasNoErrors();

@@ -8,16 +8,15 @@ use App\Actions\Seller\ApproveSellerAction;
 use App\Actions\Seller\ReactivateSellerAction;
 use App\Actions\Seller\RejectSellerAction;
 use App\Actions\Seller\SuspendSellerAction;
-use App\Actions\Seller\VerifySellerDocumentAction;
 use App\Exceptions\KycIncompleteException;
 use App\Exceptions\StatusTransitionDeniedException;
 use App\Models\Seller;
-use App\Models\SellerDocument;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\KycRequirement;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Modules\Admin\Seller\Livewire\Concerns\ReviewsKycDocuments;
 
 /**
  * Menu 3 — the KYC viewer and the approve / reject / suspend / reactivate
@@ -27,6 +26,8 @@ use Livewire\Component;
 #[Layout('cuba.layouts.master')]
 class SellerReview extends Component
 {
+    use ReviewsKycDocuments;
+
     /** Decisions that need a written reason before they may be confirmed. */
     private const REASONED = ['reject', 'suspend', 'reactivate'];
 
@@ -142,22 +143,6 @@ class SellerReview extends Component
     private function flash(Seller $seller, string $outcome): void
     {
         session()->flash('success', "\"{$seller->store_name}\" {$outcome}");
-    }
-
-    public function toggleDocument(int $documentId): void
-    {
-        // Scoped to this seller, so a document id from elsewhere cannot be touched.
-        $document = SellerDocument::query()
-            ->where('seller_id', $this->sellerId)
-            ->find($documentId);
-
-        if ($document === null) {
-            session()->flash('error', 'That document is not on this seller.');
-
-            return;
-        }
-
-        app(VerifySellerDocumentAction::class)->handle($document, ! $document->isVerified());
     }
 
     private function seller(): ?Seller

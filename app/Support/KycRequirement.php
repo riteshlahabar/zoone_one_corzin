@@ -17,11 +17,13 @@ final class KycRequirement
     /**
      * Required types with no verified document, each with why it is unmet.
      *
-     * @return list<array{type: SellerDocumentType, uploaded: bool}>
+     * `rejected` is true when the newest upload of that type was rejected.
+     *
+     * @return list<array{type: SellerDocumentType, uploaded: bool, rejected: bool}>
      */
     public function unmet(Seller $seller): array
     {
-        $documents = $seller->documents()->get(['type', 'verified_at']);
+        $documents = $seller->documents()->orderBy('id')->get(['id', 'type', 'verified_at', 'rejected_at']);
 
         $unmet = [];
 
@@ -32,7 +34,11 @@ final class KycRequirement
                 continue;
             }
 
-            $unmet[] = ['type' => $type, 'uploaded' => $ofType->isNotEmpty()];
+            $unmet[] = [
+                'type' => $type,
+                'uploaded' => $ofType->isNotEmpty(),
+                'rejected' => $ofType->last()?->isRejected() === true,
+            ];
         }
 
         return $unmet;
