@@ -196,7 +196,7 @@ final class SellerStoreFormsSmokeTest extends TestCase
             'address_line' => '2 Test Road',
             'city' => 'Nashik',
             'state' => 'Maharashtra',
-            'pincode' => '422001',
+            'pincode' => '411004',
             'lat' => '19.9974533',
             'lng' => '73.7898023',
             'zone_radius_km' => '3.00',

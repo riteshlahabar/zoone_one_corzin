@@ -149,7 +149,7 @@ final class SellerCoverageSmokeTest extends TestCase
 
     public function test_checkout_refuses_an_address_the_store_does_not_cover(): void
     {
-        $cart = $this->addToBasket($this->item, 2);
+        $cart = $this->addToBasket($this->makePublishedItem('Family pack', '200'), 2);
         $address = $this->makeAddress(['pincode' => '110001', 'city' => 'New Delhi', 'state' => 'Delhi']);
 
         $this->expectException(CheckoutBlockedException::class);
