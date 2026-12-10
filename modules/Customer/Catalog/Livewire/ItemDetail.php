@@ -39,6 +39,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 #[Layout('customer::layouts.app')]
 final class ItemDetail extends Component
 {
+    use Concerns\BuildsDetailView;
     use Concerns\ChecksDeliveryPincode;
     use Concerns\ChoosesOption;
     use Concerns\FocusesFirstInvalidField;
@@ -101,7 +102,10 @@ final class ItemDetail extends Component
         return view('customer::catalog.detail', [
             'item' => $item,
             'selected' => $selected,
+            'photos' => $this->photos($item),
+            'compareAt' => $this->compareAt($selected),
             'related' => app(ItemRepositoryContract::class)->relatedPubliclyListed($item, 4, app(CustomerLocation::class)->pincode()),
+            'storeItems' => $this->moreFromStore($item),
             // The seller's per-order cap when there is one, else the ceiling.
             'maxQuantity' => OrderQuantityLimit::for($selected),
             'orderCap' => $selected->orderCap(),
