@@ -6,6 +6,8 @@ namespace Modules\Seller\Catalog\Livewire;
 
 use App\Enums\ItemKind;
 use App\Enums\ItemStatus;
+use App\Livewire\Crud\Concerns\WithBulkActions;
+use App\Livewire\Crud\Config\BulkAction;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
@@ -23,6 +25,8 @@ use Illuminate\Contracts\View\View;
 final class ServiceList extends OwnCatalogTable
 {
     use Concerns\ImportsOwnServices;
+    use Concerns\PublishesOwnItems;
+    use WithBulkActions;
 
     public function mount(): void
     {
@@ -62,6 +66,7 @@ final class ServiceList extends OwnCatalogTable
                 Column::number('duration_min_minutes', 'Shortest (min)')->sortable(),
                 Column::number('duration_max_minutes', 'Longest (min)')->sortable(),
                 Column::badge('status', 'Status')->sortable(),
+                Column::view('publish_toggle', 'Publish', 'seller-catalog::publish-cell')->notExportable(),
                 Column::boolean('is_in_stock', 'Available')->sortable(),
                 Column::boolean('is_stock_blocked', 'Withdrawn')->sortable(),
                 Column::date('created_at', 'Added')->sortable(),
@@ -79,6 +84,10 @@ final class ServiceList extends OwnCatalogTable
             ->rowActions([
                 RowAction::edit(),
                 RowAction::make('stock', 'Available / unavailable')->icon('package')->variant('secondary'),
+            ])
+            ->bulkActions([
+                BulkAction::make('publish', 'Publish selected')->icon('send')->variant('success'),
+                BulkAction::make('unpublish', 'Unpublish selected')->icon('eye-off')->variant('outline-warning'),
             ])
             ->defaultSort('created_at', 'desc')
             ->searchPlaceholder('Service or category…')
@@ -98,6 +107,16 @@ final class ServiceList extends OwnCatalogTable
         match ($key) {
             'edit' => $this->openEdit($id),
             'stock' => $this->toggleStock($id),
+            default => null,
+        };
+    }
+
+    /** @param  list<int>  $ids  narrowed to this store inside PublishesOwnItems */
+    protected function handleBulkAction(string $key, array $ids): void
+    {
+        match ($key) {
+            'publish' => $this->publishIds($ids),
+            'unpublish' => $this->unpublishIds($ids),
             default => null,
         };
     }

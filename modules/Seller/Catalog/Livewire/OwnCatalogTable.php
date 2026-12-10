@@ -52,7 +52,8 @@ abstract class OwnCatalogTable extends DataTable
 
     protected function tableQuery(): Builder
     {
-        $query = app(ItemRepositoryContract::class)->queryForSeller($this->storeId());
+        // Seller eager-loaded: the Publish button reads its approval per row.
+        $query = app(ItemRepositoryContract::class)->queryForSeller($this->storeId())->with('seller');
         $kind = $this->onlyKind();
 
         return $kind === null ? $query : $query->where('kind', $kind->value);
@@ -132,5 +133,17 @@ abstract class OwnCatalogTable extends DataTable
         $kind = $this->onlyKind();
 
         return $kind === null || $item?->kind === $kind ? $item : null;
+    }
+
+    /**
+     * The bulk gate. Ticked ids arrive from the browser; ids the store does
+     * not own are dropped here, so no Action downstream ever sees one.
+     *
+     * @param  list<int>  $ids
+     * @return list<int>
+     */
+    protected function ownedIds(array $ids): array
+    {
+        return app(ItemRepositoryContract::class)->idsOwnedBySeller($ids, $this->storeId());
     }
 }
