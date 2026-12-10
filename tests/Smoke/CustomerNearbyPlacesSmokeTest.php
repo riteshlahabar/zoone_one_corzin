@@ -51,7 +51,7 @@ final class CustomerNearbyPlacesSmokeTest extends TestCase
     {
         $this->assertSame(SellerStatus::Pending, $this->pending->status);
 
-        $this->get(route('customer.places'))
+        $this->get(route('customer.places', ['type' => 'stores']))
             ->assertOk()
             ->assertSeeText('Find useful places')
             ->assertSeeText($this->store->store_name)
@@ -62,7 +62,7 @@ final class CustomerNearbyPlacesSmokeTest extends TestCase
     public function test_a_chosen_pincode_shows_the_distance(): void
     {
         $this->withSession([CustomerLocation::SESSION_KEY => self::NEAR])
-            ->get(route('customer.places'))
+            ->get(route('customer.places', ['type' => 'stores']))
             ->assertOk()
             ->assertSeeText('Exploring around')
             ->assertSeeText($this->store->store_name)
