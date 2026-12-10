@@ -41,6 +41,7 @@
 .option-chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:96px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--white);cursor:pointer;transition:border-color .15s,box-shadow .15s}
 .option-chip b{font-size:13px;color:var(--navy)}
 .option-chip span{font-size:12px;color:var(--muted)}
+.option-chip .option-stock{font-size:11px;color:var(--green,#1f9d55)}
 .option-chip:hover:not(:disabled){border-color:var(--purple)}
 .option-chip.active{border-color:var(--purple);box-shadow:0 0 0 3px var(--purple-soft)}
 .option-chip.active span{color:var(--purple);font-weight:700}

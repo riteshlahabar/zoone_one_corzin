@@ -1,5 +1,5 @@
 {{-- Other sizes or packs of one product. The product row is the first option. --}}
-<div class="card">
+<div class="card" id="item-variants">
     <div class="card-header pb-0 d-flex justify-content-between align-items-start flex-wrap gap-2">
         <div>
             <h5 class="mb-1">Variants</h5>
