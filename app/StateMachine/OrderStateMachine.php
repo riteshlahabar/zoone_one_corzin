@@ -11,7 +11,8 @@ use App\Exceptions\OrderTransitionDeniedException;
 /**
  * Guards every order status change. Screens and actions ask this class; nothing
  * writes orders.status without passing through assert() first. There is no
- * override: admin does not control orders (decision 05-12).
+ * override: admin moves an order only where TransitionTable names
+ * OrderActor::Admin (reinstated 10-12-2026).
  *
  * Deliberately model-free: it reasons about statuses only, so the seller queue,
  * the customer screens and the Razorpay webhook all share one set of rules.

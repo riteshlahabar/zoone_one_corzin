@@ -29,6 +29,8 @@ use Modules\Admin\Payout\Livewire\PayoutStatement;
 use Modules\Admin\Payout\Livewire\SettlementRun;
 use Modules\Admin\Pincode\Livewire\PincodeForm;
 use Modules\Admin\Pincode\Livewire\PincodeList;
+use Modules\Admin\Refund\Livewire\RefundRequestList;
+use Modules\Admin\Refund\Livewire\RefundRequestReview;
 use Modules\Admin\Report\Livewire\CommissionReport;
 use Modules\Admin\Report\Livewire\CustomerReport;
 use Modules\Admin\Report\Livewire\ProductReport;
@@ -107,6 +109,8 @@ class AdminServiceProvider extends ServiceProvider
         'admin.cms-page-list' => CmsPageList::class,
         'admin.cms-page-form' => CmsPageForm::class,
         'admin.business-settings-form' => BusinessSettingsForm::class,
+        'admin.refund-request-list' => RefundRequestList::class,
+        'admin.refund-request-review' => RefundRequestReview::class,
     ];
 
     public function boot(): void
