@@ -1,8 +1,8 @@
 {{--
     The nearby explorer. The map is the free Google Maps embed (no API key),
-    centred on the customer's chosen pincode. Each row swaps the map to that
-    kind of place near them. With no location set, a row asks the browser for
-    the customer's GPS location first (see chrome.js zoUseMyLocation).
+    centred on the customer's chosen pincode, as a preview. Each row's Explore
+    opens /places?type=<type> — real places from OpenStreetMap; that page
+    asks for a location when none is set. See docs/map/nearby-places-osm.md.
 --}}
 @push('styles')
     <style>
@@ -20,7 +20,7 @@
         .place h3{font-size:14px;margin:0 0 4px}
         .place p{font-size:12px;color:var(--muted);margin:0}
         .place.active{border-color:var(--purple);box-shadow:var(--shadow-sm)}
-        .place button{margin-left:auto;border:0;background:none;padding:0;color:var(--purple);font-size:12px;font-weight:800;white-space:nowrap}
+        .place .explore{margin-left:auto;border:0;background:none;padding:0;color:var(--purple);font-size:12px;font-weight:800;white-space:nowrap}
         @media(max-width:760px){
             .neargrid{grid-template-columns:1fr}
             .mapvisual{min-height:280px}
@@ -33,11 +33,11 @@
 
 @php
     $places = [
-        ['icon' => '&#9981;', 'title' => 'Petrol Pumps', 'text' => 'Fuel stations and nearby facilities', 'query' => 'petrol pump'],
-        ['icon' => '&#9961;', 'title' => 'Hospitals &amp; Clinics', 'text' => 'Healthcare facilities around you', 'query' => 'hospital'],
-        ['icon' => '&#9971;', 'title' => 'Hotels &amp; Stays', 'text' => 'Accommodation and hospitality', 'query' => 'hotel'],
-        ['icon' => '&#9962;', 'title' => 'Restaurants', 'text' => 'Food and dining around you', 'query' => 'restaurant'],
-        ['icon' => '&#9889;', 'title' => 'Toll Plazas &amp; EV Charging', 'text' => 'Travel and route facilities', 'query' => 'EV charging station'],
+        ['icon' => '&#9981;', 'title' => 'Petrol Pumps', 'text' => 'Fuel stations and nearby facilities', 'type' => 'petrol'],
+        ['icon' => '&#9961;', 'title' => 'Hospitals &amp; Clinics', 'text' => 'Healthcare facilities around you', 'type' => 'hospital'],
+        ['icon' => '&#9971;', 'title' => 'Hotels &amp; Stays', 'text' => 'Accommodation and hospitality', 'type' => 'hotel'],
+        ['icon' => '&#9962;', 'title' => 'Restaurants', 'text' => 'Food and dining around you', 'type' => 'restaurant'],
+        ['icon' => '&#9889;', 'title' => 'EV Charging', 'text' => 'Charging stations for electric vehicles', 'type' => 'ev'],
     ];
     $near = $nearbyPoint === null ? null : $nearbyPoint['lat'].','.$nearbyPoint['lng'];
     $mapSrc = 'https://www.google.com/maps?q='.rawurlencode($near === null ? 'India' : 'places near '.$near).'&z='.($near === null ? 5 : 14).'&output=embed';
@@ -63,9 +63,9 @@
                     loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
                 <div class="map-reference-note">
                     @if ($near === null)
-                        Tap a row to share your location, or choose a pincode in the header.
+                        Share your location or choose a pincode in the header, then explore a row.
                     @else
-                        Showing places around {{ $nearbyPoint['label'] }} &middot; tap a row to filter the map
+                        Showing places around {{ $nearbyPoint['label'] }} &middot; Explore a row to see the list
                     @endif
                 </div>
             </div>
@@ -78,8 +78,8 @@
                             <h3>{!! $place['title'] !!}</h3>
                             <p>{{ $place['text'] }}</p>
                         </div>
-                        <button type="button" data-place-query="{{ $place['query'] }}" data-place-title="{!! $place['title'] !!}"
-                            onclick="exploreNearby(this)">Explore &rarr;</button>
+                        <a class="explore" href="{{ route('customer.places', ['type' => $place['type']]) }}"
+                            wire:navigate>Explore &rarr;</a>
                     </div>
                 @endforeach
             </div>
@@ -87,22 +87,3 @@
     </div>
 </section>
 
-@push('scripts')
-    <script>
-        window.exploreNearby = function (button) {
-            var near = document.getElementById('nearby').dataset.near;
-
-            if (!near) {
-                window.zoUseMyLocation(button);
-                return;
-            }
-
-            var query = button.dataset.placeQuery + ' near ' + near;
-            document.getElementById('nearbyMap').src = 'https://www.google.com/maps?q='
-                + encodeURIComponent(query) + '&z=14&output=embed';
-            document.getElementById('nearbyTitle').textContent = button.dataset.placeTitle + ' near you';
-            document.querySelectorAll('.place').forEach(function (row) { row.classList.remove('active'); });
-            button.closest('.place').classList.add('active');
-        };
-    </script>
-@endpush
