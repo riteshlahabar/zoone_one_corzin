@@ -16,10 +16,12 @@ use App\Models\Item;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
+use Modules\Admin\Banner\Livewire\HomeBannerList;
 use Modules\Admin\Catalog\Livewire\ItemList as AdminItemList;
 use Modules\Admin\Category\Livewire\CategoryList;
 use Modules\Admin\Cms\Livewire\CmsPageList;
@@ -51,6 +53,7 @@ final class ImportSampleFilesSmokeTest extends TestCase
 
     /** Every import-enabled list: class => [route, who opens it]. */
     private const SCREENS = [
+        HomeBannerList::class => ['admin.banner.index', 'admin'],
         AdminItemList::class => ['admin.item.index', 'admin'],
         CategoryList::class => ['admin.category.index', 'admin'],
         CmsPageList::class => ['admin.cms.index', 'admin'],
@@ -80,6 +83,11 @@ final class ImportSampleFilesSmokeTest extends TestCase
         ]);
         $this->ownCategory($produce, ItemKind::Product, null, 'Fruits');
         $this->ownCategory($produce, ItemKind::Service, null, 'Cleaning');
+
+        // The banner sample names images already uploaded under banners/.
+        Storage::fake('public');
+        Storage::disk('public')->put('banners/diwali-sale.jpg', 'jpg');
+        Storage::disk('public')->put('banners/fresh-fruits.png', 'png');
     }
 
     public function test_every_import_screen_is_covered(): void
