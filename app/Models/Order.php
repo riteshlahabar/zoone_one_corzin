@@ -86,6 +86,12 @@ class Order extends Model
         return $this->belongsTo(User::class, 'status_changed_by');
     }
 
+    /** Every status change, oldest first — the customer tracking timeline. */
+    public function statusEvents(): HasMany
+    {
+        return $this->hasMany(OrderStatusEvent::class)->orderBy('id');
+    }
+
     /**
      * Every attempt, including the failures: a declined card is part of the
      * order's history, so the retry does not replace it.

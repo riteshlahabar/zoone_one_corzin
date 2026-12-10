@@ -6,60 +6,17 @@ namespace Modules\Customer\Order\Livewire\Concerns;
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
-use App\Support\IstDate;
 
 /**
- * The four-step progress strip the confirmation, detail and tracking designs
- * all draw, derived from the order's own status.
+ * The status chip and headline the confirmation, detail and tracking designs
+ * all draw, derived from the order's own status. The step-by-step strip with
+ * a time on every step is DerivesStatusTrail.
  *
  * It reads OrderStatus and nothing else: no screen decides where an order has
- * got to, and no screen writes a status. A stopped order (rejected, cancelled,
- * refunded) has no position on the strip, so the views show its reason instead
- * of a half-filled timeline.
+ * got to, and no screen writes a status.
  */
 trait DerivesOrderProgress
 {
-    /** The customer-facing stages. Nine internal statuses collapse onto four. */
-    private const STAGES = ['Placed', 'Confirmed', 'On the way', 'Delivered'];
-
-    /**
-     * @return list<array{label: string, caption: string, state: string, step: string}>
-     */
-    protected function milestones(Order $order): array
-    {
-        $reached = $this->reachedStage($order->status);
-        $strip = [];
-
-        foreach (self::STAGES as $index => $label) {
-            $state = match (true) {
-                $index <= $reached => 'done',
-                $index === $reached + 1 => 'current',
-                default => '',
-            };
-
-            $strip[] = [
-                'label' => $label,
-                'caption' => $this->caption($order, $index, $state),
-                'state' => $state,
-                'step' => $state === 'done' ? "\u{2713}" : (string) ($index + 1),
-            ];
-        }
-
-        return $strip;
-    }
-
-    /** How far along the strip the order has actually got; -1 is "not started". */
-    protected function reachedStage(OrderStatus $status): int
-    {
-        return match ($status) {
-            OrderStatus::Placed => 0,
-            OrderStatus::Accepted, OrderStatus::Preparing => 1,
-            OrderStatus::Ready, OrderStatus::Dispatched => 2,
-            OrderStatus::Delivered => 3,
-            default => -1,
-        };
-    }
-
     /** Finished the wrong way: there is no progress left to draw. */
     protected function isStopped(OrderStatus $status): bool
     {
@@ -96,24 +53,6 @@ trait DerivesOrderProgress
             OrderStatus::Rejected => 'The store could not take this order',
             OrderStatus::Cancelled => 'Cancelled',
             OrderStatus::Refunded => 'Refunded',
-        };
-    }
-
-    /** Dates come from the order's own stamps, formatted IST by IstDate. */
-    private function caption(Order $order, int $index, string $state): string
-    {
-        if ($state === 'current') {
-            return 'In progress';
-        }
-
-        if ($state === '') {
-            return 'Pending';
-        }
-
-        return match ($index) {
-            0 => IstDate::dateTime($order->placed_at) ?: 'Done',
-            3 => IstDate::dateTime($order->delivered_at) ?: 'Done',
-            default => 'Done',
         };
     }
 }

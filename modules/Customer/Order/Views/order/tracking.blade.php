@@ -7,7 +7,7 @@
     state machine has actually written: no rider, no live position and no
     expected-delivery window, because the domain stores none of those.
 --}}
-<main id="order-tracking">
+<main id="order-tracking" @if ($polling) wire:poll.15s.visible @endif>
     <div class="wrap">
         <nav class="breadcrumb">
             <a href="{{ route('customer.home') }}">Home</a> &nbsp;/&nbsp;
@@ -71,44 +71,25 @@
                         <span class="hint">From this order's own record</span>
                     </div>
 
-                    @if ($order->placed_at)
-                        <div class="event">
-                            <div class="eventicon" aria-hidden="true">&#10003;</div>
+                    @forelse ($updates as $step)
+                        <div class="event" wire:key="event-{{ $step['status']->value }}-{{ $loop->index }}">
+                            <div class="eventicon {{ $step['state'] }}" aria-hidden="true">{{ $step['step'] }}</div>
                             <div>
-                                <b>Order placed successfully</b>
-                                <p>{{ \App\Support\IstDate::dateTime($order->placed_at) }} IST &middot; sent to {{ $order->seller->store_name }}.</p>
-                            </div>
-                        </div>
-                    @endif
-
-                    @if ($order->status_changed_at)
-                        <div class="event">
-                            <div class="eventicon" aria-hidden="true">&#9679;</div>
-                            <div>
-                                <b>{{ $order->status->label() }}</b>
+                                <b>{{ $step['status'] === \App\Enums\OrderStatus::Placed ? 'Order placed successfully' : $step['label'] }}</b>
                                 <p>
-                                    {{ \App\Support\IstDate::dateTime($order->status_changed_at) }} IST
-                                    @if (filled($order->status_reason))
-                                        &middot; {{ $order->status_reason }}
+                                    {{ $step['time'] ? $step['time'].' IST' : 'Time not recorded' }}
+                                    @if ($step['status'] === \App\Enums\OrderStatus::Placed)
+                                        &middot; sent to {{ $order->seller->store_name }}.
+                                    @endif
+                                    @if ($step['reason'])
+                                        &middot; {{ $step['reason'] }}
                                     @endif
                                 </p>
                             </div>
                         </div>
-                    @endif
-
-                    @if ($order->delivered_at)
-                        <div class="event">
-                            <div class="eventicon" aria-hidden="true">&#10003;</div>
-                            <div>
-                                <b>Delivered</b>
-                                <p>{{ \App\Support\IstDate::dateTime($order->delivered_at) }} IST.</p>
-                            </div>
-                        </div>
-                    @endif
-
-                    @if (! $order->placed_at && ! $order->status_changed_at)
+                    @empty
                         <p class="hint">No updates yet. This order is still waiting for payment.</p>
-                    @endif
+                    @endforelse
                 </section>
             </div>
 
@@ -179,6 +160,7 @@
         .orderbar small{display:block;color:var(--muted);font-size:10px;margin-top:5px}
         .event{display:flex;gap:11px;margin:14px 0}
         .eventicon{width:27px;height:27px;border-radius:9px;background:rgba(22,134,91,.10);color:var(--green);display:grid;place-items:center;font-size:12px;flex:none}
+        .eventicon.stopped{background:rgba(214,69,69,.12);color:#C0392B}
         .event b{font-size:10px;color:var(--navy)}
         .event p{font-size:9px;color:var(--muted);margin:4px 0 0;line-height:1.5}
         .mapmock{height:180px;border-radius:13px;background:linear-gradient(135deg,#EEF2E9,#E3EEE8);position:relative;overflow:hidden;margin-bottom:13px}

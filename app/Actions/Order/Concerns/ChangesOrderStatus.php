@@ -12,6 +12,7 @@ use App\Models\User;
 use App\StateMachine\OrderStateMachine;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The mechanics every order move shares: ask the state machine, stamp the
@@ -34,24 +35,40 @@ trait ChangesOrderStatus
     ): Order {
         $this->machine->assert($order->status, $target, $actor);
 
-        return $this->write($order, $target, $by, $reason);
+        return $this->write($order, $target, $actor, $by, $reason);
     }
 
+    /**
+     * The status and its history row land together or not at all, so every
+     * move — seller, customer, admin, refund — leaves exactly one event.
+     */
     private function write(
         Order $order,
         OrderStatus $target,
+        OrderActor $actor,
         ?User $by,
         ?string $reason,
     ): Order {
         $now = IstDate::now();
+        $from = $order->status;
 
-        $order->forceFill([
-            'status' => $target->value,
-            'status_reason' => $reason,
-            'status_changed_at' => $now,
-            'status_changed_by' => $by?->id,
-            ...$this->stampsFor($order, $target, $now),
-        ])->save();
+        DB::transaction(function () use ($order, $target, $actor, $by, $reason, $now, $from): void {
+            $order->forceFill([
+                'status' => $target->value,
+                'status_reason' => $reason,
+                'status_changed_at' => $now,
+                'status_changed_by' => $by?->id,
+                ...$this->stampsFor($order, $target, $now),
+            ])->save();
+
+            $order->statusEvents()->create([
+                'from_status' => $from?->value,
+                'to_status' => $target->value,
+                'actor' => $actor->value,
+                'reason' => $reason,
+                'created_at' => $now,
+            ]);
+        });
 
         return $order->refresh();
     }
