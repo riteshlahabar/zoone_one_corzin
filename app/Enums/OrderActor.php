@@ -22,12 +22,16 @@ enum OrderActor: string
     /** Razorpay webhook — capture and refund callbacks. */
     case System = 'system';
 
+    /** Marketplace operator, from the admin order screen (reinstated 10-12-2026). */
+    case Admin = 'admin';
+
     public function label(): string
     {
         return match ($this) {
             self::Customer => 'Customer',
             self::Seller => 'Seller',
             self::System => 'System',
+            self::Admin => 'Admin',
         };
     }
 }

@@ -73,6 +73,8 @@ interface ItemRepositoryContract
      * still sees the shelf, because an empty storefront is a worse answer
      * than an unfiltered one.
      *
+     * `$search` matches the item name or its seller tags (bound LIKE).
+     *
      * @param  list<int>  $categoryIds  the category and its descendants
      */
     public function publicListingQuery(
@@ -81,6 +83,7 @@ interface ItemRepositoryContract
         ?int $maxPaise = null,
         string $sort = 'recommended',
         ?string $servesPincode = null,
+        ?string $search = null,
     ): Builder;
 
     /**

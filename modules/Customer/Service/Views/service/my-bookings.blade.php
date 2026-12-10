@@ -43,7 +43,7 @@
                             <div class="btop"><div class="id">BOOKING ID: <b>{{ $booking->reference }}</b></div>
                                 <span class="status tone-{{ $booking->status->tone() }}">{{ mb_strtoupper($booking->status->label()) }}</span></div>
                             <div class="bbody">
-                                <img class="serviceimg" src="https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=240&h=240&fit=crop" alt="{{ $booking->service_name }}">
+                                <img class="serviceimg" src="{{ asset('assets/customer/placeholder.svg') }}" alt="{{ $booking->service_name }}">
                                 <div class="details">
                                     <h3>{{ $booking->service_name }}</h3>
                                     <div class="provider">{{ $booking->seller?->store_name }} &middot; {{ $booking->package_name }}</div>

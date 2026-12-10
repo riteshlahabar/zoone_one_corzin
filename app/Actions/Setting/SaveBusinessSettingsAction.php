@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Setting;
+
+use App\Actions\Setting\Data\BusinessSettingsData;
+use App\Models\BusinessSetting;
+use App\Repositories\Contracts\BusinessSettingRepositoryContract;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Writes the single business settings row, and the logo with it.
+ *
+ * The logo goes to the private `local` disk under a random name and is
+ * served by the storefront's brand-logo route — no `storage:link` needed on
+ * shared hosting, and the file name is never chosen by the uploader. The old
+ * file is deleted once the new one is stored.
+ */
+final class SaveBusinessSettingsAction
+{
+    public const LOGO_DIR = 'branding';
+
+    public function __construct(private readonly BusinessSettingRepositoryContract $settings) {}
+
+    public function handle(BusinessSettingsData $data, ?UploadedFile $logo = null, bool $removeLogo = false): BusinessSetting
+    {
+        $row = $this->settings->stored() ?? new BusinessSetting;
+        $oldLogo = $row->logo_path;
+
+        $row->fill($data->toAttributes());
+
+        if ($logo !== null) {
+            $row->logo_path = $logo->store(self::LOGO_DIR, 'local');
+        } elseif ($removeLogo) {
+            $row->logo_path = null;
+        }
+
+        $row->save();
+
+        if ($oldLogo !== null && $oldLogo !== $row->logo_path) {
+            Storage::disk('local')->delete($oldLogo);
+        }
+
+        $this->settings->forget();
+
+        Log::info('Business settings saved.', [
+            'admin_id' => auth()->id(),
+            'seller_signup_enabled' => $row->seller_signup_enabled,
+            'maintenance_enabled' => $row->maintenance_enabled,
+            'logo_changed' => $oldLogo !== $row->logo_path,
+        ]);
+
+        return $row;
+    }
+}

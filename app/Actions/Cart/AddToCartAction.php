@@ -11,6 +11,7 @@ use App\Models\Item;
 use App\Models\User;
 use App\Repositories\Contracts\CartRepositoryContract;
 use App\Support\KycRequirement;
+use App\Support\OrderQuantityLimit;
 use App\Support\SubscriptionGate;
 use Illuminate\Support\Facades\DB;
 
@@ -44,6 +45,10 @@ final class AddToCartAction
             $line = $this->carts->findLine($cart, (int) $item->id);
 
             $wanted = $quantity + (int) ($line?->quantity ?? 0);
+
+            if (OrderQuantityLimit::exceedsSellerCap($item, $wanted)) {
+                throw CartLineDeniedException::overOrderLimit($item, OrderQuantityLimit::for($item));
+            }
 
             if (! $item->hasStockFor($wanted)) {
                 throw CartLineDeniedException::notEnoughStock($item);

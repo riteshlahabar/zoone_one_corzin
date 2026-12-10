@@ -104,6 +104,12 @@ class Order extends Model
         return $this->hasOne(PayoutLine::class);
     }
 
+    /** The customer's refund / return request, if one was raised (one per order). */
+    public function refundRequest(): HasOne
+    {
+        return $this->hasOne(RefundRequest::class);
+    }
+
     public function itemsTotal(): Money
     {
         return Money::fromPaise((int) $this->items_total_paise);

@@ -72,6 +72,7 @@ final class SellerMenu
                     ],
                     ['label' => 'Active', 'route' => 'seller.order.active', 'active' => 'seller.order.active'],
                     ['label' => 'Completed', 'route' => 'seller.order.completed', 'active' => 'seller.order.completed'],
+                    ['label' => 'Refund requests', 'route' => 'seller.order.refunds', 'active' => 'seller.order.refunds'],
                 ],
             ],
             ...$this->bookingItems($seller),

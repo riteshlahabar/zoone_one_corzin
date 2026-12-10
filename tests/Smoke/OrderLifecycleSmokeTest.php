@@ -96,7 +96,7 @@ final class OrderLifecycleSmokeTest extends TestCase
         $this->assertSame(OrderStatus::Delivered, $order->status);
         $this->assertNotNull($order->delivered_at);
         $this->assertTrue($order->isPayoutEligible());
-        $this->assertTrue($order->status->isTerminal());
+        $this->assertTrue($order->status->isSettled());
     }
 
     public function test_a_seller_cannot_skip_a_step(): void

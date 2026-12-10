@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ends, so a slab boundary day matches two rows.
  */
 #[Fillable([
-    'order_id', 'item_id', 'item_name', 'unit_label', 'sku',
+    'order_id', 'item_id', 'item_name', 'unit_label', 'sku', 'hsn_code',
     'unit_price_paise', 'quantity', 'line_total_paise',
     'commission_slab_id', 'commission_rate_bps',
     'commission_flat_fee_paise', 'commission_paise',

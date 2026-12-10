@@ -2,7 +2,7 @@
     `/places/{id}` — one place.
 
     Content is the <main> of the design's place details page. The gallery
-    and description photos are Unsplash placeholders (no image column). The
+    and description photos use the neutral placeholder (no image column). The
     Reviews tab shows the aggregate rating only: reviews are written from
     delivered orders and there is no public review list yet. Page CSS lives
     in place.details-styles, scoped to #placeDetails.
@@ -17,10 +17,10 @@
     </div>
 
     <section class="gallery">
-        <img class="main-img" src="https://images.unsplash.com/photo-1604719312566-8912e9227c6a?w=1100"
+        <img class="main-img" src="{{ asset('assets/customer/placeholder.svg') }}"
             alt="{{ $store->store_name }}">
-        <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=600" alt="" loading="lazy">
-        <img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=600" alt="" loading="lazy">
+        <img src="{{ asset('assets/customer/placeholder.svg') }}" alt="" loading="lazy">
+        <img src="{{ asset('assets/customer/placeholder.svg') }}" alt="" loading="lazy">
     </section>
 
     <div class="detail-layout">
@@ -120,7 +120,7 @@
                 @foreach ($related as $other)
                     <a class="rel" href="{{ route('customer.place', ['id' => $other->store->id]) }}" wire:navigate
                         wire:key="rel-{{ $other->store->id }}">
-                        <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=500" alt="" loading="lazy">
+                        <img src="{{ asset('assets/customer/placeholder.svg') }}" alt="" loading="lazy">
                         <b>{{ $other->store->store_name }}</b>
                         <span>{{ $other->store->superCategory?->name }}{{ $other->distanceLabel() ? ' · '.$other->distanceLabel() : '' }}</span>
                     </a>

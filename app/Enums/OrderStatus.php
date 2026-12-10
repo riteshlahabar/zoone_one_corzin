@@ -65,7 +65,7 @@ enum OrderStatus: string
         };
     }
 
-    /** Nothing moves out of a terminal status except by admin force. */
+    /** Nothing moves out of a terminal status. Delivered is not: a refund request can still end it. */
     public function isTerminal(): bool
     {
         return $this->allowedTransitions() === [];

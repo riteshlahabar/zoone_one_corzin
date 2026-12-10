@@ -18,6 +18,7 @@ use App\Support\ItemSlug;
 use App\Support\SpecificationList;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
+use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemExtras;
 use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesItemForm;
 
@@ -38,7 +39,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\ValidatesItemForm;
 #[Layout('cuba.layouts.master')]
 final class ItemForm extends ResourceForm
 {
-    use LoadsOwnCatalogItem, ValidatesItemForm;
+    use HandlesItemExtras, LoadsOwnCatalogItem, ValidatesItemForm;
 
     public ?int $itemId = null;
 
@@ -54,7 +55,8 @@ final class ItemForm extends ResourceForm
         $this->form = $this->blankForm();
 
         if ($id === null) {
-            $this->form = [...$this->form, 'is_in_stock' => true, 'kind' => ItemKind::Product->value];
+            $this->form = [...$this->form, ...$this->extraValuesFrom(null),
+                'is_in_stock' => true, 'kind' => ItemKind::Product->value];
             $this->syncStatus(null);
 
             return;
@@ -105,6 +107,7 @@ final class ItemForm extends ResourceForm
                     ->placeholder('Green Capsicum'),
                 Field::select('category_id', 'Category', $this->categoryOptions())->required()->width(6)
                     ->hint('Only categories inside your own store category are listed.'),
+                ...$this->foodTypeFields(),
             ], 'What the item is and where customers find it.', 'fa-solid fa-tag')
             ->section('Price & stock', [
                 Field::text('unit_label', 'Selling unit')->required()->width(4)
@@ -117,6 +120,7 @@ final class ItemForm extends ResourceForm
                     ->placeholder('Use the category default')
                     ->hint('Price already includes GST. No GSTIN on your store means no GST is charged.'),
                 ...$this->stockFields(),
+                ...$this->extraPriceFields(),
             ], 'Other sizes or packs can be added as variants after you save.', 'fa-solid fa-indian-rupee-sign')
             ->section('Product page', $this->productPageFields(),
                 'What customers read in the Description, Specifications and Delivery & Returns tabs.',
@@ -179,6 +183,11 @@ final class ItemForm extends ResourceForm
         session()->flash('success', '"'.$saved->name.'" saved'
             .($saved->status->canSell() ? ' and live on the storefront.' : '.'));
 
+        // Saved anyway: selling below cost is the seller's call, not an error.
+        if ($saved->sellsBelowCost()) {
+            session()->flash('warning', 'The purchase price of "'.$saved->name.'" is higher than its selling price.');
+        }
+
         return route('seller.item.edit', ['id' => $saved->id]);
     }
 
@@ -202,6 +211,7 @@ final class ItemForm extends ResourceForm
             'is_in_stock' => (bool) $item->is_in_stock,
             'stock_qty' => $item->stock_qty === null ? '' : (string) $item->stock_qty,
             'gst_rate_id' => $item->gst_rate_id === null ? '' : (string) $item->gst_rate_id,
+            ...$this->extraValuesFrom($item),
         ];
     }
 }

@@ -1,12 +1,12 @@
 {{--
     `/services/{id}` — content is the <main> of `zoone_one_service_details.html`.
     Page CSS is the design's, scoped to #serviceDetail. Photos come from
-    item_images (http(s) URLs only), falling back to the design placeholder.
+    item_images (http(s) URLs only), falling back to the neutral placeholder.
 --}}
 @php
     $seller = $service->seller;
     $category = $service->category;
-    $placeholder = 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=1200';
+    $placeholder = asset('assets/customer/placeholder.svg');
     $safe = static fn (?string $p): ?string => is_string($p) && preg_match('#^https?://#i', $p) === 1 ? $p : null;
     $photos = $service->images->map(fn ($i) => $safe($i->path))->filter()->values();
     if ($photos->isEmpty() && $safe($service->image_path)) { $photos = collect([$safe($service->image_path)]); }

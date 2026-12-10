@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'type', 'name', 'slug', 'icon', 'accent_colour', 'sort_order', 'is_active',
     'display_mode', 'delivery_type', 'requires_prescription', 'allows_subscription',
-    'min_order_paise', 'handler_key', 'default_commission_slab_id',
+    'min_order_paise', 'handler_key', 'default_commission_slab_id', 'uses_food_type',
 ])]
 class SuperCategory extends Model
 {
@@ -36,6 +36,8 @@ class SuperCategory extends Model
             'delivery_type' => DeliveryType::class,
             'requires_prescription' => 'boolean',
             'allows_subscription' => 'boolean',
+            // Its items carry a veg / non-veg / egg mark (10-12).
+            'uses_food_type' => 'boolean',
             'min_order_paise' => 'integer',
         ];
     }

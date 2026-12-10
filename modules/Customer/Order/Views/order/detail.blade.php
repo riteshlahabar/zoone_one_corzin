@@ -4,8 +4,8 @@
     Taken from inside that file's <main> only; its header, footer, demo nav and
     "illustrative demo data" footnote are not design. The design's two vendor
     blocks collapse to one (one order, one store in this domain), and its
-    discount and return buttons are absent because no column, Action or route
-    backs them. The GST invoice download is real (App\Invoice\GstInvoice).
+    discount button is absent because no column, Action or route backs it. The
+    return / refund request is real (RequestRefundAction, see _refund). The GST invoice download is real (App\Invoice\GstInvoice).
 --}}
 <main id="order-detail">
     <div class="wrap">
@@ -109,6 +109,8 @@
                                 <button type="button" class="btn light" wire:click="dismissCancel">Keep my order</button>
                             </div>
                         @endif
+                    @elseif ($refundable || $refundRequest)
+                        @include('customer::order._refund')
                     @else
                         <p class="hint">
                             This order can no longer be cancelled from here. Call the store if something is wrong.

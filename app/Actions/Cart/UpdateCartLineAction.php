@@ -7,6 +7,7 @@ namespace App\Actions\Cart;
 use App\Exceptions\CartLineDeniedException;
 use App\Models\Cart;
 use App\Models\CartLine;
+use App\Support\OrderQuantityLimit;
 
 /**
  * Change how many of one line.
@@ -26,6 +27,10 @@ final class UpdateCartLineAction
         }
 
         $item = $line->item;
+
+        if ($item !== null && OrderQuantityLimit::exceedsSellerCap($item, $quantity)) {
+            throw CartLineDeniedException::overOrderLimit($item, OrderQuantityLimit::for($item));
+        }
 
         if ($item !== null && ! $item->hasStockFor($quantity)) {
             throw CartLineDeniedException::notEnoughStock($item);

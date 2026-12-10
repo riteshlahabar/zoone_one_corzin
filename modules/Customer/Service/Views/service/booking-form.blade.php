@@ -46,7 +46,7 @@
             </div>
 
             <div class="service-card">
-                <img src="{{ is_string($service->image_path) && preg_match('#^https?://#i', $service->image_path) ? $service->image_path : 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=500' }}" alt="{{ $service->name }}">
+                <img src="{{ is_string($service->image_path) && preg_match('#^https?://#i', $service->image_path) ? $service->image_path : asset('assets/customer/placeholder.svg') }}" alt="{{ $service->name }}">
                 <div class="service-info">
                     <div class="category">{{ mb_strtoupper($service->category?->name ?? '') }}</div>
                     <h3>{{ $service->name }}</h3>

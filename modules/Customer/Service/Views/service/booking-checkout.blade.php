@@ -1,8 +1,8 @@
 {{--
     `/book/{id}/review` — step 4. Content is the <main> of
     `zoone_one_service_booking_checkout.html`, scoped to #bookingCheckout.
-    Coupon, wallet and platform fee are left out until those exist; UPI and
-    card show as coming soon. Pay after service is the only live method.
+    Coupon, wallet, platform fee, UPI and card are left out until those exist.
+    Pay after service is the only live method.
 --}}
 @php
     $money = static fn (int $p): string => \App\Support\Money::fromPaise($p)->format();
@@ -33,7 +33,7 @@
                 <div class="panel-head"><div><h2>Service details</h2><p class="sub">The service you have selected</p></div>
                     <a class="edit" href="{{ route('customer.book', ['id' => $service->id]) }}" wire:navigate>Edit details</a></div>
                 <div class="service">
-                    <img src="{{ is_string($service->image_path) && preg_match('#^https?://#i', $service->image_path) ? $service->image_path : 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=220' }}" alt="{{ $service->name }}">
+                    <img src="{{ is_string($service->image_path) && preg_match('#^https?://#i', $service->image_path) ? $service->image_path : asset('assets/customer/placeholder.svg') }}" alt="{{ $service->name }}">
                     <div><strong>{{ $service->name }} &middot; {{ $package->name }}</strong>
                         <small>{{ $service->category?->name }}{{ $answers !== [] ? ' · '.implode(' · ', $answers) : '' }} &middot; {{ $location->label() }}</small>
                         <span class="tag">{{ mb_strtoupper($duration->label()) }}</span></div>
@@ -66,8 +66,6 @@
                 <div class="panel-head"><div><h2>Payment method</h2><p class="sub">How you will pay</p></div></div>
                 <div class="payment-options">
                     <label class="pay selected"><input type="radio" checked><span><strong>Pay after service</strong><small>Pay the provider when the job is done</small></span></label>
-                    <label class="pay disabled"><input type="radio" disabled><span><strong>UPI</strong><small>Coming soon</small></span></label>
-                    <label class="pay disabled"><input type="radio" disabled><span><strong>Credit / Debit Card</strong><small>Coming soon</small></span></label>
                 </div>
             </div>
             @foreach (['package', 'location', 'answers'] as $field)

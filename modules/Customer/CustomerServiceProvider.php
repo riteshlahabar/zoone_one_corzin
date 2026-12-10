@@ -9,9 +9,12 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Modules\Customer\Http\Middleware\EnsureCustomer;
+use Modules\Customer\Http\Middleware\ShowMaintenancePage;
+use Modules\Customer\Shell\Composers\StorefrontChromeComposer;
 
 /**
  * Wires the customer storefront: its middleware alias, its one view
@@ -40,6 +43,9 @@ final class CustomerServiceProvider extends ServiceProvider
 
         // Home
         'customer.home.storefront' => 'Modules\Customer\Home\Livewire\Storefront',
+
+        // Content pages — admin-written, /page/{slug}
+        'customer.page.cms-page' => 'Modules\Customer\Page\Livewire\CmsPageView',
 
         // Catalog
         'customer.catalog.category-directory' => 'Modules\Customer\Catalog\Livewire\CategoryDirectory',
@@ -108,6 +114,10 @@ final class CustomerServiceProvider extends ServiceProvider
         Blade::if('customer', fn (): bool => Auth::user()?->role === UserRole::Customer);
         $this->registerComponents();
         $this->registerRoutes();
+        View::composer(
+            ['customer::layouts.partials.header', 'customer::layouts.partials.footer', 'customer::home._seller-banner'],
+            StorefrontChromeComposer::class,
+        );
     }
 
     private function registerMiddleware(Router $router): void
@@ -154,7 +164,13 @@ final class CustomerServiceProvider extends ServiceProvider
      */
     private function registerRoutes(): void
     {
-        Route::middleware('web')
+        // ShowMaintenancePage sits on this group only, so the admin and seller
+        // panels never see the storefront maintenance switch. It is also made
+        // persistent so a Livewire action from an already-open storefront page
+        // is refused the same way.
+        Livewire::addPersistentMiddleware([ShowMaintenancePage::class]);
+
+        Route::middleware(['web', ShowMaintenancePage::class])
             ->name('customer.')
             ->group(__DIR__.'/Routes/web.php');
     }

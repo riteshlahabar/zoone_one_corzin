@@ -20,40 +20,51 @@ final class TransitionTable
      */
     public static function all(): array
     {
+        // Admin (reinstated 10-12-2026) may push an order along the seller's
+        // own path, cancel it before dispatch, and record a refund on a dead
+        // order. It may never reject (that is the store's refusal) and never
+        // refund a delivered order directly: that move belongs to System,
+        // which only an approved refund request makes.
+        $sellerOrAdmin = [OrderActor::Seller, OrderActor::Admin];
+        $customerOrAdmin = [OrderActor::Customer, OrderActor::Admin];
+
         return [
             OrderStatus::PendingPayment->value => [
                 // Capture arrives as a Razorpay webhook, never a screen.
                 OrderStatus::Placed->value => [OrderActor::System],
-                OrderStatus::Cancelled->value => [OrderActor::Customer, OrderActor::System],
+                OrderStatus::Cancelled->value => [OrderActor::Customer, OrderActor::System, OrderActor::Admin],
             ],
             OrderStatus::Placed->value => [
-                OrderStatus::Accepted->value => [OrderActor::Seller],
+                OrderStatus::Accepted->value => $sellerOrAdmin,
                 OrderStatus::Rejected->value => [OrderActor::Seller],
-                OrderStatus::Cancelled->value => [OrderActor::Customer],
+                OrderStatus::Cancelled->value => $customerOrAdmin,
             ],
             OrderStatus::Accepted->value => [
-                OrderStatus::Preparing->value => [OrderActor::Seller],
-                OrderStatus::Cancelled->value => [OrderActor::Customer],
+                OrderStatus::Preparing->value => $sellerOrAdmin,
+                OrderStatus::Cancelled->value => $customerOrAdmin,
             ],
             OrderStatus::Preparing->value => [
-                OrderStatus::Ready->value => [OrderActor::Seller],
-                OrderStatus::Cancelled->value => [OrderActor::Customer],
+                OrderStatus::Ready->value => $sellerOrAdmin,
+                OrderStatus::Cancelled->value => $customerOrAdmin,
             ],
             OrderStatus::Ready->value => [
-                OrderStatus::Dispatched->value => [OrderActor::Seller],
-                OrderStatus::Cancelled->value => [OrderActor::Customer],
+                OrderStatus::Dispatched->value => $sellerOrAdmin,
+                OrderStatus::Cancelled->value => $customerOrAdmin,
             ],
             // Cancel window closes here: the rider already has the goods.
             OrderStatus::Dispatched->value => [
-                OrderStatus::Delivered->value => [OrderActor::Seller],
+                OrderStatus::Delivered->value => $sellerOrAdmin,
             ],
             OrderStatus::Rejected->value => [
-                OrderStatus::Refunded->value => [OrderActor::System],
+                OrderStatus::Refunded->value => [OrderActor::System, OrderActor::Admin],
             ],
             OrderStatus::Cancelled->value => [
+                OrderStatus::Refunded->value => [OrderActor::System, OrderActor::Admin],
+            ],
+            // Only an approved refund / return request (ApproveRefundRequestAction).
+            OrderStatus::Delivered->value => [
                 OrderStatus::Refunded->value => [OrderActor::System],
             ],
-            OrderStatus::Delivered->value => [],
             OrderStatus::Refunded->value => [],
         ];
     }

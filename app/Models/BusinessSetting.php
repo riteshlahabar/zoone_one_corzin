@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+
+/** The single row behind Admin → Settings → Business. */
+#[Fillable([
+    'business_name', 'logo_path', 'support_email', 'support_phone', 'address',
+    'facebook_url', 'instagram_url', 'x_url', 'youtube_url', 'whatsapp_number',
+    'seller_signup_enabled', 'maintenance_enabled', 'maintenance_message',
+])]
+class BusinessSetting extends Model
+{
+    public const DEFAULT_MAINTENANCE_MESSAGE = 'We are making a few improvements and will be back shortly. Thank you for your patience.';
+
+    public const DEFAULTS = [
+        'business_name' => 'ZOONE ONE',
+        'logo_path' => null,
+        'support_email' => null,
+        'support_phone' => null,
+        'address' => null,
+        'facebook_url' => null,
+        'instagram_url' => null,
+        'x_url' => null,
+        'youtube_url' => null,
+        'whatsapp_number' => null,
+        'seller_signup_enabled' => true,
+        'maintenance_enabled' => false,
+        'maintenance_message' => self::DEFAULT_MAINTENANCE_MESSAGE,
+    ];
+
+    protected function casts(): array
+    {
+        return ['seller_signup_enabled' => 'boolean', 'maintenance_enabled' => 'boolean'];
+    }
+
+    public function maintenanceText(): string
+    {
+        return filled($this->maintenance_message) ? (string) $this->maintenance_message : self::DEFAULT_MAINTENANCE_MESSAGE;
+    }
+
+    /** label => URL for every social profile that is set, in footer order. @return array<string, string> */
+    public function socialLinks(): array
+    {
+        $links = [
+            'Facebook' => $this->facebook_url,
+            'Instagram' => $this->instagram_url,
+            'X' => $this->x_url,
+            'YouTube' => $this->youtube_url,
+            'WhatsApp' => filled($this->whatsapp_number) ? 'https://wa.me/'.$this->whatsapp_number : null,
+        ];
+
+        return array_filter($links, fn (?string $url): bool => filled($url));
+    }
+}

@@ -9,11 +9,15 @@ use App\Actions\Catalog\Data\VariantData;
 use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\SaveItemVariantAction;
 use App\Actions\Catalog\UpsertItemAction;
+use App\Enums\FoodType;
 use App\Enums\ItemKind;
 use App\Livewire\Crud\Concerns\WithCrudImport;
+use App\Models\CartLine;
 use App\Models\Category;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
+use App\Support\TagList;
+use Closure;
 use RuntimeException;
 use Throwable;
 
@@ -39,7 +43,11 @@ trait ImportsOwnItems
     /** The expected header, in order. Deliberately without seller_slug. */
     public const IMPORT_COLUMNS = [
         'category_slug', 'name', 'slug', 'sku', 'unit_label', 'price_rupees', 'is_in_stock', 'stock_qty', 'variant_of',
+        'purchase_rupees', 'hsn_code', 'max_per_order', 'food_type', 'tags',
     ];
+
+    /** Product-row extras; a blank cell leaves the stored value alone. */
+    private const EXTRA_COLUMNS = ['purchase_rupees', 'hsn_code', 'max_per_order', 'food_type', 'tags'];
 
     /** Paise are an unsignedInteger, so a larger rupee amount cannot be stored. */
     private const MAX_RUPEES = 42949672;
@@ -57,6 +65,21 @@ trait ImportsOwnItems
             'is_in_stock' => ['nullable', 'in:0,1,yes,no,true,false,Yes,No,TRUE,FALSE'],
             'stock_qty' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'variant_of' => ['nullable', 'string', 'max:160', 'alpha_dash'],
+            'purchase_rupees' => ['nullable', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES],
+            'hsn_code' => ['nullable', 'regex:/^\d{4,8}$/'],
+            'max_per_order' => ['nullable', 'integer', 'min:1', 'max:'.CartLine::MAX_QUANTITY],
+            'food_type' => ['nullable', 'string', function (string $attribute, mixed $value, Closure $fail): void {
+                if (FoodType::fromInput((string) $value) === null) {
+                    $fail('food_type must be veg, non_veg, egg or na.');
+                }
+            }],
+            'tags' => ['nullable', 'string', 'max:1000', function (string $attribute, mixed $value, Closure $fail): void {
+                $problem = TagList::problem((string) $value);
+
+                if ($problem !== null) {
+                    $fail($problem);
+                }
+            }],
         ];
     }
 
@@ -74,6 +97,12 @@ trait ImportsOwnItems
             'price_rupees.max' => 'That price is beyond what the price column can hold.',
             'stock_qty.integer' => 'The stock_qty must be a whole number, such as 25.',
             'stock_qty.min' => 'The stock_qty cannot be negative.',
+            'purchase_rupees.numeric' => 'The purchase_rupees must be a number, such as 180 or 180.50.',
+            'purchase_rupees.min' => 'The purchase_rupees cannot be negative.',
+            'hsn_code.regex' => 'The hsn_code must be 4 to 8 digits, such as 0402.',
+            'max_per_order.integer' => 'The max_per_order must be a whole number, such as 5.',
+            'max_per_order.min' => 'The max_per_order must be at least 1, or blank for no limit.',
+            'max_per_order.max' => 'The max_per_order cannot exceed '.CartLine::MAX_QUANTITY.'.',
         ];
     }
 
@@ -118,6 +147,10 @@ trait ImportsOwnItems
                     ...(trim((string) ($row['stock_qty'] ?? '')) === ''
                         ? []
                         : ['stock_qty' => $row['stock_qty']]),
+                    ...array_filter(
+                        array_intersect_key($row, array_flip(self::EXTRA_COLUMNS)),
+                        fn (mixed $cell): bool => trim((string) $cell) !== '',
+                    ),
                 ]);
 
                 $existing = $items->findBySlug($sellerId, $data->slug);

@@ -16,11 +16,9 @@
     @include('customer::home._hero')
     @include('customer::home._quick')
     @include('customer::home._categories')
-    @include('customer::home._offers')
     @include('customer::home._products')
     @include('customer::home._services')
     @include('customer::home._nearby')
     @include('customer::home._stores')
-    @include('customer::home._testimonials')
     @include('customer::home._seller-banner')
 </main>

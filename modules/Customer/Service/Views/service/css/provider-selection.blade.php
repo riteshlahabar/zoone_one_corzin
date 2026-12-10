@@ -6,7 +6,7 @@
 #providerSelection{max-width:1210px;margin:28px auto 70px;padding:0 22px}
 #providerSelection .crumb{font-size:11px;color:#9296a6;margin-bottom:16px}
 #providerSelection .crumb b{color:var(--navy)}
-#providerSelection .hero{position:relative;overflow:hidden;border-radius:20px;padding:25px 30px;background:linear-gradient(105deg,rgba(15,24,69,.98),rgba(49,29,113,.88)),url('https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=1400') center/cover;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:20px;box-shadow:0 14px 34px #171b4120}
+#providerSelection .hero{position:relative;overflow:hidden;border-radius:20px;padding:25px 30px;background:linear-gradient(105deg,rgba(15,24,69,.98),rgba(49,29,113,.88));color:#fff;display:flex;align-items:center;justify-content:space-between;gap:20px;box-shadow:0 14px 34px #171b4120}
 #providerSelection .eyebrow{font-size:10px;letter-spacing:1.8px;font-weight:900;color:#ffb45d}
 #providerSelection .hero h1{font-size:27px;letter-spacing:-.7px;margin:8px 0 6px}
 #providerSelection .hero p{font-size:11px;color:#d8d9e8;margin:0}

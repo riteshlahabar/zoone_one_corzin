@@ -29,6 +29,12 @@ final class RegistrationBlockedException extends RuntimeException
         );
     }
 
+    /** Admin has switched seller self-signup off. */
+    public static function signupClosed(): self
+    {
+        return new self('New seller registrations are closed at the moment. Please check back later.');
+    }
+
     /** The vertical was deactivated between the form rendering and the submit. */
     public static function categoryUnavailable(): self
     {
