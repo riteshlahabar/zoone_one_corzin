@@ -8,6 +8,7 @@ use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Support\EarningsTotals;
+use App\Support\RefundWindow;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -178,6 +179,8 @@ final class OrderRepository implements OrderRepositoryContract
             ->where('delivered_at', '>=', $from)
             ->where('delivered_at', '<=', $to)
             ->whereDoesntHave('payoutLine')
+            // Money still inside the return window is not the store's yet.
+            ->clearOfReturnWindow((new RefundWindow)->deliveredBefore())
             ->orderBy('delivered_at');
     }
 

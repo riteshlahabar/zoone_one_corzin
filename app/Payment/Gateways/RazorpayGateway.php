@@ -10,6 +10,7 @@ use App\Payment\Data\GatewayCallback;
 use App\Payment\Data\GatewayOrder;
 use App\Payment\Data\GatewayRefund;
 use App\Payment\Razorpay\RazorpayClient;
+use Carbon\CarbonInterface;
 
 /**
  * The Razorpay driver for order payments. Bound when PAYMENT_DRIVER=razorpay.
@@ -55,5 +56,24 @@ final class RazorpayGateway implements PaymentGateway
         $refund = $this->client->refund((string) $payment->gateway_payment_id, (int) $payment->amount_paise);
 
         return new GatewayRefund(gatewayRefundId: $refund['id'], amountPaise: $refund['amount']);
+    }
+
+    /**
+     * Razorpay Route seam — not live. A transfer needs the store's Route
+     * linked account id (acc_…), and stores are not onboarded to Route yet,
+     * so there is nowhere to send the share and this returns null. The ledger
+     * hold still applies. When linked accounts exist, this becomes:
+     *
+     *   POST /payments/{gateway_payment_id}/transfers
+     *   { "transfers": [{ "account": "acc_…", "amount": $amountPaise,
+     *       "currency": "INR", "on_hold": 1,
+     *       "on_hold_until": $releaseAt->getTimestamp() }] }
+     *
+     * and returns the transfer id (trf_…). A refund inside the window then
+     * reverses the transfer before refunding the customer.
+     */
+    public function holdSellerShare(Payment $payment, int $amountPaise, CarbonInterface $releaseAt): ?string
+    {
+        return null;
     }
 }

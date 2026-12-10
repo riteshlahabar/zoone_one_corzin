@@ -9,6 +9,7 @@ use App\Models\PayoutLine;
 use App\Models\Seller;
 use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Support\Money;
+use App\Support\RefundWindow;
 use Illuminate\Database\Eloquent\Builder;
 
 final class PayoutRepository implements PayoutRepositoryContract
@@ -48,7 +49,8 @@ final class PayoutRepository implements PayoutRepositoryContract
         return Seller::query()
             ->whereHas('orders', fn (Builder $q) => $q
                 ->payoutEligible()
-                ->whereDoesntHave('payoutLine'))
+                ->whereDoesntHave('payoutLine')
+                ->clearOfReturnWindow((new RefundWindow)->deliveredBefore()))
             ->orderBy('store_name')
             ->pluck('store_name', 'id')
             ->all();

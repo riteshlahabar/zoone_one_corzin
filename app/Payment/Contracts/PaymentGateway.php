@@ -9,6 +9,7 @@ use App\Payment\Data\GatewayCallback;
 use App\Payment\Data\GatewayOrder;
 use App\Payment\Data\GatewayRefund;
 use App\Payment\Exceptions\GatewayRefusedException;
+use Carbon\CarbonInterface;
 
 /**
  * The only thing app/Actions/Payment knows about taking money.
@@ -47,4 +48,16 @@ interface PaymentGateway
      * @throws GatewayRefusedException
      */
     public function refund(Payment $payment): GatewayRefund;
+
+    /**
+     * Move the store's share of a captured payment to the store, held by the
+     * provider until the return window closes (Razorpay Route: a transfer with
+     * on_hold = 1, on_hold_until = $releaseAt). Called once, on delivery, by
+     * RecordOrderDeliveryAction, after the held ledger credit is posted.
+     *
+     * Returns the provider's transfer id, or null when the driver moves no
+     * money between accounts (offline) or the store has no provider account.
+     * Must not throw for a missing account: delivery never fails on it.
+     */
+    public function holdSellerShare(Payment $payment, int $amountPaise, CarbonInterface $releaseAt): ?string;
 }

@@ -42,6 +42,8 @@ final class PayoutSettlementSmokeTest extends TestCase
     {
         parent::setUp();
 
+        // The return-window gate is tested in SellerPaymentHoldSmokeTest.
+        config(['refunds.window_days' => 0]);
         $this->buildOrderFixture('smoke-payout');
     }
 
@@ -57,6 +59,9 @@ final class PayoutSettlementSmokeTest extends TestCase
      */
     public function test_an_order_delivered_late_in_the_evening_still_settles_that_day(): void
     {
+        // Run at 23:30 so the 23:10 delivery is in the past: a settlement
+        // never claims an order delivered after "now".
+        $this->travelTo(IstDate::today()->setTime(23, 30));
         $order = $this->deliveredOrder('Dinner thali', '400');
 
         // 23:10 IST is past the old 18:29:59 ceiling, and well inside the day.
