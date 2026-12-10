@@ -42,6 +42,7 @@ final class CouponList extends DataTable
     {
         return TableConfig::make('Coupons')
             ->columns([
+                Column::view('image', 'Image', 'seller-marketing::coupon-thumb')->notExportable(),
                 Column::text('code', 'Code')->sortable()->searchable(),
                 Column::text('title', 'Title')->searchable(),
                 Column::badge('type', 'Type')->sortable(),
@@ -59,6 +60,8 @@ final class CouponList extends DataTable
                 Column::boolean('first_order_only', 'First order only')->exportOnly(),
                 Column::boolean('is_active', 'Active')->sortable(),
                 Column::dateTime('blocked_at', 'Blocked by ZooneOne')->sortable(),
+                // Exported for reference; import ignores it (images are uploaded on the form).
+                Column::text('image_path', 'Image path')->exportOnly(),
             ])
             ->filters([
                 Filter::boolean('is_active', 'Active'),

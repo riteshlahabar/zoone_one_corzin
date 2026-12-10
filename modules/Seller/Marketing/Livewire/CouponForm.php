@@ -19,6 +19,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Modules\Seller\Marketing\Livewire\Concerns\HandlesCouponImage;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
@@ -29,6 +30,8 @@ use Modules\Seller\Shell\CurrentStore;
 #[Layout('cuba.layouts.master')]
 final class CouponForm extends ResourceForm
 {
+    use HandlesCouponImage;
+
     #[Locked]
     public ?int $couponId = null;
 
@@ -46,6 +49,7 @@ final class CouponForm extends ResourceForm
                 'per_customer_limit' => 1,
                 'is_active' => true,
             ]);
+            $this->loadImage(null);
 
             return;
         }
@@ -53,6 +57,7 @@ final class CouponForm extends ResourceForm
         $coupon = $this->ownCoupon($id);
         $this->couponId = (int) $coupon->id;
         $this->fillForm($this->valuesOf($coupon));
+        $this->loadImage($coupon);
     }
 
     /** Codes are stored upper-case; normalise as the seller types. */
@@ -80,6 +85,7 @@ final class CouponForm extends ResourceForm
                 Field::money('flat_off_rupees', 'Flat amount off')->width(4)->hint('Flat coupons only.'),
                 Field::money('min_order_rupees', 'Minimum order')->width(4)->hint('Item subtotal. Blank for none.'),
             ], null, 'fa-solid fa-percent')
+            ->section('Offer image', [$this->imageField()], 'Shown on your offer card and offer page. Without one, your store cover is used.', 'fa-solid fa-image')
             ->section('When and how often', [
                 Field::dateTime('starts_at', 'Starts (IST)')->required()->width(6),
                 Field::dateTime('ends_at', 'Ends (IST)')->required()->width(6),
@@ -102,18 +108,19 @@ final class CouponForm extends ResourceForm
         $rules['form.first_order_only'] = ['boolean'];
         $rules['form.is_active'] = ['boolean'];
 
-        return $rules;
+        return $rules + $this->imageRules();
     }
 
     protected function validationMessages(): array
     {
-        return CouponRules::messages('form.');
+        return CouponRules::messages('form.') + $this->imageMessages();
     }
 
     protected function persist(): ?string
     {
         $existing = $this->couponId === null ? null : $this->ownCoupon($this->couponId);
         $saved = app(SaveCouponAction::class)->handle($this->storeId(), CouponData::fromArray($this->form), $existing);
+        $this->saveImage($this->storeId(), $saved);
         session()->flash('success', "Coupon {$saved->code} saved.");
 
         return route('seller.coupon.index');

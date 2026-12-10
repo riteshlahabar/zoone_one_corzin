@@ -8,8 +8,7 @@
 @php($P = \Modules\Customer\Offer\Support\OfferPresenter::class)
 <article class="deal">
     <div class="deal-img">
-        <img src="{{ $offer->seller->coverUrl() ?? asset('assets/customer/placeholder.svg') }}"
-            alt="{{ $offer->seller->store_name }}" loading="lazy">
+        <img src="{{ $P::image($offer) }}" alt="{{ $offer->title }} — {{ $offer->seller->store_name }}" loading="lazy">
         <span class="discount">{{ $P::badge($offer) }}</span>
     </div>
     <div class="deal-body">
