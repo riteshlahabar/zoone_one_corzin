@@ -5,7 +5,13 @@
 --}}
 <article class="product-card">
     <div class="product-image">
-        <img loading="lazy" src="{{ $card['photo'] }}" alt="{{ $card['name'] }}">
+        @if ($card['url'])
+            <a href="{{ $card['url'] }}" tabindex="-1" aria-hidden="true">
+                <img loading="lazy" src="{{ $card['photo'] }}" alt="{{ $card['name'] }}">
+            </a>
+        @else
+            <img loading="lazy" src="{{ $card['photo'] }}" alt="{{ $card['name'] }}">
+        @endif
     </div>
     <div class="product-info">
         <div class="vendor">{{ $card['store'] }} &middot; {{ $card['category'] }}</div>
