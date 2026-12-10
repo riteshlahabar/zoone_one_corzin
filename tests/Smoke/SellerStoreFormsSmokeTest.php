@@ -9,6 +9,7 @@ use App\Enums\SellerStatus;
 use App\Enums\UserRole;
 use App\Models\Seller;
 use App\Models\User;
+use Database\Seeders\PincodeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Seller\Store\Livewire\StoreProfileForm;
@@ -34,6 +35,8 @@ final class SellerStoreFormsSmokeTest extends TestCase
         parent::setUp();
 
         $this->buildApprovedStore('smoke-forms');
+        // The profile form accepts only pincodes in the master.
+        $this->seed(PincodeSeeder::class);
     }
 
     public function test_the_profile_form_saves_through_its_action(): void
@@ -139,12 +142,11 @@ final class SellerStoreFormsSmokeTest extends TestCase
             ->assertDispatched('crud-focus-invalid', field: 'wed_closes');
     }
 
-    public function test_the_zone_form_saves_the_pin_radius_and_delivery_type(): void
+    public function test_the_zone_form_saves_the_pin_and_delivery_type(): void
     {
         Livewire::actingAs($this->owner)
             ->test(StoreZoneForm::class)
-            ->assertSet('form.zone_radius_km', '5.00')
-            ->set('form.zone_radius_km', '7.5')
+            ->assertDontSee('Service radius')
             ->set('form.lat', '19.0759837')
             ->set('form.lng', '72.8776559')
             ->assertSet('form.offers_delivery', true)
@@ -155,20 +157,19 @@ final class SellerStoreFormsSmokeTest extends TestCase
 
         $this->store->refresh();
 
-        $this->assertSame('7.50', (string) $this->store->zone_radius_km);
         $this->assertSame('19.0759837', (string) $this->store->lat);
         $this->assertSame(DeliveryType::Both, $this->store->delivery_type);
     }
 
-    public function test_the_zone_form_rejects_a_radius_outside_the_operational_cap(): void
+    public function test_the_zone_form_rejects_a_latitude_off_the_globe(): void
     {
         Livewire::actingAs($this->owner)
             ->test(StoreZoneForm::class)
-            ->set('form.zone_radius_km', '500')
+            ->set('form.lat', '500')
             ->call('submit')
-            ->assertHasErrors(['form.zone_radius_km' => 'max']);
+            ->assertHasErrors(['form.lat' => 'between']);
 
-        $this->assertSame('5.00', (string) $this->store->refresh()->zone_radius_km);
+        $this->assertSame('18.5204303', (string) $this->store->refresh()->lat);
     }
 
     /**
@@ -195,7 +196,7 @@ final class SellerStoreFormsSmokeTest extends TestCase
             'address_line' => '2 Test Road',
             'city' => 'Nashik',
             'state' => 'Maharashtra',
-            'pincode' => '422001',
+            'pincode' => '411004',
             'lat' => '19.9974533',
             'lng' => '73.7898023',
             'zone_radius_km' => '3.00',

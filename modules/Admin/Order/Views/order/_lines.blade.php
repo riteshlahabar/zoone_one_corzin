@@ -47,6 +47,13 @@
                 <td class="text-end">{{ $order->itemsTotal()->format() }}</td>
                 <td></td>
             </tr>
+            @unless ($order->discount()->isZero())
+                <tr>
+                    <td colspan="4" class="text-end f-light">Seller coupon {{ $order->coupon_code }}</td>
+                    <td class="text-end">&minus; {{ $order->discount()->format() }}</td>
+                    <td></td>
+                </tr>
+            @endunless
             <tr>
                 <td colspan="4" class="text-end f-light">Delivery</td>
                 <td class="text-end">{{ $order->deliveryFee()->format() }}</td>

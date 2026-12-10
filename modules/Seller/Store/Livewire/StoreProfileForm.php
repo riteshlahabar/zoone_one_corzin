@@ -9,7 +9,9 @@ use App\Actions\Seller\UpdateStoreProfileAction;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Models\Seller;
+use App\Support\IndianStates;
 use App\Support\Pincode;
+use Illuminate\Validation\Rule;
 
 /**
  * The store's own identity, licences and address.
@@ -46,9 +48,15 @@ final class StoreProfileForm extends StoreSettingsForm
                     ->hint('Optional, 14 digits. Required by law if you sell food.'),
             ])
             ->section('Address', [
-                Field::text('address_line', 'Address')->required()->width(12),
+                Field::text('address_line', 'Address line 1')->required()->width(12)
+                    ->placeholder('Shop number, building, street'),
+                Field::text('address_line_2', 'Address line 2')->width(6)
+                    ->placeholder('Area, locality'),
+                Field::text('landmark', 'Landmark')->width(6)
+                    ->placeholder('Near …'),
                 Field::text('city', 'City')->required()->width(4),
-                Field::text('state', 'State')->required()->width(4),
+                Field::select('state', 'State', IndianStates::options())->required()->width(4)
+                    ->placeholder('Select state / union territory'),
                 Field::text('pincode', 'Pincode')->required()->width(4)
                     ->placeholder('411001'),
             ])
@@ -70,8 +78,10 @@ final class StoreProfileForm extends StoreSettingsForm
             'gstin' => $store->gstin ?? '',
             'fssai' => $store->fssai ?? '',
             'address_line' => $store->address_line,
+            'address_line_2' => $store->address_line_2 ?? '',
+            'landmark' => $store->landmark ?? '',
             'city' => $store->city,
-            'state' => $store->state,
+            'state' => IndianStates::canonical((string) $store->state) ?? $store->state,
             'pincode' => $store->pincode,
             'return_policy' => $store->return_policy ?? '',
         ];
@@ -88,12 +98,14 @@ final class StoreProfileForm extends StoreSettingsForm
             'form.gstin' => ['nullable', 'string', 'size:15', 'regex:/^[0-9A-Za-z]{15}$/'],
             'form.fssai' => ['nullable', 'digits:14'],
             'form.address_line' => ['required', 'string', 'max:255'],
+            'form.address_line_2' => ['nullable', 'string', 'max:255'],
+            'form.landmark' => ['nullable', 'string', 'max:150'],
             'form.city' => ['required', 'string', 'max:80'],
-            'form.state' => ['required', 'string', 'max:80'],
+            'form.state' => ['required', 'string', Rule::in(IndianStates::ALL)],
             // One definition of this regex in the app — App\Support\Pincode.
             // The store's pincode is what the customer-side location filter
             // falls back to, so the two must agree on what a pincode is.
-            'form.pincode' => ['required', Pincode::RULE],
+            'form.pincode' => ['required', Pincode::RULE, Rule::exists('pincodes', 'pincode')],
             'form.return_policy' => ['nullable', 'string', 'max:2000'],
         ];
     }
@@ -109,11 +121,15 @@ final class StoreProfileForm extends StoreSettingsForm
             'form.gstin.size' => 'A GSTIN is exactly 15 characters.',
             'form.gstin.regex' => 'A GSTIN holds only letters and digits — no spaces or dashes.',
             'form.fssai.digits' => 'An FSSAI licence number is exactly 14 digits.',
-            'form.address_line.required' => 'Please enter the street address of the store.',
+            'form.address_line.required' => 'Please enter address line 1: shop number, building and street.',
+            'form.address_line_2.max' => 'Address line 2 cannot exceed 255 characters.',
+            'form.landmark.max' => 'A landmark cannot exceed 150 characters.',
             'form.city.required' => 'Please enter the city.',
-            'form.state.required' => 'Please enter the state.',
+            'form.state.required' => 'Please choose the state or union territory.',
+            'form.state.in' => 'Choose a state or union territory from the list.',
             'form.pincode.required' => 'Please enter the 6-digit pincode.',
             'form.pincode.regex' => Pincode::MESSAGE,
+            'form.pincode.exists' => 'We do not recognise that pincode. Check the 6 digits and try again.',
             'form.return_policy.max' => 'Keep the return policy under 2000 characters.',
         ];
     }

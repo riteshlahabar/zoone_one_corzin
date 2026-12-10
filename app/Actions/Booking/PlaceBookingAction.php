@@ -8,6 +8,7 @@ use App\Actions\Booking\Concerns\RecordsBookingEvents;
 use App\Actions\Booking\Data\PlaceBookingData;
 use App\Booking\SlotCalendar;
 use App\Booking\StoredTime;
+use App\Coupon\BookingCoupon;
 use App\Enums\BookingActor;
 use App\Enums\BookingEventKind;
 use App\Enums\ServiceLocation;
@@ -21,6 +22,7 @@ use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Serviceability\ServiceabilityChecker;
 use App\Support\BookingReference;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -41,6 +43,7 @@ final class PlaceBookingAction
         private readonly BookingRepositoryContract $bookings,
         private readonly ServiceabilityChecker $serviceability,
         private readonly SlotCalendar $calendar,
+        private readonly BookingCoupon $bookingCoupon,
     ) {}
 
     public function handle(PlaceBookingData $data): Booking
@@ -59,8 +62,11 @@ final class PlaceBookingAction
         $max = (int) $package->duration_max_minutes;
         $fee = $data->location === ServiceLocation::AtCustomer ? (int) $service->visit_fee_paise : 0;
         $price = (int) $package->price_paise;
+        // Seller coupon on the package price; recorded on the amount due.
+        $coupon = $this->bookingCoupon->forBooking($service->seller, $data->couponCode, Money::fromPaise($price), $data->customerId);
+        $discount = $coupon?->discount->toPaise() ?? 0;
 
-        return DB::transaction(function () use ($data, $service, $package, $address, $answers, $customer, $startsAt, $max, $fee, $price): Booking {
+        return DB::transaction(function () use ($data, $service, $package, $address, $answers, $customer, $startsAt, $max, $fee, $price, $coupon, $discount): Booking {
             // Serialises bookings for this provider for the length of the check.
             DB::table('sellers')->where('id', $service->seller_id)->lockForUpdate()->first();
 
@@ -87,11 +93,17 @@ final class PlaceBookingAction
                 'duration_max_minutes' => $max,
                 'price_paise' => $price,
                 'visit_fee_paise' => $fee,
-                'total_paise' => $price + $fee,
+                'total_paise' => $price + $fee - $discount,
+                'discount_paise' => $discount,
+                'coupon_id' => $coupon?->coupon->id,
+                'coupon_code' => $coupon?->coupon->code,
                 'payment_method' => Booking::PAY_AFTER_SERVICE,
                 'answers' => $answers,
                 'notes' => $this->clean($data->notes),
             ]);
+
+            // Locks the coupon and takes one use; over the limit rolls back.
+            $this->bookingCoupon->redeem($booking, $coupon);
 
             $this->record($booking, BookingEventKind::Placed, BookingActor::Customer, null);
 

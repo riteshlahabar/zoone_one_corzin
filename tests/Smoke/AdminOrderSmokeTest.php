@@ -119,6 +119,9 @@ final class AdminOrderSmokeTest extends TestCase
     /** An order already settled says so, because that payout cannot be unwound. */
     public function test_a_settled_order_names_the_payout_it_was_paid_through(): void
     {
+        // No return window, so a same-day delivery is settleable at once.
+        config(['refunds.window_days' => 0]);
+
         $order = $this->makePlacedOrder([[$this->item, 1]]);
         $this->walkToDelivered($order);
 

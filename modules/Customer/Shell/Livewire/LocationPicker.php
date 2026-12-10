@@ -66,7 +66,7 @@ final class LocationPicker extends Component
     {
         return [
             'pincode.required' => 'Enter your 6-digit pincode to see what is available near you.',
-            'pincode.regex' => Pincode::MESSAGE,
+            'pincode.regex' => Pincode::CUSTOMER_MESSAGE,
         ];
     }
 
@@ -87,6 +87,13 @@ final class LocationPicker extends Component
      * browser would leave the two out of step and the next toggle would look
      * like it did nothing.
      */
+    /** "Change pincode" on the no-sellers notice opens this panel. */
+    #[On('open-location-panel')]
+    public function openPanel(): void
+    {
+        $this->open = true;
+    }
+
     #[On('close-location-panel')]
     public function close(): void
     {
@@ -106,10 +113,15 @@ final class LocationPicker extends Component
     {
         $this->validateFieldAndFocus('pincode');
 
+        // Six digits are not enough: a pincode the master does not hold
+        // cannot be matched to any seller's state or city coverage.
+        $known = app(PincodeRepositoryContract::class)->centroid($this->pincode) !== null;
+
         // Refused rather than trusted even after validation: this is the value
         // every listing's where clause is built from.
-        if (! $this->location()->set($this->pincode)) {
-            $this->addError('pincode', Pincode::MESSAGE);
+        if (! $known || ! $this->location()->set($this->pincode)) {
+            $this->addError('pincode', Pincode::CUSTOMER_MESSAGE);
+            $this->dispatch('crud-focus-invalid', field: 'pincode');
 
             return;
         }

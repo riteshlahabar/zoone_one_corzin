@@ -1,7 +1,8 @@
 {{--
     `/book/{id}/review` — step 4. Content is the <main> of
     `zoone_one_service_booking_checkout.html`, scoped to #bookingCheckout.
-    Coupon, wallet, platform fee, UPI and card are left out until those exist.
+    The provider's coupon box is booking-coupon. Wallet, platform fee, UPI and
+    card are left out until those exist.
     Pay after service is the only live method.
 --}}
 @php
@@ -79,8 +80,12 @@
         <aside>
             <div class="panel summary">
                 <div class="panel-head"><div><h2>Price breakdown</h2><p class="sub">Your service total</p></div></div>
+                @include('customer::service.booking-coupon')
                 <div class="row"><span>{{ $package->name }}</span><b>{{ $money((int) $package->price_paise) }}</b></div>
                 @if ($fee > 0) <div class="row"><span>Visit fee</span><b>{{ $money($fee) }}</b></div> @endif
+                @if ($coupon?->applies() && ! $coupon->discount->isZero())
+                    <div class="row"><span>Coupon {{ $coupon->coupon->code }}</span><b>&minus; {{ $coupon->discount->format() }}</b></div>
+                @endif
                 <div class="rule"></div>
                 <div class="total"><span>Amount to pay after service</span><strong>{{ $money($total) }}</strong></div>
                 <div class="fine">If the provider finds extra work, they will agree it with you before doing it.</div>
@@ -92,9 +97,11 @@
                 <div class="benefits">
                     <div class="benefit"><span class="tick">&check;</span>Verified service professional</div>
                     <div class="benefit"><span class="tick">&check;</span>Booking status updates</div>
-                    <div class="benefit"><span class="tick">&check;</span>Free cancellation before the job starts</div>
-                    <div class="benefit"><span class="tick">&check;</span>Reschedule requests</div>
                 </div>
+            </div>
+            <div class="panel">
+                <h2 style="margin-bottom:13px">{{ $service->seller->store_name }}'s booking rules</h2>
+                <div class="benefits">@include('customer::service.booking-rules', ['rules' => $rules, 'class' => 'benefit'])</div>
             </div>
         </aside>
     </div>

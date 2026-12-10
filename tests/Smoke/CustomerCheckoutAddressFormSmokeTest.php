@@ -115,7 +115,7 @@ final class CustomerCheckoutAddressFormSmokeTest extends TestCase
     public function test_the_address_book_can_be_searched(): void
     {
         $this->addToBasket($this->item, 2);
-        $this->makeAddress();
+        $this->makeAddress(['address_line' => '7 Garden Street']);
         $this->makeAddress(['label' => 'Office', 'city' => 'Mumbai', 'pincode' => '400001']);
 
         Livewire::actingAs($this->customer)
@@ -123,9 +123,9 @@ final class CustomerCheckoutAddressFormSmokeTest extends TestCase
             ->assertSee('Office')
             ->set('addressSearch', 'mumbai')
             ->assertSee('Office')
-            ->assertDontSee('411001')
+            ->assertDontSee('7 Garden Street')
             ->set('addressSearch', '')
-            ->assertSee('411001');
+            ->assertSee('7 Garden Street');
     }
 
     public function test_a_fulfilment_the_store_does_not_offer_is_ignored(): void
@@ -164,7 +164,7 @@ final class CustomerCheckoutAddressFormSmokeTest extends TestCase
     public function test_a_basket_under_the_stores_floor_cannot_be_placed(): void
     {
         $this->addToBasket($this->makePublishedItem('Single cup', '40'), 1);
-        $this->makeAddress();
+        $this->makeAddress(['address_line' => '7 Garden Street']);
 
         Livewire::actingAs($this->customer)
             ->test(CheckoutPage::class)

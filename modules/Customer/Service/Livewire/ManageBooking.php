@@ -6,10 +6,10 @@ namespace Modules\Customer\Service\Livewire;
 
 use App\Actions\Booking\CancelBookingAction;
 use App\Actions\Booking\RequestRescheduleAction;
+use App\Booking\BookingChangeGate;
 use App\Booking\SlotCalendar;
 use App\Exceptions\BookingBlockedException;
 use App\Exceptions\BookingTransitionDeniedException;
-use App\StateMachine\BookingStateMachine;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -21,7 +21,9 @@ use Livewire\Component;
 /**
  * `/bookings/{id}/manage` — ask for a new time, or cancel. Cancelling is
  * free and immediate (nothing was charged); a reschedule is a request the
- * provider approves, and the current slot stays booked until then.
+ * provider approves, and the current slot stays booked until then. The
+ * provider's cutoffs and limit (BookingChangeGate) hide a closed tab; the
+ * Actions enforce them again on submit.
  */
 #[Layout('customer::layouts.app')]
 final class ManageBooking extends Component
@@ -118,10 +120,18 @@ final class ManageBooking extends Component
         $this->forgetBooking();
     }
 
-    public function render(SlotCalendar $calendar, BookingStateMachine $machine): View
+    public function render(SlotCalendar $calendar, BookingChangeGate $gate): View
     {
         $booking = $this->booking();
+        $change = $gate->forScreen($booking);
         $slots = [];
+
+        // Land on the one tab that is still open, so a closed form never shows.
+        if ($this->mode === 'reschedule' && ! $change['canReschedule'] && $change['canCancel']) {
+            $this->mode = 'cancel';
+        } elseif ($this->mode === 'cancel' && ! $change['canCancel'] && $change['canReschedule']) {
+            $this->mode = 'reschedule';
+        }
 
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->newDate) === 1) {
             $day = CarbonImmutable::createFromFormat('Y-m-d', $this->newDate, IstDate::TIMEZONE)->startOfDay();
@@ -134,8 +144,8 @@ final class ManageBooking extends Component
         return view('customer::service.manage-booking', [
             'booking' => $booking,
             'timeSlots' => $slots,
-            'canCancel' => $machine->customerCanCancel($booking->status),
-            'canReschedule' => $machine->customerCanReschedule($booking->status),
+            ...$change,
+            'reschedulesUsed' => $gate->reschedulesUsed($booking),
             'reasons' => $this->mode === 'cancel' ? self::CANCEL_REASONS : self::RESCHEDULE_REASONS,
             'minDate' => IstDate::today()->format('Y-m-d'),
             'maxDate' => IstDate::today()->addDays(SlotCalendar::HORIZON_DAYS)->format('Y-m-d'),

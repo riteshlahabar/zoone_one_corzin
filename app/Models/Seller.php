@@ -9,6 +9,7 @@ use App\Enums\DeliveryType;
 use App\Enums\SellerDocumentType;
 use App\Enums\SellerStatus;
 use App\Enums\SubscriptionStatus;
+use App\Models\Concerns\HasSalesCoverage;
 use App\Support\IstDate;
 use App\Support\Money;
 use App\Support\SubscriptionGate;
@@ -31,13 +32,15 @@ use Illuminate\Support\Facades\Storage;
 #[Fillable([
     'user_id', 'super_category_id', 'store_name', 'slug',
     'phone', 'email', 'gstin', 'fssai',
-    'address_line', 'city', 'state', 'pincode', 'lat', 'lng', 'zone_radius_km',
-    'delivery_type', 'is_open', 'prep_minutes', 'description',
+    'address_line', 'address_line_2', 'landmark', 'city', 'state', 'pincode', 'lat', 'lng',
+    'zone_radius_km', 'delivery_type', 'is_open', 'prep_minutes', 'description',
     'logo_path', 'cover_path',
     'min_order_paise', 'delivery_fee_paise', 'return_policy',
 ])]
 class Seller extends Model
 {
+    use HasSalesCoverage;
+
     /**
      * A new store is Pending before it ever reaches the database. The column
      * default alone is not enough: it is not read back onto a created model,
@@ -58,6 +61,7 @@ class Seller extends Model
             'lng' => 'decimal:7',
             'zone_radius_km' => 'decimal:2',
             'is_open' => 'boolean',
+            'covers_all_india' => 'boolean',
             'prep_minutes' => 'integer',
             'min_order_paise' => 'integer',
             'delivery_fee_paise' => 'integer',
@@ -276,21 +280,15 @@ class Seller extends Model
     }
 
     /**
-     * Stores whose pin sits inside a square of `$km` around a point. A square,
-     * not a circle: `zone_radius_km` is a column, and arithmetic on it needs
-     * raw SQL, which CLAUDE.md forbids — SellerRepository refines the corners
-     * with Haversine. A degree of longitude shrinks with cos(latitude), so
-     * the longitude span is widened by that factor.
+     * Stores whose pin sits inside a square of `$km` around a point — the
+     * nearby map's SQL half; Haversine trims the corners in PHP. A degree of
+     * longitude shrinks with cos(latitude), so that span is widened.
      */
     #[Scope]
     protected function withinBox(Builder $query, float $lat, float $lng, float $km): void
     {
         $latDelta = $km / 111.32;
-
-        // cos() of a high latitude approaches zero; the floor keeps the box
-        // finite rather than letting a division blow up near the poles. India
-        // never comes close, but a bad centroid row should not divide by ~0.
-        $cos = max(cos(deg2rad($lat)), 0.01);
+        $cos = max(cos(deg2rad($lat)), 0.01); // floor: a bad row never divides by ~0
         $lngDelta = $km / (111.32 * $cos);
 
         $query->whereBetween('lat', [$lat - $latDelta, $lat + $latDelta])

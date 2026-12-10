@@ -1,30 +1,35 @@
 {{--
-    The four-step progress strip. Every value comes from
-    DerivesOrderProgress::milestones(), which reads OrderStatus — the view
-    decides nothing about where an order has got to.
+    The step strip. Every value comes from DerivesStatusTrail::statusTrail(),
+    which reads the order's status events — the view decides nothing about
+    where an order has got to. Reached steps carry their dd-mm-yyyy HH:mm IST
+    time; unreached steps stay grey; a stop step (rejected, cancelled,
+    refunded) carries its own time, and its reason in the note below.
 
-    Expects: $milestones, $stopped, $order, $headline
+    Expects: $trail, $stopped, $headline
 --}}
+<div class="timeline" style="--steps: {{ count($trail) }}">
+    @foreach ($trail as $step)
+        <div class="milestone {{ $step['state'] }}" wire:key="step-{{ $loop->index }}">
+            <div class="dot">{{ $step['step'] }}</div>
+            <b>{{ $step['label'] }}</b>
+            <small>
+                @switch($step['state'])
+                    @case('current') In progress @break
+                    @case('') Pending @break
+                    @default {{ $step['time'] ?: 'Done' }}
+                @endswitch
+            </small>
+        </div>
+    @endforeach
+</div>
+
 @if ($stopped)
     <div class="note">
         <b>{{ $headline }}.</b>
-        @if (filled($order->status_reason))
-            {{ $order->status_reason }}
-        @else
-            This order is closed, so there is no delivery left to follow.
-        @endif
-        @if ($order->status_changed_at)
-            <br>Updated {{ \App\Support\IstDate::dateTime($order->status_changed_at) }} IST.
-        @endif
-    </div>
-@else
-    <div class="timeline">
-        @foreach ($milestones as $milestone)
-            <div class="milestone {{ $milestone['state'] }}">
-                <div class="dot">{{ $milestone['step'] }}</div>
-                <b>{{ $milestone['label'] }}</b>
-                <small>{{ $milestone['caption'] }}</small>
-            </div>
+        @foreach ($trail as $step)
+            @continue($step['state'] !== 'stopped')
+            <br>{{ $step['label'] }}@if ($step['time']) &middot; {{ $step['time'] }} IST @endif
+            @if ($step['reason']) &middot; {{ $step['reason'] }} @endif
         @endforeach
     </div>
 @endif

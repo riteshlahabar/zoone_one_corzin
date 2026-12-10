@@ -6,11 +6,11 @@
     Header, footer and the announcement bar come from the shell and are not
     repeated here; that page's own chrome and its #zoone-demo-nav are dropped.
 
-    What the design shows and this screen does not: a thumbnail strip, an MRP
-    and a discount badge, colour and storage variants, a star rating, a review
-    count and a "LOCAL DEAL" offer box. There is no second image, no MRP
-    column, no variant table, no reviews table and no offers domain behind any
-    of them, and CLAUDE.md forbids inventing one to decorate a page.
+    Every block reads a real column: gallery (image_path + item_images),
+    compare-at price, variants, specifications, stock, max_per_order, return
+    policy, published reviews. A block whose column is empty is left out.
+    Still dropped from the design: the "LOCAL DEAL" offer box (no offers
+    domain behind it).
 --}}
 @php
     $seller = $item->seller;
@@ -49,19 +49,19 @@
             </nav>
 
             <div class="product-layout">
-                <div class="gallery">
-                    <div class="main-photo">
-                        {{-- The neutral placeholder shows until a
-                             seller has stored an image for this row. --}}
-                        <img src="{{ $imageUrl($item->image_path) }}" alt="{{ $item->name }}">
-                        <span class="zoom-note">Hover to explore image</span>
-                    </div>
-                </div>
+                @include('customer::catalog.detail-gallery')
 
                 <div class="product-info">
                     <span class="store-tag">&#10022; VERIFIED LOCAL STORE</span>
 
                     <h1>@include('customer::catalog.food-dot', ['foodType' => $item->foodType()]) {{ $item->name }}</h1>
+
+                    <p class="sold-by">Sold by
+                        <a href="{{ route('customer.store', ['id' => $seller->id]) }}">{{ $seller->store_name }}</a>
+                        @if (! $itemRating->isUnrated())
+                            &middot; <span class="rv-stars">&#9733;</span> {{ $itemRating->label() }}
+                        @endif
+                    </p>
 
                     <div class="unit-line">
                         @if ($item->foodType()->hasMark())
@@ -81,6 +81,12 @@
 
                     <div class="price-row">
                         <span class="detail-price">{{ $selected->price()->format() }}</span>
+                        @if ($compareAt !== null)
+                            <span class="old-price">{{ $compareAt['was']->format() }}</span>
+                            @if ($compareAt['percentOff'] > 0)
+                                <span class="discount">{{ $compareAt['percentOff'] }}% OFF</span>
+                            @endif
+                        @endif
                     </div>
                     <div class="tax-note">Inclusive of all taxes &middot; delivery is charged at checkout</div>
 
@@ -122,6 +128,18 @@
                         @endif
                     </div>
 
+                    @php($returns = $item->return_policy ?: $seller->return_policy)
+                    <div class="returns-box">
+                        <b>&#8634; Return policy</b>
+                        @if ($returns)
+                            <p>{{ \Illuminate\Support\Str::limit($returns, 160) }}</p>
+                        @else
+                            <p>Returns follow {{ $seller->store_name }}'s own policy.</p>
+                        @endif
+                        <button type="button" wire:click="selectTab('delivery')"
+                            onclick="document.querySelector('.details-tabs')?.scrollIntoView({behavior:'smooth'})">Delivery &amp; returns details</button>
+                    </div>
+
                     <div class="trust-row">
                         <div class="trust"><strong>&#10003; Secure Payment</strong>Safe checkout</div>
                         <div class="trust"><strong>&#8634; Easy Returns</strong>As per store policy</div>
@@ -149,7 +167,19 @@
 
     @include('customer::catalog.detail-tabs')
 
-    @include('customer::catalog.detail-related')
+    @include('customer::catalog.detail-related', [
+        'strip' => $storeItems,
+        'heading' => 'More from '.$seller->store_name,
+        'intro' => 'Other items this store has on sale now.',
+        'moreUrl' => route('customer.store', ['id' => $seller->id]),
+    ])
+
+    @include('customer::catalog.detail-related', [
+        'strip' => $related->reject(fn ($other) => $storeItems->contains('id', $other->id))->values(),
+        'heading' => 'You may also like',
+        'intro' => 'More from '.($category?->name ?? 'this category').' at local stores.',
+        'moreUrl' => $category ? route('customer.catalog', ['category' => $category->slug]) : null,
+    ])
 </main>
 
 @push('scripts')

@@ -40,7 +40,7 @@ final class SellerMenuTest extends TestCase
         $labels = $this->labels($this->menu->for($this->seller(SellerStatus::Approved), mayTrade: true));
 
         $this->assertSame(
-            ['Dashboard', 'Orders', 'Catalog', 'My store', 'Earnings', 'Wallet', 'Subscription', 'KYC documents', 'Profile'],
+            ['Dashboard', 'Orders', 'Catalog', 'My store', 'Marketing', 'Earnings', 'Wallet', 'Subscription', 'KYC documents', 'Profile'],
             $labels,
         );
     }
@@ -84,7 +84,7 @@ final class SellerMenuTest extends TestCase
         $menu = $this->menu->for($this->seller(SellerStatus::Approved), mayTrade: true);
 
         $this->assertSame(
-            ['Dashboard', 'Orders', 'Catalog', 'My store', 'Earnings', 'Wallet', 'Subscription', 'KYC documents', 'Profile'],
+            ['Dashboard', 'Orders', 'Catalog', 'My store', 'Marketing', 'Earnings', 'Wallet', 'Subscription', 'KYC documents', 'Profile'],
             $this->labels($menu),
         );
         $this->assertSame(['Store', 'Selling', 'Shop', 'Account'], $this->headings($menu));

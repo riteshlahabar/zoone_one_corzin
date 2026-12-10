@@ -22,6 +22,9 @@ final class Pincode
 
     public const MESSAGE = 'Enter a valid 6-digit Indian pincode, for example 411001.';
 
+    /** The storefront's message for a malformed pincode or one not in the master. */
+    public const CUSTOMER_MESSAGE = 'Enter a valid 6-digit pincode.';
+
     public static function isValid(string $pincode): bool
     {
         return preg_match('/^[1-9][0-9]{5}$/', trim($pincode)) === 1;

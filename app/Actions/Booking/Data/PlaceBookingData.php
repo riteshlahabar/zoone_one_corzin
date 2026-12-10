@@ -26,5 +26,7 @@ final class PlaceBookingData
         public readonly CarbonImmutable $startsAt,
         public readonly array $answers = [],
         public readonly ?string $notes = null,
+        /** A seller coupon code; re-checked by PlaceBookingAction. */
+        public readonly ?string $couponCode = null,
     ) {}
 }

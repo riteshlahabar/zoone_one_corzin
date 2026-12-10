@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\DeliveryType;
+use App\Enums\LedgerHoldStatus;
 use App\Enums\OrderStatus;
+use App\Enums\RefundRequestStatus;
 use App\Observers\OrderLedgerObserver;
 use App\Support\Money;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -30,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'items_total_paise', 'delivery_fee_paise', 'grand_total_paise',
     'commission_total_paise', 'seller_payout_paise',
     'gst_total_paise', 'gst_supply', 'seller_gstin',
+    'coupon_id', 'coupon_code', 'discount_paise',
     'delivery_name', 'delivery_phone', 'delivery_address_line',
     'delivery_city', 'delivery_pincode', 'delivery_lat', 'delivery_lng',
 ])]
@@ -57,6 +61,7 @@ class Order extends Model
             'grand_total_paise' => 'integer',
             'commission_total_paise' => 'integer',
             'seller_payout_paise' => 'integer',
+            'discount_paise' => 'integer',
             'placed_at' => 'datetime',
             'delivered_at' => 'datetime',
             'status_changed_at' => 'datetime',
@@ -81,6 +86,12 @@ class Order extends Model
     public function statusChangedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'status_changed_by');
+    }
+
+    /** Every status change, oldest first — the customer tracking timeline. */
+    public function statusEvents(): HasMany
+    {
+        return $this->hasMany(OrderStatusEvent::class)->orderBy('id');
     }
 
     /**
@@ -113,9 +124,21 @@ class Order extends Model
         return $this->hasOne(RefundRequest::class);
     }
 
+    /** Wallet rows this order posted (delivery entry, refund reversal). */
+    public function ledgerEntries(): HasMany
+    {
+        return $this->hasMany(SellerLedgerEntry::class);
+    }
+
     public function itemsTotal(): Money
     {
         return Money::fromPaise((int) $this->items_total_paise);
+    }
+
+    /** The seller-funded coupon discount, already inside grand total and payout. */
+    public function discount(): Money
+    {
+        return Money::fromPaise((int) $this->discount_paise);
     }
 
     public function deliveryFee(): Money
@@ -213,5 +236,19 @@ class Order extends Model
     protected function payoutEligible(Builder $query): void
     {
         $query->where('status', OrderStatus::Delivered->value);
+    }
+
+    /**
+     * Past the return window and free to settle: delivered on or before the
+     * cutoff, no refund request awaiting a decision, no wallet entry on hold.
+     */
+    #[Scope]
+    protected function clearOfReturnWindow(Builder $query, DateTimeInterface $deliveredBefore): void
+    {
+        $query->where('delivered_at', '<=', $deliveredBefore)
+            ->whereDoesntHave('refundRequest', fn (Builder $q) => $q
+                ->where('status', RefundRequestStatus::Pending->value))
+            ->whereDoesntHave('ledgerEntries', fn (Builder $q) => $q
+                ->where('hold_status', LedgerHoldStatus::OnHold->value));
     }
 }

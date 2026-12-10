@@ -28,6 +28,7 @@ final class SellerWallet
             pendingWithdrawals: $this->withdrawals->pendingTotalForSeller($sellerId),
             pendingSettlements: $this->payouts->pendingTotalForSeller($sellerId),
             minimumWithdrawal: self::minimumWithdrawal(),
+            onHold: $this->ledger->onHold($sellerId),
         );
     }
 

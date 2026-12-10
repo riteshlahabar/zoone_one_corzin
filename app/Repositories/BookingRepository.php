@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\BookingEventKind;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
+use App\Models\BookingEvent;
 use App\Repositories\Contracts\BookingRepositoryContract;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -101,6 +103,14 @@ final class BookingRepository implements BookingRepositoryContract
     public function referenceExists(string $reference): bool
     {
         return Booking::query()->where('reference', $reference)->exists();
+    }
+
+    public function approvedRescheduleCount(int $bookingId): int
+    {
+        return BookingEvent::query()
+            ->where('booking_id', $bookingId)
+            ->where('kind', BookingEventKind::RescheduleApproved->value)
+            ->count();
     }
 
     private function applyCustomerTab(Builder $query, string $tab): void

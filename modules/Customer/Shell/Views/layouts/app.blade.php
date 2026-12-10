@@ -50,6 +50,8 @@
 <body>
     @include('customer::layouts.partials.header')
 
+    @livewire('customer.shell.coverage-notice')
+
     {{ $slot }}
 
     @include('customer::layouts.partials.footer')

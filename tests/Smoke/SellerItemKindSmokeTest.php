@@ -17,6 +17,7 @@ use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Modules\Seller\Catalog\Livewire\ServiceForm;
+use Modules\Seller\Catalog\Livewire\ServiceList;
 use Modules\Seller\Shell\SellerMenu;
 use Tests\Smoke\Concerns\BuildsASellerStore;
 use Tests\TestCase;
@@ -109,14 +110,19 @@ final class SellerItemKindSmokeTest extends TestCase
         $this->get(route('seller.item.edit', ['id' => $product->id]))->assertOk()
             ->assertDontSee('What are you adding?');
 
-        Livewire::test(ItemList::class)->call('rowAction', 'edit', $service->id)
+        // A Both store's services live on their own list, which opens their form;
+        // its product list no longer holds them.
+        Livewire::test(ServiceList::class)->call('rowAction', 'edit', $service->id)
             ->assertRedirect(route('seller.service.edit', ['id' => $service->id]));
+        Livewire::test(ItemList::class)->call('rowAction', 'edit', $service->id)->assertNoRedirect();
+        Livewire::test(ItemList::class)->call('rowAction', 'edit', $product->id)
+            ->assertRedirect(route('seller.item.edit', ['id' => $product->id]));
     }
 
     public function test_the_add_button_and_menu_follow_the_store_type(): void
     {
         $this->storeOfType(SuperCategoryType::Both);
-        $this->get(route('seller.item.index'))->assertOk()->assertSee('Add item or service');
+        $this->get(route('seller.item.index'))->assertOk()->assertSee('Add product');
         $this->assertSame(['Add item', 'Add service'], $this->addLinks());
 
         $this->moveStoreTo(SuperCategoryType::Product);
@@ -202,9 +208,9 @@ final class SellerItemKindSmokeTest extends TestCase
     private function addLinks(): array
     {
         $menu = app(SellerMenu::class)->for($this->store->fresh('superCategory'), mayTrade: true);
-        $catalog = collect($menu)->firstWhere('label', 'Catalog');
 
-        return collect($catalog['children'])->pluck('label')
+        // Add links live in two groups now: Catalog (products) and Services.
+        return collect($menu)->flatMap(fn (array $group) => $group['children'] ?? [])->pluck('label')
             ->filter(fn (string $label) => str_starts_with($label, 'Add '))->values()->all();
     }
 }

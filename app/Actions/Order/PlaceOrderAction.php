@@ -9,6 +9,7 @@ use App\Actions\Order\Data\DeliveryAddressData;
 use App\Actions\Order\Data\OrderLineData;
 use App\Actions\Order\Data\OrderTotals;
 use App\Actions\Order\Data\PlaceOrderData;
+use App\Coupon\BasketCoupon;
 use App\Exceptions\CheckoutBlockedException;
 use App\Models\CommissionSlab;
 use App\Models\Order;
@@ -60,6 +61,7 @@ final class PlaceOrderAction
         private readonly DeductOrderStockAction $deductStock,
         private readonly GstRateResolver $gstRates,
         private readonly GstSupply $gstSupply,
+        private readonly BasketCoupon $basketCoupon,
     ) {}
 
     /** @throws CheckoutBlockedException */
@@ -88,13 +90,18 @@ final class PlaceOrderAction
             $priced->availableLines(),
         );
 
+        // Seller coupon: re-checked here, then shared across the lines so
+        // commission and GST are taken on the discounted amounts.
+        $coupon = $this->basketCoupon->forCheckout($cart, $priced);
+        $lines = $this->basketCoupon->allocate($lines, $coupon, $slab);
+
         $totals = OrderTotals::fromLines(
             $lines,
             $priced->deliveryFee,
             $this->deliveryFees->sellerKeepsFee($data->deliveryType),
         );
 
-        return DB::transaction(function () use ($cart, $data, $lines, $totals, $delivery, $seller): Order {
+        return DB::transaction(function () use ($cart, $data, $lines, $totals, $delivery, $seller, $coupon): Order {
             $order = Order::query()->create([
                 'order_number' => $this->orderNumber(),
                 'customer_id' => $cart->customer_id,
@@ -104,11 +111,15 @@ final class PlaceOrderAction
                 ...($delivery?->toAttributes() ?? []),
                 'seller_gstin' => $seller->gstin ?: null,
                 'gst_supply' => $this->gstSupply->for($seller, $delivery?->pincode),
+                ...($coupon?->toOrderAttributes() ?? []),
             ]);
 
             foreach ($lines as $line) {
                 $order->lines()->create($line->toAttributes());
             }
+
+            // Locks the coupon and takes one use; over the limit rolls back.
+            $this->basketCoupon->redeem($order, $coupon);
 
             // Locks and takes the counts; not enough left rolls the order back.
             $this->deductStock->handle($order);
@@ -193,7 +204,7 @@ final class PlaceOrderAction
         }
 
         if (! $this->serviceability->check($seller, $address)) {
-            throw CheckoutBlockedException::notServiceable($seller->store_name);
+            throw CheckoutBlockedException::notServiceable($seller->store_name, (string) $address->pincode);
         }
 
         return DeliveryAddressData::fromAddress($address);

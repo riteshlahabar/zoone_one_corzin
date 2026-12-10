@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Cart\Livewire\Concerns;
 
+use App\Coupon\BasketCoupon;
+use App\Enums\CouponAppliesTo;
 use App\Enums\DeliveryType;
 use App\Models\Cart;
 use App\Pricing\CartPricer;
 use App\Pricing\Data\PricedCart;
 use App\Repositories\Contracts\CartRepositoryContract;
+use App\Repositories\Contracts\CouponRepositoryContract;
+use App\Support\IstDate;
 use App\Support\Money;
 
 /**
@@ -37,16 +41,20 @@ trait PricesTheBaskets
     private function baskets(): array
     {
         $pricer = app(CartPricer::class);
+        $coupons = app(BasketCoupon::class);
+        $offers = app(CouponRepositoryContract::class);
 
         return app(CartRepositoryContract::class)
             ->allForCustomer($this->customerId())
-            ->map(function (Cart $cart) use ($pricer): array {
+            ->map(function (Cart $cart) use ($pricer, $coupons, $offers): array {
                 $priced = $pricer->price($cart, $this->previewFulfilment($cart));
 
                 return [
                     'cart' => $cart,
                     'priced' => $priced,
                     'ready' => $this->isCheckoutReady($priced),
+                    'coupon' => $coupons->quote($cart, $priced),
+                    'offers' => $offers->liveForSeller((int) $cart->seller_id, IstDate::now(), CouponAppliesTo::Products),
                 ];
             })
             ->values()
@@ -85,21 +93,25 @@ trait PricesTheBaskets
     {
         $itemsTotal = Money::zero();
         $deliveryFee = Money::zero();
+        $discount = Money::zero();
         $grandTotal = Money::zero();
         $units = 0;
 
         foreach ($baskets as $basket) {
             $priced = $basket['priced'];
+            $basketDiscount = $basket['coupon']?->discount ?? Money::zero();
 
             $itemsTotal = $itemsTotal->add($priced->itemsTotal);
             $deliveryFee = $deliveryFee->add($priced->deliveryFee);
-            $grandTotal = $grandTotal->add($priced->grandTotal);
+            $discount = $discount->add($basketDiscount);
+            $grandTotal = $grandTotal->add($priced->grandTotal)->subtract($basketDiscount);
             $units += $priced->quantity();
         }
 
         return [
             'itemsTotal' => $itemsTotal,
             'deliveryFee' => $deliveryFee,
+            'discount' => $discount,
             'grandTotal' => $grandTotal,
             'units' => $units,
             'stores' => count($baskets),

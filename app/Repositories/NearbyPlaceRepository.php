@@ -55,7 +55,8 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
         $radius = in_array($radius, self::RADII_KM, true) ? $radius : self::RADII_KM[0];
 
         $places = $this->measure(
-            $this->sellers->publiclyListedQuery($directory, 'name')
+            // Distance narrows the map; coverage still decides who may sell here.
+            $this->sellers->publiclyListedQuery($directory + ['serves_pincode' => $pincode], 'name')
                 ->withinBox($centroid->lat, $centroid->lng, (float) $radius)
                 ->get(),
             $centroid,
@@ -87,7 +88,7 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
     public function alsoNearby(Seller $place, ?string $pincode, int $limit): Collection
     {
         $centroid = Pincode::isValid((string) $pincode) ? $this->pincodes->centroid((string) $pincode) : null;
-        $sameVertical = ['super_category_id' => (int) $place->super_category_id];
+        $sameVertical = ['super_category_id' => (int) $place->super_category_id, 'serves_pincode' => $pincode];
 
         $query = $this->sellers->publiclyListedQuery($sameVertical, 'name')->whereKeyNot($place->id);
 

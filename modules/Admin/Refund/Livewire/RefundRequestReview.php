@@ -6,6 +6,7 @@ namespace Modules\Admin\Refund\Livewire;
 
 use App\Actions\Refund\ApproveRefundRequestAction;
 use App\Actions\Refund\RejectRefundRequestAction;
+use App\Actions\Refund\ResolveRefundRequestAction;
 use App\Exceptions\OrderTransitionDeniedException;
 use App\Exceptions\PaymentFailedException;
 use App\Exceptions\RefundBlockedException;
@@ -21,7 +22,9 @@ use Livewire\Component;
 
 /**
  * One refund request and the admin decision: approve (in full or in part, in
- * rupees typed, paise stored) or reject with a reason. The rules — amount
+ * rupees typed, paise stored; pre-filled with the customer's requested amount),
+ * reject with a reason, or — replacement / missing item only — resolve with no
+ * refund and no money movement. The rules — amount
  * range, already settled, online-payment-refunds-whole — are the Actions'.
  */
 #[Layout('cuba.layouts.master')]
@@ -47,8 +50,14 @@ class RefundRequestReview extends Component
     public function openMode(string $mode): void
     {
         $request = $this->requestOrFail();
-        $this->mode = in_array($mode, ['approve', 'reject'], true) ? $mode : '';
-        $this->amountRupees = $request->order->grandTotal()->toRupees();
+        $modes = ['approve', 'reject'];
+
+        if ($request->request_type->resolvableWithoutRefund()) {
+            $modes[] = 'resolve';
+        }
+
+        $this->mode = in_array($mode, $modes, true) ? $mode : '';
+        $this->amountRupees = $this->suggestedAmount($request)->toRupees();
         $this->decisionNote = '';
         $this->resetValidation();
     }
@@ -86,6 +95,18 @@ class RefundRequestReview extends Component
         ), 'The request is rejected.');
     }
 
+    /** Replacement / missing item only: record the decision, move no money, order stays Delivered. */
+    public function resolve(): void
+    {
+        $this->check(['decisionNote' => ['required', 'string', 'min:5', 'max:1000']], 'Tell the customer how this was resolved.');
+
+        $request = $this->requestOrFail();
+
+        $this->decide(fn () => app(ResolveRefundRequestAction::class)->handle(
+            $request, Auth::user(), $this->decisionNote,
+        ), 'Resolved without a refund. The order stays Delivered.');
+    }
+
     public function render(): View
     {
         $request = $this->requestOrFail();
@@ -100,13 +121,13 @@ class RefundRequestReview extends Component
     }
 
     /** @param  array<string, list<string>>  $rules  in on-screen order */
-    private function check(array $rules): void
+    private function check(array $rules, string $noteRequired = 'Tell the customer why the request is rejected.'): void
     {
         try {
             $this->validate($rules, [
                 'amountRupees.required' => 'Enter the amount to refund.',
                 'amountRupees.regex' => 'Enter rupees, with at most two decimals (e.g. 249.50).',
-                'decisionNote.required' => 'Tell the customer why the request is rejected.',
+                'decisionNote.required' => $noteRequired,
                 'decisionNote.min' => 'The reason needs at least 5 characters.',
                 'decisionNote.max' => 'Keep the note under 1000 characters.',
             ]);
@@ -132,6 +153,15 @@ class RefundRequestReview extends Component
         }
 
         $this->redirectRoute('admin.refund.show', ['id' => $this->requestId], navigate: true);
+    }
+
+    /** The customer's requested amount, capped at the order total; the total when no lines were chosen. */
+    private function suggestedAmount(RefundRequest $request): Money
+    {
+        $total = $request->order->grandTotal();
+        $requested = $request->requestedAmount();
+
+        return $requested === null || $requested->greaterThan($total) ? $total : $requested;
     }
 
     private function requestOrFail(): RefundRequest

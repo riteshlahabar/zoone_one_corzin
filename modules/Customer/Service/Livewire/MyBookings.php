@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Service\Livewire;
 
+use App\Booking\BookingChangeGate;
 use App\Repositories\Contracts\BookingRepositoryContract;
-use App\StateMachine\BookingStateMachine;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -50,7 +50,7 @@ final class MyBookings extends Component
         $this->resetPage();
     }
 
-    public function render(BookingRepositoryContract $bookings, BookingStateMachine $machine): View
+    public function render(BookingRepositoryContract $bookings, BookingChangeGate $gate): View
     {
         $customer = Auth::user();
         abort_if($customer === null, 403);
@@ -67,7 +67,7 @@ final class MyBookings extends Component
             'customer' => $customer,
             'rows' => $query->paginate(self::PER_PAGE),
             'counts' => $bookings->customerCounts((int) $customer->id),
-            'machine' => $machine,
+            'gate' => $gate,
         ]);
     }
 }

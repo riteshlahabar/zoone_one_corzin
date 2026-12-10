@@ -148,6 +148,11 @@ final class AdminWalletSmokeTest extends TestCase
     {
         $order = $this->deliveredOnlineOrder();
         $today = IstDate::today()->format(IstDate::INPUT_DATE);
+
+        // Online earnings settle only once the return window has released them.
+        $this->travel(3)->days();
+        $this->artisan('wallet:release-holds')->assertSuccessful();
+
         $payout = app(BuildSettlementAction::class)->handle($this->store, SettlementPeriod::between($today, $today));
 
         $pending = app(SellerWallet::class)->summary((int) $this->store->id);

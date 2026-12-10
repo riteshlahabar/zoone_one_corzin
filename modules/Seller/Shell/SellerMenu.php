@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Shell;
 
-use App\Enums\ItemKind;
 use App\Models\Seller;
-use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Support\KycRequirement;
-use App\Support\SellerItemKinds;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -28,7 +25,10 @@ use Illuminate\Support\Facades\Route;
  */
 final class SellerMenu
 {
-    public function __construct(private readonly OrderRepositoryContract $orders) {}
+    public function __construct(
+        private readonly OrderRepositoryContract $orders,
+        private readonly SellerMenuPruner $pruner = new SellerMenuPruner,
+    ) {}
 
     /**
      * @param  bool  $mayTrade  KycRequirement::allowsTrading() — approved AND
@@ -37,7 +37,7 @@ final class SellerMenu
      */
     public function for(?Seller $seller, bool $mayTrade): array
     {
-        return $this->prune($seller !== null && $mayTrade ? $this->tradingMenu($seller) : $this->restrictedMenu());
+        return $this->pruner->prune($seller !== null && $mayTrade ? $this->tradingMenu($seller) : $this->restrictedMenu());
     }
 
     /** The full menu, for an approved store. */
@@ -75,17 +75,9 @@ final class SellerMenu
                     ['label' => 'Refund requests', 'route' => 'seller.order.refunds', 'active' => 'seller.order.refunds'],
                 ],
             ],
-            ...$this->bookingItems($seller),
-            [
-                'label' => 'Catalog',
-                'icon' => 'package',
-                'active' => ['seller.item.*', 'seller.service.*'],
-                'children' => [
-                    ['label' => 'All items', 'route' => 'seller.item.index', 'active' => ['seller.item.index', 'seller.item.edit', 'seller.service.edit']],
-                    ...$this->addItems($seller),
-                    ['label' => 'Stock & price', 'route' => 'seller.item.stock', 'active' => 'seller.item.stock'],
-                ],
-            ],
+            // Products and services each get their own group, per store type.
+            ...app(CatalogMenuItems::class)->for($seller),
+            ...app(ServiceMenuItems::class)->for($seller),
             ['heading' => 'Shop'],
             [
                 'label' => 'My store',
@@ -96,6 +88,15 @@ final class SellerMenu
                     ['label' => 'Storefront', 'route' => 'seller.store.storefront', 'active' => 'seller.store.storefront'],
                     ['label' => 'Timings & holidays', 'route' => 'seller.store.timings', 'active' => 'seller.store.timings'],
                     ['label' => 'Delivery zone', 'route' => 'seller.store.zone', 'active' => 'seller.store.zone'],
+                    ['label' => 'Sales coverage', 'route' => 'seller.store.coverage', 'active' => 'seller.store.coverage'],
+                ],
+            ],
+            [
+                'label' => 'Marketing',
+                'icon' => 'bonus-kit',
+                'active' => 'seller.coupon.*',
+                'children' => [
+                    ['label' => 'Coupons', 'route' => 'seller.coupon.index', 'active' => 'seller.coupon.*'],
                 ],
             ],
             [
@@ -126,55 +127,6 @@ final class SellerMenu
             ['heading' => 'Account'],
             ...$this->accountItems(),
         ];
-    }
-
-    /**
-     * One "Add" link per kind the store sells: a Both store gets both.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function addItems(Seller $seller): array
-    {
-        $links = [];
-
-        if (SellerItemKinds::allows($seller, ItemKind::Product)) {
-            $links[] = ['label' => 'Add item', 'route' => 'seller.item.create', 'active' => 'seller.item.create'];
-        }
-
-        if (SellerItemKinds::allows($seller, ItemKind::Service)) {
-            $links[] = ['label' => 'Add service', 'route' => 'seller.service.create', 'active' => 'seller.service.create'];
-        }
-
-        return $links;
-    }
-
-    /**
-     * Bookings, for a Services or Both store only. Decided by the
-     * super-category's type, never by its slug.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function bookingItems(Seller $seller): array
-    {
-        if (! SellerItemKinds::allows($seller, ItemKind::Service)) {
-            return [];
-        }
-
-        $waiting = app(BookingRepositoryContract::class)->sellerCounts((int) $seller->id)['incoming'] ?? 0;
-
-        return [[
-            'label' => 'Bookings',
-            'icon' => 'calendar',
-            // Enquiries sit under Bookings, so their screens keep this open too.
-            'active' => ['seller.booking.*', 'seller.enquiry.*'],
-            'badge' => $waiting > 0 ? (string) $waiting : null,
-            'badgeColour' => 'danger',
-            'children' => [
-                ['label' => 'All bookings', 'route' => 'seller.booking.index', 'active' => ['seller.booking.index', 'seller.booking.show']],
-                ['label' => 'Weekly slots', 'route' => 'seller.booking.slots', 'active' => 'seller.booking.slots'],
-                ['label' => 'Enquiries', 'route' => 'seller.enquiry.index', 'active' => 'seller.enquiry.*'],
-            ],
-        ]];
     }
 
     /** What a pending, rejected or suspended store sees: only what it may do. */
@@ -228,69 +180,5 @@ final class SellerMenu
         $waiting = $this->orders->awaitingSellerCount((int) $seller->getKey());
 
         return $waiting > 0 ? (string) $waiting : null;
-    }
-
-    /**
-     * Drops items whose route does not exist yet, then any parent left with no
-     * children and any heading left with nothing under it.
-     *
-     * @param  list<array<string, mixed>>  $items
-     * @return list<array<string, mixed>>
-     */
-    private function prune(array $items): array
-    {
-        $kept = [];
-
-        foreach ($items as $item) {
-            if (isset($item['heading'])) {
-                $kept[] = $item;
-
-                continue;
-            }
-
-            if (! empty($item['children'])) {
-                $children = array_values(array_filter(
-                    $item['children'],
-                    fn (array $child) => Route::has($child['route']),
-                ));
-
-                if ($children === []) {
-                    continue;
-                }
-
-                $item['children'] = $children;
-                $item['route'] ??= $children[0]['route'];
-                $kept[] = $item;
-
-                continue;
-            }
-
-            if (Route::has($item['route'])) {
-                $kept[] = $item;
-            }
-        }
-
-        return $this->dropEmptyHeadings($kept);
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $items
-     * @return list<array<string, mixed>>
-     */
-    private function dropEmptyHeadings(array $items): array
-    {
-        $kept = [];
-        $count = count($items);
-
-        foreach ($items as $index => $item) {
-            $isTrailingHeading = isset($item['heading'])
-                && ($index + 1 >= $count || isset($items[$index + 1]['heading']));
-
-            if (! $isTrailingHeading) {
-                $kept[] = $item;
-            }
-        }
-
-        return $kept;
     }
 }

@@ -23,6 +23,8 @@ final readonly class StoreProfileData
         public string $state,
         public string $pincode,
         public ?string $returnPolicy = null,
+        public ?string $addressLine2 = null,
+        public ?string $landmark = null,
     ) {}
 
     /** @param  array<string, mixed>  $input */
@@ -39,6 +41,8 @@ final readonly class StoreProfileData
             state: trim((string) $input['state']),
             pincode: trim((string) $input['pincode']),
             returnPolicy: self::nullIfBlank($input['return_policy'] ?? null),
+            addressLine2: self::nullIfBlank($input['address_line_2'] ?? null),
+            landmark: self::nullIfBlank($input['landmark'] ?? null),
         );
     }
 
@@ -52,6 +56,8 @@ final readonly class StoreProfileData
             'gstin' => $this->gstin,
             'fssai' => $this->fssai,
             'address_line' => $this->addressLine,
+            'address_line_2' => $this->addressLine2,
+            'landmark' => $this->landmark,
             'city' => $this->city,
             'state' => $this->state,
             'pincode' => $this->pincode,

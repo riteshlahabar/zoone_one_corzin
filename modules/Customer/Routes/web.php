@@ -64,6 +64,13 @@ Route::livewire('stores/{id}', 'customer.store.store-profile')->whereNumber('id'
 Route::livewire('places', 'customer.place.nearby-places')->name('places');
 Route::livewire('places/{id}', 'customer.place.place-details')->whereNumber('id')->name('place');
 /*
+ * A public place from OpenStreetMap (not ours, so nothing to scope): the
+ * element type is whitelisted and the id numeric; OsmPlaceDetails fetches it
+ * by id through NearbyPlacesSource and 404s on anything not a place type.
+ */
+Route::livewire('places/osm/{osmType}/{osmId}', 'customer.place.osm-place-details')
+    ->whereIn('osmType', ['node', 'way', 'relation'])->whereNumber('osmId')->name('place.osm');
+/*
  * Services (lane C). `{id}` is a service — a top-level items row — and is
  * resolved through ServiceRepository::findPublicService(), so a package id,
  * an unpublished service or a withdrawn provider is a 404.
@@ -71,6 +78,14 @@ Route::livewire('places/{id}', 'customer.place.place-details')->whereNumber('id'
 Route::livewire('services', 'customer.service.service-directory')->name('services');
 Route::livewire('services/category/{category}', 'customer.service.provider-selection')->name('services.category');
 Route::livewire('services/{id}', 'customer.service.service-detail')->whereNumber('id')->name('services.show');
+
+/*
+ * Offers & Deals. `{id}` is a coupon id, resolved through
+ * OfferRepository::findLiveOffer() with the stores covering the header's
+ * pincode — an expired, blocked, used-up or out-of-area coupon is a 404.
+ */
+Route::livewire('offers', 'customer.offer.offer-list')->name('offers');
+Route::livewire('offers/{id}', 'customer.offer.offer-details')->whereNumber('id')->name('offer');
 
 /*
  * Admin-written content pages (terms, privacy…). `{slug}` resolves through
@@ -118,7 +133,7 @@ Route::middleware('customer')->group(function (): void {
     Route::livewire('checkout', 'customer.checkout.checkout-page')->name('checkout');
 
     /*
-     * Orders. One list and three per-order screens. Every `{id}` below must be
+     * Orders. One list and the per-order screens. Every `{id}` below must be
      * loaded through OrderRepository's customer-scoped lookup, so another
      * customer's order id is a 404 rather than a leak — and it is checked on
      * every render, not only on mount.
@@ -136,6 +151,9 @@ Route::middleware('customer')->group(function (): void {
     Route::livewire('orders/{id}/tracking', 'customer.order.order-tracking')
         ->whereNumber('id')
         ->name('order.tracking');
+    Route::livewire('orders/{id}/returns', 'customer.order.order-returns')
+        ->whereNumber('id')
+        ->name('order.returns');
 
     /*
      * The account. None of these carries an id either: the record is always

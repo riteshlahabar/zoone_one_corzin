@@ -40,6 +40,7 @@ final class CustomerServiceProvider extends ServiceProvider
     private const COMPONENTS = [
         // Shell — nested in the layout, not routed. On every storefront screen.
         'customer.shell.location-picker' => 'Modules\Customer\Shell\Livewire\LocationPicker',
+        'customer.shell.coverage-notice' => 'Modules\Customer\Shell\Livewire\CoverageNotice',
 
         // Home
         'customer.home.storefront' => 'Modules\Customer\Home\Livewire\Storefront',
@@ -61,14 +62,20 @@ final class CustomerServiceProvider extends ServiceProvider
         'customer.order.order-detail' => 'Modules\Customer\Order\Livewire\OrderDetail',
         'customer.order.order-confirmation' => 'Modules\Customer\Order\Livewire\OrderConfirmation',
         'customer.order.order-tracking' => 'Modules\Customer\Order\Livewire\OrderTracking',
+        'customer.order.order-returns' => 'Modules\Customer\Order\Livewire\OrderReturns',
 
         // Stores
         'customer.store.store-directory' => 'Modules\Customer\Store\Livewire\StoreDirectory',
         'customer.store.store-profile' => 'Modules\Customer\Store\Livewire\StoreProfile',
 
+        // Offers & Deals — live seller coupons
+        'customer.offer.offer-list' => 'Modules\Customer\Offer\Livewire\OfferList',
+        'customer.offer.offer-details' => 'Modules\Customer\Offer\Livewire\OfferDetails',
+
         // Nearby places — an approved store seen as a place to visit
         'customer.place.nearby-places' => 'Modules\Customer\Place\Livewire\NearbyPlaces',
         'customer.place.place-details' => 'Modules\Customer\Place\Livewire\PlaceDetails',
+        'customer.place.osm-place-details' => 'Modules\Customer\Place\Livewire\OsmPlaceDetails',
 
         // Account
         'customer.account.login-register' => 'Modules\Customer\Account\Livewire\LoginRegister',

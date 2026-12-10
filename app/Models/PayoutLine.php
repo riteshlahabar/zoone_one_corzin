@@ -58,7 +58,8 @@ class PayoutLine extends Model
     {
         return [
             'order_id' => (int) $order->id,
-            'gross_paise' => (int) $order->items_total_paise,
+            // Seller-funded coupons: the sale is what the customer paid for the goods.
+            'gross_paise' => (int) $order->items_total_paise - (int) $order->discount_paise,
             'commission_paise' => (int) $order->commission_total_paise,
             'net_paise' => (int) $order->seller_payout_paise,
         ];

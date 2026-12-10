@@ -6,6 +6,7 @@ namespace Modules\Seller\Wallet\Livewire;
 
 use App\Enums\LedgerDirection;
 use App\Enums\LedgerEntryType;
+use App\Enums\LedgerHoldStatus;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\TableConfig;
@@ -41,10 +42,13 @@ final class WalletLedger extends DataTable
                 Column::text('order.order_number', 'Order'),
                 Column::badge('direction', 'Credit / debit')->sortable(),
                 Column::money('amount_paise', 'Amount')->sortable(),
+                Column::badge('hold_status', 'Hold')->sortable(),
+                Column::dateTime('release_at', 'Releases on')->sortable(),
                 Column::text('note', 'Note')->searchable(),
             ])
             ->filters([
                 Filter::select('type', 'Type', LedgerEntryType::options()),
+                Filter::select('hold_status', 'Hold', LedgerHoldStatus::options()),
                 Filter::select('direction', 'Credit / debit', LedgerDirection::options()),
                 Filter::dateRange('created_at', 'Date'),
             ])

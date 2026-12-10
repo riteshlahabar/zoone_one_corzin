@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Holds no money. What the basket costs is CartPricer's answer, computed from
  * the catalog each time it is asked, so nothing here can quote a stale price.
  */
-#[Fillable(['customer_id', 'seller_id'])]
+#[Fillable(['customer_id', 'seller_id', 'coupon_id'])]
 class Cart extends Model
 {
     public function customer(): BelongsTo
@@ -28,6 +28,12 @@ class Cart extends Model
     public function seller(): BelongsTo
     {
         return $this->belongsTo(Seller::class);
+    }
+
+    /** The coupon applied to this basket, re-checked at checkout. */
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
     }
 
     public function lines(): HasMany

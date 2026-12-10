@@ -30,6 +30,7 @@ use Livewire\Component;
 #[Title('Shopping Cart — ZOONE ONE')]
 final class CartPage extends Component
 {
+    use Concerns\AppliesCoupons;
     use Concerns\EditsCartLines;
     use Concerns\PricesTheBaskets;
 
@@ -41,6 +42,11 @@ final class CartPage extends Component
      * @var array<int, mixed>
      */
     public array $quantities = [];
+
+    public function mount(): void
+    {
+        $this->applyPendingCoupons();
+    }
 
     public function render(): View
     {

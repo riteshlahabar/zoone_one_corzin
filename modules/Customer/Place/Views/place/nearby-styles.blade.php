@@ -16,10 +16,6 @@
         #nearbyPlaces .location-strip b{color:var(--navy)}
         #nearbyPlaces .location-strip small{font-size:12px;color:var(--orange)}
 
-        #nearbyPlaces .essentials{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 18px;font-size:12px}
-        #nearbyPlaces .essentials b{color:var(--navy);margin-right:4px}
-        #nearbyPlaces .essentials a{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--white);color:var(--purple);font-weight:700;transition:.2s}
-        #nearbyPlaces .essentials a:hover{background:var(--purple-soft)}
         #nearbyPlaces .categories{display:flex;gap:11px;overflow:auto;padding:2px 1px 14px}
         #nearbyPlaces .cat{flex:0 0 auto;display:flex;align-items:center;gap:9px;padding:12px 17px;border:1px solid var(--line);border-radius:16px;background:var(--white);color:var(--muted);font-size:13px;font-weight:700;box-shadow:var(--shadow-sm);transition:.2s}
         #nearbyPlaces .cat span{display:grid;place-items:center;width:32px;height:32px;border-radius:11px;background:var(--purple-soft);font-size:15px}

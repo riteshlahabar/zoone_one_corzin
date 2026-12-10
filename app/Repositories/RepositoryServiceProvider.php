@@ -12,6 +12,7 @@ use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\CmsPageRepositoryContract;
 use App\Repositories\Contracts\CommissionRepositoryContract;
+use App\Repositories\Contracts\CouponRepositoryContract;
 use App\Repositories\Contracts\CustomerRepositoryContract;
 use App\Repositories\Contracts\EmailOtpRepositoryContract;
 use App\Repositories\Contracts\EnquiryRepositoryContract;
@@ -22,6 +23,7 @@ use App\Repositories\Contracts\ItemVariantRepositoryContract;
 use App\Repositories\Contracts\MailSettingRepositoryContract;
 use App\Repositories\Contracts\MarketplaceReportRepositoryContract;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
+use App\Repositories\Contracts\OfferRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Repositories\Contracts\PaymentRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
@@ -34,6 +36,8 @@ use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\ReviewSettingRepositoryContract;
 use App\Repositories\Contracts\SellerActivityRepositoryContract;
 use App\Repositories\Contracts\SellerBankAccountRepositoryContract;
+use App\Repositories\Contracts\SellerBookingRuleRepositoryContract;
+use App\Repositories\Contracts\SellerCoverageRepositoryContract;
 use App\Repositories\Contracts\SellerHolidayRepositoryContract;
 use App\Repositories\Contracts\SellerLedgerRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
@@ -62,6 +66,7 @@ class RepositoryServiceProvider extends ServiceProvider
         CmsPageRepositoryContract::class => CmsPageRepository::class,
         CatalogRepositoryContract::class => CatalogRepository::class,
         CommissionRepositoryContract::class => CommissionRepository::class,
+        CouponRepositoryContract::class => CouponRepository::class,
         CustomerRepositoryContract::class => CustomerRepository::class,
         EmailOtpRepositoryContract::class => EmailOtpRepository::class,
         EnquiryRepositoryContract::class => EnquiryRepository::class,
@@ -74,6 +79,7 @@ class RepositoryServiceProvider extends ServiceProvider
         TopRatedStoreRepositoryContract::class => TopRatedStoreRepository::class,
         MarketplaceReportRepositoryContract::class => MarketplaceReportRepository::class,
         NearbyPlaceRepositoryContract::class => NearbyPlaceRepository::class,
+        OfferRepositoryContract::class => OfferRepository::class,
         OrderRepositoryContract::class => OrderRepository::class,
         PaymentRepositoryContract::class => PaymentRepository::class,
         PayoutRepositoryContract::class => PayoutRepository::class,
@@ -84,6 +90,8 @@ class RepositoryServiceProvider extends ServiceProvider
         ReportRepositoryContract::class => ReportRepository::class,
         ReviewRepositoryContract::class => ReviewRepository::class,
         SellerActivityRepositoryContract::class => SellerActivityRepository::class,
+        SellerCoverageRepositoryContract::class => SellerCoverageRepository::class,
+        SellerBookingRuleRepositoryContract::class => SellerBookingRuleRepository::class,
         SellerHolidayRepositoryContract::class => SellerHolidayRepository::class,
         SellerRepositoryContract::class => SellerRepository::class,
         ServiceRepositoryContract::class => ServiceRepository::class,

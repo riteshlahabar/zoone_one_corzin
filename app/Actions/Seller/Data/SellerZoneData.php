@@ -16,7 +16,6 @@ final readonly class SellerZoneData
     public function __construct(
         public string $lat,
         public string $lng,
-        public string $zoneRadiusKm,
         public DeliveryType $deliveryType,
         public bool $isOpen,
         public ?Money $minOrder,
@@ -30,7 +29,6 @@ final readonly class SellerZoneData
         return new self(
             lat: (string) $input['lat'],
             lng: (string) $input['lng'],
-            zoneRadiusKm: (string) $input['zone_radius_km'],
             deliveryType: DeliveryType::from((string) $input['delivery_type']),
             isOpen: (bool) ($input['is_open'] ?? false),
             minOrder: $minOrder === '' ? null : Money::fromRupees($minOrder),
@@ -43,7 +41,6 @@ final readonly class SellerZoneData
         return [
             'lat' => $this->lat,
             'lng' => $this->lng,
-            'zone_radius_km' => $this->zoneRadiusKm,
             'delivery_type' => $this->deliveryType->value,
             'is_open' => $this->isOpen,
             'min_order_paise' => $this->minOrder?->toPaise(),

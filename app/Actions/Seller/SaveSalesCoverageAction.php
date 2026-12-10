@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Seller;
+
+use App\Actions\Seller\Data\SalesCoverageData;
+use App\Enums\CoverageLevel;
+use App\Exceptions\CoverageRejectedException;
+use App\Models\Seller;
+use App\Repositories\Contracts\PincodeRepositoryContract;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * A store replacing its sales coverage: all India, states, cities, pincodes.
+ *
+ * Every pick is checked against the pincode master here, not only on the
+ * screen — a state, city or pincode that the master does not hold would
+ * match no customer and only look like coverage. The shop's own pincode is
+ * always covered by the lookup itself, so it is never stored as a row.
+ *
+ * It takes effect on the storefront only while the store trades (approved,
+ * KYC verified, plan running): the lookup reads Seller::trading().
+ */
+final class SaveSalesCoverageAction
+{
+    public function __construct(
+        private readonly PincodeRepositoryContract $pincodes,
+    ) {}
+
+    /** @throws CoverageRejectedException */
+    public function handle(Seller $seller, SalesCoverageData $data): void
+    {
+        $rows = [...$this->stateRows($data), ...$this->cityRows($data), ...$this->pincodeRows($data)];
+
+        DB::transaction(function () use ($seller, $data, $rows): void {
+            $seller->forceFill(['covers_all_india' => $data->allIndia])->save();
+            $seller->coverages()->delete();
+
+            foreach ($rows as $row) {
+                $seller->coverages()->create($row);
+            }
+        });
+    }
+
+    /** @return list<array<string, ?string>> */
+    private function stateRows(SalesCoverageData $data): array
+    {
+        $rows = [];
+
+        foreach ($data->states as $state) {
+            if (! $this->pincodes->stateExists($state)) {
+                throw CoverageRejectedException::unknownState($state);
+            }
+
+            $rows[] = ['level' => CoverageLevel::State->value, 'state' => $state, 'city' => null, 'pincode' => null];
+        }
+
+        return $rows;
+    }
+
+    /** @return list<array<string, ?string>> */
+    private function cityRows(SalesCoverageData $data): array
+    {
+        $rows = [];
+
+        foreach ($data->cities as ['state' => $state, 'city' => $city]) {
+            if (! $this->pincodes->cityExists($state, $city)) {
+                throw CoverageRejectedException::unknownCity($city, $state);
+            }
+
+            $rows[] = ['level' => CoverageLevel::City->value, 'state' => $state, 'city' => $city, 'pincode' => null];
+        }
+
+        return $rows;
+    }
+
+    /** @return list<array<string, ?string>> */
+    private function pincodeRows(SalesCoverageData $data): array
+    {
+        $rows = [];
+
+        foreach ($data->pincodes as $pincode) {
+            $row = $this->pincodes->centroid($pincode);
+
+            if ($row === null) {
+                throw CoverageRejectedException::unknownPincode($pincode);
+            }
+
+            $rows[] = [
+                'level' => CoverageLevel::Pincode->value,
+                'state' => $row->state,
+                'city' => $row->city,
+                'pincode' => $row->pincode,
+            ];
+        }
+
+        return $rows;
+    }
+}

@@ -6,6 +6,7 @@ namespace Modules\Customer\Checkout\Livewire;
 
 use App\Actions\Order\Data\PlaceOrderData;
 use App\Actions\Order\PlaceOrderAction;
+use App\Coupon\BasketCoupon;
 use App\Enums\DeliveryType;
 use App\Exceptions\CheckoutBlockedException;
 use App\Models\Address;
@@ -65,12 +66,12 @@ final class CheckoutPage extends Component
         $cart = $this->cart();
         $addresses = app(AddressRepositoryContract::class)
             ->allForCustomer($this->customerId());
+        $priced = $cart === null ? null : app(CartPricer::class)->price($cart, $this->deliveryType());
 
         return view('customer::checkout.page', [
             'cart' => $cart,
-            'priced' => $cart === null
-                ? null
-                : app(CartPricer::class)->price($cart, $this->deliveryType()),
+            'priced' => $priced,
+            'coupon' => $cart === null ? null : app(BasketCoupon::class)->quote($cart, $priced),
             'baskets' => $this->baskets(),
             'options' => $this->fulfilmentOptions($cart),
             'addresses' => $this->matchingAddresses($addresses),

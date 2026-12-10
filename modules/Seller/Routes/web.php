@@ -11,17 +11,21 @@ use Modules\Seller\Auth\Livewire\Login;
 use Modules\Seller\Auth\Livewire\Register;
 use Modules\Seller\Booking\Livewire\BookingDetail;
 use Modules\Seller\Booking\Livewire\BookingQueue;
+use Modules\Seller\Booking\Livewire\BookingRulesForm;
 use Modules\Seller\Booking\Livewire\EnquiryInbox;
 use Modules\Seller\Booking\Livewire\EnquiryReply;
 use Modules\Seller\Booking\Livewire\SlotSchedule;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Modules\Seller\Catalog\Livewire\ServiceForm;
+use Modules\Seller\Catalog\Livewire\ServiceList;
 use Modules\Seller\Catalog\Livewire\StockBoard;
 use Modules\Seller\Http\Controllers\LogoutController;
 use Modules\Seller\Http\Controllers\OrderInvoiceController;
 use Modules\Seller\Http\Controllers\RazorpayWebhookController;
 use Modules\Seller\Http\Controllers\RefundPhotoController;
+use Modules\Seller\Marketing\Livewire\CouponForm;
+use Modules\Seller\Marketing\Livewire\CouponList;
 use Modules\Seller\Order\Livewire\ActiveOrders;
 use Modules\Seller\Order\Livewire\CompletedOrders;
 use Modules\Seller\Order\Livewire\IncomingOrders;
@@ -30,6 +34,7 @@ use Modules\Seller\Order\Livewire\RefundRequests;
 use Modules\Seller\Payout\Livewire\EarningsStatement;
 use Modules\Seller\Payout\Livewire\EarningsSummary;
 use Modules\Seller\Shell\Livewire\Dashboard;
+use Modules\Seller\Store\Livewire\SalesCoverage;
 use Modules\Seller\Store\Livewire\StoreProfileForm;
 use Modules\Seller\Store\Livewire\StoreStorefrontForm;
 use Modules\Seller\Store\Livewire\StoreTimingsForm;
@@ -143,8 +148,10 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
             Route::get('{id}/edit', ItemForm::class)->whereNumber('id')->name('edit');
         });
 
-        // A Services store's own form. The {id} is scoped by findOwnedService().
+        // Services: the list narrows OwnCatalogTable to kind = service; the form's
+        // {id} is scoped by findOwnedService().
         Route::prefix('services')->name('service.')->group(function (): void {
+            Route::get('/', ServiceList::class)->name('index');
             Route::get('create', ServiceForm::class)->name('create');
             Route::get('{id}/edit', ServiceForm::class)->whereNumber('id')->name('edit');
         });
@@ -163,12 +170,20 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
         Route::prefix('bookings')->name('booking.')->group(function (): void {
             Route::get('/', BookingQueue::class)->name('index');
             Route::get('slots', SlotSchedule::class)->name('slots');
+            Route::get('rules', BookingRulesForm::class)->name('rules');
             Route::get('{id}', BookingDetail::class)->whereNumber('id')->name('show');
         });
 
         Route::prefix('enquiries')->name('enquiry.')->group(function (): void {
             Route::get('/', EnquiryInbox::class)->name('index');
             Route::get('{id}', EnquiryReply::class)->whereNumber('id')->name('show');
+        });
+
+        // Marketing → Coupons. The {id} is scoped by CouponRepository::findForSeller().
+        Route::prefix('coupons')->name('coupon.')->group(function (): void {
+            Route::get('/', CouponList::class)->name('index');
+            Route::get('create', CouponForm::class)->name('create');
+            Route::get('{id}/edit', CouponForm::class)->whereNumber('id')->name('edit');
         });
 
         // The store's plan. No {id}: the store is CurrentStore, and a picked
@@ -203,6 +218,8 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
             Route::get('storefront', StoreStorefrontForm::class)->name('storefront');
             Route::get('timings', StoreTimingsForm::class)->name('timings');
             Route::get('zone', StoreZoneForm::class)->name('zone');
+            // Sales coverage: always the signed-in store's own, never an id.
+            Route::get('coverage', SalesCoverage::class)->name('coverage');
         });
     });
 });
