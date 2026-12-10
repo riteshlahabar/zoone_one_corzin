@@ -18,6 +18,7 @@ use App\Enums\LedgerEntryType;
 use App\Enums\SellerEvent;
 use App\Enums\SellerEventActor;
 use App\Enums\UserRole;
+use App\Exceptions\SubscriptionBlockedException;
 use App\Exceptions\WalletException;
 use App\Models\Seller;
 use App\Models\SellerAccountEvent;
@@ -200,7 +201,7 @@ final class SellerAccountHistoryScreenSmokeTest extends TestCase
         try {
             $attempt();
             $this->fail('The action should have been refused.');
-        } catch (WalletException|AuthorizationException|\App\Exceptions\SubscriptionBlockedException) {
+        } catch (WalletException|AuthorizationException|SubscriptionBlockedException) {
             $this->assertSame($before, $this->events());
         }
     }
