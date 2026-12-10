@@ -1,12 +1,13 @@
 {{--
     One provider card (`<article class="provider">` of the service listing design).
-    The cover is the neutral placeholder: sellers have no image column.
+    The cover is the first listed service's own photo, else the placeholder.
     Expects: $provider (Seller with from_price_paise), $services, $rating, $distance
 --}}
 @php($first = $services[0] ?? null)
+@php($cover = collect($services)->map(fn ($s) => \App\Support\ItemPhotoUrl::for($s['image_path'] ?? null))->filter()->first())
 <article class="provider">
     <div class="provider-img">
-        <img src="{{ asset('assets/customer/placeholder.svg') }}" alt="{{ $provider->store_name }}" loading="lazy">
+        <img src="{{ $cover ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $provider->store_name }}" loading="lazy">
         <span class="tag">&check; VERIFIED</span>
     </div>
     <div class="provider-body">

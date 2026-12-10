@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Modules\Seller\Account\Livewire\BankDetailsForm;
+use Modules\Seller\Account\Livewire\MarketplaceCategoriesForm;
 use Modules\Seller\Booking\Livewire\ServicePackages;
 use Modules\Seller\Catalog\Livewire\ItemVariants;
 use Modules\Seller\Http\Middleware\EnsureSellerApproved;
@@ -51,6 +52,7 @@ final class SellerServiceProvider extends ServiceProvider
         Livewire::component('seller.booking.service-packages', ServicePackages::class);
         Livewire::component('seller.shell.live-counts', LiveCounts::class);
         Livewire::component('seller.account.bank-details', BankDetailsForm::class);
+        Livewire::component('seller.account.marketplace-categories', MarketplaceCategoriesForm::class);
     }
 
     private function registerMiddleware(Router $router): void

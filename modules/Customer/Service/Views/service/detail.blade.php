@@ -1,15 +1,16 @@
 {{--
     `/services/{id}` — content is the <main> of `zoone_one_service_details.html`.
-    Page CSS is the design's, scoped to #serviceDetail. Photos come from
-    item_images (http(s) URLs only), falling back to the neutral placeholder.
+    Page CSS is the design's, scoped to #serviceDetail. Photos are the cover
+    then item_images, via ItemPhotoUrl, falling back to the neutral placeholder.
 --}}
 @php
     $seller = $service->seller;
     $category = $service->category;
     $placeholder = asset('assets/customer/placeholder.svg');
-    $safe = static fn (?string $p): ?string => is_string($p) && preg_match('#^https?://#i', $p) === 1 ? $p : null;
-    $photos = $service->images->map(fn ($i) => $safe($i->path))->filter()->values();
-    if ($photos->isEmpty() && $safe($service->image_path)) { $photos = collect([$safe($service->image_path)]); }
+    $safe = static fn (?string $p): ?string => \App\Support\ItemPhotoUrl::for($p);
+    // Cover (image_path) first, then the gallery rows by position.
+    $photos = collect([$service->image_path])->merge($service->images->pluck('path'))
+        ->map($safe)->filter()->unique()->values();
     if ($photos->isEmpty()) { $photos = collect([$placeholder]); }
     $duration = \App\Support\ServiceDuration::across($service->packages);
     $price = \App\Support\Money::fromPaise((int) $package->price_paise);

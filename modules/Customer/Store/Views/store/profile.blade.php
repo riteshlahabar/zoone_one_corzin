@@ -113,7 +113,14 @@
                         </div>
                     @else
                         <div class="products">
+                            @php($shelfHeading = null)
                             @foreach ($shelf as $item)
+                                {{-- A heading wherever the store's own category changes (shelf is sorted by it). --}}
+                                @php($itemShelf = $item->sellerCategory?->name ?? 'More from this store')
+                                @if ($itemShelf !== $shelfHeading)
+                                    @php($shelfHeading = $itemShelf)
+                                    <h4 class="shelfhead" data-shelf-heading>{{ $shelfHeading }}</h4>
+                                @endif
                                 <article class="product">
                                     {{-- The item's own image URL, else the neutral placeholder. --}}
                                     @php($photo = (string) (\App\Support\ItemPhotoUrl::for($item->image_path) ?? ''))
@@ -216,6 +223,7 @@
         #storeProfile .sectiontitle p{margin:5px 0 0;font-size:12px;color:var(--muted)}
 
         #storeProfile .products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+        #storeProfile .shelfhead{grid-column:1/-1;margin:8px 0 0;font-family:var(--font-display);font-size:15px;color:var(--navy)}
         #storeProfile .product{border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:.2s}
         #storeProfile .product:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
         #storeProfile .product img{width:100%;height:130px;object-fit:cover;background:var(--bg)}

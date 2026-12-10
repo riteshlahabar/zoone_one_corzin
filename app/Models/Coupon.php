@@ -8,6 +8,7 @@ use App\Enums\CouponAppliesTo;
 use App\Enums\CouponType;
 use App\Support\IstDate;
 use App\Support\Money;
+use App\Support\OfferImagePath;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,7 +20,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * used_count, blocked_at and blocked_by are absent from $fillable: the counter
  * moves only through RedeemCouponAction / ReleaseCouponRedemptionAction, and a
- * block only through the admin's DeactivateCouponAction.
+ * block only through the admin's DeactivateCouponAction. image_path is
+ * absent too: only SaveCouponImageAction writes it, so an import row or a
+ * form value can never point it at a file.
  */
 #[Fillable([
     'seller_id', 'code', 'title', 'type', 'applies_to', 'percent_off', 'max_discount_paise',
@@ -56,6 +59,12 @@ class Coupon extends Model
     public function redemptions(): HasMany
     {
         return $this->hasMany(CouponRedemption::class);
+    }
+
+    /** Public URL of the offer image, or null when none or the path is not ours. */
+    public function imageUrl(): ?string
+    {
+        return OfferImagePath::url($this->image_path, (int) $this->seller_id);
     }
 
     public function minOrder(): Money

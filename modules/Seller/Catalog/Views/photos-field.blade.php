@@ -1,4 +1,4 @@
-{{-- Product photos (HandlesItemPhotos). Nothing is stored until the form
+{{-- Item photos (HandlesItemPhotos) on the product and service forms. Nothing is stored until the form
      is saved. Drag a tile, or use the arrows, to reorder; the first tile is
      the cover. Drag-and-drop is Alpine (bundled with Livewire) and posts
      only tokens, never paths. --}}
@@ -12,7 +12,7 @@
         <div class="invalid-feedback d-block">{{ $message }}</div>
     @endforeach
     <small class="form-text f-light d-block">{{ count($tiles) }} of {{ \App\Actions\Catalog\SaveItemPhotosAction::MAX }} photos.
-        Photos are saved when you press {{ $this->isEditing() ? 'Save item' : 'Create item' }}.</small>
+        Photos are saved when you save the form.</small>
 </div>
 
 @if ($tiles !== [])

@@ -33,6 +33,7 @@ enum SellerEvent: string
     case WithdrawalApproved = 'withdrawal_approved';
     case WithdrawalRejected = 'withdrawal_rejected';
     case CouponDeactivated = 'coupon_deactivated';
+    case MarketplaceCategoriesChanged = 'marketplace_categories_changed';
 
     public function label(): string
     {
@@ -56,6 +57,7 @@ enum SellerEvent: string
             self::WithdrawalApproved => 'Withdrawal approved',
             self::WithdrawalRejected => 'Withdrawal rejected',
             self::CouponDeactivated => 'Coupon deactivated',
+            self::MarketplaceCategoriesChanged => 'Marketplace categories changed',
         };
     }
 
