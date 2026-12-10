@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Coupon\Data;
 
+use App\Enums\CouponAppliesTo;
 use App\Enums\CouponType;
 use App\Support\IstDate;
 use App\Support\Money;
@@ -21,6 +22,7 @@ final readonly class CouponData
         public string $code,
         public string $title,
         public CouponType $type,
+        public CouponAppliesTo $appliesTo,
         public ?int $percentOff,
         public ?int $maxDiscountPaise,
         public ?int $flatOffPaise,
@@ -43,6 +45,7 @@ final readonly class CouponData
             code: strtoupper(trim((string) $input['code'])),
             title: trim((string) $input['title']),
             type: $type,
+            appliesTo: CouponAppliesTo::tryFrom(strtolower(trim((string) ($input['applies_to'] ?? '')))) ?? CouponAppliesTo::Both,
             percentOff: $percent ? (int) $input['percent_off'] : null,
             maxDiscountPaise: $percent ? self::paise($input['max_discount_rupees'] ?? null) : null,
             flatOffPaise: $percent ? null : self::paise($input['flat_off_rupees'] ?? null),
@@ -63,6 +66,7 @@ final readonly class CouponData
             'code' => $this->code,
             'title' => $this->title,
             'type' => $this->type->value,
+            'applies_to' => $this->appliesTo->value,
             'percent_off' => $this->percentOff,
             'max_discount_paise' => $this->maxDiscountPaise,
             'flat_off_paise' => $this->flatOffPaise,

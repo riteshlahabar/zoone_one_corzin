@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Customer\Cart\Livewire\Concerns;
 
 use App\Coupon\BasketCoupon;
+use App\Enums\CouponAppliesTo;
 use App\Enums\DeliveryType;
 use App\Models\Cart;
 use App\Pricing\CartPricer;
@@ -53,7 +54,7 @@ trait PricesTheBaskets
                     'priced' => $priced,
                     'ready' => $this->isCheckoutReady($priced),
                     'coupon' => $coupons->quote($cart, $priced),
-                    'offers' => $offers->liveForSeller((int) $cart->seller_id, IstDate::now()),
+                    'offers' => $offers->liveForSeller((int) $cart->seller_id, IstDate::now(), CouponAppliesTo::Products),
                 ];
             })
             ->values()

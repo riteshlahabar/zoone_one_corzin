@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Booking\Concerns;
 
+use App\Actions\Coupon\ReleaseCouponRedemptionAction;
 use App\Booking\StoredTime;
 use App\Enums\BookingActor;
 use App\Enums\BookingEventKind;
@@ -56,6 +57,11 @@ trait ChangesBookingStatus
             ])->save();
 
             $this->record($booking, $event, $actor, $reason);
+
+            // A cancelled or declined booking gives its coupon use back.
+            if (in_array($target, [BookingStatus::Cancelled, BookingStatus::Declined], true)) {
+                app(ReleaseCouponRedemptionAction::class)->handle($booking);
+            }
         });
 
         return $booking->refresh();

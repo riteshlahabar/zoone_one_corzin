@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace App\Repositories\Contracts;
 
+use App\Enums\CouponAppliesTo;
+use App\Models\Booking;
 use App\Models\Coupon;
 use App\Models\CouponRedemption;
+use App\Models\Order;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Seller coupon queries. Seller screens call only the *ForSeller methods, and
- * the customer side looks a code up only inside the basket's own store, so a
- * code from store A can never match store B. adminQuery() and find() are
- * unscoped and admin-only.
+ * the customer side looks a code up only inside the basket's or booking's own
+ * store, so a code from store A can never match store B. adminQuery() and
+ * find() are unscoped and admin-only.
  */
 interface CouponRepositoryContract
 {
@@ -24,8 +27,16 @@ interface CouponRepositoryContract
 
     public function findByCodeForSeller(string $code, int $sellerId): ?Coupon;
 
-    /** The store's coupons a customer could use right now: the "Available offers" list. */
-    public function liveForSeller(int $sellerId, DateTimeInterface $now): Collection;
+    /** The store's coupons usable right now (optionally for one use): "Available offers". */
+    public function liveForSeller(int $sellerId, DateTimeInterface $now, ?CouponAppliesTo $use = null): Collection;
+
+    /**
+     * Currently valid coupons across several stores, with their seller —
+     * for an Offers & Deals listing.
+     *
+     * @param  list<int>  $sellerIds
+     */
+    public function liveForSellers(array $sellerIds, DateTimeInterface $now): Collection;
 
     /** Re-reads the coupon with a row lock, inside the caller's transaction. */
     public function lockForRedemption(int $id): ?Coupon;
@@ -36,13 +47,17 @@ interface CouponRepositoryContract
     /** Lowers used_count by one, never below zero. */
     public function giveBackUse(int $couponId): void;
 
-    public function activeRedemptionForOrder(int $orderId): ?CouponRedemption;
+    /** The unreleased redemption for this order or booking, if any. */
+    public function activeRedemptionFor(Order|Booking $source): ?CouponRedemption;
 
-    /** Unreleased redemptions of this coupon by this customer. */
+    /** Unreleased redemptions of this coupon by this customer (orders and bookings). */
     public function activeRedemptionCount(int $couponId, int $customerId): int;
 
     /** Whether the customer already has a standing (not cancelled/rejected) order here. */
     public function customerHasOrderedAt(int $customerId, int $sellerId): bool;
+
+    /** Whether the customer already has a standing (not cancelled/declined) booking here. */
+    public function customerHasBookedAt(int $customerId, int $sellerId): bool;
 
     public function adminQuery(): Builder;
 

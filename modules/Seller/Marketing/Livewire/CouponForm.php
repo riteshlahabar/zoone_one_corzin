@@ -6,6 +6,7 @@ namespace Modules\Seller\Marketing\Livewire;
 
 use App\Actions\Coupon\Data\CouponData;
 use App\Actions\Coupon\SaveCouponAction;
+use App\Enums\CouponAppliesTo;
 use App\Enums\CouponType;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
@@ -39,6 +40,7 @@ final class CouponForm extends ResourceForm
             $now = IstDate::now()->startOfHour();
             $this->fillForm([
                 'type' => CouponType::Percent->value,
+                'applies_to' => CouponAppliesTo::Both->value,
                 'starts_at' => IstDate::forInput($now, true),
                 'ends_at' => IstDate::forInput($now->addDays(30), true),
                 'per_customer_limit' => 1,
@@ -70,6 +72,8 @@ final class CouponForm extends ResourceForm
                     ->hint('4–20 capital letters and digits. Unique in your store.'),
                 Field::text('title', 'Title')->required()->width(8)->placeholder('₹50 off orders above ₹499'),
                 Field::select('type', 'Type', CouponType::options())->required()->width(4),
+                Field::select('applies_to', 'Applies to', CouponAppliesTo::options())->required()->width(4)
+                    ->hint('Product baskets, service bookings, or both.'),
                 Field::number('percent_off', 'Percent off')->width(4)->suffix('%')->step('1')
                     ->hint('Percent coupons only: 1–90.'),
                 Field::money('max_discount_rupees', 'Max discount')->width(4)->hint('Percent coupons only.'),
@@ -147,6 +151,7 @@ final class CouponForm extends ResourceForm
             'code' => $coupon->code,
             'title' => $coupon->title,
             'type' => $coupon->type->value,
+            'applies_to' => $coupon->applies_to->value,
             'percent_off' => $coupon->percent_off,
             'max_discount_rupees' => $rupees($coupon->max_discount_paise),
             'flat_off_rupees' => $rupees($coupon->flat_off_paise),

@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * One order's use of a coupon. Released (released_at set) when the order is
  * cancelled or rejected before delivery; a released row no longer counts.
  */
-#[Fillable(['coupon_id', 'order_id', 'customer_id', 'discount_paise'])]
+#[Fillable(['coupon_id', 'order_id', 'booking_id', 'customer_id', 'discount_paise'])]
 class CouponRedemption extends Model
 {
     protected function casts(): array

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Coupon;
 
+use App\Actions\Coupon\RedeemCouponAction;
 use App\Actions\Order\Data\OrderLineData;
 use App\Exceptions\CheckoutBlockedException;
 use App\Exceptions\CouponRejectedException;
 use App\Models\Cart;
 use App\Models\CommissionSlab;
+use App\Models\Order;
 use App\Pricing\Data\PricedCart;
 use App\Support\Money;
 
@@ -20,7 +22,10 @@ use App\Support\Money;
  */
 final class BasketCoupon
 {
-    public function __construct(private readonly CouponEligibility $eligibility) {}
+    public function __construct(
+        private readonly CouponEligibility $eligibility,
+        private readonly RedeemCouponAction $redeem,
+    ) {}
 
     /** For display: the quote, or null when no coupon is applied. */
     public function quote(Cart $cart, PricedCart $priced): ?CouponQuote
@@ -58,6 +63,25 @@ final class BasketCoupon
         }
 
         return $quote;
+    }
+
+    /**
+     * Takes the coupon use for the just-written order, inside
+     * PlaceOrderAction's transaction.
+     *
+     * @throws CheckoutBlockedException
+     */
+    public function redeem(Order $order, ?CouponQuote $quote): void
+    {
+        if ($quote === null) {
+            return;
+        }
+
+        try {
+            $this->redeem->handle($order, $quote);
+        } catch (CouponRejectedException $e) {
+            throw new CheckoutBlockedException("Coupon {$quote->coupon->code}: {$e->getMessage()} Remove it in your basket.");
+        }
     }
 
     /**

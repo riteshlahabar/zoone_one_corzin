@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Marketing\Livewire;
 
+use App\Enums\CouponAppliesTo;
 use App\Enums\CouponType;
 
 /**
@@ -26,6 +27,7 @@ final class CouponRules
             $prefix.'code' => ['required', 'string', 'regex:/^[A-Z0-9]{4,20}$/'],
             $prefix.'title' => ['required', 'string', 'max:80'],
             $type => ['required', 'in:'.implode(',', CouponType::values())],
+            $prefix.'applies_to' => ['required', 'in:'.implode(',', CouponAppliesTo::values())],
             $prefix.'percent_off' => ['nullable', "required_if:{$type},percent", 'integer', 'between:1,90'],
             $prefix.'max_discount_rupees' => ['nullable', "required_if:{$type},percent", 'numeric', 'min:1', 'max:100000'],
             $prefix.'flat_off_rupees' => ['nullable', "required_if:{$type},flat", 'numeric', 'min:1', 'max:100000'],
@@ -50,6 +52,8 @@ final class CouponRules
             "{$p}title.max" => 'Keep the title under 80 characters.',
             "{$p}type.required" => 'Choose percent off or flat ₹ off.',
             "{$p}type.in" => 'The type must be percent or flat.',
+            "{$p}applies_to.required" => 'Choose what the coupon applies to: products, services or both.',
+            "{$p}applies_to.in" => 'Applies to must be products, services or both.',
             "{$p}percent_off.required_if" => 'Enter the percentage off, from 1 to 90.',
             "{$p}percent_off.integer" => 'The percentage must be a whole number, e.g. 15.',
             "{$p}percent_off.between" => 'The percentage must be between 1 and 90.',

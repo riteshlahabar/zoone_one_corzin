@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\CouponAppliesTo;
 use App\Enums\CouponType;
 use App\Support\IstDate;
 use App\Support\Money;
@@ -21,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * block only through the admin's DeactivateCouponAction.
  */
 #[Fillable([
-    'seller_id', 'code', 'title', 'type', 'percent_off', 'max_discount_paise',
+    'seller_id', 'code', 'title', 'type', 'applies_to', 'percent_off', 'max_discount_paise',
     'flat_off_paise', 'min_order_paise', 'starts_at', 'ends_at', 'usage_limit',
     'per_customer_limit', 'first_order_only', 'is_active',
 ])]
@@ -31,6 +32,7 @@ class Coupon extends Model
     {
         return [
             'type' => CouponType::class,
+            'applies_to' => CouponAppliesTo::class,
             'percent_off' => 'integer',
             'max_discount_paise' => 'integer',
             'flat_off_paise' => 'integer',

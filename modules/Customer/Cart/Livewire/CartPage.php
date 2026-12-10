@@ -43,6 +43,11 @@ final class CartPage extends Component
      */
     public array $quantities = [];
 
+    public function mount(): void
+    {
+        $this->applyPendingCoupons();
+    }
+
     public function render(): View
     {
         $baskets = $this->baskets();

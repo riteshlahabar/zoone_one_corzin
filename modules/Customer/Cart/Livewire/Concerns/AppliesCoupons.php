@@ -9,6 +9,7 @@ use App\Actions\Coupon\RemoveCouponAction;
 use App\Exceptions\CouponRejectedException;
 use App\Models\Cart;
 use App\Repositories\Contracts\CartRepositoryContract;
+use Modules\Customer\Shell\PendingCoupon;
 
 /**
  * The coupon box on each store's basket. A code is text, never money: the
@@ -58,6 +59,24 @@ trait AppliesCoupons
     {
         $this->couponCodes[$cartId] = $code;
         $this->applyCoupon($cartId);
+    }
+
+    /**
+     * A code carried from a store link (`?coupon=`) is tried once on that
+     * store's basket; if it fails, it stays in the box with its reason.
+     */
+    private function applyPendingCoupons(): void
+    {
+        $pending = app(PendingCoupon::class);
+
+        foreach (app(CartRepositoryContract::class)->allForCustomer($this->customerId()) as $cart) {
+            $code = $cart->coupon_id === null ? $pending->take((int) $cart->seller_id) : null;
+
+            if ($code !== null) {
+                $this->couponCodes[$cart->id] = $code;
+                $this->applyCoupon((int) $cart->id);
+            }
+        }
     }
 
     public function removeCoupon(int $cartId): void

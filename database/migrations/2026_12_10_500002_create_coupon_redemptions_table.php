@@ -7,10 +7,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * One row per order that used a coupon. released_at is set when the order is
- * cancelled or rejected before delivery: a released row no longer counts
- * towards the per-customer limit, and coupons.used_count is lowered with it.
- * order_id is unique, so an order redeems once.
+ * One row per order or service booking that used a coupon. released_at is set
+ * when the order is cancelled/rejected before delivery, or the booking is
+ * cancelled/declined: a released row no longer counts towards the
+ * per-customer limit, and coupons.used_count is lowered with it. Both links
+ * are unique, so an order or booking redeems once.
  */
 return new class extends Migration
 {
@@ -19,7 +20,9 @@ return new class extends Migration
         Schema::create('coupon_redemptions', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('coupon_id')->constrained()->restrictOnDelete();
-            $table->foreignId('order_id')->unique()->constrained()->cascadeOnDelete();
+            // Exactly one of order_id / booking_id is set.
+            $table->foreignId('order_id')->nullable()->unique()->constrained()->cascadeOnDelete();
+            $table->foreignId('booking_id')->nullable()->unique()->constrained()->cascadeOnDelete();
             $table->foreignId('customer_id')->constrained('users')->cascadeOnDelete();
             $table->unsignedInteger('discount_paise');
             $table->timestamp('released_at')->nullable();

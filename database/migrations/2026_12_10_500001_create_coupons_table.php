@@ -25,6 +25,8 @@ return new class extends Migration
             $table->string('code', 20);
             $table->string('title', 80);
             $table->string('type', 10);
+            // products | services | both — which basket or booking it may ride on.
+            $table->string('applies_to', 10)->default('both');
             $table->unsignedTinyInteger('percent_off')->nullable();
             $table->unsignedInteger('max_discount_paise')->nullable();
             $table->unsignedInteger('flat_off_paise')->nullable();

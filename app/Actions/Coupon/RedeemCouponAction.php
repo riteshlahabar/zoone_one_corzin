@@ -6,15 +6,16 @@ namespace App\Actions\Coupon;
 
 use App\Coupon\CouponEligibility;
 use App\Coupon\CouponQuote;
-use App\Exceptions\CheckoutBlockedException;
 use App\Exceptions\CouponRejectedException;
+use App\Models\Booking;
 use App\Models\CouponRedemption;
 use App\Models\Order;
 use App\Repositories\Contracts\CouponRepositoryContract;
 
 /**
- * Takes one use of a coupon for a just-written order. Must run inside
- * PlaceOrderAction's transaction, so a refusal here rolls the order back.
+ * Takes one use of a coupon for a just-written order or booking. Must run
+ * inside the placing action's transaction, so a refusal rolls it back; the
+ * caller turns the refusal into its own checkout/booking message.
  *
  * Two guards against over-use by concurrent checkouts: the coupon row is
  * locked before the per-customer count is read, and used_count is raised by
@@ -27,31 +28,24 @@ final class RedeemCouponAction
         private readonly CouponEligibility $eligibility,
     ) {}
 
-    /** @throws CheckoutBlockedException */
-    public function handle(Order $order, CouponQuote $quote): CouponRedemption
+    /** @throws CouponRejectedException */
+    public function handle(Order|Booking $source, CouponQuote $quote): CouponRedemption
     {
-        $code = (string) $quote->coupon->code;
-        $coupon = $this->coupons->lockForRedemption((int) $quote->coupon->id);
+        $coupon = $this->coupons->lockForRedemption((int) $quote->coupon->id)
+            ?? throw CouponRejectedException::inactive();
 
-        if ($coupon === null) {
-            throw new CheckoutBlockedException("Coupon {$code} no longer exists. Remove it in your basket.");
-        }
-
-        try {
-            $this->eligibility->assertUsageLeft($coupon, (int) $order->customer_id);
-        } catch (CouponRejectedException $e) {
-            throw new CheckoutBlockedException("Coupon {$code}: {$e->getMessage()} Remove it in your basket.");
-        }
+        $this->eligibility->assertUsageLeft($coupon, (int) $source->customer_id);
 
         if (! $this->coupons->takeUse((int) $coupon->id)) {
-            throw new CheckoutBlockedException("Coupon {$code}: This coupon has reached its usage limit. Remove it in your basket.");
+            throw CouponRejectedException::usageLimitReached();
         }
 
         return CouponRedemption::query()->create([
             'coupon_id' => $coupon->id,
-            'order_id' => $order->id,
-            'customer_id' => $order->customer_id,
-            'discount_paise' => (int) $order->discount_paise,
+            'order_id' => $source instanceof Order ? $source->id : null,
+            'booking_id' => $source instanceof Booking ? $source->id : null,
+            'customer_id' => $source->customer_id,
+            'discount_paise' => (int) $source->discount_paise,
         ]);
     }
 }

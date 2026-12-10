@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\BookingStatus;
+use App\Enums\CouponAppliesTo;
 use App\Enums\OrderStatus;
+use App\Models\Booking;
 use App\Models\Coupon;
 use App\Models\CouponRedemption;
 use App\Models\Order;
@@ -32,16 +35,24 @@ final class CouponRepository implements CouponRepositoryContract
             ->first();
     }
 
-    public function liveForSeller(int $sellerId, DateTimeInterface $now): Collection
+    public function liveForSeller(int $sellerId, DateTimeInterface $now, ?CouponAppliesTo $use = null): Collection
     {
-        return $this->queryForSeller($sellerId)
-            ->where('is_active', true)
-            ->whereNull('blocked_at')
-            ->where('starts_at', '<=', $now)
-            ->where('ends_at', '>=', $now)
-            ->where(fn (Builder $q) => $q->whereNull('usage_limit')->orWhereColumn('used_count', '<', 'usage_limit'))
+        return $this->live(Coupon::query()->where('seller_id', $sellerId), $now)
+            ->when($use !== null, fn (Builder $q) => $q->whereIn('applies_to', [$use->value, CouponAppliesTo::Both->value]))
             ->orderBy('min_order_paise')
             ->limit(10)
+            ->get();
+    }
+
+    public function liveForSellers(array $sellerIds, DateTimeInterface $now): Collection
+    {
+        if ($sellerIds === []) {
+            return new Collection;
+        }
+
+        return $this->live(Coupon::query()->whereIn('seller_id', array_map('intval', $sellerIds)), $now)
+            ->with('seller')
+            ->orderBy('ends_at')
             ->get();
     }
 
@@ -63,10 +74,10 @@ final class CouponRepository implements CouponRepositoryContract
         Coupon::query()->whereKey($couponId)->where('used_count', '>', 0)->decrement('used_count');
     }
 
-    public function activeRedemptionForOrder(int $orderId): ?CouponRedemption
+    public function activeRedemptionFor(Order|Booking $source): ?CouponRedemption
     {
         return CouponRedemption::query()
-            ->where('order_id', $orderId)
+            ->where($source instanceof Order ? 'order_id' : 'booking_id', (int) $source->id)
             ->whereNull('released_at')
             ->first();
     }
@@ -89,6 +100,15 @@ final class CouponRepository implements CouponRepositoryContract
             ->exists();
     }
 
+    public function customerHasBookedAt(int $customerId, int $sellerId): bool
+    {
+        return Booking::query()
+            ->where('customer_id', $customerId)
+            ->where('seller_id', $sellerId)
+            ->whereNotIn('status', [BookingStatus::Cancelled->value, BookingStatus::Declined->value])
+            ->exists();
+    }
+
     public function adminQuery(): Builder
     {
         return Coupon::query()->with('seller');
@@ -97,5 +117,16 @@ final class CouponRepository implements CouponRepositoryContract
     public function find(int $id): ?Coupon
     {
         return Coupon::query()->find($id);
+    }
+
+    /** Active, not blocked, inside its window, uses left. */
+    private function live(Builder $query, DateTimeInterface $now): Builder
+    {
+        return $query
+            ->where('is_active', true)
+            ->whereNull('blocked_at')
+            ->where('starts_at', '<=', $now)
+            ->where('ends_at', '>=', $now)
+            ->where(fn (Builder $q) => $q->whereNull('usage_limit')->orWhereColumn('used_count', '<', 'usage_limit'));
     }
 }

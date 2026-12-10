@@ -33,10 +33,22 @@ return new class extends Migration
         Schema::table('order_lines', function (Blueprint $table): void {
             $table->unsignedInteger('discount_paise')->default(0);
         });
+
+        // Bookings are paid after service, so the discount is recorded on the
+        // amount due: total_paise = price + visit fee − discount_paise.
+        Schema::table('bookings', function (Blueprint $table): void {
+            $table->foreignId('coupon_id')->nullable()->constrained()->nullOnDelete();
+            $table->string('coupon_code', 20)->nullable();
+            $table->unsignedInteger('discount_paise')->default(0);
+        });
     }
 
     public function down(): void
     {
+        Schema::table('bookings', function (Blueprint $t): void {
+            $t->dropConstrainedForeignId('coupon_id');
+            $t->dropColumn(['coupon_code', 'discount_paise']);
+        });
         Schema::table('order_lines', fn (Blueprint $t) => $t->dropColumn('discount_paise'));
         Schema::table('orders', function (Blueprint $t): void {
             $t->dropConstrainedForeignId('coupon_id');

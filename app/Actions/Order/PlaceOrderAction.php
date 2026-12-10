@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Order;
 
 use App\Actions\Cart\ClearCartAction;
-use App\Actions\Coupon\RedeemCouponAction;
 use App\Actions\Order\Data\DeliveryAddressData;
 use App\Actions\Order\Data\OrderLineData;
 use App\Actions\Order\Data\OrderTotals;
@@ -63,7 +62,6 @@ final class PlaceOrderAction
         private readonly GstRateResolver $gstRates,
         private readonly GstSupply $gstSupply,
         private readonly BasketCoupon $basketCoupon,
-        private readonly RedeemCouponAction $redeemCoupon,
     ) {}
 
     /** @throws CheckoutBlockedException */
@@ -121,9 +119,7 @@ final class PlaceOrderAction
             }
 
             // Locks the coupon and takes one use; over the limit rolls back.
-            if ($coupon !== null) {
-                $this->redeemCoupon->handle($order, $coupon);
-            }
+            $this->basketCoupon->redeem($order, $coupon);
 
             // Locks and takes the counts; not enough left rolls the order back.
             $this->deductStock->handle($order);

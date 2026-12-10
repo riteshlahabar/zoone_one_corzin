@@ -42,6 +42,7 @@ final class SellerCouponList extends DataTable
                 Column::text('code', 'Code')->sortable()->searchable(),
                 Column::text('title', 'Title')->searchable(),
                 Column::badge('type', 'Type')->sortable(),
+                Column::badge('applies_to', 'Applies to')->sortable(),
                 Column::text('offer', 'Offer'),
                 Column::money('min_order_paise', 'Min order')->sortable(),
                 Column::dateTime('starts_at', 'Starts')->sortable(),

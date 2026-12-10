@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Coupon;
 
+use App\Enums\CouponAppliesTo;
 use App\Exceptions\CouponRejectedException;
 use App\Models\Coupon;
 use App\Repositories\Contracts\CouponRepositoryContract;
@@ -22,14 +23,27 @@ final class CouponEligibility
 {
     public function __construct(private readonly CouponRepositoryContract $coupons) {}
 
-    /** @throws CouponRejectedException */
-    public function discountFor(Coupon $coupon, Money $subtotal, int $customerId): Money
-    {
+    /**
+     * $subtotal is the basket's item subtotal, or the booking's package price.
+     *
+     * @throws CouponRejectedException
+     */
+    public function discountFor(
+        Coupon $coupon,
+        Money $subtotal,
+        int $customerId,
+        CouponAppliesTo $use = CouponAppliesTo::Products,
+    ): Money {
         $coupon->loadMissing('seller');
         $now = IstDate::now();
+        $services = $use === CouponAppliesTo::Services;
 
         if (! $coupon->is_active || $coupon->isBlocked()) {
             throw CouponRejectedException::inactive();
+        }
+
+        if (! ($coupon->applies_to ?? CouponAppliesTo::Both)->covers($use)) {
+            throw CouponRejectedException::notForThisUse($services);
         }
 
         if ($coupon->starts_at->greaterThan($now)) {
@@ -42,9 +56,10 @@ final class CouponEligibility
 
         $this->assertUsageLeft($coupon, $customerId);
 
-        if ($coupon->first_order_only
-            && $this->coupons->customerHasOrderedAt($customerId, (int) $coupon->seller_id)) {
-            throw CouponRejectedException::firstOrderOnly((string) $coupon->seller->store_name);
+        if ($coupon->first_order_only && $this->hasHistory($customerId, (int) $coupon->seller_id, $services)) {
+            $store = (string) $coupon->seller->store_name;
+
+            throw $services ? CouponRejectedException::firstBookingOnly($store) : CouponRejectedException::firstOrderOnly($store);
         }
 
         if ($coupon->minOrder()->greaterThan($subtotal)) {
@@ -52,6 +67,14 @@ final class CouponEligibility
         }
 
         return CouponDiscount::on($coupon, $subtotal);
+    }
+
+    /** "First order" means first order for a basket, first booking for a service. */
+    private function hasHistory(int $customerId, int $sellerId, bool $services): bool
+    {
+        return $services
+            ? $this->coupons->customerHasBookedAt($customerId, $sellerId)
+            : $this->coupons->customerHasOrderedAt($customerId, $sellerId);
     }
 
     /**

@@ -6,6 +6,7 @@ namespace Modules\Seller\Marketing\Livewire;
 
 use App\Actions\Coupon\Data\CouponData;
 use App\Actions\Coupon\SaveCouponAction;
+use App\Enums\CouponAppliesTo;
 use App\Enums\CouponType;
 use App\Livewire\Crud\Concerns\WithCrudImport;
 use App\Livewire\Crud\Config\Column;
@@ -44,6 +45,7 @@ final class CouponList extends DataTable
                 Column::text('code', 'Code')->sortable()->searchable(),
                 Column::text('title', 'Title')->searchable(),
                 Column::badge('type', 'Type')->sortable(),
+                Column::badge('applies_to', 'Applies to')->sortable(),
                 Column::text('offer', 'Offer')->notExportable(),
                 Column::number('percent_off', 'Percent off')->exportOnly(),
                 Column::money('max_discount_paise', 'Max discount')->exportOnly(),
@@ -69,7 +71,7 @@ final class CouponList extends DataTable
             ->createButton('New coupon', 'seller.coupon.create')
             ->exportAs('coupons')
             ->importable([
-                'code', 'title', 'type', 'percent_off', 'max_discount_rupees', 'flat_off_rupees',
+                'code', 'title', 'type', 'applies_to', 'percent_off', 'max_discount_rupees', 'flat_off_rupees',
                 'min_order_rupees', 'starts_at', 'ends_at', 'usage_limit', 'per_customer_limit',
                 'first_order_only', 'is_active',
             ]);
@@ -91,6 +93,8 @@ final class CouponList extends DataTable
         $flag = ['nullable', 'in:0,1,yes,no,true,false,Yes,No,TRUE,FALSE'];
         $rules = CouponRules::rules('', CouponRules::IMPORT_DATE_TIME);
         $rules['code'] = ['required', 'string', 'regex:/^[A-Za-z0-9]{4,20}$/'];
+        // Optional in a file: a blank cell means both.
+        $rules['applies_to'] = ['nullable', 'in:'.implode(',', CouponAppliesTo::values())];
 
         return $rules + ['first_order_only' => $flag, 'is_active' => $flag];
     }

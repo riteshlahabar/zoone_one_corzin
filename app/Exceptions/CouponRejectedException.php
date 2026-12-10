@@ -52,6 +52,18 @@ final class CouponRejectedException extends RuntimeException
         return new self("This coupon is only for your first order at {$storeName}.");
     }
 
+    public static function firstBookingOnly(string $storeName): self
+    {
+        return new self("This coupon is only for your first booking with {$storeName}.");
+    }
+
+    public static function notForThisUse(bool $services): self
+    {
+        return new self($services
+            ? 'This coupon is for products only, not service bookings.'
+            : 'This coupon is for service bookings only, not products.');
+    }
+
     public static function belowMinimum(Money $minimum, Money $shortfall): self
     {
         return new self("Minimum order {$minimum->format()} for this coupon. Add {$shortfall->format()} more to use it.");
