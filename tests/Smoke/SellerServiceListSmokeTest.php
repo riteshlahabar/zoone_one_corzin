@@ -74,6 +74,28 @@ final class SellerServiceListSmokeTest extends TestCase
         $this->assertFalse((bool) $this->service->refresh()->is_in_stock);
     }
 
+    public function test_services_publish_and_unpublish_by_row_and_in_bulk(): void
+    {
+        Livewire::test(ServiceList::class)
+            ->assertSeeHtml('wire:click="publishItem('.$this->service->id.')"')
+            ->call('publishItem', $this->service->id)
+            ->call('publishItem', $this->foreign->id);
+        $this->assertSame('published', $this->service->refresh()->status->value);
+        $this->assertSame('draft', $this->foreign->refresh()->status->value);
+
+        Livewire::test(ServiceList::class)
+            ->assertSeeHtml('wire:click="unpublishItem('.$this->service->id.')"')
+            ->set('selected', [(string) $this->service->id, (string) $this->foreign->id])
+            ->call('bulkAction', 'unpublish');
+        $this->assertSame('draft', $this->service->refresh()->status->value);
+
+        Livewire::test(ServiceList::class)
+            ->set('selected', [(string) $this->service->id, (string) $this->foreign->id])
+            ->call('bulkAction', 'publish');
+        $this->assertSame('published', $this->service->refresh()->status->value);
+        $this->assertSame('draft', $this->foreign->refresh()->status->value);
+    }
+
     public function test_a_both_stores_product_list_excludes_services(): void
     {
         Livewire::test(ItemList::class)

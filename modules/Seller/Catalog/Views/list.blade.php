@@ -16,4 +16,6 @@
     @endif
 
     @include('crud.table-page', ['config' => $config, 'rows' => $rows])
+
+    @include('seller-catalog::plan-popup')
 </div>
