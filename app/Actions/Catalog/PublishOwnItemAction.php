@@ -45,6 +45,23 @@ final class PublishOwnItemAction
             && $this->gate->allowsPublishing((int) $item->seller_id);
     }
 
+    /**
+     * Why ZooneOne, not the seller, keeps this row off the storefront — the
+     * reason the list shows on a disabled Publish button. Null when nothing
+     * but (possibly) the plan stands in the way. PublishOwnItemsAction skips
+     * any row with a reason, so the browser cannot get round it.
+     */
+    public function blockReason(Item $item): ?string
+    {
+        return match (true) {
+            $item->status === ItemStatus::Rejected => 'Taken down by ZooneOne'
+                .($item->status_reason ? ': '.$item->status_reason : '').'.',
+            (bool) $item->is_stock_blocked => 'Withdrawn from sale by ZooneOne.',
+            ! ($item->seller?->status?->canTrade() ?? false) => 'Your store is not approved yet — finish KYC and wait for approval.',
+            default => null,
+        };
+    }
+
     /** True when this row would go live but for the store's missing plan. */
     public function waitsOnSubscription(Item $item): bool
     {

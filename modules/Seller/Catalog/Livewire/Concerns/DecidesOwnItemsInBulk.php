@@ -5,20 +5,18 @@ declare(strict_types=1);
 namespace Modules\Seller\Catalog\Livewire\Concerns;
 
 use App\Actions\Catalog\AdjustItemPricesAction;
-use App\Actions\Catalog\PublishOwnItemsAction;
 use App\Actions\Catalog\SetItemsStockAction;
-use App\Repositories\Contracts\ItemRepositoryContract;
-use App\Support\SubscriptionGate;
 use InvalidArgumentException;
 
 /**
  * The seller's bulk catalog decisions: reprice by a percentage, mark a shelf
- * in or out of stock, and publish leftover drafts.
+ * in or out of stock, and publish or unpublish (PublishesOwnItems).
  *
  * The one rule this file exists to hold: **every id is narrowed to the store
  * before any Action sees it.** Ticked ids arrive from the browser, and the
  * bulk Actions take them as given — they were written for the admin panel,
- * where that is safe. Here it is not, so ownedIds() stands between the two.
+ * where that is safe. Here it is not, so ownedIds() (OwnCatalogTable) stands
+ * between the two.
  * See docs/map/crud-kit-bulk.md.
  *
  * Admin's withdrawal (is_stock_blocked) is deliberately not offered: it is the
@@ -38,7 +36,9 @@ trait DecidesOwnItemsInBulk
             'price' => $this->openPricePanel(),
             'in-stock' => $this->setStock($ids, true),
             'out-of-stock' => $this->setStock($ids, false),
-            'publish' => $this->publishDrafts($ids),
+            // PublishesOwnItems: the plan popup and the store scoping live there.
+            'publish' => $this->publishIds($ids),
+            'unpublish' => $this->unpublishIds($ids),
             default => null,
         };
     }
@@ -119,45 +119,5 @@ trait DecidesOwnItemsInBulk
         );
 
         $this->clearSelection();
-    }
-
-    /** @param  list<int>  $ids */
-    private function publishDrafts(array $ids): void
-    {
-        $result = app(PublishOwnItemsAction::class)
-            ->handle($this->ownedIds($ids), auth()->user());
-
-        $live = $result['published'];
-        $skipped = $result['skipped'];
-
-        if ($live === 0 && ! app(SubscriptionGate::class)->allowsPublishing($this->storeId())) {
-            session()->flash('warning', 'Nothing was published: your store needs an active subscription plan first.');
-            $this->clearSelection();
-            $this->redirectRoute('seller.subscription.index', navigate: true);
-
-            return;
-        }
-
-        session()->flash(
-            $live > 0 ? 'success' : 'error',
-            $live === 0
-                ? 'Nothing was published. Those items are already live or were taken down by ZooneOne.'
-                : $live.' '.str('item')->plural($live).' published.'
-                    .($skipped > 0 ? " {$skipped} were already live or taken down and were left alone." : ''),
-        );
-
-        $this->clearSelection();
-    }
-
-    /**
-     * The gate. Ids the store does not own are dropped here, so no Action and
-     * no query downstream ever sees one.
-     *
-     * @param  list<int>  $ids
-     * @return list<int>
-     */
-    private function ownedIds(array $ids): array
-    {
-        return app(ItemRepositoryContract::class)->idsOwnedBySeller($ids, $this->storeId());
     }
 }
