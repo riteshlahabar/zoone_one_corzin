@@ -8,6 +8,7 @@ use App\Actions\Cart\UpdateCartLineAction;
 use App\Actions\Order\Data\PlaceOrderData;
 use App\Actions\Order\PlaceOrderAction;
 use App\Enums\FoodType;
+use App\Enums\ItemKind;
 use App\Exceptions\CartLineDeniedException;
 use App\Exceptions\CheckoutBlockedException;
 use App\Models\Item;
@@ -21,6 +22,7 @@ use Modules\Customer\Catalog\Livewire\ItemListing;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
+use Tests\Smoke\Concerns\MakesSellerCategories;
 use Tests\TestCase;
 
 /**
@@ -32,6 +34,7 @@ use Tests\TestCase;
 final class ItemExtraFieldsSmokeTest extends TestCase
 {
     use BuildsACustomerBasket, RefreshDatabase;
+    use MakesSellerCategories;
 
     protected function setUp(): void
     {
@@ -42,7 +45,7 @@ final class ItemExtraFieldsSmokeTest extends TestCase
 
     private function fillBasics(mixed $form, string $name = 'Paneer tikka', string $price = '200'): mixed
     {
-        return $form->set('form.category_id', (string) $this->category->id)
+        return $form->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.name', $name)
             ->set('form.unit_label', '250 g')
             ->set('form.price_rupees', $price)
@@ -223,6 +226,7 @@ final class ItemExtraFieldsSmokeTest extends TestCase
 
     public function test_import_reads_the_extra_columns(): void
     {
+        $this->ownCategory($this->category, ItemKind::Product, null, 'biryani');
         $file = $this->sellerImportFile([
             ['biryani', 'Imported pack', '', '', '1 kg', '250', '1', '5', '', '200', '1006', '4', 'veg', 'Rice, Basmati'],
         ]);

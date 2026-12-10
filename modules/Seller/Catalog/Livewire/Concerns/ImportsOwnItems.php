@@ -13,7 +13,6 @@ use App\Enums\FoodType;
 use App\Enums\ItemKind;
 use App\Livewire\Crud\Concerns\WithCrudImport;
 use App\Models\CartLine;
-use App\Models\Category;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
 use App\Support\TagList;
@@ -35,14 +34,17 @@ use Throwable;
  * corrected price sheet is an update rather than a unique-index failure.
  * A fresh row goes live at once, like one saved from the form; a row
  * ZooneOne has taken down stays down.
+ *
+ * `category` is the name of one of the store's own product categories; the
+ * admin category follows from its link (UpsertItemAction).
  */
 trait ImportsOwnItems
 {
-    use WithCrudImport;
+    use ResolvesOwnCategoryName, WithCrudImport;
 
     /** The expected header, in order. Deliberately without seller_slug. */
     public const IMPORT_COLUMNS = [
-        'category_slug', 'name', 'slug', 'sku', 'unit_label', 'price_rupees', 'is_in_stock', 'stock_qty', 'variant_of',
+        'category', 'name', 'slug', 'sku', 'unit_label', 'price_rupees', 'is_in_stock', 'stock_qty', 'variant_of',
         'purchase_rupees', 'hsn_code', 'max_per_order', 'food_type', 'tags',
     ];
 
@@ -56,7 +58,7 @@ trait ImportsOwnItems
     {
         return [
             // A variant row takes its name and category from its product.
-            'category_slug' => ['required_without:variant_of', 'nullable', 'string', 'exists:categories,slug'],
+            'category' => ['required_without:variant_of', 'nullable', 'string', 'max:50'],
             'name' => ['required_without:variant_of', 'nullable', 'string', 'max:150'],
             'slug' => ['nullable', 'string', 'max:160', 'alpha_dash'],
             'sku' => ['nullable', 'string', 'max:60'],
@@ -86,8 +88,7 @@ trait ImportsOwnItems
     protected function importMessages(): array
     {
         return [
-            'category_slug.required_without' => 'Every product row needs a category_slug (a variant row may leave it blank).',
-            'category_slug.exists' => 'No category has this slug. Check the spelling against your category list.',
+            'category.required_without' => 'Every product row needs a category: the name of one of your product categories (a variant row may leave it blank).',
             'name.required_without' => 'Every product row needs a name (a variant row may leave it blank).',
             'variant_of.alpha_dash' => 'variant_of must be the slug of one of your products, such as green-capsicum.',
             'slug.alpha_dash' => 'A slug may hold only letters, numbers and hyphens.',
@@ -115,7 +116,6 @@ trait ImportsOwnItems
 
         $store = $this->store();
         $sellerId = (int) $store->id;
-        $verticalId = (int) $store->super_category_id;
 
         $written = 0;
 
@@ -136,7 +136,7 @@ trait ImportsOwnItems
                     // added on their own form. A Services store is refused
                     // by UpsertItemAction.
                     'kind' => ItemKind::Product,
-                    'category_id' => $this->categoryIdForSlug((string) $row['category_slug'], $verticalId),
+                    'seller_category_id' => $this->sellerCategoryIdForName((string) $row['category'], ItemKind::Product),
                     'name' => $row['name'],
                     'slug' => $row['slug'] ?? '',
                     'sku' => $row['sku'] ?? null,
@@ -202,27 +202,6 @@ trait ImportsOwnItems
             'stock_qty' => $stock === '' ? (int) ($existing?->stock_qty ?? 0) : (int) $stock,
             'is_in_stock' => $this->truthy($row['is_in_stock'] ?? '1'),
         ]), $existing);
-    }
-
-    /**
-     * A category slug is unique inside its vertical, not marketplace-wide, so
-     * the store's own vertical is what disambiguates it — and what stops a
-     * seller listing a row under someone else's vertical.
-     */
-    private function categoryIdForSlug(string $slug, int $superCategoryId): int
-    {
-        $id = Category::query()
-            ->where('slug', $slug)
-            ->inVertical($superCategoryId)
-            ->value('id');
-
-        if ($id === null) {
-            throw new RuntimeException(
-                "No category \"{$slug}\" exists in your store's category."
-            );
-        }
-
-        return (int) $id;
     }
 
     private function truthy(mixed $value): bool

@@ -6,13 +6,14 @@ namespace Tests\Smoke\Booking;
 
 use App\Enums\ItemKind;
 use App\Enums\SuperCategoryType;
-use App\Models\SuperCategory;
 use App\Models\Item;
+use App\Models\SuperCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Seller\Booking\Livewire\ServicePackages;
 use Modules\Seller\Catalog\Livewire\ServiceForm;
 use Tests\Smoke\Booking\Concerns\BuildsAServiceProvider;
+use Tests\Smoke\Concerns\MakesSellerCategories;
 use Tests\TestCase;
 
 /**
@@ -24,6 +25,7 @@ use Tests\TestCase;
 final class SellerServiceFormSmokeTest extends TestCase
 {
     use BuildsAServiceProvider;
+    use MakesSellerCategories;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -58,7 +60,7 @@ final class SellerServiceFormSmokeTest extends TestCase
     {
         Livewire::test(ServiceForm::class)
             ->set('form.name', 'Sofa Shampoo')
-            ->set('form.category_id', (string) $this->serviceCategory->id)
+            ->set('form.seller_category_id', (string) $this->ownCategory($this->serviceCategory, ItemKind::Service)->id)
             ->set('form.description', 'Three-seater sofa, dry in 4 hours.')
             ->set('form.price_rupees', '699')
             ->set('form.compare_at_rupees', '999')
@@ -92,7 +94,7 @@ final class SellerServiceFormSmokeTest extends TestCase
             ->set('form.serves_at_customer', false)
             ->call('submit')
             ->assertHasErrors([
-                'form.name' => 'required', 'form.category_id' => 'required',
+                'form.name' => 'required', 'form.seller_category_id' => 'required',
                 'form.compare_at_rupees', 'form.duration_max_minutes', 'form.serves_at_customer',
             ])
             ->assertDispatched('crud-focus-invalid', field: 'name')
@@ -103,6 +105,7 @@ final class SellerServiceFormSmokeTest extends TestCase
     public function test_editing_keeps_packages_and_another_stores_service_is_not_found(): void
     {
         Livewire::test(ServiceForm::class, ['id' => $this->service->id])
+            ->set('form.seller_category_id', (string) $this->ownCategory($this->serviceCategory, ItemKind::Service)->id)
             ->assertSet('form.name', 'Deep Home Cleaning')
             ->set('form.duration_min_minutes', '120')
             ->set('form.duration_max_minutes', '180')

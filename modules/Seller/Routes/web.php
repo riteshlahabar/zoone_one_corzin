@@ -17,6 +17,10 @@ use Modules\Seller\Booking\Livewire\EnquiryReply;
 use Modules\Seller\Booking\Livewire\SlotSchedule;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
+use Modules\Seller\Catalog\Livewire\ProductCategoryForm;
+use Modules\Seller\Catalog\Livewire\ProductCategoryList;
+use Modules\Seller\Catalog\Livewire\ServiceCategoryForm;
+use Modules\Seller\Catalog\Livewire\ServiceCategoryList;
 use Modules\Seller\Catalog\Livewire\ServiceForm;
 use Modules\Seller\Catalog\Livewire\ServiceList;
 use Modules\Seller\Catalog\Livewire\StockBoard;
@@ -154,6 +158,20 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
             Route::get('/', ServiceList::class)->name('index');
             Route::get('create', ServiceForm::class)->name('create');
             Route::get('{id}/edit', ServiceForm::class)->whereNumber('id')->name('edit');
+        });
+
+        // The store's own categories; every {id} loads through
+        // SellerCategoryRepository::findOwned() with the store and the kind.
+        Route::prefix('product-categories')->name('product-category.')->group(function (): void {
+            Route::get('/', ProductCategoryList::class)->name('index');
+            Route::get('create', ProductCategoryForm::class)->name('create');
+            Route::get('{id}/edit', ProductCategoryForm::class)->whereNumber('id')->name('edit');
+        });
+
+        Route::prefix('service-categories')->name('service-category.')->group(function (): void {
+            Route::get('/', ServiceCategoryList::class)->name('index');
+            Route::get('create', ServiceCategoryForm::class)->name('create');
+            Route::get('{id}/edit', ServiceCategoryForm::class)->whereNumber('id')->name('edit');
         });
 
         /*

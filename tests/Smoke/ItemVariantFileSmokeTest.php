@@ -14,12 +14,14 @@ use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use ReflectionMethod;
 use Tests\Smoke\Concerns\BuildsASellerCatalog;
+use Tests\Smoke\Concerns\MakesSellerCategories;
 use Tests\TestCase;
 
 /** Variants in the catalog's CSV / Excel import and export. */
 final class ItemVariantFileSmokeTest extends TestCase
 {
     use BuildsASellerCatalog;
+    use MakesSellerCategories;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -34,7 +36,7 @@ final class ItemVariantFileSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(ItemList::class)
             ->set('importFile', $this->sellerImportFile([
-                [$this->category->slug, 'Basmati rice', 'basmati-rice', 'BR-1', '1 kg', '120', '1', '30', ''],
+                [$this->ownCategory($this->category)->name, 'Basmati rice', 'basmati-rice', 'BR-1', '1 kg', '120', '1', '30', ''],
                 ['', '', '', 'BR-5', '5 kg', '560', '1', '8', 'basmati-rice'],
             ]))
             ->call('import')
