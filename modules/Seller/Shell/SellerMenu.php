@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Shell;
 
-use App\Enums\ItemKind;
 use App\Models\Seller;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Support\KycRequirement;
-use App\Support\SellerItemKinds;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -77,17 +75,9 @@ final class SellerMenu
                     ['label' => 'Refund requests', 'route' => 'seller.order.refunds', 'active' => 'seller.order.refunds'],
                 ],
             ],
-            ...app(BookingMenuItems::class)->for($seller),
-            [
-                'label' => 'Catalog',
-                'icon' => 'package',
-                'active' => ['seller.item.*', 'seller.service.*'],
-                'children' => [
-                    ['label' => 'All items', 'route' => 'seller.item.index', 'active' => ['seller.item.index', 'seller.item.edit', 'seller.service.edit']],
-                    ...$this->addItems($seller),
-                    ['label' => 'Stock & price', 'route' => 'seller.item.stock', 'active' => 'seller.item.stock'],
-                ],
-            ],
+            // Products and services each get their own group, per store type.
+            ...app(CatalogMenuItems::class)->for($seller),
+            ...app(ServiceMenuItems::class)->for($seller),
             ['heading' => 'Shop'],
             [
                 'label' => 'My store',
@@ -137,26 +127,6 @@ final class SellerMenu
             ['heading' => 'Account'],
             ...$this->accountItems(),
         ];
-    }
-
-    /**
-     * One "Add" link per kind the store sells: a Both store gets both.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function addItems(Seller $seller): array
-    {
-        $links = [];
-
-        if (SellerItemKinds::allows($seller, ItemKind::Product)) {
-            $links[] = ['label' => 'Add item', 'route' => 'seller.item.create', 'active' => 'seller.item.create'];
-        }
-
-        if (SellerItemKinds::allows($seller, ItemKind::Service)) {
-            $links[] = ['label' => 'Add service', 'route' => 'seller.service.create', 'active' => 'seller.service.create'];
-        }
-
-        return $links;
     }
 
     /** What a pending, rejected or suspended store sees: only what it may do. */

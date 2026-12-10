@@ -9,12 +9,12 @@ use App\Actions\Booking\PlaceBookingAction;
 use App\Actions\Booking\RequestRescheduleAction;
 use App\Actions\Booking\SendEnquiryAction;
 use App\Enums\BookingStatus;
-use App\Enums\SuperCategoryType;
-use App\Models\SuperCategory;
 use App\Enums\ServiceLocation;
+use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Models\Booking;
 use App\Models\Seller;
+use App\Models\SuperCategory;
 use App\Models\User;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
@@ -62,7 +62,7 @@ final class SellerBookingSmokeTest extends TestCase
         $this->get(route('seller.enquiry.show', ['id' => $enquiry->id]))->assertOk();
     }
 
-    public function test_the_menu_shows_bookings_for_services_and_both_stores_only(): void
+    public function test_the_menu_shows_the_services_group_for_services_and_both_stores_only(): void
     {
         $labelsFor = function (SuperCategoryType $type): array {
             $this->store->forceFill(['super_category_id' => SuperCategory::forType($type)->id])->save();
@@ -71,12 +71,12 @@ final class SellerBookingSmokeTest extends TestCase
                 ->pluck('label')->all();
         };
 
-        $this->assertContains('Bookings', $labelsFor(SuperCategoryType::Service));
-        $this->assertContains('Bookings', $labelsFor(SuperCategoryType::Both));
-        $this->assertNotContains('Bookings', $labelsFor(SuperCategoryType::Product));
+        $this->assertContains('Services', $labelsFor(SuperCategoryType::Service));
+        $this->assertContains('Services', $labelsFor(SuperCategoryType::Both));
+        $this->assertNotContains('Services', $labelsFor(SuperCategoryType::Product));
     }
 
-    /** Detail and enquiry screens keep the Bookings menu open (data-zo-active). */
+    /** Detail and enquiry screens keep the Services menu open (data-zo-active). */
     public function test_detail_screens_keep_the_bookings_menu_open(): void
     {
         $booking = $this->placeBooking('09:00');
@@ -84,11 +84,11 @@ final class SellerBookingSmokeTest extends TestCase
         $this->actingAs($this->owner);
 
         $show = $this->get(route('seller.booking.show', ['id' => $booking->id]))->getContent();
+        $this->assertTrue($this->sidebarMarksActive($show, 'Services'));
         $this->assertTrue($this->sidebarMarksActive($show, 'Bookings'));
-        $this->assertTrue($this->sidebarMarksActive($show, 'All bookings'));
 
         $reply = $this->get(route('seller.enquiry.show', ['id' => $enquiry->id]))->getContent();
-        $this->assertTrue($this->sidebarMarksActive($reply, 'Bookings'));
+        $this->assertTrue($this->sidebarMarksActive($reply, 'Services'));
         $this->assertTrue($this->sidebarMarksActive($reply, 'Enquiries'));
     }
 

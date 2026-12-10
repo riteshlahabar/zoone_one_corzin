@@ -16,7 +16,6 @@ use App\Livewire\Crud\ExportHandler;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
 use App\Support\SellerItemKinds;
-use App\Support\SubscriptionGate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -37,12 +36,26 @@ final class ItemList extends OwnCatalogTable
 
     protected function breadcrumb(): string
     {
-        return 'All items';
+        return $this->listsProductsOnly() ? 'All products' : 'All items';
+    }
+
+    /**
+     * A Both store keeps its services on their own list (seller.service.index),
+     * so this one narrows to products. A preset store lists what it sells.
+     */
+    protected function onlyKind(): ?ItemKind
+    {
+        return $this->listsProductsOnly() ? ItemKind::Product : null;
+    }
+
+    private function listsProductsOnly(): bool
+    {
+        return SellerItemKinds::chooses($this->store()->loadMissing('superCategory'));
     }
 
     protected function catalogConfig(): TableConfig
     {
-        return TableConfig::make('My catalog')
+        return TableConfig::make($this->listsProductsOnly() ? 'My products' : 'My catalog')
             ->columns([
                 Column::text('name', 'Item')->sortable()->searchable(),
                 Column::text('sku', 'SKU')->searchable(),
@@ -105,16 +118,7 @@ final class ItemList extends OwnCatalogTable
     /** The kit's table, with the plan notice above it while publishing is gated. */
     public function render(): View
     {
-        $config = $this->tableConfig();
-
-        return view('seller-catalog::list', [
-            'config' => $config,
-            'rows' => $this->rows($config),
-            'needsPlan' => ! app(SubscriptionGate::class)->allowsPublishing($this->storeId()),
-        ])->layoutData([
-            'pageTitle' => $config->title,
-            'breadcrumbs' => [['label' => 'Catalog'], ['label' => $this->breadcrumb()]],
-        ]);
+        return $this->listPage();
     }
 
     /**
@@ -177,8 +181,8 @@ final class ItemList extends OwnCatalogTable
 
     /**
      * What the add button opens: the product form for a Product store, the
-     * service form for a Services store, and for a Both store the product
-     * form, whose Product / Service choice switches to the service form.
+     * service form for a Services store. A Both store's list holds products
+     * only, so its button adds a product; services have their own list.
      *
      * @return array{0: string, 1: string}
      */
@@ -187,7 +191,7 @@ final class ItemList extends OwnCatalogTable
         $store = $this->store()->loadMissing('superCategory');
 
         if (SellerItemKinds::chooses($store)) {
-            return ['Add item or service', 'seller.item.create'];
+            return ['Add product', 'seller.item.create'];
         }
 
         return SellerItemKinds::allows($store, ItemKind::Service)
