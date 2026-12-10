@@ -12,6 +12,7 @@ use App\Models\Concerns\HasSalesCoverage;
 use App\Support\IstDate;
 use App\Support\KycRequirement;
 use App\Support\Money;
+use App\Support\StoreImagePath;
 use App\Support\SubscriptionGate;
 use App\Support\TradingHours;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -23,7 +24,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * A store. Only an approved seller may trade; status changes go through
@@ -204,12 +204,12 @@ class Seller extends Model
 
     public function logoUrl(): ?string
     {
-        return $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null;
+        return StoreImagePath::url($this->logo_path, (int) $this->getKey());
     }
 
     public function coverUrl(): ?string
     {
-        return $this->cover_path ? Storage::disk('public')->url($this->cover_path) : null;
+        return StoreImagePath::url($this->cover_path, (int) $this->getKey());
     }
 
     /** Whole days since the owner last opened the seller panel; null if never. */

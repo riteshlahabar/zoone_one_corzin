@@ -49,7 +49,7 @@ final class ServicePhotosSmokeTest extends TestCase
     {
         parent::setUp();
 
-        Storage::fake('public');
+        Storage::fake('public', ['url' => config('filesystems.disks.public.url')]);
         $this->buildServiceProvider('service-photos');
     }
 
@@ -102,6 +102,7 @@ final class ServicePhotosSmokeTest extends TestCase
         $this->assertSame([$files[$c]->hashName(), $files[$b]->hashName(), $files[$a]->hashName()], array_map('basename', $paths));
         foreach ($paths as $path) {
             $this->assertTrue(ItemPhotoUrl::isStored($path, (int) $this->store->id));
+            $this->assertStringStartsWith('services/'.$this->store->id.'/', $path, 'Service photos go to public/uploads/services/{store}/.');
             Storage::disk('public')->assertExists($path);
         }
 
@@ -150,7 +151,7 @@ final class ServicePhotosSmokeTest extends TestCase
         Livewire::actingAs($this->owner)->test(ServiceForm::class, ['id' => $rivalService->id])->assertNotFound();
 
         try {
-            $this->editForm()->set('storedPhotos', ['s0' => 'items/'.$rival->id.'/x.jpg']);
+            $this->editForm()->set('storedPhotos', ['s0' => 'services/'.$rival->id.'/x.jpg']);
             $this->fail('storedPhotos must be locked.');
         } catch (\Throwable $e) {
             $this->assertStringContainsString('locked', strtolower($e->getMessage()));
@@ -161,10 +162,10 @@ final class ServicePhotosSmokeTest extends TestCase
     {
         $this->editForm()->set('incomingPhotos', [$this->jpg('a.jpg'), $this->jpg('b.jpg')])->call('submit');
         [$cover, $second] = $this->pathsOf($this->service->refresh());
-        $coverUrl = asset('storage/'.$cover);
+        $coverUrl = asset('uploads/'.$cover);
 
         $this->get(route('customer.services.show', ['id' => $this->service->id]))->assertOk()
-            ->assertSee($coverUrl, false)->assertSee(asset('storage/'.$second), false);
+            ->assertSee($coverUrl, false)->assertSee(asset('uploads/'.$second), false);
         $this->get(route('customer.services'))->assertOk()->assertSee($coverUrl, false);
         $this->get(route('customer.services.category', ['category' => 'home-cleaning']))->assertOk()->assertSee($coverUrl, false);
 
@@ -187,7 +188,7 @@ final class ServicePhotosSmokeTest extends TestCase
     public function test_customer_pages_fall_back_to_the_placeholder_and_refuse_unsafe_paths(): void
     {
         $this->service->forceFill(['image_path' => 'javascript:alert(1)'])->save();
-        ItemImage::query()->create(['item_id' => $this->service->id, 'path' => 'items/1/../../.env', 'position' => 1]);
+        ItemImage::query()->create(['item_id' => $this->service->id, 'path' => 'services/1/../../.env', 'position' => 1]);
 
         $this->get(route('customer.services.show', ['id' => $this->service->id]))->assertOk()
             ->assertSee(asset(self::PLACEHOLDER), false)

@@ -38,7 +38,7 @@ final class CategoryImagesAdminSmokeTest extends TestCase
     {
         parent::setUp();
 
-        Storage::fake('public');
+        Storage::fake('public', ['url' => config('filesystems.disks.public.url')]);
         $this->admin = $this->makeUser(UserRole::Admin, 'images-admin');
         $this->actingAs($this->admin);
         $this->product = SuperCategory::forType(SuperCategoryType::Product);
@@ -128,16 +128,16 @@ final class CategoryImagesAdminSmokeTest extends TestCase
 
     public function test_a_foreign_path_in_the_column_is_never_deleted(): void
     {
-        Storage::disk('public')->put('items/1/keep.png', 'x');
+        Storage::disk('public')->put('products/1/keep.png', 'x');
         $category = Category::query()->create([
             'super_category_id' => $this->product->id, 'name' => 'Odd', 'slug' => 'odd',
-            'image_path' => 'items/1/keep.png', 'sort_order' => 0,
+            'image_path' => 'products/1/keep.png', 'sort_order' => 0,
         ]);
 
         Livewire::test(CategoryForm::class, ['id' => $category->id])
             ->set('image', UploadedFile::fake()->image('n.png', 100, 100))->call('submit')->assertHasNoErrors();
 
-        Storage::disk('public')->assertExists('items/1/keep.png');
+        Storage::disk('public')->assertExists('products/1/keep.png');
     }
 
     public function test_current_image_cannot_be_tampered_from_the_browser(): void
@@ -154,7 +154,7 @@ final class CategoryImagesAdminSmokeTest extends TestCase
             'image_path' => 'categories/Rice01.jpg', 'sort_order' => 0,
         ]);
 
-        Livewire::test(CategoryList::class)->assertSeeHtml('/storage/categories/Rice01.jpg');
+        Livewire::test(CategoryList::class)->assertSeeHtml('/uploads/categories/Rice01.jpg');
 
         $csv = $this->csvFrom(Livewire::test(CategoryList::class)->call('export', 'csv'));
         $this->assertStringContainsString('Image path', $csv);

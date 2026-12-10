@@ -50,6 +50,7 @@ use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Repositories\Contracts\SubscriptionReportRepositoryContract;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
 use App\Repositories\Contracts\TopRatedStoreRepositoryContract;
+use App\Repositories\Contracts\UploadPathRepositoryContract;
 use App\Repositories\Contracts\WishlistRepositoryContract;
 use App\Repositories\Contracts\WithdrawalRepositoryContract;
 use Illuminate\Support\ServiceProvider;
@@ -110,6 +111,7 @@ class RepositoryServiceProvider extends ServiceProvider
         SellerAccountEventRepositoryContract::class => SellerAccountEventRepository::class,
         HomeBannerRepositoryContract::class => HomeBannerRepository::class,
         BannerLinkTargetRepositoryContract::class => BannerLinkTargetRepository::class,
+        UploadPathRepositoryContract::class => UploadPathRepository::class,
     ];
 
     public function register(): void

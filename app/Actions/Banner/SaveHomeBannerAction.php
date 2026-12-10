@@ -7,6 +7,7 @@ namespace App\Actions\Banner;
 use App\Actions\Banner\Data\HomeBannerData;
 use App\Models\HomeBanner;
 use App\Repositories\Contracts\HomeBannerRepositoryContract;
+use App\Support\BannerImagePath;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -24,7 +25,7 @@ use RuntimeException;
  */
 final class SaveHomeBannerAction
 {
-    public const DIR = 'banners';
+    public const DIR = BannerImagePath::DIR;
 
     public const DISK = 'public';
 
@@ -53,7 +54,7 @@ final class SaveHomeBannerAction
 
         $banner->save();
 
-        if ($oldPath !== null && $oldPath !== $banner->image_path) {
+        if (BannerImagePath::isSafe($oldPath) && $oldPath !== $banner->image_path) {
             Storage::disk(self::DISK)->delete($oldPath);
         }
 
@@ -65,8 +66,7 @@ final class SaveHomeBannerAction
     /** Whether $path names a file this feature stored: banners/<name>.<image ext>. */
     public static function isStoredImagePath(string $path): bool
     {
-        return preg_match('#^'.self::DIR.'/[A-Za-z0-9_-]+\.(jpe?g|png|webp)$#', $path) === 1
-            && Storage::disk(self::DISK)->exists($path);
+        return BannerImagePath::isSafe($path) && Storage::disk(self::DISK)->exists($path);
     }
 
     private function store(UploadedFile $file): string

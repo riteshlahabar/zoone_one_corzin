@@ -32,7 +32,7 @@ final class ItemImagesVariantsSmokeTest extends TestCase
     {
         parent::setUp();
 
-        Storage::fake('public');
+        Storage::fake('public', ['url' => config('filesystems.disks.public.url')]);
         $this->buildBasketFixture('photos');
     }
 
@@ -92,6 +92,7 @@ final class ItemImagesVariantsSmokeTest extends TestCase
         $this->assertCount(3, $paths);
         foreach ($paths as $path) {
             $this->assertTrue(ItemPhotoUrl::isStored($path, (int) $this->store->id), "{$path} is in the store folder");
+            $this->assertStringStartsWith('products/'.$this->store->id.'/', $path, 'Product photos go to public/uploads/products/{store}/.');
             Storage::disk('public')->assertExists($path);
         }
 
@@ -128,7 +129,7 @@ final class ItemImagesVariantsSmokeTest extends TestCase
         // The rival's item, with its own stored photo, is a 404 to this seller.
         $rival = $this->makeRivalStore('photos');
         $rivalItem = $this->makeRivalItem($rival);
-        $rivalPhoto = 'items/'.$rival->id.'/rivalphoto.jpg';
+        $rivalPhoto = 'products/'.$rival->id.'/rivalphoto.jpg';
         Storage::disk('public')->put($rivalPhoto, 'x');
         $rivalItem->forceFill(['image_path' => $rivalPhoto])->save();
 
@@ -138,7 +139,7 @@ final class ItemImagesVariantsSmokeTest extends TestCase
         // The stored-path map is locked against browser edits.
         $edit = Livewire::actingAs($this->owner)->test(ItemForm::class, ['id' => $item->id]);
         try {
-            $edit->set('storedPhotos', ['s0' => 'items/999/evil.jpg']);
+            $edit->set('storedPhotos', ['s0' => 'products/999/evil.jpg']);
             $this->fail('storedPhotos must be locked.');
         } catch (\Throwable $e) {
             $this->assertStringContainsString('locked', strtolower($e->getMessage()));
@@ -158,19 +159,19 @@ final class ItemImagesVariantsSmokeTest extends TestCase
     {
         $this->addForm()->set('incomingPhotos', [$this->jpg('a.jpg'), $this->jpg('b.jpg')])->call('submit');
         $item = Item::query()->where('name', 'Basmati Rice')->firstOrFail();
-        ItemImage::query()->create(['item_id' => $item->id, 'path' => 'items/1/../../../.env', 'position' => 5]);
+        ItemImage::query()->create(['item_id' => $item->id, 'path' => 'products/1/../../../.env', 'position' => 5]);
         ItemImage::query()->create(['item_id' => $item->id, 'path' => 'javascript:alert(1)', 'position' => 6]);
 
         $page = $this->get(route('customer.item', ['id' => $item->id]))->assertOk();
 
         foreach ($this->pathsOf($item) as $index => $path) {
             if ($index < 2) {
-                $page->assertSee(asset('storage/'.$path), false);
+                $page->assertSee(asset('uploads/'.$path), false);
             }
         }
         $page->assertDontSee('.env', false)->assertDontSee('javascript:alert', false);
 
-        $this->assertNull(ItemPhotoUrl::for('items/1/../x.jpg'));
+        $this->assertNull(ItemPhotoUrl::for('products/1/../x.jpg'));
         $this->assertNull(ItemPhotoUrl::for('/etc/passwd'));
         $this->assertSame('https://cdn.example.test/a.jpg', ItemPhotoUrl::for('https://cdn.example.test/a.jpg'));
     }

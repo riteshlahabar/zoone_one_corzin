@@ -6,6 +6,7 @@ namespace App\Actions\Seller;
 
 use App\Actions\Seller\Data\StoreStorefrontData;
 use App\Models\Seller;
+use App\Support\StoreImagePath;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -13,7 +14,7 @@ use RuntimeException;
 /**
  * A seller updating its public face: description, prep time, logo, cover.
  *
- * Images go to the public disk under a generated name in
+ * Images go to the public disk (public/uploads) under a generated name in
  * `stores/{id}/`, so the client filename never picks the path or the
  * extension. Mime and size are validated by the screen and re-checked here
  * against the real file, because a rule only a form enforces is a rule the
@@ -52,7 +53,7 @@ final class UpdateStoreStorefrontAction
             $this->guard($upload, $maxKb);
 
             $path = $upload->storeAs(
-                "stores/{$seller->getKey()}",
+                StoreImagePath::directory((int) $seller->getKey()),
                 $kind.'-'.bin2hex(random_bytes(12)).'.'.strtolower((string) $upload->guessExtension()),
                 'public',
             );
@@ -61,13 +62,13 @@ final class UpdateStoreStorefrontAction
                 throw new RuntimeException('The image could not be stored. Please try again.');
             }
 
-            $this->discard($current);
+            $this->discard($seller, $current);
 
             return $path;
         }
 
         if ($remove) {
-            $this->discard($current);
+            $this->discard($seller, $current);
 
             return null;
         }
@@ -86,9 +87,10 @@ final class UpdateStoreStorefrontAction
         }
     }
 
-    private function discard(?string $path): void
+    /** Only a file this action wrote for this store is ever deleted. */
+    private function discard(Seller $seller, ?string $path): void
     {
-        if ($path !== null && $path !== '') {
+        if (StoreImagePath::isSafe($path, (int) $seller->getKey())) {
             Storage::disk('public')->delete($path);
         }
     }

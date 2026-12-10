@@ -4,23 +4,30 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Enums\ItemKind;
+use Illuminate\Support\Facades\Storage;
+
 /**
  * Turns a stored item photo value into something safe for an <img src>.
  *
  * Two shapes are accepted and nothing else:
  *  - an absolute http(s) URL (older rows, imports), passed through;
- *  - a file SaveItemPhotosAction stored on the public disk, which always
- *    looks like `items/{sellerId}/{random}.{jpg|jpeg|png|webp}`. The strict
- *    pattern means no `..`, no slash tricks and no other folder can pass.
+ *  - a file SaveItemPhotosAction stored on the public disk
+ *    (public/uploads), which always looks like
+ *    `products/{sellerId}/{random}.{ext}` or `services/{sellerId}/…`.
+ *    The strict pattern means no `..`, no slash tricks and no other
+ *    folder can pass.
  *
  * Anything else (javascript:, data:, a bare filename) gives null, and the
  * caller draws its placeholder.
  */
 final class ItemPhotoUrl
 {
-    public const FOLDER = 'items';
+    public const FOLDER = 'products';
 
-    private const STORED = '#^items/(\d+)/[A-Za-z0-9]{1,100}\.(?:jpe?g|png|webp)$#';
+    public const SERVICE_FOLDER = 'services';
+
+    private const STORED = '#\A(?:products|services)/(\d+)/[A-Za-z0-9]{1,100}\.(?:jpe?g|png|webp)\z#';
 
     public static function for(?string $path): ?string
     {
@@ -30,7 +37,7 @@ final class ItemPhotoUrl
             return $path;
         }
 
-        return self::isStored($path) ? asset('storage/'.$path) : null;
+        return self::isStored($path) ? Storage::disk('public')->url($path) : null;
     }
 
     /**
@@ -55,9 +62,9 @@ final class ItemPhotoUrl
         return $sellerId === null || (int) $match[1] === $sellerId;
     }
 
-    /** Where a store's uploads go on the public disk. */
-    public static function folderFor(int $sellerId): string
+    /** Where a store's product (or service) photos go on the public disk. */
+    public static function folderFor(int $sellerId, ?ItemKind $kind = null): string
     {
-        return self::FOLDER.'/'.$sellerId;
+        return ($kind === ItemKind::Service ? self::SERVICE_FOLDER : self::FOLDER).'/'.$sellerId;
     }
 }

@@ -15,8 +15,9 @@ use Throwable;
 /**
  * Writes a product's photos in the order the seller chose: the first becomes
  * the cover (`items.image_path`), the rest become `item_images` rows by
- * position. New files are stored on the public disk under the store's own
- * folder with a random name; photos the seller removed are deleted.
+ * position. New files go to the public disk (public/uploads) under
+ * `products/{sellerId}/` or `services/{sellerId}/` with a random name;
+ * photos the seller removed are deleted.
  *
  * An existing photo is kept only when it is already one of this item's own
  * photos, read from the database here — a path sent from a browser can never
@@ -43,7 +44,7 @@ final class SaveItemPhotosAction
                 }
 
                 if ($entry instanceof UploadedFile) {
-                    $path = $entry->store(ItemPhotoUrl::folderFor($sellerId), 'public');
+                    $path = $entry->store(ItemPhotoUrl::folderFor($sellerId, $item->kind), 'public');
                     $written[] = $path;
                     $paths[] = $path;
                 } elseif (is_string($entry) && in_array($entry, $current, true) && ! in_array($entry, $paths, true)) {

@@ -6,6 +6,7 @@ namespace App\Actions\Banner;
 
 use App\Models\HomeBanner;
 use App\Repositories\Contracts\HomeBannerRepositoryContract;
+use App\Support\BannerImagePath;
 use Illuminate\Support\Facades\Storage;
 
 /** Deletes a home banner, its image file, and the cached hero list. */
@@ -18,7 +19,7 @@ final class DeleteHomeBannerAction
         $path = $banner->image_path;
         $banner->delete();
 
-        if (filled($path)) {
+        if (BannerImagePath::isSafe($path)) {
             Storage::disk(SaveHomeBannerAction::DISK)->delete($path);
         }
 

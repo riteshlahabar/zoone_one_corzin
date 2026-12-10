@@ -39,7 +39,7 @@ final class OfferImagesSmokeTest extends TestCase
     {
         parent::setUp();
 
-        Storage::fake('public');
+        Storage::fake('public', ['url' => config('filesystems.disks.public.url')]);
         $this->buildBasketFixture('offer-images');
     }
 
