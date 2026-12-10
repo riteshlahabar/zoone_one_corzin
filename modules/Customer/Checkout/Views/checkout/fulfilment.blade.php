@@ -29,7 +29,8 @@
                     <strong>Collect it yourself</strong>
                     <small>
                         Pick it up at {{ $cart->seller->address_line }},
-                        {{ $cart->seller->city }} {{ $cart->seller->pincode }} — no delivery fee
+                        {{ $cart->seller->city }} {{ $cart->seller->pincode }} — no delivery fee.
+                        Usually ready in about {{ $cart->seller->prep_minutes }} min.
                     </small>
                 @else
                     <strong>{{ $cart->seller->store_name }} delivers it</strong>

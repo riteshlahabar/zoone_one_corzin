@@ -96,19 +96,20 @@ final class SellerStoreFormsSmokeTest extends TestCase
     {
         Livewire::actingAs($this->owner)
             ->test(StoreTimingsForm::class)
-            ->assertSet('form.opens_at', '09:00')
+            ->assertSet('form.mon_opens', '09:00')
             ->assertSet('form.min_order_rupees', '')
-            ->set('form.opens_at', '18:00')
-            ->set('form.closes_at', '02:00')
+            ->set('form.fri_opens', '18:00')
+            ->set('form.fri_closes', '02:00')
             ->set('form.min_order_rupees', '149.50')
             ->call('submit')
             ->assertHasNoErrors();
 
         $this->store->refresh();
+        $friday = $this->store->weeklyHours->firstWhere('weekday', 5);
 
         // An overnight window is legitimate and is stored as typed.
-        $this->assertSame('18:00:00', (string) $this->store->opens_at);
-        $this->assertSame('02:00:00', (string) $this->store->closes_at);
+        $this->assertSame('18:00:00', (string) $friday->opens_at);
+        $this->assertSame('02:00:00', (string) $friday->closes_at);
         $this->assertSame(14950, $this->store->min_order_paise);
         $this->assertSame(14950, $this->store->minOrder()->toPaise());
     }
@@ -134,40 +135,41 @@ final class SellerStoreFormsSmokeTest extends TestCase
     {
         Livewire::actingAs($this->owner)
             ->test(StoreTimingsForm::class)
-            ->set('form.opens_at', '09:00')
-            ->set('form.closes_at', '09:00')
+            ->set('form.wed_opens', '09:00')
+            ->set('form.wed_closes', '09:00')
             ->call('submit')
-            ->assertHasErrors(['form.closes_at' => 'different']);
+            ->assertHasErrors(['form.wed_closes' => 'different'])
+            ->assertDispatched('crud-focus-invalid', field: 'wed_closes');
     }
 
-    public function test_the_zone_form_saves_the_pin_radius_and_delivery_type(): void
+    public function test_the_zone_form_saves_the_pin_and_delivery_type(): void
     {
         Livewire::actingAs($this->owner)
             ->test(StoreZoneForm::class)
-            ->assertSet('form.zone_radius_km', '5.00')
-            ->set('form.zone_radius_km', '7.5')
+            ->assertDontSee('Service radius')
             ->set('form.lat', '19.0759837')
             ->set('form.lng', '72.8776559')
-            ->set('form.delivery_type', DeliveryType::Both->value)
+            ->assertSet('form.offers_delivery', true)
+            ->assertSet('form.offers_pickup', false)
+            ->set('form.offers_pickup', true)
             ->call('submit')
             ->assertHasNoErrors();
 
         $this->store->refresh();
 
-        $this->assertSame('7.50', (string) $this->store->zone_radius_km);
         $this->assertSame('19.0759837', (string) $this->store->lat);
         $this->assertSame(DeliveryType::Both, $this->store->delivery_type);
     }
 
-    public function test_the_zone_form_rejects_a_radius_outside_the_operational_cap(): void
+    public function test_the_zone_form_rejects_a_latitude_off_the_globe(): void
     {
         Livewire::actingAs($this->owner)
             ->test(StoreZoneForm::class)
-            ->set('form.zone_radius_km', '500')
+            ->set('form.lat', '500')
             ->call('submit')
-            ->assertHasErrors(['form.zone_radius_km' => 'max']);
+            ->assertHasErrors(['form.lat' => 'between']);
 
-        $this->assertSame('5.00', (string) $this->store->refresh()->zone_radius_km);
+        $this->assertSame('18.5204303', (string) $this->store->refresh()->lat);
     }
 
     /**

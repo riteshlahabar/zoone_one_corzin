@@ -34,7 +34,8 @@
         'Coordinates' => $seller->lat . ', ' . $seller->lng,
         'Sales coverage' => app(\App\Support\CoverageSummary::class)->for($seller),
         'Delivery' => $seller->delivery_type->label(),
-        'Trading hours' => substr((string) $seller->opens_at, 0, 5) . ' – ' . substr((string) $seller->closes_at, 0, 5) . ' IST',
+        'Today\'s hours' => $seller->tradingHours()->todayLabel() . ' IST',
+        'Prep time' => $seller->prep_minutes . ' min',
         'Minimum order' => $seller->minOrder()->format(),
         'Last active' => $seller->last_active_at ? IstDate::dateTime($seller->last_active_at) : '—',
     ] as $label => $value)

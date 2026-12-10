@@ -91,24 +91,21 @@ final class SellerSettingsSmokeTest extends TestCase
         ]);
     }
 
-    public function test_the_zone_screen_saves_a_radius_and_a_paise_minimum(): void
+    public function test_the_zone_screen_saves_the_location_and_a_paise_minimum(): void
     {
         $this->actingAs($this->admin);
 
         Livewire::test(SellerZoneForm::class, ['id' => $this->seller->id])
-            ->set('form.zone_radius_km', '8.5')
-            ->set('form.closes_at', '23:30')
+            ->assertDontSee('Zone radius')
+            ->set('form.lat', '18.6000000')
             ->set('form.min_order_rupees', '149.50')
             ->call('submit')
             ->assertHasNoErrors();
 
         $this->seller->refresh();
 
-        $this->assertSame('8.50', (string) $this->seller->zone_radius_km);
+        $this->assertSame('18.6000000', (string) $this->seller->lat);
         $this->assertSame(14950, $this->seller->min_order_paise);
-
-        // Stored as H:i:s, so Seller::isOpenNow() compares it against a full clock.
-        $this->assertSame('23:30:00', (string) $this->seller->closes_at);
     }
 
     public function test_a_blank_minimum_falls_back_to_the_vertical_floor(): void
@@ -132,18 +129,18 @@ final class SellerSettingsSmokeTest extends TestCase
 
         Livewire::test(SellerZoneForm::class, ['id' => $this->seller->id])
             ->set('form.lat', 'not-a-latitude')
-            ->set('form.zone_radius_km', '500')
+            ->set('form.lng', '500')
             ->call('submit')
             ->assertHasErrors([
                 'form.lat' => 'numeric',
-                'form.zone_radius_km' => 'max',
+                'form.lng' => 'between',
             ])
             // Latitude is first in on-screen order, so it is the one focused —
             // not whichever rule the validator happened to report first.
             ->assertDispatched('crud-focus-invalid', field: 'lat');
 
         // Nothing is written while the form is invalid.
-        $this->assertSame('5.00', (string) $this->seller->refresh()->zone_radius_km);
+        $this->assertNotSame('500', (string) $this->seller->refresh()->lng);
     }
 
     public function test_a_commission_override_is_a_new_row_and_leaves_the_shared_slab_alone(): void

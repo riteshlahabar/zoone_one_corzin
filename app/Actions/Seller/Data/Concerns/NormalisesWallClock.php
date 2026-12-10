@@ -6,9 +6,9 @@ namespace App\Actions\Seller\Data\Concerns;
 
 /**
  * An <input type="time"> posts HH:mm; the `time` columns and their defaults hold
- * HH:mm:ss, and Seller::isOpenNow() compares them as plain strings. A short
+ * HH:mm:ss, and TradingHours compares them as plain strings. A short
  * value therefore closes a store a minute early, because "21:00:00" <= "21:00"
- * is false. Two Data objects write opens_at / closes_at, so they normalise the
+ * is false. Every Data object writing a wall-clock time normalises the
  * same way from one place.
  */
 trait NormalisesWallClock

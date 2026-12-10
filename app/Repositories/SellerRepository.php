@@ -8,6 +8,7 @@ use App\Enums\DeliveryType;
 use App\Enums\SellerStatus;
 use App\Models\CommissionSlab;
 use App\Models\Seller;
+use App\Repositories\Concerns\FiltersOpenRightNow;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Support\IstDate;
@@ -17,6 +18,11 @@ use Illuminate\Support\Collection;
 
 final class SellerRepository implements SellerRepositoryContract
 {
+    use FiltersOpenRightNow;
+
+    /** What Seller::isOpenNow() reads, eager-loaded so a card grid is not N+1. */
+    public const HOURS = ['weeklyHours', 'upcomingHolidays'];
+
     /**
      * The only seller columns a customer-facing screen may read.
      *
@@ -31,7 +37,7 @@ final class SellerRepository implements SellerRepositoryContract
         'id', 'super_category_id', 'store_name', 'slug', 'status',
         'phone', 'email', 'address_line', 'address_line_2', 'landmark', 'city', 'state', 'pincode',
         'lat', 'lng', 'zone_radius_km', 'covers_all_india', 'delivery_type',
-        'opens_at', 'closes_at', 'is_open',
+        'is_open', 'prep_minutes', 'description', 'logo_path', 'cover_path',
         'min_order_paise', 'delivery_fee_paise', 'approved_at',
     ];
 
@@ -92,7 +98,7 @@ final class SellerRepository implements SellerRepositoryContract
         return Seller::query()
             ->trading()
             ->select(self::PUBLIC_COLUMNS)
-            ->with('superCategory:id,name')
+            ->with(['superCategory:id,name', ...self::HOURS])
             ->when(
                 Pincode::isValid((string) $servesPincode),
                 fn (Builder $q) => $q->whereIn('id', $this->servingStores->idsServingPincode((string) $servesPincode))
@@ -124,7 +130,7 @@ final class SellerRepository implements SellerRepositoryContract
         return Seller::query()
             ->trading()
             ->select(self::PUBLIC_COLUMNS)
-            ->with('superCategory:id,name,slug,min_order_paise')
+            ->with(['superCategory:id,name,slug,min_order_paise', ...self::HOURS])
             ->when($search !== '', fn (Builder $q) => $this->matchNameCityOrPincode($q, $search))
             ->when($vertical > 0, fn (Builder $q) => $q->inVertical($vertical))
             // Mirrors DeliveryType::allowsDelivery() / allowsPickup(), so a
@@ -137,7 +143,7 @@ final class SellerRepository implements SellerRepositoryContract
                 $fulfilment === 'pickup',
                 fn (Builder $q) => $q->where('delivery_type', '!=', DeliveryType::Seller->value)
             )
-            ->when((bool) ($filters['open_now'] ?? false), fn (Builder $q) => $this->openRightNow($q))
+            ->when((bool) ($filters['open_now'] ?? false), fn (Builder $q) => $this->openRightNow($q, IstDate::now()))
             ->when(
                 Pincode::isValid((string) ($filters['serves_pincode'] ?? '')),
                 fn (Builder $q) => $q->whereIn(
@@ -155,7 +161,7 @@ final class SellerRepository implements SellerRepositoryContract
         return Seller::query()
             ->trading()
             ->select(self::PUBLIC_COLUMNS)
-            ->with('superCategory:id,name,slug,min_order_paise')
+            ->with(['superCategory:id,name,slug,min_order_paise', ...self::HOURS])
             ->whereKey($id)
             ->first();
     }
@@ -180,30 +186,6 @@ final class SellerRepository implements SellerRepositoryContract
                 ->orWhere('city', 'like', $term)
                 ->orWhere('pincode', 'like', $term);
         });
-    }
-
-    /**
-     * The SQL form of Seller::isOpenNow(): the manual toggle plus the IST
-     * trading window, overnight windows included.
-     */
-    private function openRightNow(Builder $query): void
-    {
-        $now = IstDate::now()->format('H:i:s');
-
-        $query->where('is_open', true)
-            ->where(function (Builder $window) use ($now): void {
-                $window->where(function (Builder $sameDay) use ($now): void {
-                    $sameDay->whereColumn('opens_at', '<=', 'closes_at')
-                        ->where('opens_at', '<=', $now)
-                        ->where('closes_at', '>=', $now);
-                })->orWhere(function (Builder $overnight) use ($now): void {
-                    $overnight->whereColumn('opens_at', '>', 'closes_at')
-                        ->where(function (Builder $either) use ($now): void {
-                            $either->where('opens_at', '<=', $now)
-                                ->orWhere('closes_at', '>=', $now);
-                        });
-                });
-            });
     }
 
     public function slugExists(string $slug, ?int $ignoreId = null): bool

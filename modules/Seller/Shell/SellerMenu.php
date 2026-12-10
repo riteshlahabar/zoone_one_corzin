@@ -93,7 +93,8 @@ final class SellerMenu
                 'active' => 'seller.store.*',
                 'children' => [
                     ['label' => 'Profile', 'route' => 'seller.store.profile', 'active' => 'seller.store.profile'],
-                    ['label' => 'Timings', 'route' => 'seller.store.timings', 'active' => 'seller.store.timings'],
+                    ['label' => 'Storefront', 'route' => 'seller.store.storefront', 'active' => 'seller.store.storefront'],
+                    ['label' => 'Timings & holidays', 'route' => 'seller.store.timings', 'active' => 'seller.store.timings'],
                     ['label' => 'Delivery zone', 'route' => 'seller.store.zone', 'active' => 'seller.store.zone'],
                     ['label' => 'Sales coverage', 'route' => 'seller.store.coverage', 'active' => 'seller.store.coverage'],
                 ],
@@ -105,6 +106,16 @@ final class SellerMenu
                 'children' => [
                     ['label' => 'Summary', 'route' => 'seller.payout.index', 'active' => 'seller.payout.index'],
                     ['label' => 'Statements', 'route' => 'seller.payout.statements', 'active' => 'seller.payout.statements'],
+                ],
+            ],
+            [
+                'label' => 'Wallet',
+                'icon' => 'price',
+                'active' => 'seller.wallet.*',
+                'children' => [
+                    ['label' => 'Balance & ledger', 'route' => 'seller.wallet.index', 'active' => 'seller.wallet.index'],
+                    ['label' => 'Withdrawals', 'route' => 'seller.wallet.withdrawals', 'active' => ['seller.wallet.withdrawals', 'seller.wallet.withdraw']],
+                    ['label' => 'Bank details', 'route' => 'seller.wallet.bank', 'active' => 'seller.wallet.bank'],
                 ],
             ],
             [

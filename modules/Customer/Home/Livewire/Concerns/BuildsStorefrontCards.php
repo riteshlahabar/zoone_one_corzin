@@ -166,7 +166,7 @@ trait BuildsStorefrontCards
                 'vertical' => (string) ($store->superCategory?->name ?? ''),
                 'city' => (string) $store->city,
                 'isOpen' => $store->isOpenNow(),
-                'photo' => self::placeholder(),
+                'photo' => $store->coverUrl() ?? self::placeholder(),
                 'url' => route('customer.store', ['id' => (int) $store->id]),
                 'rating' => $topRated
                     ? number_format((float) $store->reviews_avg, 1).' ('.(int) $store->reviews_total.' reviews)'

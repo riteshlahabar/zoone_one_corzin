@@ -15,8 +15,8 @@
     </div>
 
     <section class="storecover">
-        {{-- Neutral placeholder: sellers have no image column. --}}
-        <img src="{{ asset('assets/customer/placeholder.svg') }}"
+        {{-- The seller's cover; the neutral placeholder when it has none. --}}
+        <img src="{{ $store->coverUrl() ?? asset('assets/customer/placeholder.svg') }}"
             alt="{{ $store->store_name }} storefront">
         <div class="covercopy">
             <span>LOCAL BUSINESS &bull; ZOONE ONE</span>
@@ -26,6 +26,11 @@
     </section>
 
     <div class="profile-card">
+        @if ($store->logoUrl())
+            <img class="brandmark" src="{{ $store->logoUrl() }}" alt="{{ $store->store_name }} logo">
+        @else
+            <span class="brandmark" aria-hidden="true">{{ mb_strtoupper(mb_substr($store->store_name, 0, 1)) }}</span>
+        @endif
         <div class="identity">
             <h2>
                 {{ $store->store_name }}
@@ -51,6 +56,10 @@
                 <b>{{ $store->deliveryFee()->isZero() ? 'Free' : $store->deliveryFee()->format() }}</b>
                 <span>Delivery</span>
             </div>
+            <div class="stat">
+                <b>~{{ $store->prep_minutes }} min</b>
+                <span>Prep time</span>
+            </div>
             @if ($reach !== null && $reach['distance'] !== null)
                 <div class="stat">
                     <b>{{ $reach['distance'] }}</b>
@@ -74,8 +83,7 @@
             &bull; <b>{{ $store->isOpenNow() ? 'Open now' : 'Closed now' }}</b>
         </span>
         <span>&#8982; {{ $store->city }}, {{ $store->state }} {{ $store->pincode }}</span>
-        <span>&#9711; {{ substr((string) $store->opens_at, 0, 5) }} &ndash;
-            {{ substr((string) $store->closes_at, 0, 5) }} IST</span>
+        <span>&#9711; Today: {{ $store->tradingHours()->todayLabel() }} IST</span>
         <span>&#9635; <b>{{ $store->delivery_type->label() }}</b></span>
     </div>
 
@@ -133,6 +141,9 @@
                             <p>What ZOONE ONE holds on record for this store.</p>
                         </div>
                     </div>
+                    @if (filled($store->description))
+                        <p class="abouttext">{{ $store->description }}</p>
+                    @endif
                     <div class="aboutgrid">
                         <div class="aboutbox">
                             <b>Business category</b>
@@ -174,6 +185,8 @@
         #storeProfile .covercopy p{margin:0;font-size:13px;color:#E5E6F2}
 
         #storeProfile .profile-card{position:relative;z-index:2;display:flex;align-items:center;gap:16px;margin:-34px 24px 0;padding:19px 22px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--white);box-shadow:var(--shadow)}
+        #storeProfile .brandmark{flex:0 0 76px;width:76px;height:76px;border-radius:17px;object-fit:cover;border:4px solid var(--white);box-shadow:0 4px 15px #111b5018;background:var(--purple-soft);color:var(--purple);display:grid;place-items:center;font-family:var(--font-display);font-size:30px;font-weight:900}
+        #storeProfile .abouttext{margin:0 0 16px;font-size:13px;line-height:1.8;color:var(--muted);white-space:pre-line}
         #storeProfile .identity{min-width:0}
         #storeProfile .identity h2{font-family:var(--font-display);font-size:20px;color:var(--navy);margin:0 0 5px}
         #storeProfile .verified{display:inline-flex;align-items:center;gap:5px;margin-left:6px;color:var(--green);font-size:10px;font-weight:800}
@@ -248,6 +261,7 @@
             #storeProfile .storecover{height:220px;border-radius:19px}
             #storeProfile .covercopy{left:20px;bottom:22px}
             #storeProfile .profile-card{margin:-25px 9px 0;padding:14px;gap:10px}
+            #storeProfile .brandmark{flex-basis:58px;width:58px;height:58px;border-radius:13px;font-size:22px}
             #storeProfile .stats{width:100%;margin:4px 0 0;justify-content:space-between}
             #storeProfile .profile-actions{width:100%}
             #storeProfile .profile-actions .btn{flex:1}

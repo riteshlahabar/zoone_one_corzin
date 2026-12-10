@@ -1,0 +1,157 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Seller\Wallet\Livewire;
+
+use App\Actions\Wallet\SaveBankAccountAction;
+use App\Livewire\Crud\Config\Field;
+use App\Livewire\Crud\Config\FormConfig;
+use App\Livewire\Crud\ResourceForm;
+use App\Models\SellerBankAccount;
+use App\Repositories\Contracts\SellerBankAccountRepositoryContract;
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Layout;
+use Modules\Seller\Shell\CurrentStore;
+
+/**
+ * Wallet → Bank details. The store's own row only: no id on the route, the
+ * store comes from CurrentStore.
+ *
+ * The account number is never sent back to the browser: the box starts empty,
+ * the saved one is shown masked, and leaving it blank keeps it. Any change to
+ * a verified account clears the verification (SaveBankAccountAction).
+ */
+#[Layout('cuba.layouts.master')]
+final class BankAccountForm extends ResourceForm
+{
+    public function mount(): void
+    {
+        $this->form = $this->blankForm();
+
+        $account = $this->account();
+
+        if ($account !== null) {
+            $this->fillForm([
+                'account_holder' => $account->account_holder,
+                'ifsc' => $account->ifsc,
+                'bank_name' => $account->bank_name,
+                'upi_id' => $account->upi_id ?? '',
+            ]);
+        }
+    }
+
+    public function render(): View
+    {
+        return parent::render()->layoutData([
+            'pageTitle' => 'Bank details',
+            'breadcrumbs' => [['label' => 'Wallet'], ['label' => 'Bank details']],
+        ]);
+    }
+
+    protected function formConfig(): FormConfig
+    {
+        $account = $this->account();
+        $numberHint = $account === null
+            ? '9 to 18 digits.'
+            : 'Saved: '.$account->masked_account_number.'. Leave blank to keep it.';
+
+        return FormConfig::make('Bank details')
+            ->subtitle($this->statusLine($account))
+            ->section('Where ZooneOne sends your withdrawals', [
+                Field::text('account_holder', 'Account holder name')->required()->width(6),
+                Field::text('bank_name', 'Bank name')->required()->width(6),
+                Field::text('account_number', 'Account number')->required($account === null)->width(6)
+                    ->hint($numberHint),
+                Field::text('account_number_confirmation', 'Repeat account number')->required($account === null)->width(6),
+                Field::text('ifsc', 'IFSC')->required()->width(6)->placeholder('SBIN0001234')
+                    ->hint('11 characters: 4 letters, a zero, then 6 letters or digits.'),
+                Field::text('upi_id', 'UPI ID')->width(6)->placeholder('name@bank')->hint('Optional.'),
+            ])
+            ->submitLabel('Save bank details')
+            ->cancelRoute('seller.wallet.index');
+    }
+
+    protected function rules(): array
+    {
+        $numberRequired = $this->account() === null ? 'required' : 'nullable';
+
+        return [
+            'form.account_holder' => ['required', 'string', 'max:120'],
+            'form.bank_name' => ['required', 'string', 'max:120'],
+            'form.account_number' => [$numberRequired, 'regex:'.SellerBankAccount::ACCOUNT_PATTERN],
+            'form.account_number_confirmation' => [$numberRequired, 'required_with:form.account_number', 'same:form.account_number'],
+            'form.ifsc' => ['required', 'regex:'.SellerBankAccount::IFSC_PATTERN],
+            'form.upi_id' => ['nullable', 'max:80', 'regex:'.SellerBankAccount::UPI_PATTERN],
+        ];
+    }
+
+    protected function validationMessages(): array
+    {
+        return [
+            'form.account_holder.required' => 'Enter the name on the bank account.',
+            'form.account_holder.max' => 'The account holder name cannot exceed 120 characters.',
+            'form.bank_name.required' => 'Enter the name of your bank.',
+            'form.bank_name.max' => 'The bank name cannot exceed 120 characters.',
+            'form.account_number.required' => 'Enter your bank account number.',
+            'form.account_number.regex' => 'An account number is 9 to 18 digits, with no spaces or letters.',
+            'form.account_number_confirmation.required' => 'Repeat the account number to confirm it.',
+            'form.account_number_confirmation.required_with' => 'Repeat the account number to confirm it.',
+            'form.account_number_confirmation.same' => 'The two account numbers do not match.',
+            'form.ifsc.required' => 'Enter your branch IFSC.',
+            'form.ifsc.regex' => 'An IFSC is 11 capitals and digits, like SBIN0001234 (the fifth is always 0).',
+            'form.upi_id.regex' => 'A UPI ID looks like name@bank.',
+            'form.upi_id.max' => 'The UPI ID cannot exceed 80 characters.',
+        ];
+    }
+
+    protected function persist(): ?string
+    {
+        $account = $this->account();
+        $number = trim((string) $this->form['account_number']);
+
+        $saved = app(SaveBankAccountAction::class)->handle(app(CurrentStore::class)->orFail(), [
+            'account_holder' => (string) $this->form['account_holder'],
+            // Blank keeps the saved number; the rules made it required on first save.
+            'account_number' => $number !== '' ? $number : (string) $account?->account_number,
+            'ifsc' => (string) $this->form['ifsc'],
+            'bank_name' => (string) $this->form['bank_name'],
+            'upi_id' => (string) $this->form['upi_id'],
+        ]);
+
+        session()->flash('success', $saved->isVerified()
+            ? 'Bank details saved.'
+            : 'Bank details saved. ZooneOne will verify them before your next withdrawal.');
+
+        return route('seller.wallet.bank');
+    }
+
+    /** IFSC is case-insensitive to type; store and validate it in capitals. */
+    public function submit(): mixed
+    {
+        $this->form['ifsc'] = strtoupper(trim((string) ($this->form['ifsc'] ?? '')));
+
+        try {
+            return parent::submit();
+        } finally {
+            // Never ride back to the browser with the response, win or lose.
+            $this->form['account_number'] = '';
+            $this->form['account_number_confirmation'] = '';
+        }
+    }
+
+    private function statusLine(?SellerBankAccount $account): string
+    {
+        return match (true) {
+            $account === null => 'Add the account your withdrawals should be paid into.',
+            $account->isVerified() => 'Verified by ZooneOne. Changing any detail sends it back for verification.',
+            default => 'Waiting for ZooneOne to verify. Withdrawals open once verified.',
+        };
+    }
+
+    private function account(): ?SellerBankAccount
+    {
+        return app(SellerBankAccountRepositoryContract::class)
+            ->findForSeller((int) app(CurrentStore::class)->orFail()->id);
+    }
+}

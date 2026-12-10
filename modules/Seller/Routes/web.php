@@ -31,10 +31,15 @@ use Modules\Seller\Payout\Livewire\EarningsStatement;
 use Modules\Seller\Payout\Livewire\EarningsSummary;
 use Modules\Seller\Shell\Livewire\Dashboard;
 use Modules\Seller\Store\Livewire\StoreProfileForm;
+use Modules\Seller\Store\Livewire\StoreStorefrontForm;
 use Modules\Seller\Store\Livewire\StoreTimingsForm;
 use Modules\Seller\Store\Livewire\SalesCoverage;
 use Modules\Seller\Store\Livewire\StoreZoneForm;
 use Modules\Seller\Subscription\Livewire\SubscriptionPlans;
+use Modules\Seller\Wallet\Livewire\BankAccountForm;
+use Modules\Seller\Wallet\Livewire\WalletLedger;
+use Modules\Seller\Wallet\Livewire\WithdrawalForm;
+use Modules\Seller\Wallet\Livewire\WithdrawalList;
 
 /*
  * Seller panel. Prefixed /seller and named seller.* by SellerServiceProvider.
@@ -177,6 +182,15 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
             Route::get('statement', EarningsStatement::class)->name('statements');
         });
 
+        // Wallet: ledger, withdrawals, bank details. No {id} anywhere — the
+        // store is CurrentStore and every query is scoped to it.
+        Route::prefix('wallet')->name('wallet.')->group(function (): void {
+            Route::get('/', WalletLedger::class)->name('index');
+            Route::get('withdrawals', WithdrawalList::class)->name('withdrawals');
+            Route::get('withdrawals/request', WithdrawalForm::class)->name('withdraw');
+            Route::get('bank', BankAccountForm::class)->name('bank');
+        });
+
         /*
          * The store's own settings. None of these carries an {id}: the record
          * is always the signed-in account's own, resolved by CurrentStore, so
@@ -187,6 +201,7 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
          */
         Route::prefix('store')->name('store.')->group(function (): void {
             Route::get('profile', StoreProfileForm::class)->name('profile');
+            Route::get('storefront', StoreStorefrontForm::class)->name('storefront');
             Route::get('timings', StoreTimingsForm::class)->name('timings');
             Route::get('zone', StoreZoneForm::class)->name('zone');
             // Sales coverage: always the signed-in store's own, never an id.

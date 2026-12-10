@@ -27,6 +27,14 @@ return [
     */
     'registration_otp' => (string) env('SELLER_REGISTRATION_OTP', '123456'),
 
+    /*
+    | Wallet. The smallest withdrawal a store may request, in paise
+    | (50000 = ₹500). Set SELLER_WITHDRAWAL_MIN_PAISE to change it.
+    */
+    'wallet' => [
+        'withdrawal_min_paise' => (int) env('SELLER_WITHDRAWAL_MIN_PAISE', 50000),
+    ],
+
     'inactivity' => [
         'days' => (int) env('SELLER_INACTIVITY_DAYS', 30),
         'stamp_after_minutes' => 15,

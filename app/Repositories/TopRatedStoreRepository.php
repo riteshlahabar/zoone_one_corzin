@@ -35,7 +35,7 @@ final class TopRatedStoreRepository implements TopRatedStoreRepositoryContract
                 'reviews_avg' => $published('avg(rating)'),
                 'reviews_total' => $published('count(*)'),
             ])
-            ->with('superCategory:id,name')
+            ->with(['superCategory:id,name', ...SellerRepository::HOURS])
             ->where($published('count(*)'), '>=', max(1, $minReviews))
             // Compared in whole tenths of a star: a float binding reaches SQLite as
             // text, and text always outranks a number there.
