@@ -165,6 +165,18 @@ final class AdminMenu
                 'active' => 'admin.setting.index',
             ],
             [
+                'label' => 'Business settings',
+                'route' => 'admin.setting.business',
+                'icon' => 'landing-page',
+                'active' => 'admin.setting.business',
+            ],
+            [
+                'label' => 'Content pages',
+                'route' => 'admin.cms.index',
+                'icon' => 'blog',
+                'active' => 'admin.cms.*',
+            ],
+            [
                 'label' => 'Mail settings',
                 'route' => 'admin.setting.mail',
                 'icon' => 'email',

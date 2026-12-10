@@ -65,7 +65,7 @@
 
         <label class="checkline @error('acceptTerms') is-invalid @enderror">
             <input type="checkbox" data-field="acceptTerms" wire:model="acceptTerms">
-            <span>I agree to the <a href="#">Partner Terms</a> and <a href="#">Privacy Policy</a>. I confirm that I am authorised to register this business. <span class="req">*</span></span>
+            <span>I agree to the <a href="{{ route('customer.page', ['slug' => 'seller-terms']) }}" target="_blank" rel="noopener">Partner Terms</a> and <a href="{{ route('customer.page', ['slug' => 'privacy-policy']) }}" target="_blank" rel="noopener">Privacy Policy</a>. I confirm that I am authorised to register this business. <span class="req">*</span></span>
         </label>
         @error('acceptTerms')<div class="err" style="margin:-10px 0 12px">{{ $message }}</div>@enderror
 
