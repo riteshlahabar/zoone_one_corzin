@@ -20,6 +20,7 @@ final class SyncItemVariantsAction
         Item::query()->where('parent_item_id', $product->id)->update([
             'name' => $product->name,
             'category_id' => $product->category_id,
+            'seller_category_id' => $product->seller_category_id,
         ]);
 
         $product->variants()->get()->each(

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Actions\Catalog;
 
 use App\Actions\Catalog\Data\ItemData;
+use App\Enums\ItemKind;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Seller;
+use App\Repositories\Contracts\SellerCategoryRepositoryContract;
 use App\Support\SellerItemKinds;
 use InvalidArgumentException;
 
@@ -21,14 +23,20 @@ use InvalidArgumentException;
  */
 final class UpsertItemAction
 {
+    public function __construct(private readonly SellerCategoryRepositoryContract $sellerCategories) {}
+
     public function handle(ItemData $data, ?Item $item = null): Item
     {
         $seller = Seller::query()->with('superCategory')->findOrFail($data->sellerId);
 
-        $this->assertCategoryStockedByStore($data, $seller);
-        $this->assertKindSoldByStore($data, $seller, $item);
-
         $attributes = $data->toAttributes();
+
+        if ($data->sellerCategoryId() !== null) {
+            $attributes['category_id'] = $this->linkedCategoryId($data, $item);
+        }
+
+        $this->assertCategoryStockedByStore((int) $attributes['category_id'], $seller);
+        $this->assertKindSoldByStore($data, $seller, $item);
 
         // Food type belongs only to a super-category whose admin switched it
         // on. Elsewhere a posted value is dropped, never stored.
@@ -42,6 +50,14 @@ final class UpsertItemAction
 
         $item->update($attributes);
 
+        // Variants and packages are filed where their product or service is.
+        if ($data->sellerCategoryId() !== null) {
+            Item::query()->where('parent_item_id', $item->id)->update([
+                'seller_category_id' => $item->seller_category_id,
+                'category_id' => $item->category_id,
+            ]);
+        }
+
         return $item->refresh();
     }
 
@@ -49,15 +65,32 @@ final class UpsertItemAction
      * An item must sit in a category of the store's own vertical. Without this a
      * food stall could list a row under Medicine and bypass that vertical's rules.
      */
-    private function assertCategoryStockedByStore(ItemData $data, Seller $seller): void
+    private function assertCategoryStockedByStore(int $categoryId, Seller $seller): void
     {
-        $category = Category::query()->findOrFail($data->categoryId);
+        $category = Category::query()->findOrFail($categoryId);
 
         if ((int) $category->super_category_id !== (int) $seller->super_category_id) {
             throw new InvalidArgumentException(
                 'That category belongs to a different super category than this store.'
             );
         }
+    }
+
+    /**
+     * The chosen store category must be this store's own and of the item's
+     * kind; the item then takes its linked admin category, so listing,
+     * commission and GST keep reading category_id.
+     */
+    private function linkedCategoryId(ItemData $data, ?Item $item): int
+    {
+        $kind = $data->kind() ?? $item?->kind ?? ItemKind::Product;
+        $chosen = $this->sellerCategories->findOwned((int) $data->sellerCategoryId(), $data->sellerId, $kind);
+
+        if ($chosen === null) {
+            throw new InvalidArgumentException('That category is not one of your own '.strtolower($kind->label()).' categories.');
+        }
+
+        return (int) $chosen->category_id;
     }
 
     /**

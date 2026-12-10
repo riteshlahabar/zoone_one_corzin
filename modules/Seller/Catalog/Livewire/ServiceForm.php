@@ -21,6 +21,7 @@ use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
+use Modules\Seller\Catalog\Livewire\Concerns\PicksOwnSellerCategory;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesServiceForm;
 
 /**
@@ -34,7 +35,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\ValidatesServiceForm;
 #[Layout('cuba.layouts.master')]
 final class ServiceForm extends ResourceForm
 {
-    use LoadsOwnCatalogItem, ValidatesServiceForm;
+    use LoadsOwnCatalogItem, PicksOwnSellerCategory, ValidatesServiceForm;
 
     public ?int $itemId = null;
 
@@ -99,8 +100,7 @@ final class ServiceForm extends ResourceForm
                 ...$this->kindFields(),
                 Field::text('name', 'Service name')->required()->width(6)
                     ->placeholder('Deep Home Cleaning'),
-                Field::select('category_id', 'Category', $this->categoryOptions())->required()->width(6)
-                    ->hint('Only categories inside your own store category are listed.'),
+                $this->sellerCategoryField(),
                 Field::textarea('description', "What's included")->fullWidth()->rows(5)
                     ->placeholder("Kitchen degreasing, bathroom scrub, dusting of every room.\nMaterials and equipment brought by us.")
                     ->hint('Shown on the service page under "What this service includes".'),
@@ -137,7 +137,7 @@ final class ServiceForm extends ResourceForm
             'seller_id' => (int) $store->id,
             // UpsertItemAction refuses a service for a store that sells none.
             'kind' => ItemKind::Service,
-            'category_id' => $this->form['category_id'],
+            'seller_category_id' => $this->form['seller_category_id'],
             'name' => $this->form['name'],
             'description' => $this->form['description'],
             'price_rupees' => $this->form['price_rupees'],
@@ -183,7 +183,7 @@ final class ServiceForm extends ResourceForm
 
         return [
             'name' => $service->name,
-            'category_id' => (string) $service->category_id,
+            'seller_category_id' => $this->sellerCategoryValue($service),
             'description' => $service->description ?? '',
             'price_rupees' => $service->price()->toRupees(),
             'compare_at_rupees' => $rupees($service->compare_at_price_paise),

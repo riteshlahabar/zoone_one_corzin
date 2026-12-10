@@ -28,9 +28,10 @@ final class CatalogMenuItems
         return [[
             'label' => 'Catalog',
             'icon' => 'package',
-            'active' => 'seller.item.*',
+            'active' => ['seller.item.*', 'seller.product-category.*'],
             'children' => [
                 ['label' => $both ? 'All products' : 'All items', 'route' => 'seller.item.index', 'active' => ['seller.item.index', 'seller.item.edit']],
+                ['label' => 'Product categories', 'route' => 'seller.product-category.index', 'active' => 'seller.product-category.*'],
                 ['label' => 'Add item', 'route' => 'seller.item.create', 'active' => 'seller.item.create'],
                 ['label' => 'Stock & price', 'route' => 'seller.item.stock', 'active' => 'seller.item.stock'],
             ],

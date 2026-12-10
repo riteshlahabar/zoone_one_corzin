@@ -7,11 +7,13 @@ namespace Tests\Smoke;
 use App\Actions\Catalog\RejectItemAction;
 use App\Enums\ItemStatus;
 use App\Models\Item;
+use App\Models\SellerCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Tests\Smoke\Concerns\BuildsASellerCatalog;
+use Tests\Smoke\Concerns\MakesSellerCategories;
 use Tests\TestCase;
 
 /**
@@ -26,6 +28,7 @@ use Tests\TestCase;
 final class SellerCatalogSmokeTest extends TestCase
 {
     use BuildsASellerCatalog, RefreshDatabase;
+    use MakesSellerCategories;
 
     protected function setUp(): void
     {
@@ -80,7 +83,7 @@ final class SellerCatalogSmokeTest extends TestCase
     {
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class)
-            ->set('form.category_id', (string) $this->category->id)
+            ->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.name', 'Paneer tikka')
             ->set('form.unit_label', '250 g')
             ->set('form.price_rupees', '180.50')
@@ -108,7 +111,7 @@ final class SellerCatalogSmokeTest extends TestCase
             ->set('form.stock_qty', '10')
             ->call('submit')
             ->assertHasErrors([
-                'form.category_id' => 'required',
+                'form.seller_category_id' => 'required',
                 'form.name' => 'required',
                 'form.unit_label' => 'required',
                 'form.price_rupees' => 'required',
@@ -124,7 +127,7 @@ final class SellerCatalogSmokeTest extends TestCase
 
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class)
-            ->set('form.category_id', (string) $this->category->id)
+            ->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.name', 'Family pack')
             ->set('form.unit_label', '1 kg')
             ->set('form.price_rupees', '100')
@@ -142,6 +145,7 @@ final class SellerCatalogSmokeTest extends TestCase
 
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class, ['id' => $item->id])
+            ->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.name', 'Party pack')
             ->set('form.stock_qty', '10')
             ->call('submit')
@@ -160,7 +164,7 @@ final class SellerCatalogSmokeTest extends TestCase
 
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class)
-            ->set('form.category_id', (string) $this->category->id)
+            ->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.name', 'Shared name')
             ->set('form.unit_label', '1 kg')
             ->set('form.price_rupees', '100')
@@ -171,20 +175,23 @@ final class SellerCatalogSmokeTest extends TestCase
         $this->assertSame(2, Item::query()->where('slug', $theirs->slug)->count());
     }
 
-    /** A category outside the store's own vertical is refused by the rule, not hidden. */
+    /** A category that is not one of the store's own product categories is refused by the rule, not hidden. */
     public function test_a_category_from_another_vertical_is_refused(): void
     {
         $other = $this->makeForeignCategory();
+        $serviceShelf = SellerCategory::query()->create([
+            'seller_id' => $this->store->id, 'kind' => 'service', 'name' => 'Syrups', 'category_id' => $other->id,
+        ]);
 
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class)
-            ->set('form.category_id', (string) $other->id)
+            ->set('form.seller_category_id', (string) $serviceShelf->id)
             ->set('form.name', 'Cough syrup')
             ->set('form.unit_label', '100 ml')
             ->set('form.price_rupees', '90')
             ->set('form.stock_qty', '10')
             ->call('submit')
-            ->assertHasErrors(['form.category_id']);
+            ->assertHasErrors(['form.seller_category_id']);
     }
 
     /** An edit writes to the row it loaded, and leaves the status alone. */
@@ -194,6 +201,7 @@ final class SellerCatalogSmokeTest extends TestCase
 
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class, ['id' => $item->id])
+            ->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.price_rupees', '260')
             ->set('form.stock_qty', '10')
             ->call('submit')
@@ -212,6 +220,7 @@ final class SellerCatalogSmokeTest extends TestCase
 
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class, ['id' => $draft->id])
+            ->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.stock_qty', '10')
             ->call('submit')
             ->assertHasNoErrors();
@@ -230,6 +239,7 @@ final class SellerCatalogSmokeTest extends TestCase
 
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class, ['id' => $item->id])
+            ->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.price_rupees', '150')
             ->set('form.stock_qty', '10')
             ->call('submit')

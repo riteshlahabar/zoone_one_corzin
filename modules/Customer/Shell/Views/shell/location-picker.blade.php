@@ -16,9 +16,14 @@
         <span class="locicon" aria-hidden="true">&#8982;</span>
         <span class="loccopy">
             <small>YOUR LOCATION</small>
-            <strong id="locationText">{{ $label ?? 'Select location' }}</strong>
+            <strong id="locationText" title="{{ $label ?? 'Select location' }}">{{ $label ?? 'Select location' }}</strong>
         </span>
-        <span class="chev" aria-hidden="true">&#8964;</span>
+        {{-- The design's chevron was U+2304, which DM Sans does not carry: the
+             fallback glyph rendered tiny and high. Same SVG as the Categories caret. --}}
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+        </svg>
     </button>
 
     <div class="locpanel @if ($open) open @endif" id="locpanel" @if (! $open) hidden @endif>

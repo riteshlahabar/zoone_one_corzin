@@ -15,6 +15,7 @@ use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Tests\Smoke\Concerns\BuildsASellerStore;
+use Tests\Smoke\Concerns\MakesSellerCategories;
 use Tests\TestCase;
 
 /**
@@ -27,6 +28,7 @@ use Tests\TestCase;
 final class SellerItemKindImportSmokeTest extends TestCase
 {
     use BuildsASellerStore, RefreshDatabase;
+    use MakesSellerCategories;
 
     private Category $category;
 
@@ -38,6 +40,7 @@ final class SellerItemKindImportSmokeTest extends TestCase
             'super_category_id' => $this->vertical->id,
             'name' => 'Shelf', 'slug' => 'shelf', 'sort_order' => 1, 'is_active' => true,
         ]);
+        $this->ownCategory($this->category, ItemKind::Product, null, 'shelf');
     }
 
     public function test_a_both_store_imports_rows_as_products(): void

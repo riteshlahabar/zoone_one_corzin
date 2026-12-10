@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * through app/Actions/Catalog, never through a mass assignment.
  */
 #[Fillable([
-    'seller_id', 'category_id', 'kind', 'name', 'slug', 'sku',
+    'seller_id', 'category_id', 'seller_category_id', 'kind', 'name', 'slug', 'sku',
     'unit_label', 'description', 'specifications', 'return_policy',
     'image_path', 'price_paise', 'is_in_stock', 'stock_qty', 'gst_rate_id',
     // Services (lane C): a package is a child row of its service.
@@ -88,6 +88,12 @@ class Item extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /** The store's own shelf this item is filed under; sets category_id. */
+    public function sellerCategory(): BelongsTo
+    {
+        return $this->belongsTo(SellerCategory::class);
     }
 
     /**

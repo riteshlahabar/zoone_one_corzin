@@ -23,6 +23,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\CollectsNewVariants;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemExtras;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
+use Modules\Seller\Catalog\Livewire\Concerns\PicksOwnSellerCategory;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesItemForm;
 
 /**
@@ -42,7 +43,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\ValidatesItemForm;
 #[Layout('cuba.layouts.master')]
 final class ItemForm extends ResourceForm
 {
-    use CollectsNewVariants, HandlesItemExtras, HandlesItemPhotos, LoadsOwnCatalogItem, ValidatesItemForm, WithFileUploads;
+    use CollectsNewVariants, HandlesItemExtras, HandlesItemPhotos, LoadsOwnCatalogItem, PicksOwnSellerCategory, ValidatesItemForm, WithFileUploads;
 
     public ?int $itemId = null;
 
@@ -109,8 +110,7 @@ final class ItemForm extends ResourceForm
                 ...$this->kindFields(),
                 Field::text('name', 'Item name')->required()->width(6)
                     ->placeholder('Green Capsicum'),
-                Field::select('category_id', 'Category', $this->categoryOptions())->required()->width(6)
-                    ->hint('Only categories inside your own store category are listed.'),
+                $this->sellerCategoryField(),
                 ...$this->foodTypeFields(),
             ], 'What the item is and where customers find it.', 'fa-solid fa-tag')
             ->section('Photos', [
@@ -214,7 +214,7 @@ final class ItemForm extends ResourceForm
     private function valuesFrom(Item $item): array
     {
         return [
-            'category_id' => (string) $item->category_id,
+            'seller_category_id' => $this->sellerCategoryValue($item),
             'name' => $item->name,
             'unit_label' => $item->unit_label,
             'price_rupees' => $item->price()->toRupees(),

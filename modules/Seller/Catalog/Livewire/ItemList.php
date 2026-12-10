@@ -13,8 +13,8 @@ use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\ExportHandler;
-use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
+use App\Repositories\Contracts\SellerCategoryRepositoryContract;
 use App\Support\SellerItemKinds;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,7 +60,7 @@ final class ItemList extends OwnCatalogTable
             ->columns([
                 Column::text('name', 'Item')->sortable()->searchable(),
                 Column::text('sku', 'SKU')->searchable(),
-                Column::text('category.name', 'Category')->searchable(),
+                Column::text('sellerCategory.name', 'Category')->searchable(),
                 Column::text('unit_label', 'Unit'),
                 Column::money('price_paise', 'Price')->sortable(),
                 // Price minus purchase price; blank until a cost is entered.
@@ -82,9 +82,8 @@ final class ItemList extends OwnCatalogTable
             ])
             ->filters([
                 Filter::select('status', 'Status', ItemStatus::options()),
-                // Only this store's own vertical, so the filter cannot name a
-                // category the store is not allowed to list under anyway.
-                Filter::select('category_id', 'Category', $this->categoryOptions()),
+                // The store's own categories only.
+                Filter::select('seller_category_id', 'Category', $this->categoryOptions()),
                 Filter::select('availability', 'Availability', [
                     'sellable' => 'On sale now',
                     'out' => 'Out of stock',
@@ -205,7 +204,8 @@ final class ItemList extends OwnCatalogTable
     /** @return array<int|string, string> */
     private function categoryOptions(): array
     {
-        return app(CatalogRepositoryContract::class)
-            ->categoryOptions((int) $this->store()->super_category_id);
+        $kind = $this->onlyKind() ?? SellerItemKinds::for($this->store()->loadMissing('superCategory'))[0];
+
+        return app(SellerCategoryRepositoryContract::class)->options($this->storeId(), $kind);
     }
 }
