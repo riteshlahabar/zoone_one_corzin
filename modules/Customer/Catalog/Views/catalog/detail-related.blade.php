@@ -1,20 +1,29 @@
 {{--
-    "You may also like" — the same category, from publicly listed rows only, so
-    the strip can never link to something /i/{id} would 404 on. The section is
-    dropped entirely when there is nothing to show rather than padded out.
+    One strip of item cards under the product: "More from {store}" or "You may
+    also like". `$strip` comes from publicly listed rows only (the store shelf
+    or relatedPubliclyListed), so no card can link to something /i/{id} would
+    404 on. The section is dropped when there is nothing to show.
 --}}
-@if ($related->isNotEmpty())
+@if ($strip->isNotEmpty())
     <section class="related">
         <div class="wrap">
-            <h2>You may also like</h2>
-            <p>More from {{ $category?->name ?? 'this category' }} at local stores.</p>
+            <div class="related-head">
+                <div>
+                    <h2>{{ $heading }}</h2>
+                    <p>{{ $intro }}</p>
+                </div>
+                @if ($moreUrl)
+                    <a class="related-more" href="{{ $moreUrl }}">View all &#8599;</a>
+                @endif
+            </div>
 
             <div class="related-grid">
-                @foreach ($related as $other)
-                    <a class="related-card" href="{{ route('customer.item', ['id' => $other->id]) }}">
-                        <img src="{{ $imageUrl($other->image_path) }}" alt="{{ $other->name }}">
-                        <b>{{ $other->name }}</b>
-                        <span class="price">{{ $other->price()->format() }}</span>
+                @foreach ($strip as $other)
+                    <a class="related-card" href="{{ route('customer.item', ['id' => $other->id]) }}"
+                        wire:key="strip-{{ $other->id }}">
+                        <img src="{{ $imageUrl($other->image_path) }}" alt="{{ $other->name }}" loading="lazy">
+                        <b>@include('customer::catalog.food-dot', ['foodType' => $other->foodType()]) {{ $other->name }}</b>
+                        <span class="price">{{ $other->listingPriceLabel() }}</span>
                     </a>
                 @endforeach
             </div>
