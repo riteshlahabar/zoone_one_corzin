@@ -95,6 +95,7 @@ final class SellerMenu
                     ['label' => 'Profile', 'route' => 'seller.store.profile', 'active' => 'seller.store.profile'],
                     ['label' => 'Timings', 'route' => 'seller.store.timings', 'active' => 'seller.store.timings'],
                     ['label' => 'Delivery zone', 'route' => 'seller.store.zone', 'active' => 'seller.store.zone'],
+                    ['label' => 'Sales coverage', 'route' => 'seller.store.coverage', 'active' => 'seller.store.coverage'],
                 ],
             ],
             [

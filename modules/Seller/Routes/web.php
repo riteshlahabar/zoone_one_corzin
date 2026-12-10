@@ -32,6 +32,7 @@ use Modules\Seller\Payout\Livewire\EarningsSummary;
 use Modules\Seller\Shell\Livewire\Dashboard;
 use Modules\Seller\Store\Livewire\StoreProfileForm;
 use Modules\Seller\Store\Livewire\StoreTimingsForm;
+use Modules\Seller\Store\Livewire\SalesCoverage;
 use Modules\Seller\Store\Livewire\StoreZoneForm;
 use Modules\Seller\Subscription\Livewire\SubscriptionPlans;
 
@@ -188,6 +189,8 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
             Route::get('profile', StoreProfileForm::class)->name('profile');
             Route::get('timings', StoreTimingsForm::class)->name('timings');
             Route::get('zone', StoreZoneForm::class)->name('zone');
+            // Sales coverage: always the signed-in store's own, never an id.
+            Route::get('coverage', SalesCoverage::class)->name('coverage');
         });
     });
 });

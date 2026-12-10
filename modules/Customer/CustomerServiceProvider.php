@@ -40,6 +40,7 @@ final class CustomerServiceProvider extends ServiceProvider
     private const COMPONENTS = [
         // Shell — nested in the layout, not routed. On every storefront screen.
         'customer.shell.location-picker' => 'Modules\Customer\Shell\Livewire\LocationPicker',
+        'customer.shell.coverage-notice' => 'Modules\Customer\Shell\Livewire\CoverageNotice',
 
         // Home
         'customer.home.storefront' => 'Modules\Customer\Home\Livewire\Storefront',

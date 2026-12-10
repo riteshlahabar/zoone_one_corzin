@@ -27,7 +27,6 @@ use Modules\Admin\Order\Livewire\OrderList;
 use Modules\Admin\Payout\Livewire\PayoutLedger;
 use Modules\Admin\Payout\Livewire\PayoutStatement;
 use Modules\Admin\Payout\Livewire\SettlementRun;
-use Modules\Admin\Pincode\Livewire\PincodeForm;
 use Modules\Admin\Pincode\Livewire\PincodeList;
 use Modules\Admin\Refund\Livewire\RefundRequestList;
 use Modules\Admin\Refund\Livewire\RefundRequestReview;
@@ -104,7 +103,6 @@ class AdminServiceProvider extends ServiceProvider
         'admin.pincode-list' => PincodeList::class,
         'admin.gst-rate-list' => GstRateList::class,
         'admin.gst-rate-form' => GstRateForm::class,
-        'admin.pincode-form' => PincodeForm::class,
         'admin.review-moderation' => ReviewModeration::class,
         'admin.cms-page-list' => CmsPageList::class,
         'admin.cms-page-form' => CmsPageForm::class,

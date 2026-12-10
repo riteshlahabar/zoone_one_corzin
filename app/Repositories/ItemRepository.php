@@ -68,11 +68,12 @@ final class ItemRepository implements ItemRepositoryContract
             ->first();
     }
 
-    public function relatedPubliclyListed(Item $item, int $limit = 4): Collection
+    public function relatedPubliclyListed(Item $item, int $limit = 4, ?string $servesPincode = null): Collection
     {
         return $this->publiclyListed()
             ->where('category_id', (int) $item->category_id)
             ->whereKeyNot((int) $item->id)
+            ->tap(fn (Builder $q) => $this->servedBy($q, $servesPincode))
             ->orderByDesc('id')
             ->limit($limit)
             ->get();

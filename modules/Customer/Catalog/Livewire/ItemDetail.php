@@ -13,6 +13,7 @@ use App\Models\Item;
 use App\Models\User;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\OrderQuantityLimit;
+use App\Support\CustomerLocation;
 use App\Support\Pincode;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -67,6 +68,15 @@ final class ItemDetail extends Component
         abort_if($item === null, 404);
 
         $this->recordView($item);
+
+        // The header's pincode is checked up front, the way a marketplace
+        // says "Delivers to …" before anyone asks.
+        $chosen = app(CustomerLocation::class)->pincode();
+
+        if ($chosen !== null) {
+            $this->pincode = $chosen;
+            $this->resolveDeliverability($item->seller);
+        }
     }
 
     /**
@@ -91,7 +101,7 @@ final class ItemDetail extends Component
         return view('customer::catalog.detail', [
             'item' => $item,
             'selected' => $selected,
-            'related' => app(ItemRepositoryContract::class)->relatedPubliclyListed($item),
+            'related' => app(ItemRepositoryContract::class)->relatedPubliclyListed($item, 4, app(CustomerLocation::class)->pincode()),
             // The seller's per-order cap when there is one, else the ceiling.
             'maxQuantity' => OrderQuantityLimit::for($selected),
             'orderCap' => $selected->orderCap(),
@@ -119,7 +129,7 @@ final class ItemDetail extends Component
             'quantity.min' => 'Quantity cannot be lower than 1.',
             'quantity.max' => 'You can order at most '.CartLine::MAX_QUANTITY.' of one item.',
             'pincode.required' => 'Please enter the 6-digit PIN code you want delivery to.',
-            'pincode.regex' => 'Enter a valid 6-digit Indian PIN code, for example 411001.',
+            'pincode.regex' => Pincode::CUSTOMER_MESSAGE,
         ];
     }
 

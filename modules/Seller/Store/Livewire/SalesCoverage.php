@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Seller\Store\Livewire;
+
+use App\Actions\Seller\Data\SalesCoverageData;
+use App\Actions\Seller\SaveSalesCoverageAction;
+use App\Enums\CoverageLevel;
+use App\Exceptions\CoverageRejectedException;
+use App\Models\PincodeCentroid;
+use App\Models\Seller;
+use App\Repositories\Contracts\PincodeRepositoryContract;
+use App\Repositories\Contracts\SellerCoverageRepositoryContract;
+use App\Support\Pincode;
+use Illuminate\Contracts\View\View;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
+use Modules\Seller\Shell\CurrentStore;
+
+/**
+ * "Sales coverage" — where the signed-in store sells: all India, states,
+ * cities, single pincodes, in any mix. The shop's own pincode is always on.
+ *
+ * Nothing posted names a store: the store is CurrentStore, re-read on every
+ * call, so one seller cannot read or write another's coverage (no IDOR).
+ * Every pick comes from the pincode master — the screen offers only master
+ * rows and SaveSalesCoverageAction re-checks each one before saving.
+ */
+#[Layout('cuba.layouts.master')]
+final class SalesCoverage extends Component
+{
+    private const FIELD_ORDER = ['states', 'cities', 'pincodes'];
+
+    public bool $allIndia = false;
+
+    /** @var list<string> */
+    public array $states = [];
+
+    /** @var list<string> "State|City" keys */
+    public array $cities = [];
+
+    /** @var list<string> */
+    public array $pincodes = [];
+
+    public string $cityTerm = '';
+
+    public string $pincodeTerm = '';
+
+    public function mount(): void
+    {
+        $store = $this->store();
+        $this->allIndia = (bool) $store->covers_all_india;
+
+        foreach (app(SellerCoverageRepositoryContract::class)->forSeller((int) $store->id) as $row) {
+            match ($row->level) {
+                CoverageLevel::State => $this->states[] = $row->state,
+                CoverageLevel::City => $this->cities[] = $row->state.'|'.$row->city,
+                CoverageLevel::Pincode => $this->pincodes[] = (string) $row->pincode,
+            };
+        }
+    }
+
+    public function addCity(string $key): void
+    {
+        [$state, $city] = array_pad(explode('|', $key, 2), 2, '');
+
+        if (! app(PincodeRepositoryContract::class)->cityExists($state, $city)) {
+            $this->fail('cities', 'Choose a city from the suggestions.');
+
+            return;
+        }
+
+        $this->cities = array_values(array_unique([...$this->cities, $state.'|'.$city]));
+        $this->cityTerm = '';
+        $this->resetErrorBag('cities');
+    }
+
+    public function removeCity(string $key): void
+    {
+        $this->cities = array_values(array_diff($this->cities, [$key]));
+    }
+
+    public function addPincode(string $pincode): void
+    {
+        $pincode = Pincode::normalise($pincode);
+
+        if (app(PincodeRepositoryContract::class)->centroid($pincode) === null) {
+            $this->fail('pincodes', 'Enter a valid 6-digit pincode from the suggestions.');
+
+            return;
+        }
+
+        $this->pincodes = array_values(array_unique([...$this->pincodes, $pincode]));
+        $this->pincodeTerm = '';
+        $this->resetErrorBag('pincodes');
+    }
+
+    public function removePincode(string $pincode): void
+    {
+        $this->pincodes = array_values(array_diff($this->pincodes, [$pincode]));
+    }
+
+    public function save(): mixed
+    {
+        $this->validateAndFocus();
+
+        try {
+            app(SaveSalesCoverageAction::class)->handle($this->store(), SalesCoverageData::fromInput(
+                $this->allIndia, $this->states, $this->cities, $this->pincodes,
+            ));
+        } catch (CoverageRejectedException $e) {
+            $this->fail($e->field, $e->getMessage());
+
+            return null;
+        }
+
+        session()->flash('success', 'Sales coverage saved.');
+
+        return $this->redirectRoute('seller.store.coverage', navigate: false);
+    }
+
+    public function render(): View
+    {
+        $pincodes = app(PincodeRepositoryContract::class);
+        $store = $this->store();
+
+        return view('seller-store::coverage', [
+            'shopPincode' => (string) $store->pincode,
+            'stateOptions' => $pincodes->states(),
+            'citySuggestions' => mb_strlen(trim($this->cityTerm)) >= 2 ? $pincodes->suggestCities($this->cityTerm) : [],
+            'pincodeSuggestions' => mb_strlen(trim($this->pincodeTerm)) >= 3
+                ? $pincodes->suggest($this->pincodeTerm)->map(fn (PincodeCentroid $r): array => [
+                    'pincode' => (string) $r->pincode, 'label' => $r->label(),
+                ])->all()
+                : [],
+        ])->layoutData([
+            'pageTitle' => 'Sales coverage',
+            'breadcrumbs' => [['label' => 'My store'], ['label' => 'Sales coverage']],
+        ]);
+    }
+
+    private function validateAndFocus(): void
+    {
+        try {
+            $this->validate([
+                'allIndia' => ['boolean'],
+                'states' => ['array', 'max:36'],
+                'states.*' => ['string', Rule::in(app(PincodeRepositoryContract::class)->states())],
+                'cities' => ['array', 'max:300'],
+                'cities.*' => ['string', 'max:170'],
+                'pincodes' => ['array', 'max:500'],
+                'pincodes.*' => ['string', Pincode::RULE],
+            ], [
+                'states.max' => 'Choose at most 36 states — or pick All India.',
+                'states.*.in' => 'Choose states from the list only.',
+                'cities.max' => 'Choose at most 300 cities — or pick their states instead.',
+                'cities.*.max' => 'Choose cities from the suggestions only.',
+                'pincodes.max' => 'Choose at most 500 pincodes — or pick their cities instead.',
+                'pincodes.*.regex' => 'Enter a valid 6-digit pincode.',
+            ]);
+        } catch (ValidationException $e) {
+            $keys = collect($e->validator->errors()->keys());
+
+            foreach (self::FIELD_ORDER as $field) {
+                if ($keys->contains(fn (string $key): bool => str_starts_with($key, $field))) {
+                    $this->dispatch('crud-focus-invalid', field: $field);
+
+                    break;
+                }
+            }
+
+            throw $e;
+        }
+    }
+
+    private function fail(string $field, string $message): void
+    {
+        $this->addError($field, $message);
+        $this->dispatch('crud-focus-invalid', field: $field);
+    }
+
+    private function store(): Seller
+    {
+        return app(CurrentStore::class)->orFail();
+    }
+}

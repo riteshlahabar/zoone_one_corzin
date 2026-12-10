@@ -58,7 +58,7 @@
         @endif
         <div class="contactline">
             <i aria-hidden="true">&#9635;</i>
-            <span>Delivers within {{ rtrim(rtrim((string) $store->zone_radius_km, '0'), '.') }} km</span>
+            <span>Delivers to {{ app(\App\Support\CoverageSummary::class)->for($store) }}</span>
         </div>
     </div>
 

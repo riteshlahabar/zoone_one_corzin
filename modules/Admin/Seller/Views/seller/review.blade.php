@@ -32,7 +32,7 @@
         'City / State' => $seller->city . ', ' . $seller->state,
         'Pincode' => $seller->pincode,
         'Coordinates' => $seller->lat . ', ' . $seller->lng,
-        'Zone radius' => $seller->zone_radius_km . ' km',
+        'Sales coverage' => app(\App\Support\CoverageSummary::class)->for($seller),
         'Delivery' => $seller->delivery_type->label(),
         'Trading hours' => substr((string) $seller->opens_at, 0, 5) . ' – ' . substr((string) $seller->closes_at, 0, 5) . ' IST',
         'Minimum order' => $seller->minOrder()->format(),
@@ -234,7 +234,7 @@
                             class="btn btn-outline-secondary d-flex justify-content-between align-items-center"
                             wire:navigate>
                             <span>Zone and trading hours</span>
-                            <span class="f-light f-12">{{ $seller->zone_radius_km }} km</span>
+                            <span class="f-light f-12">Location</span>
                         </a>
                         <a href="{{ route('admin.seller.commission', ['id' => $seller->id]) }}"
                             class="btn btn-outline-primary d-flex justify-content-between align-items-center"

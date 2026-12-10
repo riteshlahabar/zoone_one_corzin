@@ -53,7 +53,7 @@ interface ItemRepositoryContract
      *
      * @return Collection<int, Item>
      */
-    public function relatedPubliclyListed(Item $item, int $limit = 4): Collection;
+    public function relatedPubliclyListed(Item $item, int $limit = 4, ?string $servesPincode = null): Collection;
 
     /**
      * The `/c/{category}` listing query: publicly listed rows inside one

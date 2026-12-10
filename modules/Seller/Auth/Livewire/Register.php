@@ -11,6 +11,7 @@ use App\Models\SuperCategory;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\PincodeRepositoryContract;
+use App\Support\IndianStates;
 use App\Support\Pincode;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -49,6 +50,14 @@ final class Register extends Component
 
     public string $addressLine = '';
 
+    public string $addressLine2 = '';
+
+    public string $landmark = '';
+
+    public string $city = '';
+
+    public string $state = '';
+
     public string $pincode = '';
 
     public ?int $categoryId = null;
@@ -79,6 +88,7 @@ final class Register extends Component
         }
 
         return view('seller-auth::register', [
+            'states' => IndianStates::ALL,
             'verticals' => $this->verticals(),
             'categoryOptions' => $this->categories(),
         ]);
@@ -103,6 +113,9 @@ final class Register extends Component
 
         if ($centroid !== null) {
             $this->resolvedPlace = "{$centroid->city}, {$centroid->state}";
+            // A convenience, not a lock: the owner may still correct either.
+            $this->city = $this->city !== '' ? $this->city : (string) $centroid->city;
+            $this->state = $this->state !== '' ? $this->state : (string) (IndianStates::canonical((string) $centroid->state) ?? '');
         }
     }
 
@@ -153,12 +166,16 @@ final class Register extends Component
                 'category_id' => $this->categoryId,
                 'store_name' => $this->storeName,
                 'address_line' => $this->addressLine,
+                'address_line_2' => $this->addressLine2,
+                'landmark' => $this->landmark,
+                'city' => $this->city,
+                'state' => $this->state,
                 'pincode' => $this->pincode,
             ]));
         } catch (RegistrationBlockedException $e) {
             // The refusal lands on the field it is about, and the details
             // form is shown again so it can be fixed.
-            $field = str_contains($e->getMessage(), 'on the map') ? 'pincode'
+            $field = str_contains(strtolower($e->getMessage()), 'pincode') || str_contains($e->getMessage(), 'on the map') ? 'pincode'
                 : (str_contains($e->getMessage(), 'business category') ? 'categoryId' : 'superCategoryId');
             $this->otpSent = false;
             $this->addError($field, $e->getMessage());

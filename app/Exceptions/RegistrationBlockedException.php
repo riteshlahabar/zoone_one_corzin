@@ -29,6 +29,11 @@ final class RegistrationBlockedException extends RuntimeException
         );
     }
 
+    public static function pincodeOutsideState(string $pincode, string $state): self
+    {
+        return new self("Pincode {$pincode} is in {$state}. Check the pincode or choose {$state} as the state.");
+    }
+
     /** Admin has switched seller self-signup off. */
     public static function signupClosed(): self
     {
