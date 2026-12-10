@@ -78,6 +78,7 @@ final class RowAction
         'map-pin' => 'fa-location-dot',
         'percent' => 'fa-percent',
         'package' => 'fa-box',
+        'check' => 'fa-check',
     ];
 
     public function fontAwesomeIcon(): string

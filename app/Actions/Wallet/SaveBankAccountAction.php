@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Wallet;
+
+use App\Models\Seller;
+use App\Models\SellerBankAccount;
+
+/**
+ * A store saving its own bank details. Input is validated by the screen.
+ *
+ * Any change to a verified account clears the verification: money must never
+ * go to an account ZooneOne has not checked. Saving the same values again
+ * changes nothing, so it keeps the tick.
+ */
+final class SaveBankAccountAction
+{
+    /** @param  array{account_holder: string, account_number: string, ifsc: string, bank_name: string, upi_id: ?string}  $details */
+    public function handle(Seller $seller, array $details): SellerBankAccount
+    {
+        $account = SellerBankAccount::query()->firstOrNew(['seller_id' => $seller->id]);
+
+        $account->fill([
+            'account_holder' => trim($details['account_holder']),
+            'account_number' => preg_replace('/\s+/', '', $details['account_number']),
+            'ifsc' => strtoupper(trim($details['ifsc'])),
+            'bank_name' => trim($details['bank_name']),
+            'upi_id' => ($upi = trim((string) ($details['upi_id'] ?? ''))) === '' ? null : $upi,
+        ]);
+
+        if ($account->exists && $account->isDirty() && $account->isVerified()) {
+            $account->forceFill(['verified_at' => null, 'verified_by' => null]);
+        }
+
+        $account->save();
+
+        return $account;
+    }
+}
