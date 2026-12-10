@@ -152,7 +152,14 @@ final class SellerKycSmokeTest extends TestCase
         $this->upload(SellerDocumentType::PanCard, UploadedFile::fake()->create('pan.pdf', 10, 'application/pdf'));
 
         $document = SellerDocument::query()->sole();
-        app(VerifySellerDocumentAction::class)->handle($document);
+        $admin = User::query()->create([
+            'name' => 'KYC Admin',
+            'email' => 'kyc-verify-admin@zooneone.test',
+            'password' => 'password',
+            'role' => UserRole::Admin,
+            'is_active' => true,
+        ]);
+        app(VerifySellerDocumentAction::class)->handle($document, true, $admin);
 
         // Not offered in the select at all.
         $screen = Livewire::actingAs($this->owner)->test(KycDocuments::class);

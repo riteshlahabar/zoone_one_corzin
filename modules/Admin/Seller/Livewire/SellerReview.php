@@ -157,7 +157,7 @@ class SellerReview extends Component
             return;
         }
 
-        app(VerifySellerDocumentAction::class)->handle($document, ! $document->isVerified());
+        app(VerifySellerDocumentAction::class)->handle($document, ! $document->isVerified(), auth()->user());
     }
 
     private function seller(): ?Seller

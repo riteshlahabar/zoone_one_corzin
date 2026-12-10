@@ -107,6 +107,7 @@ class SellerCommissionForm extends ResourceForm
             rateBps: $this->rateBps(),
             flatFee: Money::fromRupees((string) $this->form['flat_fee_rupees']),
             effectiveFrom: $this->effectiveFrom(),
+            by: auth()->user(),
         );
 
         session()->flash(

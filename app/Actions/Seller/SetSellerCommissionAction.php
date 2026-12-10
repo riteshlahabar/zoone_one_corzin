@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Actions\Seller;
 
+use App\Enums\SellerEvent;
 use App\Models\CommissionSlab;
 use App\Models\Seller;
+use App\Models\User;
+use App\Support\IstDate;
 use App\Support\Money;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
@@ -24,19 +27,28 @@ use Illuminate\Support\Facades\DB;
  */
 final class SetSellerCommissionAction
 {
+    public function __construct(private readonly RecordSellerEventAction $history) {}
+
     public function handle(
         Seller $seller,
         int $rateBps,
         Money $flatFee,
         DateTimeInterface $effectiveFrom,
+        User $by,
     ): CommissionSlab {
-        return DB::transaction(function () use ($seller, $rateBps, $flatFee, $effectiveFrom): CommissionSlab {
+        return DB::transaction(function () use ($seller, $rateBps, $flatFee, $effectiveFrom, $by): CommissionSlab {
+            $previous = CommissionSlab::query()
+                ->where('seller_id', $seller->id)
+                ->whereNull('effective_to')
+                ->latest('effective_from')
+                ->first();
+
             CommissionSlab::query()
                 ->where('seller_id', $seller->id)
                 ->whereNull('effective_to')
                 ->update(['effective_to' => $effectiveFrom]);
 
-            return CommissionSlab::query()->create([
+            $slab = CommissionSlab::query()->create([
                 'name' => "Override — {$seller->store_name}",
                 'super_category_id' => $seller->super_category_id,
                 'seller_id' => $seller->id,
@@ -45,6 +57,17 @@ final class SetSellerCommissionAction
                 'effective_from' => $effectiveFrom,
                 'is_active' => true,
             ]);
+
+            $this->history->handle((int) $seller->id, SellerEvent::CommissionSet, $by, meta: [
+                'rate' => ['old' => $previous?->ratePercent() ?? 'vertical default', 'new' => $slab->ratePercent()],
+                'flat_fee' => [
+                    'old' => $previous === null ? null : Money::fromPaise((int) $previous->flat_fee_paise)->format(),
+                    'new' => $flatFee->format(),
+                ],
+                'effective_from' => IstDate::date($effectiveFrom),
+            ]);
+
+            return $slab;
         });
     }
 }

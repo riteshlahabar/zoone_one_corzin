@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Seller;
 
 use App\Actions\Seller\Concerns\ChangesSellerStatus;
+use App\Enums\SellerEvent;
 use App\Enums\SellerStatus;
 use App\Models\Seller;
 
@@ -26,6 +27,7 @@ final class DeactivateInactiveSellerAction
         return $this->applyStatus(
             seller: $seller,
             target: SellerStatus::Inactive,
+            event: SellerEvent::DeactivatedInactive,
             by: null,
             reason: "Deactivated automatically: the seller panel was not used for {$afterDays} days. "
                 .'An administrator reactivates the store once its details are verified.',

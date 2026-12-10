@@ -34,6 +34,7 @@ use App\Repositories\Contracts\RefundRequestRepositoryContract;
 use App\Repositories\Contracts\ReportRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\ReviewSettingRepositoryContract;
+use App\Repositories\Contracts\SellerAccountEventRepositoryContract;
 use App\Repositories\Contracts\SellerActivityRepositoryContract;
 use App\Repositories\Contracts\SellerBankAccountRepositoryContract;
 use App\Repositories\Contracts\SellerBookingRuleRepositoryContract;
@@ -102,6 +103,7 @@ class RepositoryServiceProvider extends ServiceProvider
         SellerLedgerRepositoryContract::class => SellerLedgerRepository::class,
         WithdrawalRepositoryContract::class => WithdrawalRepository::class,
         SellerBankAccountRepositoryContract::class => SellerBankAccountRepository::class,
+        SellerAccountEventRepositoryContract::class => SellerAccountEventRepository::class,
     ];
 
     public function register(): void
