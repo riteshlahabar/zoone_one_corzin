@@ -23,17 +23,14 @@ use App\Models\User;
  */
 trait BuildsACustomerBasket
 {
-    use BuildsAnOrder;
+    use BuildsAnOrder, OpensStoreAllDay;
 
     private function buildBasketFixture(string $emailPrefix): void
     {
         $this->buildOrderFixture($emailPrefix);
 
-        $this->store->update([
-            'opens_at' => '00:00:00',
-            'closes_at' => '23:59:59',
-            'delivery_fee_paise' => 3000,
-        ]);
+        $this->openAllDay($this->store);
+        $this->store->update(['delivery_fee_paise' => 3000]);
 
         $this->store->refresh();
     }

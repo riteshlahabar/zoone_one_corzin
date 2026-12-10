@@ -21,17 +21,16 @@
         </div>
 
         <span class="f-12 f-light d-block mt-2">
-            {{ \Illuminate\Support\Str::substr($store->opens_at, 0, 5) }}
-            to {{ \Illuminate\Support\Str::substr($store->closes_at, 0, 5) }} IST
+            Today: {{ $store->tradingHours()->todayLabel() }} IST
             @if (! $store->is_open)
                 · shutter is down, so no orders arrive
             @elseif (! $isOpenNow)
-                · shutter is up, but you are outside your trading window
+                · shutter is up, but you are outside your trading hours
             @endif
         </span>
 
         <a href="{{ route('seller.store.timings') }}" class="f-12 d-block mt-1" wire:navigate>
-            Change your trading window
+            Change your weekly hours and holidays
         </a>
     </div>
 </div>
