@@ -79,6 +79,12 @@
                         <span class="f-light">Items</span>
                         <span>{{ $order->itemsTotal()->format() }}</span>
                     </div>
+                    @unless ($order->discount()->isZero())
+                        <div class="d-flex justify-content-between">
+                            <span class="f-light">Seller coupon {{ $order->coupon_code }}</span>
+                            <span>&minus; {{ $order->discount()->format() }}</span>
+                        </div>
+                    @endunless
                     <div class="d-flex justify-content-between">
                         <span class="f-light">Delivery</span>
                         <span>{{ $order->deliveryFee()->format() }}</span>

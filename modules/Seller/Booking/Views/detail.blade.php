@@ -36,6 +36,9 @@
                             <tfoot>
                                 <tr><td class="text-end f-light">Package</td><td class="text-end">{{ $booking->price()->format() }}</td></tr>
                                 <tr><td class="text-end f-light">Visit fee</td><td class="text-end">{{ $booking->visitFee()->format() }}</td></tr>
+                                @unless ($booking->discount()->isZero())
+                                    <tr><td class="text-end f-light">Your coupon {{ $booking->coupon_code }}</td><td class="text-end">&minus; {{ $booking->discount()->format() }}</td></tr>
+                                @endunless
                                 <tr><td class="text-end f-w-600">Collect after service</td><td class="text-end f-w-600">{{ $booking->total()->format() }}</td></tr>
                             </tfoot>
                         </table>

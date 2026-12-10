@@ -16,7 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Modules\Admin\Refund\Livewire\RefundRequestReview;
-use Modules\Customer\Order\Livewire\OrderDetail;
+use Modules\Customer\Order\Livewire\OrderReturns;
 use Tests\Smoke\Concerns\BuildsAWallet;
 use Tests\TestCase;
 
@@ -49,11 +49,11 @@ final class RefundLedgerSmokeTest extends TestCase
             ->sole();
 
         Livewire::actingAs($this->customer)
-            ->test(OrderDetail::class, ['id' => $order->id])
-            ->call('askForRefund')
-            ->set('refundReason', RefundReason::Damaged->value)
-            ->set('refundNote', 'The box arrived crushed and leaking.')
-            ->call('submitRefund')
+            ->test(OrderReturns::class, ['id' => $order->id])
+            ->set('include.'.$order->lines()->value('id'), true)
+            ->set('reason', RefundReason::Damaged->value)
+            ->set('note', 'The box arrived crushed and leaking.')
+            ->call('submit')
             ->assertHasNoErrors();
 
         $request = RefundRequest::query()->where('order_id', $order->id)->sole();

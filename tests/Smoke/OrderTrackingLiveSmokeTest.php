@@ -14,6 +14,7 @@ use App\Actions\Refund\RequestRefundAction;
 use App\Enums\OrderActor;
 use App\Enums\OrderStatus;
 use App\Enums\RefundReason;
+use App\Enums\RefundRequestType;
 use App\Exceptions\OrderTransitionDeniedException;
 use App\Models\Item;
 use App\Models\Order;
@@ -119,7 +120,10 @@ final class OrderTrackingLiveSmokeTest extends TestCase
         $order = $this->makePlacedOrder([[$this->item, 1]]);
         $this->walkToDelivered($order);
         $request = app(RequestRefundAction::class)
-            ->handle($order->refresh(), $this->customer, RefundReason::WrongItem, 'Got the wrong pack entirely.')
+            ->handle(
+                $order->refresh(), $this->customer, RefundRequestType::RefundOnly, RefundReason::WrongItem,
+                [$order->lines()->value('id') => 1], 'Got the wrong pack entirely.',
+            )
             ->load('order');
 
         app(ApproveRefundRequestAction::class)->handle($request, Money::fromPaise(100), $this->marketplaceAdmin);

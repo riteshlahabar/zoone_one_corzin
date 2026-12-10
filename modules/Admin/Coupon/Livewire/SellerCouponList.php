@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Admin\Coupon\Livewire;
+
+use App\Actions\Coupon\DeactivateCouponAction;
+use App\Enums\CouponType;
+use App\Livewire\Crud\Config\Column;
+use App\Livewire\Crud\Config\Filter;
+use App\Livewire\Crud\Config\RowAction;
+use App\Livewire\Crud\Config\TableConfig;
+use App\Livewire\Crud\DataTable;
+use App\Repositories\Contracts\CouponRepositoryContract;
+use App\Repositories\Contracts\SellerRepositoryContract;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Layout;
+
+/**
+ * Every store's coupons, read-only, with one lever: deactivate for abuse.
+ * Behind EnsureAdmin (also re-run on every Livewire call), and the action
+ * itself refuses a non-admin.
+ *
+ * No import, on purpose: coupons are the seller's offer and the seller's
+ * money; an admin bulk-writing them would be spending someone else's margin.
+ */
+#[Layout('cuba.layouts.master')]
+final class SellerCouponList extends DataTable
+{
+    protected function tableQuery(): Builder
+    {
+        return app(CouponRepositoryContract::class)->adminQuery();
+    }
+
+    protected function tableConfig(): TableConfig
+    {
+        return TableConfig::make('Seller coupons')
+            ->columns([
+                Column::text('seller.store_name', 'Store')->searchable(),
+                Column::text('code', 'Code')->sortable()->searchable(),
+                Column::text('title', 'Title')->searchable(),
+                Column::badge('type', 'Type')->sortable(),
+                Column::badge('applies_to', 'Applies to')->sortable(),
+                Column::text('offer', 'Offer'),
+                Column::money('min_order_paise', 'Min order')->sortable(),
+                Column::dateTime('starts_at', 'Starts')->sortable(),
+                Column::dateTime('ends_at', 'Ends')->sortable(),
+                Column::number('used_count', 'Used')->sortable(),
+                Column::number('usage_limit', 'Limit')->sortable(),
+                Column::boolean('is_active', 'Active')->sortable(),
+                Column::dateTime('blocked_at', 'Deactivated by admin')->sortable(),
+            ])
+            ->filters([
+                Filter::boolean('is_active', 'Active'),
+                Filter::select('type', 'Type', CouponType::options()),
+                Filter::select('seller_id', 'Store', app(SellerRepositoryContract::class)->sellerOptions()),
+            ])
+            ->rowActions([
+                RowAction::make('deactivate', 'Deactivate')->icon('trash')->variant('danger')
+                    ->confirm('Deactivate this coupon?', 'Customers can no longer use it, and the seller cannot switch it back on.', 'Deactivate'),
+            ])
+            ->defaultSort('created_at', 'desc')
+            ->searchPlaceholder('Store, code or title…')
+            ->emptyMessage('No seller has created a coupon yet.')
+            ->exportAs('seller-coupons');
+    }
+
+    protected function handleRowAction(string $key, int $id): void
+    {
+        $coupon = app(CouponRepositoryContract::class)->find($id);
+
+        if ($key !== 'deactivate' || $coupon === null) {
+            session()->flash('error', 'That coupon no longer exists.');
+
+            return;
+        }
+
+        if ($coupon->isBlocked()) {
+            session()->flash('success', "{$coupon->code} is already deactivated.");
+
+            return;
+        }
+
+        app(DeactivateCouponAction::class)->handle($coupon, Auth::user());
+        session()->flash('success', "{$coupon->code} was deactivated.");
+    }
+
+    public function render(): View
+    {
+        return parent::render()->layoutData([
+            'pageTitle' => 'Seller coupons',
+            'breadcrumbs' => [['label' => 'Marketing'], ['label' => 'Seller coupons']],
+        ]);
+    }
+}

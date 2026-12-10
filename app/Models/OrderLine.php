@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'unit_price_paise', 'quantity', 'line_total_paise',
     'commission_slab_id', 'commission_rate_bps',
     'commission_flat_fee_paise', 'commission_paise',
-    'gst_rate_bps', 'taxable_paise', 'gst_paise',
+    'gst_rate_bps', 'taxable_paise', 'gst_paise', 'discount_paise',
 ])]
 class OrderLine extends Model
 {
@@ -35,6 +35,7 @@ class OrderLine extends Model
             'commission_rate_bps' => 'integer',
             'commission_flat_fee_paise' => 'integer',
             'commission_paise' => 'integer',
+            'discount_paise' => 'integer',
         ];
     }
 
@@ -69,10 +70,16 @@ class OrderLine extends Model
         return Money::fromPaise((int) $this->commission_paise);
     }
 
-    /** The line's share of the payout: what the seller keeps after commission. */
+    /** This line's share of the order's coupon discount. */
+    public function discount(): Money
+    {
+        return Money::fromPaise((int) $this->discount_paise);
+    }
+
+    /** The line's share of the payout: what the seller keeps after discount and commission. */
     public function netToSeller(): Money
     {
-        return $this->lineTotal()->subtract($this->commission());
+        return $this->lineTotal()->subtract($this->discount())->subtract($this->commission());
     }
 
     /** 1000 bps reads as "10.00%", the same way the slab shows it. */

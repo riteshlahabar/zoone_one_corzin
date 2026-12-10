@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'items_total_paise', 'delivery_fee_paise', 'grand_total_paise',
     'commission_total_paise', 'seller_payout_paise',
     'gst_total_paise', 'gst_supply', 'seller_gstin',
+    'coupon_id', 'coupon_code', 'discount_paise',
     'delivery_name', 'delivery_phone', 'delivery_address_line',
     'delivery_city', 'delivery_pincode', 'delivery_lat', 'delivery_lng',
 ])]
@@ -60,6 +61,7 @@ class Order extends Model
             'grand_total_paise' => 'integer',
             'commission_total_paise' => 'integer',
             'seller_payout_paise' => 'integer',
+            'discount_paise' => 'integer',
             'placed_at' => 'datetime',
             'delivered_at' => 'datetime',
             'status_changed_at' => 'datetime',
@@ -131,6 +133,12 @@ class Order extends Model
     public function itemsTotal(): Money
     {
         return Money::fromPaise((int) $this->items_total_paise);
+    }
+
+    /** The seller-funded coupon discount, already inside grand total and payout. */
+    public function discount(): Money
+    {
+        return Money::fromPaise((int) $this->discount_paise);
     }
 
     public function deliveryFee(): Money

@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Modules\Admin\Refund\Livewire\RefundRequestReview;
-use Modules\Customer\Order\Livewire\OrderDetail;
+use Modules\Customer\Order\Livewire\OrderReturns;
 use Modules\Seller\Wallet\Livewire\WalletLedger;
 use Tests\Smoke\Concerns\BuildsAWallet;
 use Tests\TestCase;
@@ -210,11 +210,11 @@ final class SellerPaymentHoldSmokeTest extends TestCase
     private function askForRefund(Order $order): RefundRequest
     {
         Livewire::actingAs($this->customer)
-            ->test(OrderDetail::class, ['id' => $order->id])
-            ->call('askForRefund')
-            ->set('refundReason', RefundReason::Damaged->value)
-            ->set('refundNote', 'The box arrived crushed and leaking.')
-            ->call('submitRefund')
+            ->test(OrderReturns::class, ['id' => $order->id])
+            ->set('include.'.$order->lines()->value('id'), true)
+            ->set('reason', RefundReason::Damaged->value)
+            ->set('note', 'The box arrived crushed and leaking.')
+            ->call('submit')
             ->assertHasNoErrors();
 
         return RefundRequest::query()->where('order_id', $order->id)->sole();

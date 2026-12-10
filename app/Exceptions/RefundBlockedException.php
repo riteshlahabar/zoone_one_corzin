@@ -47,6 +47,21 @@ final class RefundBlockedException extends RuntimeException
         return new self('This order was paid online, and an online payment can only be refunded in full.');
     }
 
+    public static function noItemsSelected(): self
+    {
+        return new self('Choose at least one item from this order.');
+    }
+
+    public static function invalidItem(): self
+    {
+        return new self('One of the chosen items is not on this order, or the quantity is more than was ordered.');
+    }
+
+    public static function notResolvableWithoutRefund(): self
+    {
+        return new self('Only a replacement or missing-item request can be resolved without a refund.');
+    }
+
     public static function badPhoto(): self
     {
         return new self('The photo must be a JPG, PNG or WEBP image of at most 4 MB.');
