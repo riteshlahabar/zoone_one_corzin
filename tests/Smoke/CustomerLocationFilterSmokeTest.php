@@ -124,7 +124,9 @@ final class CustomerLocationFilterSmokeTest extends TestCase
 
         $component->call('clear');
 
-        $this->assertNull(session(CustomerLocation::SESSION_KEY));
+        // Cleared to an empty choice, so a default address cannot creep back.
+        $this->assertSame('', session(CustomerLocation::SESSION_KEY));
+        $this->assertNull(app(CustomerLocation::class)->pincode());
     }
 
     public function test_the_picker_suggests_only_once_there_is_enough_typed(): void

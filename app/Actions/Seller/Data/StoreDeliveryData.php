@@ -7,13 +7,12 @@ namespace App\Actions\Seller\Data;
 use App\Enums\DeliveryType;
 use InvalidArgumentException;
 
-/** Where a store sits and how far it serves. */
+/** Where a store sits and how it hands over orders. Where it sells is SalesCoverageData. */
 final readonly class StoreDeliveryData
 {
     public function __construct(
         public string $lat,
         public string $lng,
-        public string $zoneRadiusKm,
         public DeliveryType $deliveryType,
     ) {}
 
@@ -34,7 +33,6 @@ final readonly class StoreDeliveryData
         return new self(
             lat: (string) $input['lat'],
             lng: (string) $input['lng'],
-            zoneRadiusKm: (string) $input['zone_radius_km'],
             deliveryType: $type,
         );
     }
@@ -45,7 +43,6 @@ final readonly class StoreDeliveryData
         return [
             'lat' => $this->lat,
             'lng' => $this->lng,
-            'zone_radius_km' => $this->zoneRadiusKm,
             'delivery_type' => $this->deliveryType->value,
         ];
     }

@@ -80,8 +80,10 @@ final class CheckoutBlockedException extends RuntimeException
         return new self("{$storeName} cannot take orders yet. Please try another store.");
     }
 
-    public static function notServiceable(string $storeName): self
+    public static function notServiceable(string $storeName, ?string $pincode = null): self
     {
-        return new self("{$storeName} does not deliver to that address.");
+        $where = $pincode !== null && $pincode !== '' ? "pincode {$pincode}" : 'that address';
+
+        return new self("{$storeName} does not deliver to {$where}. Choose an address in an area this store covers, or shop from a store that delivers there.");
     }
 }

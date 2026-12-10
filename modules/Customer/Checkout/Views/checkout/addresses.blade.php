@@ -76,9 +76,9 @@
         @endif
 
         <div class="deliverynote">
-            &check; {{ $cart->seller->store_name }} delivers within
-            {{ $cart->seller->zone_radius_km }} km of the store. An address outside that
-            is refused when the order is placed.
+            &check; {{ $cart->seller->store_name }} delivers to
+            {{ app(\App\Support\CoverageSummary::class)->for($cart->seller) }}. An address
+            outside that area is refused when the order is placed.
         </div>
     @endif
 </div>

@@ -158,8 +158,7 @@
                         </div>
                         <div class="aboutbox">
                             <b>Delivery area</b>
-                            <span>Within {{ rtrim(rtrim((string) $store->zone_radius_km, '0'), '.') }} km
-                                of {{ $store->city }} {{ $store->pincode }}</span>
+                            <span>{{ app(\App\Support\CoverageSummary::class)->for($store) }}</span>
                         </div>
                         <div class="aboutbox">
                             <b>On ZOONE ONE since</b>

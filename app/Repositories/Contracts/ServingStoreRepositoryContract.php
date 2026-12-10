@@ -4,31 +4,29 @@ declare(strict_types=1);
 
 namespace App\Repositories\Contracts;
 
+use App\Models\Seller;
+
 /**
- * The one answer to "which stores reach this pincode".
+ * The one answer to "which stores sell to this pincode".
  *
- * Its own contract rather than a method on SellerRepositoryContract, because
- * three callers need the same answer and must not each have their own: the
- * store directory, the product listings, and the service provider directory.
- * A product listing that disagreed with the store directory would offer an
- * item from a shop the directory had already hidden.
+ * Every storefront listing (stores, products, services, home strips, nearby)
+ * and every per-store check (item detail, checkout, bookings) asks here, so a
+ * listing and checkout can never disagree.
  */
 interface ServingStoreRepositoryContract
 {
     /**
-     * Ids of APPROVED stores whose declared delivery zone covers the
-     * centroid of `$pincode`.
+     * Ids of trading stores whose sales coverage includes `$pincode`: all
+     * India, the pincode's state, its city, the pincode itself, or the shop's
+     * own pincode.
      *
-     * An empty list means nothing serves that pincode — which is a real
-     * answer, and distinct from passing no pincode at all. A caller that has
-     * no pincode must not call this: it should leave its query unfiltered,
-     * because an empty storefront is a worse answer than an unfiltered one.
-     *
-     * A pincode that is valid but absent from the centroid table cannot be
-     * measured, so it falls back to stores sitting in that exact pincode —
-     * the smallest area the data can prove. See ServiceabilityChecker.
+     * An empty list is a real answer ("nobody sells here yet"). A caller with
+     * no pincode must not call this — it leaves its query unfiltered.
      *
      * @return list<int>
      */
     public function idsServingPincode(string $pincode): array;
+
+    /** The same coverage rule for one store, regardless of its trading state. */
+    public function sellerServesPincode(Seller $seller, string $pincode): bool;
 }

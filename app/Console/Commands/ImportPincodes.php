@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\PincodeCentroid;
+use App\Support\IndianStates;
 use App\Support\Pincode;
 use Illuminate\Console\Command;
 
@@ -20,6 +21,13 @@ use Illuminate\Console\Command;
  *
  *   pincode,lat,lng,city,state
  *
+ * or the government "All India Pincode Directory" CSV from data.gov.in as
+ * downloaded (pincode, district, statename, latitude, longitude, plus
+ * columns it ignores). It lists one row per post office, so a pincode
+ * repeats; the upsert keeps one. Rows without coordinates ("NA") are
+ * skipped. State names are mapped onto App\Support\IndianStates and
+ * all-caps city names are title-cased, so they match the seller forms.
+ *
  * Idempotent — it upserts on the pincode, so a corrected dataset can be run
  * over the top of an older one without clearing the table first.
  */
@@ -31,6 +39,18 @@ final class ImportPincodes extends Command
 
     /** Rows per upsert. Shared hosting, so memory matters more than speed. */
     private const CHUNK = 500;
+
+    /**
+     * Our names first, then the "All India Pincode Directory" names
+     * (data.gov.in): district is the city, statename the state.
+     */
+    private const HEADER_ALIASES = [
+        'pincode' => ['pincode'],
+        'lat' => ['lat', 'latitude'],
+        'lng' => ['lng', 'longitude', 'long'],
+        'city' => ['city', 'district', 'districtname'],
+        'state' => ['state', 'statename'],
+    ];
 
     public function handle(): int
     {
@@ -81,7 +101,8 @@ final class ImportPincodes extends Command
                 continue;
             }
 
-            $batch[] = $parsed;
+            // Keyed by pincode: the directory repeats one per post office.
+            $batch[$parsed['pincode']] = $parsed;
 
             if (count($batch) >= self::CHUNK) {
                 $imported += $this->flush($batch);
@@ -108,22 +129,28 @@ final class ImportPincodes extends Command
         $positions = [];
 
         foreach ($header as $index => $name) {
-            $positions[strtolower(trim((string) $name))] = $index;
+            // Strip a UTF-8 BOM: the government CSV starts with one.
+            $positions[strtolower(trim(str_replace("\u{FEFF}", '', (string) $name)))] = $index;
         }
 
-        foreach (['pincode', 'lat', 'lng', 'city', 'state'] as $required) {
-            if (! array_key_exists($required, $positions)) {
+        $map = [];
+
+        foreach (self::HEADER_ALIASES as $column => $aliases) {
+            foreach ($aliases as $alias) {
+                if (array_key_exists($alias, $positions)) {
+                    $map[$column] = $positions[$alias];
+
+                    break;
+                }
+            }
+
+            if (! array_key_exists($column, $map)) {
                 return null;
             }
         }
 
-        return [
-            'pincode' => $positions['pincode'],
-            'lat' => $positions['lat'],
-            'lng' => $positions['lng'],
-            'city' => $positions['city'],
-            'state' => $positions['state'],
-        ];
+        /** @var array{pincode: int, lat: int, lng: int, city: int, state: int} $map */
+        return $map;
     }
 
     /**
@@ -149,7 +176,9 @@ final class ImportPincodes extends Command
         }
 
         $city = trim((string) ($row[$columns['city']] ?? ''));
+        $city = $city === mb_strtoupper($city) ? mb_convert_case(mb_strtolower($city), MB_CASE_TITLE) : $city;
         $state = trim((string) ($row[$columns['state']] ?? ''));
+        $state = IndianStates::canonical($state) ?? $state;
 
         if ($city === '' || $state === '') {
             return null;
@@ -173,7 +202,7 @@ final class ImportPincodes extends Command
             return 0;
         }
 
-        PincodeCentroid::query()->upsert($batch, ['pincode'], ['lat', 'lng', 'city', 'state']);
+        PincodeCentroid::query()->upsert(array_values($batch), ['pincode'], ['lat', 'lng', 'city', 'state']);
 
         return count($batch);
     }

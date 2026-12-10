@@ -14,6 +14,7 @@ use App\Models\SuperCategory;
 use App\Models\User;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use App\Repositories\Contracts\PincodeRepositoryContract;
+use App\Support\IndianStates;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -81,6 +82,14 @@ final class RegisterSellerAction
             throw RegistrationBlockedException::pincodeNotMapped($data->pincode);
         }
 
+        // The chosen state must be the pincode's state, or customers there
+        // would find a store whose address names somewhere else.
+        $pincodeState = IndianStates::canonical((string) $centroid->state);
+
+        if ($data->state !== '' && $pincodeState !== null && $pincodeState !== IndianStates::canonical($data->state)) {
+            throw RegistrationBlockedException::pincodeOutsideState($data->pincode, $pincodeState);
+        }
+
         return DB::transaction(function () use ($data, $vertical, $centroid): Seller {
             $owner = User::query()->create([
                 'name' => $data->ownerName,
@@ -100,10 +109,11 @@ final class RegisterSellerAction
                 'phone' => $data->phone,
                 'email' => $data->email,
                 'address_line' => $data->addressLine,
-                // The centroid's own city and state, not the owner's typing,
-                // so the address agrees with the point it is measured from.
-                'city' => $centroid->city,
-                'state' => $centroid->state,
+                'address_line_2' => $data->addressLine2,
+                'landmark' => $data->landmark,
+                // Typed by the owner; the centroid's only when left blank.
+                'city' => $data->city !== '' ? $data->city : $centroid->city,
+                'state' => $data->state !== '' ? $data->state : ($pincodeState ?? $centroid->state),
                 'pincode' => $centroid->pincode,
                 'lat' => $centroid->lat,
                 'lng' => $centroid->lng,
