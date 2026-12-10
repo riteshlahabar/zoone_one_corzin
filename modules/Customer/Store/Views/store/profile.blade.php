@@ -15,9 +15,8 @@
     </div>
 
     <section class="storecover">
-        {{-- Design placeholder image, kept as a placeholder: sellers have no
-             image column and no media table was invented for one. --}}
-        <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=1500"
+        {{-- Neutral placeholder: sellers have no image column. --}}
+        <img src="{{ asset('assets/customer/placeholder.svg') }}"
             alt="{{ $store->store_name }} storefront">
         <div class="covercopy">
             <span>LOCAL BUSINESS &bull; ZOONE ONE</span>
@@ -108,11 +107,12 @@
                         <div class="products">
                             @foreach ($shelf as $item)
                                 <article class="product">
-                                    {{-- Design placeholder image, kept as a placeholder. --}}
-                                    <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=400"
+                                    {{-- The item's own image URL, else the neutral placeholder. --}}
+                                    @php($photo = (string) $item->image_path)
+                                    <img src="{{ preg_match('#^https?://#i', $photo) === 1 ? $photo : asset('assets/customer/placeholder.svg') }}"
                                         alt="{{ $item->name }}" loading="lazy">
                                     <div class="productbody">
-                                        <h4>{{ $item->name }}</h4>
+                                        <h4>@include('customer::catalog.food-dot', ['foodType' => $item->foodType()]) {{ $item->name }}</h4>
                                         <span class="unit">{{ $item->unit_label }}</span>
                                         <div><span class="price">{{ $item->listingPriceLabel() }}</span></div>
                                         <a class="smallbtn" wire:navigate

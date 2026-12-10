@@ -4,6 +4,8 @@
 
     $live = ! $gateway instanceof OfflineGateway;
     $cards = [
+        ['Business settings', 'Name, logo, contact, social links, seller signup and maintenance switches.', 'admin.setting.business', 'fa-store'],
+        ['Content pages', 'Terms, privacy, refund, about and seller terms shown in the footer.', 'admin.cms.index', 'fa-file-lines'],
         ['Subscription plans', 'Plans sellers buy to stay live.', 'admin.subscription.plan.index', 'fa-crown'],
         ['Commission', 'What the platform takes on each order.', 'admin.commission.index', 'fa-percent'],
         ['GST rates', 'Rates sellers pick for their products.', 'admin.gst.index', 'fa-file-invoice'],

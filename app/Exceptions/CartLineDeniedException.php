@@ -35,6 +35,12 @@ final class CartLineDeniedException extends RuntimeException
         return new self("{$storeName} is not taking orders at the moment.");
     }
 
+    /** The seller caps how many of this item one order may hold. */
+    public static function overOrderLimit(Item $item, int $limit): self
+    {
+        return new self("You can buy at most {$limit} of {$item->name} in one order.");
+    }
+
     public static function notEnoughStock(Item $item): self
     {
         return new self("Only {$item->stock_qty} of {$item->name} left.");

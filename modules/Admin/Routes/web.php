@@ -10,6 +10,8 @@ use Modules\Admin\Catalog\Livewire\ItemList;
 use Modules\Admin\Catalog\Livewire\ItemModeration;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Category\Livewire\CategoryList;
+use Modules\Admin\Cms\Livewire\CmsPageForm;
+use Modules\Admin\Cms\Livewire\CmsPageList;
 use Modules\Admin\Commission\Livewire\CommissionSlabForm;
 use Modules\Admin\Commission\Livewire\CommissionSlabList;
 use Modules\Admin\Customer\Livewire\CustomerDetail;
@@ -42,6 +44,7 @@ use Modules\Admin\Seller\Livewire\SellerCommissionForm;
 use Modules\Admin\Seller\Livewire\SellerList;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
+use Modules\Admin\Setting\Livewire\BusinessSettingsForm;
 use Modules\Admin\Setting\Livewire\MailSettingsForm;
 use Modules\Admin\Setting\Livewire\ReviewSettingsForm;
 use Modules\Admin\Setting\Livewire\SystemSettings;
@@ -189,6 +192,12 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('create', PincodeForm::class)->name('create');
             Route::get('{pincode}/edit', PincodeForm::class)->where('pincode', '[1-9][0-9]{5}')->name('edit');
         });
+        // Content pages shown on the storefront at /page/{slug}.
+        Route::prefix('pages')->name('cms.')->group(function (): void {
+            Route::get('/', CmsPageList::class)->name('index');
+            Route::get('create', CmsPageForm::class)->name('create');
+            Route::get('{id}/edit', CmsPageForm::class)->whereNumber('id')->name('edit');
+        });
         // Customer reviews: 1–3★ wait here for a decision; any review can be
         // hidden, but only for a listed reason.
         Route::prefix('reviews')->name('review.')->group(function (): void {
@@ -209,6 +218,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('/', SystemSettings::class)->name('index');
             Route::get('mail', MailSettingsForm::class)->name('mail');
             Route::get('reviews', ReviewSettingsForm::class)->name('reviews');
+            Route::get('business', BusinessSettingsForm::class)->name('business');
         });
     });
 });

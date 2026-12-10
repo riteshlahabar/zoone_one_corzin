@@ -24,6 +24,8 @@ use Livewire\Attributes\Url;
  */
 trait FiltersTheListing
 {
+    private const MAX_SEARCH = 100;
+
     /**
      * The chosen sub-categories. Always intersected with this category's own
      * children before use, so a hand-edited payload cannot list a branch of
@@ -42,10 +44,15 @@ trait FiltersTheListing
     #[Url(as: 'sort', except: 'recommended')]
     public string $sort = 'recommended';
 
+    /** Words matched against the item name and the seller's search tags. */
+    #[Url(as: 'q', except: '')]
+    public string $search = '';
+
     /** Rupee amounts as typed. Money turns them into paise; nothing stays a float. */
     protected function rules(): array
     {
         return [
+            'search' => ['nullable', 'string', 'max:'.self::MAX_SEARCH],
             'minPrice' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'maxPrice' => array_values(array_filter([
                 'nullable', 'numeric', 'min:0', 'max:1000000',
@@ -59,6 +66,7 @@ trait FiltersTheListing
     protected function messages(): array
     {
         return [
+            'search.max' => 'Keep the search to '.self::MAX_SEARCH.' characters or fewer.',
             'minPrice.numeric' => 'Enter the lowest price as a number, like 499.',
             'minPrice.min' => 'The lowest price cannot be less than ₹0.',
             'minPrice.max' => 'The lowest price cannot be more than ₹10,00,000.',
@@ -75,6 +83,7 @@ trait FiltersTheListing
      */
     public function applyFilters(): void
     {
+        $this->validateFieldAndFocus('search');
         $this->validateFieldAndFocus('minPrice');
         $this->validateFieldAndFocus('maxPrice');
 
@@ -86,6 +95,7 @@ trait FiltersTheListing
         $this->subs = [];
         $this->minPrice = '';
         $this->maxPrice = '';
+        $this->search = '';
         $this->sort = 'recommended';
 
         $this->resetValidation();
@@ -144,6 +154,14 @@ trait FiltersTheListing
         }
 
         return $ids;
+    }
+
+    /** The search as the repository takes it; an over-long `?q=` is ignored. */
+    protected function searchTerm(): ?string
+    {
+        $term = trim($this->search);
+
+        return $term === '' || mb_strlen($term) > self::MAX_SEARCH ? null : $term;
     }
 
     protected function minPaise(): ?int

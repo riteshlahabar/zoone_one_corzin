@@ -22,6 +22,8 @@ final readonly class SuperCategoryData
         public ?string $accentColour,
         public int $sortOrder,
         public bool $isActive,
+        /** Whether its items carry the veg / non-veg / egg mark. */
+        public bool $usesFoodType = false,
     ) {}
 
     /** @param  array<string, mixed>  $input  Already validated by a Form Request or Livewire rules. */
@@ -37,6 +39,7 @@ final readonly class SuperCategoryData
             accentColour: $accent === '' ? null : $accent,
             sortOrder: (int) ($input['sort_order'] ?? 0),
             isActive: (bool) ($input['is_active'] ?? true),
+            usesFoodType: (bool) ($input['uses_food_type'] ?? false),
         );
     }
 
@@ -49,6 +52,7 @@ final readonly class SuperCategoryData
             'accent_colour' => $this->accentColour,
             'sort_order' => $this->sortOrder,
             'is_active' => $this->isActive,
+            'uses_food_type' => $this->usesFoodType,
         ];
     }
 }

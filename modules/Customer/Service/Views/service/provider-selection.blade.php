@@ -57,7 +57,7 @@
                     @endphp
                     <article class="provider">
                         <div class="photo">
-                            <img src="https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=300" alt="{{ $provider->store_name }}" loading="lazy">
+                            <img src="{{ asset('assets/customer/placeholder.svg') }}" alt="{{ $provider->store_name }}" loading="lazy">
                             <span class="verified">&check; VERIFIED</span>
                         </div>
                         <div>

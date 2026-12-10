@@ -80,6 +80,19 @@
                 </div>
 
                 <div class="filter-group">
+                    <h4>Search</h4>
+                    <div class="field" data-field="search">
+                        <label for="search" class="sr-only">Search this category by name or tag</label>
+                        <input id="search" type="search" maxlength="100" placeholder="Name or tag, e.g. spicy"
+                            wire:model="search" wire:keydown.enter="applyFilters"
+                            style="width:100%;padding:9px 11px;border:1px solid #dfe3ee;border-radius:10px">
+                        @error('search')
+                            <span class="field-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="filter-group">
                     <h4>Sub-category</h4>
                     @forelse ($subcategories as $child)
                         <label>

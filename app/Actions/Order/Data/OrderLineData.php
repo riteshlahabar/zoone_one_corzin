@@ -35,6 +35,8 @@ final readonly class OrderLineData
         public Money $commissionFlatFee,
         public Money $commission,
         public int $gstRateBps = 0,
+        /** HSN/SAC as it stood at placement — printed on the GST invoice. */
+        public ?string $hsnCode = null,
     ) {}
 
     public static function fromItem(Item $item, int $quantity, CommissionSlab $slab, int $gstRateBps = 0): self
@@ -58,6 +60,7 @@ final readonly class OrderLineData
             commissionFlatFee: $slab->flatFee(),
             commission: self::cap($slab->commissionOn($lineTotal), $lineTotal),
             gstRateBps: $gstRateBps,
+            hsnCode: $item->hsnCode(),
         );
     }
 
@@ -81,6 +84,7 @@ final readonly class OrderLineData
             'item_name' => $this->itemName,
             'unit_label' => $this->unitLabel,
             'sku' => $this->sku,
+            'hsn_code' => $this->hsnCode,
             'unit_price_paise' => $this->unitPrice->toPaise(),
             'quantity' => $this->quantity,
             'line_total_paise' => $this->lineTotal->toPaise(),

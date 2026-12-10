@@ -1,0 +1,254 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Smoke;
+
+use App\Actions\Cart\UpdateCartLineAction;
+use App\Actions\Order\Data\PlaceOrderData;
+use App\Actions\Order\PlaceOrderAction;
+use App\Enums\FoodType;
+use App\Exceptions\CartLineDeniedException;
+use App\Exceptions\CheckoutBlockedException;
+use App\Models\Item;
+use App\Support\TagList;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Testing\File;
+use Illuminate\Http\UploadedFile;
+use Livewire\Livewire;
+use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
+use Modules\Customer\Catalog\Livewire\ItemListing;
+use Modules\Seller\Catalog\Livewire\ItemForm;
+use Modules\Seller\Catalog\Livewire\ItemList;
+use Tests\Smoke\Concerns\BuildsACustomerBasket;
+use Tests\TestCase;
+
+/**
+ * Item extra fields (10-12-2026): HSN/SAC, purchase price, max per order,
+ * food type (behind super_categories.uses_food_type) and search tags.
+ *
+ *   php artisan test --testsuite=Smoke --filter=ItemExtraFieldsSmokeTest
+ */
+final class ItemExtraFieldsSmokeTest extends TestCase
+{
+    use BuildsACustomerBasket, RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->buildBasketFixture('extras');
+    }
+
+    private function fillBasics(mixed $form, string $name = 'Paneer tikka', string $price = '200'): mixed
+    {
+        return $form->set('form.category_id', (string) $this->category->id)
+            ->set('form.name', $name)
+            ->set('form.unit_label', '250 g')
+            ->set('form.price_rupees', $price)
+            ->set('form.stock_qty', '10');
+    }
+
+    public function test_the_seller_form_saves_every_extra_field(): void
+    {
+        $this->fillBasics(Livewire::actingAs($this->owner)->test(ItemForm::class))
+            ->set('form.purchase_rupees', '150.50')
+            ->set('form.max_per_order', '3')
+            ->set('form.hsn_code', '0402')
+            ->set('form.tags', ' Spicy, Starter ,spicy,  Paneer  Dish ')
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $item = Item::query()->where('name', 'Paneer tikka')->firstOrFail();
+
+        $this->assertSame(15050, $item->purchase_price_paise, 'Rupees in, integer paise stored.');
+        $this->assertSame(3, $item->max_per_order);
+        $this->assertSame('0402', $item->hsn_code);
+        $this->assertSame('spicy,starter,paneer dish', $item->tags);
+        $this->assertSame(4950, $item->margin_paise);
+        $this->assertSame(FoodType::NotApplicable, $item->food_type, 'No food type outside a flagged vertical.');
+        $this->assertArrayNotHasKey('purchase_price_paise', $item->toArray(), 'Cost never serialises.');
+    }
+
+    public function test_bad_extras_get_their_own_messages_and_blank_means_none(): void
+    {
+        $this->fillBasics(Livewire::actingAs($this->owner)->test(ItemForm::class))
+            ->set('form.hsn_code', '12ab')
+            ->set('form.max_per_order', '0')
+            ->set('form.purchase_rupees', '-5')
+            ->call('submit')
+            ->assertHasErrors(['form.hsn_code' => 'regex', 'form.max_per_order' => 'min', 'form.purchase_rupees' => 'min'])
+            ->assertSee('The HSN/SAC code must be 4 to 8 digits');
+
+        $this->fillBasics(Livewire::actingAs($this->owner)->test(ItemForm::class), 'Plain item')
+            ->call('submit')->assertHasNoErrors();
+
+        $plain = Item::query()->where('name', 'Plain item')->firstOrFail();
+        $this->assertNull($plain->hsn_code);
+        $this->assertNull($plain->purchase_price_paise);
+        $this->assertNull($plain->max_per_order);
+        $this->assertNull($plain->tags);
+    }
+
+    public function test_purchase_above_price_warns_but_still_saves(): void
+    {
+        $this->fillBasics(Livewire::actingAs($this->owner)->test(ItemForm::class), 'Loss leader', '100')
+            ->set('form.purchase_rupees', '120')
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $this->assertSame(-2000, Item::query()->where('name', 'Loss leader')->firstOrFail()->margin_paise);
+        $this->assertStringContainsString('higher than its selling price', (string) session('warning'));
+    }
+
+    public function test_margin_shows_on_the_seller_list(): void
+    {
+        $item = $this->makePublishedItem('Margin pack', '200');
+        $item->forceFill(['purchase_price_paise' => 12000])->save();
+
+        Livewire::actingAs($this->owner)->test(ItemList::class)
+            ->assertSee('Margin')
+            ->assertSee('80.00');
+    }
+
+    public function test_food_type_appears_only_when_the_super_category_uses_it(): void
+    {
+        $this->actingAs($this->owner)->get(route('seller.item.create'))->assertOk()->assertDontSee('Food type');
+
+        $this->vertical->forceFill(['uses_food_type' => true])->save();
+
+        $this->actingAs($this->owner)->get(route('seller.item.create'))->assertOk()->assertSee('Food type');
+
+        $this->fillBasics(Livewire::actingAs($this->owner)->test(ItemForm::class), 'Chicken roll')
+            ->call('submit')
+            ->assertHasErrors(['form.food_type' => 'required']);
+
+        $this->fillBasics(Livewire::actingAs($this->owner)->test(ItemForm::class), 'Chicken roll')
+            ->set('form.food_type', 'non_veg')
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $item = Item::query()->where('name', 'Chicken roll')->firstOrFail();
+        $this->assertSame(FoodType::NonVeg, $item->food_type);
+
+        $this->get(route('customer.item', ['id' => $item->id]))
+            ->assertOk()->assertSee('food-dot', false)->assertSee('Non-veg');
+    }
+
+    public function test_admin_switches_the_food_type_flag(): void
+    {
+        $this->actingAs($this->marketplaceAdmin);
+
+        Livewire::test(SuperCategoryForm::class, ['id' => $this->vertical->id])
+            ->set('form.uses_food_type', true)
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $this->assertTrue($this->vertical->refresh()->uses_food_type);
+    }
+
+    public function test_max_per_order_is_enforced_in_cart_and_checkout(): void
+    {
+        $item = $this->makePublishedItem('Capped pack');
+        $item->forceFill(['max_per_order' => 2])->save();
+
+        $cart = $this->addToBasket($item, 2);
+
+        try {
+            $this->addToBasket($item, 1);
+            $this->fail('A third one must be refused.');
+        } catch (CartLineDeniedException $e) {
+            $this->assertSame('You can buy at most 2 of Capped pack in one order.', $e->getMessage());
+        }
+
+        try {
+            app(UpdateCartLineAction::class)->handle($cart->lines->first(), 3);
+            $this->fail('Raising the line past the cap must be refused.');
+        } catch (CartLineDeniedException $e) {
+            $this->assertStringContainsString('at most 2', $e->getMessage());
+        }
+
+        // The seller lowers the cap after the basket was filled.
+        $item->forceFill(['max_per_order' => 1])->save();
+
+        $this->expectException(CheckoutBlockedException::class);
+        $this->expectExceptionMessage('You can buy at most 1 of Capped pack in one order.');
+
+        app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart->refresh(), $this->makeAddress()));
+    }
+
+    public function test_hsn_is_snapshotted_and_printed_on_the_invoice(): void
+    {
+        $item = $this->makePublishedItem('Ghee tin');
+        $item->forceFill(['hsn_code' => '04059020'])->save();
+        $this->store->forceFill(['gstin' => '27ABCDE1234F1Z5'])->save();
+
+        $order = app(PlaceOrderAction::class)->handle(
+            PlaceOrderData::delivery($this->addToBasket($item), $this->makeAddress()),
+        );
+
+        $item->forceFill(['hsn_code' => '1111'])->save();
+        $line = $order->lines->first();
+        $this->assertSame('04059020', $line->refresh()->hsn_code, 'A later edit never rewrites the order.');
+
+        $html = view('invoice.gst', [
+            'order' => $order->load(['lines', 'seller', 'customer']), 'registered' => true, 'interState' => false,
+            'taxablePaise' => 0, 'gstPaise' => 0, 'cgstPaise' => 0, 'sgstPaise' => 0,
+        ])->render();
+
+        $this->assertStringContainsString('HSN/SAC', $html);
+        $this->assertStringContainsString('04059020', $html);
+
+        $this->actingAs($this->customer)->get(route('customer.order.invoice', $order->id))->assertOk();
+    }
+
+    public function test_tags_feed_the_storefront_search(): void
+    {
+        $tagged = $this->makePublishedItem('Chef special');
+        $tagged->forceFill(['tags' => TagList::normalise('Hyderabadi, Dum')])->save();
+        $this->makePublishedItem('Plain rice');
+
+        Livewire::test(ItemListing::class, ['category' => 'biryani'])
+            ->set('search', 'hyderabadi')
+            ->call('applyFilters')
+            ->assertHasNoErrors()
+            ->assertSee('Chef special')
+            ->assertDontSee('Plain rice');
+
+        Livewire::test(ItemListing::class, ['category' => 'biryani'])
+            ->set('search', str_repeat('x', 101))
+            ->call('applyFilters')
+            ->assertHasErrors(['search' => 'max']);
+    }
+
+    public function test_import_reads_the_extra_columns(): void
+    {
+        $file = $this->sellerImportFile([
+            ['biryani', 'Imported pack', '', '', '1 kg', '250', '1', '5', '', '200', '1006', '4', 'veg', 'Rice, Basmati'],
+        ]);
+
+        Livewire::actingAs($this->owner)->test(ItemList::class)
+            ->set('importFile', $file)
+            ->call('import')
+            ->assertHasNoErrors();
+
+        $item = Item::query()->where('name', 'Imported pack')->firstOrFail();
+        $this->assertSame(20000, $item->purchase_price_paise);
+        $this->assertSame('1006', $item->hsn_code);
+        $this->assertSame(4, $item->max_per_order);
+        $this->assertSame('rice,basmati', $item->tags);
+        $this->assertSame(FoodType::NotApplicable, $item->food_type, 'Ignored outside a flagged vertical.');
+    }
+
+    /** @param  list<list<string>>  $rows */
+    private function sellerImportFile(array $rows): File
+    {
+        $csv = implode(',', ItemList::IMPORT_COLUMNS)."\n";
+
+        foreach ($rows as $row) {
+            $csv .= '"'.implode('","', $row)."\"\n";
+        }
+
+        return UploadedFile::fake()->createWithContent('my-catalog.csv', $csv);
+    }
+}

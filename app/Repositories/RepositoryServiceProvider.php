@@ -7,8 +7,10 @@ namespace App\Repositories;
 use App\Repositories\Contracts\AccountSessionRepositoryContract;
 use App\Repositories\Contracts\AddressRepositoryContract;
 use App\Repositories\Contracts\BookingRepositoryContract;
+use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\CatalogRepositoryContract;
+use App\Repositories\Contracts\CmsPageRepositoryContract;
 use App\Repositories\Contracts\CommissionRepositoryContract;
 use App\Repositories\Contracts\CustomerRepositoryContract;
 use App\Repositories\Contracts\EmailOtpRepositoryContract;
@@ -53,7 +55,9 @@ class RepositoryServiceProvider extends ServiceProvider
         AccountSessionRepositoryContract::class => AccountSessionRepository::class,
         AddressRepositoryContract::class => AddressRepository::class,
         BookingRepositoryContract::class => BookingRepository::class,
+        BusinessSettingRepositoryContract::class => BusinessSettingRepository::class,
         CartRepositoryContract::class => CartRepository::class,
+        CmsPageRepositoryContract::class => CmsPageRepository::class,
         CatalogRepositoryContract::class => CatalogRepository::class,
         CommissionRepositoryContract::class => CommissionRepository::class,
         CustomerRepositoryContract::class => CustomerRepository::class,

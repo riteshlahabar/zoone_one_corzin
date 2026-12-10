@@ -17,19 +17,15 @@ use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
  *
  * Public by design: a guest must reach it, so there is no gate and no record
  * lookup — the screen takes no id, no slug and no query string, which is why
- * it has no IDOR surface to scope. The three data strips it does show come
- * from repositories that filter on publicly-listed status themselves
- * (CatalogRepository's active verticals, ItemRepository's published-and-
- * in-stock items of approved stores, SellerRepository's approved stores), so
- * this class never writes a where clause of its own.
+ * it has no IDOR surface to scope. Every data strip comes from repositories
+ * that filter on publicly-listed status themselves (CatalogRepository's active
+ * verticals, ItemRepository's published-and-in-stock items of approved stores,
+ * SellerRepository's approved stores), so this class never writes a where
+ * clause of its own.
  *
- * Content comes from the canonical design page's `<main id="home">`. Five of
- * its nine sections — the offers strip, the services strip, the nearby
- * explorer, the testimonials and the seller banner — have no domain behind
- * them in this phase, so they stay as the design's own static placeholders
- * (its own "demo"/"illustrative" wording kept) and their links either go to a
- * registered route or call the shell's notify(). No model, table or Action was
- * invented to make them real.
+ * Content comes from the canonical design page's `<main id="home">`. The
+ * design's demo-only sections (offers, testimonials) had no data behind them
+ * and were removed; every remaining strip renders real rows or an empty state.
  */
 #[Layout('customer::layouts.app')]
 #[Title('ZOONE ONE — Discover Offers. Shop Smart.')]
@@ -44,6 +40,9 @@ final class Storefront extends Component
     /** One row of four, as the design has it. */
     private const PRODUCT_CARDS = 4;
 
+    /** One row of three service categories, as the design has it. */
+    private const SERVICE_TILES = 3;
+
     public function render(): View
     {
         // Read once and passed down, never re-read per strip: the repositories
@@ -54,6 +53,7 @@ final class Storefront extends Component
 
         return view('customer::home.storefront', [
             'categoryTiles' => $this->categoryTiles(self::CATEGORY_TILES),
+            'serviceTiles' => $this->serviceTiles(self::SERVICE_TILES),
             'productCards' => $this->productCards(self::PRODUCT_CARDS, $pincode),
             'storeCards' => $stores['cards'],
             'storesTopRated' => $stores['topRated'],

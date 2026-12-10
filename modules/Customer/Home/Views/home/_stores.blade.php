@@ -3,7 +3,7 @@
     4.0) over at least the admin minimum count of reviews (default 3), chosen
     by TopRatedStoreRepository. When none qualify yet, the plain store list is
     shown under the old heading and no rating is claimed.
-    Store artwork is the design's placeholder set: `sellers` has no image column.
+    Store artwork is the neutral placeholder: `sellers` has no image column.
 --}}
 @push('styles')
     <style>

@@ -6,14 +6,14 @@
     dropped: there is no reviews table, no wishlist screen and no pin for a
     guest. What is left is every fact the sellers table actually holds.
 
-    The cover image keeps the design's Unsplash URL as a placeholder — sellers
+    The cover image is the neutral placeholder — sellers
     have no image column and no media table was invented for one.
 
     Expects: $store
 --}}
 <article class="store">
     <div class="cover">
-        <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=700"
+        <img src="{{ asset('assets/customer/placeholder.svg') }}"
             alt="{{ $store->store_name }} storefront" loading="lazy">
         <span class="cover-badge">&check; VERIFIED STORE</span>
     </div>

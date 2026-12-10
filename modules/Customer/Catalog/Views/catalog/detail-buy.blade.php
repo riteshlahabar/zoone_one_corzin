@@ -47,6 +47,10 @@
         wire:loading.attr="disabled">Buy Now &#8599;</button>
 </div>
 
+@if ($orderCap !== null)
+    <p class="low-stock-note">Limit {{ $orderCap }} per order</p>
+@endif
+
 @error('quantity')
     <span class="qty-error">{{ $message }}</span>
 @enderror

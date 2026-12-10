@@ -1,12 +1,13 @@
 {{--
-    The four value-proposition strip under the banner. Static copy, no links —
+    The three value-proposition strip under the banner (the design's fourth,
+    "Local offers", was dropped: no offers feature exists). No links —
     the design has none here either, so nothing is faked.
     `.qicon` comes from the shell's chrome.
 --}}
 @push('styles')
     <style>
         .quick{padding:19px 0;border-bottom:1px solid var(--line)}
-        .quickgrid{display:grid;grid-template-columns:repeat(4,1fr)}
+        .quickgrid{display:grid;grid-template-columns:repeat(3,1fr)}
         .quickitem{display:flex;align-items:center;gap:12px;padding:5px 20px;border-right:1px solid var(--line)}
         .quickitem:first-child{padding-left:0}
         .quickitem:last-child{border:0}
@@ -35,10 +36,6 @@
         <div class="quickitem">
             <span class="qicon" aria-hidden="true">&#10035;</span>
             <div><strong>Book local services</strong><small>Find help around you</small></div>
-        </div>
-        <div class="quickitem">
-            <span class="qicon" aria-hidden="true">&#65285;</span>
-            <div><strong>Local offers</strong><small>Deals in your area</small></div>
         </div>
     </div>
 </div>

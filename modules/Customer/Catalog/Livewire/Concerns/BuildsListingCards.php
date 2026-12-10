@@ -16,19 +16,15 @@ use Illuminate\Support\Str;
  * through App\Support\Money, because a rupee figure must never be assembled in
  * Blade. And `items.image_path` is seller-supplied free text with no upload
  * pipeline behind it, so it is only used when it is an https URL or a
- * site-relative path — otherwise the card falls back to the design page's own
- * Unsplash placeholder, which stays a placeholder: no media table, no asset
- * pipeline, exactly as the design package intends.
+ * site-relative path — otherwise the card shows the storefront's one neutral
+ * placeholder graphic, never a stock photo.
  */
 trait BuildsListingCards
 {
-    /** The design page's first product photo, reused when a row has no image. */
-    private const PLACEHOLDER = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700';
-
     /**
      * @return array{
      *     id: int, name: string, store: string, category: string,
-     *     unit: string, price: string, photo: string, url: ?string
+     *     unit: string, price: string, food: string, photo: string, url: ?string
      * }
      */
     private function listingCard(Item $item): array
@@ -40,6 +36,7 @@ trait BuildsListingCards
             'category' => (string) ($item->category?->name ?? ''),
             'unit' => (string) $item->unit_label,
             'price' => $item->listingPriceLabel(),
+            'food' => $item->foodType()->value,
             'photo' => self::photo($item->image_path),
             'url' => Route::has('customer.item')
                 ? route('customer.item', ['id' => (int) $item->id])
@@ -55,6 +52,6 @@ trait BuildsListingCards
     {
         $path = trim((string) $path);
 
-        return Str::startsWith($path, ['https://', '/']) ? $path : self::PLACEHOLDER;
+        return Str::startsWith($path, ['https://', '/']) ? $path : asset('assets/customer/placeholder.svg');
     }
 }

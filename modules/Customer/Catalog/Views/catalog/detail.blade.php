@@ -16,11 +16,11 @@
     $seller = $item->seller;
     $category = $item->category;
     $vertical = $category?->superCategory;
-    $placeholder = 'https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?w=900&auto=format&fit=crop&q=90';
+    $placeholder = asset('assets/customer/placeholder.svg');
 
     // A seller-stored image_path only reaches an <img src> when it is an
     // http(s) URL, so a stored value can never become a javascript: or data:
-    // URI. Anything else falls back to the design's placeholder.
+    // URI. Anything else falls back to the neutral placeholder.
     $imageUrl = static fn (?string $path): string => is_string($path) && preg_match('#^https?://#i', $path) === 1
         ? $path
         : $placeholder;
@@ -51,7 +51,7 @@
             <div class="product-layout">
                 <div class="gallery">
                     <div class="main-photo">
-                        {{-- The design's Unsplash URL stays a placeholder until a
+                        {{-- The neutral placeholder shows until a
                              seller has stored an image for this row. --}}
                         <img src="{{ $imageUrl($item->image_path) }}" alt="{{ $item->name }}">
                         <span class="zoom-note">Hover to explore image</span>
@@ -61,9 +61,13 @@
                 <div class="product-info">
                     <span class="store-tag">&#10022; VERIFIED LOCAL STORE</span>
 
-                    <h1>{{ $item->name }}</h1>
+                    <h1>@include('customer::catalog.food-dot', ['foodType' => $item->foodType()]) {{ $item->name }}</h1>
 
                     <div class="unit-line">
+                        @if ($item->foodType()->hasMark())
+                            <span>{{ $item->foodType()->label() }}</span>
+                            <span>&middot;</span>
+                        @endif
                         <span>Sold as <b>{{ $selected->unit_label }}</b></span>
                         @if ($category)
                             <span>&middot;</span>

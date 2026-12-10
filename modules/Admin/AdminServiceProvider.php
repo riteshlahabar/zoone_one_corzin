@@ -12,6 +12,8 @@ use Modules\Admin\Catalog\Livewire\ItemList;
 use Modules\Admin\Catalog\Livewire\ItemModeration;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Category\Livewire\CategoryList;
+use Modules\Admin\Cms\Livewire\CmsPageForm;
+use Modules\Admin\Cms\Livewire\CmsPageList;
 use Modules\Admin\Commission\Livewire\CommissionSlabForm;
 use Modules\Admin\Commission\Livewire\CommissionSlabList;
 use Modules\Admin\Customer\Livewire\CustomerDetail;
@@ -41,6 +43,7 @@ use Modules\Admin\Seller\Livewire\SellerCommissionForm;
 use Modules\Admin\Seller\Livewire\SellerList;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
+use Modules\Admin\Setting\Livewire\BusinessSettingsForm;
 use Modules\Admin\Setting\Livewire\MailSettingsForm;
 use Modules\Admin\Setting\Livewire\ReviewSettingsForm;
 use Modules\Admin\Setting\Livewire\SystemSettings;
@@ -101,6 +104,9 @@ class AdminServiceProvider extends ServiceProvider
         'admin.gst-rate-form' => GstRateForm::class,
         'admin.pincode-form' => PincodeForm::class,
         'admin.review-moderation' => ReviewModeration::class,
+        'admin.cms-page-list' => CmsPageList::class,
+        'admin.cms-page-form' => CmsPageForm::class,
+        'admin.business-settings-form' => BusinessSettingsForm::class,
     ];
 
     public function boot(): void

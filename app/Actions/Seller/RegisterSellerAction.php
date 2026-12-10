@@ -12,6 +12,7 @@ use App\Models\Category;
 use App\Models\Seller;
 use App\Models\SuperCategory;
 use App\Models\User;
+use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use App\Repositories\Contracts\PincodeRepositoryContract;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -40,11 +41,18 @@ final class RegisterSellerAction
 {
     public function __construct(
         private readonly PincodeRepositoryContract $pincodes,
+        private readonly BusinessSettingRepositoryContract $settings,
     ) {}
 
     /** @throws RegistrationBlockedException */
     public function handle(SellerRegistrationData $data): Seller
     {
+        // Admin → Business settings can close self-signup. The screen says so;
+        // this refuses a submit that raced the switch.
+        if (! $this->settings->current()->seller_signup_enabled) {
+            throw RegistrationBlockedException::signupClosed();
+        }
+
         $vertical = SuperCategory::query()
             ->active()
             ->whereNotNull('type')

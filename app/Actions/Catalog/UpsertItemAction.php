@@ -28,11 +28,19 @@ final class UpsertItemAction
         $this->assertCategoryStockedByStore($data, $seller);
         $this->assertKindSoldByStore($data, $seller, $item);
 
-        if ($item === null) {
-            return Item::query()->create($data->toAttributes());
+        $attributes = $data->toAttributes();
+
+        // Food type belongs only to a super-category whose admin switched it
+        // on. Elsewhere a posted value is dropped, never stored.
+        if (! $seller->superCategory?->uses_food_type) {
+            unset($attributes['food_type']);
         }
 
-        $item->update($data->toAttributes());
+        if ($item === null) {
+            return Item::query()->create($attributes);
+        }
+
+        $item->update($attributes);
 
         return $item->refresh();
     }

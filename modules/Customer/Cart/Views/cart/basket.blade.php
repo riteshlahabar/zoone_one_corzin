@@ -8,8 +8,8 @@
 --}}
 <div class="vendor">
     <div class="vendorhead">
-        {{-- Placeholder image, as in the design: stores carry no logo column. --}}
-        <img class="vendorlogo" src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=100&q=80" alt=""
+        {{-- Neutral placeholder: stores carry no logo column. --}}
+        <img class="vendorlogo" src="{{ asset('assets/customer/placeholder.svg') }}" alt=""
             aria-hidden="true">
         <div>
             <div class="vendorname">

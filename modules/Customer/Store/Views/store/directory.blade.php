@@ -35,8 +35,8 @@
         </div>
 
         <div class="hero-art">
-            {{-- Design placeholder image, kept as a placeholder. --}}
-            <img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=900"
+            {{-- Neutral placeholder graphic. --}}
+            <img src="{{ asset('assets/customer/placeholder.svg') }}"
                 alt="A modern local retail store">
         </div>
     </section>
