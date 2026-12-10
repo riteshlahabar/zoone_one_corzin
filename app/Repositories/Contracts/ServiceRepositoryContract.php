@@ -49,7 +49,7 @@ interface ServiceRepositoryContract
      *
      * @param  list<int>  $sellerIds
      * @param  list<int>  $categoryIds  empty for every category
-     * @return array<int, list<array{id: int, name: string}>> keyed by seller id
+     * @return array<int, list<array{id: int, name: string, image_path: ?string}>> keyed by seller id
      */
     public function servicesForSellers(array $sellerIds, array $categoryIds = []): array;
 

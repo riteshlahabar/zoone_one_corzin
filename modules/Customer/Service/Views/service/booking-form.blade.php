@@ -16,7 +16,8 @@
         <b>Book a service</b>
     </div>
 
-    <section class="hero">
+    @php($heroPhoto = \App\Support\ItemPhotoUrl::cssUrl($service->image_path))
+    <section class="hero" @if ($heroPhoto) style="--hero-photo: {{ $heroPhoto }}" @endif>
         <div class="hero-copy">
             <div class="eyebrow">{{ $service->category?->name }}</div>
             <h1>Book trusted professionals.<br>Enjoy more of your day.</h1>
@@ -46,7 +47,7 @@
             </div>
 
             <div class="service-card">
-                <img src="{{ is_string($service->image_path) && preg_match('#^https?://#i', $service->image_path) ? $service->image_path : asset('assets/customer/placeholder.svg') }}" alt="{{ $service->name }}">
+                <img src="{{ \App\Support\ItemPhotoUrl::for($service->image_path) ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $service->name }}">
                 <div class="service-info">
                     <div class="category">{{ mb_strtoupper($service->category?->name ?? '') }}</div>
                     <h3>{{ $service->name }}</h3>
