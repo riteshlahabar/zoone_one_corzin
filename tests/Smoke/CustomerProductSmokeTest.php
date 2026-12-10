@@ -94,7 +94,7 @@ final class CustomerProductSmokeTest extends TestCase
         $this->get(route('customer.item', ['id' => $this->item->id]))
             ->assertOk()
             ->assertDontSee('javascript:alert(1)', escape: false)
-            ->assertSee('images.unsplash.com', escape: false);
+            ->assertSee('assets/customer/placeholder.svg', escape: false);
     }
 
     /* ----------------------------------------------------------- IDOR / 404 */

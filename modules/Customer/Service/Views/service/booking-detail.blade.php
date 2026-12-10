@@ -34,7 +34,7 @@
             <div class="panel">
                 <div class="panel-head"><div><h2>Service booked</h2><p class="sub">Your selected service</p></div><span class="tag">{{ mb_strtoupper($booking->location->shortLabel()) }}</span></div>
                 <div class="summary-service">
-                    <img src="https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=420" alt="{{ $booking->service_name }}">
+                    <img src="{{ asset('assets/customer/placeholder.svg') }}" alt="{{ $booking->service_name }}">
                     <div><h3>{{ $booking->service_name }}</h3>
                         <p>{{ $booking->package_name }} &middot; {{ $booking->location->label() }}<br>Estimated duration: {{ $booking->duration()->label() }}</p>
                         <span class="tag">ZOONE VERIFIED PROVIDER</span></div>
