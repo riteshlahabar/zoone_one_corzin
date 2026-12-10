@@ -34,13 +34,15 @@ final class ApprovalStatus extends Component
     public function render(): View
     {
         $seller = $this->seller();
+        // KYC is compulsory, so the page leads with what approval waits on.
+        $requirements = $seller === null ? [] : app(KycChecklist::class)->requiredStates($seller);
 
         return view('seller-auth::approval-status', [
             'seller' => $seller,
             'documents' => $seller?->documents()->latest()->get() ?? collect(),
             'canTrade' => $seller !== null && app(KycRequirement::class)->allowsTrading($seller),
-            // KYC is compulsory, so the page leads with what approval waits on.
-            'requirements' => $seller === null ? [] : app(KycChecklist::class)->requiredStates($seller),
+            'requirements' => $requirements,
+            'steps' => $seller === null ? [] : app(ApprovalSteps::class)->for($seller, $requirements),
         ])->layoutData([
             'pageTitle' => 'Approval status',
             'breadcrumbs' => [['label' => 'Account'], ['label' => 'Approval status']],
