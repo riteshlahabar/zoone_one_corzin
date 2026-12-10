@@ -13,7 +13,6 @@ use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\ItemKind;
 use App\Exceptions\BookingBlockedException;
 use App\Livewire\Crud\Concerns\WithCrudImport;
-use App\Models\Category;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\ItemSlug;
 use RuntimeException;
@@ -28,11 +27,11 @@ use Throwable;
  */
 trait ImportsOwnServices
 {
-    use WithCrudImport;
+    use ResolvesOwnCategoryName, WithCrudImport;
 
     /** The expected header, in order. Deliberately without a seller column. */
     public const IMPORT_COLUMNS = [
-        'category_slug', 'name', 'slug', 'price_rupees', 'compare_at_rupees', 'duration_min_minutes',
+        'category', 'name', 'slug', 'price_rupees', 'compare_at_rupees', 'duration_min_minutes',
         'duration_max_minutes', 'serves_at_customer', 'serves_at_provider', 'visit_fee_rupees', 'is_in_stock',
     ];
 
@@ -46,7 +45,7 @@ trait ImportsOwnServices
         $longest = SaveServicePackageAction::MAX_DURATION_MINUTES;
 
         return [
-            'category_slug' => ['required', 'string', 'exists:categories,slug'],
+            'category' => ['required', 'string', 'max:50'],
             'name' => ['required', 'string', 'max:150'],
             'slug' => ['nullable', 'string', 'max:160', 'alpha_dash'],
             'price_rupees' => ['required', 'numeric', 'min:1', 'max:'.self::MAX_SERVICE_RUPEES],
@@ -63,8 +62,7 @@ trait ImportsOwnServices
     protected function importMessages(): array
     {
         return [
-            'category_slug.required' => 'Every row needs a category_slug.',
-            'category_slug.exists' => 'No category has this slug. Check the spelling against your category list.',
+            'category.required' => 'Every row needs a category: the name of one of your service categories.',
             'name.required' => 'Every row needs a service name.',
             'slug.alpha_dash' => 'A slug may hold only letters, numbers and hyphens.',
             'price_rupees.required' => 'Every row needs a starting price in rupees.',
@@ -114,7 +112,7 @@ trait ImportsOwnServices
             // Never from the file: this line keeps the import inside the store.
             'seller_id' => $sellerId,
             'kind' => ItemKind::Service,
-            'category_id' => $this->serviceCategoryId((string) $row['category_slug']),
+            'seller_category_id' => $this->sellerCategoryIdForName((string) $row['category'], ItemKind::Service),
             'name' => $row['name'],
             'slug' => $existing?->slug ?? app(ItemSlug::class)->free($slug !== '' ? $slug : (string) $row['name'], $sellerId),
             'unit_label' => 'service',
@@ -137,21 +135,6 @@ trait ImportsOwnServices
         } catch (BookingBlockedException $e) {
             throw new RuntimeException($e->getMessage(), 0, $e);
         }
-    }
-
-    /** Only a category of the store's own vertical, as the form allows. */
-    private function serviceCategoryId(string $slug): int
-    {
-        $id = Category::query()
-            ->where('slug', $slug)
-            ->inVertical((int) $this->store()->super_category_id)
-            ->value('id');
-
-        if ($id === null) {
-            throw new RuntimeException("No category \"{$slug}\" exists in your store's category.");
-        }
-
-        return (int) $id;
     }
 
     /** A blank cell keeps the given default. */

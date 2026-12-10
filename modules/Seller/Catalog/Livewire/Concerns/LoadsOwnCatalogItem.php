@@ -9,7 +9,6 @@ use App\Enums\ItemStatus;
 use App\Livewire\Crud\Config\Field;
 use App\Models\Item;
 use App\Models\Seller;
-use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\SellerItemKinds;
 use Illuminate\Validation\Rule;
@@ -18,7 +17,7 @@ use Modules\Seller\Shell\CurrentStore;
 /**
  * What the product form and the service form share: the signed-in store,
  * its own rows only (findForSeller, so an {id} of another store is a 404),
- * its categories, the moderation panel's label, and — for a Both store on
+ * the moderation panel's label, and — for a Both store on
  * the add screen — the Product / Service choice that swaps between them.
  *
  * A screen using this declares formKind(): the kind of item it writes.
@@ -125,12 +124,5 @@ trait LoadsOwnCatalogItem
     {
         // Per request only: Livewire never serialises a private property.
         return $this->ownStore ??= app(CurrentStore::class)->withVertical() ?? abort(404);
-    }
-
-    /** @return array<int|string, string> Only the store's own super-category's. */
-    private function categoryOptions(): array
-    {
-        return app(CatalogRepositoryContract::class)
-            ->categoryOptions((int) $this->store()->super_category_id);
     }
 }

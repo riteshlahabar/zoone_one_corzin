@@ -20,6 +20,7 @@ use Modules\Seller\Catalog\Livewire\ServiceForm;
 use Modules\Seller\Catalog\Livewire\ServiceList;
 use Modules\Seller\Shell\SellerMenu;
 use Tests\Smoke\Concerns\BuildsASellerStore;
+use Tests\Smoke\Concerns\MakesSellerCategories;
 use Tests\TestCase;
 
 /**
@@ -32,6 +33,7 @@ use Tests\TestCase;
 final class SellerItemKindSmokeTest extends TestCase
 {
     use BuildsASellerStore, RefreshDatabase;
+    use MakesSellerCategories;
 
     private Category $category;
 
@@ -76,7 +78,7 @@ final class SellerItemKindSmokeTest extends TestCase
 
         Livewire::test(ItemForm::class)
             ->set('form.name', 'Steel Bottle')
-            ->set('form.category_id', (string) $this->category->id)
+            ->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.unit_label', '1 piece')
             ->set('form.price_rupees', '349')
             ->set('form.stock_qty', '10')
@@ -85,7 +87,7 @@ final class SellerItemKindSmokeTest extends TestCase
 
         Livewire::test(ServiceForm::class)
             ->set('form.name', 'Bottle Engraving')
-            ->set('form.category_id', (string) $this->category->id)
+            ->set('form.seller_category_id', (string) $this->ownCategory($this->category, ItemKind::Service)->id)
             ->set('form.price_rupees', '199')
             ->call('submit')
             ->assertHasNoErrors();
@@ -156,14 +158,17 @@ final class SellerItemKindSmokeTest extends TestCase
             'name' => 'Foreign Shelf', 'slug' => 'foreign-shelf', 'sort_order' => 1, 'is_active' => true,
         ]);
 
+        $this->ownCategory($this->category);
         $this->get(route('seller.item.create'))->assertSee('Shelf both')->assertDontSee('Foreign Shelf');
 
+        // A product category of the store's own is still not a service category.
         Livewire::test(ServiceForm::class)
             ->set('form.name', 'Repair')
-            ->set('form.category_id', (string) $foreign->id)
+            ->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.price_rupees', '99')
             ->call('submit')
-            ->assertHasErrors(['form.category_id' => 'exists']);
+            ->assertHasErrors(['form.seller_category_id']);
+        $this->assertNotNull($foreign->id);
     }
 
     public function test_the_action_refuses_a_kind_the_store_does_not_sell(): void
