@@ -49,6 +49,7 @@ final class SaveItemVariantAction
             ...$attributes,
             'seller_id' => $product->seller_id,
             'category_id' => $product->category_id,
+            'seller_category_id' => $product->seller_category_id,
             'parent_item_id' => $product->id,
             'name' => $product->name,
             'slug' => $this->slugs->free($product->slug.'-'.$data->label, (int) $product->seller_id),

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
+use Tests\Smoke\Concerns\MakesSellerCategories;
 use Tests\TestCase;
 
 /**
@@ -25,6 +26,7 @@ use Tests\TestCase;
 final class ItemImagesVariantsSmokeTest extends TestCase
 {
     use BuildsACustomerBasket, RefreshDatabase;
+    use MakesSellerCategories;
 
     protected function setUp(): void
     {
@@ -37,7 +39,7 @@ final class ItemImagesVariantsSmokeTest extends TestCase
     private function addForm(string $name = 'Basmati Rice'): mixed
     {
         return Livewire::actingAs($this->owner)->test(ItemForm::class)
-            ->set('form.category_id', (string) $this->category->id)
+            ->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.name', $name)
             ->set('form.unit_label', '1 kg')
             ->set('form.price_rupees', '120')

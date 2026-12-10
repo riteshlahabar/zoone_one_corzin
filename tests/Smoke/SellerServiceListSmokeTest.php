@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Enums\DeliveryType;
+use App\Enums\ItemKind;
 use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Models\Category;
@@ -17,6 +18,7 @@ use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Modules\Seller\Catalog\Livewire\ServiceList;
 use Tests\Smoke\Concerns\BuildsASellerStore;
+use Tests\Smoke\Concerns\MakesSellerCategories;
 use Tests\Smoke\Concerns\ReadsAnExport;
 use Tests\TestCase;
 
@@ -29,6 +31,7 @@ use Tests\TestCase;
 final class SellerServiceListSmokeTest extends TestCase
 {
     use BuildsASellerStore, ReadsAnExport, RefreshDatabase;
+    use MakesSellerCategories;
 
     private Category $category;
 
@@ -49,6 +52,7 @@ final class SellerServiceListSmokeTest extends TestCase
         $this->service = $this->item($this->store, 'service', 'Deep Home Cleaning');
         $this->product = $this->item($this->store, 'product', 'Steel Bottle');
         $this->foreign = $this->item($this->otherStore(), 'service', 'Rival Plumbing');
+        $this->ownCategory($this->category, ItemKind::Service, null, 'home');
         $this->actingAs($this->owner);
     }
 
