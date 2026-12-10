@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
+use App\Enums\SellerEvent;
+use App\Enums\SellerEventActor;
 use App\Enums\SellerStatus;
 use App\Enums\UserRole;
 use App\Models\Seller;
+use App\Models\SellerAccountEvent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -129,5 +132,19 @@ final class SellerRegistrationSmokeTest extends TestCase
             ->assertSet('resolvedPlace', 'Pune, Maharashtra')
             ->set('pincode', '999999')
             ->assertSet('resolvedPlace', '');
+    }
+
+    /** Account history starts with one "registered" event by the seller. */
+    public function test_registering_records_one_seller_event(): void
+    {
+        $this->register();
+
+        $event = SellerAccountEvent::query()->sole();
+        $seller = Seller::query()->firstOrFail();
+
+        $this->assertSame(SellerEvent::Registered, $event->event);
+        $this->assertSame(SellerEventActor::Seller, $event->actor_type);
+        $this->assertSame((int) $seller->user_id, (int) $event->actor_user_id);
+        $this->assertSame((int) $seller->id, (int) $event->seller_id);
     }
 }

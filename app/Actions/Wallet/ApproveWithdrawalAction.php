@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Actions\Wallet;
 
+use App\Actions\Seller\RecordSellerEventAction;
 use App\Enums\LedgerDirection;
 use App\Enums\LedgerEntryType;
+use App\Enums\SellerEvent;
 use App\Enums\UserRole;
 use App\Enums\WithdrawalStatus;
 use App\Exceptions\WalletException;
@@ -13,6 +15,7 @@ use App\Models\User;
 use App\Models\WithdrawalRequest;
 use App\Repositories\Contracts\SellerBankAccountRepositoryContract;
 use App\Support\IstDate;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -68,6 +71,11 @@ final class ApproveWithdrawalAction
                 note: 'Bank ref '.$reference,
                 createdBy: (int) $by->id,
             );
+
+            app(RecordSellerEventAction::class)->handle((int) $locked->seller_id, SellerEvent::WithdrawalApproved, $by, meta: [
+                'amount' => Money::fromPaise((int) $locked->amount_paise)->format(),
+                'reference' => $reference,
+            ]);
 
             return $locked->refresh();
         });

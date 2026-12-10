@@ -102,7 +102,7 @@ class SellerZoneForm extends ResourceForm
             return null;
         }
 
-        app(UpdateSellerZoneAction::class)->handle($seller, SellerZoneData::fromArray($this->form));
+        app(UpdateSellerZoneAction::class)->handle($seller, SellerZoneData::fromArray($this->form), auth()->user());
 
         session()->flash('success', "The zone and trading settings for \"{$seller->store_name}\" were saved.");
 

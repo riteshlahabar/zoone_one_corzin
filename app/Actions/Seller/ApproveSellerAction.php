@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Seller;
 
 use App\Actions\Seller\Concerns\ChangesSellerStatus;
+use App\Enums\SellerEvent;
 use App\Enums\SellerStatus;
 use App\Enums\UserRole;
 use App\Exceptions\KycIncompleteException;
@@ -38,6 +39,7 @@ final class ApproveSellerAction
             $seller = $this->applyStatus(
                 seller: $seller,
                 target: SellerStatus::Approved,
+                event: $seller->status === SellerStatus::Pending ? SellerEvent::Approved : SellerEvent::Reinstated,
                 by: $by,
                 reason: null,
                 extra: [

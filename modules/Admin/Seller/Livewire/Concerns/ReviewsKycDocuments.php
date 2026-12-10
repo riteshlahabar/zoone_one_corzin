@@ -45,7 +45,7 @@ trait ReviewsKycDocuments
         $document = $this->documentOfThisSeller($documentId);
 
         if ($document !== null && ! $document->isVerified()) {
-            app(VerifySellerDocumentAction::class)->handle($document);
+            app(VerifySellerDocumentAction::class)->handle($document, true, auth()->user());
         }
     }
 
@@ -54,7 +54,7 @@ trait ReviewsKycDocuments
         $document = $this->documentOfThisSeller($documentId);
 
         if ($document !== null) {
-            app(VerifySellerDocumentAction::class)->handle($document, ! $document->isVerified());
+            app(VerifySellerDocumentAction::class)->handle($document, ! $document->isVerified(), auth()->user());
         }
     }
 
@@ -85,7 +85,7 @@ trait ReviewsKycDocuments
         $document = $this->documentOfThisSeller((int) $this->rejectingDocumentId);
 
         if ($document !== null) {
-            app(RejectSellerDocumentAction::class)->handle($document, $this->documentReason);
+            app(RejectSellerDocumentAction::class)->handle($document, $this->documentReason, auth()->user());
         }
 
         $this->cancelRejectDocument();

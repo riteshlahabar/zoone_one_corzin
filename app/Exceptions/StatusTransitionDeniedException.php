@@ -16,4 +16,10 @@ final class StatusTransitionDeniedException extends RuntimeException
             "A {$current->label()} seller cannot be moved to {$target->label()}."
         );
     }
+
+    /** Reject, suspend and reactivate are told to the seller, so they carry a reason. */
+    public static function reasonRequired(SellerStatus $target): self
+    {
+        return new self("Moving a seller to {$target->label()} needs a written reason.");
+    }
 }

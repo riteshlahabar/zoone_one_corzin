@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Actions\Subscription;
 
+use App\Actions\Seller\RecordSellerEventAction;
+use App\Enums\SellerEvent;
 use App\Enums\SubscriptionStatus;
 use App\Exceptions\SubscriptionBlockedException;
 use App\Models\SellerSubscription;
 use App\Models\User;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
+use App\Support\IstDate;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -40,6 +43,11 @@ final class ActivateSubscriptionAction
             $fresh->decided_by = $by?->id;
             $fresh->decision_note = $note;
             $fresh->save();
+
+            app(RecordSellerEventAction::class)->handle((int) $fresh->seller_id, SellerEvent::SubscriptionActivated, $by, $note, [
+                'plan' => $fresh->plan_name,
+                'period' => IstDate::date($fresh->starts_at).' to '.IstDate::date($fresh->ends_at),
+            ]);
 
             return $fresh;
         });

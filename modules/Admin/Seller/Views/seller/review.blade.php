@@ -197,4 +197,11 @@
             </div>
         </div>
     </div>
+
+    {{-- History: every recorded action on this account (seller_account_events). --}}
+    <div class="row">
+        <div class="col-12 px-0">
+            <livewire:admin.seller-account-history :seller-id="$seller->id" :key="'seller-history-'.$seller->id" />
+        </div>
+    </div>
 </div>

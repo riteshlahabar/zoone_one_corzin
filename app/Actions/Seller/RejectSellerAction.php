@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Seller;
 
 use App\Actions\Seller\Concerns\ChangesSellerStatus;
+use App\Enums\SellerEvent;
 use App\Enums\SellerStatus;
 use App\Models\Seller;
 use App\Models\User;
@@ -19,6 +20,7 @@ final class RejectSellerAction
         return $this->applyStatus(
             seller: $seller,
             target: SellerStatus::Rejected,
+            event: SellerEvent::Rejected,
             by: $by,
             reason: trim($reason),
         );

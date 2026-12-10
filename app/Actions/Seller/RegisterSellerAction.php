@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Seller;
 
 use App\Actions\Seller\Data\SellerRegistrationData;
+use App\Enums\SellerEvent;
 use App\Enums\SellerStatus;
 use App\Enums\UserRole;
 use App\Exceptions\RegistrationBlockedException;
@@ -43,6 +44,7 @@ final class RegisterSellerAction
     public function __construct(
         private readonly PincodeRepositoryContract $pincodes,
         private readonly BusinessSettingRepositoryContract $settings,
+        private readonly RecordSellerEventAction $history,
     ) {}
 
     /** @throws RegistrationBlockedException */
@@ -129,6 +131,8 @@ final class RegisterSellerAction
             if ($data->categoryId !== null) {
                 $seller->categories()->attach($data->categoryId);
             }
+
+            $this->history->handle((int) $seller->id, SellerEvent::Registered, $owner);
 
             return $seller;
         });

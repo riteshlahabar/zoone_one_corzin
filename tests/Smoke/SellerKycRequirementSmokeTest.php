@@ -16,6 +16,7 @@ use Modules\Seller\Account\KycChecklist;
 use Modules\Seller\Account\KycPaperState;
 use Modules\Seller\Auth\Livewire\ApprovalStatus;
 use Tests\Smoke\Concerns\BuildsASellerStore;
+use Tests\Smoke\Concerns\MakesAnAdmin;
 use Tests\TestCase;
 
 /**
@@ -28,7 +29,7 @@ use Tests\TestCase;
  */
 final class SellerKycRequirementSmokeTest extends TestCase
 {
-    use BuildsASellerStore, RefreshDatabase;
+    use BuildsASellerStore, MakesAnAdmin, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -58,6 +59,7 @@ final class SellerKycRequirementSmokeTest extends TestCase
         app(RejectSellerDocumentAction::class)->handle(
             $this->store->documents()->where('type', 'aadhaar_back')->sole(),
             'Blurred photo.',
+            $this->anAdmin(),
         );
 
         $states = collect(app(KycChecklist::class)->requiredStates($this->store))
@@ -83,7 +85,7 @@ final class SellerKycRequirementSmokeTest extends TestCase
             array_map(fn (array $row) => $row['type'], app(KycRequirement::class)->unmet($this->store)),
         );
 
-        app(VerifySellerDocumentAction::class)->handle($this->store->documents()->where('type', 'pan_card_back')->sole());
+        app(VerifySellerDocumentAction::class)->handle($this->store->documents()->where('type', 'pan_card_back')->sole(), true, $this->anAdmin());
         $this->assertTrue(app(KycRequirement::class)->isMet($this->store));
     }
 

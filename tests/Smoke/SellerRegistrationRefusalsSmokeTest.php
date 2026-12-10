@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Models\Seller;
+use App\Models\SellerAccountEvent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Smoke\Concerns\OpensAStore;
@@ -77,6 +78,7 @@ final class SellerRegistrationRefusalsSmokeTest extends TestCase
             ->assertHasErrors('pincode');
 
         $this->assertNothingWasWritten();
+        $this->assertSame(0, SellerAccountEvent::query()->count());
     }
 
     /** An inactive vertical is not offered, and is refused if posted anyway. */

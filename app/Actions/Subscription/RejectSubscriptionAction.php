@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions\Subscription;
 
+use App\Actions\Seller\RecordSellerEventAction;
+use App\Enums\SellerEvent;
 use App\Enums\SubscriptionStatus;
 use App\Exceptions\SubscriptionBlockedException;
 use App\Models\SellerSubscription;
@@ -28,6 +30,10 @@ final class RejectSubscriptionAction
             $fresh->decided_by = $by->id;
             $fresh->decision_note = trim($note);
             $fresh->save();
+
+            app(RecordSellerEventAction::class)->handle((int) $fresh->seller_id, SellerEvent::SubscriptionRejected, $by, $note, [
+                'plan' => $fresh->plan_name,
+            ]);
 
             return $fresh;
         });

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Actions\Seller;
 
+use App\Enums\SellerEvent;
 use App\Models\SellerDocument;
+use App\Models\User;
 use App\Support\IstDate;
+use Illuminate\Support\Facades\DB;
 
 /**
  * An admin rejecting one KYC paper, with the reason the seller is shown.
@@ -15,14 +18,28 @@ use App\Support\IstDate;
  */
 final class RejectSellerDocumentAction
 {
-    public function handle(SellerDocument $document, string $reason): SellerDocument
-    {
-        $document->forceFill([
-            'verified_at' => null,
-            'rejected_at' => IstDate::now(),
-            'rejection_reason' => mb_substr(trim($reason), 0, 255),
-        ])->save();
+    public function __construct(private readonly RecordSellerEventAction $history) {}
 
-        return $document->refresh();
+    public function handle(SellerDocument $document, string $reason, User $by): SellerDocument
+    {
+        $reason = mb_substr(trim($reason), 0, 255);
+
+        return DB::transaction(function () use ($document, $reason, $by): SellerDocument {
+            $document->forceFill([
+                'verified_at' => null,
+                'rejected_at' => IstDate::now(),
+                'rejection_reason' => $reason,
+            ])->save();
+
+            $this->history->handle(
+                sellerId: (int) $document->seller_id,
+                event: SellerEvent::KycDocumentRejected,
+                by: $by,
+                reason: $reason,
+                meta: ['document' => $document->type->label(), 'file' => $document->original_name],
+            );
+
+            return $document->refresh();
+        });
     }
 }

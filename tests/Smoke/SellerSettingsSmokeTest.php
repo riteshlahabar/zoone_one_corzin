@@ -199,6 +199,7 @@ final class SellerSettingsSmokeTest extends TestCase
             rateBps: 1500,
             flatFee: Money::zero(),
             effectiveFrom: IstDate::today(),
+            by: $this->admin,
         );
 
         $this->assertSame($override->id, $sellers->effectiveCommissionSlab($this->seller)?->id);
@@ -209,8 +210,8 @@ final class SellerSettingsSmokeTest extends TestCase
     {
         $action = app(SetSellerCommissionAction::class);
 
-        $first = $action->handle($this->seller, 1500, Money::zero(), IstDate::today());
-        $action->handle($this->seller, 1800, Money::zero(), IstDate::today()->addDays(7));
+        $first = $action->handle($this->seller, 1500, Money::zero(), IstDate::today(), $this->admin);
+        $action->handle($this->seller, 1800, Money::zero(), IstDate::today()->addDays(7), $this->admin);
 
         $this->assertNotNull($first->refresh()->effective_to);
         $this->assertCount(

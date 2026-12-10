@@ -4,19 +4,36 @@ declare(strict_types=1);
 
 namespace App\Actions\Seller;
 
+use App\Enums\SellerEvent;
 use App\Models\SellerDocument;
+use App\Models\User;
 use App\Support\IstDate;
+use Illuminate\Support\Facades\DB;
 
-/** Marks one KYC upload checked, or clears the mark. Verifying clears any rejection. */
+/**
+ * Marks one KYC upload checked, or clears the mark, and records who did it.
+ * Verifying clears any rejection.
+ */
 final class VerifySellerDocumentAction
 {
-    public function handle(SellerDocument $document, bool $verified = true): SellerDocument
-    {
-        $document->forceFill($verified
-            ? ['verified_at' => IstDate::now(), 'rejected_at' => null, 'rejection_reason' => null]
-            : ['verified_at' => null]
-        )->save();
+    public function __construct(private readonly RecordSellerEventAction $history) {}
 
-        return $document->refresh();
+    public function handle(SellerDocument $document, bool $verified, User $by): SellerDocument
+    {
+        return DB::transaction(function () use ($document, $verified, $by): SellerDocument {
+            $document->forceFill($verified
+                ? ['verified_at' => IstDate::now(), 'rejected_at' => null, 'rejection_reason' => null]
+                : ['verified_at' => null]
+            )->save();
+
+            $this->history->handle(
+                sellerId: (int) $document->seller_id,
+                event: $verified ? SellerEvent::KycDocumentVerified : SellerEvent::KycDocumentUnverified,
+                by: $by,
+                meta: ['document' => $document->type->label(), 'file' => $document->original_name],
+            );
+
+            return $document->refresh();
+        });
     }
 }

@@ -17,6 +17,7 @@ use Livewire\Livewire;
 use Modules\Seller\Account\Livewire\KycDocuments;
 use Tests\Smoke\Concerns\BuildsARivalKycDocument;
 use Tests\Smoke\Concerns\BuildsASellerStore;
+use Tests\Smoke\Concerns\MakesAnAdmin;
 use Tests\TestCase;
 
 /**
@@ -33,7 +34,7 @@ use Tests\TestCase;
  */
 final class SellerKycSmokeTest extends TestCase
 {
-    use BuildsARivalKycDocument, BuildsASellerStore, RefreshDatabase;
+    use BuildsARivalKycDocument, BuildsASellerStore, MakesAnAdmin, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -158,7 +159,7 @@ final class SellerKycSmokeTest extends TestCase
     public function test_a_rejected_document_shows_why_and_can_be_replaced(): void
     {
         $this->upload(SellerDocumentType::AadhaarBack, UploadedFile::fake()->image('back.jpg'));
-        app(RejectSellerDocumentAction::class)->handle(SellerDocument::query()->sole(), 'Address is cut off.');
+        app(RejectSellerDocumentAction::class)->handle(SellerDocument::query()->sole(), 'Address is cut off.', $this->anAdmin());
 
         Livewire::actingAs($this->owner)->test(KycDocuments::class)
             ->assertSee('Rejected')
@@ -176,7 +177,7 @@ final class SellerKycSmokeTest extends TestCase
     {
         $this->upload(SellerDocumentType::PanCardFront, UploadedFile::fake()->create('pan.pdf', 10, 'application/pdf'));
         $document = SellerDocument::query()->sole();
-        app(VerifySellerDocumentAction::class)->handle($document);
+        app(VerifySellerDocumentAction::class)->handle($document, true, $this->anAdmin());
 
         $screen = Livewire::actingAs($this->owner)->test(KycDocuments::class)->assertSee('Locked');
 
