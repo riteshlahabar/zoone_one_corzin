@@ -10,6 +10,7 @@ use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ReviewSettingRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\TopRatedStoreRepositoryContract;
+use App\Support\ItemPhotoUrl;
 use Illuminate\Support\Str;
 
 /**
@@ -180,6 +181,10 @@ trait BuildsStorefrontCards
     private static function photo(?string $stored): string
     {
         $stored = trim((string) $stored);
+
+        if (ItemPhotoUrl::isStored($stored)) {
+            return (string) ItemPhotoUrl::for($stored);
+        }
 
         return $stored !== '' && Str::startsWith($stored, ['https://', '/'])
             ? $stored

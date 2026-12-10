@@ -18,12 +18,10 @@
     $vertical = $category?->superCategory;
     $placeholder = asset('assets/customer/placeholder.svg');
 
-    // A seller-stored image_path only reaches an <img src> when it is an
-    // http(s) URL, so a stored value can never become a javascript: or data:
-    // URI. Anything else falls back to the neutral placeholder.
-    $imageUrl = static fn (?string $path): string => is_string($path) && preg_match('#^https?://#i', $path) === 1
-        ? $path
-        : $placeholder;
+    // A stored image_path reaches an <img src> only through ItemPhotoUrl
+    // (an http(s) URL or our own upload), so it can never become a
+    // javascript: or data: URI. Anything else falls back to the placeholder.
+    $imageUrl = static fn (?string $path): string => \App\Support\ItemPhotoUrl::for($path) ?? $placeholder;
 @endphp
 
 @push('styles')

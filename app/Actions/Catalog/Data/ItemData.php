@@ -110,7 +110,10 @@ final readonly class ItemData
             'sku' => $this->sku,
             'unit_label' => $this->unitLabel,
             'description' => $this->description,
-            'image_path' => $this->imagePath,
+            // Only when the caller set one: photos are written by
+            // SaveItemPhotosAction, so a form or import save without a photo
+            // field must never wipe the stored cover.
+            ...($this->imagePath === null ? [] : ['image_path' => $this->imagePath]),
             'price_paise' => $this->price->toPaise(),
             'is_in_stock' => $this->isInStock,
             ...$this->optional,
