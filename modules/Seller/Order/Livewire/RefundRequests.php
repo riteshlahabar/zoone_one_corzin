@@ -6,6 +6,7 @@ namespace Modules\Seller\Order\Livewire;
 
 use App\Enums\RefundReason;
 use App\Enums\RefundRequestStatus;
+use App\Enums\RefundRequestType;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
@@ -38,9 +39,12 @@ final class RefundRequests extends DataTable
             ->columns([
                 Column::text('order.order_number', 'Order')->searchable(),
                 Column::text('customer.name', 'Customer')->searchable(),
+                Column::text('request_type', 'Type'),
                 Column::text('reason', 'Reason'),
+                Column::view('lines', 'Items', 'seller-order::refund-lines-cell')->notExportable(),
                 Column::text('note', 'Customer note')->searchable(),
                 Column::view('photo_path', 'Photo', 'seller-order::refund-photo-cell')->notExportable(),
+                Column::money('requested_paise', 'Requested'),
                 Column::money('order.grand_total_paise', 'Order total'),
                 Column::money('approved_paise', 'Refunded')->sortable(),
                 Column::badge('status', 'Status')->sortable(),
@@ -48,6 +52,7 @@ final class RefundRequests extends DataTable
             ])
             ->filters([
                 Filter::select('status', 'Status', RefundRequestStatus::options()),
+                Filter::select('request_type', 'Type', RefundRequestType::options()),
                 Filter::select('reason', 'Reason', RefundReason::options()),
                 Filter::dateRange('created_at', 'Raised'),
             ])
