@@ -10,6 +10,7 @@ use App\Enums\ServiceLocation;
 use App\Exceptions\BookingBlockedException;
 use App\Repositories\Contracts\AddressRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
+use App\Repositories\Contracts\SellerBookingRuleRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -100,6 +101,7 @@ final class BookingCheckout extends Component
             'fee' => $fee,
             'total' => (int) $package->price_paise + $fee,
             'rating' => $reviews->ratingForSeller((int) $service->seller_id),
+            'rules' => app(SellerBookingRuleRepositoryContract::class)->forSeller((int) $service->seller_id),
         ])->title('Review your booking | ZOONE ONE');
     }
 }

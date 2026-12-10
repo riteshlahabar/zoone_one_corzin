@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\LedgerDirection;
 use App\Enums\LedgerEntryType;
+use App\Enums\LedgerHoldStatus;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -14,9 +15,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * One money event on a store's wallet. Written only by PostLedgerEntryAction
  * and never updated: a wrong row is answered by an adjustment, not an edit.
+ * The one exception is hold_status, moved forward only by
+ * ReleaseHeldEarningsAction and RecordOrderRefundAction.
  */
 #[Fillable([
-    'seller_id', 'type', 'direction', 'amount_paise',
+    'seller_id', 'type', 'direction', 'amount_paise', 'hold_status', 'release_at', 'hold_days',
     'order_id', 'payout_id', 'withdrawal_request_id', 'note', 'created_by',
 ])]
 class SellerLedgerEntry extends Model
@@ -27,7 +30,15 @@ class SellerLedgerEntry extends Model
             'type' => LedgerEntryType::class,
             'direction' => LedgerDirection::class,
             'amount_paise' => 'integer',
+            'hold_status' => LedgerHoldStatus::class,
+            'release_at' => 'datetime',
+            'hold_days' => 'integer',
         ];
+    }
+
+    public function isOnHold(): bool
+    {
+        return $this->hold_status === LedgerHoldStatus::OnHold;
     }
 
     public function seller(): BelongsTo

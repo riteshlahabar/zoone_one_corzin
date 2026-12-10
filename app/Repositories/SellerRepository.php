@@ -35,8 +35,8 @@ final class SellerRepository implements SellerRepositoryContract
      */
     public const PUBLIC_COLUMNS = [
         'id', 'super_category_id', 'store_name', 'slug', 'status',
-        'phone', 'email', 'address_line', 'city', 'state', 'pincode',
-        'lat', 'lng', 'zone_radius_km', 'delivery_type',
+        'phone', 'email', 'address_line', 'address_line_2', 'landmark', 'city', 'state', 'pincode',
+        'lat', 'lng', 'zone_radius_km', 'covers_all_india', 'delivery_type',
         'is_open', 'prep_minutes', 'description', 'logo_path', 'cover_path',
         'min_order_paise', 'delivery_fee_paise', 'approved_at',
     ];

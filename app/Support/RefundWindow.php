@@ -20,6 +20,12 @@ final class RefundWindow
         return max(0, (int) config('refunds.window_days', 2));
     }
 
+    /** Orders delivered on or before this moment are past today's window. */
+    public function deliveredBefore(): CarbonImmutable
+    {
+        return IstDate::now()->subDays($this->days());
+    }
+
     /** Null for an order that has not been delivered. */
     public function closesAt(Order $order): ?CarbonImmutable
     {

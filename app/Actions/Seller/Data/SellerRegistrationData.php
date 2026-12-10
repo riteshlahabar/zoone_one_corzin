@@ -13,8 +13,8 @@ namespace App\Actions\Seller\Data;
  *   status            the approval workflow's, Pending until an admin says so
  *   slug              derived from the store name, never typed
  *   lat, lng          the pincode centroid's, never typed
- *   city, state       the centroid's too, so the store and the customers
- *                     measuring distance to it agree on where it is
+ *   (city and state are typed, but the state must be the pincode's own;
+ *    left blank they fall back to the centroid's)
  *   commission        admin's, through SetSellerCommissionAction
  *
  * gstin and fssai are absent as well, but for a different reason: they belong
@@ -32,6 +32,10 @@ final readonly class SellerRegistrationData
         public string $storeName,
         public string $addressLine,
         public string $pincode,
+        public ?string $addressLine2 = null,
+        public ?string $landmark = null,
+        public string $city = '',
+        public string $state = '',
     ) {}
 
     /** @param  array<string, mixed>  $input */
@@ -50,6 +54,10 @@ final readonly class SellerRegistrationData
             storeName: trim((string) $input['store_name']),
             addressLine: trim((string) $input['address_line']),
             pincode: trim((string) $input['pincode']),
+            addressLine2: trim((string) ($input['address_line_2'] ?? '')) ?: null,
+            landmark: trim((string) ($input['landmark'] ?? '')) ?: null,
+            city: trim((string) ($input['city'] ?? '')),
+            state: trim((string) ($input['state'] ?? '')),
         );
     }
 }

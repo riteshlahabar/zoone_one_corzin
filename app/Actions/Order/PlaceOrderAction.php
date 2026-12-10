@@ -193,7 +193,7 @@ final class PlaceOrderAction
         }
 
         if (! $this->serviceability->check($seller, $address)) {
-            throw CheckoutBlockedException::notServiceable($seller->store_name);
+            throw CheckoutBlockedException::notServiceable($seller->store_name, (string) $address->pincode);
         }
 
         return DeliveryAddressData::fromAddress($address);

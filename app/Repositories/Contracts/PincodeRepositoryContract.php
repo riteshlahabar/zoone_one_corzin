@@ -40,6 +40,23 @@ interface PincodeRepositoryContract
 
     public function count(): int;
 
-    /** Every pincode, for the admin list. */
+    /** Every pincode with `sellers_count` (approved stores covering it), for the admin list. */
     public function listQuery(): Builder;
+
+    /** Narrow listQuery() to pincodes at least one approved store covers. */
+    public function onlyWithSellers(Builder $query): void;
+
+    /** @return list<string> distinct states in the master, A–Z */
+    public function states(): array;
+
+    public function stateExists(string $state): bool;
+
+    public function cityExists(string $state, string $city): bool;
+
+    /**
+     * Cities (districts) whose name starts with `$term`, each with its state.
+     *
+     * @return list<array{city: string, state: string}>
+     */
+    public function suggestCities(string $term, int $limit = 8): array;
 }

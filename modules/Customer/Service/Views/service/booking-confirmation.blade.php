@@ -32,7 +32,7 @@
         <section>
             <div class="panel">
                 <div class="panel-head"><div><h2>What happens next?</h2><p class="sub">{{ $booking->status->hint() }}</p></div>
-                    <span class="status tone-{{ $booking->status->tone() }}">{{ mb_strtoupper($booking->status->label()) }}</span></div>
+                    <span class="status tone-{{ $booking->status->tone() }}">{{ mb_strtoupper($booking->statusLabel()) }}</span></div>
                 @include('customer::service.booking-timeline')
             </div>
             <div class="panel">

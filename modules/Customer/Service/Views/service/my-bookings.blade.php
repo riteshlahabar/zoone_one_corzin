@@ -1,7 +1,7 @@
 {{--
     Account → My Bookings. Content from the <main> of
     `zoone_one_customer_my_bookings.html`; the account rail is the shared one.
-    Expects: $customer, $rows, $counts, $machine
+    Expects: $customer, $rows, $counts, $gate
 --}}
 <main id="myBookings" class="accountpage">
     <div class="wrap">
@@ -41,7 +41,7 @@
                         @php($start = $booking->starts_at->setTimezone(\App\Support\IstDate::TIMEZONE))
                         <article class="booking">
                             <div class="btop"><div class="id">BOOKING ID: <b>{{ $booking->reference }}</b></div>
-                                <span class="status tone-{{ $booking->status->tone() }}">{{ mb_strtoupper($booking->status->label()) }}</span></div>
+                                <span class="status tone-{{ $booking->status->tone() }}">{{ mb_strtoupper($booking->statusLabel()) }}</span></div>
                             <div class="bbody">
                                 <img class="serviceimg" src="{{ asset('assets/customer/placeholder.svg') }}" alt="{{ $booking->service_name }}">
                                 <div class="details">
@@ -62,7 +62,7 @@
                                     @unless ($booking->status->isTerminal())
                                         <a class="btn primary" href="{{ route('customer.booking.tracking', ['id' => $booking->id]) }}" wire:navigate>Track booking</a>
                                     @endunless
-                                    @if ($machine->customerCanReschedule($booking->status))
+                                    @if ($gate->reschedule($booking)->allowed)
                                         <a class="btn orange" href="{{ route('customer.booking.manage', ['id' => $booking->id]) }}?do=reschedule" wire:navigate>Reschedule</a>
                                     @endif
                                 </div>

@@ -92,9 +92,11 @@
                 <div class="benefits">
                     <div class="benefit"><span class="tick">&check;</span>Verified service professional</div>
                     <div class="benefit"><span class="tick">&check;</span>Booking status updates</div>
-                    <div class="benefit"><span class="tick">&check;</span>Free cancellation before the job starts</div>
-                    <div class="benefit"><span class="tick">&check;</span>Reschedule requests</div>
                 </div>
+            </div>
+            <div class="panel">
+                <h2 style="margin-bottom:13px">{{ $service->seller->store_name }}'s booking rules</h2>
+                <div class="benefits">@include('customer::service.booking-rules', ['rules' => $rules, 'class' => 'benefit'])</div>
             </div>
         </aside>
     </div>
