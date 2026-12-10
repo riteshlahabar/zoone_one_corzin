@@ -8,9 +8,9 @@ use App\Actions\Catalog\DeleteSuperCategoryAction;
 use App\Actions\Seller\ApproveSellerAction;
 use App\Actions\Seller\SuspendSellerAction;
 use App\Enums\DeliveryType;
-use App\Enums\SuperCategoryType;
 use App\Enums\SellerDocumentType;
 use App\Enums\SellerStatus;
+use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Exceptions\DeleteBlockedException;
 use App\Exceptions\KycIncompleteException;
@@ -234,7 +234,7 @@ final class AdminPanelSmokeTest extends TestCase
             app(ApproveSellerAction::class)->handle($this->seller, $this->admin);
             $this->fail('Approval without KYC should have been refused.');
         } catch (KycIncompleteException $e) {
-            $this->assertStringContainsString('PAN card (not uploaded)', $e->getMessage());
+            $this->assertStringContainsString('PAN card — front (not uploaded)', $e->getMessage());
         }
 
         $this->assertSame(SellerStatus::Pending, $this->seller->refresh()->status);

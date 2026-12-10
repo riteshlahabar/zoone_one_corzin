@@ -6,6 +6,7 @@ namespace App\Support;
 
 use App\Enums\SellerDocumentType;
 use App\Models\Seller;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * KYC is compulsory (decided 09-12-2026): a store cannot be approved — and so
@@ -17,25 +18,74 @@ final class KycRequirement
     /**
      * Required types with no verified document, each with why it is unmet.
      *
-     * @return list<array{type: SellerDocumentType, uploaded: bool}>
+     * `rejected` is true when the newest upload of that type was rejected.
+     *
+     * @return list<array{type: SellerDocumentType, uploaded: bool, rejected: bool}>
      */
     public function unmet(Seller $seller): array
     {
-        $documents = $seller->documents()->get(['type', 'verified_at']);
+        $documents = $seller->documents()->orderBy('id')->get(['id', 'type', 'verified_at', 'rejected_at']);
 
         $unmet = [];
 
-        foreach (SellerDocumentType::required() as $type) {
+        foreach ($this->requiredFor($seller) as $type) {
             $ofType = $documents->filter(fn ($doc) => $doc->type === $type);
 
             if ($ofType->contains(fn ($doc) => $doc->verified_at !== null)) {
                 continue;
             }
 
-            $unmet[] = ['type' => $type, 'uploaded' => $ofType->isNotEmpty()];
+            $unmet[] = [
+                'type' => $type,
+                'uploaded' => $ofType->isNotEmpty(),
+                'rejected' => $ofType->last()?->isRejected() === true,
+            ];
         }
 
         return $unmet;
+    }
+
+    /**
+     * The papers this store must have verified. A store approved before the
+     * back sides became required (kyc_back_sides_waived, set once by
+     * migration) keeps trading on the front sides alone.
+     *
+     * @return list<SellerDocumentType>
+     */
+    public function requiredFor(Seller $seller): array
+    {
+        if (! $seller->kyc_back_sides_waived) {
+            return SellerDocumentType::required();
+        }
+
+        return array_values(array_filter(
+            SellerDocumentType::required(),
+            fn (SellerDocumentType $type): bool => ! $type->isBackSide(),
+        ));
+    }
+
+    /**
+     * The same rule as a query constraint on sellers, for the storefront's
+     * `trading` scope: every required paper verified, back sides excused
+     * for grandfathered stores.
+     *
+     * @param  Builder<Seller>  $sellers
+     */
+    public function constrainToMet(Builder $sellers): void
+    {
+        foreach (SellerDocumentType::required() as $type) {
+            $verified = fn (Builder $doc) => $doc->where('type', $type->value)->whereNotNull('verified_at');
+
+            if ($type->isBackSide()) {
+                $sellers->where(fn (Builder $q) => $q
+                    ->where('kyc_back_sides_waived', true)
+                    ->orWhereHas('documents', $verified));
+
+                continue;
+            }
+
+            $sellers->whereHas('documents', $verified);
+        }
     }
 
     public function isMet(Seller $seller): bool

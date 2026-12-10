@@ -9,7 +9,6 @@ use App\Actions\Seller\StoreSellerDocumentAction;
 use App\Enums\SellerDocumentType;
 use App\Models\Seller;
 use App\Models\SellerDocument;
-use App\Support\KycRequirement;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
@@ -20,42 +19,37 @@ use Modules\Seller\Shell\CurrentStore;
 use RuntimeException;
 
 /**
- * The Account → KYC documents screen: one row per paper ZooneOne asks for,
- * with an upload box above it.
+ * Account → KYC: one "KYC documents" table, one row per paper, each with its
+ * own Upload button that opens a small modal for that row's file. Bank
+ * details (BankDetailsForm) sit below the table.
  *
- * Reachable at every seller status, and that is the point — a pending store is
- * sent here, because uploading these is the only thing standing between it and
- * a review. It is therefore outside the `seller.approved` gate.
+ * Reachable at every seller status — a pending store is sent here, because
+ * these uploads are what a review waits on — so it is outside `seller.approved`.
  *
  * The screen collects a type and a file and hands both to
- * StoreSellerDocumentAction. It does not choose the disk, build the path or
- * decide what replaces what; mime and size are declared here only so the
- * seller gets a message against the input, and the Action re-checks them.
+ * StoreSellerDocumentAction, which owns the disk, the path, replacement and
+ * the verified-paper lock; mime and size are declared here only so the seller
+ * gets a message against the input, and the Action re-checks them.
  *
- * There is no document id in any route: a withdrawal is matched against this
- * store's own rows, so an id from another store is "not yours", not a delete.
+ * No document id in any write: a withdrawal is matched against this store's
+ * own rows, so an id from another store is "not yours", not a delete.
  */
 #[Layout('cuba.layouts.master')]
 final class KycDocuments extends Component
 {
     use WithFileUploads;
 
-    public string $type = '';
+    /** The row whose upload modal is open, or null when it is closed. */
+    public ?string $uploadType = null;
 
     /** The pending upload. Untyped: Livewire swaps a temporary file in here. */
     public $upload = null;
 
     public function render(): View
     {
-        $store = $this->store();
-        $checklist = app(KycChecklist::class);
-
         return view('seller-account::kyc', [
-            'rows' => $checklist->for($store),
-            'missing' => $checklist->missingRequired($store),
-            'requirements' => $checklist->requiredStates($store),
-            'canTrade' => app(KycRequirement::class)->allowsTrading($store),
-            'typeOptions' => $this->selectableTypes($store),
+            'rows' => app(KycChecklist::class)->for($this->store()),
+            'uploadingType' => SellerDocumentType::tryFrom((string) $this->uploadType),
             'maxKilobytes' => StoreSellerDocumentAction::MAX_KILOBYTES,
         ])->layoutData([
             'pageTitle' => 'KYC documents',
@@ -63,39 +57,64 @@ final class KycDocuments extends Component
         ]);
     }
 
-    public function save(): void
+    /** Opens the upload modal for one row. A locked (verified) row cannot be opened. */
+    public function openUpload(string $type): void
     {
-        try {
-            $this->validate($this->rules(), $this->messages(), [
-                'type' => 'document type',
-                'upload' => 'file',
-            ]);
-        } catch (ValidationException $e) {
-            // Same reason as ResourceForm::submit(): Livewire fills its error bag
-            // only after this method unwinds, so it is set here or the
-            // scroll-to-first-invalid rule has nothing to read.
-            $this->setErrorBag($e->validator->errors());
-            $this->focusFirstInvalid();
+        $this->resetValidation();
+        $this->reset(['upload']);
 
-            throw $e;
-        }
+        $documentType = SellerDocumentType::tryFrom($type);
 
-        try {
-            app(StoreSellerDocumentAction::class)->handle(
-                $this->store(),
-                SellerDocumentType::from($this->type),
-                $this->upload,
-            );
-        } catch (RuntimeException $e) {
-            session()->flash('error', $e->getMessage());
-            $this->reset(['upload']);
+        if ($documentType === null) {
+            $this->uploadType = null;
 
             return;
         }
 
-        session()->flash('success', 'Document uploaded. ZooneOne will check it shortly.');
+        if ($this->currentDocument($documentType)?->isVerified() === true) {
+            session()->flash('error', "Your {$documentType->label()} is verified and locked. Contact support if it is wrong.");
+            $this->uploadType = null;
+            $this->reloadScreen();
 
-        $this->reset(['type', 'upload']);
+            return;
+        }
+
+        $this->uploadType = $documentType->value;
+    }
+
+    public function closeUpload(): void
+    {
+        $this->resetValidation();
+        $this->reset(['uploadType', 'upload']);
+    }
+
+    public function save(): void
+    {
+        try {
+            $this->validate($this->rules(), $this->messages(), ['uploadType' => 'document', 'upload' => 'file']);
+        } catch (ValidationException $e) {
+            // Livewire fills its error bag only after this method unwinds, so it
+            // is set here or the scroll-to-first-invalid script has nothing to read.
+            $this->setErrorBag($e->validator->errors());
+            $this->dispatch('crud-focus-invalid', field: $e->validator->errors()->has('uploadType') ? 'uploadType' : 'upload');
+
+            throw $e;
+        }
+
+        $type = SellerDocumentType::from((string) $this->uploadType);
+
+        try {
+            app(StoreSellerDocumentAction::class)->handle($this->store(), $type, $this->upload);
+        } catch (RuntimeException $e) {
+            session()->flash('error', $e->getMessage());
+            $this->reloadScreen();
+
+            return;
+        }
+
+        session()->flash('success', "{$type->label()} uploaded. ZooneOne will check it shortly.");
+
+        $this->reloadScreen();
     }
 
     /** Mirrors the kit's row-action contract, so the shared confirm modal drives it. */
@@ -109,6 +128,7 @@ final class KycDocuments extends Component
 
         if ($document === null) {
             session()->flash('error', 'That document is not on your store.');
+            $this->reloadScreen();
 
             return;
         }
@@ -119,29 +139,24 @@ final class KycDocuments extends Component
         } catch (RuntimeException $e) {
             session()->flash('error', $e->getMessage());
         }
+
+        $this->reloadScreen();
     }
 
     /**
-     * The first invalid field in on-screen order, so the shared JS scrolls to
-     * and highlights it. Two fields only, so the order is declared rather than
-     * read off a FormConfig this screen does not have.
+     * The flash banner belongs to the layout, which a Livewire update does not
+     * redraw, so the screen reloads over wire:navigate to show the outcome.
      */
-    private function focusFirstInvalid(): void
+    private function reloadScreen(): void
     {
-        foreach (['type', 'upload'] as $field) {
-            if ($this->getErrorBag()->has($field)) {
-                $this->dispatch('crud-focus-invalid', field: $field);
-
-                return;
-            }
-        }
+        $this->redirectRoute('seller.kyc', navigate: true);
     }
 
     /** @return array<string, mixed> */
     private function rules(): array
     {
         return [
-            'type' => ['required', 'string', 'in:'.implode(',', SellerDocumentType::values())],
+            'uploadType' => ['required', 'string', 'in:'.implode(',', SellerDocumentType::values())],
             'upload' => [
                 'required',
                 'file',
@@ -155,33 +170,22 @@ final class KycDocuments extends Component
     private function messages(): array
     {
         return [
-            'type.required' => 'Choose which document you are uploading.',
-            'type.in' => 'That is not a document type ZooneOne asks for.',
+            'uploadType.required' => 'Choose which document you are uploading.',
+            'uploadType.in' => 'That is not a document type ZooneOne asks for.',
             'upload.required' => 'Choose a file to upload.',
+            'upload.file' => 'Choose a file to upload.',
             'upload.mimes' => 'Upload a PDF, JPG or PNG. Scans and phone photos are both fine.',
             'upload.max' => 'That file is larger than 4 MB. Compress it or photograph it again.',
         ];
     }
 
-    /**
-     * Verified papers are dropped from the select: the seller cannot replace
-     * one, so offering it would only be a dead end with an error at the end.
-     *
-     * @return array<string, string>
-     */
-    private function selectableTypes(Seller $store): array
+    private function currentDocument(SellerDocumentType $type): ?SellerDocument
     {
-        $options = [];
-
-        foreach (app(KycChecklist::class)->for($store) as $row) {
-            if ($row['document']?->isVerified() === true) {
-                continue;
-            }
-
-            $options[$row['type']->value] = $row['type']->label();
-        }
-
-        return $options;
+        return SellerDocument::query()
+            ->where('seller_id', $this->store()->getKey())
+            ->where('type', $type->value)
+            ->latest('id')
+            ->first();
     }
 
     /** Scoped to this store, so another store's document id is simply absent. */

@@ -11,7 +11,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** One KYC upload. Stored on the private disk; never served by direct URL. */
+/**
+ * One KYC upload. Stored on the private disk; never served by direct URL.
+ *
+ * verified_at / rejected_at / rejection_reason are not fillable: only
+ * VerifySellerDocumentAction and RejectSellerDocumentAction set them.
+ */
 #[Fillable(['seller_id', 'type', 'original_name', 'path', 'mime', 'size_bytes'])]
 class SellerDocument extends Model
 {
@@ -21,6 +26,7 @@ class SellerDocument extends Model
             'type' => SellerDocumentType::class,
             'size_bytes' => 'integer',
             'verified_at' => 'datetime',
+            'rejected_at' => 'datetime',
         ];
     }
 
@@ -32,6 +38,12 @@ class SellerDocument extends Model
     public function isVerified(): bool
     {
         return $this->verified_at !== null;
+    }
+
+    /** Rejected by an admin (rejection_reason says why); the seller re-uploads. */
+    public function isRejected(): bool
+    {
+        return $this->verified_at === null && $this->rejected_at !== null;
     }
 
     /**

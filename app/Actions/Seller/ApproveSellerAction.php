@@ -27,7 +27,7 @@ final class ApproveSellerAction
     /** @throws KycIncompleteException */
     public function handle(Seller $seller, User $by): Seller
     {
-        // KYC is compulsory: no verified PAN, Aadhaar and bank proof, no trading.
+        // KYC is compulsory: no verified PAN and Aadhaar (both sides) and bank proof, no trading.
         $unmet = $this->kyc->unmet($seller);
 
         if ($unmet !== []) {

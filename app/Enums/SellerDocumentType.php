@@ -9,20 +9,25 @@ use App\Enums\Concerns\HasOptions;
 /**
  * The KYC papers a store may be asked for.
  *
- * Three are required of every seller, because without them ZooneOne cannot
- * identify the business or pay it. The rest are conditional — GST and FSSAI
- * only bind a seller the law already binds — so they are offered, not demanded.
+ * Five are required of every seller — both sides of Aadhaar, both sides of
+ * PAN, and bank proof — because without them ZooneOne cannot identify the
+ * business or pay it. The rest are conditional — GST and FSSAI only bind a
+ * seller the law already binds — so they are offered, not demanded.
  *
- * The enum exists so "pan_card" is spelled once. The admin KYC viewer, the
+ * The enum exists so "pan_card_front" is spelled once. The admin KYC viewer, the
  * seller upload screen and the approval-status page all read their label here.
  */
 enum SellerDocumentType: string
 {
     use HasOptions;
 
-    case PanCard = 'pan_card';
+    case AadhaarFront = 'aadhaar_front';
 
-    case Aadhaar = 'aadhaar';
+    case AadhaarBack = 'aadhaar_back';
+
+    case PanCardFront = 'pan_card_front';
+
+    case PanCardBack = 'pan_card_back';
 
     case BankProof = 'bank_proof';
 
@@ -35,8 +40,10 @@ enum SellerDocumentType: string
     public function label(): string
     {
         return match ($this) {
-            self::PanCard => 'PAN card',
-            self::Aadhaar => 'Aadhaar',
+            self::AadhaarFront => 'Aadhaar card — front',
+            self::AadhaarBack => 'Aadhaar card — back',
+            self::PanCardFront => 'PAN card — front',
+            self::PanCardBack => 'PAN card — back',
             self::BankProof => 'Bank proof',
             self::GstCertificate => 'GST certificate',
             self::FssaiLicence => 'FSSAI licence',
@@ -44,12 +51,14 @@ enum SellerDocumentType: string
         };
     }
 
-    /** What the seller is told the paper is for, under the select box. */
+    /** What the seller is told the paper is for, under the document name. */
     public function hint(): string
     {
         return match ($this) {
-            self::PanCard => 'The business or proprietor PAN.',
-            self::Aadhaar => 'Proprietor Aadhaar, front and back in one file.',
+            self::AadhaarFront => 'Proprietor Aadhaar, the side with the photo.',
+            self::AadhaarBack => 'Proprietor Aadhaar, the side with the address.',
+            self::PanCardFront => 'The business or proprietor PAN, the printed side.',
+            self::PanCardBack => 'The reverse of the same PAN card.',
             self::BankProof => 'Cancelled cheque or passbook first page — this is the account payouts reach.',
             self::GstCertificate => 'Only if the business is GST registered.',
             self::FssaiLicence => 'Required by law if the store sells food.',
@@ -61,9 +70,17 @@ enum SellerDocumentType: string
     public function isRequired(): bool
     {
         return match ($this) {
-            self::PanCard, self::Aadhaar, self::BankProof => true,
+            self::AadhaarFront, self::AadhaarBack,
+            self::PanCardFront, self::PanCardBack,
+            self::BankProof => true,
             default => false,
         };
+    }
+
+    /** Back sides became required on 11-12-2026; stores approved earlier are excused (KycRequirement). */
+    public function isBackSide(): bool
+    {
+        return $this === self::AadhaarBack || $this === self::PanCardBack;
     }
 
     /** @return list<self> */
