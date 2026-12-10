@@ -24,13 +24,8 @@ trait ValidatesItemForm
     {
         return [
             ...$this->kindRules(),
-            'form.category_id' => [
-                'required',
-                // Scoped to the store's own vertical, so a category id posted
-                // from outside the listed options is refused rather than hidden.
-                Rule::exists('categories', 'id')
-                    ->where('super_category_id', (int) $this->store()->super_category_id),
-            ],
+            // The store's own product categories only (PicksOwnSellerCategory).
+            ...$this->sellerCategoryRules(),
             'form.name' => ['required', 'string', 'max:150'],
             'form.unit_label' => ['required', 'string', 'max:40'],
             'form.price_rupees' => ['required', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES],
@@ -51,8 +46,7 @@ trait ValidatesItemForm
     {
         return [
             ...$this->kindMessages(),
-            'form.category_id.required' => 'Choose the category this item belongs in.',
-            'form.category_id.exists' => 'That category is not one your store can list under.',
+            ...$this->sellerCategoryMessages(),
             'form.name.required' => 'Enter the name customers will see.',
             'form.name.max' => 'The item name cannot exceed 150 characters.',
             'form.unit_label.required' => 'Enter what one of these is, such as 1 kg or 1 plate.',

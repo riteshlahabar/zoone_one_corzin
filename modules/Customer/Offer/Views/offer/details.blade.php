@@ -15,7 +15,7 @@
     </div>
 
     <section class="hero">
-        <img src="{{ $store->coverUrl() ?? asset('assets/customer/placeholder.svg') }}" alt="">
+        <img src="{{ $P::image($offer, $store) }}" alt="">
         <div class="hero-label">
             <div class="eyebrow">LOCAL STORE OFFER</div>
             <h1>{{ $offer->title }}</h1>

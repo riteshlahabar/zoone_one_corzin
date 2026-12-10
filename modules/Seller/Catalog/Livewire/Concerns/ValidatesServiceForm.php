@@ -7,7 +7,6 @@ namespace Modules\Seller\Catalog\Livewire\Concerns;
 use App\Actions\Booking\SaveServicePackageAction;
 use App\Livewire\Crud\Config\Field;
 use Closure;
-use Illuminate\Validation\Rule;
 
 /**
  * The seller service form's fields, rules and messages, kept apart from the
@@ -25,11 +24,7 @@ trait ValidatesServiceForm
         return [
             ...$this->kindRules(),
             'form.name' => ['required', 'string', 'max:150'],
-            'form.category_id' => [
-                'required',
-                Rule::exists('categories', 'id')
-                    ->where('super_category_id', (int) $this->store()->super_category_id),
-            ],
+            ...$this->sellerCategoryRules(),
             'form.description' => ['nullable', 'string', 'max:2000'],
             'form.price_rupees' => ['required', 'numeric', 'min:1', 'max:'.self::MAX_RUPEES],
             'form.compare_at_rupees' => ['nullable', 'numeric', 'gt:form.price_rupees', 'max:'.self::MAX_RUPEES],
@@ -39,6 +34,7 @@ trait ValidatesServiceForm
             'form.serves_at_provider' => ['boolean'],
             'form.visit_fee_rupees' => ['nullable', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES],
             'form.is_in_stock' => ['boolean'],
+            ...$this->photoRules(),
         ];
     }
 
@@ -48,8 +44,7 @@ trait ValidatesServiceForm
             ...$this->kindMessages(),
             'form.name.required' => 'Enter the service name customers will see.',
             'form.name.max' => 'The service name cannot exceed 150 characters.',
-            'form.category_id.required' => 'Choose the category this service belongs in.',
-            'form.category_id.exists' => 'That category is not one your store can list under.',
+            ...$this->sellerCategoryMessages(),
             'form.description.max' => 'Keep what is included under 2000 characters.',
             'form.price_rupees.required' => 'Enter the starting price in rupees.',
             'form.price_rupees.numeric' => 'The price must be a number, such as 499 or 499.50.',
@@ -69,6 +64,7 @@ trait ValidatesServiceForm
             'form.visit_fee_rupees.numeric' => 'The visit fee must be a number, such as 49.',
             'form.visit_fee_rupees.min' => 'The visit fee cannot be negative.',
             'form.visit_fee_rupees.max' => 'That visit fee is beyond what can be stored.',
+            ...$this->photoMessages(),
         ];
     }
 

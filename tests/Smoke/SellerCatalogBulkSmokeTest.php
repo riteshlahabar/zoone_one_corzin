@@ -14,6 +14,7 @@ use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Modules\Seller\Catalog\Livewire\StockBoard;
 use Tests\Smoke\Concerns\BuildsASellerCatalog;
+use Tests\Smoke\Concerns\MakesSellerCategories;
 use Tests\TestCase;
 
 /**
@@ -24,12 +25,10 @@ use Tests\TestCase;
  * another store's catalog? Through a ticked checkbox, through a row action,
  * through a column in an import file. It must be no every time, because ids
  * and files both arrive from the browser.
- *
- *   php artisan test --testsuite=Smoke
  */
 final class SellerCatalogBulkSmokeTest extends TestCase
 {
-    use BuildsASellerCatalog, RefreshDatabase;
+    use BuildsASellerCatalog, MakesSellerCategories, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -187,7 +186,7 @@ final class SellerCatalogBulkSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(ItemList::class)
             ->set('importFile', $this->sellerImportFile([
-                [$this->category->slug, 'Imported dosa', '', 'SKU-1', '1 plate', '60', '1'],
+                [$this->ownCategory($this->category)->name, 'Imported dosa', '', 'SKU-1', '1 plate', '60', '1'],
             ]))
             ->call('import')
             ->assertHasNoErrors();
@@ -207,7 +206,7 @@ final class SellerCatalogBulkSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(ItemList::class)
             ->set('importFile', $this->sellerImportFile([
-                [$this->category->slug, 'Family pack', $existing->slug, '', '1 kg', '225', '1'],
+                [$this->ownCategory($this->category)->name, 'Family pack', $existing->slug, '', '1 kg', '225', '1'],
             ]))
             ->call('import')
             ->assertHasNoErrors();
@@ -240,8 +239,8 @@ final class SellerCatalogBulkSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(ItemList::class)
             ->set('importFile', $this->sellerImportFile([
-                [$this->category->slug, 'Good row', '', '', '1 kg', '100', '1'],
-                [$this->category->slug, '', '', '', '1 kg', 'not-a-price', '1'],
+                [$this->ownCategory($this->category)->name, 'Good row', '', '', '1 kg', '100', '1'],
+                [$this->ownCategory($this->category)->name, '', '', '', '1 kg', 'not-a-price', '1'],
             ]))
             ->call('import');
 

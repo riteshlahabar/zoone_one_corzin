@@ -54,10 +54,11 @@
                         $list = $servicesBySeller[(int) $provider->id] ?? [];
                         $rating = $facts['ratings'][(int) $provider->id] ?? null;
                         $distance = $facts['distances'][(int) $provider->id] ?? null;
+                        $cover = collect($list)->map(fn ($s) => \App\Support\ItemPhotoUrl::for($s['image_path'] ?? null))->filter()->first();
                     @endphp
                     <article class="provider">
                         <div class="photo">
-                            <img src="{{ asset('assets/customer/placeholder.svg') }}" alt="{{ $provider->store_name }}" loading="lazy">
+                            <img src="{{ $cover ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $provider->store_name }}" loading="lazy">
                             <span class="verified">&check; VERIFIED</span>
                         </div>
                         <div>

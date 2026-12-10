@@ -43,7 +43,12 @@ img{max-width:100%}
 .qicon{width:42px;height:42px;border-radius:14px;font-size:19px}
 .locbtn small{display:block;color:var(--muted);font-size:12px}
 .locbtn strong{font-size:14px}
-.chev{color:var(--muted);font-size:12px;margin-left:auto}
+/* SVG chevron (the design's U+2304 is not in DM Sans); flips while open. */
+.chev{color:var(--muted);width:15px;height:15px;flex:none;margin-left:auto;transition:transform .18s ease}
+.locbtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+/* A long "City, State" label truncates instead of crowding the chevron. */
+.locbtn .loccopy{min-width:0}
+.locbtn strong{display:inline-block;vertical-align:middle;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The location panel. The design has no panel at all — its location button
    opened a JavaScript prompt() — so this borrows the .mega popover's shape

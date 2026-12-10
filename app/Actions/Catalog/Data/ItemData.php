@@ -46,7 +46,8 @@ final readonly class ItemData
 
         return new self(
             sellerId: (int) $input['seller_id'],
-            categoryId: (int) $input['category_id'],
+            // Optional when a seller category is given: UpsertItemAction sets it from that.
+            categoryId: (int) ($input['category_id'] ?? 0),
             name: $name,
             slug: Str::slug($slug !== '' ? $slug : $name),
             sku: self::nullIfBlank($input['sku'] ?? null),
@@ -86,6 +87,10 @@ final readonly class ItemData
                 : ItemKind::from((string) $input['kind']);
         }
 
+        if (array_key_exists('seller_category_id', $input)) {
+            $optional['seller_category_id'] = self::countOrNull($input['seller_category_id']);
+        }
+
         if (array_key_exists('return_policy', $input)) {
             $optional['return_policy'] = self::nullIfBlank($input['return_policy']);
         }
@@ -97,6 +102,12 @@ final readonly class ItemData
     public function kind(): ?ItemKind
     {
         return $this->optional['kind'] ?? null;
+    }
+
+    /** The store category the caller chose, or null when it sent none. */
+    public function sellerCategoryId(): ?int
+    {
+        return $this->optional['seller_category_id'] ?? null;
     }
 
     /** @return array<string, mixed> */

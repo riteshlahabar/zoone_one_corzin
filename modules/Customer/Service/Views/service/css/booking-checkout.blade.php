@@ -6,7 +6,7 @@
 #bookingCheckout{max-width:1190px;margin:28px auto 70px;padding:0 22px}
 #bookingCheckout .crumb{font-size:11px;color:#9296a6;margin-bottom:16px}
 #bookingCheckout .crumb b{color:var(--navy)}
-#bookingCheckout .hero{position:relative;overflow:hidden;border-radius:20px;padding:25px 30px;background:linear-gradient(105deg,rgba(15,24,69,.98),rgba(49,29,113,.9));color:#fff;box-shadow:0 14px 34px #171b4120}
+#bookingCheckout .hero{position:relative;overflow:hidden;border-radius:20px;padding:25px 30px;background:linear-gradient(105deg,rgba(15,24,69,.98),rgba(49,29,113,.9)),var(--hero-photo,none) center/cover;color:#fff;box-shadow:0 14px 34px #171b4120}
 #bookingCheckout .eyebrow{font-size:10px;letter-spacing:1.8px;font-weight:900;color:#ffb45d}
 #bookingCheckout .hero h1{font-size:27px;letter-spacing:-.7px;margin:8px 0 6px}
 #bookingCheckout .hero p{font-size:11px;color:#d8d9e8;margin:0}
