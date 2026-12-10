@@ -2,10 +2,9 @@
     The store profile's right rail, from the <aside class="sidecols"> of
     `zoone_one_vendor_store_profile.html`.
 
-    Three panels survive the data: the trading window, the address with a
-    directions link, and the store's business contact. The design's static
-    seven-day table is collapsed to the one window the sellers table records
-    (`opens_at`/`closes_at`) rather than inventing a per-day schedule, and the
+    Three panels survive the data: the design's seven-day hours table (from
+    seller_weekly_hours, today highlighted, IST) plus the next holiday, the
+    address with a directions link, and the store's business contact. The
     map preview tile stays a non-interactive placeholder because no mapping
     service is wired into this phase.
 
@@ -19,11 +18,18 @@
         <h3>Opening hours</h3>
         <table class="hours">
             <tbody>
-                <tr class="today">
-                    <td>Every day</td>
-                    <td>{{ substr((string) $store->opens_at, 0, 5) }} &ndash;
-                        {{ substr((string) $store->closes_at, 0, 5) }}</td>
-                </tr>
+                @foreach ($store->tradingHours()->week() as $row)
+                    <tr @class(['today' => $row['today']])>
+                        <td>{{ $row['day'] }}</td>
+                        <td>{{ $row['label'] }}</td>
+                    </tr>
+                @endforeach
+                @if ($store->tradingHours()->nextHolidayLabel() !== null)
+                    <tr>
+                        <td>Next holiday</td>
+                        <td>{{ $store->tradingHours()->nextHolidayLabel() }}</td>
+                    </tr>
+                @endif
                 <tr>
                     <td>Right now</td>
                     <td>{{ $store->isOpenNow() ? 'Open' : 'Closed' }}</td>

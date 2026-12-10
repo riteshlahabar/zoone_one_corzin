@@ -3,23 +3,26 @@
 
     Markup from `zoone_one_vendor_store_listing.html` (the <article class="store">
     block). The rating badge, the favourite button and the "800 m away" meta are
-    dropped: there is no reviews table, no wishlist screen and no pin for a
-    guest. What is left is every fact the sellers table actually holds.
-
-    The cover image is the neutral placeholder — sellers
-    have no image column and no media table was invented for one.
+    dropped: there is no pin for a guest. The cover is the seller's own image,
+    or the neutral placeholder when it has none; the logo falls back to the
+    store's initial.
 
     Expects: $store
 --}}
 <article class="store">
     <div class="cover">
-        <img src="{{ asset('assets/customer/placeholder.svg') }}"
+        <img src="{{ $store->coverUrl() ?? asset('assets/customer/placeholder.svg') }}"
             alt="{{ $store->store_name }} storefront" loading="lazy">
         <span class="cover-badge">&check; VERIFIED STORE</span>
     </div>
 
     <div class="store-content">
         <div class="store-heading">
+            @if ($store->logoUrl())
+                <img class="storelogo" src="{{ $store->logoUrl() }}" alt="{{ $store->store_name }} logo" loading="lazy">
+            @else
+                <span class="storelogo" aria-hidden="true">{{ mb_strtoupper(mb_substr($store->store_name, 0, 1)) }}</span>
+            @endif
             <div>
                 <h3>{{ $store->store_name }}</h3>
                 <span class="type">{{ $store->superCategory?->name }}</span>
@@ -34,10 +37,9 @@
         <div class="meta">
             <span>&#8982; {{ $store->city }} &middot; {{ $store->pincode }}</span>
             <span>&#9635; {{ $store->delivery_type->label() }}</span>
-            {{-- A trading window is an IST time-of-day, not a date: it needs no
-                 timezone conversion, only HH:mm from the time column. --}}
-            <span>&#9711; {{ substr((string) $store->opens_at, 0, 5) }} &ndash;
-                {{ substr((string) $store->closes_at, 0, 5) }}</span>
+            {{-- Weekly hours are IST times-of-day, not dates: no conversion. --}}
+            <span>&#9711; {{ $store->tradingHours()->todayLabel() }}</span>
+            <span>&#9201; Ready in ~{{ $store->prep_minutes }} min</span>
         </div>
 
         <div class="moneyline">

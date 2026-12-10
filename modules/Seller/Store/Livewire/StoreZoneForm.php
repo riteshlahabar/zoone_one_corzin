@@ -6,11 +6,9 @@ namespace Modules\Seller\Store\Livewire;
 
 use App\Actions\Seller\Data\StoreDeliveryData;
 use App\Actions\Seller\UpdateStoreDeliveryAction;
-use App\Enums\DeliveryType;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Models\Seller;
-use Illuminate\Validation\Rule;
 
 /**
  * Where the store sits and how far around it the store will serve.
@@ -31,9 +29,10 @@ final class StoreZoneForm extends StoreSettingsForm
         return FormConfig::make('Delivery zone')
             ->subtitle('Customers outside this radius will not see your store. Keep it to the area you can actually reach.')
             ->section('Fulfilment', [
-                Field::select('delivery_type', 'Delivery type', DeliveryType::options())
-                    ->required()->width(6)
-                    ->hint('Pickup-only stores still need a radius, so nearby customers can find you.'),
+                Field::checkbox('offers_delivery', 'Home delivery')->width(3)
+                    ->hint('You deliver to the customer.'),
+                Field::checkbox('offers_pickup', 'Pickup')->width(3)
+                    ->hint('The customer collects from your shop. Keep at least one on.'),
                 Field::number('zone_radius_km', 'Service radius')
                     ->required()->width(6)->suffix('km')->step('0.1')
                     ->hint('Between 0.5 and 50 km.'),
@@ -54,7 +53,8 @@ final class StoreZoneForm extends StoreSettingsForm
     protected function valuesFrom(Seller $store): array
     {
         return [
-            'delivery_type' => $store->delivery_type->value,
+            'offers_delivery' => $store->delivery_type->allowsDelivery(),
+            'offers_pickup' => $store->delivery_type->allowsPickup(),
             'zone_radius_km' => (string) $store->zone_radius_km,
             'lat' => (string) $store->lat,
             'lng' => (string) $store->lng,
@@ -64,7 +64,9 @@ final class StoreZoneForm extends StoreSettingsForm
     protected function rules(): array
     {
         return [
-            'form.delivery_type' => ['required', Rule::enum(DeliveryType::class)],
+            'form.offers_delivery' => ['boolean'],
+            // Both off would leave a store with no way to hand over an order.
+            'form.offers_pickup' => ['boolean', 'accepted_if:form.offers_delivery,false'],
             // The column is decimal(5,2); 50 km is the operational cap for v1.
             'form.zone_radius_km' => ['required', 'numeric', 'min:0.5', 'max:50'],
             'form.lat' => ['required', 'numeric', 'between:-90,90'],
@@ -75,8 +77,7 @@ final class StoreZoneForm extends StoreSettingsForm
     protected function validationMessages(): array
     {
         return [
-            'form.delivery_type.required' => 'Choose whether you deliver, offer pickup, or both.',
-            'form.delivery_type.enum' => 'That is not a delivery type this marketplace offers.',
+            'form.offers_pickup.accepted_if' => 'Turn on home delivery, pickup or both — customers need a way to get their order.',
             'form.zone_radius_km.required' => 'Enter how many kilometres around your shop you serve.',
             'form.zone_radius_km.numeric' => 'The radius must be a number of kilometres, like 5 or 7.5.',
             'form.zone_radius_km.min' => 'The radius must be at least 0.5 km.',

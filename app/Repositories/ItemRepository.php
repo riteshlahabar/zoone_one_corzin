@@ -60,9 +60,10 @@ final class ItemRepository implements ItemRepositoryContract
     {
         return $this->publiclyListed()
             ->with([
-                'seller:id,store_name,slug,city,status,pincode,is_open,opens_at,closes_at,min_order_paise,delivery_fee_paise,delivery_type,return_policy',
+                'seller:id,store_name,slug,city,status,pincode,is_open,prep_minutes,min_order_paise,delivery_fee_paise,delivery_type,return_policy',
                 'category:id,name,slug,parent_id,super_category_id',
                 'category.superCategory:id,name,slug',
+                'seller.weeklyHours', 'seller.upcomingHolidays',
             ])
             ->whereKey($id)
             ->first();

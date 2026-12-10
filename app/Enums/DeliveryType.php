@@ -29,6 +29,17 @@ enum DeliveryType: string
         };
     }
 
+    /** The store setting for two on/off switches; null when both are off. */
+    public static function fromToggles(bool $delivery, bool $pickup): ?self
+    {
+        return match (true) {
+            $delivery && $pickup => self::Both,
+            $delivery => self::Seller,
+            $pickup => self::Pickup,
+            default => null,
+        };
+    }
+
     public function allowsDelivery(): bool
     {
         return $this !== self::Pickup;
