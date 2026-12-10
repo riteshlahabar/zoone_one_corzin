@@ -61,7 +61,7 @@
             </div>
             <div class="panel">
                 <div class="panel-head"><div><h2>Appointment details</h2><p class="sub">Your service and appointment window</p></div></div>
-                <div class="cardrow"><img src="{{ asset('assets/customer/placeholder.svg') }}" alt="{{ $booking->service_name }}">
+                <div class="cardrow"><img src="{{ \App\Support\ItemPhotoUrl::for($booking->service?->image_path) ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $booking->service_name }}">
                     <div><strong>{{ $booking->service_name }}</strong><small>{{ $booking->package_name }} &middot; {{ $booking->location->shortLabel() }}<br>{{ $booking->seller?->store_name }}</small></div></div>
                 <div class="info"><span class="ico">&#9638;</span><div><strong>DATE &amp; TIME</strong>
                     <small>{{ $start->format('l') }}, {{ \App\Support\IstDate::date($start) }}<br>{{ $start->format('h:i A') }} &ndash; {{ $booking->ends_at->setTimezone(\App\Support\IstDate::TIMEZONE)->format('h:i A') }} (at most)</small></div></div>

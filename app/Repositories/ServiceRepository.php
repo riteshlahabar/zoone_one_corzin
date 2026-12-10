@@ -144,12 +144,12 @@ final class ServiceRepository implements ServiceRepositoryContract
             ->whereIn('seller_id', $sellerIds)
             ->where(fn (Builder $item) => $this->bookableService($item, $categoryIds))
             ->orderBy('name')
-            ->get(['id', 'seller_id', 'name']);
+            ->get(['id', 'seller_id', 'name', 'image_path']);
 
         $bySeller = [];
 
         foreach ($rows as $row) {
-            $bySeller[(int) $row->seller_id][] = ['id' => (int) $row->id, 'name' => (string) $row->name];
+            $bySeller[(int) $row->seller_id][] = ['id' => (int) $row->id, 'name' => (string) $row->name, 'image_path' => $row->image_path];
         }
 
         return $bySeller;
