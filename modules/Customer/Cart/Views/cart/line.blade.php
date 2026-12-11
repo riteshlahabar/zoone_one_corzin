@@ -8,13 +8,14 @@
 @php($max = \App\Models\CartLine::MAX_QUANTITY)
 @php($typed = (int) ($quantities[$lineId] ?? $line->quantity))
 <div @class(['item', 'gone' => !$line->isAvailable()])>
-    {{-- The item's own image URL (http/https only), else the neutral placeholder. --}}
-    @php($photo = (string) $line->item->image_path)
+    {{-- The item's photo (http(s) or our own upload, via ItemPhotoUrl; a
+         variant borrows its product's), else the neutral placeholder. --}}
+    @php($photo = \App\Support\ItemPhotoUrl::forItem($line->item))
     {{-- A variant (5 kg, 2 L…) is a child row with no page of its own: its
          product's /i/{id} is the page, so link the parent when there is one. --}}
     @php($itemUrl = route('customer.item', ['id' => $line->item->parent_item_id ?? $line->item->id]))
     <a href="{{ $itemUrl }}" tabindex="-1" aria-hidden="true">
-        <img class="productimg" src="{{ preg_match('#^https?://#i', $photo) === 1 ? $photo : asset('assets/customer/placeholder.svg') }}" alt="">
+        <img class="productimg" src="{{ $photo ?? asset('assets/customer/placeholder.svg') }}" alt="">
     </a>
 
     <div class="iteminfo">

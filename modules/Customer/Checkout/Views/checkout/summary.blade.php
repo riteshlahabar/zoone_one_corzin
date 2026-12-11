@@ -30,10 +30,12 @@
 
         @foreach ($priced->lines as $line)
             <div class="product" wire:key="line-{{ $line->cartLineId }}">
-                @if (\Illuminate\Support\Str::startsWith((string) $line->item->image_path, ['http://', 'https://']))
-                    <img class="thumb" src="{{ $line->item->image_path }}" alt="{{ $line->item->name }}">
+                {{-- http(s) or our own upload only (ItemPhotoUrl); a variant
+                     borrows its product's photo; else a letter thumb. --}}
+                @php($photo = \App\Support\ItemPhotoUrl::forItem($line->item))
+                @if ($photo !== null)
+                    <img class="thumb" src="{{ $photo }}" alt="{{ $line->item->name }}">
                 @else
-                    {{-- No public URL convention exists for a stored item image. --}}
                     <span class="thumb ckthumb" aria-hidden="true">
                         {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($line->item->name, 0, 1)) }}
                     </span>
