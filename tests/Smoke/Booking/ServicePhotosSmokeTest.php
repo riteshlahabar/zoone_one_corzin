@@ -90,7 +90,7 @@ final class ServicePhotosSmokeTest extends TestCase
         $this->assertCount(8, $form->get('photoOrder'));
     }
 
-    public function test_cover_and_order_are_saved_and_a_removed_photo_is_deleted(): void
+    public function test_cover_and_order_are_saved_and_a_replaced_photo_is_deleted(): void
     {
         $form = $this->editForm()->set('incomingPhotos', [$this->jpg('a.jpg'), $this->jpg('b.jpg'), $this->jpg('c.jpg')]);
         [$a, $b, $c] = $form->get('photoOrder');
@@ -106,11 +106,15 @@ final class ServicePhotosSmokeTest extends TestCase
             Storage::disk('public')->assertExists($path);
         }
 
-        $edit = $this->editForm();
-        $edit->call('removePhoto', $edit->get('photoOrder')[0])->call('submit')->assertHasNoErrors();
+        // Saved photos are locked: Replace swaps the cover in place, no remove.
+        $edit = $this->editForm()->assertSeeHtml('<span data-upload-label>Replace</span>')->assertDontSee('removePhoto', false);
+        $edit->set('replacementPhotos.'.$edit->get('photoOrder')[0], $this->jpg('new.jpg'))->call('submit')->assertHasNoErrors();
 
+        $after = $this->pathsOf($this->service->refresh());
         Storage::disk('public')->assertMissing($paths[0]);
-        $this->assertSame([$paths[1], $paths[2]], $this->pathsOf($this->service->refresh()));
+        Storage::disk('public')->assertExists($after[0]);
+        $this->assertStringStartsWith('services/'.$this->store->id.'/', $after[0]);
+        $this->assertSame([$paths[1], $paths[2]], array_slice($after, 1));
         $this->assertSame(2, $this->service->packages()->count(), 'Packages are untouched.');
     }
 

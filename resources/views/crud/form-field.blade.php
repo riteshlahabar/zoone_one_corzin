@@ -63,6 +63,12 @@
                 </div>
             @break
 
+            @case(FieldType::File)
+                {{-- File fields are images here: Upload, then locked to Replace. --}}
+                @include('crud.image-upload-button', ['id' => $id, 'model' => $model,
+                    'hasImage' => $field->hasImage, 'invalid' => $hasError, 'disabled' => $field->disabled])
+            @break
+
             @case(FieldType::View)
                 @include($field->view, ['field' => $field])
             @break

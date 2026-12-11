@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
- * A seller adding, replacing or removing the image on one of their coupons.
+ * A seller adding or replacing the image on one of their coupons. A saved
+ * image is locked: it can be replaced, never removed.
  *
  * The file goes to the public disk under `offers/{sellerId}/` with a random
  * name and an extension guessed from its content, never the client's name.
@@ -26,19 +27,17 @@ final class SaveCouponImageAction
     /** Recommended landscape size, shown on the form. */
     public const RECOMMENDED = '1200 × 600 px';
 
-    public function handle(int $sellerId, Coupon $coupon, ?UploadedFile $upload, bool $remove = false): Coupon
+    public function handle(int $sellerId, Coupon $coupon, ?UploadedFile $upload): Coupon
     {
         abort_if((int) $coupon->seller_id !== $sellerId, 404);
 
         $current = $coupon->image_path;
 
-        if ($upload !== null) {
-            $next = $this->store($sellerId, $upload);
-        } elseif ($remove) {
-            $next = null;
-        } else {
+        if ($upload === null) {
             return $coupon;
         }
+
+        $next = $this->store($sellerId, $upload);
 
         $coupon->forceFill(['image_path' => $next])->save();
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
+use App\Actions\Catalog\Data\ItemPhotoReplacement;
 use App\Actions\Catalog\SaveItemPhotosAction;
 use App\Models\Item;
 use App\Models\ItemImage;
@@ -11,6 +12,7 @@ use App\Support\ItemPhotoUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
@@ -19,7 +21,7 @@ use Tests\TestCase;
 
 /**
  * Multiple product photos on the seller item form (upload, reorder, cover,
- * remove) and variants entered on the Add item screen, both shown on /i/{id}.
+ * replace; a saved photo cannot be removed) and variants entered on the Add item screen, both shown on /i/{id}.
  *
  *   php artisan test --testsuite=Smoke --filter=ItemImagesVariantsSmokeTest
  */
@@ -101,22 +103,46 @@ final class ItemImagesVariantsSmokeTest extends TestCase
         $this->assertSame($names[$b]->hashName(), basename($paths[1]));
     }
 
-    public function test_removing_a_photo_on_edit_deletes_its_file_and_keeps_the_rest(): void
+    public function test_a_saved_photo_is_locked_and_replace_swaps_its_file(): void
     {
+        // No photo yet: the button reads Upload and there is no Replace.
+        $this->addForm()->assertSeeHtml('<span data-upload-label>Upload</span>')
+            ->assertDontSeeHtml('<span data-upload-label>Replace</span>');
+
         $this->addForm()->set('incomingPhotos', [$this->jpg('a.jpg'), $this->jpg('b.jpg')])->call('submit');
         $item = Item::query()->where('name', 'Basmati Rice')->firstOrFail();
         [$cover, $second] = $this->pathsOf($item);
 
-        $edit = Livewire::actingAs($this->owner)->test(ItemForm::class, ['id' => $item->id]);
-        $edit->call('removePhoto', $edit->get('photoOrder')[0])->call('submit')->assertHasNoErrors();
+        // Each saved tile offers Replace; no remove control renders.
+        $edit = Livewire::actingAs($this->owner)->test(ItemForm::class, ['id' => $item->id])
+            ->assertSeeHtml('<span data-upload-label>Replace</span>')
+            ->assertDontSee('Remove photo')->assertDontSee('removePhoto', false);
+        [$coverToken] = $edit->get('photoOrder');
 
+        $edit->set('replacementPhotos.'.$coverToken, $this->jpg('new.jpg'))->assertHasNoErrors()
+            ->call('submit')->assertHasNoErrors();
+
+        [$newCover, $kept] = $this->pathsOf($item->refresh());
         Storage::disk('public')->assertMissing($cover);
-        Storage::disk('public')->assertExists($second);
-        $this->assertSame([$second], $this->pathsOf($item->refresh()), 'The next photo becomes the cover.');
+        Storage::disk('public')->assertExists($newCover);
+        $this->assertNotSame($cover, $newCover, 'The replacement keeps the cover spot.');
+        $this->assertTrue(ItemPhotoUrl::isStored($newCover, (int) $this->store->id));
+        $this->assertSame($second, $kept);
 
-        // A plain save with no photo change keeps the cover.
+        // A bad replacement file names itself on its tile and changes nothing.
+        $edit = Livewire::actingAs($this->owner)->test(ItemForm::class, ['id' => $item->id]);
+        $edit->set('replacementPhotos.'.$edit->get('photoOrder')[1], UploadedFile::fake()->create('x.gif', 5, 'image/gif'))
+            ->assertHasErrors('newPhotos.'.$edit->get('photoOrder')[1]);
+
+        // Dropping a saved photo from the (browser-editable) order is refused.
+        $edit = Livewire::actingAs($this->owner)->test(ItemForm::class, ['id' => $item->id]);
+        $edit->set('photoOrder', [$edit->get('photoOrder')[1]])->call('submit')->assertHasErrors('photoOrder');
+        $this->assertSame([$newCover, $second], $this->pathsOf($item->refresh()));
+        Storage::disk('public')->assertExists([$newCover, $second]);
+
+        // A plain save with no photo change keeps both.
         Livewire::actingAs($this->owner)->test(ItemForm::class, ['id' => $item->id])->call('submit');
-        $this->assertSame($second, $item->refresh()->image_path);
+        $this->assertSame([$newCover, $second], $this->pathsOf($item->refresh()));
     }
 
     /** IDOR: another store cannot open the item, and paths from a browser are never trusted. */
@@ -145,13 +171,25 @@ final class ItemImagesVariantsSmokeTest extends TestCase
             $this->assertStringContainsString('locked', strtolower($e->getMessage()));
         }
 
-        // The Action keeps only the item's own paths: the rival's photo cannot
-        // be attached to ours, and clearing ours deletes nothing of theirs.
-        app(SaveItemPhotosAction::class)->handle($item, [$rivalPhoto, '../../.env']);
+        // The Action keeps only the item's own paths, and a saved photo is locked:
+        // sending foreign paths (or a "replacement" of the rival's photo) in
+        // place of ours is refused whole, writing and deleting nothing.
+        foreach ([[$rivalPhoto, '../../.env'], [new ItemPhotoReplacement($rivalPhoto, $this->jpg('r.jpg'))]] as $ordered) {
+            try {
+                app(SaveItemPhotosAction::class)->handle($item, $ordered);
+                $this->fail('Removing a saved photo without a replacement must be refused.');
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('photoOrder', $e->errors());
+            }
+        }
+        $this->assertSame($mine, $item->refresh()->image_path);
+        Storage::disk('public')->assertExists([$mine, $rivalPhoto]);
+        $this->assertSame([$mine], Storage::disk('public')->files('products/'.$this->store->id));
 
-        $this->assertNull($item->refresh()->image_path);
+        // Replacing our own photo deletes only ours.
+        app(SaveItemPhotosAction::class)->handle($item, [new ItemPhotoReplacement($mine, $this->jpg('n.jpg'))]);
         Storage::disk('public')->assertMissing($mine);
-        Storage::disk('public')->assertExists($rivalPhoto);
+        Storage::disk('public')->assertExists([$rivalPhoto, (string) $item->refresh()->image_path]);
         $this->assertSame($rivalPhoto, $rivalItem->refresh()->image_path);
     }
 

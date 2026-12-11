@@ -14,7 +14,8 @@ use Livewire\WithFileUploads;
 
 /**
  * The Image field shared by the category and super-category forms: upload,
- * preview, replace and remove. The file binds to its own `$image` property
+ * preview and replace. A saved image is locked: there is no remove, only
+ * Replace. The file binds to its own `$image` property
  * (not `$form`), so its error key is `image`. Validated by extension, real
  * mime type and size; the Action does the storing and the old-file delete.
  */
@@ -24,22 +25,13 @@ trait HandlesCategoryImage
 
     public ?TemporaryUploadedFile $image = null;
 
-    public bool $removeImage = false;
-
     /** The stored path, read from the row on mount — never from the browser. */
     #[Locked]
     public ?string $currentImage = null;
 
     public function updatedImage(): void
     {
-        $this->removeImage = false;
         $this->validateOnly('image', $this->imageRules(), $this->imageMessages());
-    }
-
-    public function clearNewImage(): void
-    {
-        $this->image = null;
-        $this->resetErrorBag('image');
     }
 
     /** URL of the saved image for the preview, or null. */
@@ -90,6 +82,6 @@ trait HandlesCategoryImage
 
     protected function saveImage(Category|SuperCategory $record): void
     {
-        app(SaveCategoryImageAction::class)->handle($record, $this->image, $this->removeImage);
+        app(SaveCategoryImageAction::class)->handle($record, $this->image);
     }
 }

@@ -45,6 +45,9 @@ final class StoreStorefrontSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(StoreStorefrontForm::class)
             ->assertSet('form.prep_minutes', '30')
+            // No images yet: both buttons read Upload.
+            ->assertSeeHtml('<span data-upload-label>Upload</span>')
+            ->assertDontSeeHtml('<span data-upload-label>Replace</span>')
             ->set('form.logo', UploadedFile::fake()->image('logo.png', 200, 200))
             ->set('form.cover', UploadedFile::fake()->image('cover.jpg', 1500, 500))
             ->set('form.description', 'Fresh breads baked every morning.')
@@ -61,19 +64,24 @@ final class StoreStorefrontSmokeTest extends TestCase
         $this->assertSame('Fresh breads baked every morning.', $store->description);
         $this->assertSame(45, $store->prep_minutes);
 
-        // A replacement deletes the file it replaces; removal deletes the cover.
+        // Saved images are locked: both buttons read Replace, nothing offers removal.
+        // A replacement deletes the file it replaces; the untouched cover stays.
         $oldLogo = $store->logo_path;
+        $cover = $store->cover_path;
         Livewire::actingAs($this->owner)
             ->test(StoreStorefrontForm::class)
+            ->assertSeeHtml('<span data-upload-label>Replace</span>')
+            ->assertDontSeeHtml('<span data-upload-label>Upload</span>')
+            ->assertDontSee('Remove the current')
             ->set('form.logo', UploadedFile::fake()->image('new.webp', 100, 100))
-            ->set('form.remove_cover', true)
             ->call('submit')
             ->assertHasNoErrors();
 
         $store->refresh();
         Storage::disk('public')->assertMissing($oldLogo);
         Storage::disk('public')->assertExists($store->logo_path);
-        $this->assertNull($store->cover_path);
+        $this->assertSame($cover, $store->cover_path);
+        Storage::disk('public')->assertExists($cover);
     }
 
     public function test_the_storefront_form_refuses_bad_files_and_values_by_field(): void

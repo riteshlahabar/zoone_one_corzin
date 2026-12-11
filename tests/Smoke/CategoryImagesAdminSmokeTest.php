@@ -91,11 +91,12 @@ final class CategoryImagesAdminSmokeTest extends TestCase
         Storage::disk('public')->assertExists($path);
     }
 
-    public function test_replace_deletes_the_old_file_and_remove_clears_it(): void
+    public function test_replace_deletes_the_old_file_and_a_saved_image_cannot_be_removed(): void
     {
         $form = fn () => Livewire::test(SuperCategoryForm::class, ['id' => $this->product->id]);
 
-        $form()->set('image', UploadedFile::fake()->image('a.jpg', 800, 800))->call('submit')->assertHasNoErrors();
+        $form()->assertSeeHtml('<span data-upload-label>Upload</span>')
+            ->set('image', UploadedFile::fake()->image('a.jpg', 800, 800))->call('submit')->assertHasNoErrors();
         $first = (string) $this->product->refresh()->image_path;
         $this->assertStringStartsWith('super-categories/', $first);
         Storage::disk('public')->assertExists($first);
@@ -106,9 +107,13 @@ final class CategoryImagesAdminSmokeTest extends TestCase
         Storage::disk('public')->assertMissing($first);
         Storage::disk('public')->assertExists($second);
 
-        $form()->set('removeImage', true)->call('submit')->assertHasNoErrors();
-        $this->assertNull($this->product->refresh()->image_path);
-        Storage::disk('public')->assertMissing($second);
+        // Locked: Replace, no remove control, and a plain save keeps the image.
+        $form()->assertSeeHtml('<span data-upload-label>Replace</span>')
+            ->assertDontSeeHtml('<span data-upload-label>Upload</span>')
+            ->assertDontSee('Remove image')->assertDontSee('removeImage', false)
+            ->call('submit')->assertHasNoErrors();
+        $this->assertSame($second, $this->product->refresh()->image_path);
+        Storage::disk('public')->assertExists($second);
     }
 
     public function test_saving_without_a_file_keeps_the_image_and_icon(): void

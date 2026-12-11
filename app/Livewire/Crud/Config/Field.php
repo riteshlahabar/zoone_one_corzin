@@ -39,6 +39,9 @@ final class Field
     /** wire:ignore wrapper, for a field driven by a jQuery widget. */
     public bool $wireIgnore = false;
 
+    /** A file field whose image already exists: its button reads "Replace", not "Upload". */
+    public bool $hasImage = false;
+
     private function __construct(
         public readonly string $key,
         public readonly string $label,
@@ -206,6 +209,13 @@ final class Field
     public function disabled(bool $disabled = true): self
     {
         $this->disabled = $disabled;
+
+        return $this;
+    }
+
+    public function hasImage(bool $hasImage = true): self
+    {
+        $this->hasImage = $hasImage;
 
         return $this;
     }

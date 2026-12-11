@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
- * Replaces or removes the image of a category or super-category.
+ * Sets or replaces the image of a category or super-category. A saved image
+ * is locked: there is no remove path, only a replacement.
  *
  * A new file goes to the public disk under `categories/` or
  * `super-categories/` with a random name. The old file is deleted only when
@@ -28,16 +29,16 @@ final class SaveCategoryImageAction
 
     public const MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-    public function handle(Category|SuperCategory $record, ?UploadedFile $image, bool $remove = false): void
+    public function handle(Category|SuperCategory $record, ?UploadedFile $image): void
     {
-        if ($image === null && ! $remove) {
+        if ($image === null) {
             return;
         }
 
         $disk = Storage::disk('public');
         $old = $record->image_path;
 
-        $path = $image?->store(CategoryImageUrl::folderFor($record), 'public');
+        $path = $image->store(CategoryImageUrl::folderFor($record), 'public');
 
         if ($path === false) {
             throw new RuntimeException('The image could not be saved. Please try again.');

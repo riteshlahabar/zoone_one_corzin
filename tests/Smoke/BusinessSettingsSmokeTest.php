@@ -68,6 +68,7 @@ final class BusinessSettingsSmokeTest extends TestCase
         Storage::fake('local');
 
         Livewire::actingAs($this->user(UserRole::Admin, 'a@zooneone.test'))->test(BusinessSettingsForm::class)
+            ->assertSeeHtml('<span data-upload-label>Upload</span>')
             ->set('form.business_name', 'Zoone Market')
             ->set('form.support_email', 'help@zoone.test')
             ->set('form.support_phone', '+91 98765 43210')
@@ -83,6 +84,17 @@ final class BusinessSettingsSmokeTest extends TestCase
         $this->assertSame('919876543210', $row->whatsapp_number);
         Storage::disk('local')->assertExists($row->logo_path);
         $this->get(route('customer.brand.logo'))->assertOk();
+
+        // A saved logo is locked: Replace, no remove; replacing deletes the old file.
+        $old = $row->logo_path;
+        Livewire::actingAs($this->user(UserRole::Admin, 'a2@zooneone.test'))->test(BusinessSettingsForm::class)
+            ->assertSeeHtml('<span data-upload-label>Replace</span>')
+            ->assertDontSeeHtml('<span data-upload-label>Upload</span>')
+            ->assertDontSee('Remove logo')
+            ->set('logo', UploadedFile::fake()->image('new.png', 200, 60))
+            ->call('submit')->assertHasNoErrors();
+        Storage::disk('local')->assertMissing($old);
+        Storage::disk('local')->assertExists((string) $row->refresh()->logo_path);
     }
 
     public function test_the_form_validates_each_field_and_refuses_an_svg_logo(): void

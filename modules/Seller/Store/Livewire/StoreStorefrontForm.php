@@ -9,6 +9,7 @@ use App\Actions\Seller\UpdateStoreStorefrontAction;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Models\Seller;
+use Illuminate\Http\UploadedFile;
 use Livewire\WithFileUploads;
 
 /**
@@ -35,14 +36,11 @@ final class StoreStorefrontForm extends StoreSettingsForm
             ->subtitle('Your logo, cover and description appear on your store page and store cards.')
             ->section('Images', [
                 Field::view('current_images', 'Current images', 'seller-store::storefront-images'),
-                Field::file('logo', 'Logo')->width(6)
+                // A saved logo or cover is locked: Replace swaps it, nothing removes it.
+                Field::file('logo', 'Logo')->width(6)->hasImage($this->hasImage('logo', $store->logo_path))
                     ->hint('Square works best. JPG, PNG or WebP, up to 1 MB.'),
-                Field::file('cover', 'Cover image')->width(6)
+                Field::file('cover', 'Cover image')->width(6)->hasImage($this->hasImage('cover', $store->cover_path))
                     ->hint('Wide, about 1500 × 500. JPG, PNG or WebP, up to 3 MB.'),
-                Field::checkbox('remove_logo', 'Remove the current logo')->width(6)
-                    ->disabled($store->logo_path === null),
-                Field::checkbox('remove_cover', 'Remove the current cover')->width(6)
-                    ->disabled($store->cover_path === null),
             ])
             ->section('About your store', [
                 Field::textarea('description', 'Description')
@@ -61,8 +59,6 @@ final class StoreStorefrontForm extends StoreSettingsForm
         return [
             'description' => $store->description ?? '',
             'prep_minutes' => (string) $store->prep_minutes,
-            'remove_logo' => false,
-            'remove_cover' => false,
         ];
     }
 
@@ -73,8 +69,6 @@ final class StoreStorefrontForm extends StoreSettingsForm
         return [
             'form.logo' => ['nullable', 'image', $mimes, 'max:'.UpdateStoreStorefrontAction::LOGO_MAX_KILOBYTES],
             'form.cover' => ['nullable', 'image', $mimes, 'max:'.UpdateStoreStorefrontAction::COVER_MAX_KILOBYTES],
-            'form.remove_logo' => ['boolean'],
-            'form.remove_cover' => ['boolean'],
             'form.description' => ['nullable', 'string', 'max:'.UpdateStoreStorefrontAction::DESCRIPTION_MAX],
             'form.prep_minutes' => ['required', 'integer', 'min:5', 'max:240'],
         ];
@@ -100,5 +94,11 @@ final class StoreStorefrontForm extends StoreSettingsForm
     protected function save(Seller $store): void
     {
         app(UpdateStoreStorefrontAction::class)->handle($store, StoreStorefrontData::fromArray($this->form));
+    }
+
+    /** A saved image, or a file picked to replace it: its button reads "Replace". */
+    private function hasImage(string $key, ?string $savedPath): bool
+    {
+        return $savedPath !== null || ($this->form[$key] ?? null) instanceof UploadedFile;
     }
 }

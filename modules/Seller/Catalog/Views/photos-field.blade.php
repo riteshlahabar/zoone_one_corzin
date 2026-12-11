@@ -1,13 +1,14 @@
 {{-- Item photos (HandlesItemPhotos) on the product and service forms. Nothing is stored until the form
      is saved. Drag a tile, or use the arrows, to reorder; the first tile is
-     the cover. Drag-and-drop is Alpine (bundled with Livewire) and posts
-     only tokens, never paths. --}}
+     the cover. A photo, once added, is locked: no remove control; each tile
+     has Replace, and the Upload button adds photos up to the limit.
+     Drag-and-drop is Alpine (bundled with Livewire) and posts only tokens,
+     never paths. --}}
 @php($tiles = $this->photoTiles())
 <div data-crud-field="incomingPhotos">
-    <input id="field-photos" type="file" multiple accept="image/jpeg,image/png,image/webp"
-        class="form-control @error('incomingPhotos') is-invalid @enderror @error('photoOrder') is-invalid @enderror"
-        wire:model="incomingPhotos" @disabled(count($tiles) >= \App\Actions\Catalog\SaveItemPhotosAction::MAX)>
-    <div wire:loading wire:target="incomingPhotos" class="f-12 f-light mt-1">Uploading…</div>
+    @include('crud.image-upload-button', ['id' => 'field-photos', 'model' => 'incomingPhotos', 'hasImage' => false,
+        'multiple' => true, 'invalid' => $errors->has('incomingPhotos') || $errors->has('photoOrder'),
+        'disabled' => count($tiles) >= \App\Actions\Catalog\SaveItemPhotosAction::MAX])
     @foreach (array_merge($errors->get('incomingPhotos'), $errors->get('photoOrder')) as $message)
         <div class="invalid-feedback d-block">{{ $message }}</div>
     @endforeach
@@ -48,8 +49,11 @@
                     <button type="button" class="btn btn-xs btn-light px-2" title="Move right" aria-label="Move right"
                         wire:click="movePhoto('{{ $tile['token'] }}', 1)" @disabled($loop->last)>
                         <i class="fa-solid fa-arrow-right"></i></button>
-                    <button type="button" class="btn btn-xs btn-outline-danger px-2" title="Remove" aria-label="Remove photo"
-                        wire:click="removePhoto('{{ $tile['token'] }}')"><i class="fa-solid fa-trash-can"></i></button>
+                </div>
+                <div class="mt-1">
+                    @include('crud.image-upload-button', ['id' => 'replace-photo-'.$tile['token'],
+                        'model' => 'replacementPhotos.'.$tile['token'], 'hasImage' => true,
+                        'invalid' => $errors->has('newPhotos.'.$tile['token'])])
                 </div>
                 @if ($index !== 0)
                     <button type="button" class="btn btn-link btn-sm p-0 mt-1 f-12"

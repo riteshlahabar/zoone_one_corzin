@@ -74,6 +74,8 @@ final class AdminHomeBannersSmokeTest extends TestCase
         $this->buildApprovedStore('banner');
 
         Livewire::actingAs($this->admin())->test(HomeBannerForm::class)
+            ->assertSeeHtml('<span data-upload-label>Upload</span>')
+            ->assertDontSeeHtml('<span data-upload-label>Replace</span>')
             ->set('form.image', UploadedFile::fake()->image('hero.png', 1200, 900))
             ->set('form.title', 'Fresh deals')
             ->set('form.link_type', 'store')
@@ -159,6 +161,10 @@ final class AdminHomeBannersSmokeTest extends TestCase
         $this->get(route('customer.home'))->assertSee(Storage::disk('public')->url($old), false);
 
         Livewire::actingAs($this->admin())->test(HomeBannerForm::class, ['id' => $banner->id])
+            // A saved image is locked: Replace, never Upload, and no remove control.
+            ->assertSeeHtml('<span data-upload-label>Replace</span>')
+            ->assertDontSeeHtml('<span data-upload-label>Upload</span>')
+            ->assertDontSee('Remove image')
             ->set('form.image', UploadedFile::fake()->image('new.webp', 1200, 900))
             ->call('submit')->assertHasNoErrors();
 

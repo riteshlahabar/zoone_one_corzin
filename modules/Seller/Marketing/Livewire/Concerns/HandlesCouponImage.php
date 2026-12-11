@@ -14,8 +14,9 @@ use Livewire\WithFileUploads;
 
 /**
  * The optional offer image on CouponForm: upload into form.image, preview,
- * replace, remove. Nothing is stored until the form is saved; the file is
- * validated here by mime and size and re-checked by SaveCouponImageAction.
+ * replace. A saved image is locked: there is no remove, only Replace.
+ * Nothing is stored until the form is saved; the file is validated here by
+ * mime and size and re-checked by SaveCouponImageAction.
  */
 trait HandlesCouponImage
 {
@@ -33,21 +34,7 @@ trait HandlesCouponImage
 
     protected function loadImage(?Coupon $coupon): void
     {
-        $this->form['remove_image'] = false;
         $this->currentImageUrl = $coupon?->imageUrl();
-    }
-
-    /** Drops a picked file and marks the saved one for removal on save. */
-    public function removeImage(): void
-    {
-        $this->form['image'] = null;
-        $this->form['remove_image'] = $this->currentImageUrl !== null;
-        $this->resetValidation('form.image');
-    }
-
-    public function undoRemoveImage(): void
-    {
-        $this->form['remove_image'] = false;
     }
 
     /** The picked file, if a valid temporary upload is in the form. */
@@ -63,7 +50,6 @@ trait HandlesCouponImage
     {
         return [
             'form.image' => ['nullable', 'image', 'mimes:'.implode(',', OfferImagePath::EXTENSIONS), 'max:'.SaveCouponImageAction::MAX_KILOBYTES],
-            'form.remove_image' => ['boolean'],
         ];
     }
 
@@ -80,11 +66,6 @@ trait HandlesCouponImage
 
     protected function saveImage(int $sellerId, Coupon $coupon): void
     {
-        app(SaveCouponImageAction::class)->handle(
-            $sellerId,
-            $coupon,
-            $this->pickedImage(),
-            (bool) ($this->form['remove_image'] ?? false),
-        );
+        app(SaveCouponImageAction::class)->handle($sellerId, $coupon, $this->pickedImage());
     }
 }

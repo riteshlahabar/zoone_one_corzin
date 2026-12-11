@@ -62,13 +62,14 @@ final class OfferImagesSmokeTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
-    public function test_upload_replace_and_remove_keep_one_file_under_the_store_folder(): void
+    public function test_upload_then_replace_keeps_one_file_and_the_image_cannot_be_removed(): void
     {
         $coupon = $this->makeCoupon();
         $form = fn () => Livewire::actingAs($this->owner)->test(CouponForm::class, ['id' => $coupon->id]);
         $storeId = (int) $this->store->id;
 
-        $form()->assertSee('1200 × 600 px')
+        $form()->assertSee('1200 × 600 px')->assertSeeHtml('<span data-upload-label>Upload</span>')
+            ->assertDontSeeHtml('<span data-upload-label>Replace</span>')
             ->set('form.image', UploadedFile::fake()->image('My Offer.png', 1200, 600))
             ->call('submit')->assertHasNoErrors();
 
@@ -87,10 +88,15 @@ final class OfferImagesSmokeTest extends TestCase
         Storage::disk('public')->assertMissing($first);
         Storage::disk('public')->assertExists($second);
 
-        $form()->call('removeImage')->assertSet('form.remove_image', true)->call('submit')->assertHasNoErrors();
+        // A saved image is locked: the button reads Replace, no remove control renders,
+        // and saving without a new file keeps it.
+        $form()->assertSeeHtml('<span data-upload-label>Replace</span>')
+            ->assertDontSeeHtml('<span data-upload-label>Upload</span>')
+            ->assertDontSee('Remove image')->assertDontSee('removeImage', false)
+            ->call('submit')->assertHasNoErrors();
 
-        $this->assertNull($coupon->refresh()->image_path);
-        Storage::disk('public')->assertMissing($second);
+        $this->assertSame($second, $coupon->refresh()->image_path);
+        Storage::disk('public')->assertExists($second);
     }
 
     public function test_another_stores_coupon_is_refused(): void
@@ -155,8 +161,9 @@ final class OfferImagesSmokeTest extends TestCase
             ->assertDontSee($rivalFile, false)
             ->assertSee(asset('assets/customer/placeholder.svg'), false);
 
-        app(SaveCouponImageAction::class)->handle($storeId, $coupon, null, true);
-        $this->assertNull($coupon->refresh()->image_path);
+        // Replacing the tampered path stores a new file and never deletes the rival's.
+        app(SaveCouponImageAction::class)->handle($storeId, $coupon, UploadedFile::fake()->image('n.jpg', 1200, 600));
+        $this->assertTrue(OfferImagePath::isSafe((string) $coupon->refresh()->image_path, $storeId));
         Storage::disk('public')->assertExists($rivalFile);
     }
 

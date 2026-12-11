@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Catalog\Livewire\Concerns;
 
+use App\Actions\Catalog\Data\ItemPhotoReplacement;
 use App\Actions\Catalog\SaveItemPhotosAction;
 use App\Models\Item;
 use App\Support\ItemPhotoUrl;
@@ -12,7 +13,9 @@ use Livewire\Attributes\Locked;
 
 /**
  * The Photos section of the seller item form: pick several files, see
- * thumbnails, remove, reorder and choose the cover (always the first).
+ * thumbnails, reorder and choose the cover (always the first). A photo, once
+ * added, is locked: there is no remove, only Replace on its tile, which swaps
+ * the file in place (the old one is deleted on save).
  * Nothing is stored until the form is saved; SaveItemPhotosAction then
  * writes files and rows.
  *
@@ -30,8 +33,11 @@ trait HandlesItemPhotos
     #[Locked]
     public array $storedPhotos = [];
 
-    /** @var array<string, mixed> token => temporary upload */
+    /** @var array<string, mixed> token => temporary upload; on a stored token, its replacement */
     public array $newPhotos = [];
+
+    /** @var array<string, mixed> each tile's Replace input; a valid file moves to newPhotos */
+    public array $replacementPhotos = [];
 
     /** @var list<string> tokens in display order; the first is the cover */
     public array $photoOrder = [];
@@ -92,11 +98,37 @@ trait HandlesItemPhotos
         }
     }
 
-    public function removePhoto(string $token): void
+    /**
+     * A tile's Replace input: the new file takes the tile's place (and its
+     * cover spot). On a saved photo the old file is deleted when the form is
+     * saved; nothing else can take a photo away.
+     */
+    public function updatedReplacementPhotos(mixed $file, ?string $token = null): void
     {
-        $this->photoOrder = array_values(array_diff($this->photoOrder, [$token]));
-        unset($this->newPhotos[$token]);
-        $this->resetValidation(['newPhotos.'.$token, 'photoOrder']);
+        if ($token === null) {
+            $this->replacementPhotos = [];
+
+            return;
+        }
+
+        unset($this->replacementPhotos[$token]);
+        $this->resetValidation('newPhotos.'.$token);
+
+        if (! in_array($token, $this->photoOrder, true)) {
+            return;
+        }
+
+        $name = $file instanceof UploadedFile ? $file->getClientOriginalName() : 'That file';
+        $check = validator(['photo' => $file], ['photo' => $this->photoFileRule()], $this->photoFileMessages($name));
+
+        if ($check->fails()) {
+            $this->addError('newPhotos.'.$token, $check->errors()->first('photo'));
+            $this->dispatch('crud-focus-invalid', field: 'newPhotos.'.$token);
+
+            return;
+        }
+
+        $this->newPhotos[$token] = $file;
     }
 
     public function movePhoto(string $token, int $by): void
@@ -131,12 +163,12 @@ trait HandlesItemPhotos
         $tiles = [];
 
         foreach ($this->photoOrder as $token) {
-            if (isset($this->storedPhotos[$token])) {
-                $tiles[] = ['token' => $token, 'url' => ItemPhotoUrl::for($this->storedPhotos[$token]), 'name' => 'Saved photo'];
-            } elseif (($this->newPhotos[$token] ?? null) instanceof UploadedFile) {
+            if (($this->newPhotos[$token] ?? null) instanceof UploadedFile) {
                 $file = $this->newPhotos[$token];
                 $tiles[] = ['token' => $token, 'url' => method_exists($file, 'temporaryUrl') ? $file->temporaryUrl() : null,
                     'name' => $file->getClientOriginalName()];
+            } elseif (isset($this->storedPhotos[$token])) {
+                $tiles[] = ['token' => $token, 'url' => ItemPhotoUrl::for($this->storedPhotos[$token]), 'name' => 'Saved photo'];
             }
         }
 
@@ -147,7 +179,12 @@ trait HandlesItemPhotos
     private function photoRules(): array
     {
         return [
-            'photoOrder' => ['array', 'max:'.SaveItemPhotosAction::MAX],
+            'photoOrder' => ['array', 'max:'.SaveItemPhotosAction::MAX, function (string $attribute, mixed $value, \Closure $fail): void {
+                // photoOrder is browser-editable; a saved photo can never drop out of it.
+                if (array_diff(array_keys($this->storedPhotos), is_array($value) ? $value : []) !== []) {
+                    $fail('A saved photo cannot be removed. Use Replace on it to change the picture.');
+                }
+            }],
             'newPhotos.*' => $this->photoFileRule(),
         ];
     }
@@ -156,7 +193,7 @@ trait HandlesItemPhotos
     private function photoMessages(): array
     {
         return [
-            'photoOrder.max' => 'An item can have at most '.SaveItemPhotosAction::MAX.' photos. Remove some.',
+            'photoOrder.max' => 'An item can have at most '.SaveItemPhotosAction::MAX.' photos.',
             ...collect($this->photoFileMessages('This photo'))
                 ->mapWithKeys(fn (string $text, string $key) => [str_replace('photo.', 'newPhotos.*.', $key) => $text])
                 ->all(),
@@ -188,10 +225,13 @@ trait HandlesItemPhotos
         $ordered = [];
 
         foreach ($this->photoOrder as $token) {
-            $entry = $this->storedPhotos[$token] ?? $this->newPhotos[$token] ?? null;
+            $stored = $this->storedPhotos[$token] ?? null;
+            $upload = $this->newPhotos[$token] ?? null;
 
-            if (is_string($entry) || $entry instanceof UploadedFile) {
-                $ordered[] = $entry;
+            if ($upload instanceof UploadedFile) {
+                $ordered[] = $stored === null ? $upload : new ItemPhotoReplacement($stored, $upload);
+            } elseif ($stored !== null) {
+                $ordered[] = $stored;
             }
         }
 

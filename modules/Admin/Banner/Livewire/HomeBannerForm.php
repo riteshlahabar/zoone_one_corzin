@@ -69,7 +69,9 @@ class HomeBannerForm extends ResourceForm
             $image[] = Field::view('current_image', 'Current image', 'admin::banner.current-image')->width(4);
         }
 
-        $image[] = Field::file('image', $this->bannerId ? 'Replace image' : 'Banner image')
+        // A saved image is locked: it can be replaced, never removed.
+        $image[] = Field::file('image', 'Banner image')
+            ->hasImage($this->currentImageUrl !== null || $this->form['image'] instanceof UploadedFile)
             ->required($this->bannerId === null)->width($this->bannerId ? 8 : 12)
             ->hint('JPG, PNG or WebP, up to 2 MB. Recommended '.HomeBannerRules::RECOMMENDED_SIZE.'; the hero crops to fill its frame.'
                 .($this->bannerId ? ' Leave empty to keep the current image.' : ''));

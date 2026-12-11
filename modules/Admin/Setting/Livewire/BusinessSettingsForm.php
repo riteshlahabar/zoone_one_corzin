@@ -28,8 +28,6 @@ class BusinessSettingsForm extends ResourceForm
     /** Kept outside $form: a file upload binds to its own property. */
     public ?TemporaryUploadedFile $logo = null;
 
-    public bool $removeLogo = false;
-
     public bool $hasLogo = false;
 
     public function mount(BusinessSettingRepositoryContract $settings): void
@@ -92,7 +90,6 @@ class BusinessSettingsForm extends ResourceForm
         app(SaveBusinessSettingsAction::class)->handle(
             BusinessSettingsData::fromArray($this->form),
             $this->logo,
-            $this->removeLogo,
         );
 
         session()->flash('success', 'Business settings saved. The storefront uses them straight away.');
