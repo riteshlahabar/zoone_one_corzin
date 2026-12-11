@@ -83,26 +83,13 @@
                                                     <i data-feather="lock" class="icon-14"></i> Locked
                                                 </span>
                                             @else
-                                                <div class="btn-group btn-group-sm" role="group">
-                                                    <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-1"
-                                                        wire:click="openUpload('{{ $row['type']->value }}')">
-                                                        <i data-feather="upload" class="icon-14"></i>
-                                                        {{ $document === null ? 'Upload' : 'Replace' }}
-                                                    </button>
-
-                                                    @if ($document !== null)
-                                                        <button type="button" class="btn btn-outline-danger"
-                                                            data-crud-confirm
-                                                            data-crud-title="Withdraw this document?"
-                                                            data-crud-message="{{ $row['type']->label() }} will be removed and you will need to upload it again."
-                                                            data-crud-button="Withdraw"
-                                                            data-crud-action="withdraw"
-                                                            data-crud-id="{{ $document->id }}"
-                                                            aria-label="Withdraw {{ $row['type']->label() }}">
-                                                            <i data-feather="trash-2" class="icon-14"></i>
-                                                        </button>
-                                                    @endif
-                                                </div>
+                                                {{-- Once uploaded a document is locked to this row: it can only be replaced, never withdrawn. --}}
+                                                <button type="button" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
+                                                    data-kyc-action="{{ $document === null ? 'upload' : 'replace' }}"
+                                                    wire:click="openUpload('{{ $row['type']->value }}')">
+                                                    <i data-feather="{{ $document === null ? 'upload' : 'refresh-cw' }}" class="icon-14"></i>
+                                                    {{ $document === null ? 'Upload' : 'Replace' }}
+                                                </button>
                                             @endif
                                         </td>
                                     </tr>

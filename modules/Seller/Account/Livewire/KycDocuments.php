@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Account\Livewire;
 
-use App\Actions\Seller\DeleteSellerDocumentAction;
 use App\Actions\Seller\StoreSellerDocumentAction;
 use App\Enums\SellerDocumentType;
 use App\Models\Seller;
@@ -31,8 +30,8 @@ use RuntimeException;
  * the verified-paper lock; mime and size are declared here only so the seller
  * gets a message against the input, and the Action re-checks them.
  *
- * No document id in any write: a withdrawal is matched against this store's
- * own rows, so an id from another store is "not yours", not a delete.
+ * No document id in any write, and no withdraw: once uploaded a paper is
+ * locked to its row and can only be replaced (or is fully locked once verified).
  */
 #[Layout('cuba.layouts.master')]
 final class KycDocuments extends Component
@@ -117,32 +116,6 @@ final class KycDocuments extends Component
         $this->reloadScreen();
     }
 
-    /** Mirrors the kit's row-action contract, so the shared confirm modal drives it. */
-    public function rowAction(string $key, int $id): void
-    {
-        if ($key !== 'withdraw') {
-            return;
-        }
-
-        $document = $this->ownDocument($id);
-
-        if ($document === null) {
-            session()->flash('error', 'That document is not on your store.');
-            $this->reloadScreen();
-
-            return;
-        }
-
-        try {
-            app(DeleteSellerDocumentAction::class)->handle($document);
-            session()->flash('success', 'Document withdrawn. Upload the replacement when you are ready.');
-        } catch (RuntimeException $e) {
-            session()->flash('error', $e->getMessage());
-        }
-
-        $this->reloadScreen();
-    }
-
     /**
      * The flash banner belongs to the layout, which a Livewire update does not
      * redraw, so the screen reloads over wire:navigate to show the outcome.
@@ -186,14 +159,6 @@ final class KycDocuments extends Component
             ->where('type', $type->value)
             ->latest('id')
             ->first();
-    }
-
-    /** Scoped to this store, so another store's document id is simply absent. */
-    private function ownDocument(int $id): ?SellerDocument
-    {
-        return SellerDocument::query()
-            ->where('seller_id', $this->store()->getKey())
-            ->find($id);
     }
 
     /** Always the signed-in account's own store, never one named in a URL. */

@@ -172,7 +172,7 @@ final class SellerKycSmokeTest extends TestCase
         $this->assertFalse($kept->isRejected());
     }
 
-    /** Once an admin has checked a paper, the seller may not swap or withdraw it. */
+    /** Once an admin has checked a paper, the seller may not swap it. */
     public function test_a_verified_document_is_locked(): void
     {
         $this->upload(SellerDocumentType::PanCardFront, UploadedFile::fake()->create('pan.pdf', 10, 'application/pdf'));
@@ -186,24 +186,30 @@ final class SellerKycSmokeTest extends TestCase
         // Refused even when the modal state is forced.
         $this->upload(SellerDocumentType::PanCardFront, UploadedFile::fake()->create('swap.pdf', 10, 'application/pdf'));
 
-        Livewire::actingAs($this->owner)->test(KycDocuments::class)->call('rowAction', 'withdraw', $document->id);
-
         $this->assertSame('pan.pdf', SellerDocument::query()->sole()->original_name);
         Storage::disk('local')->assertExists($document->fresh()->path);
     }
 
-    public function test_an_unverified_document_can_be_withdrawn(): void
+    /** Once uploaded a paper is locked to its row: Replace only, no withdraw control or action. */
+    public function test_an_uploaded_document_can_only_be_replaced(): void
     {
+        Livewire::actingAs($this->owner)->test(KycDocuments::class)
+            ->assertSeeHtml('data-kyc-action="upload"')
+            ->assertDontSeeHtml('data-kyc-action="replace"');
+
         $this->upload(SellerDocumentType::BankProof, UploadedFile::fake()->image('passbook.jpg'));
         $document = SellerDocument::query()->sole();
 
-        Livewire::actingAs($this->owner)->test(KycDocuments::class)->call('rowAction', 'withdraw', $document->id);
+        Livewire::actingAs($this->owner)->test(KycDocuments::class)
+            ->assertSeeHtml('data-kyc-action="replace"')
+            ->assertSee('Replace')
+            ->assertDontSeeHtml('data-crud-action="withdraw"');
 
-        $this->assertSame(0, SellerDocument::query()->count());
-        Storage::disk('local')->assertMissing($document->path);
+        $this->assertFalse(method_exists(KycDocuments::class, 'rowAction'));
+        Storage::disk('local')->assertExists($document->path);
     }
 
-    /** IDOR: a rival's paper is a 404 to view and untouched by withdraw or upload. */
+    /** IDOR: a rival's paper is a 404 to view and untouched by an upload. */
     public function test_another_stores_document_cannot_be_viewed_or_replaced(): void
     {
         $rival = $this->buildRivalDocument();
@@ -211,8 +217,6 @@ final class SellerKycSmokeTest extends TestCase
         $this->actingAs($this->owner)
             ->get(route('seller.kyc.document', ['document' => $rival->id]))
             ->assertNotFound();
-
-        Livewire::actingAs($this->owner)->test(KycDocuments::class)->call('rowAction', 'withdraw', $rival->id);
 
         $this->upload(SellerDocumentType::PanCardFront, UploadedFile::fake()->create('mine.pdf', 10, 'application/pdf'));
 
