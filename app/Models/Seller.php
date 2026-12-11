@@ -13,6 +13,7 @@ use App\Support\IstDate;
 use App\Support\KycRequirement;
 use App\Support\Money;
 use App\Support\StoreImagePath;
+use App\Support\StoreShopPhoto;
 use App\Support\SubscriptionGate;
 use App\Support\TradingHours;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -207,9 +208,11 @@ class Seller extends Model
         return StoreImagePath::url($this->logo_path, (int) $this->getKey());
     }
 
+    /** The Storefront cover, else the KYC shop photograph (placeholder when neither exists). */
     public function coverUrl(): ?string
     {
-        return StoreImagePath::url($this->cover_path, (int) $this->getKey());
+        return StoreImagePath::url($this->cover_path, (int) $this->getKey())
+            ?? StoreShopPhoto::url((int) $this->getKey());
     }
 
     /** Whole days since the owner last opened the seller panel; null if never. */
