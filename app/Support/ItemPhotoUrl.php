@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Enums\ItemKind;
+use App\Models\Item;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -38,6 +39,22 @@ final class ItemPhotoUrl
         }
 
         return self::isStored($path) ? Storage::disk('public')->url($path) : null;
+    }
+
+    /**
+     * An item's photo URL, or null. A variant (5 kg, 2 L…) often has no
+     * photo of its own, so it borrows its product's — only when the parent
+     * is already loaded, so a list of lines never fires a query per line.
+     */
+    public static function forItem(?Item $item): ?string
+    {
+        if ($item === null) {
+            return null;
+        }
+
+        $parent = $item->relationLoaded('parent') ? $item->parent : null;
+
+        return self::for($item->image_path) ?? self::for($parent?->image_path);
     }
 
     /**
