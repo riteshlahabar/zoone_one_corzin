@@ -6,6 +6,7 @@ namespace Modules\Customer\Account\Livewire;
 
 use App\Actions\Account\ChangeAccountPasswordAction;
 use App\Actions\Account\SignOutOtherSessionsAction;
+use App\Livewire\Concerns\ThrottlesPasswordChecks;
 use App\Models\User;
 use App\Repositories\Contracts\AccountSessionRepositoryContract;
 use App\Support\IstDate;
@@ -35,6 +36,7 @@ use Throwable;
 final class AccountSecurity extends Component
 {
     use FocusesFirstInvalidField;
+    use ThrottlesPasswordChecks;
 
     public string $currentPassword = '';
 
@@ -59,7 +61,7 @@ final class AccountSecurity extends Component
     public function changePassword(): void
     {
         try {
-            $this->validateAndFocus([
+            $this->checkingCurrentPassword('currentPassword', fn () => $this->validateAndFocus([
                 'currentPassword' => ['required', 'current_password'],
                 'password' => ['required', 'string', 'min:8', 'same:passwordConfirmation', 'different:currentPassword'],
                 'passwordConfirmation' => ['required'],
@@ -71,7 +73,7 @@ final class AccountSecurity extends Component
                 'password.same' => 'The two new passwords do not match.',
                 'password.different' => 'Choose a password different from your current one.',
                 'passwordConfirmation.required' => 'Repeat the new password to confirm it.',
-            ], ['currentPassword', 'password', 'passwordConfirmation']);
+            ], ['currentPassword', 'password', 'passwordConfirmation']));
         } catch (Throwable $e) {
             $this->clearPasswords();
 
@@ -87,14 +89,14 @@ final class AccountSecurity extends Component
     public function signOutOthers(): void
     {
         try {
-            $this->validateAndFocus(
+            $this->checkingCurrentPassword('signOutPassword', fn () => $this->validateAndFocus(
                 ['signOutPassword' => ['required', 'current_password']],
                 [
                     'signOutPassword.required' => 'Enter your password to sign out other devices.',
                     'signOutPassword.current_password' => 'That is not your current password.',
                 ],
                 ['signOutPassword'],
-            );
+            ));
         } catch (Throwable $e) {
             $this->signOutPassword = '';
 

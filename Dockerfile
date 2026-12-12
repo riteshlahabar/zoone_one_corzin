@@ -17,5 +17,12 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction --no-progre
  && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
  && chmod -R ug+rwX storage bootstrap/cache
 
+# Safe production defaults; a Railway variable of the same name overrides them.
+ENV APP_ENV=production \
+    APP_DEBUG=false \
+    LOG_LEVEL=warning \
+    SESSION_SECURE_COOKIE=true \
+    TRUSTED_PROXIES=*
+
 EXPOSE 8080
 CMD ["sh", "deploy/start.sh"]

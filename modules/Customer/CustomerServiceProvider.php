@@ -178,8 +178,10 @@ final class CustomerServiceProvider extends ServiceProvider
         // ShowMaintenancePage sits on this group only, so the admin and seller
         // panels never see the storefront maintenance switch. It is also made
         // persistent so a Livewire action from an already-open storefront page
-        // is refused the same way.
-        Livewire::addPersistentMiddleware([ShowMaintenancePage::class]);
+        // is refused the same way. EnsureCustomer is persistent for the same
+        // reason: a button pressed on an account page after the customer was
+        // signed out or blocked is refused, not just scoped to nobody.
+        Livewire::addPersistentMiddleware([ShowMaintenancePage::class, EnsureCustomer::class]);
 
         Route::middleware(['web', ShowMaintenancePage::class])
             ->name('customer.')

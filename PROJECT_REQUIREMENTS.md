@@ -6264,3 +6264,85 @@ Automated smoke suite: **1084 passed, 0 failed** (25 new tests added during this
 | 98–100 | Corrections and complete review | Done |
 
 Open: real Razorpay test-mode check (needs keys); the 4 decisions awaiting confirmation; delivery management discussion (point 83).
+
+## Panel-by-panel operations test and security review (13-12-2026)
+
+Request (as it is): "Can every test done for seller panel, each menu, each operations, same for admin panel, and customer all flow" and "Also check vulnerability code and full security".
+
+### Page loads (every menu, desktop 1366 + mobile 390)
+
+| Panel | Pages loaded | Result |
+|---|---|---|
+| Admin | 45 menu links + 14 detail pages | 118 loads OK |
+| Seller (food, service, product stores) | all menus + detail pages | 178 loads OK |
+| Customer (signed in) | all account, order, booking, store pages | 66 loads OK |
+
+### Operations tested in the browser
+
+| Panel | Menu | Operation | Result |
+|---|---|---|---|
+| Admin | Vendors | Add vendor | OK (pending until KYC) |
+| Admin | Attributes | Create, delete | OK |
+| Admin | Banners | Create (shows on home), delete, reject non-image/SVG/PHP-as-JPG | OK |
+| Admin | GST rates | Create, invalid values, delete, delete of a rate in use refused | OK |
+| Admin | Subscription plans | Edit | OK |
+| Admin | Commission | Edit slab | OK |
+| Admin | Categories | Edit | OK |
+| Admin | Booking questions | Add, empty refused | OK |
+| Admin | Review settings | Save | OK |
+| Admin | Mail settings | Invalid host/address refused (no test email sent) | OK |
+| Admin | Wallets | Credit + debit adjustment, seller sees both | OK |
+| Admin | Settlements | Build, empty reference refused, mark paid (test reference only) | Fixed, then OK |
+| Admin | Refunds | Approve over the limit refused, approve ₹250 (simulated gateway) | OK |
+| Admin | Reviews | Hide (reason required), publish | OK |
+| Admin | Customers | Block (sign-in refused), unblock | OK |
+| Seller | Coupons | Invalid values refused, create, deactivate | OK |
+| Seller | Wallet | Withdrawal over balance refused | OK |
+| Seller | Booking rules | Save | OK |
+| Seller | Store profile | Invalid phone/GSTIN/pincode refused, save | OK |
+| Seller | Earnings / Statement / Wallet | Settlement and booking earnings visible | Fixed, then OK |
+| Seller | Access | Another store's items, services, coupons, orders, bookings, invoices, refund photos, KYC files → 404; admin → 403 | OK |
+| Customer | Returns | Nothing selected refused, refund request submitted | OK |
+| Customer | Reviews | No star refused, review published | OK |
+| Customer | Addresses | Empty refused, add, remove | OK |
+| Customer | Checkout | Online payment (simulated) after the security changes | OK |
+| Customer | Access | Seller and admin areas → login | OK |
+
+Earlier in this session (still valid): KYC review, categories, revenue model/subscriptions, booking cancel, support tickets, logo/favicon, FSSAI, items, store categories, publish, timings, order delivery, subscription purchase/auto-renew, cart, checkout, COD, cancel, bookings, register/login/logout, report exports.
+
+### Fixed in this round
+
+| # | Problem | Fix |
+|---|---|---|
+| 1 | Manual "Build settlement" did not offer a store whose only unsettled money was completed bookings | Store list includes completed, unsettled bookings |
+| 2 | Settlement message said "1 order" for a booking | Says orders and bookings separately |
+| 3 | Seller Earnings summary and dashboard showed ₹0 for a service store with a completed booking | Totals include completed bookings; new Bookings column |
+| 4 | Success message shown twice on some admin screens (reviews, settlements) | Flash banner rendered once per request |
+
+### Security review
+
+| Area | Checked | Result |
+|---|---|---|
+| Access control | Admin routes, seller and customer routes, every Livewire ID field re-scoped to the signed-in store/customer | OK |
+| Livewire button replay | Admin and seller already gated; customer account screens were not | Fixed: blocked or signed-out customer's button press is refused |
+| Password guessing | Logins and OTP throttled; current-password checks on profile/security forms were not | Fixed: 5 wrong tries lock for 1 minute |
+| Browser headers | None set | Fixed: nosniff, SAMEORIGIN (clickjacking), Referrer-Policy, Permissions-Policy, HSTS on HTTPS |
+| Proxy / HTTPS | Railway ends HTTPS at a proxy | Fixed: TRUSTED_PROXIES env (Docker sets *, shared hosting leaves it empty so IPs cannot be spoofed) |
+| Production defaults | Docker image | APP_ENV=production, APP_DEBUG=false, SESSION_SECURE_COOKIE=true |
+| XSS | Unescaped output reviewed; CMS HTML sanitizer tested with script/onerror/javascript:/svg payloads | OK |
+| SQL injection | Raw SQL reviewed; sort columns whitelisted | OK |
+| Mass assignment | Writes use explicit DTO fields | OK |
+| Uploads | Content-checked type and size; random names; uploads folder blocks scripts; HTML-as-PDF and PHP-as-JPG refused | OK |
+| Payments | Webhook HMAC (forged → 400), amount/signature checks, simulated gateway only | OK |
+| Secrets | No .env, keys or credentials in git | OK |
+| Dependencies | composer/npm audit could not run here (package site blocked, no npm lockfile) | Run `composer audit` on the server |
+
+### Open (need your decision; nothing changed)
+
+1. Seller registration OTP is a fixed code (123456) until an SMS provider is connected — anyone can register any mobile number.
+2. No "forgot password" flow for sellers (button shows a notice only) or customers.
+3. Header search is a placeholder.
+4. Blocked customers see "credentials do not match" (no "account blocked" message) — keep or change?
+5. Earlier: the 4 pending decisions, Razorpay test keys, delivery management (point 83).
+
+Full suite: 1089 passed, 0 failed.

@@ -59,6 +59,50 @@ final class LivewireActionGateSmokeTest extends TestCase
         $this->assertSame(SubscriptionStatus::Active, $this->request->refresh()->status);
     }
 
+    // One button press per test: Livewire remembers the route whose
+    // middleware it last ran for the life of the app, which in a test
+    // outlives a single request.
+    public function test_the_customer_can_press_an_account_button(): void
+    {
+        $snapshot = $this->snapshotNamed($this->actingAs($this->customer)->get(route('customer.account.addresses')), 'address');
+
+        $this->callAction($snapshot, 'addAddress')->assertOk();
+    }
+
+    public function test_a_blocked_customer_cannot_press_an_account_button(): void
+    {
+        $snapshot = $this->snapshotNamed($this->actingAs($this->customer)->get(route('customer.account.addresses')), 'address');
+        $this->customer->forceFill(['is_active' => false])->save();
+
+        $this->callAction($snapshot, 'addAddress')->assertRedirect(route('customer.login'));
+    }
+
+    public function test_a_signed_out_customer_cannot_press_an_account_button(): void
+    {
+        $snapshot = $this->snapshotNamed($this->actingAs($this->customer)->get(route('customer.account.addresses')), 'address');
+        auth()->logout();
+
+        $this->callAction($snapshot, 'addAddress')->assertRedirect(route('customer.login'));
+    }
+
+    /** The snapshot of the component whose name contains $needle. */
+    private function snapshotNamed(TestResponse $page, string $needle): string
+    {
+        $page->assertOk();
+        preg_match_all('/wire:snapshot="([^"]+)"/', (string) $page->getContent(), $matches);
+
+        foreach ($matches[1] as $raw) {
+            $snapshot = html_entity_decode($raw, ENT_QUOTES);
+            $name = (string) (json_decode($snapshot, true)['memo']['name'] ?? '');
+
+            if (str_contains($name, $needle)) {
+                return $snapshot;
+            }
+        }
+
+        $this->fail("No Livewire component named like {$needle} on the page.");
+    }
+
     private function snapshotFrom(TestResponse $page): string
     {
         $page->assertOk();

@@ -7,6 +7,7 @@ namespace Modules\Customer\Account\Livewire;
 use App\Actions\Account\ChangeAccountPasswordAction;
 use App\Actions\Account\Data\AccountDetailsData;
 use App\Actions\Account\UpdateAccountDetailsAction;
+use App\Livewire\Concerns\ThrottlesPasswordChecks;
 use App\Models\User;
 use App\Repositories\Contracts\AddressRepositoryContract;
 use Illuminate\Contracts\View\View;
@@ -39,6 +40,7 @@ use Throwable;
 final class AccountProfile extends Component
 {
     use FocusesFirstInvalidField;
+    use ThrottlesPasswordChecks;
 
     public string $name = '';
 
@@ -95,7 +97,7 @@ final class AccountProfile extends Component
     public function save(): void
     {
         try {
-            $this->validateAndFocus($this->rules(), $this->messages(), $this->fieldOrder());
+            $this->checkingCurrentPassword('currentPassword', fn () => $this->validateAndFocus($this->rules(), $this->messages(), $this->fieldOrder()));
         } catch (Throwable $e) {
             $this->clearPasswordFields();
 

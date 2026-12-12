@@ -189,4 +189,17 @@ final class CustomerShellSmokeTest extends TestCase
 
         return $route;
     }
+
+    public function test_pages_carry_the_browser_hardening_headers(): void
+    {
+        $this->get(route('customer.login'))
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->assertHeaderMissing('Strict-Transport-Security');
+
+        $this->get(str_replace('http://', 'https://', route('admin.login')))
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('Strict-Transport-Security');
+    }
 }

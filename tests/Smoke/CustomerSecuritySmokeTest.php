@@ -57,6 +57,28 @@ final class CustomerSecuritySmokeTest extends TestCase
         $this->assertTrue(Hash::check('brand-new-pass', $this->customer->refresh()->password));
     }
 
+    public function test_guessing_the_current_password_is_capped(): void
+    {
+        $screen = Livewire::actingAs($this->customer)->test(AccountSecurity::class);
+
+        foreach (range(1, 5) as $_) {
+            $screen->set('currentPassword', 'wrong-password')
+                ->set('password', 'brand-new-pass')
+                ->set('passwordConfirmation', 'brand-new-pass')
+                ->call('changePassword')
+                ->assertHasErrors(['currentPassword' => 'current_password']);
+        }
+
+        // Even the right password waits once the cap is reached.
+        $screen->set('currentPassword', 'password')
+            ->set('password', 'brand-new-pass')
+            ->set('passwordConfirmation', 'brand-new-pass')
+            ->call('changePassword')
+            ->assertSee('Too many wrong passwords');
+
+        $this->assertTrue(Hash::check('password', $this->customer->refresh()->password));
+    }
+
     public function test_signing_out_other_devices_needs_the_password_and_keeps_this_one(): void
     {
         config(['session.driver' => 'database']);

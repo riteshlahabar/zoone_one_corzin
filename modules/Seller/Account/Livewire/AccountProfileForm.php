@@ -7,6 +7,7 @@ namespace Modules\Seller\Account\Livewire;
 use App\Actions\Account\ChangeAccountPasswordAction;
 use App\Actions\Account\Data\AccountDetailsData;
 use App\Actions\Account\UpdateAccountDetailsAction;
+use App\Livewire\Concerns\ThrottlesPasswordChecks;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
@@ -38,6 +39,8 @@ use Livewire\Attributes\Layout;
 #[Layout('cuba.layouts.master')]
 final class AccountProfileForm extends ResourceForm
 {
+    use ThrottlesPasswordChecks;
+
     public function mount(): void
     {
         $user = $this->user();
@@ -69,7 +72,8 @@ final class AccountProfileForm extends ResourceForm
     public function submit(): mixed
     {
         try {
-            return parent::submit();
+            // Wrong current passwords are capped (ThrottlesPasswordChecks).
+            return $this->checkingCurrentPassword('form.current_password', fn () => parent::submit());
         } finally {
             $this->clearPasswordFields();
         }
