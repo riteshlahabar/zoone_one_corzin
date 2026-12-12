@@ -56,7 +56,8 @@ final class BookingRepository implements BookingRepositoryContract
         $query = Booking::query()->forSeller($sellerId)->with(['customer', 'service']);
 
         match ($tab) {
-            'incoming' => $query->inStatuses([BookingStatus::AwaitingProvider]),
+            // Proposals waiting on the customer stay in Incoming until answered.
+            'incoming' => $query->inStatuses([BookingStatus::AwaitingProvider, BookingStatus::AwaitingCustomer]),
             'upcoming' => $query->inStatuses([BookingStatus::Confirmed]),
             'active' => $query->inStatuses([BookingStatus::InProgress]),
             'completed' => $query->inStatuses([BookingStatus::Completed]),
@@ -80,7 +81,7 @@ final class BookingRepository implements BookingRepositoryContract
             ->sum(fn (BookingStatus $s): int => (int) ($byStatus[$s->value] ?? 0));
 
         return [
-            'incoming' => $count(BookingStatus::AwaitingProvider),
+            'incoming' => $count(BookingStatus::AwaitingProvider, BookingStatus::AwaitingCustomer),
             'upcoming' => $count(BookingStatus::Confirmed),
             'active' => $count(BookingStatus::InProgress),
             'completed' => $count(BookingStatus::Completed),

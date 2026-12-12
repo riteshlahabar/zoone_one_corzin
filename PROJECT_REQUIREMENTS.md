@@ -3996,6 +3996,159 @@ The subscription validation and listing activation workflow will be discussed se
 | 69 | 57 | Minimum order: checked per store group (a store below its minimum blocks checkout and says which store). OK? | — |
 | 70 | 34 | Store slug/URL: existing store URLs stay as they are (first store keeps the seller's slug). OK? | — |
 
+#### Answers to #61–#70 (owner, 12-12-2026)
+
+61. Default commission — Option B
+
+Maintain separate default commission rates for each business type.
+
+Example:
+
+- Product: 10%
+- Food: 15%
+- Service: 5%
+
+These percentages are examples only. Admin can configure them.
+
+Keep marketplace category and vendor-specific commission overrides according to previously approved requirements. Subscription-only sellers must have zero commission.
+
+62. Minimum order migration
+
+Approved. Copy the existing super-category minimum order amount to stores that do not already have their own minimum order amount. Preserve existing store-specific values.
+
+63. Super-category settings
+
+Approved. Remove obsolete super-category settings after checking dependencies. Update customer website and report filters to use Product, Food and Service.
+
+64. Remove Both business type
+
+Completely remove the old Both classification.
+
+Maintain only three business types:
+
+- Product.
+- Food.
+- Service.
+
+Keep their fields, forms, functionality and business workflows separate to avoid mixing them.
+
+Do not blindly assign all existing Both categories to Product. Inspect existing categories and listings and assign the appropriate business type. Ask before migrating ambiguous categories.
+
+65. Store information
+
+Approved. Each store can have its own:
+
+- Unique slug.
+- Description.
+- Location.
+- Opening hours.
+- Holidays.
+- Delivery area.
+- Delivery/pickup options.
+- Delivery fee.
+- Minimum order.
+- Preparation time.
+- Open/closed status.
+- Return policy.
+
+Display only applicable fields according to the store's business types.
+
+GSTIN, KYC, bank details, subscription and existing wallet remain at seller-account level.
+
+Reuse existing fields wherever possible.
+
+66. Reviews, ratings, favourites and coupons
+
+Approved. These should belong to individual stores rather than the seller account.
+
+Preserve existing product and service reviews wherever applicable.
+
+67. Multi-store online payment — Option A
+
+Allow one online payment for the entire multi-store checkout.
+
+Example:
+
+- Mobile store: ₹1,000.
+- Restaurant: ₹500.
+- Total customer payment: ₹1,500.
+
+Generate separate store-wise orders linked to the common payment.
+
+Maintain separate order amounts, commissions, vendor earnings, refunds and settlements.
+
+One additional linking field is approved if necessary. Prevent duplicate payments and financial records.
+
+68. Store coupons
+
+Approved. A store coupon applies only to that store's items.
+
+Allow one applicable coupon per store.
+
+Example: A customer purchasing from three stores can apply three coupons, one for each store.
+
+69. Minimum order validation
+
+Approved. Validate minimum order amounts separately for each store.
+
+Example: If Shree Restaurant requires a ₹200 minimum order and the customer adds ₹150 worth of items, display:
+
+"Add ₹50 more from Shree Restaurant to meet the minimum order requirement."
+
+Other stores' order amounts cannot satisfy this requirement.
+
+70. Store URLs
+
+Approved. Preserve the existing seller URL for the first store. Each additional store must have its own unique customer-facing URL.
+
+Example:
+
+One seller account manages three stores:
+
+- Shree Mobile: example.com/store/shree-mobile
+- Shree Restaurant: example.com/store/shree-restaurant
+- Shree Mobile Repairing: example.com/store/shree-mobile-repairing
+
+URL rules:
+
+- Automatically generate the store slug from the store name.
+- Maintain only one unique slug per store.
+- If a duplicate slug exists, append the numeric store ID.
+
+Example:
+
+- example.com/store/shree-mobile
+
+- example.com/store/shree-mobile-105
+
+- Do not require sellers to enter slugs manually.
+
+- Preserve the first store's existing URL.
+
+- Use numeric IDs internally for database relationships.
+
+- Do not create unnecessary additional slug columns.
+
+- Do not automatically change existing URLs when a store name changes.
+
+- Inspect and reuse existing Laravel routes wherever possible.
+
+The above URLs are examples. Follow the existing project's URL structure.
+
+General instructions
+
+- Follow all previously approved requirements.
+- Reuse existing code and database structures.
+- Avoid unnecessary fields, tables, files and modules.
+- Preserve existing business and financial data.
+- Check dependencies before removing obsolete functionality.
+- Maintain backend authorization and validation.
+- Perform actual functional testing.
+- Clearly report completed, pending and untested functionality.
+- Minimize token consumption.
+
+The subscription validation and listing activation problem will be discussed separately. Do not redesign that functionality until further instructions are provided.
+
 #### Found while implementing (not yet fixed)
 
 | # | Item | Current implementation | Decision |
@@ -4195,4 +4348,12 @@ General instructions
 - **Messages (#19/#60):** row, bulk and import actions on every list now show their success/error message above the table at once (`DataTable::$notice`), instead of losing it or showing it on a later page.
 - **SKU check** is now case-insensitive on every database.
 - **Test file (#60):** `tests/Smoke/ListingLifecycleSmokeTest.php` — delete with cart lines and photos, blocked delete message, required/removed attribute values, SKU uniqueness, decimal rupee storage. Smoke suite 1082 passed. Browser: blocked delete (ordered variable product) and allowed delete on MariaDB; admin attribute delete message now visible.
+
+### Service pricing, Online location and booking proposals (#54–#56, points 40–42, 12-12-2026)
+
+- **Migration** `2026_12_14_200001`: `items.price_type` (fixed / starting_from / quotation; existing services keep "starting from"), `items.serves_online`, `bookings.proposed_starts_at`, `bookings.proposed_price`.
+- **Service form:** Pricing select (Fixed price / Starting from / Request quotation) — price fields hidden for quotation; "Where the service is done" select (my shop / customer's location / both / online) — visit fee shown only when visiting the customer. Backend checks the same.
+- **Customer:** prices show as "₹X", "From ₹X" or "Price on quotation"; a quotation service shows "Request quotation"; Online bookings ask for no address.
+- **Proposals:** new booking status *Awaiting customer reply*. On a booking not yet confirmed the provider can send another time, a revised price or both (for quotation services the quoted price is required and plain Confirm is not offered). The customer accepts (new time/price applied, total recalculated, booking confirmed) or declines (booking cancelled). The slot stays held meanwhile; existing slot booking and reschedule requests unchanged.
+- **Tested (MariaDB, browser):** service seller registered/KYC/approved; quotation service (customer location) and fixed online service created; quotation booking → seller quote (empty price refused) → customer accepted → confirmed at ₹1,499 + ₹49 visit fee; online booking without address → seller proposed new time + price → customer declined → cancelled. Smoke suite passes.
 

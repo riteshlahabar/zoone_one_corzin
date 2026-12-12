@@ -32,7 +32,7 @@ final class SaveServicePackageAction
             throw new BookingBlockedException('That package belongs to another service.', 'package');
         }
 
-        $this->validate($data);
+        $this->validate($data, $service->isQuotationOnly());
 
         $attributes = [
             'seller_id' => $service->seller_id,
@@ -62,13 +62,14 @@ final class SaveServicePackageAction
         return $package->refresh();
     }
 
-    private function validate(ServicePackageData $data): void
+    /** A quotation service's packages carry no price: the provider quotes per booking. */
+    private function validate(ServicePackageData $data, bool $quotation = false): void
     {
         if ($data->name === '') {
             throw new BookingBlockedException('Enter a package name.', 'name');
         }
 
-        if ($data->price->toPaise() <= 0) {
+        if ($data->price->toPaise() <= 0 && ! $quotation) {
             throw new BookingBlockedException('Enter a price above zero.', 'price_rupees');
         }
 

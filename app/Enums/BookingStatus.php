@@ -21,6 +21,9 @@ enum BookingStatus: string
     /** Placed by the customer; the provider has not answered yet. */
     case AwaitingProvider = 'awaiting_provider';
 
+    /** The provider proposed another time or price (or sent a quotation); the customer decides. */
+    case AwaitingCustomer = 'awaiting_customer';
+
     /** The provider accepted the slot. */
     case Confirmed = 'confirmed';
 
@@ -39,6 +42,7 @@ enum BookingStatus: string
     {
         return match ($this) {
             self::AwaitingProvider => 'Awaiting confirmation',
+            self::AwaitingCustomer => 'Awaiting customer reply',
             self::Confirmed => 'Confirmed',
             self::InProgress => 'In progress',
             self::Completed => 'Completed',
@@ -52,6 +56,7 @@ enum BookingStatus: string
     {
         return match ($this) {
             self::AwaitingProvider => 'Your booking request has been received. Provider confirmation is pending.',
+            self::AwaitingCustomer => 'The provider proposed a change. Accept or decline it.',
             self::Confirmed => 'Your provider has confirmed this appointment.',
             self::InProgress => 'Your provider has started the service.',
             self::Completed => 'Service completed. Share your experience with the provider.',
@@ -64,7 +69,7 @@ enum BookingStatus: string
     public function tone(): string
     {
         return match ($this) {
-            self::AwaitingProvider => 'amber',
+            self::AwaitingProvider, self::AwaitingCustomer => 'amber',
             self::Confirmed, self::InProgress => 'purple',
             self::Completed => 'green',
             self::Declined, self::Cancelled => 'red',
@@ -75,7 +80,7 @@ enum BookingStatus: string
     public function colour(): string
     {
         return match ($this) {
-            self::AwaitingProvider => 'warning',
+            self::AwaitingProvider, self::AwaitingCustomer => 'warning',
             self::Confirmed => 'primary',
             self::InProgress => 'info',
             self::Completed => 'success',
@@ -87,7 +92,7 @@ enum BookingStatus: string
     public function stage(): int
     {
         return match ($this) {
-            self::AwaitingProvider => 1,
+            self::AwaitingProvider, self::AwaitingCustomer => 1,
             self::Confirmed => 2,
             self::InProgress => 3,
             self::Completed => 4,
@@ -103,13 +108,13 @@ enum BookingStatus: string
     /** Still holding a slot on the provider's calendar. */
     public function holdsSlot(): bool
     {
-        return in_array($this, [self::AwaitingProvider, self::Confirmed, self::InProgress], true);
+        return in_array($this, [self::AwaitingProvider, self::AwaitingCustomer, self::Confirmed, self::InProgress], true);
     }
 
     /** @return list<self> the "Upcoming" tab */
     public static function upcoming(): array
     {
-        return [self::AwaitingProvider, self::Confirmed, self::InProgress];
+        return [self::AwaitingProvider, self::AwaitingCustomer, self::Confirmed, self::InProgress];
     }
 
     /** @return list<self> the "Cancelled" tab — either side stopped it */

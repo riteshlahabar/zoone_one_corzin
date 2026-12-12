@@ -10,7 +10,7 @@
                         <h4>{{ $option->name }}</h4>
                         <p>{{ $option->description ? $option->description.' · ' : '' }}{{ $optionDuration->label() }}</p>
                     </div>
-                    <strong>{{ \App\Support\Money::fromPaise((int) $option->price_paise)->format() }}
+                    <strong>{{ \App\Support\ServicePrice::text($service, $option) }}
                         @if ($option->compare_at_price_paise) <del>{{ \App\Support\Money::fromPaise((int) $option->compare_at_price_paise)->format() }}</del> @endif
                     </strong>
                     <button type="button" wire:click="selectPackage({{ (int) $option->id }})">

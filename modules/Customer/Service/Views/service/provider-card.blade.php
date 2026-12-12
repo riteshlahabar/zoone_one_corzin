@@ -32,7 +32,7 @@
             </div>
         @endif
         <div class="provider-foot">
-            <div class="price">Services from <b>{{ \App\Support\Money::fromPaise((int) $provider->from_price_paise)->format() }}</b></div>
+            <div class="price">@if ((int) $provider->from_price_paise > 0) Services from <b>{{ \App\Support\Money::fromPaise((int) $provider->from_price_paise)->format() }}</b> @else <b>Price on quotation</b> @endif</div>
             @if ($first)
                 <a class="book" href="{{ route('customer.services.show', ['id' => $first['id']]) }}" wire:navigate>View services</a>
             @endif

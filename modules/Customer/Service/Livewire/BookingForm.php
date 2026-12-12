@@ -50,7 +50,11 @@ final class BookingForm extends Component
         $this->packageId = isset($saved['package_id']) && $service->packages->contains('id', (int) $saved['package_id'])
             ? (int) $saved['package_id']
             : (int) $service->packages->first()->id;
-        $this->location = (string) ($saved['location'] ?? ($service->serves_at_customer ? ServiceLocation::AtCustomer->value : ServiceLocation::AtProvider->value));
+        $this->location = (string) ($saved['location'] ?? match (true) {
+            (bool) $service->serves_online => ServiceLocation::Online->value,
+            (bool) $service->serves_at_customer => ServiceLocation::AtCustomer->value,
+            default => ServiceLocation::AtProvider->value,
+        });
         $this->addressId = isset($saved['address_id']) ? (int) $saved['address_id'] : $addresses->defaultForCustomer((int) Auth::id())?->id;
         $this->answers = array_map('strval', (array) ($saved['answers'] ?? []));
         $this->notes = (string) ($saved['notes'] ?? '');
@@ -63,6 +67,7 @@ final class BookingForm extends Component
         $offered = array_values(array_filter([
             $service->serves_at_customer ? ServiceLocation::AtCustomer->value : null,
             $service->serves_at_provider ? ServiceLocation::AtProvider->value : null,
+            $service->serves_online ? ServiceLocation::Online->value : null,
         ]));
         $rules = [
             'packageId' => ['required', 'integer', Rule::in($service->packages->pluck('id')->all())],

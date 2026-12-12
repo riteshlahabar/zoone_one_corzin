@@ -56,7 +56,7 @@
                         <span class="star">&#9733; <b style="color:#42475a">{{ $rating->isUnrated() ? 'New' : number_format($rating->average, 1) }}</b></span>
                         <span>{{ $duration->label() }}</span>
                     </div>
-                    <div class="starting">{{ \App\Support\Money::fromPaise((int) $package->price_paise)->format() }} <small>{{ $package->name }}</small></div>
+                    <div class="starting">{{ \App\Support\ServicePrice::text($service, $package) }} <small>{{ $package->name }}</small></div>
                 </div>
             </div>
 
@@ -66,7 +66,7 @@
                     <label for="bookPackage" class="sr-only">Package</label>
                     <select id="bookPackage" wire:model.live="packageId">
                         @foreach ($service->packages as $option)
-                            <option value="{{ $option->id }}">{{ $option->name }} &middot; {{ \App\Support\Money::fromPaise((int) $option->price_paise)->format() }}</option>
+                            <option value="{{ $option->id }}">{{ $option->name }} &middot; {{ \App\Support\ServicePrice::text($service, $option) }}</option>
                         @endforeach
                     </select>
                     @error('packageId') <span class="field-error">{{ $message }}</span> @enderror
@@ -81,8 +81,12 @@
                             <span class="choice-icon">&#8962;</span><span><strong>At my location</strong><small>The provider visits your address{{ $service->visit_fee_paise > 0 ? ' · visit fee '.\App\Support\Money::fromPaise((int) $service->visit_fee_paise)->format() : '' }}.</small></span></label>
                     @endif
                     @if ($service->serves_at_provider)
-                        <label class="choice {{ ! $atCustomer ? 'selected' : '' }}"><input type="radio" value="at_provider" wire:model.live="location">
+                        <label class="choice {{ $location === 'at_provider' ? 'selected' : '' }}"><input type="radio" value="at_provider" wire:model.live="location">
                             <span class="choice-icon">&#8599;</span><span><strong>At provider location</strong><small>You visit {{ $service->seller->address_line }}, {{ $service->seller->city }}.</small></span></label>
+                    @endif
+                    @if ($service->serves_online)
+                        <label class="choice selected"><input type="radio" value="online" wire:model.live="location">
+                            <span class="choice-icon">&#9741;</span><span><strong>Online</strong><small>Done online. No address is needed.</small></span></label>
                     @endif
                 </div>
                 @error('location') <span class="field-error">{{ $message }}</span> @enderror
@@ -127,7 +131,7 @@
                 <div class="summary-row"><span>Service location</span><b>{{ $atCustomer ? ($chosen?->city ?? 'Choose an address') : 'At the provider' }}</b></div>
                 <div class="summary-row"><span>Estimated duration</span><b>{{ $duration->label() }}</b></div>
                 <div class="rule"></div>
-                <div class="total"><span>Package price</span><strong>{{ \App\Support\Money::fromPaise((int) $package->price_paise)->format() }}</strong></div>
+                <div class="total"><span>Package price</span><strong>{{ $service->isQuotationOnly() ? 'On quotation' : \App\Support\Money::fromPaise((int) $package->price_paise)->format() }}</strong></div>
                 <div class="note">{{ $atCustomer && $service->visit_fee_paise > 0 ? 'A visit fee of '.\App\Support\Money::fromPaise((int) $service->visit_fee_paise)->format().' is added for a home visit. ' : '' }}You pay the provider after the service.</div>
                 <button type="submit" class="cta" wire:loading.attr="disabled">Continue to date &amp; time &nbsp; &rarr;</button>
                 <div class="secure-note">&#128274; &nbsp; No payment required at this step</div>

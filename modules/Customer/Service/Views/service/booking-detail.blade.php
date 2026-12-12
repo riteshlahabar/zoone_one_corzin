@@ -43,6 +43,22 @@
             <div class="panel">
                 <div class="panel-head"><div><h2>Appointment &amp; location</h2><p class="sub">Where and when the professional is expected</p></div></div>
                 @include('customer::service.booking-info')
+                @if ($answer)
+                    <div class="notice" role="status">{{ $answer['text'] }}</div>
+                @endif
+                @if ($booking->status === \App\Enums\BookingStatus::AwaitingCustomer)
+                    <div class="notice" data-proposal>
+                        <b>The provider proposes:</b>
+                        @if ($booking->proposed_starts_at) new time {{ \App\Support\IstDate::dateTime($booking->proposed_starts_at) }}@endif
+                        @if ($booking->proposedPrice()) {{ $booking->proposed_starts_at ? '·' : '' }} price {{ $booking->proposedPrice()->format() }}@endif
+                        @if ($booking->status_reason) <br>“{{ $booking->status_reason }}”@endif
+                        <div style="display:flex;gap:8px;margin-top:10px">
+                            <button type="button" class="btn primary" wire:click="answerProposal('accept')" wire:loading.attr="disabled">Accept</button>
+                            <button type="button" class="btn light" wire:click="answerProposal('decline')"
+                                wire:confirm="Decline the proposal? The booking will be cancelled." wire:loading.attr="disabled">Decline</button>
+                        </div>
+                    </div>
+                @endif
                 @if ($booking->hasPendingReschedule())
                     <div class="notice"><b>Reschedule requested:</b> {{ \App\Support\IstDate::dateTime($booking->reschedule_starts_at) }} &middot; waiting for the provider. Your current time stays booked until they approve.</div>
                 @endif

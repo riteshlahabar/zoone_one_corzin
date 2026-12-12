@@ -38,6 +38,7 @@ class Booking extends Model
 
     /** Paise attributes and the DECIMAL rupee columns they are stored in. */
     protected const RUPEE_COLUMNS = [
+        'proposed_price_paise' => 'proposed_price',
         'price_paise' => 'price',
         'visit_fee_paise' => 'visit_fee',
         'total_paise' => 'total',
@@ -60,6 +61,7 @@ class Booking extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'reschedule_starts_at' => 'datetime',
+            'proposed_starts_at' => 'datetime',
             'confirmed_at' => 'datetime',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
@@ -124,6 +126,12 @@ class Booking extends Model
     public function duration(): ServiceDuration
     {
         return new ServiceDuration($this->duration_min_minutes, $this->duration_max_minutes);
+    }
+
+    /** The provider's proposed price, if the proposal changes it. */
+    public function proposedPrice(): ?Money
+    {
+        return $this->proposed_price_paise === null ? null : Money::fromPaise((int) $this->proposed_price_paise);
     }
 
     public function hasPendingReschedule(): bool

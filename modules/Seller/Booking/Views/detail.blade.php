@@ -61,6 +61,45 @@
         </div>
 
         <div class="col-xl-4">
+            @if (in_array($booking->status, [BookingStatus::AwaitingProvider, BookingStatus::AwaitingCustomer], true))
+                @php($quote = (bool) $booking->service?->isQuotationOnly())
+                <div class="card border-primary">
+                    <div class="card-header pb-0">
+                        <h5 class="mb-0">{{ $quote ? 'Send a quotation' : 'Propose a change' }}</h5>
+                        <p class="f-light mb-0">
+                            {{ $quote ? 'This service is priced by quotation. The booking is confirmed when the customer accepts your price.'
+                                : 'Offer another time, a revised price or both. The customer accepts or declines.' }}
+                        </p>
+                    </div>
+                    <div class="card-body">
+                        @if ($booking->status === BookingStatus::AwaitingCustomer)
+                            <div class="alert alert-light-warning py-2">
+                                Waiting for the customer:
+                                {{ collect([$booking->proposed_starts_at ? IstDate::dateTime($booking->proposed_starts_at) : null, $booking->proposedPrice()?->format()])->filter()->implode(' · ') }}.
+                                You can send a revised proposal below.
+                            </div>
+                        @endif
+                        <div class="mb-2" data-crud-field="proposedAt">
+                            <label class="form-label" for="proposedAt">New time {{ $quote ? '(optional)' : '' }}</label>
+                            <input id="proposedAt" type="datetime-local" class="form-control @error('proposedAt') is-invalid @enderror" wire:model="proposedAt">
+                            @error('proposedAt')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="mb-2" data-crud-field="proposedPrice">
+                            <label class="form-label" for="proposedPrice">{{ $quote ? 'Quoted price (₹)' : 'Revised price (₹, optional)' }}</label>
+                            <input id="proposedPrice" type="number" min="1" step="0.01" class="form-control @error('proposedPrice') is-invalid @enderror" wire:model="proposedPrice">
+                            @error('proposedPrice')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="proposalNote">Note to the customer</label>
+                            <input id="proposalNote" class="form-control" maxlength="500" wire:model="proposalNote">
+                        </div>
+                        <button type="button" class="btn btn-primary" wire:click="propose" wire:loading.attr="disabled">
+                            {{ $quote ? 'Send quotation' : 'Send proposal' }}
+                        </button>
+                    </div>
+                </div>
+            @endif
+
             @if ($booking->hasPendingReschedule())
                 <div class="card border-warning">
                     <div class="card-header pb-0"><h5 class="mb-0">Reschedule request</h5>

@@ -113,9 +113,11 @@ final class PlaceBookingAction
 
     private function assertLocationOffered(Item $service, ServiceLocation $location): void
     {
-        $offered = $location === ServiceLocation::AtCustomer
-            ? (bool) $service->serves_at_customer
-            : (bool) $service->serves_at_provider;
+        $offered = match ($location) {
+            ServiceLocation::AtCustomer => (bool) $service->serves_at_customer,
+            ServiceLocation::AtProvider => (bool) $service->serves_at_provider,
+            ServiceLocation::Online => (bool) $service->serves_online,
+        };
 
         if (! $offered) {
             throw new BookingBlockedException('This provider does not offer that service location.', 'location');

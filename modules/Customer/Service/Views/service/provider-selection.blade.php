@@ -83,7 +83,7 @@
                         </div>
                         <div class="pricebox">
                             <small>Starting from</small>
-                            <strong>{{ \App\Support\Money::fromPaise((int) $provider->from_price_paise)->format() }}</strong>
+                            <strong>{{ (int) $provider->from_price_paise > 0 ? \App\Support\Money::fromPaise((int) $provider->from_price_paise)->format() : 'On quotation' }}</strong>
                             <em>Pay after service</em>
                             @if ($list !== [])
                                 <a class="selectbtn" href="{{ route('customer.book', ['id' => $list[0]['id']]) }}" wire:navigate>Select provider</a>

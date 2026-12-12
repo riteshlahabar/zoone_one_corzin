@@ -66,7 +66,7 @@ final class SellerServiceFormSmokeTest extends TestCase
             ->set('form.compare_at_rupees', '999')
             ->set('form.duration_min_minutes', '45')
             ->set('form.duration_max_minutes', '75')
-            ->set('form.serves_at_provider', true)
+            ->set('form.service_location', 'both')
             ->set('form.visit_fee_rupees', '49')
             ->call('submit')
             ->assertHasNoErrors();
@@ -91,11 +91,11 @@ final class SellerServiceFormSmokeTest extends TestCase
             ->set('form.compare_at_rupees', '400')
             ->set('form.duration_min_minutes', '90')
             ->set('form.duration_max_minutes', '60')
-            ->set('form.serves_at_customer', false)
+            ->set('form.service_location', 'nowhere')
             ->call('submit')
             ->assertHasErrors([
                 'form.name' => 'required', 'form.category_id' => 'required',
-                'form.compare_at_rupees', 'form.duration_max_minutes', 'form.serves_at_customer',
+                'form.compare_at_rupees', 'form.duration_max_minutes', 'form.service_location',
             ])
             ->assertDispatched('crud-focus-invalid', field: 'name')
             // A one-type store is preset: no Product / Service choice.

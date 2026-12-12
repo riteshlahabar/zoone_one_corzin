@@ -262,6 +262,8 @@ final class ServiceRepository implements ServiceRepositoryContract
             ->from('items as pkg')
             ->join('items as svc', 'svc.id', '=', 'pkg.parent_item_id')
             ->selectRaw('min(pkg.selling_price)')
+            // Quotation packages carry no price, so they never set "from".
+            ->where('pkg.selling_price', '>', 0)
             ->whereColumn('svc.seller_id', 'sellers.id')
             ->where('svc.status', ItemStatus::Published->value)
             ->where('svc.kind', ItemKind::Service->value)

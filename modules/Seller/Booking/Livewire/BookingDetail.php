@@ -9,6 +9,7 @@ use App\Actions\Booking\CompleteBookingAction;
 use App\Actions\Booking\ConfirmBookingAction;
 use App\Actions\Booking\DeclineBookingAction;
 use App\Actions\Booking\DeclineRescheduleAction;
+use App\Actions\Booking\ProposeBookingChangeAction;
 use App\Actions\Booking\StartBookingAction;
 use App\Enums\BookingActor;
 use App\Enums\BookingStatus;
@@ -17,6 +18,9 @@ use App\Exceptions\BookingTransitionDeniedException;
 use App\Models\Booking;
 use App\Repositories\Contracts\BookingRepositoryContract;
 use App\StateMachine\BookingStateMachine;
+use App\Support\IstDate;
+use App\Support\Money;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -41,6 +45,13 @@ final class BookingDetail extends Component
     public string $reason = '';
 
     public string $rescheduleNote = '';
+
+    /** Another time, a revised price or a quotation for the customer to accept (decision #56). */
+    public string $proposedAt = '';
+
+    public string $proposedPrice = '';
+
+    public string $proposalNote = '';
 
     public function mount(int $id): void
     {
@@ -73,7 +84,7 @@ final class BookingDetail extends Component
                 BookingStatus::Declined => app(DeclineBookingAction::class)->handle($booking, $this->validateReason()),
                 default => throw new BookingTransitionDeniedException('Not a provider move.'),
             };
-        } catch (BookingTransitionDeniedException $e) {
+        } catch (BookingTransitionDeniedException|BookingBlockedException $e) {
             session()->now('error', $e->getMessage());
 
             return;
@@ -85,6 +96,37 @@ final class BookingDetail extends Component
         // Reload over wire:navigate: the flash banner and the sidebar's
         // Bookings badge belong to the layout, which a Livewire update does
         // not redraw, so the seller would otherwise see a stale count.
+        $this->redirectRoute('seller.booking.show', ['id' => $this->bookingId], navigate: true);
+    }
+
+    public function propose(ProposeBookingChangeAction $propose): void
+    {
+        $this->validate([
+            'proposedAt' => ['nullable', 'date'],
+            'proposedPrice' => ['nullable', 'numeric', 'min:1', 'max:42949672'],
+            'proposalNote' => ['nullable', 'string', 'max:500'],
+        ], [
+            'proposedAt.date' => 'Pick a valid date and time.',
+            'proposedPrice.numeric' => 'The price must be a number, such as 1499.',
+            'proposedPrice.min' => 'Enter a price of at least ₹1.',
+            'proposalNote.max' => 'Keep the note under 500 characters.',
+        ]);
+
+        try {
+            $propose->handle(
+                $this->booking(),
+                $this->proposedAt === '' ? null : CarbonImmutable::parse($this->proposedAt, IstDate::TIMEZONE),
+                $this->proposedPrice === '' ? null : Money::fromRupees($this->proposedPrice),
+                $this->proposalNote,
+            );
+        } catch (BookingBlockedException $e) {
+            $this->addError(in_array($e->field, ['proposed_price'], true) ? 'proposedPrice' : 'proposedAt', $e->getMessage());
+
+            return;
+        }
+
+        $this->reset('proposedAt', 'proposedPrice', 'proposalNote');
+        session()->flash('success', 'Sent to the customer. The booking is confirmed once they accept.');
         $this->redirectRoute('seller.booking.show', ['id' => $this->bookingId], navigate: true);
     }
 
@@ -135,7 +177,9 @@ final class BookingDetail extends Component
         // Cancelling has its own button and reason box (CancelsAsProvider).
         return array_values(array_filter(
             app(BookingStateMachine::class)->next($booking->status, BookingActor::Provider),
-            fn (BookingStatus $target): bool => $target !== BookingStatus::Cancelled,
+            // Cancelling and proposing have their own forms.
+            fn (BookingStatus $target): bool => ! in_array($target, [BookingStatus::Cancelled, BookingStatus::AwaitingCustomer], true)
+                && ! ($target === BookingStatus::Confirmed && $booking->service?->isQuotationOnly() && (int) $booking->price_paise === 0),
         ));
     }
 

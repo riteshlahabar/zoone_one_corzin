@@ -8,6 +8,7 @@ use App\Enums\FoodType;
 use App\Enums\ItemKind;
 use App\Enums\ItemStatus;
 use App\Enums\ProductType;
+use App\Enums\ServicePriceType;
 use App\Models\Concerns\HasItemExtras;
 use App\Models\Concerns\HasVariantOptions;
 use App\Models\Concerns\StoresRupees;
@@ -25,12 +26,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * through app/Actions/Catalog, never through a mass assignment.
  */
 #[Fillable([
-    'seller_id', 'category_id', 'kind', 'product_type', 'name', 'slug', 'sku',
+    'seller_id', 'category_id', 'kind', 'product_type', 'price_type', 'name', 'slug', 'sku',
     'unit_label', 'description', 'short_description', 'specifications', 'return_policy',
     'image_path', 'price_paise', 'is_in_stock', 'stock_qty', 'gst_rate_id',
     // Services (lane C): a package is a child row of its service.
     'parent_item_id', 'compare_at_price_paise', 'duration_min_minutes',
-    'duration_max_minutes', 'serves_at_customer', 'serves_at_provider', 'visit_fee_paise',
+    'duration_max_minutes', 'serves_at_customer', 'serves_at_provider', 'serves_online', 'visit_fee_paise',
     // Item extra fields (10-12).
     'hsn_code', 'purchase_price_paise', 'max_per_order', 'food_type',
 ])]
@@ -69,6 +70,7 @@ class Item extends Model
         'status' => 'draft',
         'kind' => 'product',
         'product_type' => 'simple',
+        'price_type' => 'starting_from',
         'food_type' => 'na',
     ];
 
@@ -78,6 +80,8 @@ class Item extends Model
             'status' => ItemStatus::class,
             'kind' => ItemKind::class,
             'product_type' => ProductType::class,
+            'price_type' => ServicePriceType::class,
+            'serves_online' => 'boolean',
             'selling_price' => 'decimal:2',
             'is_in_stock' => 'boolean',
             'is_stock_blocked' => 'boolean',
@@ -127,6 +131,12 @@ class Item extends Model
     public function attributeValues(): HasMany
     {
         return $this->hasMany(ItemAttributeValue::class);
+    }
+
+    /** A service priced only by quotation: the provider sends the price per booking. */
+    public function isQuotationOnly(): bool
+    {
+        return $this->kind === ItemKind::Service && $this->price_type === ServicePriceType::Quotation;
     }
 
     /** A Variable product sells only through its variations (points 17, 19). */

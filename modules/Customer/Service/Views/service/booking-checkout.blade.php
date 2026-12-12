@@ -82,13 +82,16 @@
             <div class="panel summary">
                 <div class="panel-head"><div><h2>Price breakdown</h2><p class="sub">Your service total</p></div></div>
                 @include('customer::service.booking-coupon')
-                <div class="row"><span>{{ $package->name }}</span><b>{{ $money((int) $package->price_paise) }}</b></div>
+                <div class="row"><span>{{ $package->name }}</span><b>{{ $service->isQuotationOnly() ? 'On quotation' : $money((int) $package->price_paise) }}</b></div>
                 @if ($fee > 0) <div class="row"><span>Visit fee</span><b>{{ $money($fee) }}</b></div> @endif
                 @if ($coupon?->applies() && ! $coupon->discount->isZero())
                     <div class="row"><span>Coupon {{ $coupon->coupon->code }}</span><b>&minus; {{ $coupon->discount->format() }}</b></div>
                 @endif
                 <div class="rule"></div>
                 <div class="total"><span>Amount to pay after service</span><strong>{{ $money($total) }}</strong></div>
+                @if ($service->isQuotationOnly())
+                    <div class="note">The provider sends you a quotation. You accept it before the booking is confirmed.</div>
+                @endif
                 <div class="fine">If the provider finds extra work, they will agree it with you before doing it.</div>
                 <button type="button" class="confirm" wire:click="confirm" wire:loading.attr="disabled">Confirm booking &rarr;</button>
                 <div class="secure">&#128274; &nbsp; Nothing is charged now</div>

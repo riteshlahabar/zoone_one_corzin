@@ -17,6 +17,9 @@ enum BookingEventKind: string
     case RescheduleRequested = 'reschedule_requested';
     case RescheduleApproved = 'reschedule_approved';
     case RescheduleDeclined = 'reschedule_declined';
+    case ChangeProposed = 'change_proposed';
+    case ProposalAccepted = 'proposal_accepted';
+    case ProposalDeclined = 'proposal_declined';
 
     public function title(): string
     {
@@ -31,6 +34,9 @@ enum BookingEventKind: string
             self::RescheduleRequested => 'Reschedule requested',
             self::RescheduleApproved => 'Reschedule approved',
             self::RescheduleDeclined => 'Reschedule declined',
+            self::ChangeProposed => 'Provider proposed a change',
+            self::ProposalAccepted => 'Customer accepted the proposal',
+            self::ProposalDeclined => 'Customer declined the proposal',
         };
     }
 }

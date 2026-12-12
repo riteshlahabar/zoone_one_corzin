@@ -46,7 +46,8 @@ trait ChangesBookingStatus
                 default => [],
             };
             $clear = $target->isTerminal()
-                ? ['reschedule_starts_at' => null, 'reschedule_reason' => null, 'reschedule_note' => null]
+                ? ['reschedule_starts_at' => null, 'reschedule_reason' => null, 'reschedule_note' => null,
+                    'proposed_starts_at' => null, 'proposed_price' => null]
                 : [];
 
             $booking->forceFill([

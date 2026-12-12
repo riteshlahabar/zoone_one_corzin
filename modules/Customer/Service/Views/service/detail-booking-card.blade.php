@@ -3,7 +3,7 @@
     <h3>Book this service</h3>
     <p class="subtle">{{ $package->name }} &middot; pick a date and time</p>
     <div class="price-line">
-        <strong>{{ $price->format() }}</strong>
+        <strong>{{ \App\Support\ServicePrice::text($service, $package) }}</strong>
         @if ($drop)
             <del>{{ \App\Support\Money::fromPaise((int) $package->compare_at_price_paise)->format() }}</del>
             <span>{{ $drop }}% OFF</span>
@@ -41,7 +41,7 @@
     </div>
 
     <div data-field="packageId">@error('packageId') <span class="field-error">{{ $message }}</span> @enderror</div>
-    <button type="button" class="primary" wire:click="bookNow" wire:loading.attr="disabled">Book Now &middot; {{ $price->format() }}</button>
+    <button type="button" class="primary" wire:click="bookNow" wire:loading.attr="disabled">{{ $service->isQuotationOnly() ? 'Request quotation' : 'Book Now · '.$price->format() }}</button>
     <button type="button" class="secondary" wire:click="toggleEnquiry">Send an Enquiry</button>
 
     @if ($myEnquiry && ! $showEnquiry)

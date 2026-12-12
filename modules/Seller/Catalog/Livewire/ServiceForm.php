@@ -10,6 +10,7 @@ use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\ItemKind;
+use App\Enums\ServicePriceType;
 use App\Exceptions\BookingBlockedException;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
@@ -56,7 +57,7 @@ final class ServiceForm extends ResourceForm
 
         if ($id === null) {
             $this->form = [...$this->form, 'kind' => ItemKind::Service->value,
-                'serves_at_customer' => true, 'is_in_stock' => true,
+                'service_location' => 'customer', 'price_type' => ServicePriceType::StartingFrom->value, 'is_in_stock' => true,
                 'duration_min_minutes' => '60', 'duration_max_minutes' => '90'];
             $this->syncStatus(null);
 
@@ -74,7 +75,10 @@ final class ServiceForm extends ResourceForm
         }
 
         $this->itemId = (int) $service->id;
+        // These decide which fields the form shows, so they go first.
         $this->form['category_id'] = $this->subcategoryValue($service);
+        $this->form['price_type'] = $service->price_type->value;
+        $this->form['service_location'] = $this->locationOf($service);
         $this->fillForm($this->valuesFrom($service));
         $this->loadAttributes($service);
         $this->loadPhotos($service);
@@ -161,7 +165,8 @@ final class ServiceForm extends ResourceForm
             'name' => $this->form['name'],
             'description' => $this->form['description'],
             'short_description' => $this->form['short_description'] ?? '',
-            'price_rupees' => $this->form['price_rupees'],
+            // A quotation service has no price of its own: each booking is quoted.
+            'price_rupees' => $this->quotation() ? '0' : $this->form['price_rupees'],
             'is_in_stock' => $this->form['is_in_stock'],
             'unit_label' => 'service',
             'slug' => $service?->slug ?? app(ItemSlug::class)->free((string) $this->form['name'], (int) $store->id),
@@ -211,15 +216,26 @@ final class ServiceForm extends ResourceForm
             'category_id' => $this->subcategoryValue($service),
             'description' => $service->description ?? '',
             'short_description' => $service->short_description ?? '',
-            'price_rupees' => $service->price()->toRupees(),
+            'price_rupees' => $service->isQuotationOnly() ? '' : $service->price()->toRupees(),
             'compare_at_rupees' => $rupees($service->compare_at_price_paise),
             'duration_min_minutes' => (string) ($service->duration_min_minutes ?? ''),
             'duration_max_minutes' => (string) ($service->duration_max_minutes ?? ''),
-            'serves_at_customer' => (bool) $service->serves_at_customer,
-            'serves_at_provider' => (bool) $service->serves_at_provider,
+            'service_location' => $this->locationOf($service),
+            'price_type' => $service->price_type->value,
             'visit_fee_rupees' => $rupees((int) $service->visit_fee_paise),
             'is_in_stock' => (bool) $service->is_in_stock,
         ];
+    }
+
+    /** The one place choice the form shows, from the stored flags. */
+    private function locationOf(Item $service): string
+    {
+        return match (true) {
+            (bool) $service->serves_online => 'online',
+            $service->serves_at_customer && $service->serves_at_provider => 'both',
+            (bool) $service->serves_at_provider => 'shop',
+            default => 'customer',
+        };
     }
 
     private function ownService(int $id): ?Item

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Service\Livewire;
 
+use App\Actions\Booking\AnswerBookingProposalAction;
 use App\Booking\BookingChangeGate;
+use App\Exceptions\BookingBlockedException;
+use App\Exceptions\BookingTransitionDeniedException;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -19,6 +22,22 @@ final class BookingDetail extends Component
     {
         $this->bookingId = $id;
         $this->booking();
+    }
+
+    /** @var array{type: string, text: string}|null */
+    public ?array $answer = null;
+
+    /** The customer accepts or declines the provider's proposal or quotation (decision #56). */
+    public function answerProposal(string $choice, AnswerBookingProposalAction $action): void
+    {
+        try {
+            $choice === 'accept' ? $action->accept($this->booking()) : $action->decline($this->booking());
+            $this->answer = ['type' => 'ok', 'text' => $choice === 'accept'
+                ? 'Accepted. Your booking is confirmed with the new details.'
+                : 'Declined. The booking is cancelled and nothing was charged.'];
+        } catch (BookingBlockedException|BookingTransitionDeniedException $e) {
+            $this->answer = ['type' => 'error', 'text' => $e->getMessage()];
+        }
     }
 
     public function render(BookingChangeGate $gate): View

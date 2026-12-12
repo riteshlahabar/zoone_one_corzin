@@ -33,9 +33,10 @@ final class SaveServiceDetailsAction
             'compare_at_price_paise' => $data->compareAt?->toPaise(),
             'duration_min_minutes' => $data->durationMin,
             'duration_max_minutes' => $data->durationMax,
+            'price_type' => $data->priceType,
         ])->save();
 
-        $service = $this->options->handle($service, $data->atCustomer, $data->atProvider, $data->visitFeeRupees);
+        $service = $this->options->handle($service, $data->atCustomer, $data->atProvider, $data->visitFeeRupees, $data->online);
 
         if (! $service->packages()->exists()) {
             $this->packages->handle($service, new ServicePackageData(

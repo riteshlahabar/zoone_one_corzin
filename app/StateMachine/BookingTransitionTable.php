@@ -32,9 +32,15 @@ final class BookingTransitionTable
     {
         return [
             BookingStatus::AwaitingProvider->value => [
+                BookingStatus::AwaitingCustomer->value => [BookingActor::Provider],
                 BookingStatus::Confirmed->value => [BookingActor::Provider],
                 BookingStatus::Declined->value => [BookingActor::Provider],
                 BookingStatus::Cancelled->value => [BookingActor::Customer],
+            ],
+            // The customer accepts the proposal (confirmed) or declines it (cancelled).
+            BookingStatus::AwaitingCustomer->value => [
+                BookingStatus::Confirmed->value => [BookingActor::Customer],
+                BookingStatus::Cancelled->value => [BookingActor::Customer, BookingActor::Provider],
             ],
             BookingStatus::Confirmed->value => [
                 BookingStatus::InProgress->value => [BookingActor::Provider],
