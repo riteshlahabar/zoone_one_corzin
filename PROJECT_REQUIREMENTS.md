@@ -6155,3 +6155,66 @@ Use this report structure:
 
 Module| Test Scenario| Status| Issue Found| Fix Applied| Retest Result
 Customer| Mult
+
+### Final end-to-end audit — report (12-12-2026)
+
+Environment: local test database `zooneone_test` (MariaDB, backup `pre-final-audit.sql` first), simulated payment gateway, mail to log. No production data, no real payments.
+Automated smoke suite: **1084 passed, 0 failed** (25 new tests added during this audit and the build before it).
+"Browser" = tested by driving the real pages in Chrome on desktop (1366 px) and mobile (390 px). "Automated" = smoke test with the real actions/database.
+
+**Database and architecture audit**
+- New columns checked for type, nullability and defaults; foreign keys, unique keys and indexes listed and reviewed; orphan checks (stores without account, orders without store, payments without order/booking, duplicate ledger rows, items in a category the store does not have): all 0.
+- Existing records intact: store ids 1–6, orders, ledgers unchanged by migrations; 4 legacy orders (placed before COD payment rows existed) have no payment row — expected, not changed.
+- Concerns found and fixed (migration `2026_12_18_100009`, rollback tested): a booking's payment / wallet / settlement rows were set to be deleted or unlinked with the booking — now RESTRICT like orders; a renewal could in theory be written twice for one gateway payment — unique key; Razorpay subscription id indexed; booking completion wrote the wallet entry outside the status transaction — moved inside.
+- Transactions: order placing (all store baskets in one transaction), payment confirmation, refunds (gateway call then DB transaction), subscription assign/extend/cancel/renew, booking status + wallet. A failed gateway call writes no payment row (automated).
+- No package added. No separate JSON API exists in this repository (the website uses Livewire endpoints, covered by the same authorization); no mobile app code is in this repository.
+
+| Module | Test scenario | Status | Issue found | Fix applied | Retest result |
+|---|---|---|---|---|---|
+| Customer | Register (validation messages), login, wrong password, logout, protected pages redirect (browser) | Passed | — | — | — |
+| Customer | Only published, eligible stores listed / searchable; unpublished store and item URLs 404 (browser) | Passed | — | — | — |
+| Customer | Listing price with paise, MRP discount %, photos, store and subcategory (browser) | Passed | — | — | — |
+| Customer | Cart: add from 3 stores, quantity +/−, remove line, totals (browser) | Passed | — | — | — |
+| Customer | Two sellers, one online payment, two store orders with own amounts, shared gateway order (browser) | Passed | — | — | — |
+| Customer | Payment fail then retry; forged signature; wrong amount; duplicate callback/webhook; late capture after cancel → refunded; gateway down → clear message, no payment row (automated + browser fail/retry) | Passed | — | — | — |
+| Customer | Unpaid online orders/bookings cancelled after 30 min; paid not touched (automated + browser: orders 5, 6 cancelled on the test DB) | Passed | — | — | — |
+| Customer | COD: payment row "created", collected on delivery, commission debited from that store only (browser) | Passed | — | — | — |
+| Customer | Cancel one store order of a two-store payment → only that store refunded (browser) | Passed | — | — | — |
+| Customer | Order history export | Fixed and Retested | XLSX/XLS buttons still shown | CSV only | Passed |
+| Customer | Booking online → provider → complete → wallet credit; cash booking commission debit (browser + automated) | Passed | — | — | — |
+| Customer | Booking payment method/status on booking pages | Fixed and Retested | Online-paid booking showed "Pay after service / Nothing charged" | Shows Paid online / Paid / Refunded | Passed |
+| Customer | Cancel booking with reason; provider and admin see it (browser) | Passed | — | — | — |
+| Customer | Support ticket, admin reply visible, other user's ticket 404 (browser + automated) | Passed | — | — | — |
+| Seller | Register → KYC blocked store creation → upload → reject one paper → resubmit → approved (browser) | Passed | — | — | — |
+| Seller | Store creation: Product/Food/Service show only their categories; subcategories under each chosen category (browser) | Passed | — | — | — |
+| Seller | Listings with dynamic attributes, price/discount edit, photo upload, delete unordered, ordered refused (browser) | Passed | Refusal text said "Unpublish it" (per-item publish no longer exists) | Says "Mark it unavailable" | Passed |
+| Seller | Publish: disabled below minimum, forced click refused by backend, published when met; minimum change shown; published store stays published (browser) | Passed | — | — | — |
+| Seller | Category add/remove; removal blocked with listings; allowed after moving the listing (browser) | Fixed and Retested | Block worked but no message was shown | Result shown on the store screen | Passed |
+| Seller | FSSAI optional; submit number + file; status and rejection reason visible (browser) | Passed | — | — | — |
+| Seller | Revenue models (3), months, category plans, purchase, renewal consent, auto-renew, reminder, grace, unpublish (browser + automated) | Passed | — | — | — |
+| Seller | Wallet per store, booking reference in ledger (browser) | Fixed and Retested | Booking rows showed "—" | Booking reference column | Passed |
+| Seller | Another seller's store/order/booking/KYC document/ticket → 404; admin pages 403 (browser) | Passed | — | — | — |
+| Admin | Vendor review, KYC reject with reason / verify / approve; stores of one account (browser) | Passed | — | — | — |
+| Admin | Category/subcategory create; marketplace category without business type refused (browser) | Passed | — | — | — |
+| Admin | FSSAI approve / reject (reason required) (browser) | Fixed and Retested | Success message not shown | Screen refreshes with the message | Passed |
+| Admin | Revenue model change; assign plan with manual payment; extend (months + reference); cancel with reason (browser) | Passed | — | — | — |
+| Admin | Razorpay plan made once, API error message, renewal webhook once, checkout webhook once, forged webhook 400 (automated + curl) | Passed | — | — | — |
+| Admin | Order shows the whole customer transaction | Fixed and Retested | Only that order's payment was shown | Transaction card: reference, gateway order, all store orders | Passed |
+| Admin | Bookings list/detail, cancel requires reason, online payment refunded (browser) | Passed | — | — | — |
+| Admin | Wallet ledger per store; settlements; weekly ₹500 rule (browser + automated) | Passed | — | — | — |
+| Admin | Reports: category sales, bookings, refunds, settlements; CSV export opened and checked (browser) | Passed | — | — | — |
+| Admin | Support tickets reply/close (browser) | Fixed and Retested | Success message not shown | Screen refreshes with the message | Passed |
+| Admin | Logo + favicon upload; JPG favicon refused; favicon on storefront, admin and seller pages; INR / IST (browser) | Fixed and Retested | Seller sign-in pages had no favicon | Added | Passed |
+| All panels | Every changed screen, desktop and mobile: status, console errors, failed assets, broken images, page wider than the phone | Passed | — | — | — |
+| Workflow 1 | Seller registration to published store seen by customer (browser) | Passed | — | — | — |
+| Workflow 2 | Two sellers, one payment, each seller sees only own order, admin sees the transaction, both delivered, commission and held wallet credits per store (browser) | Passed | — | — | — |
+| Workflow 3 | COD order, commission from that store's wallet only (browser) | Passed | — | — | — |
+| Workflow 4 | Reminder, auto-renew, manual renewal, grace, unpublish (automated with time travel; manual renewal button checked in browser) | Passed | — | — | — |
+| Workflow 5 | Category management (browser) | Fixed and Retested | See seller category row | — | Passed |
+| Workflow 6 | FSSAI review (browser) | Passed | — | — | — |
+| Workflow 7 | Booking and commission only after completion (browser + automated) | Passed | — | — | — |
+| Razorpay | Real test-mode payment, refund, recurring mandate, webhook delivery | Pending | Needs RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET; webhooks also need RAZORPAY_WEBHOOK_SECRET and a public URL | — | — |
+| Email | Real delivery of the 7-day reminder | Not Tested | Mail goes to the log in testing (testing rule) | — | — |
+| Mobile app | Customer mobile app | Not Tested | No app code in this repository | — | — |
+
+**Still awaiting your confirmation** (from the previous round): plan required only where a plan is offered for the store's category; CSV-only export; no online payment for quotation-only services; slot held during the 30-minute payment window.
