@@ -79,6 +79,37 @@ Approved development rules and open decisions for this repository. Follow them f
 - Products are created through the Seller Panel only. No product creation form in the Admin Panel.
 - Admin product editing, approval, rejection and suspension must be discussed before implementation.
 
+## 9. Marketplace categories — Admin Panel
+
+- Admin manages marketplace categories (e.g. Electronics, Clothing, Grocery, Footwear, Furniture, Cosmetics, Home Appliances, Jewellery — examples only, never hardcoded).
+- Complete, simple category CRUD in the Admin Panel.
+- No automatic slug, SEO fields, metadata, icons, descriptions or other unnecessary fields.
+- Category image, if required, by direct upload.
+- Check dependencies before deleting a category linked to sellers or products.
+
+## 10. Marketplace category at seller registration
+
+- The seller selects a marketplace category during registration; it is stored on the seller's account.
+- Current design: one marketplace category per seller.
+- When adding a product: take the category from the authenticated seller's account. No category dropdown, no re-selection, no products under unrelated categories, never trust a category ID from the frontend.
+- Don't store the marketplace category on product records if it can be derived from existing relationships; explain first if direct storage is needed.
+- How category changes for existing sellers are handled: to be decided (see pending decisions).
+
+## 11. Marketplace subcategories — Admin Panel
+
+- Admin manages subcategories; each belongs to one marketplace category (e.g. Electronics → Mobile Phones, Laptops, Chargers; examples only).
+- Admin can add, view, edit and delete subcategories.
+- No duplicate subcategory names within the same marketplace category.
+- Protect existing product relationships when editing or deleting subcategories.
+- No unlimited nesting; ask before adding more hierarchy levels.
+- Sellers must not create or modify marketplace subcategories. Sellers who need one contact the admin — no formal request module unless requested.
+
+## 12. Seller Panel — subcategory selection
+
+- Add/Edit Product form: identify the seller's registered category automatically and show a dropdown of only that category's subcategories.
+- No marketplace-category dropdown and no seller dropdown.
+- Validate the seller ↔ category ↔ subcategory relationship on the backend on create and edit; never rely on frontend restrictions only.
+
 ## Testing rules
 
 ### What counts as verified
@@ -169,6 +200,26 @@ Update the **Decision** column when answered and move the row to *Decided*.
 | # | Item | Current implementation | Decision |
 |---|------|------------------------|----------|
 | 11 | Slug columns | Present on `super_categories`, `categories`, `sellers`, `items`, `cms_pages`. Not to be touched until requested; removal needs a dependency audit and proposal first (admin CSV import in #8 depends on them) | — |
+
+#### Categories and subcategories (rules 9–12)
+
+Current structure found in the code:
+
+- `super_categories` holds three fixed types: **Product**, **Services**, **Both**. Registration asks for the type first, then a business category.
+- `categories` holds the admin categories. It has `super_category_id`, `parent_id`, `slug`, `icon`, `image_path`, `sort_order` and `is_active`. The admin form only creates **top-level** categories, so there is no admin UI for subcategories. Name uniqueness is enforced on `(super_category_id, slug)`, not per parent.
+- `category_seller` is a many-to-many pivot linking a seller to categories. Registration attaches one row.
+- `seller_categories` holds **seller-created** "Product categories" and "Service categories", each mapped to an admin category. The product form makes the seller pick one of these. 32 files use them, and `items` stores both `category_id` and `seller_category_id`.
+- The test DB has 0 categories (the seeder only creates the 3 types).
+
+| # | Item | Current implementation | Decision |
+|---|------|------------------------|----------|
+| 12 | Product / Services / Both types | Level above marketplace categories, chosen first at registration. Keep it as-is, or remove? | — |
+| 13 | Seller's one marketplace category | Many-to-many pivot `category_seller`. Proposal: replace it with a `sellers.category_id` column (one category per seller), move existing pivot rows into it, then drop the pivot | — |
+| 14 | Subcategories | Proposal: reuse `categories` — category = row with `parent_id` NULL, subcategory = row whose parent is a top-level category, so exactly 2 levels, enforced in code. Add admin subcategory CRUD. Validate unique name per parent | — |
+| 15 | Seller-created categories | Conflicts with rule 11. Proposal: remove `seller_categories`, `items.seller_category_id` and the seller "Product/Service categories" screens completely. The product form gets an admin-subcategory dropdown; `items.category_id` = subcategory (validated on the backend against the seller's category). The marketplace category is derived via `parent_id`, not stored | — |
+| 16 | Existing products when #15 changes | Items currently point to top-level categories. They need a subcategory: assign by admin, or set to draft until the seller picks one? | — |
+| 17 | Category change for an existing seller (rule 10) | Options: admin-only and blocked while the seller has products; or allowed, with existing products moved to draft until re-categorised | — |
+| 18 | Category fields | Keep `image_path`, `sort_order`, `is_active`? Remove `icon` (still a column and in `$fillable`)? Slug is covered by #11 | — |
 
 ### Decided
 
