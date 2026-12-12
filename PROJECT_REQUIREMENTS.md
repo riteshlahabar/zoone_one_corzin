@@ -236,174 +236,1271 @@ Completed functionality; files created, modified and deleted; database changes; 
 
 **Final instruction:** develop only what is required and approved. No unnecessary features, fields, tables, relationships, packages or complex architecture. Explain and get approval before adding anything extra. Next step for rules 13–32: **audit and proposal only, no file changes until approved.**
 
-## Points 33–57 — stores, business types, dynamic forms, pricing (added 12-12-2026)
+## Additional Laravel Multivendor Marketplace Requirements — Points 33 to 57
 
-These extend points 1–32; earlier rules still apply unless overridden here. **Where earlier rules restrict a seller to one marketplace category, the multiple-store / multiple-category architecture below takes priority — after the migration plan is confirmed.** Extend existing modules; never duplicate them.
+These requirements extend the previously discussed points 1 to 32.
 
-## 33. Multiple marketplace categories per vendor
+All previous development rules remain applicable unless explicitly overridden by the following requirements.
 
-- One seller account and login can run businesses in several marketplace categories (e.g. mobile shop, restaurant, repair centre, clothing, grocery, salon).
-- Categories and subcategories stay admin-controlled; vendors never create them.
-- Vendors choose applicable categories at registration or when creating a business.
-- Ask before adding a category approval or category-change request workflow.
+Where previous requirements restrict a seller to a single marketplace category, the new multiple-store and multiple-category architecture takes priority.
 
-## 34. Multiple stores under one seller account
+Do not create duplicate implementations of previously developed modules. Modify and extend the existing implementation.
 
-- Several independent stores under one seller account. Each store: name, address, applicable marketplace categories, contact details, timings (where applicable), active/inactive.
-- Reuse existing business information; don't duplicate seller account data. No separate seller accounts or auth per store.
-- Each store can have one or more permitted categories. Products, food items, services, orders and bookings belong to the correct store.
-- Ask before adding store fields, documents, licences, verification or approval requirements.
+### 33. Multiple Marketplace Categories per Vendor
 
-## 35. Business types
+A vendor must be able to operate businesses under multiple marketplace categories.
 
-- Initially three: **Product**, **Food**, **Service**. Admin sets the business type of each marketplace category (examples: Electronics → Product, Restaurant → Food, Salon → Service; never hardcoded).
-- Behaviour comes from the configured business type, never from category names.
-- A store may have several business types through its categories (e.g. a mobile shop that also repairs phones).
-- No per-category tables or apps. Ask before adding business types.
+For example, a single vendor may operate:
 
-## 36. Seller Panel — store selection
+- Mobile shop.
+- Restaurant.
+- Mobile repairing centre.
+- Clothing shop.
+- Grocery shop.
+- Salon.
 
-- One Seller Panel. Store switcher only when the seller has more than one store; a single store is selected automatically.
-- Menus follow the selected store's business types — Product: dashboard, products, inventory, product orders, reports. Food: dashboard, food menu, food orders, food availability, reports. Service: dashboard, services, bookings, service availability, reports. Combined when a store has several types; nothing unrelated.
-- Reuse the existing layout, navigation, auth and components. Validate store ownership and permitted business types on the backend for every request.
+The vendor must be able to manage these businesses through a single seller account and login.
 
-## 37. Product-based businesses
+Do not restrict a vendor to a single marketplace category.
 
-- Product management from points 1–32 continues, extended with store ownership and multiple categories.
-- Seller and selected authorised store are set on the backend; no seller dropdown.
-- Store with one category: inherited automatically. Several: grouped subcategory selection (or a category selection only when needed). Only permitted categories/subcategories shown.
-- Marketplace category derived from the subcategory; not duplicated on the product.
+Marketplace categories and subcategories must remain controlled by the Admin Panel.
 
-## 38. Food-based businesses
+Vendors must not create their own marketplace categories or subcategories.
 
-- Restaurants, cafes, hotels etc., reusing the product architecture where practical; not a separate platform.
-- Food item: name, subcategory, description, original price (optional), selling price, main image (single upload), additional images (multiple upload), food classification where applicable (veg / non-veg / egg), preparation time where applicable, portion variations where applicable (small/medium/large/half/full — configurable, not hardcoded), available/unavailable.
-- Variable food items: price at variation level.
-- Never force SKU, brand, MRP, fixed stock, warranty or physical product specifications. Availability works without stock quantity; quantity-based inventory only after confirmation.
-- Discuss before building: add-ons, extra toppings, ingredient inventory, takeaway, dine-in, table booking, restaurant-specific delivery.
+Allow vendors to select applicable marketplace categories during registration or business creation.
 
-## 39. Service-based businesses
+Ask me3 before implementing a separate category approval or category change request workflow.
 
-- Separate service module inside the existing Seller Panel (no separate app or auth).
-- Service: name, subcategory, short description (where required), detailed description, main image, additional images, pricing type, original price (where applicable), selling or starting price (where applicable), estimated duration (where applicable), location type, dynamic service attributes, active/inactive. Direct file uploads.
-- No SKU, stock, MRP, product brand (unless applicable), shipping dimensions or inventory. Availability does not depend on stock.
-- Ask before adding service packages, subscriptions, employee assignment, service materials or advanced service inventory.
+### 34. Multiple Stores Under a Single Seller Account
 
-## 40. Service pricing types
+Support multiple independent stores or businesses under one seller account.
 
-- **Fixed price** (original + selling price), **Starting from** (minimum price; customer told the final price before confirming a chargeable service), **Request quotation** (no price fields; show Request Quote, never an artificial price).
-- Discuss before adding hourly, inspection-charge, recurring or subscription pricing.
+Each store may have:
 
-## 41. Service location types
+- Business/store name.
+- Business address.
+- Applicable marketplace categories.
+- Business contact information.
+- Business timings, where applicable.
+- Active/inactive status.
 
-- At seller's shop (uses the store address, never re-entered), at customer's location (address collected at booking), both (customer chooses), online (no address).
-- Show only relevant location fields. Discuss coverage areas, distance-based charges, location tracking and geographic restrictions first.
+Reuse existing business information wherever possible.
 
-## 42. Service booking workflow
+Do not duplicate seller account information unnecessarily.
 
-- Simple request → seller confirmation: customer picks service, sees details and price, picks location, gives preferred date/time (where applicable) and notes, submits; seller accepts, rejects or proposes another time, confirms final price where needed; customer confirms revised price/time where needed; seller performs and marks completed.
-- Quotation services: seller sends a quote; customer must accept before proceeding.
-- A requested appointment is not confirmed until the seller confirms. Prevent conflicting confirmed appointments under the approved availability rules. Booking history for both sides.
-- Not in the product cart; separate workflow reusing customer accounts, payments and shared components.
-- Not automatic: advanced calendars, automatic slot generation, staff scheduling, recurring bookings. Fixed time slots discussed separately.
+For example:
 
-## 43. Separate operational workflows
+Seller Account: ABC Enterprises
 
-- Shared design and components; separate operational logic.
-- Suggested statuses — products: pending, confirmed, packed, shipped, delivered, cancelled. Food: pending, accepted, preparing, ready, out for delivery, delivered, cancelled. Services: requested, accepted, scheduled, in progress, completed, rejected, cancelled.
-- Inspect and reuse existing statuses; no duplicate status systems. No shipping statuses for services, no appointment statuses for products, no preparation statuses for unrelated items. Valid transitions and backend authorization.
-- Ask before finalising cancellation, refund, payment timing, delivery assignment and settlement rules. Discuss mixing products and food in one cart and how multi-store orders are processed.
+Store 1: ABC Mobile Shop
 
-## 44. Database architecture
+- Marketplace category: Electronics.
+- Products: Mobile phones and accessories.
 
-- Inspect before creating tables. Conceptual: sellers, stores, store↔category (many-to-many), categories, subcategories, products, product images, product variations, attribute tables, services, service images, service attribute values (where required), service bookings — reuse existing tables wherever possible.
-- Product architecture shared by physical products and food items; separate services table where necessary (different booking and pricing).
-- No per-category product tables, no universal table with hundreds of nullable columns, no duplicated common attributes, no unnecessary slugs, UUIDs, metadata or generic media tables. Simplest structure for any food-specific storage.
-- Preserve existing seller, product and order data when migrating from the single-category design; explain how existing sellers and products map to stores. Approval before any schema change.
+Store 2: ABC Restaurant
 
-## 45. Overall architecture
+- Marketplace category: Food and Restaurant.
+- Food items: Pizza, sandwiches and beverages.
 
-One Admin Panel, one Seller Panel, one customer website, one customer app (if applicable), one seller auth; multiple stores per seller; multiple categories per store; admin-managed categories and subcategories; product, food and service management; common customer design. No separate sites, apps or seller panels per business type. Reuse common functionality; keep business-specific logic separate only where necessary.
+Store 3: ABC Repairing Centre
 
-## 46. Dynamic field management (mandatory)
+- Marketplace category: Repair Services.
+- Services: Mobile repairing and battery replacement.
 
-- Three levels: **1. business type** (product / food / service → its core fields), **2. subcategory** (its configured attributes only), **3. conditional fields** driven by chosen options (simple vs variable product; fixed / starting / quotation service pricing; customer-location vs shop-location; food-specific fields only where applicable).
-- Never show disabled, empty or unrelated fields; never force irrelevant information.
+Each store can have one or more permitted marketplace categories.
 
-## 47. Dynamic forms per subcategory
+Products, food items, services, orders and bookings must be associated with the correct store.
 
-- Reusable forms showing only applicable fields, e.g. mobile phone (name, brand, description, type, pricing, stock, RAM, storage, processor, battery, screen, colour, images), clothing (size, colour, fabric, fit…), grocery (net weight, pack size, ingredients, shelf life…), restaurant food item, mobile repair service (pricing type, duration, location type, supported brands if configured…), salon service. Examples only.
-- No hardcoded per-subcategory forms; fields load from the approved attribute configuration.
+Do not create separate seller accounts for every store.
 
-## 48. Field visibility
+Do not create separate authentication systems.
 
-- **Common:** name, description, subcategory, main image, additional images, original price / selling price (where applicable), active/inactive.
-- **Physical product only:** brand, SKU, stock, product type, specifications, variations, statutory MRP where required.
-- **Food only:** classification, preparation time, portion variations, availability, food attributes.
-- **Service only:** pricing type, duration, location type, service attributes, booking availability.
-- Never add all fields to every form, never require irrelevant ones, never show the same information twice; a non-applicable field appears neither on the seller form nor on the customer page.
+Ask me before adding additional store fields, documents, licences, verification or approval requirements.
 
-## 49. Admin — dynamic attribute configuration
+### 35. Marketplace Business Types
 
-- Recommended: admin configures standard attributes per subcategory (confirm before finalising if not yet approved — see #21). Name, input type (text, number, textarea, dropdown, multiple selection, yes/no), options, required/optional, used for variations.
-- Examples: phones (RAM, storage…), clothing (size, colour, fabric), food (cuisine, classification, portion size), mobile repair (supported brands, repair type), salon. Never hardcoded in the schema; admin adds attributes without a developer.
-- No generic form builder. Core business fields (pricing, inventory, booking, images) stay in their modules; no attribute duplicating a core field.
+Initially support three business types:
 
-## 50. Conditional validation and storage
+1. Product-based business.
+2. Food-based business.
+3. Service-based business.
 
-- **Frontend:** show only applicable fields; load them after subcategory choice and per configuration; clear obsolete unsaved values when the choice changes.
-- **Backend:** validate store, ownership, permitted categories and subcategory; take the business type from trusted DB configuration; validate only applicable fields; reject unrelated or unauthorised fields; validate attribute values and options; prevent hidden-field manipulation.
-- **Database:** store only relevant data; never save irrelevant submitted fields; no duplicates; proper relationships for attributes; keep historical order and booking data.
-- **Editing:** load existing relevant values; show only applicable fields; keep valid data; handle obsolete attribute values safely on subcategory change; never auto-delete historical or required data; never silently turn a product into a service or vice versa — ask before any business-type conversion.
-- Hiding fields with CSS/JS alone is not enough.
+Admin must configure the applicable business type for each marketplace category.
 
-## 51. Laravel implementation approach
+Examples:
 
-- Existing Blade layouts/components, reusable form sections, existing frontend JS, Form Request validation, Eloquent relationships, existing auth/authorization, Laravel Storage, dynamic attribute loading, DB transactions where needed.
-- Three reusable form structures: **product**, **food item**, **service**, sharing sections (basic info, description, images, pricing, dynamic attributes, status).
-- No per-category forms, no per-subcategory controllers, no generic form-building framework, no new packages without approval. New categories/subcategories configurable without schema changes.
+- Electronics: Product.
+- Clothing: Product.
+- Grocery: Product.
+- Furniture: Product.
+- Restaurant: Food.
+- Cafe: Food.
+- Salon: Service.
+- Mobile repairing: Service.
+- AC repairing: Service.
+- Plumbing: Service.
+- Home cleaning: Service.
 
-## 52. Common customer-facing design (mandatory)
+These are examples only. Do not hardcode marketplace category names or IDs into the application.
 
-Same design for products, food and services across website and app: header, footer, navigation, search, category navigation, listing cards, detail layout, gallery, typography, colours, buttons, spacing, responsive behaviour. No separate themes, sites or apps; only content, fields, actions and workflows change.
+Determine business functionality from the configured business type, not from category names.
 
-## 53. Common listing card
+A store may support more than one business type through its assigned marketplace categories.
 
-- One reusable card: main image, name, category/subcategory (where required), original price struck through, selling price, discount %, availability, relevant action.
-- Actions — product / food: Add to Cart + View Details. Fixed or starting-price service: Book Now + View Details. Quotation service: Request Quote + View Details.
-- Never all buttons at once; no Add to Cart for services (unless a service purchase flow is approved); no Book Now for products. Same visual structure for every type.
+For example, a mobile shop may sell mobile phones and also provide mobile repairing services.
 
-## 54. Common detail page
+Do not create separate database tables or separate applications for every marketplace category.
 
-- One layout with sections shown as applicable — product: gallery, name, original/selling price, discount, description, specifications, variations, stock, quantity, Add to Cart. Food: gallery, name, prices, discount, description, classification, preparation time, portions, availability, quantity, Add to Cart. Service: gallery, name, original price (where applicable), selling or starting price, discount (where applicable), description, attributes, duration, location options, Book Now / Request Quote.
-- No empty or irrelevant sections; no stock for services; no duration for products; no preparation time for unrelated listings.
-- Search and category pages use the same listing components; reuse existing APIs, returning only relevant data.
+Ask me before introducing additional business types.
 
-## 55. Common pricing structure
+### 36. Seller Panel — Store and Business Selection
 
-- Two common price fields where applicable: **original price** (genuine regular/reference price) and **selling price** (actual current price); common names `original_price` / `selling_price` where appropriate.
-- Inspect existing price columns first; reuse them; no duplicate price columns.
-- Where statutory MRP applies, keep the legally required MRP; never treat statutory MRP and an ordinary reference price as interchangeable.
-- Variable products and food: both prices at variation level. Fixed-price services: both. Starting-price services: the starting price. Quotation services: no price required. Original price optional unless legally/business required.
+Maintain a single Seller Panel.
 
-## 56. Common pricing display
+When a seller has multiple stores, provide a store selection or store switching option.
 
-- One reusable price component everywhere (homepage, category pages, search, all listing cards, detail pages, app screens): original price struck through, selling price prominent, discount % when applicable. E.g. ₹20,000 → ₹15,000 (25% OFF); "From ₹500"; "Request Quote".
-- Selecting a variation updates original price, selling price and discount for that variation; never mix prices from different variations into a misleading discount.
+If the seller has only one store, automatically select that store.
 
-## 57. Mandatory pricing and discount rules
+Do not display unnecessary store selection controls.
 
-- Original price optional where legally permitted; selling price required for fixed-price listings; starting price required for starting-price services; quotation services need no price.
-- No negative prices; selling price ≤ original price when original is given; appropriate decimal types.
-- Discount % = ((original − selling) / original) × 100, calculated, never stored, no discount column; consistent rounding everywhere.
-- No discount when none exists, when original is zero/missing, or when original = selling (then show selling price only). Original > selling → original struck through, selling prominent. Never artificial or misleading original prices.
-- Variable products/food: discount from that variation's prices. Starting-price services clearly marked as starting price. Quotation services show Request Quote, never zero.
-- Validate all prices on the backend; never trust customer-submitted prices. Historical orders and bookings keep their actual transaction prices; later price changes never alter them.
-- No coupons, promotions, flash sales, dynamic pricing or advanced discounts without approval.
+Display relevant modules according to the selected store's assigned business types.
 
-### Before implementing 33–57 provide
+For product-based businesses:
 
-Existing implementation audit; architectural changes; database changes; fields/tables to keep and to remove; store↔category structure; product, food and service form structure; dynamic field approach; service booking workflow; common frontend components; common pricing implementation; existing data migration plan; files to create/modify/delete; dependencies and risks; pending business decisions. **Wait for approval before database, architectural or destructive changes**, then implement module by module with a completion report of real verification results.
+- Dashboard.
+- Products.
+- Inventory.
+- Product orders.
+- Relevant reports.
+
+For food-based businesses:
+
+- Dashboard.
+- Food menu.
+- Food orders.
+- Food availability.
+- Relevant reports.
+
+For service-based businesses:
+
+- Dashboard.
+- Services.
+- Service bookings.
+- Service availability.
+- Relevant reports.
+
+If a store supports multiple business types, display the applicable modules together.
+
+Do not display unrelated menus or modules.
+
+Reuse the existing Seller Panel layout, navigation, authentication and components.
+
+Validate store ownership and permitted business types on the backend for every request.
+
+Do not rely only on frontend menu visibility.
+
+### 37. Product-Based Business Management
+
+Continue using the product management requirements defined in points 1 to 32.
+
+Physical product management must support:
+
+- Common product information.
+- Admin-managed marketplace subcategories.
+- Dynamic product specifications.
+- Simple and variable products.
+- Pricing.
+- Stock management.
+- Direct image uploading.
+- Product orders.
+- Cart and checkout integration.
+
+Extend the existing product architecture to support store ownership and multiple marketplace categories.
+
+Automatically assign the authenticated seller and selected authorized store on the backend.
+
+Do not display a seller selection dropdown.
+
+If the selected store has only one applicable marketplace category, automatically inherit it.
+
+If the store has multiple applicable categories, provide either a grouped subcategory selection or a category selection only when necessary.
+
+Display only permitted categories and subcategories.
+
+Derive the marketplace category from the selected subcategory wherever possible.
+
+Do not unnecessarily duplicate marketplace category information in the product record.
+
+### 38. Restaurant and Food-Based Business Management
+
+Support restaurant, cafe, hotel and other food-based businesses.
+
+Reuse the existing product architecture wherever practical.
+
+Do not create an entirely separate e-commerce platform for restaurants.
+
+Food item creation should support:
+
+- Food item name.
+- Applicable subcategory.
+- Description.
+- Original price, optional.
+- Selling price.
+- Main image using direct single-file uploading.
+- Additional images using direct multiple-file uploading.
+- Food classification, where applicable.
+- Preparation time, where applicable.
+- Portion variations, where applicable.
+- Available/unavailable status.
+
+Food classification may include:
+
+- Vegetarian.
+- Non-vegetarian.
+- Egg.
+
+Display food classification only where applicable.
+
+Food portion variations may include:
+
+- Small.
+- Medium.
+- Large.
+- Half.
+- Full.
+
+These are examples only.
+
+Allow relevant variation options to be configured instead of hardcoding them.
+
+For variable food items, manage prices at variation level.
+
+Do not force restaurant sellers to enter:
+
+- SKU.
+- Brand.
+- MRP.
+- Fixed stock quantity.
+- Product warranty.
+- Unrelated physical product specifications.
+
+Support food availability without requiring stock quantity.
+
+If a food business requires quantity-based inventory, provide it only after confirmation.
+
+Discuss food add-ons, extra toppings, ingredient inventory, takeaway, dine-in, table booking and restaurant-specific delivery requirements before implementation.
+
+Do not automatically create these additional modules.
+
+### 39. Service-Based Business Management
+
+Support businesses that provide services instead of selling physical products.
+
+Examples:
+
+- Mobile repairing.
+- Computer repairing.
+- Salon services.
+- AC repairing.
+- Electrical services.
+- Plumbing.
+- Home cleaning.
+- Car servicing.
+- Online consultation.
+
+These are examples only.
+
+Maintain a separate service management module within the existing Seller Panel.
+
+Do not create a separate seller application or authentication system.
+
+Service creation should support:
+
+- Service name.
+- Applicable subcategory.
+- Short description, where required.
+- Detailed service description.
+- Main service image.
+- Additional service images.
+- Pricing type.
+- Original price, where applicable.
+- Selling price or starting price, where applicable.
+- Estimated service duration, where applicable.
+- Service location type.
+- Dynamic service-specific attributes.
+- Active/inactive status.
+
+Use direct file uploading for all service images.
+
+Do not display physical product fields such as:
+
+- SKU.
+- Stock quantity.
+- MRP.
+- Product brand, unless specifically applicable.
+- Product shipping dimensions.
+- Product inventory.
+
+Service availability must not depend on physical product stock.
+
+Ask me before implementing service packages, subscriptions, employee assignment, service materials or advanced service inventory.
+
+### 40. Service Pricing Types
+
+Initially support three service pricing types:
+
+1. Fixed price.
+2. Starting from price.
+3. Request quotation.
+
+Fixed Price
+
+The seller defines the actual service price.
+
+Example:
+
+Haircut:
+
+- Original price: ₹300.
+- Selling price: ₹200.
+
+Starting From Price
+
+The seller defines the minimum starting price.
+
+Example:
+
+Mobile repairing:
+
+- Starting from ₹500.
+
+The final price may depend on the customer's actual service requirements.
+
+The customer must be informed of the final price before confirming the chargeable service.
+
+Request Quotation
+
+Use this pricing type when the final service price cannot be determined in advance.
+
+Example:
+
+- Home renovation.
+- Complex mobile repairing.
+- Custom software support.
+
+Do not require original price or selling price for quotation-based services.
+
+Display a Request Quote button instead of an artificial price.
+
+Do not automatically implement hourly pricing, inspection charges, recurring pricing or subscription pricing.
+
+Discuss these requirements with me first.
+
+### 41. Service Location Types
+
+Support applicable service location types:
+
+- At seller's shop.
+- At customer's location.
+- Both seller's shop and customer's location.
+- Online service.
+
+Examples:
+
+Mobile repairing:
+
+- At seller's shop.
+
+AC repairing:
+
+- At customer's location.
+
+Computer repairing:
+
+- Both locations.
+
+Software consultation:
+
+- Online.
+
+Display only relevant location-related fields.
+
+For services at the seller's shop, use the existing store address.
+
+Do not ask the seller to enter the same address repeatedly.
+
+For services at the customer's location, collect the customer's service address during booking.
+
+If the service is available at both locations, allow the customer to select the preferred location.
+
+For online services, do not require a physical service address.
+
+Discuss service coverage areas, distance-based charges, location tracking and geographical restrictions before implementation.
+
+### 42. Service Booking Management
+
+Initially use a simple booking request workflow with seller confirmation.
+
+Customer booking process:
+
+1. Customer selects a service.
+2. Customer views the service details and pricing.
+3. Customer selects the applicable service location.
+4. Customer provides preferred date and time, where applicable.
+5. Customer enters service requirements or notes.
+6. Customer submits the booking request.
+7. Seller reviews the request.
+8. Seller accepts, rejects or proposes an alternative appointment.
+9. Seller confirms the final price where required.
+10. Customer confirms revised pricing or appointment details where necessary.
+11. Seller performs the service.
+12. Seller marks the service as completed.
+
+For quotation-based services, allow the seller to provide a quotation and require customer acceptance before proceeding.
+
+Do not treat a requested appointment as a confirmed appointment until the seller confirms it.
+
+Prevent conflicting confirmed appointments according to the approved availability rules.
+
+Provide the necessary booking history for customers and sellers.
+
+Do not force service bookings into the existing physical product cart.
+
+Keep the service booking workflow separate while reusing common customer accounts, payment functionality and other existing components where appropriate.
+
+Do not automatically implement advanced appointment calendars, automatic slot generation, employee scheduling or recurring bookings.
+
+Discuss fixed time-slot booking separately if required.
+
+### 43. Separate Operational Workflows
+
+Products, food items and services have different operational requirements.
+
+Maintain common frontend design and reusable components, but separate their operational logic.
+
+Physical Product Order Workflow
+
+Suggested statuses:
+
+- Pending.
+- Confirmed.
+- Packed.
+- Shipped.
+- Delivered.
+- Cancelled.
+
+Food Order Workflow
+
+Suggested statuses:
+
+- Pending.
+- Accepted.
+- Preparing.
+- Ready.
+- Out for delivery.
+- Delivered.
+- Cancelled.
+
+Service Booking Workflow
+
+Suggested statuses:
+
+- Requested.
+- Accepted.
+- Scheduled.
+- In progress.
+- Completed.
+- Rejected.
+- Cancelled.
+
+These are proposed workflows.
+
+Inspect existing order statuses and reuse them wherever appropriate.
+
+Do not create duplicate order status systems unnecessarily.
+
+Do not display shipping-related statuses for services.
+
+Do not display appointment-related statuses for ordinary physical products.
+
+Do not display food preparation statuses for unrelated products.
+
+Maintain valid status transitions and backend authorization.
+
+Ask me before finalizing cancellation, refund, payment timing, delivery assignment and settlement rules.
+
+Discuss whether physical products and food items can be combined in the same cart and how multi-store orders should be processed.
+
+### 44. Proposed Database Architecture
+
+Inspect the existing database before creating new tables.
+
+The conceptual database structure may include:
+
+- Existing sellers table.
+- Stores table.
+- Store category relationship table.
+- Existing marketplace categories table.
+- Existing marketplace subcategories table.
+- Existing products table.
+- Existing product images table.
+- Existing product variations table.
+- Existing dynamic attribute tables.
+- Services table.
+- Service images table.
+- Service attribute values, where required.
+- Service bookings table.
+
+These are conceptual table names only.
+
+Reuse existing tables and relationships wherever possible.
+
+Use an appropriate many-to-many relationship between stores and marketplace categories.
+
+Reuse the core product architecture for physical products and food items.
+
+Use a separate services table where necessary because services have different booking and pricing requirements.
+
+Do not create a separate product table for each marketplace category.
+
+Do not create a universal table containing hundreds of unnecessary nullable fields.
+
+Do not duplicate common product and service attributes unnecessarily.
+
+If food-specific information requires additional storage, propose the simplest appropriate structure.
+
+Do not create unnecessary slug columns, UUIDs, metadata or generic media tables.
+
+Preserve existing seller, product and order data while migrating from the earlier single-category architecture.
+
+Explain how existing sellers and products will be associated with stores.
+
+Obtain approval before modifying the database structure.
+
+### 45. Overall Marketplace Architecture
+
+Maintain:
+
+- One Admin Panel.
+- One Seller Panel.
+- One customer-facing website.
+- One customer mobile application, if applicable.
+- One common authentication structure for sellers.
+- Multiple stores under each seller account.
+- Multiple marketplace categories per store.
+- Admin-managed categories and subcategories.
+- Product-based business management.
+- Food-based business management.
+- Service-based business management.
+- Common customer-facing design.
+
+Do not create separate websites, applications or seller panels for different business types.
+
+Reuse common functionality wherever practical.
+
+Keep business-specific functionality separate only where necessary.
+
+### 46. Dynamic Field Management
+
+This is a mandatory requirement.
+
+The seller must only see fields relevant to the selected business type, subcategory and listing configuration.
+
+Manage field visibility at three levels:
+
+Level 1 — Business Type
+
+Determine whether the listing is:
+
+- Physical product.
+- Food item.
+- Service.
+
+Display only the relevant core fields for that business type.
+
+Level 2 — Subcategory
+
+Load the relevant attributes configured for the selected subcategory.
+
+Do not display attributes belonging to unrelated subcategories.
+
+Level 3 — Conditional Fields
+
+Display additional fields only when required by the selected options.
+
+Examples:
+
+- Simple product: Display product-level SKU, price and stock.
+- Variable product: Display variation-level SKU, price and stock.
+- Fixed-price service: Display service pricing fields.
+- Starting-price service: Display starting price.
+- Quotation-based service: Do not display mandatory pricing fields.
+- Customer-location service: Display relevant service coverage information only if required.
+- Shop-location service: Use the existing store address.
+- Food item: Display food-specific information only where applicable.
+
+Do not display disabled or empty unrelated fields.
+
+Do not force sellers to complete irrelevant information.
+
+### 47. Dynamic Forms According to Subcategory
+
+Create reusable form structures that dynamically display the applicable fields.
+
+Example: Mobile Phone
+
+Display:
+
+- Product name.
+- Brand.
+- Description.
+- Product type.
+- Applicable pricing.
+- Applicable stock.
+- RAM.
+- Internal storage.
+- Processor.
+- Battery capacity.
+- Screen size.
+- Colour.
+- Images.
+
+Do not display food or service fields.
+
+Example: Clothing
+
+Display:
+
+- Product name.
+- Brand, where applicable.
+- Description.
+- Product type.
+- Applicable pricing.
+- Applicable stock.
+- Size.
+- Colour.
+- Fabric.
+- Fit.
+- Images.
+
+Do not display mobile phone specifications.
+
+Example: Grocery
+
+Display:
+
+- Product name.
+- Description.
+- Applicable pricing.
+- Applicable stock.
+- Net weight.
+- Pack size.
+- Ingredients, where applicable.
+- Shelf life, where applicable.
+- Images.
+
+Do not display unrelated electronic specifications.
+
+Example: Restaurant Food Item
+
+Display:
+
+- Food item name.
+- Description.
+- Original price, optional.
+- Selling price.
+- Food classification, where applicable.
+- Preparation time, where applicable.
+- Portion variations, where applicable.
+- Images.
+- Availability.
+
+Do not display unnecessary SKU, brand or physical product specifications.
+
+Example: Mobile Repairing Service
+
+Display:
+
+- Service name.
+- Description.
+- Pricing type.
+- Applicable price.
+- Estimated duration, where applicable.
+- Service location type.
+- Supported mobile brands, if configured.
+- Images.
+- Service status.
+
+Do not display physical product stock or SKU.
+
+Example: Salon Service
+
+Display:
+
+- Service name.
+- Description.
+- Applicable pricing.
+- Estimated duration.
+- Service location type.
+- Applicable service-specific attributes.
+- Images.
+- Service status.
+
+These are examples only.
+
+Do not hardcode these subcategory-specific fields into separate forms.
+
+Load them dynamically from the approved attribute configuration.
+
+### 48. Relevant Field Visibility Rules
+
+Common Fields
+
+The following fields may be shared across products, food items and services:
+
+- Name.
+- Description.
+- Subcategory.
+- Main image.
+- Additional images.
+- Original price, where applicable.
+- Selling price, where applicable.
+- Active/inactive status.
+
+Physical Product Fields
+
+Display only where applicable:
+
+- Brand.
+- SKU.
+- Stock quantity.
+- Product type.
+- Product specifications.
+- Product variations.
+- Statutory MRP, where required.
+
+Food-Specific Fields
+
+Display only where applicable:
+
+- Food classification.
+- Preparation time.
+- Portion variations.
+- Food availability.
+- Food-specific attributes.
+
+Service-Specific Fields
+
+Display only where applicable:
+
+- Pricing type.
+- Estimated service duration.
+- Service location type.
+- Service-specific attributes.
+- Booking-related availability.
+
+Do not automatically add all these fields to every form.
+
+Do not require irrelevant fields.
+
+Do not display the same information twice.
+
+When a field is not applicable, it must not appear on the seller form or customer-facing page.
+
+### 49. Admin Panel — Dynamic Attribute Configuration
+
+The recommended approach is to allow the admin to configure standard attributes for each marketplace subcategory.
+
+Obtain confirmation before finalizing this module if it has not already been approved.
+
+Admin should be able to define:
+
+- Attribute name.
+- Input type.
+- Available options, where applicable.
+- Required or optional.
+- Used for variations, where applicable.
+
+Supported input types:
+
+- Text.
+- Number.
+- Textarea.
+- Dropdown.
+- Multiple selection.
+- Yes/No.
+
+For example:
+
+Mobile Phones:
+
+- RAM.
+- Storage.
+- Processor.
+- Battery capacity.
+
+Clothing:
+
+- Size.
+- Colour.
+- Fabric.
+
+Food:
+
+- Cuisine.
+- Food classification.
+- Portion size.
+
+Mobile Repairing:
+
+- Supported mobile brands.
+- Repair type.
+
+Salon:
+
+- Applicable service-specific attributes.
+
+These are examples only.
+
+Do not hardcode attributes into the database structure.
+
+Admin should be able to add new subcategory attributes without developer involvement.
+
+Do not create a complicated generic form builder.
+
+Core business fields such as pricing, inventory, booking and images must remain part of their respective modules.
+
+Do not create duplicate attribute definitions for information already handled by core fields.
+
+### 50. Conditional Validation and Data Storage
+
+Dynamic field management must work at frontend, backend and database levels.
+
+Frontend
+
+- Display only applicable fields.
+- Dynamically load fields after subcategory selection.
+- Dynamically display fields according to product or service configuration.
+- Clear obsolete unsaved field values when the selection changes.
+
+Backend
+
+- Validate the selected store.
+- Validate seller ownership.
+- Validate permitted marketplace categories.
+- Validate selected subcategory.
+- Determine business type from trusted database configuration.
+- Validate only applicable fields.
+- Reject unrelated or unauthorized submitted fields.
+- Validate dynamic attribute values and options.
+- Prevent manipulation of hidden fields.
+
+Database
+
+- Store only relevant information.
+- Do not save irrelevant submitted fields.
+- Do not store unnecessary duplicate information.
+- Use appropriate relationships for dynamic attributes.
+- Maintain historical order and booking information.
+
+Editing
+
+- Load the existing relevant field values.
+- Display only fields applicable to the current listing.
+- Preserve valid existing information.
+- Handle obsolete attribute values safely when the subcategory changes.
+- Do not automatically delete historical or required information.
+- Do not silently convert an existing product into a service or vice versa.
+
+Ask me before implementing business-type conversion for existing listings.
+
+Simply hiding fields using CSS or JavaScript is not sufficient.
+
+### 51. Laravel Implementation Approach
+
+Use the existing Laravel architecture.
+
+Prefer:
+
+- Existing Blade layouts and components, where applicable.
+- Reusable form sections.
+- Existing JavaScript or frontend framework.
+- Laravel Form Request validation.
+- Eloquent relationships.
+- Existing authentication and authorization.
+- Laravel Storage.
+- Dynamic attribute loading.
+- Database transactions where required.
+
+Maintain three reusable business-specific form structures:
+
+1. Product form.
+2. Food item form.
+3. Service form.
+
+Reuse common sections such as:
+
+- Basic information.
+- Description.
+- Image uploading.
+- Applicable pricing.
+- Dynamic attributes.
+- Status.
+
+Do not create separate forms for every marketplace category.
+
+Do not create separate controllers for every subcategory.
+
+Do not create a generic form-building framework.
+
+Do not introduce new packages without approval.
+
+New marketplace categories and subcategories should be configurable without requiring unnecessary database schema changes.
+
+### 52. Common Customer-Facing Frontend Design
+
+This is a mandatory requirement.
+
+Maintain the same frontend design for physical products, food items and services.
+
+Reuse the existing customer website and mobile application design.
+
+Maintain common:
+
+- Header.
+- Footer.
+- Navigation.
+- Search bar.
+- Category navigation.
+- Listing cards.
+- Detail page layout.
+- Image gallery.
+- Typography.
+- Colours.
+- Buttons.
+- Spacing.
+- Responsive design.
+
+Do not create separate frontend themes for products, restaurants and services.
+
+Do not create separate websites or mobile applications.
+
+Only the relevant content, fields, actions and operational workflows should change dynamically.
+
+### 53. Common Listing Card Design
+
+Use one reusable listing card design for products, food items and services.
+
+The common listing card should display applicable information:
+
+- Main image.
+- Listing name.
+- Category or subcategory, where required.
+- Original price with strikethrough, where applicable.
+- Actual selling price, where applicable.
+- Calculated discount percentage, where applicable.
+- Relevant availability information.
+- Relevant action button.
+
+Action buttons should change according to the listing type.
+
+Physical product:
+
+- Add to Cart.
+- View Details.
+
+Food item:
+
+- Add to Cart.
+- View Details.
+
+Fixed-price service:
+
+- Book Now.
+- View Details.
+
+Starting-price service:
+
+- Book Now.
+- View Details.
+
+Quotation-based service:
+
+- Request Quote.
+- View Details.
+
+Do not display all action buttons together unnecessarily.
+
+Do not display Add to Cart for services unless a specific service purchasing workflow has been approved.
+
+Do not display Book Now for ordinary physical products.
+
+Maintain the same visual card structure regardless of business type.
+
+### 54. Common Detail Page and Customer Experience
+
+Use a common detail page layout for products, food items and services.
+
+Display relevant sections dynamically.
+
+Physical Product
+
+Display applicable:
+
+- Product image gallery.
+- Product name.
+- Original price.
+- Selling price.
+- Discount percentage.
+- Product description.
+- Specifications.
+- Variations.
+- Stock availability.
+- Quantity selection.
+- Add to Cart button.
+
+Food Item
+
+Display applicable:
+
+- Food image gallery.
+- Food item name.
+- Original price.
+- Selling price.
+- Discount percentage.
+- Description.
+- Food classification.
+- Preparation time.
+- Portion variations.
+- Availability.
+- Quantity selection.
+- Add to Cart button.
+
+Service
+
+Display applicable:
+
+- Service image gallery.
+- Service name.
+- Original price, where applicable.
+- Selling price or starting price.
+- Discount percentage, where applicable.
+- Service description.
+- Service-specific attributes.
+- Estimated duration.
+- Service location options.
+- Book Now or Request Quote button.
+
+Do not display empty sections.
+
+Do not display irrelevant information.
+
+Do not display stock quantity for services.
+
+Do not display service duration for physical products.
+
+Do not display food preparation time for unrelated listings.
+
+Maintain the same customer-facing visual design across all listing types.
+
+Search results and category pages should use the same reusable listing components.
+
+Reuse existing APIs wherever possible and return only relevant listing information.
+
+### 55. Common Pricing Structure
+
+Maintain a uniform pricing structure across products, food items and services wherever applicable.
+
+Use two common price fields:
+
+- Original price.
+- Selling price.
+
+Original price represents the genuine regular or reference price.
+
+Selling price represents the actual current selling price.
+
+Use common database field names where appropriate:
+
+- original_price
+- selling_price
+
+Inspect existing price columns before introducing new ones.
+
+Do not create duplicate price columns for the same purpose.
+
+If existing fields can be reused, reuse them.
+
+For products where statutory MRP is applicable, preserve the legally required MRP information.
+
+Do not incorrectly treat statutory MRP and ordinary reference prices as interchangeable.
+
+For variable products and variable food items, manage original price and selling price at variation level.
+
+For fixed-price services, support original price and selling price.
+
+For starting-price services, display the actual starting price.
+
+For quotation-based services, do not require price fields.
+
+Original price is optional unless required by applicable business or legal requirements.
+
+### 56. Common Frontend Pricing Display
+
+Use the same pricing display design for products, food items and services.
+
+Display the original price as a strikethrough.
+
+Display the actual selling price prominently.
+
+Display the calculated discount percentage when applicable.
+
+Physical Product Example
+
+Mobile Phone:
+
+- Original price: ₹20,000.
+- Selling price: ₹15,000.
+- Discount: 25% OFF.
+
+Food Item Example
+
+Cheese Pizza:
+
+- Original price: ₹300.
+- Selling price: ₹240.
+- Discount: 20% OFF.
+
+Service Example
+
+AC Servicing:
+
+- Original price: ₹800.
+- Selling price: ₹600.
+- Discount: 25% OFF.
+
+Starting-Price Service Example
+
+Mobile Repairing:
+
+- From ₹500.
+
+Quotation-Based Service Example
+
+Home Renovation:
+
+- Request Quote.
+
+Use a common reusable price display component.
+
+Do not create separate price display designs for different business types.
+
+Apply the same pricing presentation across:
+
+- Homepage listings.
+- Category pages.
+- Search results.
+- Product listing cards.
+- Food listing cards.
+- Service listing cards.
+- Detail pages.
+- Applicable customer application screens.
+
+When a customer selects a product or food variation, update the displayed original price, selling price and discount according to the selected variation.
+
+Do not display misleading discounts by combining prices from different variations.
+
+### 57. Mandatory Pricing and Discount Rules
+
+Follow these pricing rules throughout the project:
+
+- Original price is optional where legally permitted.
+- Selling price is required for fixed-price listings.
+- Starting price is required for starting-price services.
+- Quotation-based services must not require a selling price.
+- Prices must not be negative.
+- Selling price cannot exceed original price when original price is provided.
+- Use appropriate decimal database types.
+- Calculate discount percentage automatically.
+- Do not store discount percentage unnecessarily.
+- Do not create a separate discount column for calculated discounts.
+- Do not display a discount when no genuine discount exists.
+- Do not display artificial or misleading original prices.
+- Do not display an original price when it is unavailable.
+- If original price and selling price are equal, display only the selling price.
+- If original pripointsce is greater than selling price, display the original price with strikethrough and the selling price prominently.
+- Do not calculate a discount when the original price is zero or unavailable.
+- For variable products and food items, calculate discounts from the respective variation prices.
+- For starting-price services, clearly display the price as a starting price.
+- For quotation-based services, display Request Quote instead of zero or an artificial price.
+- Validate all prices on the backend.
+- Do not trust prices submitted from the customer frontend.
+- Preserve actual transaction prices in historical orders and service bookings.
+- Later price changes must not modify historical transaction amounts.
+
+Use the following discount calculation where applicable:
+
+Discount percentage = ((Original price - Selling price) / Original price) × 100
+
+Use consistent rounding throughout the project.
+
+Do not automatically introduce coupon systems, promotional pricing, flash sales, dynamic pricing or advanced discount management without approval.
+
+### Final Additional Development Instructions
+
+The requirements from points 33 to 57 extend the previously discussed points 1 to 32.
+
+The marketplace must now support:
+
+- Multiple stores under one seller account.
+- Multiple marketplace categories per store.
+- Admin-managed marketplace categories and subcategories.
+- Physical products.
+- Food items.
+- Service listings.
+- Service booking requests.
+- Dynamic subcategory-specific attributes.
+- Relevant conditional form fields.
+- Direct single and multiple file uploading.
+- Common customer-facing frontend design.
+- Common original price and selling price display.
+- Separate operational workflows where necessary.
+
+Do not repeat the implementation of modules already completed under points 1 to 32.
+
+Inspect the existing implementation and identify only the changes necessary to support these additional requirements.
+
+Where earlier instructions conflict with the new multiple-store, multiple-category, business-type or pricing requirements, follow the newer requirements after confirming the necessary migration plan.
+
+Do not add unnecessary fields, tables, packages, modules or architecture.
+
+Do not simply hide irrelevant fields while retaining unnecessary backend validation or data storage.
+
+Do not create duplicate implementations.
+
+Modify the actual existing project files after approval.
+
+Before implementation, provide:
+
+- Existing implementation audit.
+- Required architectural changes.
+- Required database changes.
+- Existing fields and tables to retain.
+- Existing fields and tables proposed for removal.
+- Store and category relationship structure.
+- Product, food and service form structure.
+- Dynamic field management approach.
+- Service booking workflow.
+- Common frontend component structure.
+- Common pricing implementation.
+- Existing data migration plan.
+- Files to create, modify or delete.
+- Dependencies and potential risks.
+- Pending business decisions.
+
+Wait for my approval before implementing database, architectural or destructive changes.
+
+After approval, implement the requirements module by module and provide a completion report with actual verification results.
 
 ## Testing rules
 
