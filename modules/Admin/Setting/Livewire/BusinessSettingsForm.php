@@ -68,6 +68,10 @@ class BusinessSettingsForm extends ResourceForm
                 Field::text('whatsapp_number', 'WhatsApp number')->width(6)->placeholder('919876543210')
                     ->hint('With country code. Opens a WhatsApp chat.'),
             ], 'Each link shows in the footer only when it is filled in.', 'fa-solid fa-share-nodes')
+            ->section('Store publishing', [
+                Field::number('min_listings_to_publish', 'Minimum Listings Required to Publish Store')->required()->width(6)
+                    ->hint('One minimum for Product, Food and Service stores. Counted per store: complete listings of its own type.'),
+            ], 'A seller can publish a store only once it has this many listings.', 'fa-solid fa-store')
             ->section('Switches', [
                 Field::checkbox('seller_signup_enabled', 'Seller self-signup open')->width(6)
                     ->hint('Off: /seller/register shows a "registrations closed" message.'),

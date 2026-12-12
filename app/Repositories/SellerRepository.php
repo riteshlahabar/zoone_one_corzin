@@ -9,6 +9,7 @@ use App\Enums\DeliveryType;
 use App\Enums\SellerStatus;
 use App\Models\CommissionSlab;
 use App\Models\Seller;
+use App\Models\SellerAccount;
 use App\Repositories\Concerns\FiltersOpenRightNow;
 use App\Repositories\Contracts\CommissionRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
@@ -226,10 +227,11 @@ final class SellerRepository implements SellerRepositoryContract
         return $all;
     }
 
+    /** Seller accounts waiting for their KYC decision (multiple stores: approval is per account). */
     public function pendingKycCount(): int
     {
-        return Seller::query()
-            ->status(SellerStatus::Pending)
+        return SellerAccount::query()
+            ->where('status', SellerStatus::Pending->value)
             ->count();
     }
 

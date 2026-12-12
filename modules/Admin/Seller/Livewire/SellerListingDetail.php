@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Seller\Livewire;
 
+use App\Actions\Catalog\WithdrawListingAction;
 use App\Models\Item;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use Illuminate\Contracts\View\View;
@@ -29,6 +30,28 @@ class SellerListingDetail extends Component
         $this->sellerId = $id;
         $this->itemId = $itemId;
         abort_if($this->item() === null, 404);
+    }
+
+    /** Point 69, answer 11: Deactivate / Reactivate with a reason the vendor sees. No editing. */
+    public string $reason = '';
+
+    public function withdraw(bool $withdraw): void
+    {
+        $this->validate(
+            ['reason' => ['required', 'string', 'min:10', 'max:500']],
+            [
+                'reason.required' => 'Enter the reason. The vendor sees exactly this.',
+                'reason.min' => 'Give at least 10 characters, so the vendor knows what to fix.',
+                'reason.max' => 'Keep the reason under 500 characters.',
+            ],
+        );
+
+        $item = $this->item();
+        abort_if($item === null, 404);
+
+        app(WithdrawListingAction::class)->handle($item, $withdraw, $this->reason, auth()->user());
+        $this->reason = '';
+        session()->flash('success', $withdraw ? 'Listing deactivated. The vendor sees your reason.' : 'Listing reactivated.');
     }
 
     public function render(): View

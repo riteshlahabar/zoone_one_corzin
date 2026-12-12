@@ -25,10 +25,19 @@ final class SellerDocumentController
 
     public function __invoke(int $seller, int $document): StreamedResponse
     {
-        $record = SellerDocument::query()
+        return $this->stream(SellerDocument::query()
             ->where('seller_account_id', Seller::query()->whereKey($seller)->select('seller_account_id'))
-            ->findOrFail($document);
+            ->findOrFail($document));
+    }
 
+    /** The same file reached from the seller account's own review screen (it may have no store yet). */
+    public function forAccount(int $account, int $document): StreamedResponse
+    {
+        return $this->stream(SellerDocument::query()->where('seller_account_id', $account)->findOrFail($document));
+    }
+
+    private function stream(SellerDocument $record): StreamedResponse
+    {
         $disk = Storage::disk('local');
 
         abort_unless($disk->exists($record->path), 404);

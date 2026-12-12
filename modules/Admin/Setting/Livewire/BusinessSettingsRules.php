@@ -13,6 +13,7 @@ final class BusinessSettingsRules
         $url = fn (string $host): array => ['nullable', 'url:https', 'max:255', 'regex:#^https://([a-z0-9-]+\.)*'.$host.'/#i'];
 
         return [
+            'form.min_listings_to_publish' => ['required', 'integer', 'min:0', 'max:1000'],
             'form.business_name' => ['required', 'string', 'max:80'],
             'form.support_email' => ['nullable', 'email', 'max:150'],
             'form.support_phone' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9][0-9 \-]{6,18}$/'],
@@ -40,6 +41,10 @@ final class BusinessSettingsRules
         ];
 
         return [
+            'form.min_listings_to_publish.required' => 'Enter the minimum number of listings, such as 5.',
+            'form.min_listings_to_publish.integer' => 'Enter a whole number, such as 5, 10 or 20.',
+            'form.min_listings_to_publish.min' => 'The minimum cannot be negative.',
+            'form.min_listings_to_publish.max' => 'Keep the minimum at 1000 or fewer.',
             'form.business_name.required' => 'Enter the business name shown on the storefront.',
             'form.business_name.max' => 'Keep the business name under 80 characters.',
             'form.support_email.email' => 'Enter a valid support email, e.g. support@yourdomain.in.',

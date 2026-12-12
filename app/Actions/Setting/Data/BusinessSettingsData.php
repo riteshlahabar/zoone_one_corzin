@@ -23,6 +23,7 @@ final readonly class BusinessSettingsData
         public bool $sellerSignupEnabled,
         public bool $maintenanceEnabled,
         public ?string $maintenanceMessage,
+        public int $minListingsToPublish = 5,
     ) {}
 
     /** @param  array<string, mixed>  $form  validated screen state */
@@ -43,6 +44,7 @@ final readonly class BusinessSettingsData
             sellerSignupEnabled: (bool) ($form['seller_signup_enabled'] ?? false),
             maintenanceEnabled: (bool) ($form['maintenance_enabled'] ?? false),
             maintenanceMessage: $text('maintenance_message'),
+            minListingsToPublish: max(0, (int) ($form['min_listings_to_publish'] ?? 5)),
         );
     }
 
@@ -62,6 +64,7 @@ final readonly class BusinessSettingsData
             'seller_signup_enabled' => $this->sellerSignupEnabled,
             'maintenance_enabled' => $this->maintenanceEnabled,
             'maintenance_message' => $this->maintenanceMessage,
+            'min_listings_to_publish' => $this->minListingsToPublish,
         ];
     }
 }

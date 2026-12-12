@@ -21,6 +21,7 @@ use Illuminate\Http\Testing\File;
 use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use Modules\Admin\Catalogue\Livewire\CatalogueList;
+use Modules\Admin\Seller\Livewire\SellerListingDetail;
 use Modules\Customer\Catalog\Livewire\ItemListing;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
@@ -320,5 +321,26 @@ final class ItemExtraFieldsSmokeTest extends TestCase
         Livewire::actingAs($this->marketplaceAdmin)->test(CatalogueList::class, ['type' => 'food'])
             ->assertSee('Rice bag');
         $this->actingAs($this->owner)->get(route('admin.catalogue.food'))->assertForbidden();
+    }
+
+    /** Point 69, answer 11: admin deactivates a listing with a reason; it stops selling and the vendor sees why. */
+    public function test_admin_deactivates_and_reactivates_a_listing_with_a_reason(): void
+    {
+        $item = $this->makePublishedItem('Doubtful tonic');
+        $screen = Livewire::actingAs($this->marketplaceAdmin)
+            ->test(SellerListingDetail::class, ['id' => $this->store->id, 'itemId' => $item->id]);
+
+        $screen->call('withdraw', true)->assertHasErrors(['reason' => 'required'])
+            ->set('reason', 'Health claims are not allowed.')->call('withdraw', true)->assertHasNoErrors();
+
+        $item->refresh();
+        $this->assertTrue((bool) $item->is_stock_blocked);
+        $this->assertFalse($item->isSellable());
+        $this->assertSame(200 * 100, $item->price_paise, 'Nothing else about the listing changes.');
+
+        Livewire::actingAs($this->owner)->test(ItemList::class)->assertSee('Deactivated by ZooneOne')->assertSee('Health claims are not allowed.');
+
+        $screen->set('reason', 'Claims removed by the vendor.')->call('withdraw', false);
+        $this->assertTrue($item->refresh()->isSellable());
     }
 }

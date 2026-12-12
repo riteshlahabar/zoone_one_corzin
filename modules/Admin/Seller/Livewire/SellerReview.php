@@ -65,6 +65,11 @@ class SellerReview extends Component
         ]);
     }
 
+    protected function kycAccountId(): int
+    {
+        return (int) Seller::query()->whereKey($this->sellerId)->value('seller_account_id');
+    }
+
     public function approve(): void
     {
         $seller = $this->seller();

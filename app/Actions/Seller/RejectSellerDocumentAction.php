@@ -31,8 +31,9 @@ final class RejectSellerDocumentAction
                 'rejection_reason' => $reason,
             ])->save();
 
-            $this->history->handle(
-                sellerId: (int) $document->account->stores()->value('id'),
+            // KYC is the account's: the event names the account, not a store.
+            $this->history->forAccount(
+                accountId: (int) $document->seller_account_id,
                 event: SellerEvent::KycDocumentRejected,
                 by: $by,
                 reason: $reason,

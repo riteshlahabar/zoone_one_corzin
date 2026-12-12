@@ -37,24 +37,26 @@ final class AdminMenu
             [
                 'label' => 'Vendors',
                 'icon' => 'user',
-                'active' => 'admin.seller.*',
+                'active' => ['admin.vendor.*', 'admin.seller.*'],
                 'badge' => $pendingSellers,
                 'badgeColour' => 'warning',
                 'children' => [
-                    [
-                        'label' => 'All Vendors',
-                        'route' => 'admin.seller.index',
-                        'active' => ['admin.seller.index', 'admin.seller.review', 'admin.seller.zone', 'admin.seller.commission', 'admin.seller.listings', 'admin.seller.listing'],
-                    ],
+                    ['label' => 'All Vendors', 'route' => 'admin.vendor.index', 'active' => ['admin.vendor.index', 'admin.vendor.review']],
+                    ['label' => 'Add Vendor', 'route' => 'admin.vendor.create', 'active' => 'admin.vendor.create'],
                     [
                         'label' => 'Pending Approvals',
-                        'route' => 'admin.seller.index',
+                        'route' => 'admin.vendor.index',
                         'params' => ['f' => ['status' => 'pending']],
                         'badge' => $pendingSellers,
                         'badgeColour' => 'warning',
                     ],
                     [
-                        'label' => 'Deactivated',
+                        'label' => 'Stores',
+                        'route' => 'admin.seller.index',
+                        'active' => ['admin.seller.index', 'admin.seller.review', 'admin.seller.zone', 'admin.seller.commission', 'admin.seller.listings', 'admin.seller.listing'],
+                    ],
+                    [
+                        'label' => 'Deactivated stores',
                         'route' => 'admin.seller.inactive',
                         'active' => 'admin.seller.inactive',
                         'badge' => $this->badges->inactiveBadge(),

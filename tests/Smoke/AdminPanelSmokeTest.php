@@ -18,14 +18,19 @@ use App\Exceptions\StatusTransitionDeniedException;
 use App\Models\Category;
 use App\Models\CommissionSlab;
 use App\Models\Seller;
+use App\Models\SellerAccount;
 use App\Models\User;
 use App\Support\IstDate;
 use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Dashboard\Livewire\Dashboard;
 use Modules\Admin\Seller\Livewire\SellerReview;
+use Modules\Admin\Vendor\Livewire\VendorCreateForm;
+use Modules\Admin\Vendor\Livewire\VendorList;
+use Modules\Admin\Vendor\Livewire\VendorReview;
 use Tests\Smoke\Concerns\VerifiesKyc;
 use Tests\TestCase;
 
@@ -295,5 +300,43 @@ final class AdminPanelSmokeTest extends TestCase
             ->set('to', '2026-12-12')
             ->assertHasNoErrors()
             ->assertSee('10-12-2026');
+    }
+
+    /** Points 61–64 (multiple stores): admin adds a vendor, approves its KYC once, and sees its stores. */
+    public function test_admin_adds_a_vendor_and_approves_its_account(): void
+    {
+        $this->actingAs($this->admin);
+
+        Livewire::test(VendorCreateForm::class)
+            ->set('form.name', 'Meera Shah')->set('form.phone', '9811122233')
+            ->set('form.email', 'meera@vendor.test')->set('form.password', 'short')
+            ->call('submit')->assertHasErrors(['form.password' => 'min'])
+            ->set('form.password', 'goodpassword')
+            ->call('submit')->assertHasNoErrors();
+
+        $account = SellerAccount::query()->whereHas('owner', fn ($q) => $q->where('email', 'meera@vendor.test'))->sole();
+        $this->assertSame(SellerStatus::Pending, $account->status);
+        $this->assertTrue(Hash::check('goodpassword', $account->owner->password));
+
+        Livewire::test(VendorList::class)
+            ->assertSee('Meera Shah')->assertSeeHtml('crud-row-action-approve');
+
+        $review = Livewire::test(VendorReview::class, ['id' => $account->id])
+            ->assertSee('Approve vendor KYC')->assertSee('No stores yet')
+            ->call('approve');
+        $this->assertSame(SellerStatus::Pending, $account->refresh()->status, 'KYC is compulsory.');
+
+        foreach (SellerDocumentType::required() as $type) {
+            $account->documents()->create(['type' => $type->value, 'original_name' => 'a.pdf', 'path' => 'kyc/a.pdf', 'mime' => 'application/pdf', 'size_bytes' => 1])
+                ->forceFill(['verified_at' => now()])->save();
+        }
+        $review->call('approve');
+        $this->assertSame(SellerStatus::Approved, $account->refresh()->status);
+
+        Livewire::test(VendorReview::class, ['id' => $account->id])
+            ->call('askFor', 'suspend')->call('confirmDecision')->assertHasErrors(['reason' => 'required'])
+            ->set('reason', 'Documents found to be forged.')->call('confirmDecision');
+        $this->assertSame(SellerStatus::Suspended, $account->refresh()->status);
+        $this->assertSame('Documents found to be forged.', $account->status_reason);
     }
 }

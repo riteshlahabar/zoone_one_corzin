@@ -67,7 +67,7 @@ final class ItemList extends OwnCatalogTable
                 Column::badge('status', 'Status')->sortable(),
                 Column::number('stock_qty', 'Qty')->sortable(),
                 Column::boolean('is_in_stock', 'In stock')->sortable(),
-                Column::boolean('is_stock_blocked', 'Withdrawn')->sortable(),
+                Column::view('is_stock_blocked', 'ZooneOne', 'seller-catalog::withdrawn-cell')->sortable()->notExportable(),
                 Column::date('created_at', 'Added')->sortable(),
                 // File only: what the import reads, so a sheet can go back in.
                 Column::text('slug', 'Slug')->exportOnly(),

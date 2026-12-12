@@ -151,7 +151,18 @@
         <div class="col-xl-4">
             <div class="card">
                 <div class="card-body">
-                    <p class="f-light mb-3">Read-only. Listings are managed by the seller in the Seller Panel.</p>
+                    <p class="f-light mb-3">Listings are managed by the seller. ZooneOne may only deactivate or reactivate one, with a reason.</p>
+                    <div class="mb-3" data-crud-field="reason">
+                        <label class="form-label" for="listing-reason">Reason <span class="text-danger">*</span></label>
+                        <textarea id="listing-reason" rows="3" class="form-control @error('reason') is-invalid @enderror" wire:model="reason"
+                            placeholder="The vendor is shown exactly this text."></textarea>
+                        @error('reason')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    </div>
+                    @if ($item->is_stock_blocked)
+                        <button type="button" class="btn btn-success w-100 mb-2" wire:click="withdraw(false)">Reactivate listing</button>
+                    @else
+                        <button type="button" class="btn btn-outline-danger w-100 mb-2" wire:click="withdraw(true)">Deactivate listing</button>
+                    @endif
                     <a href="{{ route('admin.seller.listings', ['id' => $item->seller_id]) }}" class="btn btn-light w-100" wire:navigate>
                         Back to {{ $item->seller->store_name }}'s listings
                     </a>

@@ -8,6 +8,7 @@ use App\Actions\Seller\RejectSellerDocumentAction;
 use App\Actions\Seller\VerifySellerDocumentAction;
 use App\Enums\SellerDocumentType;
 use App\Models\Seller;
+use App\Models\SellerAccount;
 use App\Models\SellerDocument;
 use App\Support\KycRequirement;
 
@@ -98,7 +99,10 @@ trait ReviewsKycDocuments
      *
      * @return list<array{type: SellerDocumentType, document: ?SellerDocument, required: bool}>
      */
-    private function kycCards(Seller $seller): array
+    /** The seller account whose KYC this screen reviews (a store's account, or the account itself). */
+    abstract protected function kycAccountId(): int;
+
+    private function kycCards(Seller|SellerAccount $seller): array
     {
         $latest = $seller->documents
             ->sortBy('created_at')
@@ -118,7 +122,7 @@ trait ReviewsKycDocuments
     private function documentOfThisSeller(int $documentId): ?SellerDocument
     {
         $document = SellerDocument::query()
-            ->where('seller_account_id', Seller::query()->whereKey($this->sellerId)->select('seller_account_id'))
+            ->where('seller_account_id', $this->kycAccountId())
             ->find($documentId);
 
         if ($document === null) {

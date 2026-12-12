@@ -1,7 +1,7 @@
 {{-- One KYC document card. Expects: $seller, $type (SellerDocumentType), $document (?SellerDocument),
      $required (bool, per KycRequirement for this store). --}}
 @php
-    $url = $document ? route('admin.seller.document', ['seller' => $seller->id, 'document' => $document->id]) : null;
+    $url = $document ? (isset($kycAccountId) ? route('admin.vendor.document', ['account' => $kycAccountId, 'document' => $document->id]) : route('admin.seller.document', ['seller' => $seller->id, 'document' => $document->id])) : null;
 @endphp
 <div class="card h-100 mb-0 border shadow-none" data-kyc-card="{{ $type->value }}">
     <div class="d-flex align-items-center justify-content-center bg-light rounded-top overflow-hidden"

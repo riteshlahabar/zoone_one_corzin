@@ -26,8 +26,9 @@ final class VerifySellerDocumentAction
                 : ['verified_at' => null]
             )->save();
 
-            $this->history->handle(
-                sellerId: (int) $document->account->stores()->value('id'),
+            // KYC is the account's: the event names the account, not a store.
+            $this->history->forAccount(
+                accountId: (int) $document->seller_account_id,
                 event: $verified ? SellerEvent::KycDocumentVerified : SellerEvent::KycDocumentUnverified,
                 by: $by,
                 meta: ['document' => $document->type->label(), 'file' => $document->original_name],

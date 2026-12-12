@@ -3,7 +3,7 @@
      Verify / Reject buttons stay live. The file is streamed inline by the admin-only
      document route. Expects: $seller, $document (SellerDocument). --}}
 @php
-    $url = route('admin.seller.document', ['seller' => $seller->id, 'document' => $document->id]);
+    $url = (isset($kycAccountId) ? route('admin.vendor.document', ['account' => $kycAccountId, 'document' => $document->id]) : route('admin.seller.document', ['seller' => $seller->id, 'document' => $document->id]));
 @endphp
 <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true"
     aria-labelledby="kyc-viewer-title" style="background: rgba(0, 0, 0, .6);" data-kyc-viewer

@@ -59,6 +59,9 @@ use Modules\Admin\Subscription\Livewire\SellerSubscriptionList;
 use Modules\Admin\Subscription\Livewire\SellerSubscriptionReview;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
+use Modules\Admin\Vendor\Livewire\VendorCreateForm;
+use Modules\Admin\Vendor\Livewire\VendorList;
+use Modules\Admin\Vendor\Livewire\VendorReview;
 
 /**
  * One provider for the Admin module. Presentation only — it registers routes,
@@ -82,6 +85,9 @@ class AdminServiceProvider extends ServiceProvider
         'admin.seller-category-form' => SellerCategoryForm::class,
         'admin.seller-listings' => SellerListings::class,
         'admin.catalogue-list' => CatalogueList::class,
+        'admin.vendor-list' => VendorList::class,
+        'admin.vendor-review' => VendorReview::class,
+        'admin.vendor-create-form' => VendorCreateForm::class,
         'admin.seller-listing-detail' => SellerListingDetail::class,
         'admin.seller-commission-form' => SellerCommissionForm::class,
         'admin.commission-slab-list' => CommissionSlabList::class,

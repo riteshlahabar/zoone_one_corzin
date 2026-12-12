@@ -27,7 +27,7 @@ class SellerList extends DataTable
 
     protected function tableConfig(): TableConfig
     {
-        return TableConfig::make('Sellers')
+        return TableConfig::make('Stores')
             ->columns([
                 Column::number('id', 'ID')->sortable(),
                 Column::text('store_name', 'Store')->sortable()->searchable(),

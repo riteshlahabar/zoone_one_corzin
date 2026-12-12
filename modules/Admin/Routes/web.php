@@ -61,6 +61,9 @@ use Modules\Admin\Subscription\Livewire\SellerSubscriptionList;
 use Modules\Admin\Subscription\Livewire\SellerSubscriptionReview;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
+use Modules\Admin\Vendor\Livewire\VendorCreateForm;
+use Modules\Admin\Vendor\Livewire\VendorList;
+use Modules\Admin\Vendor\Livewire\VendorReview;
 use Modules\Admin\Wallet\Livewire\AdjustmentForm;
 use Modules\Admin\Wallet\Livewire\BankAccountList;
 use Modules\Admin\Wallet\Livewire\LedgerList;
@@ -96,6 +99,15 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('/', AttributeList::class)->name('index');
             Route::get('create', AttributeForm::class)->name('create');
             Route::get('{id}/edit', AttributeForm::class)->whereNumber('id')->name('edit');
+        });
+
+        // Vendor Management (points 61–64, multiple stores): seller accounts.
+        Route::prefix('vendors')->name('vendor.')->group(function (): void {
+            Route::get('/', VendorList::class)->name('index');
+            Route::get('create', VendorCreateForm::class)->name('create');
+            Route::get('{id}', VendorReview::class)->whereNumber('id')->name('review');
+            Route::get('{account}/documents/{document}', [SellerDocumentController::class, 'forAccount'])
+                ->whereNumber(['account', 'document'])->name('document');
         });
 
         // Catalogue Management (point 69): every vendor's listings by business type, read-only.
