@@ -54,6 +54,12 @@ class SellerLedgerEntry extends Model
         return $this->belongsTo(Seller::class);
     }
 
+    /** A completed booking's earning or commission (requirement 8.4). */
+    public function booking(): BelongsTo
+    {
+        return $this->belongsTo(Booking::class);
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

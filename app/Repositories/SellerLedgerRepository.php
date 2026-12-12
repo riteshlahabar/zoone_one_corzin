@@ -19,13 +19,13 @@ final class SellerLedgerRepository implements SellerLedgerRepositoryContract
     {
         return SellerLedgerEntry::query()
             ->where('seller_id', $sellerId)
-            ->with('order:id,order_number');
+            ->with(['order:id,order_number', 'booking:id,reference']);
     }
 
     public function query(): Builder
     {
         return SellerLedgerEntry::query()
-            ->with(['seller:id,seller_account_id,is_published,store_name', 'order:id,order_number', 'createdBy:id,name']);
+            ->with(['seller:id,seller_account_id,is_published,store_name', 'order:id,order_number', 'booking:id,reference', 'createdBy:id,name']);
     }
 
     public function balance(int $sellerId): Money

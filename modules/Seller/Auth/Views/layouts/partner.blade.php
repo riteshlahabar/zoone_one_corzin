@@ -9,6 +9,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Vendor Login & Registration' }} | ZOONE ONE</title>
+    {{-- Requirement 11.4: the favicon from Business settings, else the bundled one. --}}
+    <link rel="icon" href="{{ filled(app(\App\Repositories\Contracts\BusinessSettingRepositoryContract::class)->current()->favicon_path ?? null) ? route('customer.brand.favicon') : asset('favicon.ico') }}" sizes="any">
     <link rel="stylesheet" href="{{ asset('assets/seller-auth/partner.css') }}?v={{ filemtime(public_path('assets/seller-auth/partner.css')) }}">
     @livewireStyles
 </head>
