@@ -62,6 +62,12 @@ trait ChangesBookingStatus
 
             $this->record($booking, $event, $actor, $reason);
 
+            // Requirement 8.4: commission is earned once the booking is
+            // completed — written in the same transaction as the status.
+            if ($target === BookingStatus::Completed) {
+                app(RecordBookingCompletionAction::class)->handle($booking->refresh());
+            }
+
             // A cancelled or declined booking gives its coupon use back.
             if (in_array($target, [BookingStatus::Cancelled, BookingStatus::Declined], true)) {
                 app(ReleaseCouponRedemptionAction::class)->handle($booking);
@@ -69,11 +75,6 @@ trait ChangesBookingStatus
         });
 
         $booking = $booking->refresh();
-
-        // Requirement 8.4: commission is earned once the booking is completed.
-        if ($target === BookingStatus::Completed) {
-            app(RecordBookingCompletionAction::class)->handle($booking);
-        }
 
         // Requirement 7.7: a cancelled or declined booking paid online is refunded.
         if (in_array($target, [BookingStatus::Cancelled, BookingStatus::Declined], true)) {
