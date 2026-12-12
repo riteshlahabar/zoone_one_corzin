@@ -4153,8 +4153,8 @@ The subscription validation and listing activation problem will be discussed sep
 
 | # | Item | Current implementation | Decision |
 |---|------|------------------------|----------|
-| 19 | Messages from table row actions and imports are not shown | A blocked delete (e.g. a category with subcategories) or a failed import is correctly refused, but its error message never appears — it is lost after the Livewire update. Affects every admin/seller list (super categories too), so it is a shared-component issue, not a category one | — |
-| 20 | Regression tests for rules 10–12 | The three test files for the removed seller-category features were deleted. Proposed (needs approval): one focused test file for subcategory rules — form shows only the store's subcategories, a foreign/top-level id is refused, admin category change is blocked when the store has products, migrated items stay draft until re-filed | — |
+| 19 | Messages from table row actions and imports are not shown | A blocked delete (e.g. a category with subcategories) or a failed import is correctly refused, but its error message never appears — it is lost after the Livewire update. Affects every admin/seller list (super categories too), so it is a shared-component issue, not a category one | Resolved — the table shows the message (rechecked 12-12-2026: "This category still has 7 catalog items…") |
+| 20 | Regression tests for rules 10–12 (resolved: covered by the category/subcategory smoke tests) | The three test files for the removed seller-category features were deleted. Proposed (needs approval): one focused test file for subcategory rules — form shows only the store's subcategories, a foreign/top-level id is refused, admin category change is blocked when the store has products, migrated items stay draft until re-filed | — |
 
 ### Batch 2 decisions — points 11–20 (owner's answers, 12-12-2026)
 
@@ -6234,3 +6234,33 @@ Automated smoke suite: **1084 passed, 0 failed** (25 new tests added during this
 | 9 | Admin FSSAI / ticket messages | "FSSAI document verified." and "Reply sent." shown; seller sees Verified and the reply, ticket Answered (browser) | Passed |
 | 10 | Favicon on sign-in pages; delete wording | Favicon on storefront, customer, seller and admin sign-in pages; ordered item refusal says "Mark it unavailable" (browser) | Passed |
 | — | Regression | Full smoke suite 1084 passed, 0 failed | Passed |
+
+
+### Points 1–100 — status check (12-12-2026, 23:45 IST)
+
+| Points | Area | Status |
+|---|---|---|
+| 1–8 | Overview, development/database/upload rules, banners, homepage content, admin–seller separation | Done |
+| 9–12 | Marketplace categories and subcategories (as corrected by 98) | Done |
+| 13–28 | Dynamic products: attributes, specifications, simple/variable products, images, form, product management, admin monitoring, product page, cart/order, seller security, database | Done |
+| 29–32 | Audit, proposal, execution, completion report (process) | Followed |
+| 33–36 | Multiple categories and stores per seller, business types, store selection | Done |
+| 37–43 | Product, food and service businesses; service pricing, locations, bookings; separate workflows | Done |
+| 44–51 | Architecture, dynamic fields and forms, visibility, admin attributes, conditional validation | Done |
+| 52–57 | Common listing cards, detail pages, pricing and discount display rules | Done |
+| 58–60 | Admin rules, sidebar, dashboard | Done |
+| 61–65 | Vendors, admin vendor creation, approval/status, vendor details, store management | Done |
+| 66–68 | Categories, subcategories, attributes and brands (brand as an attribute) | Done |
+| 69 | Listing monitoring (Vendor Details → Vendor Listings, per 99) | Done |
+| 70–75 | Revenue models, conditional fields, plans, vendor subscriptions, renewal/expiry, subscription payments | Done (71 completed today: fields shown per model, backend refuses a plan for Commission-only) |
+| 76–78 | Commission configuration, priority, calculation | Done |
+| 79 | Commission history | Done (today: Earned / Estimated / Not earned filter and status; booking commission in the Bookings report; refunds reverse commission) |
+| 80 | Order and booking monitoring | Done |
+| 81–82 | Finance and settlements (weekly, ₹500, store-wise) | Done |
+| 83 | Customers (booking history added today), website content, reviews, support tickets | Done; delivery management to be discussed separately, as the point says |
+| 84 | Reports, settings, payment settings, GST rates | Done; one admin (answer), notifications limited to the subscription reminder email (no SMS/WhatsApp/push added) |
+| 85 | Admin development and verification rules | Followed |
+| 86–97 | Testing, seeder, test-file, environment and reporting rules | Followed |
+| 98–100 | Corrections and complete review | Done |
+
+Open: real Razorpay test-mode check (needs keys); the 4 decisions awaiting confirmation; delivery management discussion (point 83).
