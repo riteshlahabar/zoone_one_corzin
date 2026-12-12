@@ -2345,15 +2345,25 @@ If manual payments are approved, record the actual payment reference, authorized
 
 Do not mark unpaid subscriptions as paid without a verified or authorized payment record.
 
-### 76. Admin Commission Management
+## Laravel Multivendor Marketplace Requirements — Points 76 to 100
 
-Support percentage-based marketplace commission.
+These requirements continue the previously discussed Points 1 to 75.
 
-Admin should be able to configure:
+Always read the complete project requirements before implementing any individual module.
 
-- Default marketplace commission.
-- Category-specific commission.
-- Vendor-specific commission overrides.
+The latest approved requirements override earlier conflicting requirements.
+
+Do not recreate existing working functionality.
+
+### 76. Commission Management
+
+Initially support percentage-based marketplace commission.
+
+Admin must be able to configure:
+
+1. Default marketplace commission.
+2. Marketplace category commission.
+3. Vendor-specific commission override.
 
 Example:
 
@@ -2365,9 +2375,1270 @@ Category commissions:
 - Clothing: 12%.
 - Grocery: 4%.
 - Restaurant: 15%.
-- Servic
+- Services: 10%.
 
-> **Incomplete:** the text received stops here, part-way through point 76. Points 76 (rest) to 85 are still to be added.
+These percentages are examples only.
+
+Admin must be able to configure actual commission percentages dynamically.
+
+Validate commission percentages between 0 and 100.
+
+Allow zero-percent commission.
+
+Do not create duplicate commission settings across different modules.
+
+Do not automatically introduce:
+
+- Fixed-amount commission.
+- Commission slabs.
+- Quantity-based commission.
+- Individual product commission.
+- Complicated commission formulas.
+
+Subscription-only vendors must have zero effective marketplace commission.
+
+Commission-only and subscription-plus-commission vendors must use their applicable commission configuration.
+
+### 77. Commission Priority Rules
+
+Use the following proposed commission priority:
+
+1. Check the vendor's revenue model.
+2. Apply the vendor-specific commission override if configured.
+3. Otherwise, apply the marketplace category commission if configured.
+4. Otherwise, apply the default marketplace commission.
+
+For subscription-only vendors, commission must always be zero.
+
+Example:
+
+Default marketplace commission: 10%.
+
+Electronics category commission: 5%.
+
+Vendor-specific commission: 3%.
+
+Applicable commission: 3%.
+
+If the vendor-specific commission is unavailable, apply 5%.
+
+If the category commission is unavailable, apply 10%.
+
+A configured zero-percent commission is a valid override.
+
+Do not treat zero as a missing value.
+
+Display the effective commission rate and its source to Admin and the applicable vendor.
+
+Discuss whether vendor commission overrides should apply globally or separately to each assigned marketplace category.
+
+Do not introduce store-level, subcategory-level or individual listing commission overrides without approval.
+
+### 78. Commission Calculation Rules
+
+Calculate commission using the approved actual transaction amount.
+
+Do not calculate commission using the original strikethrough price.
+
+Example:
+
+- Original product price: ₹1,200.
+- Actual selling price: ₹1,000.
+- Applicable commission: 10%.
+- Marketplace commission: ₹100.
+- Vendor earnings before other applicable deductions: ₹900.
+
+Physical Products
+
+Calculate commission using the actual purchased product or variation price and quantity.
+
+Food Items
+
+Calculate commission using the actual purchased food item or portion price and quantity.
+
+Services
+
+Calculate commission using the confirmed final service amount.
+
+Do not calculate final commission from an estimated starting price or an unaccepted quotation.
+
+Calculate commission at order-item or service-booking level so different marketplace categories can have different commission rates.
+
+Preserve the following transaction information:
+
+- Applicable revenue model.
+- Applied commission rate.
+- Commission calculation base.
+- Calculated commission amount.
+
+Future commission changes must not modify historical transactions.
+
+Discuss and obtain approval for the treatment of:
+
+- GST and other taxes.
+- Delivery charges.
+- Packaging charges.
+- Vendor-funded discounts.
+- Marketplace-funded discounts.
+- Payment gateway charges.
+- Partial refunds.
+
+Do not silently assume commission applies to all these amounts.
+
+Use appropriate decimal monetary values and consistent rounding.
+
+### 79. Commission History and Recognition
+
+Maintain reliable commission history.
+
+Display:
+
+- Order or booking reference.
+- Vendor.
+- Store.
+- Marketplace category.
+- Transaction amount.
+- Commission calculation base.
+- Applied commission percentage.
+- Commission amount.
+- Commission status.
+- Transaction date.
+
+Distinguish estimated commission from earned commission.
+
+The recommended approach is to recognize commission after successful order or service completion, subject to approved payment, refund and settlement rules.
+
+Do not recognize every newly placed order as earned commission.
+
+Cancelled or fully refunded transactions must not retain earned commission unless an explicitly approved contractual policy applies.
+
+For partial refunds, calculate appropriate commission adjustments.
+
+Preserve original financial records.
+
+Record adjustments separately.
+
+Prevent duplicate commission generation.
+
+Do not permanently delete financial history.
+
+Use appropriate database transactions and uniqueness constraints.
+
+### 80. Admin Order and Booking Monitoring
+
+Admin must be able to monitor all marketplace transactions.
+
+Provide separate filtered views for:
+
+- Product orders.
+- Food orders.
+- Service bookings.
+
+Display:
+
+- Order or booking reference.
+- Customer.
+- Vendor.
+- Store.
+- Transaction amount.
+- Payment status.
+- Order or booking status.
+- Transaction date.
+
+Provide applicable filters:
+
+- Vendor.
+- Store.
+- Business type.
+- Marketplace category.
+- Payment status.
+- Transaction status.
+- Date range.
+
+Reuse the previously approved order and booking workflows.
+
+Do not force identical statuses across products, food and services.
+
+Sellers remain responsible for managing their respective orders and bookings.
+
+Admin should be able to view transaction details and status history.
+
+Administrative intervention must follow approved permissions and valid status transitions.
+
+Do not allow arbitrary status changes that incorrectly trigger payments, commissions or settlements.
+
+Discuss cancellation, returns, refunds and disputes before implementing additional workflows.
+
+### 81. Finance Management and Vendor Earnings
+
+Maintain accurate financial information.
+
+Clearly distinguish:
+
+- Gross marketplace sales.
+- Customer payments.
+- Subscription revenue.
+- Commission revenue.
+- Vendor earnings.
+- Refund adjustments.
+- Vendor payable amounts.
+- Amounts owed by vendors to the marketplace.
+- Completed settlements.
+
+Example:
+
+Vendor monthly subscription: ₹499.
+
+Eligible completed sales: ₹20,000.
+
+Commission: 5%.
+
+Marketplace commission revenue: ₹1,000.
+
+Vendor earnings before other applicable deductions: ₹19,000.
+
+Marketplace revenue:
+
+- Subscription revenue: ₹499.
+- Commission revenue: ₹1,000.
+- Total marketplace revenue: ₹1,499.
+
+Do not treat the entire ₹20,000 customer sales amount as marketplace revenue.
+
+Do not deduct an already-paid subscription fee again from vendor earnings.
+
+Maintain separate financial records for subscription payments and customer marketplace transactions.
+
+Discuss who receives customer payments before finalizing the settlement architecture.
+
+Possible payment collection models:
+
+- Customer payment received by the marketplace.
+- Customer payment received directly by the vendor.
+- Cash on delivery, where applicable.
+
+Do not assume the marketplace holds money actually collected by a vendor.
+
+### 82. Vendor Settlement Management
+
+Admin must be able to monitor vendor settlements.
+
+For marketplace-collected payments, calculate the approved amount payable to the vendor.
+
+For vendor-collected payments, calculate the commission or other approved amounts owed to the marketplace.
+
+Do not treat both payment collection models identically.
+
+Display applicable information:
+
+- Vendor.
+- Settlement period.
+- Eligible transaction amount.
+- Commission deductions.
+- Refund adjustments.
+- Other approved deductions.
+- Net settlement amount.
+- Settlement status.
+- Payment reference.
+- Settlement date.
+
+Suggested settlement statuses:
+
+- Pending.
+- Processing.
+- Paid.
+- Failed.
+
+Reuse existing financial statuses wherever possible.
+
+Prevent duplicate settlement of the same transaction.
+
+Do not mark settlements as paid without verified payment or authorized confirmation.
+
+Maintain complete settlement history.
+
+Discuss the following before implementation:
+
+- Manual or automatic settlement.
+- Daily, weekly or monthly settlement.
+- Bank transfers.
+- UPI settlements.
+- Payment gateway split payments.
+- Minimum settlement amount.
+- Settlement holding periods.
+- Vendor withdrawal requests.
+- Refund reserve amounts.
+
+Do not automatically create a vendor wallet, withdrawal system or automated payout module.
+
+### 83. Customer, Website Content, Reviews and Support Management
+
+Customer Management
+
+Admin should be able to:
+
+- View registered customers.
+- Search and filter customers.
+- View customer order history.
+- View customer service booking history.
+- Manage customer account status.
+
+Do not expose passwords or unnecessary private information.
+
+Website Management
+
+Continue using the previously approved banner and homepage content management requirements.
+
+Manage applicable:
+
+- Banners.
+- Homepage content sections.
+- About Us.
+- Contact Us.
+- Privacy Policy.
+- Terms and Conditions.
+- Refund and Cancellation Policy.
+- Header and footer content.
+
+Use direct single or multiple file uploading wherever applicable.
+
+Do not create a separate media library.
+
+Do not create a complicated page builder.
+
+Do not automatically add text overlays, buttons, links, SEO fields or metadata fields.
+
+Ask before adding additional content fields.
+
+Reviews and Ratings
+
+Reuse existing customer review functionality.
+
+Allow authorized Admin monitoring and moderation.
+
+Do not allow Admin to fabricate customer reviews or ratings.
+
+Support Management
+
+Discuss customer complaints and vendor support requirements before implementation.
+
+Do not automatically create:
+
+- Live chat.
+- Ticketing systems.
+- Chatbots.
+- Third-party support integrations.
+
+Delivery Management
+
+Delivery management will be discussed separately.
+
+Do not automatically introduce delivery boy applications, courier integrations, delivery zones or distance-based pricing.
+
+### 84. Admin Reports and System Settings
+
+Reports
+
+Provide applicable reports:
+
+- Vendor registration report.
+- Store report.
+- Product sales report.
+- Food sales report.
+- Service booking report.
+- Subscription revenue report.
+- Active subscription report.
+- Expired subscription report.
+- Commission report.
+- Vendor earnings report.
+- Settlement report.
+- Refund report.
+- Total marketplace revenue report.
+
+Provide relevant date, vendor, store, category and status filters.
+
+Use actual database information.
+
+Do not create unnecessary reporting tables.
+
+Reuse common report components.
+
+Discuss Excel, CSV and PDF export requirements before introducing new packages.
+
+General Settings
+
+Manage applicable:
+
+- Marketplace name.
+- Logo.
+- Favicon.
+- Contact information.
+- Currency.
+- Timezone.
+
+Use direct file uploading for logos and favicons.
+
+Payment Settings
+
+Reuse existing payment gateway configuration.
+
+Protect sensitive gateway credentials.
+
+Do not expose secret credentials to unauthorized users.
+
+Tax Settings
+
+Discuss GST, invoice generation and applicable marketplace tax obligations before implementation.
+
+Do not hardcode tax rates.
+
+Do not introduce a complicated accounting system without approval.
+
+Notification Settings
+
+Reuse existing notification functionality.
+
+Discuss email, SMS, WhatsApp and push notifications before introducing additional integrations.
+
+Admin Roles and Permissions
+
+Reuse existing authentication and authorization.
+
+Restrict important functionality according to administrator permissions.
+
+Examples:
+
+- Vendor approval.
+- Vendor suspension.
+- Subscription plan changes.
+- Subscription extensions.
+- Commission configuration.
+- Financial record access.
+- Settlement confirmation.
+
+Maintain an audit trail for important financial and administrative changes.
+
+Do not create a separate authentication system for every admin role.
+
+### 85. Mandatory Admin Panel Development and Verification Rules
+
+Before implementation, inspect the existing Laravel project.
+
+Identify:
+
+- Existing Admin Panel menus.
+- Existing vendor management.
+- Existing store management.
+- Existing marketplace categories.
+- Existing subcategories.
+- Existing dynamic attributes.
+- Existing brand functionality.
+- Existing admin catalogue functionality.
+- Existing subscription functionality.
+- Existing commission functionality.
+- Existing payment integration.
+- Existing order and booking functionality.
+- Existing financial records.
+- Existing database tables and relationships.
+
+Prepare an implementation proposal containing:
+
+- Final Admin Panel menu structure.
+- Existing modules to retain.
+- Existing modules to modify.
+- Duplicate modules proposed for removal.
+- Required new modules.
+- Required database changes.
+- Existing brand data migration plan, if applicable.
+- Removal plan for duplicate Admin Catalogue Management.
+- Vendor listing monitoring approach.
+- Subscription architecture.
+- Commission architecture.
+- Vendor earnings architecture.
+- Settlement architecture.
+- Required administrator permissions.
+- Files to create, modify or delete.
+- Existing data migration requirements.
+- Pending business decisions.
+
+Do not create unnecessary:
+
+- Slug columns.
+- UUIDs.
+- Metadata.
+- Duplicate status fields.
+- Duplicate price fields.
+- Brand tables.
+- Media library tables.
+- Generic form builder tables.
+- Duplicate product tables.
+- Unnecessary services.
+- Repositories.
+- Packages.
+- Abstraction layers.
+
+Reuse existing Laravel models, controllers, routes, views, components and services wherever appropriate.
+
+Maintain compatibility with the existing hosting environment.
+
+Do not simply hide obsolete menus while retaining unnecessary duplicate implementations.
+
+After dependency verification and approval, remove obsolete routes, controllers, views and database fields where they are genuinely unnecessary.
+
+Do not remove shared functionality required by the Seller Panel or customer frontend.
+
+Do not execute destructive database commands without approval.
+
+Do not modify historical financial records when subscription prices, commission rates or vendor revenue models change.
+
+After approval, implement module by module.
+
+Verify at minimum:
+
+- Vendor registration and approval.
+- Multiple stores under one vendor.
+- Multiple marketplace categories per store.
+- Admin-managed marketplace categories.
+- Admin-managed subcategories.
+- Dynamic attribute configuration.
+- Brand selection through dynamic attributes.
+- Relevant seller field visibility.
+- Seller-only product creation and editing.
+- Seller-only food item management.
+- Seller-only service management.
+- Admin vendor listing monitoring.
+- Administrative listing restrictions.
+- Subscription-only vendor functionality.
+- Commission-only vendor functionality.
+- Subscription-plus-commission vendor functionality.
+- Subscription plan management.
+- Subscription payment verification.
+- Subscription expiry enforcement.
+- Subscription renewal.
+- Category-specific commission.
+- Vendor-specific commission.
+- Zero-percent commission override.
+- Product commission calculation.
+- Food commission calculation.
+- Service commission calculation.
+- Vendor suspension.
+- Store deactivation.
+- Duplicate payment prevention.
+- Duplicate commission prevention.
+- Duplicate settlement prevention.
+- Historical financial record preservation.
+- Admin authorization.
+- Seller authorization.
+
+Provide actual verification results.
+
+Do not claim functionality is complete without testing.
+
+### Additional Testing, Development and Architecture Correction Requirements
+
+### 86. Mandatory Functional Testing Rules
+
+After implementing or modifying any functionality, verify that the actual functionality works correctly.
+
+Do not claim that a module is working simply because:
+
+- PHP syntax validation passes.
+- Database migrations execute successfully.
+- Seeder execution succeeds.
+- Database records exist.
+- Routes are registered.
+- The application starts successfully.
+
+These checks alone do not confirm that the actual business functionality works.
+
+Actual verification must include the relevant application workflow, validation, authorization and database results.
+
+### 87. Seeder Restrictions
+
+Do not create new seeder files without my approval.
+
+Do not modify existing seeders unnecessarily.
+
+Do not use seeder execution as proof that a module is working.
+
+Reuse existing authorized test data wherever possible.
+
+Existing seeders may be used only when essential for initial authentication or mandatory master data in an isolated testing environment.
+
+If additional test data is required, create it through:
+
+- Actual application forms.
+- Actual HTTP requests.
+- Actual API endpoints.
+
+Do not insert records directly into the database to bypass application validation and business logic.
+
+Do not create unnecessary dummy:
+
+- Vendors.
+- Customers.
+- Products.
+- Food items.
+- Services.
+- Orders.
+- Subscriptions.
+- Financial transactions.
+
+Do not insert test data into the production database.
+
+### 88. Unnecessary Test File Restrictions
+
+Do not automatically create new PHPUnit, Pest, feature test, unit test or browser test files for every modification.
+
+Reuse existing relevant test files.
+
+Run only the existing tests relevant to the modified functionality during initial verification.
+
+Do not create unnecessary:
+
+- Test classes.
+- Test controllers.
+- Test routes.
+- Test Blade files.
+- Test API endpoints.
+- Debug files.
+- Temporary scripts.
+- Mock services.
+- Factories.
+- Seeders.
+- Testing documentation files.
+
+If a permanent automated test is necessary, explain its purpose and obtain my approval before creating it.
+
+For critical financial, security and authorization functionality, recommend focused automated regression tests where appropriate.
+
+Do not remove useful existing automated tests merely to reduce token consumption.
+
+### 89. Preferred Testing Order
+
+Follow this testing order according to the applicable module:
+
+1. Inspect modified files.
+2. Check PHP syntax.
+3. Verify relevant routes.
+4. Verify database structure and relationships.
+5. Run relevant existing automated tests.
+6. Test actual HTTP/API requests.
+7. Perform targeted browser testing where necessary.
+8. Verify actual database changes resulting from application requests.
+9. Check relevant application logs.
+10. Provide the final verification report.
+
+Do not repeat successful checks unnecessarily.
+
+Use relevant existing Laravel commands:
+
+- php -l
+- php artisan route:list
+- php artisan migrate:status
+- php artisan about
+- php artisan tinker
+- php artisan test --filter
+
+Filter command output according to the affected module.
+
+Do not repeatedly display the complete route list.
+
+Use read-only database queries for database inspection.
+
+Do not execute unrelated commands.
+
+### 90. HTTP and API Testing
+
+Prefer actual HTTP requests for verifying backend functionality.
+
+Use existing tools such as curl or an available HTTP client.
+
+Verify applicable:
+
+- Authentication.
+- Authorization.
+- Form submission.
+- Record creation.
+- Record editing.
+- Record deletion.
+- Validation errors.
+- File uploading.
+- Database changes.
+- HTTP response codes.
+- Response content.
+- Redirect behaviour.
+- Business rules.
+
+Test successful and invalid requests.
+
+Verify unauthorized access restrictions.
+
+Do not bypass authentication, CSRF protection, validation or middleware merely to make a test pass.
+
+Verify that vendors cannot access or modify another vendor's records.
+
+Use actual application routes and controllers.
+
+Do not create separate testing endpoints unnecessarily.
+
+### 91. Targeted Browser Testing
+
+Use browser testing when actual user interface verification is necessary.
+
+Browser testing is required for applicable:
+
+- New forms.
+- Modified forms.
+- Dynamic fields.
+- Dropdown dependencies.
+- Image uploading.
+- Image previews.
+- JavaScript functionality.
+- Buttons and actions.
+- Modal windows.
+- Navigation menus.
+- Responsive layouts.
+- Actual user workflows.
+
+Use the browser only for relevant pages.
+
+Do not browse the entire application after every minor modification.
+
+Prefer inspecting relevant DOM elements, browser console errors and network requests instead of repeatedly capturing full-page screenshots.
+
+Capture screenshots when visual verification is necessary.
+
+Reuse the existing authenticated browser session wherever possible.
+
+Do not repeatedly log in unnecessarily.
+
+Do not repeatedly reload pages without a specific reason.
+
+Do not claim that frontend functionality works if it has not actually been verified.
+
+If browser access is unavailable, clearly report frontend verification as Not Tested.
+
+### 92. Actual CRUD and Business Logic Verification
+
+For each newly implemented or modified CRUD module, verify applicable operations through the actual application.
+
+- Create a record.
+- Verify the record is saved correctly.
+- View the record.
+- Edit the record.
+- Verify updated values.
+- Verify validation errors.
+- Verify authorization.
+- Verify deletion or deactivation according to approved rules.
+
+For image uploading, verify:
+
+- Actual file submission.
+- File validation.
+- File storage.
+- Database image path.
+- Image display.
+- Image replacement.
+- Image removal.
+
+For financial and business modules, verify applicable scenarios:
+
+- Subscription-only vendor.
+- Commission-only vendor.
+- Subscription-plus-commission vendor.
+- Subscription expiry.
+- Subscription renewal.
+- Commission priority.
+- Zero-percent commission.
+- Vendor suspension.
+- Store deactivation.
+- Invalid payment.
+- Duplicate payment prevention.
+- Duplicate commission prevention.
+- Duplicate settlement prevention.
+- Unauthorized access.
+- Historical financial data preservation.
+
+Use controlled test data and payment gateway sandbox functionality.
+
+Never initiate real payments or settlements during testing without approval.
+
+Do not treat a successful seeder as verification of financial calculations.
+
+### 93. Token Optimization Rules
+
+Minimize unnecessary token consumption without compromising necessary verification.
+
+Do not repeatedly read the same unchanged files.
+
+Do not scan the entire project when only a specific module has changed.
+
+Inspect relevant files and dependencies only.
+
+Do not repeatedly output complete source files.
+
+Do not display large database dumps.
+
+Do not display complete application logs.
+
+Read only relevant recent error logs.
+
+Filter command output.
+
+Do not create unnecessary test files, documentation files or temporary files.
+
+Do not repeatedly execute identical successful tests.
+
+Do not repeatedly explain the same completed implementation.
+
+Do not perform complete project-wide browser testing after every minor change.
+
+Use concise implementation and testing summaries.
+
+Reuse existing testing tools and environments.
+
+Do not skip necessary verification merely to reduce token consumption.
+
+### 94. Regression Testing
+
+After modifying existing functionality, verify the directly affected modules and shared dependencies.
+
+Run broader existing automated tests after major changes involving:
+
+- Authentication.
+- Authorization.
+- Database architecture.
+- Shared components.
+- Payment functionality.
+- Subscription functionality.
+- Commission functionality.
+- Order management.
+- Service bookings.
+- Vendor settlements.
+
+If additional automated regression tests are necessary, explain the requirement and obtain approval.
+
+Do not claim that all existing modules remain functional merely because the modified module passes its syntax check.
+
+### 95. Local Testing Environment Setup
+
+If the workspace contains a fresh Laravel clone without vendor dependencies, environment configuration or a database, configure a safe local testing environment where the available tools and permissions allow it.
+
+I authorize the following local environment setup:
+
+1. Inspect existing composer.json and composer.lock.
+2. Run composer install.
+3. Do not run composer update or unnecessarily upgrade packages.
+4. Create a local .env file using the existing .env.example.
+5. Generate the Laravel application key.
+6. Prefer a separate local MySQL or MariaDB testing database if available.
+7. If MySQL or MariaDB is unavailable, use SQLite only if existing migrations and queries are compatible.
+8. Verify the database connection before executing migrations.
+9. Run existing migrations on the isolated testing database.
+10. Start the Laravel application locally.
+11. Reuse existing seeders only if essential for initial authentication or mandatory master data.
+12. Create functional test records through actual application forms or HTTP requests.
+13. Perform actual CRUD, validation, authorization and database verification.
+14. Use targeted browser testing if browser access is available.
+15. Use sandbox or fake integrations for external services.
+
+Do not modify production database architecture merely to support SQLite testing.
+
+Do not install unnecessary packages.
+
+Do not repeatedly configure the testing environment for every module.
+
+Reuse the configured environment for subsequent modules whenever it remains available.
+
+If the environment is temporary and resets, report that limitation.
+
+If installation, database compatibility, dependency availability or environment permissions prevent testing, report the issue before making architectural changes.
+
+Do not request production server credentials merely to overcome local testing limitations.
+
+SQLite testing is acceptable for initial compatible functionality.
+
+Final verification of MariaDB-specific queries, constraints, locking and financial transaction behaviour should use a representative MySQL or MariaDB testing environment.
+
+### 96. Database, Environment and Production Safety
+
+Never execute the following commands without explicit approval:
+
+- php artisan migrate:fresh
+- php artisan migrate:refresh
+- php artisan migrate:reset
+- php artisan db:wipe
+- php artisan db:seed, except specifically authorized existing initialization seeders in an isolated testing database.
+
+Do not truncate database tables.
+
+Do not delete existing business data.
+
+Do not reset the production database.
+
+Verify the active environment and database connection before performing write-based tests.
+
+Do not assume APP_ENV alone guarantees database isolation.
+
+Use a separate testing database for destructive or automated database tests.
+
+Do not connect to or modify the production database during functional testing.
+
+Do not commit:
+
+- .env files.
+- Database credentials.
+- API credentials.
+- Testing databases.
+- Sensitive logs.
+- Vendor dependency files.
+
+Do not send actual SMS, WhatsApp messages or emails during testing unless explicitly authorized.
+
+Use sandbox, fake or disabled external integrations.
+
+Do not execute real financial transactions during testing.
+
+### 97. Mandatory Final Verification Report
+
+After completing a module, provide a concise verification report containing:
+
+- Module modified.
+- Files modified.
+- Testing methods used.
+- Actual test results.
+- Passed functionality.
+- Failed functionality.
+- Issues fixed.
+- Functionality not tested.
+- Remaining issues.
+
+Clearly distinguish:
+
+- Syntax verified.
+- Route verified.
+- Backend verified.
+- Database verified.
+- Browser verified.
+- Business logic verified.
+- Not tested.
+
+Do not report untested functionality as passed.
+
+If browser access, authentication, dependencies, test data or a safe testing environment is unavailable, report the limitation honestly.
+
+Do not claim a module is fully working based only on code inspection, syntax validation or seeder execution.
+
+Keep the verification report concise.
+
+### 98. Mandatory Correction of Earlier Category and Vendor Requirements
+
+Before implementing Points 9–12, read all requirements from Points 1–100.
+
+Points 33–57 supersede the earlier single-category seller architecture.
+
+Do not implement one marketplace category per seller.
+
+Review existing decisions recorded in PROJECT_NOTES.md.
+
+Claude previously reported that decisions #12–#18 included:
+
+- Product / Services / Both registration.
+- One category per seller.
+- Two-level categories and subcategories.
+- Removal of seller-created categories.
+- Products storing their subcategory.
+- Removal of the icon column.
+- Existing products under top-level categories moved to Draft.
+- Category changes allowed only when a store has no products.
+
+Some of these decisions conflict with later marketplace requirements.
+
+Review and correct the conflicting decisions before implementation.
+
+Vendor Registration
+
+Support three business types:
+
+- Product.
+- Food.
+- Service.
+
+A vendor can operate multiple business types.
+
+Do not restrict registration to Product, Services or Both.
+
+Prefer deriving applicable business types from the selected marketplace categories instead of asking vendors to enter the same information twice.
+
+Confirm the revised registration interface before replacing an existing working registration step.
+
+Vendor and Store Architecture
+
+One vendor account can manage multiple independent stores.
+
+Each store can have multiple permitted marketplace categories.
+
+For example, one vendor can operate:
+
+- A mobile shop under Electronics.
+- A restaurant under Food.
+- A mobile repairing centre under Services.
+
+Use one Seller Panel and one vendor authentication system.
+
+Do not restrict vendors to one marketplace category.
+
+Marketplace Category Structure
+
+Maintain two levels:
+
+1. Marketplace category.
+2. Marketplace subcategory.
+
+Both must be managed exclusively by Admin.
+
+Sellers must not create marketplace categories or subcategories.
+
+Reuse the existing category table if it supports the required relationships correctly.
+
+Each marketplace category must have an applicable business type:
+
+- Product.
+- Food.
+- Service.
+
+Subcategories must inherit the business type from their parent category.
+
+Do not create duplicate business type fields.
+
+Seller Listing Creation
+
+When creating a product, food item or service:
+
+- Select the store if the vendor has multiple stores.
+- Display only permitted marketplace categories and subcategories.
+- Display category selection only when necessary.
+- Load relevant dynamic attributes.
+- Display only fields applicable to the selected business type and subcategory.
+
+Derive the parent marketplace category from the selected subcategory wherever appropriate.
+
+Do not store duplicate category information unnecessarily.
+
+Existing Product Migration
+
+Identify existing products assigned directly to top-level categories.
+
+Propose moving these products to Draft until the seller selects a valid subcategory.
+
+Preserve all existing:
+
+- Product information.
+- Images.
+- Prices.
+- Stock.
+- Variations.
+- Historical orders.
+
+Do not automatically assign incorrect subcategories.
+
+Provide the affected record count before migration.
+
+Obtain approval before executing the migration.
+
+Vendor Category Changes
+
+Admin can manage permitted marketplace categories for each vendor store.
+
+Admin must be able to add new categories even when the store already has existing products.
+
+Do not restrict category additions to empty stores.
+
+Before removing an assigned category, check whether products, food items or services depend on it.
+
+If dependencies exist, prevent removal until an approved resolution is completed.
+
+Preserve historical orders, bookings and financial records.
+
+Unnecessary Database Columns
+
+Inspect the existing icon column and its dependencies.
+
+If the column is genuinely unused and unnecessary, propose removing it.
+
+Do not remove columns blindly.
+
+Do not introduce slug columns or unnecessary fields.
+
+### 99. Final Marketplace Management and Seller Responsibility Corrections
+
+Marketplace Management in the Admin Panel must contain only:
+
+1. Marketplace Categories.
+2. Subcategories.
+3. Dynamic Attributes.
+
+Do not create separate menus for:
+
+- Brands.
+- Business Types.
+- Catalogue Management.
+- Products.
+- Food Items.
+- Services.
+- Inventory.
+- Product Variations.
+- Media Library.
+
+Business type selection must be part of the marketplace category form.
+
+Brand must be managed as an optional dynamic dropdown attribute for applicable subcategories.
+
+Do not require brands for unrelated products, food items or services.
+
+If an existing Brands module contains useful data, propose a safe migration before removing it.
+
+Preserve existing brand values and applicable customer filtering.
+
+Seller Responsibilities
+
+The Seller Panel exclusively manages:
+
+- Products.
+- Food items.
+- Services.
+- Listing images.
+- Original prices.
+- Selling prices.
+- Stock.
+- Variations.
+- Dynamic attribute values.
+- Food availability.
+- Service availability.
+
+Admin Responsibilities
+
+Admin can monitor vendor listings through:
+
+Vendor Management → All Vendors → Vendor Details → Vendor Listings.
+
+Admin may view listings and apply authorized administrative restrictions.
+
+Do not create duplicate product creation or editing functionality in the Admin Panel.
+
+Do not allow Admin to silently change vendor prices, inventory or listing information.
+
+Distinguish seller-controlled availability from administrative restrictions.
+
+Sellers must not be able to bypass administrative restrictions.
+
+Display only applicable fields, tabs and functionality.
+
+Maintain one common customer-facing design for products, food items and services, with relevant information and actions according to business type.
+
+### 100. Complete Project Requirement Review and Implementation Discipline
+
+Before implementing any individual requirement, read the complete project requirements.
+
+Do not implement earlier requirements independently when later requirements modify or override them.
+
+Maintain consistency between:
+
+- PROJECT_REQUIREMENTS.md, if used.
+- PROJECT_NOTES.md.
+- CLAUDE.md.
+- Existing approved project decisions.
+- Actual project architecture.
+
+Reuse existing documentation files.
+
+Do not create unnecessary duplicate documentation.
+
+Update outdated project decisions when newer requirements have been approved.
+
+Do not silently treat proposed business rules as approved decisions.
+
+If requirements conflict:
+
+1. Identify the conflicting points.
+2. Explain the conflict concisely.
+3. Recommend the simplest compatible solution.
+4. Obtain approval when the decision remains unresolved.
+5. Update the existing project decision record.
+6. Implement the approved solution.
+
+Do not repeatedly ask questions that have already been clearly answered.
+
+Do not make architectural changes based on incomplete reading of the project requirements.
+
+Do not introduce unnecessary fields, tables, modules, packages or abstractions.
+
+Modify existing working implementations instead of creating duplicate functionality.
+
+After dependency verification and approval, remove genuinely obsolete code.
+
+Do not leave unnecessary implementations commented out or hidden behind unused menus.
+
+Preserve existing working functionality and business data.
+
+### Final Mandatory Instructions
+
+The marketplace must support:
+
+- One centralized Admin Panel.
+- One Seller Panel.
+- One common customer-facing design.
+- Multiple stores per vendor.
+- Multiple marketplace categories per store.
+- Product-based businesses.
+- Food-based businesses.
+- Service-based businesses.
+- Admin-managed categories and subcategories.
+- Admin-managed dynamic attributes.
+- Brand as an optional dynamic attribute.
+- Seller-managed products, food items and services.
+- Admin listing monitoring through vendor details.
+- Subscription-only revenue model.
+- Commission-only revenue model.
+- Subscription-plus-commission revenue model.
+- Accurate financial records.
+- Relevant conditional fields.
+- Direct single and multiple file uploading.
+- Actual functional verification.
+- Token-efficient development and testing.
+
+Do not create unnecessary:
+
+- Slug columns.
+- Duplicate database fields.
+- Duplicate modules.
+- Separate Brands module.
+- Separate Admin Catalogue Management module.
+- Media libraries.
+- Generic form builders.
+- Seeders.
+- Test files.
+- Debug files.
+- Documentation files.
+- Packages.
+- Abstraction layers.
+
+Do not implement undecided business requirements automatically.
+
+First inspect the existing project and prepare the required implementation proposal.
+
+Wait for approval before architectural changes, database changes, financial workflows or destructive modifications.
+
+The authorized local testing environment setup may proceed within the safety restrictions described above.
+
+After approval, implement module by module.
+
+Verify actual functionality using existing automated tests, HTTP/API requests, database verification and targeted browser testing.
+
+Report all testing limitations honestly.
+
+Never claim that functionality is working without actual verification.
 
 ## Testing rules
 
@@ -2502,12 +3773,12 @@ Update the **Decision** column when answered and move the row to *Decided*.
 
 | # | Item | Decision (12-12-2026) |
 |---|------|-----------------------|
-| 12 | Product / Services / Both type step at registration | Keep it |
-| 13 | One marketplace category per seller | Approved: `sellers.category_id` replaces the `category_seller` pivot |
+| 12 | Product / Services / Both type step at registration | Keep it — **superseded by points 35 and 98** (Product / Food / Service per category); correction pending approval |
+| 13 | One marketplace category per seller | Approved: `sellers.category_id` replaces the `category_seller` pivot — **superseded by points 33–34 and 98** (multiple stores, multiple categories per store); correction pending approval |
 | 14 | Subcategories | Approved: two levels in the existing `categories` table, admin subcategory CRUD, names unique per parent |
 | 15 | Seller-created categories | Approved: removed completely; products store only their admin subcategory |
 | 16 | Existing products on a top-level category | Moved to Draft until the seller picks a subcategory |
-| 17 | Category change for an existing seller | Admin only, and only while the store has no products or services |
+| 17 | Category change for an existing seller | Admin only, and only while the store has no products or services — **superseded by point 98** (admin can add categories to stores with products; removal blocked only while listings depend on it); correction pending approval |
 | 18 | Category fields | Keep image, sort order, active; `icon` column dropped |
 
 ## Implemented
