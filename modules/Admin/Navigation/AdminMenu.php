@@ -204,6 +204,15 @@ final class AdminMenu
             ['heading' => 'Reports'],
             ...$this->reportItems(),
 
+            // Requirement 10.4: support tickets.
+            ['heading' => 'Support'],
+            [
+                'label' => 'Support Tickets',
+                'route' => 'admin.support.index',
+                'icon' => 'chat',
+                'active' => 'admin.support.*',
+            ],
+
             ['heading' => 'Settings'],
             [
                 'label' => 'Booking Questions',

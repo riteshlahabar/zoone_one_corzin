@@ -63,6 +63,8 @@ use Modules\Admin\Subscription\Livewire\SellerSubscriptionList;
 use Modules\Admin\Subscription\Livewire\SellerSubscriptionReview;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
+use Modules\Admin\Support\Livewire\TicketDetail;
+use Modules\Admin\Support\Livewire\TicketList;
 use Modules\Admin\Vendor\Livewire\VendorCreateForm;
 use Modules\Admin\Vendor\Livewire\VendorList;
 use Modules\Admin\Vendor\Livewire\VendorListings;
@@ -199,6 +201,12 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('sellers', SellerReport::class)->name('sellers');
             Route::get('customers', CustomerReport::class)->name('customers');
             Route::get('products', ProductReport::class)->name('products');
+        });
+
+        // Requirement 10.4: support tickets from customers and sellers.
+        Route::prefix('support')->name('support.')->group(function (): void {
+            Route::get('/', TicketList::class)->name('index');
+            Route::get('{id}', TicketDetail::class)->whereNumber('id')->name('show');
         });
 
         // Point 80 / requirement 13: service bookings — view and cancel with a reason.

@@ -43,6 +43,7 @@ use Modules\Seller\Store\Livewire\StoreTimingsForm;
 use Modules\Seller\Store\Livewire\StoreView;
 use Modules\Seller\Store\Livewire\StoreZoneForm;
 use Modules\Seller\Subscription\Livewire\SubscriptionPlans;
+use Modules\Seller\Support\Livewire\SupportTickets;
 use Modules\Seller\Wallet\Livewire\WalletLedger;
 use Modules\Seller\Wallet\Livewire\WithdrawalForm;
 use Modules\Seller\Wallet\Livewire\WithdrawalList;
@@ -115,6 +116,9 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
         ->name('kyc.document');
 
     Route::get('account', AccountProfileForm::class)->name('account');
+
+    // Requirement 10.2: support tickets, at any account status.
+    Route::get('support', SupportTickets::class)->name('support');
 
     // Store Management (multiple stores): open at every account status, so the
     // KYC message and the disabled Add Store are what a not-yet-approved

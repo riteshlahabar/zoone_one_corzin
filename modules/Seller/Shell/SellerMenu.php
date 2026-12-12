@@ -179,6 +179,12 @@ final class SellerMenu
                 'icon' => 'user',
                 'active' => 'seller.account',
             ],
+            [
+                'label' => 'Support',
+                'route' => 'seller.support',
+                'icon' => 'chat',
+                'active' => 'seller.support',
+            ],
         ];
     }
 

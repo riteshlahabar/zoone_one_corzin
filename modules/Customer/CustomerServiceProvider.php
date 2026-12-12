@@ -58,6 +58,7 @@ final class CustomerServiceProvider extends ServiceProvider
         'customer.cart.cart-page' => 'Modules\Customer\Cart\Livewire\CartPage',
         'customer.checkout.checkout-page' => 'Modules\Customer\Checkout\Livewire\CheckoutPage',
         'customer.checkout.pay-page' => 'Modules\Customer\Checkout\Livewire\PayPage',
+        'customer.support.support-tickets' => 'Modules\Customer\Support\Livewire\SupportTickets',
 
         // Orders
         'customer.order.order-history' => 'Modules\Customer\Order\Livewire\OrderHistory',

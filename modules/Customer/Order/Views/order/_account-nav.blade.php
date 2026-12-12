@@ -33,6 +33,10 @@
         <a class="snav" href="{{ route('customer.cart') }}"><span class="ic" aria-hidden="true">&#9634;</span>My Cart</a>
     @endif
 
+    @if (Route::has('customer.account.support'))
+        <a class="snav" href="{{ route('customer.account.support') }}" data-nav-support><span class="ic" aria-hidden="true">&#9993;</span>Help &amp; support</a>
+    @endif
+
     @if (Route::has('customer.logout'))
         <div class="logout">
             <form method="POST" action="{{ route('customer.logout') }}">

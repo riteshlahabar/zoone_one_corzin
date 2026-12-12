@@ -61,6 +61,8 @@ use Modules\Admin\Subscription\Livewire\SellerSubscriptionList;
 use Modules\Admin\Subscription\Livewire\SellerSubscriptionReview;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
+use Modules\Admin\Support\Livewire\TicketDetail;
+use Modules\Admin\Support\Livewire\TicketList;
 use Modules\Admin\Vendor\Livewire\VendorCreateForm;
 use Modules\Admin\Vendor\Livewire\VendorList;
 use Modules\Admin\Vendor\Livewire\VendorListings;
@@ -114,6 +116,8 @@ class AdminServiceProvider extends ServiceProvider
         'admin.seller-subscription-list' => SellerSubscriptionList::class,
         'admin.seller-subscription-review' => SellerSubscriptionReview::class,
         'admin.store-revenue-form' => StoreRevenueForm::class,
+        'admin.ticket-list' => TicketList::class,
+        'admin.ticket-detail' => TicketDetail::class,
         'admin.booking-list' => BookingList::class,
         'admin.booking-detail' => BookingDetail::class,
         'admin.system-settings' => SystemSettings::class,

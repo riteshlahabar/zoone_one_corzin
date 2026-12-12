@@ -171,6 +171,8 @@ Route::middleware('customer')->group(function (): void {
     Route::livewire('account', 'customer.account.account-profile')->name('account');
     Route::livewire('account/dashboard', 'customer.account.account-dashboard')->name('account.dashboard');
     Route::livewire('account/addresses', 'customer.account.address-book')->name('account.addresses');
+    // Requirement 10.1: support tickets.
+    Route::livewire('account/support', 'customer.support.support-tickets')->name('account.support');
     Route::livewire('account/security', 'customer.account.account-security')->name('account.security');
 
     /*
