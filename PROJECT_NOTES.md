@@ -110,6 +110,132 @@ Approved development rules and open decisions for this repository. Follow them f
 - No marketplace-category dropdown and no seller dropdown.
 - Validate the seller ↔ category ↔ subcategory relationship on the backend on create and edit; never rely on frontend restrictions only.
 
+## 13. Dynamic product architecture
+
+- Support different product types across all marketplace categories with: common product fields, dynamic subcategory-specific attributes, optional variations, direct image uploading.
+- No separate product table per category (electronics, clothing, grocery, …). No fixed columns for every possible specification.
+- New categories, subcategories and attributes must work without source code changes.
+
+## 14. Admin Panel — standard product attributes
+
+- Recommended approach: admin defines standard attributes per marketplace subcategory. **Confirm with the owner before implementing.**
+- Attribute configuration only: name, input type, options (where applicable), required/optional, used for variations (yes/no).
+- Input types: text, number, textarea, dropdown, multiple selection, yes/no.
+- Examples (examples only, never hardcoded): Mobile Phones — RAM, storage, processor, battery, screen size, colour, OS. Clothing — size, colour, fabric, fit, sleeve, pattern, wash care. Grocery — net weight, pack size, ingredients, shelf life. Footwear — shoe size, colour, upper/sole material. Furniture — material, length, width, height, colour. Cosmetics — skin type, quantity, ingredients, usage.
+- Never hardcode attributes in the products table or product form. Admin manages attributes and options without a developer.
+- Complete attribute and option CRUD with dependency checks. No extra configuration fields.
+- Ask before adding attribute inheritance between categories, measurement units or advanced filtering configuration.
+
+## 15. Seller Panel — add product: basic information
+
+- Fields: product name, subcategory, brand (if applicable), short description, detailed description (rich text editor), product type (Simple / Variable), active/inactive.
+- Seller ID assigned on the backend from the signed-in seller. No seller field, no marketplace category field.
+- Use the existing rich text editor if there is one; ask before installing a package.
+- No slug, SEO title/description, tags or other unnecessary fields.
+
+## 16. Seller Panel — dynamic product specifications
+
+- On choosing a subcategory: load its attributes with the right input type and options, apply required/optional validation, save the values, reload them when editing.
+- Validate on the backend against the chosen subcategory. Changing the subcategory must not keep invalid attribute values.
+- Never show unrelated specifications.
+- Ask whether sellers may add their own custom specification name/value pairs.
+
+## 17. Product types
+
+- Simple and Variable. No variation fields on simple products.
+- No conflicting product-level and variation-level price or stock.
+
+## 18. Simple product pricing and inventory
+
+- Fields: SKU, MRP, selling price, stock quantity. Decimal types for prices.
+- Prices and stock cannot be negative; selling price cannot exceed MRP.
+- Discount % calculated from MRP and selling price, not stored.
+- Confirm the SKU uniqueness policy first (preferred: unique within each seller's products and variations).
+
+## 19. Variable products
+
+- Use the subcategory's variation attributes (e.g. clothing: size + colour; phones: RAM + storage + colour; grocery: pack size; footwear: size + colour).
+- Sellers pick options and create only the combinations they sell — never force every combination.
+- Each variation: attribute combination, SKU, MRP, selling price, stock, optional image (direct upload).
+- Add, edit and remove individual variations; prevent duplicate combinations; validate values; per-variation price and stock.
+- Price and stock live at variation level only; total stock and displayed price range are calculated from variations.
+- Keep descriptive specifications clearly separate from purchasable variations.
+
+## 20. Product images
+
+- Main image: single upload, preview, replace, shown when editing. Path stored on the product record.
+- Additional images: multiple upload, previews, individual remove and replace, add more when editing. Simple `product_images` table.
+- Variation image: optional single upload per variation, preview, replace, remove. Path stored on the variation record.
+- Laravel Storage. No media library or generic media table. No captions, titles, overlays or extra image fields; ask before any text on images.
+
+## 21. Product form layout
+
+Sections in this order: 1. Basic information, 2. Subcategory specifications, 3. Product type, 4. Pricing and inventory, 5. Variations (variable products only), 6. Images, 7. Status. No unrelated fields; user-friendly and responsive; reuse the existing Seller Panel design — no full redesign.
+
+## 22. Seller Panel — product management
+
+- Product list, add, view details, edit, delete, activate/deactivate, search, subcategory filter, status filter, stock filter, pagination. Sellers see and manage only their own products.
+- Editing updates the same record, loads all specifications, variations and images, keeps unchanged values, never duplicates the product.
+- Deleting: check cart and order dependencies, keep historical order information, remove obsolete data and files safely, never delete what existing orders need. If permanent deletion is unsafe, explain and propose an alternative first.
+
+## 23. Admin Panel — seller product monitoring
+
+- View all sellers' products and details; search; filter by seller, marketplace category, subcategory and status; view prices, stock and variations.
+- No admin product creation or editing unless explicitly requested.
+- Ask whether admin approval, rejection or suspension is required. Do not add an approval workflow automatically.
+
+## 24. Customer website and mobile app — product details
+
+- Show: name, brand, marketplace category, subcategory, main and additional images, MRP, selling price, calculated discount, short and detailed description, specifications, available variations, stock availability, public store information.
+- On choosing a variation: show its price, MRP, discount, image (if any) and stock; prevent choosing unavailable combinations.
+- Never expose private seller data or internal fields. Reuse existing customer APIs and frontend.
+
+## 25. Cart and order integration
+
+- Simple products reference the product; variable products reference product + variation.
+- Validate current price and available stock on the backend; prevent buying more than stock; safe (atomic) stock updates against overselling.
+- Keep historical order prices and chosen variation details; later product edits must not change past orders.
+- No cart/checkout/order redesign without approval; inspect and propose only necessary changes.
+
+## 26. Seller authorization and security
+
+- Sellers access, edit and delete only their own products, images and variations, and choose only subcategories of their registered category.
+- Sellers cannot change admin-controlled master data.
+- Validate ownership and every submitted relationship ID on the backend; never rely on hidden fields or frontend restrictions; block direct URL and API access; use existing Laravel authorization and middleware.
+
+## 27. Optional product fields — discuss first
+
+Do not implement without discussion: GST rate, HSN code, tax calculations, weight and weight unit, package dimensions, shipping charges, min/max order quantity, low-stock alert, warranty, return eligibility and period, expiry and manufacturing dates, product commission overrides, product approval workflow, video, tags, badges, featured status, SEO fields, scheduling, digital products, shared product catalogue.
+For each, confirm whether it is managed globally, seller-, category-, subcategory- or product-wise. If one is legally required for a category, explain and ask first.
+
+## 28. Database structure for products
+
+- Inspect existing tables before proposing new ones. Conceptual pieces: sellers, marketplace categories, subcategories, brands (if applicable), subcategory attribute definitions, attribute options, products, product images, product attribute values, product variations, variation attribute values.
+- These are concepts, not tables to create from scratch: reuse existing tables and relationships.
+- No per-category product tables, no generic media table, no automatic slugs, no duplicate columns or relationships.
+- Propose the simplest structure that supports the approved features, filtering, inventory and data integrity.
+
+## 29. Mandatory initial project audit (before any implementation of 13–28)
+
+Audit, without modifying any file or table: admin panel; seller panel; seller registration; marketplace category assignment; category/subcategory management; banners; homepage content; any media library; product management; product attributes and variations; product image uploading; database tables and columns; cart and order dependencies; customer APIs and product details; unnecessary fields, tables, packages and relationships; duplicate or obsolete implementations; security and ownership validation issues.
+
+## 30. Mandatory implementation proposal
+
+After the audit, provide: proposed tables and columns with data types; tables/columns to keep; tables/columns to remove; admin panel, seller panel, banner and homepage changes; product form fields; dynamic attribute management; variation management; image uploading; customer product details changes; cart and order changes; files to create, modify and delete; dependencies and risks; questions needing confirmation. Explain every additional field or table. **Wait for approval before database, architectural or destructive changes.**
+
+## 31. Development execution (after approval)
+
+- Implement real changes in the project files, module by module — not sample code.
+- Modify existing implementations; remove approved obsolete code completely; no alternative implementations; no unapproved features.
+- Run non-destructive verification: affected routes, controllers, models, views, APIs and relationships; add/edit/view/delete; single and multiple image uploads; dynamic attributes; variations; seller ownership; customer product details; cart and order compatibility.
+- Ask for explicit confirmation before destructive database operations.
+
+## 32. Completion report (after each module)
+
+Completed functionality; files created, modified and deleted; database changes; removed fields and functionality; tests performed and results; pending issues; limitations or decisions needing approval. Never claim completion without verification.
+
+**Final instruction:** develop only what is required and approved. No unnecessary features, fields, tables, relationships, packages or complex architecture. Explain and get approval before adding anything extra. Next step for rules 13–32: **audit and proposal only, no file changes until approved.**
+
 ## Testing rules
 
 ### What counts as verified
@@ -200,6 +326,19 @@ Update the **Decision** column when answered and move the row to *Decided*.
 | # | Item | Current implementation | Decision |
 |---|------|------------------------|----------|
 | 11 | Slug columns | Present on `super_categories`, `categories`, `sellers`, `items`, `cms_pages`. Not to be touched until requested; removal needs a dependency audit and proposal first (admin CSV import in #8 depends on them) | — |
+
+#### Products (rules 13–32) — to be confirmed during the audit and proposal
+
+| # | Item | Status | Decision |
+|---|------|--------|----------|
+| 21 | Admin-defined standard attributes per subcategory (rule 14) | Recommended approach; needs confirmation | — |
+| 22 | Attribute inheritance, measurement units, advanced filtering (rule 14) | Not to be added unless asked | — |
+| 23 | Seller custom specification name/value pairs (rule 16) | Ask | — |
+| 24 | SKU uniqueness policy (rule 18) | Preferred: unique within each seller's products and variations | — |
+| 25 | Admin product approval / rejection / suspension (rules 8, 23) | Ask; no workflow added automatically. Overlaps #9 | — |
+| 26 | Optional product fields list (rule 27), and at which level each is managed | Discuss each | — |
+| 27 | Product deletion when carts or orders reference it (rule 22) | Explain dependency and propose an alternative if hard delete is unsafe | — |
+| 28 | Rich text editor for the detailed description (rule 15) | Use the existing one if present; ask before any new package | — |
 
 #### Found while implementing (not yet fixed)
 
