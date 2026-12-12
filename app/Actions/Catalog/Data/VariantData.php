@@ -18,7 +18,8 @@ final readonly class VariantData
         public string $label,
         public Money $price,
         public ?string $sku,
-        public int $stockQty,
+        /** Null for a food portion: available or not, never counted (decision #51). */
+        public ?int $stockQty,
         public bool $isInStock,
         public ?Money $originalPrice = null,
         public array $options = [],
@@ -40,7 +41,7 @@ final readonly class VariantData
             label: trim((string) ($input['label'] ?? '')),
             price: Money::fromRupees((string) $input['price_rupees']),
             sku: $sku === '' ? null : $sku,
-            stockQty: max(0, (int) $input['stock_qty']),
+            stockQty: trim((string) ($input['stock_qty'] ?? '')) === '' ? null : max(0, (int) $input['stock_qty']),
             isInStock: (bool) ($input['is_in_stock'] ?? true),
             originalPrice: $original === '' ? null : Money::fromRupees($original),
             options: $options,

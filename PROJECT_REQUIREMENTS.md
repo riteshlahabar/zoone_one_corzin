@@ -4858,3 +4858,13 @@ Ask all necessary questions together before starting implementation.
 - Customer: categories page, home tiles, offers and nearby filters use Product / Food / Service.
 - Fixes found on the way: offers business-type filter never applied; item page selected old paise columns; a service under a switched-off marketplace category is no longer bookable. A store whose category has no type keeps listing products, as before.
 - Tests: smoke suite 1067 passed, 0 failed. 10 tests for stores selling several types are skipped until multiple stores (#45) is built. Checked on MariaDB: Food category, Food default 15% slab, Food seller registration → approval → item → order (commission 15%), all admin/seller/customer pages 200.
+
+### Food form, three listing forms and business-type lock (#51, #58, #59, 12-12-2026)
+
+- Migration `2026_12_15_100001`: one `items.prep_minutes` column (#51).
+- Food stores use the item form as the **Food form**: Portions (one portion, or several such as Half / Full each with its own price), Original price (no MRP wording), Available switch instead of a stock count, optional preparation time (1–240 min), Veg / Non-veg / Egg. No SKU or stock anywhere, including the portions card and the import file. Product form unchanged; Service form unchanged (#58).
+- Backend refuses fields that do not belong: SKU or stock count on food, preparation time on products and services — on the form, in `UpsertItemAction`, `SaveItemVariantAction` and the import.
+- #59: a listing cannot move to a subcategory of another business type, nor change between product and service; another subcategory of the same type is allowed.
+- Customer item page shows "Ready in about N min" when the item has a preparation time.
+- Fixed: the store review screen loaded the store category twice with too few columns.
+- Tests: 3 tests added to `ItemExtraFieldsSmokeTest`; smoke suite 1070 passed. Browser (MariaDB): food item with prep time saved with no SKU/stock; preparation time over 240 refused with its message; admin added a "Portion" variation attribute (Half, Full) to North Indian; food item with Half ₹180 / Full ₹320 created, portions card shows no SKU/Qty; customer saw "Ready in about 30 min" and added Full to the basket.

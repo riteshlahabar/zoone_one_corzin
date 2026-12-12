@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\BusinessType;
 use App\Enums\FoodType;
 use App\Enums\ItemKind;
 use App\Enums\ItemStatus;
@@ -33,7 +34,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'parent_item_id', 'compare_at_price_paise', 'duration_min_minutes',
     'duration_max_minutes', 'serves_at_customer', 'serves_at_provider', 'serves_online', 'visit_fee_paise',
     // Item extra fields (10-12).
-    'hsn_code', 'purchase_price_paise', 'max_per_order', 'food_type',
+    'hsn_code', 'purchase_price_paise', 'max_per_order', 'food_type', 'prep_minutes',
 ])]
 class Item extends Model
 {
@@ -97,6 +98,7 @@ class Item extends Model
             'purchase_price' => 'decimal:2',
             'max_per_order' => 'integer',
             'food_type' => FoodType::class,
+            'prep_minutes' => 'integer',
         ];
     }
 
@@ -158,6 +160,19 @@ class Item extends Model
         $price = (int) $this->price_paise;
 
         return $original > 0 && $price < $original ? (int) floor(($original - $price) * 100 / $original) : null;
+    }
+
+    /** Product, Food or Service: inherited from its subcategory's marketplace category (decision #49). */
+    public function businessType(): ?BusinessType
+    {
+        $category = $this->relationLoaded('category') ? $this->category : null;
+
+        // A narrow eager load (id, name) cannot answer: read the row itself.
+        if ($category === null || ! array_key_exists('parent_id', $category->getAttributes())) {
+            $category = Category::query()->with('parent')->find($this->category_id);
+        }
+
+        return $category?->businessType();
     }
 
     /** The admin subcategory this item is filed under (its parent is the store's category). */

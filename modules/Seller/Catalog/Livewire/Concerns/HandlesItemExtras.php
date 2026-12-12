@@ -110,6 +110,12 @@ trait HandlesItemExtras
 
     private function usesFoodType(): bool
     {
+        return $this->foodForm();
+    }
+
+    /** The Food form (decision #58): the store's business type decides it. */
+    public function foodForm(): bool
+    {
         return $this->store()->loadMissing('category.parent')->businessType() === BusinessType::Food;
     }
 }

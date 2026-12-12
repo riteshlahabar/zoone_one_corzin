@@ -9,6 +9,7 @@ use App\Actions\Catalog\DeleteItemVariantAction;
 use App\Actions\Catalog\SaveItemAttributeValuesAction;
 use App\Actions\Catalog\SaveItemVariantAction;
 use App\Actions\Catalog\SaveVariantImageAction;
+use App\Enums\BusinessType;
 use App\Exceptions\DeleteBlockedException;
 use App\Models\CatalogAttribute;
 use App\Models\Item;
@@ -64,6 +65,7 @@ final class ItemVariants extends Component
 
         return view('seller-catalog::variants', [
             'product' => $product,
+            'food' => $product->businessType() === BusinessType::Food,
             'variants' => $product->variants()->with('attributeValues.option')->get(),
             'axes' => $this->variationAttributes($product),
             'currentImage' => $this->editingId === null ? null : ItemPhotoUrl::for($this->ownVariant($this->editingId)?->image_path),
@@ -93,7 +95,7 @@ final class ItemVariants extends Component
             'compare_at_rupees' => $variant->originalPrice()?->toRupees() ?? '',
             'price_rupees' => $variant->price()->toRupees(),
             'sku' => $variant->sku ?? '',
-            'stock_qty' => (string) ($variant->stock_qty ?? 0),
+            'stock_qty' => $variant->stock_qty === null ? '' : (string) $variant->stock_qty,
             'is_in_stock' => (bool) $variant->is_in_stock,
         ];
         $this->showForm = true;
@@ -170,9 +172,15 @@ final class ItemVariants extends Component
         $rules = [
             'variant.compare_at_rupees' => ['nullable', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES],
             'variant.price_rupees' => ['required', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES],
-            'variant.stock_qty' => ['required', 'integer', 'min:0', 'max:1000000'],
-            'variant.sku' => ['nullable', 'string', 'max:60'],
             'variant.is_in_stock' => ['boolean'],
+            // A food portion is available or not: no stock count, no SKU (decision #51).
+            ...($product->businessType() === BusinessType::Food ? [
+                'variant.stock_qty' => ['prohibited'],
+                'variant.sku' => ['prohibited'],
+            ] : [
+                'variant.stock_qty' => ['required', 'integer', 'min:0', 'max:1000000'],
+                'variant.sku' => ['nullable', 'string', 'max:60'],
+            ]),
         ];
 
         if (! $product->isVariable()) {
@@ -200,6 +208,8 @@ final class ItemVariants extends Component
             'variant.stock_qty.integer' => 'The stock quantity must be a whole number.',
             'variant.stock_qty.min' => 'The stock quantity cannot be negative.',
             'variant.sku.max' => 'Keep the SKU under 60 characters.',
+            'variant.sku.prohibited' => 'A food portion has no SKU.',
+            'variant.stock_qty.prohibited' => 'A food portion has no stock count.',
             'image.mimes' => 'The variation image must be a JPG, PNG or WEBP image.',
             'image.mimetypes' => 'The variation image must be a JPG, PNG or WEBP image.',
             'image.max' => 'The variation image must be 2 MB or smaller.',

@@ -111,6 +111,9 @@ final class ItemForm extends ResourceForm
     protected function formConfig(): FormConfig
     {
         $variable = $this->variableForm();
+        // Decision #58: the Food form is the Product form without SKU, MRP
+        // wording or a stock count, and with a preparation time.
+        $food = $this->foodForm();
         $legacyVariants = ! $variable && $this->existingVariantCount() > 0;
         $gst = Field::select('gst_rate_id', 'GST rate', app(GstRateRepositoryContract::class)->options())->width(4)
             ->placeholder('Use the category default')
@@ -134,33 +137,42 @@ final class ItemForm extends ResourceForm
                 'Details ZooneOne set up for this subcategory.', 'fa-solid fa-list-check');
         }
 
-        $config->section('Product type', [
-            Field::select('product_type', 'Product type', [
+        $config->section($food ? 'Portions' : 'Product type', [
+            Field::select('product_type', $food ? 'Portions' : 'Product type', $food ? [
+                ProductType::Simple->value => 'One portion — one price',
+                ProductType::Variable->value => 'Several portions — such as Half and Full',
+            ] : [
                 ProductType::Simple->value => 'Simple — one price and stock',
                 ProductType::Variable->value => 'Variable — variations such as size or colour',
             ])->required()->width(6)->live()
-                ->hint('A variable product has no price or stock of its own: each variation has them.'),
+                ->hint($food ? 'Each portion has its own price.' : 'A variable product has no price or stock of its own: each variation has them.'),
         ], null, 'fa-solid fa-shapes');
 
-        $config->section('Price & stock', $variable ? [$gst, ...$this->extraPriceFields()] : [
-            Field::text('unit_label', 'Selling unit')->required()->width(4)
-                ->placeholder('1 kg')
-                ->hint('What one of these is: 1 kg, 500 ml, 1 plate.'),
-            Field::money('compare_at_rupees', 'Original price (MRP)')->width(4)
-                ->hint('Optional. Shown struck through, with the discount worked out.'),
-            Field::money('price_rupees', 'Selling price')->required()->width(4),
-            Field::text('sku', 'SKU')->width(4)
-                ->hint('Optional. Your own code, unique in your store.'),
-            $gst,
-            ...$this->stockFields(),
-            ...$this->extraPriceFields(),
-        ], $variable ? 'Price, stock and SKU are set on each variation.' : 'The price and stock of this item.',
-            'fa-solid fa-indian-rupee-sign');
+        $config->section($food ? 'Price & availability' : 'Price & stock', $variable
+            ? [$gst, ...($food ? [$this->prepField()] : []), ...$this->extraPriceFields()]
+            : [
+                Field::text('unit_label', $food ? 'Portion' : 'Selling unit')->required()->width(4)
+                    ->placeholder($food ? '1 plate' : '1 kg')
+                    ->hint($food ? 'What one serving is: 1 plate, 6 pieces, 500 ml.' : 'What one of these is: 1 kg, 500 ml, 1 plate.'),
+                Field::money('compare_at_rupees', $food ? 'Original price' : 'Original price (MRP)')->width(4)
+                    ->hint('Optional. Shown struck through, with the discount worked out.'),
+                Field::money('price_rupees', 'Selling price')->required()->width(4),
+                ...($food ? [] : [Field::text('sku', 'SKU')->width(4)
+                    ->hint('Optional. Your own code, unique in your store.')]),
+                $gst,
+                ...$this->stockFields(),
+                ...$this->extraPriceFields(),
+            ], match (true) {
+                $variable && $food => 'The price and availability are set on each portion.',
+                $variable => 'Price, stock and SKU are set on each variation.',
+                $food => 'The price of one portion, and whether you are serving it.',
+                default => 'The price and stock of this item.',
+            }, 'fa-solid fa-indian-rupee-sign');
 
         if ($variable) {
-            $config->section('Variations', [
+            $config->section($food ? 'Portions and prices' : 'Variations', [
                 Field::view('variations', 'Variations', 'seller-catalog::variations-field'),
-            ], 'Add only the combinations you sell, each with its own price, stock and SKU.', 'fa-solid fa-layer-group');
+            ], $food ? 'Each portion you serve, with its own price.' : 'Add only the combinations you sell, each with its own price, stock and SKU.', 'fa-solid fa-layer-group');
         } elseif ($legacyVariants) {
             $config->section('Older sizes or packs', [
                 Field::view('variants', 'Other sizes or packs', 'seller-catalog::variants-field'),
@@ -219,6 +231,11 @@ final class ItemForm extends ResourceForm
             // A Variable product's own price, stock and SKU are not entered:
             // SyncItemVariantsAction keeps them from its variations.
             ...($this->variableForm() ? ['price_rupees' => '0', 'unit_label' => '', 'sku' => '', 'stock_qty' => '0', 'compare_at_rupees' => ''] : []),
+            // Each form writes only its own fields (decision #58): food has no
+            // SKU or stock count, and only food has a preparation time.
+            ...($this->foodForm()
+                ? ['sku' => '', ...($this->variableForm() ? [] : ['stock_qty' => ''])]
+                : ['prep_minutes' => '']),
             // Always the signed-in store. The form carries no field for this.
             'seller_id' => (int) $store->id,
             // This screen only ever writes products; UpsertItemAction refuses
@@ -310,12 +327,14 @@ final class ItemForm extends ResourceForm
             'compare_at_rupees' => $item->originalPrice()?->toRupees() ?? '',
             'short_description' => $item->short_description ?? '',
             'product_type' => $item->product_type->value,
-            'sku' => $item->sku ?? '',
+            // A food item never carries a SKU or stock count back into its form.
+            'sku' => $this->foodForm() ? '' : ($item->sku ?? ''),
             'description' => $item->description ?? '',
             'specifications' => SpecificationList::toText($item->specifications),
             'return_policy' => $item->return_policy ?? '',
             'is_in_stock' => (bool) $item->is_in_stock,
-            'stock_qty' => $item->stock_qty === null ? '' : (string) $item->stock_qty,
+            'stock_qty' => $item->stock_qty === null || $this->foodForm() ? '' : (string) $item->stock_qty,
+            'prep_minutes' => $item->prep_minutes === null ? '' : (string) $item->prep_minutes,
             'gst_rate_id' => $item->gst_rate_id === null ? '' : (string) $item->gst_rate_id,
             ...$this->extraValuesFrom($item),
         ];

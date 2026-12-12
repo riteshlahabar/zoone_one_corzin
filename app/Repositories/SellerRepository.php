@@ -86,7 +86,6 @@ final class SellerRepository implements SellerRepositoryContract
             ->with([
                 'owner:id,name,email,phone',
                 'category:id,name,parent_id,business_type',
-                'category:id,name',
                 'documents',
                 'statusChangedBy:id,name',
             ])

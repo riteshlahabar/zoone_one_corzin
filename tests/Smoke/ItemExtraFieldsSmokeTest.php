@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Actions\Cart\UpdateCartLineAction;
+use App\Actions\Catalog\Data\ItemData;
+use App\Actions\Catalog\UpsertItemAction;
 use App\Actions\Order\Data\PlaceOrderData;
 use App\Actions\Order\PlaceOrderAction;
 use App\Enums\BusinessType;
@@ -12,6 +14,7 @@ use App\Enums\FoodType;
 use App\Enums\ItemKind;
 use App\Exceptions\CartLineDeniedException;
 use App\Exceptions\CheckoutBlockedException;
+use App\Models\Category;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Testing\File;
@@ -123,6 +126,7 @@ final class ItemExtraFieldsSmokeTest extends TestCase
             ->assertHasErrors(['form.food_type' => 'required']);
 
         $this->fillBasics(Livewire::actingAs($this->owner)->test(ItemForm::class), 'Chicken roll')
+            ->set('form.stock_qty', '')
             ->set('form.food_type', 'non_veg')
             ->call('submit')
             ->assertHasNoErrors();
@@ -132,6 +136,68 @@ final class ItemExtraFieldsSmokeTest extends TestCase
 
         $this->get(route('customer.item', ['id' => $item->id]))
             ->assertOk()->assertSee('food-dot', false)->assertSee('Non-veg');
+    }
+
+    /** Decisions #51 and #58: the Food form has no SKU or stock count, and has a preparation time. */
+    public function test_the_food_form_keeps_only_food_fields(): void
+    {
+        $this->marketplaceCategory->forceFill(['business_type' => BusinessType::Food->value])->save();
+
+        $this->actingAs($this->owner)->get(route('seller.item.create'))->assertOk()
+            ->assertSee('Price &amp; availability', false)->assertSee('Preparation time')
+            ->assertDontSee('Stock quantity')->assertDontSee('Original price (MRP)');
+
+        // A posted SKU or stock count is refused, not stored.
+        $this->fillBasics(Livewire::actingAs($this->owner)->test(ItemForm::class), 'Dal makhani')
+            ->set('form.food_type', 'veg')->set('form.sku', 'DAL-1')
+            ->call('submit')
+            ->assertHasErrors(['form.sku' => 'prohibited', 'form.stock_qty' => 'prohibited']);
+
+        $this->fillBasics(Livewire::actingAs($this->owner)->test(ItemForm::class), 'Dal makhani')
+            ->set('form.food_type', 'veg')->set('form.stock_qty', '')->set('form.prep_minutes', '25')
+            ->set('form.is_in_stock', false)
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $item = Item::query()->where('name', 'Dal makhani')->sole();
+        $this->assertNull($item->stock_qty);
+        $this->assertNull($item->sku);
+        $this->assertSame(25, $item->prep_minutes);
+        $this->assertFalse((bool) $item->is_in_stock, 'Unavailable is the food switch.');
+
+        // Available again: sellable without any stock count.
+        $item->forceFill(['is_in_stock' => true])->save();
+        $this->get(route('customer.item', ['id' => $item->id]))->assertOk()->assertSee('Ready in about');
+    }
+
+    /** A product has no preparation time. */
+    public function test_the_product_form_refuses_a_preparation_time(): void
+    {
+        $this->fillBasics(Livewire::actingAs($this->owner)->test(ItemForm::class), 'Rice bag')
+            ->set('form.prep_minutes', '10')
+            ->call('submit')
+            ->assertHasErrors(['form.prep_minutes' => 'prohibited']);
+    }
+
+    /** Decision #59: a listing never moves to a subcategory of another business type. */
+    public function test_a_listing_cannot_change_business_type(): void
+    {
+        $item = $this->makePublishedItem('Plain rice');
+        $foodRoot = Category::query()->create([
+            'business_type' => BusinessType::Food->value, 'name' => 'Meals', 'slug' => 'meals', 'sort_order' => 0, 'is_active' => true,
+        ]);
+        $foodSub = Category::query()->create([
+            'parent_id' => $foodRoot->id, 'name' => 'Thali', 'slug' => 'thali', 'sort_order' => 0, 'is_active' => true,
+        ]);
+        $this->store->forceFill(['category_id' => $foodRoot->id])->save();
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('A product listing cannot become a food listing.');
+
+        app(UpsertItemAction::class)->handle(ItemData::fromArray([
+            'seller_id' => $this->store->id, 'category_id' => $foodSub->id, 'name' => 'Plain rice',
+            'slug' => $item->slug, 'unit_label' => '1 plate', 'price_rupees' => '90', 'food_type' => 'veg',
+        ]), $item);
     }
 
     public function test_max_per_order_is_enforced_in_cart_and_checkout(): void

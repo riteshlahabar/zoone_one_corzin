@@ -9,6 +9,7 @@ use App\Actions\Catalog\Data\VariantData;
 use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\SaveItemVariantAction;
 use App\Actions\Catalog\UpsertItemAction;
+use App\Enums\BusinessType;
 use App\Enums\FoodType;
 use App\Enums\ItemKind;
 use App\Livewire\Crud\Concerns\WithCrudImport;
@@ -200,7 +201,9 @@ trait ImportsOwnItems
             'label' => $row['unit_label'],
             'price_rupees' => $row['price_rupees'],
             'sku' => $row['sku'] ?? null,
-            'stock_qty' => $stock === '' ? (int) ($existing?->stock_qty ?? 0) : (int) $stock,
+            // A food portion has no stock count (decision #51): blank stays blank.
+            'stock_qty' => $stock !== '' ? (int) $stock
+                : ($product->businessType() === BusinessType::Food ? '' : (int) ($existing?->stock_qty ?? 0)),
             'is_in_stock' => $this->truthy($row['is_in_stock'] ?? '1'),
         ]), $existing);
     }
@@ -213,6 +216,17 @@ trait ImportsOwnItems
     private function ownItemSample(): array
     {
         $subcategory = $this->sampleSubcategoryName('Fruits');
+
+        // A Food store's sample has no SKU or stock count: its import refuses them.
+        if ($this->store()->loadMissing('category.parent')->businessType() === BusinessType::Food) {
+            return [
+                ['subcategory' => $subcategory, 'name' => 'Paneer Tikka', 'slug' => 'paneer-tikka', 'sku' => '',
+                    'unit_label' => 'Half', 'price_rupees' => '180.00', 'is_in_stock' => 'yes', 'stock_qty' => '',
+                    'purchase_rupees' => '', 'hsn_code' => '', 'max_per_order' => '5', 'food_type' => 'veg'],
+                ['name' => '', 'sku' => '', 'unit_label' => 'Full', 'price_rupees' => '320', 'is_in_stock' => 'yes',
+                    'stock_qty' => '', 'variant_of' => 'paneer-tikka'],
+            ];
+        }
 
         return [
             ['subcategory' => $subcategory, 'name' => 'Alphonso Mango', 'slug' => 'alphonso-mango', 'sku' => 'MANGO-1KG',

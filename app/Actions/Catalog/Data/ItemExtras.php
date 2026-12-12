@@ -53,6 +53,11 @@ final class ItemExtras
                 : (FoodType::fromInput((string) $type) ?? FoodType::NotApplicable);
         }
 
+        if (array_key_exists('prep_minutes', $input)) {
+            $minutes = trim((string) $input['prep_minutes']);
+            $out['prep_minutes'] = $minutes === '' ? null : max(0, (int) $minutes);
+        }
+
         if (array_key_exists('compare_at_rupees', $input)) {
             $rupees = trim((string) $input['compare_at_rupees']);
             $out['compare_at_price_paise'] = $rupees === '' ? null : Money::fromRupees($rupees)->toPaise();

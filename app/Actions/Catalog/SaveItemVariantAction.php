@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Catalog;
 
 use App\Actions\Catalog\Data\VariantData;
+use App\Enums\BusinessType;
 use App\Models\Item;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\ItemSlug;
@@ -49,6 +50,15 @@ final class SaveItemVariantAction
             throw new InvalidArgumentException('Another product or variation of your store already uses this SKU.', self::FIELD_SKU);
         }
 
+        // A food portion is available or not; a product variation counts its stock.
+        $food = $product->businessType() === BusinessType::Food;
+        if ($food && $data->sku !== null) {
+            throw new InvalidArgumentException('A food portion has no SKU.', self::FIELD_SKU);
+        }
+        if ($food && $data->stockQty !== null) {
+            throw new InvalidArgumentException('A food portion has no stock count: mark it available or unavailable.');
+        }
+
         if ($data->originalPrice !== null && $data->price->toPaise() > $data->originalPrice->toPaise()) {
             throw new InvalidArgumentException('The selling price cannot be more than the original price.', self::FIELD_PRICE);
         }
@@ -58,7 +68,7 @@ final class SaveItemVariantAction
             'price_paise' => $data->price->toPaise(),
             'compare_at_price_paise' => $data->originalPrice?->toPaise(),
             'sku' => $data->sku,
-            'stock_qty' => $data->stockQty,
+            'stock_qty' => $food ? null : ($data->stockQty ?? 0),
             'is_in_stock' => $data->isInStock,
         ];
 

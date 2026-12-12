@@ -38,9 +38,11 @@
                         <th>{{ $variable ? 'Variation' : 'Option' }}</th>
                         <th class="text-end">Original</th>
                         <th class="text-end">Price</th>
-                        <th>SKU</th>
-                        <th class="text-end">Qty</th>
-                        <th class="text-center">In stock</th>
+                        @unless ($food)
+                            <th>SKU</th>
+                            <th class="text-end">Qty</th>
+                        @endunless
+                        <th class="text-center">{{ $food ? 'Available' : 'In stock' }}</th>
                         <th class="text-end">Actions</th>
                     </tr>
                 </thead>
@@ -50,8 +52,10 @@
                             <td>{{ $product->unit_label }} <span class="badge badge-light-primary ms-1">Main</span></td>
                             <td class="text-end">{{ $product->originalPrice()?->format() ?? '—' }}</td>
                             <td class="text-end">{{ $product->price()->format() }}</td>
-                            <td>{{ $product->sku ?? '—' }}</td>
-                            <td class="text-end">{{ $product->stock_qty ?? '—' }}</td>
+                            @unless ($food)
+                                <td>{{ $product->sku ?? '—' }}</td>
+                                <td class="text-end">{{ $product->stock_qty ?? '—' }}</td>
+                            @endunless
                             <td class="text-center">
                                 <span class="badge badge-light-{{ $product->is_in_stock ? 'success' : 'warning' }}">
                                     {{ $product->is_in_stock ? 'Yes' : 'No' }}</span>
@@ -76,8 +80,10 @@
                                 {{ $row->price()->format() }}
                                 @if ($row->discountPercent())<span class="badge badge-light-success ms-1">{{ $row->discountPercent() }}% off</span>@endif
                             </td>
-                            <td>{{ $row->sku ?? '—' }}</td>
-                            <td class="text-end">{{ $row->stock_qty ?? '—' }}</td>
+                            @unless ($food)
+                                <td>{{ $row->sku ?? '—' }}</td>
+                                <td class="text-end">{{ $row->stock_qty ?? '—' }}</td>
+                            @endunless
                             <td class="text-center">
                                 <span class="badge badge-light-{{ $row->isSellable() ? 'success' : 'warning' }}">
                                     {{ $row->isSellable() ? 'Yes' : ($row->isSoldOut() ? 'Sold out' : 'No') }}</span>
@@ -92,14 +98,14 @@
                         </tr>
                     @empty
                         @if ($variable)
-                            <tr><td colspan="8" class="text-center f-light">No variations yet. Customers can buy this product once it has one.</td></tr>
+                            <tr><td colspan="{{ $food ? 6 : 8 }}" class="text-center f-light">No variations yet. Customers can buy this product once it has one.</td></tr>
                         @endif
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($variable)
+        @if ($variable && ! $food)
             <p class="f-light f-12 mt-2 mb-0">Total stock: {{ $variants->sum('stock_qty') }}.</p>
         @endif
 
@@ -127,8 +133,8 @@
                         $variable ? null : ['label', 'Size or pack', 'text', '2 kg', true, 'col-md-3'],
                         ['compare_at_rupees', 'Original price (₹)', 'number', 'Optional', false, 'col-md-3'],
                         ['price_rupees', 'Selling price (₹)', 'number', '0.00', true, 'col-md-3'],
-                        ['stock_qty', 'Stock quantity', 'number', '0', true, 'col-md-2'],
-                        ['sku', 'SKU', 'text', 'Optional', false, 'col-md-4'],
+                        $food ? null : ['stock_qty', 'Stock quantity', 'number', '0', true, 'col-md-2'],
+                        $food ? null : ['sku', 'SKU', 'text', 'Optional', false, 'col-md-4'],
                     ]) as [$key, $label, $type, $placeholder, $required, $width])
                         <div class="{{ $width }}" data-crud-field="variant-{{ $key }}">
                             <label class="form-label" for="variant-{{ $key }}">
@@ -167,7 +173,7 @@
                         <div class="form-check form-switch">
                             <input class="form-check-input" type="checkbox" id="variant-in-stock"
                                 wire:model="variant.is_in_stock">
-                            <label class="form-check-label" for="variant-in-stock">In stock</label>
+                            <label class="form-check-label" for="variant-in-stock">{{ $food ? 'Available' : 'In stock' }}</label>
                         </div>
                     </div>
                 </div>

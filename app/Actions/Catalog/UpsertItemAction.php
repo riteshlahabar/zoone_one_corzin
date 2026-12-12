@@ -34,6 +34,9 @@ final class UpsertItemAction
         $this->assertSubcategoryOfStore((int) $attributes['category_id'], $seller);
         $this->assertKindSoldByStore($data, $seller, $item);
 
+        $this->assertSameBusinessType((int) $attributes['category_id'], $item);
+        $this->assertFieldsOfType($attributes, $seller->businessType() ?? BusinessType::Product, $item);
+
         // Veg / non-veg / egg belongs to Food stores only (decision #51).
         // Elsewhere a posted value is dropped, never stored.
         if ($seller->businessType() !== BusinessType::Food) {
@@ -78,6 +81,67 @@ final class UpsertItemAction
     }
 
     /**
+     * Decision #59: a listing never moves between Product, Food and Service.
+     * Another subcategory of the same business type is fine; for a different
+     * type the seller creates a new listing, so orders, bookings and money
+     * records keep pointing at the row they were made with.
+     */
+    private function assertSameBusinessType(int $categoryId, ?Item $item): void
+    {
+        if ($item === null) {
+            return;
+        }
+
+        $was = $item->businessType();
+        $now = Category::query()->with('parent')->find($categoryId)?->businessType();
+
+        if ($was !== null && $now !== null && $was !== $now) {
+            throw new InvalidArgumentException(
+                'A '.strtolower($was->label()).' listing cannot become a '.strtolower($now->label()).' listing. Add it as a new listing instead.'
+            );
+        }
+    }
+
+    /**
+     * Decision #58: each form writes only its own fields. A food item has no
+     * SKU or stock count (available / unavailable instead, decision #51), and
+     * only a food item has a preparation time. A posted value that does not
+     * belong is refused, not silently stored.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function assertFieldsOfType(array &$attributes, BusinessType $type, ?Item $item): void
+    {
+        $kind = $attributes['kind'] ?? $item?->kind;
+
+        if ($kind === ItemKind::Service) {
+            if (($attributes['prep_minutes'] ?? null) !== null) {
+                throw new InvalidArgumentException('A service has no preparation time.');
+            }
+
+            return;
+        }
+
+        if ($type === BusinessType::Food) {
+            if (($attributes['sku'] ?? null) !== null) {
+                throw new InvalidArgumentException('A food item has no SKU.');
+            }
+
+            // Variable parents keep the 0 SyncItemVariantsAction gives them.
+            $variable = ($attributes['product_type'] ?? $item?->product_type) === ProductType::Variable;
+            if (! $variable && array_key_exists('stock_qty', $attributes) && $attributes['stock_qty'] !== null) {
+                throw new InvalidArgumentException('A food item has no stock count: mark it available or unavailable.');
+            }
+
+            return;
+        }
+
+        if (($attributes['prep_minutes'] ?? null) !== null) {
+            throw new InvalidArgumentException('Only a food item has a preparation time.');
+        }
+    }
+
+    /**
      * Checked here as well as on the forms: the selling price is never above
      * the original price, and a SKU is unique within the store (decision 9).
      *
@@ -108,6 +172,10 @@ final class UpsertItemAction
 
         if ($kind === null || ($item !== null && $item->kind === $kind)) {
             return;
+        }
+
+        if ($item !== null) {
+            throw new InvalidArgumentException('A listing cannot change between product and service. Add it as a new listing instead.');
         }
 
         if (! SellerItemKinds::allows($seller, $kind)) {

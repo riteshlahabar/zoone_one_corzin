@@ -68,6 +68,11 @@
                             <span>&middot;</span>
                         @endif
                         <span>Sold as <b>{{ $selected->unit_label }}</b></span>
+                        {{-- Food (decision #51): the item's own preparation time, else the store's. --}}
+                        @if ($item->prep_minutes !== null)
+                            <span>&middot;</span>
+                            <span>Ready in about <b>{{ $item->prep_minutes }} min</b></span>
+                        @endif
                         @if ($category)
                             <span>&middot;</span>
                             <span>{{ $category->name }}</span>

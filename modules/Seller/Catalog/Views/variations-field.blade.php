@@ -1,6 +1,8 @@
 {{-- A Variable product's variations (CollectsNewVariants). Add: rows saved with
      the product. Edit: a pointer to the Variations card below. --}}
 @php($axes = $this->variationAttributes())
+{{-- A food portion has no stock count or SKU (decisions #51, #58). --}}
+@php($food = $this->foodForm())
 
 @if ($this->isEditing())
     @php($count = $this->existingVariantCount())
@@ -29,8 +31,10 @@
                         @endforeach
                         <th>Original price (₹)</th>
                         <th>Selling price (₹) <span class="text-danger">*</span></th>
-                        <th>Stock <span class="text-danger">*</span></th>
-                        <th>SKU</th>
+                        @unless ($food)
+                            <th>Stock <span class="text-danger">*</span></th>
+                            <th>SKU</th>
+                        @endunless
                         <th></th>
                     </tr>
                 </thead>
@@ -50,7 +54,8 @@
                                     @error($name)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                 </td>
                             @endforeach
-                            @foreach ([['compare_at_rupees', 'number', 'Optional'], ['price_rupees', 'number', '0.00'], ['stock_qty', 'number', '0'], ['sku', 'text', 'Optional']] as [$key, $type, $ph])
+                            @foreach ($food ? [['compare_at_rupees', 'number', 'Optional'], ['price_rupees', 'number', '0.00']]
+                                : [['compare_at_rupees', 'number', 'Optional'], ['price_rupees', 'number', '0.00'], ['stock_qty', 'number', '0'], ['sku', 'text', 'Optional']] as [$key, $type, $ph])
                                 @php($name = "newVariants.{$i}.{$key}")
                                 <td data-crud-field="{{ $name }}">
                                     <input type="{{ $type }}" placeholder="{{ $ph }}" aria-label="{{ $key }}"
@@ -76,6 +81,6 @@
         <i class="fa-solid fa-plus me-1"></i> Add a variation
     </button>
     <small class="form-text f-light d-block mt-1">
-        Add only the combinations you sell. A photo for each variation can be added after saving.
+        {{ $food ? 'Add each portion you serve, such as Half and Full, with its own price.' : 'Add only the combinations you sell.' }} A photo for each variation can be added after saving.
     </small>
 @endif

@@ -32,11 +32,14 @@ trait ValidatesItemForm
             'form.short_description' => ['nullable', 'string', 'max:255'],
             'form.product_type' => ['required', Rule::enum(ProductType::class)],
             ...($this->variableForm() ? [] : $this->simplePriceRules()),
+            // Decisions #51 and #58: a food item has no SKU or stock count.
+            ...($this->foodForm() ? ['form.sku' => ['prohibited'], 'form.stock_qty' => ['prohibited']] : []),
             'form.description' => ['nullable', 'string', 'max:2000'],
             'form.specifications' => ['nullable', 'string', 'max:5000', $this->specificationRule()],
             'form.return_policy' => ['nullable', 'string', 'max:500'],
             'form.is_in_stock' => ['boolean'],
             'form.gst_rate_id' => ['nullable', Rule::exists('gst_rates', 'id')->where('is_active', true)],
+            'form.prep_minutes' => $this->foodForm() ? ['nullable', 'integer', 'min:1', 'max:240'] : ['prohibited'],
             ...$this->extraRules(),
             ...$this->attributeRules(),
             ...$this->photoRules(),
@@ -73,6 +76,12 @@ trait ValidatesItemForm
             'form.compare_at_rupees.numeric' => 'The original price must be a number, such as 299.',
             'form.compare_at_rupees.min' => 'A price cannot be negative.',
             'form.sku.max' => 'Keep the SKU under 60 characters.',
+            'form.sku.prohibited' => 'A food item has no SKU.',
+            'form.stock_qty.prohibited' => 'A food item has no stock count: mark it available or unavailable.',
+            'form.prep_minutes.integer' => 'Enter the preparation time in whole minutes, such as 20.',
+            'form.prep_minutes.min' => 'The preparation time must be at least 1 minute.',
+            'form.prep_minutes.max' => 'The preparation time cannot exceed 240 minutes.',
+            'form.prep_minutes.prohibited' => 'Only a food item has a preparation time.',
         ];
     }
 
@@ -107,6 +116,14 @@ trait ValidatesItemForm
 
     private function stockFields(): array
     {
+        if ($this->foodForm()) {
+            return [
+                Field::checkbox('is_in_stock', 'Available')->width(4)
+                    ->hint('Switch off when you cannot serve it, such as when sold out for the day.'),
+                $this->prepField(),
+            ];
+        }
+
         $inStock = Field::checkbox('is_in_stock', 'In stock')
             ->hint('Switch off to pause selling without changing the quantity.');
 
@@ -116,6 +133,13 @@ trait ValidatesItemForm
                 ->hint('How many you have. Goes down with each order; at 0 the item stops selling.'),
             $inStock->width(8),
         ];
+    }
+
+    private function prepField(): Field
+    {
+        return Field::number('prep_minutes', 'Preparation time (minutes)')->width(4)
+            ->placeholder('20')
+            ->hint('Optional. Left blank, your store preparation time is used.');
     }
 
     /** @return list<Field> */

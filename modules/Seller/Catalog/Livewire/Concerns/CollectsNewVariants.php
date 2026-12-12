@@ -70,8 +70,14 @@ trait CollectsNewVariants
             'newVariants' => ['required', 'array', 'min:1', 'max:'.self::MAX_NEW_VARIANTS, $this->distinctCombinationRule()],
             'newVariants.*.compare_at_rupees' => ['nullable', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES],
             'newVariants.*.price_rupees' => ['required', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES, $this->notAboveOriginalRule()],
-            'newVariants.*.stock_qty' => ['required', 'integer', 'min:0', 'max:1000000'],
-            'newVariants.*.sku' => ['nullable', 'string', 'max:60', 'distinct:ignore_case', $this->skuFreeRule()],
+            // A food portion is available or not: no stock count, no SKU (decision #51).
+            ...($this->foodForm() ? [
+                'newVariants.*.stock_qty' => ['prohibited'],
+                'newVariants.*.sku' => ['prohibited'],
+            ] : [
+                'newVariants.*.stock_qty' => ['required', 'integer', 'min:0', 'max:1000000'],
+                'newVariants.*.sku' => ['nullable', 'string', 'max:60', 'distinct:ignore_case', $this->skuFreeRule()],
+            ]),
         ];
 
         foreach ($this->variationAttributes() as $attribute) {
@@ -96,6 +102,8 @@ trait CollectsNewVariants
             'newVariants.*.stock_qty.min' => 'The stock quantity cannot be negative.',
             'newVariants.*.sku.max' => 'Keep the SKU under 60 characters.',
             'newVariants.*.sku.distinct' => 'Two variations have the same SKU.',
+            'newVariants.*.stock_qty.prohibited' => 'A food portion has no stock count.',
+            'newVariants.*.sku.prohibited' => 'A food portion has no SKU.',
         ];
 
         foreach ($this->variationAttributes() as $attribute) {
