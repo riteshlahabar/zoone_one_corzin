@@ -67,10 +67,13 @@ class CategoryForm extends ResourceForm
             ->section('Details', [
                 Field::select('parent_id', 'Parent category', $catalog->rootCategoryOptions($this->categoryId))->width(4)
                     ->placeholder('None — a marketplace category')
-                    ->hint('Pick a marketplace category to make this a subcategory of it.'),
-                Field::select('business_type', 'Business type', $catalog->businessTypeOptions())->width(4)
-                    ->placeholder('Product, Food or Service')
-                    ->hint('Needed for a marketplace category. A subcategory inherits its parent\'s.'),
+                    ->hint('Pick a marketplace category to make this a subcategory of it.')->live(),
+                // Point 67: a subcategory inherits its parent's business type, so it is not asked again.
+                ...(($this->form['parent_id'] ?? '') === '' ? [
+                    Field::select('business_type', 'Business type', $catalog->businessTypeOptions())->width(4)
+                        ->placeholder('Product, Food or Service')
+                        ->hint('Product, Food or Service. Its subcategories inherit it.'),
+                ] : []),
                 Field::text('name', 'Name')->required()->width(4),
                 Field::number('sort_order', 'Sort order')->required()->width(4),
                 Field::select('default_gst_rate_id', 'Default GST rate', app(GstRateRepositoryContract::class)->options())->width(4)

@@ -4909,3 +4909,8 @@ Ask all necessary questions together before starting implementation.
 - Only screens that exist are listed. Not shown until built/approved: Add Vendor (question 12), Stores (multiple stores), Brands (question 13), Service Bookings, Expired Subscriptions, Category/Vendor commission sub-menus and Commission History (points 76–80), Customer Complaints, Vendor Support, Payment Settings, Admin Roles and Permissions, Homepage Content.
 - Sidebar entries can carry route parameters, so filtered views need no extra routes or tables. Admin order list gained a Product / Food orders filter.
 - Smoke suite 1077 passed. Browser: Food Orders lists only Shree Restaurant's orders; Pending Approvals lists only New Cloth Store.
+
+### Categories and subcategories (points 66–68, 12-12-2026)
+
+- Point 67: the category form asks for the business type only for a marketplace category; choosing a parent hides it, and a subcategory inherits the parent's type (the backend already stored none for subcategories). Point 66: name, business type, image (direct upload), display order, active; deletion stays blocked while stores, subcategories, listings or orders depend on it. Slug column left as is (rule 11).
+- Point 68: dynamic attributes per subcategory already in place; brands are the "Brand" dropdown attribute until question 13 is answered.
