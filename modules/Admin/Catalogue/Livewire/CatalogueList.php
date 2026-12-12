@@ -12,6 +12,7 @@ use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
 use App\Models\Category;
+use App\Models\Seller;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
@@ -70,6 +71,10 @@ class CatalogueList extends DataTable
             ])
             ->filters([
                 Filter::select('status', 'Status', ItemStatus::options()),
+                // Point 23: by seller's store, marketplace category and subcategory.
+                Filter::select('seller_id', 'Store', Seller::query()->orderBy('store_name')->pluck('store_name', 'id')->all()),
+                Filter::select('marketplace', 'Category', Category::query()->whereNull('parent_id')
+                    ->ofBusinessType($type)->orderBy('name')->pluck('name', 'id')->all())->custom(),
                 Filter::select('category_id', 'Subcategory', $this->subcategoryOptions($type)),
                 Filter::select('availability', 'Availability', [
                     'sellable' => 'On sale now',
@@ -84,6 +89,12 @@ class CatalogueList extends DataTable
 
     protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
     {
+        if ($key === 'marketplace') {
+            $query->whereHas('category', fn (Builder $c) => $c->where('parent_id', (int) $value));
+
+            return;
+        }
+
         if ($key !== 'availability') {
             return;
         }
