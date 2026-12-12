@@ -57,7 +57,7 @@ trait ManagesOwnStores
     private function storeFacts(Seller $store): array
     {
         $count = app(StoreListingCount::class);
-        $slab = app(SellerRepositoryContract::class)->effectiveCommissionSlab($store);
+        $rates = app(SellerRepositoryContract::class)->commissionByCategory($store);
         $categories = collect([$store->category, ...$store->extraCategories])->filter()
             ->map(fn (Category $c): string => $c->name)->unique()->values()->all();
 
@@ -69,7 +69,9 @@ trait ManagesOwnStores
             'remaining' => $count->remaining($store),
             'noun' => $count->noun($store),
             // Read-only for sellers: set by ZooneOne (requirement 13).
-            'commission' => $slab === null ? 'Not set' : $slab->ratePercent().($slab->flatFee()->isZero() ? '' : ' + '.$slab->flatFee()->format()),
+            // Point 77: rate and source per marketplace category.
+            'commission' => $rates === [] ? 'Not set' : collect($rates)
+                ->map(fn (array $r): string => count($rates) > 1 ? $r['category'].': '.$r['label'] : $r['label'])->implode(' · '),
         ];
     }
 }

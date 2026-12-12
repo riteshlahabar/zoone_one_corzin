@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * used is snapshotted onto the order, so editing a slab never rewrites history.
  */
 #[Fillable([
-    'name', 'business_type', 'seller_id', 'rate_bps',
+    'name', 'business_type', 'category_id', 'seller_id', 'rate_bps',
     'flat_fee_paise', 'effective_from', 'effective_to', 'is_active',
 ])]
 class CommissionSlab extends Model
@@ -78,8 +78,16 @@ class CommissionSlab extends Model
     protected function verticalLabel(): Attribute
     {
         return Attribute::get(
-            fn (): string => $this->business_type?->label() ?? 'Every business type',
+            fn (): string => $this->category_id !== null
+                ? 'Category: '.($this->category?->name ?? '#'.$this->category_id)
+                : ($this->business_type?->label() ?? 'Every business type'),
         );
+    }
+
+    /** Point 76: the marketplace category this slab prices, when it is a category commission. */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
     }
 
     public function flatFee(): Money

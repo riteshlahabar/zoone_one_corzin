@@ -78,22 +78,28 @@ final class PlaceOrderAction
         $this->assertMinimumMet($priced, $seller->store_name);
 
         $delivery = $this->resolveDelivery($seller, $data);
-        $slab = $this->resolveSlab($seller);
+        // Point 78: commission per line, at the rate of the line's own
+        // marketplace category (a store may sell in several categories).
+        $slabs = array_map(
+            fn (PricedLine $line): CommissionSlab => $this->resolveSlab($seller, $this->marketplaceCategoryOf($line)),
+            $priced->availableLines(),
+        );
 
         $lines = array_map(
-            fn (PricedLine $line): OrderLineData => OrderLineData::fromItem(
+            fn (PricedLine $line, CommissionSlab $slab): OrderLineData => OrderLineData::fromItem(
                 $line->item,
                 $line->quantity,
                 $slab,
                 $this->gstRates->bpsFor($line->item, $seller),
             ),
             $priced->availableLines(),
+            $slabs,
         );
 
         // Seller coupon: re-checked here, then shared across the lines so
         // commission and GST are taken on the discounted amounts.
         $coupon = $this->basketCoupon->forCheckout($cart, $priced);
-        $lines = $this->basketCoupon->allocate($lines, $coupon, $slab);
+        $lines = $this->basketCoupon->allocate($lines, $coupon, $slabs);
 
         $totals = OrderTotals::fromLines(
             $lines,
@@ -218,9 +224,16 @@ final class PlaceOrderAction
      *
      * @throws CheckoutBlockedException
      */
-    private function resolveSlab(Seller $seller): CommissionSlab
+    private function marketplaceCategoryOf(PricedLine $line): ?int
     {
-        $slab = $this->sellers->effectiveCommissionSlab($seller);
+        $category = $line->item->loadMissing('category')->category;
+
+        return $category === null ? null : (int) ($category->parent_id ?? $category->id);
+    }
+
+    private function resolveSlab(Seller $seller, ?int $categoryId = null): CommissionSlab
+    {
+        $slab = $this->sellers->effectiveCommissionSlab($seller, $categoryId);
 
         if ($slab === null) {
             throw CheckoutBlockedException::storeNotReady($seller->store_name);

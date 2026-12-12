@@ -19,7 +19,10 @@ trait ResolvesSubcategoryName
         $wanted = mb_strtolower(trim($name));
 
         foreach ($this->ownSubcategories() as $id => $label) {
-            if (mb_strtolower($label) === $wanted) {
+            // "Category › Subcategory" when the store sells in several categories.
+            $short = mb_strtolower(trim((string) last(explode('›', $label))));
+
+            if (mb_strtolower($label) === $wanted || $short === $wanted) {
                 return (int) $id;
             }
         }
@@ -38,8 +41,6 @@ trait ResolvesSubcategoryName
     /** @return array<int, string> */
     private function ownSubcategories(): array
     {
-        $categoryId = $this->store()->category_id;
-
-        return $categoryId === null ? [] : app(CatalogRepositoryContract::class)->subcategoryOptions((int) $categoryId);
+        return app(CatalogRepositoryContract::class)->storeSubcategoryOptions($this->store());
     }
 }

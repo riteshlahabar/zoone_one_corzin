@@ -36,6 +36,7 @@ class CommissionSlabList extends DataTable
     /** @var array<string, string> */
     private const SCOPES = [
         'shared' => 'Shared slab',
+        'category' => 'Category commission',
         'override' => 'Per-seller override',
     ];
 
@@ -56,7 +57,7 @@ class CommissionSlabList extends DataTable
         return TableConfig::make('Commission')
             ->columns([
                 Column::text('name', 'Slab')->sortable()->searchable(),
-                Column::text('vertical_label', 'Business type'),
+                Column::text('vertical_label', 'Applies to'),
                 Column::text('seller.store_name', 'Override for')->searchable(),
                 Column::text('rate_display', 'Rate')->sortable('rate_bps'),
                 Column::money('flat_fee_paise', 'Flat fee')->sortable(),
@@ -100,9 +101,11 @@ class CommissionSlabList extends DataTable
     protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
     {
         match ($key) {
-            'scope' => $value === 'override'
-                ? $query->whereNotNull('seller_id')
-                : $query->whereNull('seller_id'),
+            'scope' => match ($value) {
+                'override' => $query->whereNotNull('seller_id'),
+                'category' => $query->whereNull('seller_id')->whereNotNull('category_id'),
+                default => $query->whereNull('seller_id'),
+            },
             'in_force' => $this->applyInForce($query, (string) $value),
             default => null,
         };

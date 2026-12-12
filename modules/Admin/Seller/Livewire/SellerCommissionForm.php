@@ -144,6 +144,14 @@ class SellerCommissionForm extends ResourceForm
             : app(SellerRepositoryContract::class)->effectiveCommissionSlab($seller);
     }
 
+    /** @return list<array{category: string, slab: ?CommissionSlab, source: string, label: string}> */
+    public function commissionByCategory(): array
+    {
+        $seller = app(SellerRepositoryContract::class)->find($this->sellerId);
+
+        return $seller === null ? [] : app(SellerRepositoryContract::class)->commissionByCategory($seller);
+    }
+
     /** @return Collection<int, CommissionSlab> Past and future overrides, newest first. */
     public function overrides(): Collection
     {

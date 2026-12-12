@@ -34,11 +34,7 @@ trait PicksSubcategory
     /** @return array<int, string> id => name */
     public function subcategoryChoices(): array
     {
-        $categoryId = $this->store()->category_id;
-
-        return $categoryId === null
-            ? []
-            : app(CatalogRepositoryContract::class)->subcategoryOptions((int) $categoryId);
+        return app(CatalogRepositoryContract::class)->storeSubcategoryOptions($this->store());
     }
 
     /** @return array<string, mixed> */

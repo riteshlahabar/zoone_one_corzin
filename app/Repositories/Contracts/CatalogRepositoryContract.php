@@ -6,6 +6,7 @@ namespace App\Repositories\Contracts;
 
 use App\Enums\BusinessType;
 use App\Models\Category;
+use App\Models\Seller;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -73,4 +74,7 @@ interface CatalogRepositoryContract
 
     /** Every subcategory id of a category (none for a subcategory). @return list<int> */
     public function descendantIds(Category $category): array;
+
+    /** @return array<int, string> Subcategories of every marketplace category the store sells in (point 98). */
+    public function storeSubcategoryOptions(Seller $seller): array;
 }

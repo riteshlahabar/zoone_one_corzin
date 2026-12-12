@@ -78,7 +78,13 @@ interface SellerRepositoryContract
     public function commissionOverrides(Seller $seller): Collection;
 
     /** The slab a new order would snapshot today: the override if one is live, else the business type's default. */
-    public function effectiveCommissionSlab(Seller $seller): ?CommissionSlab;
+    public function effectiveCommissionSlab(Seller $seller, ?int $categoryId = null): ?CommissionSlab;
+
+    /** @return array{slab: ?CommissionSlab, source: string} The rate and where it came from (point 77). */
+    public function commissionWithSource(Seller $seller, ?int $categoryId = null): array;
+
+    /** @return list<array{category: string, slab: ?CommissionSlab, source: string, label: string}> */
+    public function commissionByCategory(Seller $seller): array;
 
     /**
      * The most recently registered stores, any status, for the admin dashboard.

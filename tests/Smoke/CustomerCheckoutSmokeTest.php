@@ -4,19 +4,27 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
+use App\Actions\Catalog\Data\ItemData;
+use App\Actions\Catalog\PublishOwnItemAction;
+use App\Actions\Catalog\UpsertItemAction;
 use App\Actions\Order\Data\PlaceOrderData;
 use App\Actions\Order\PlaceOrderAction;
+use App\Actions\Seller\SetSellerCommissionAction;
 use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
 use App\Enums\UserRole;
 use App\Exceptions\CheckoutBlockedException;
 use App\Models\Cart;
 use App\Models\CartLine;
+use App\Models\Category;
 use App\Models\CommissionSlab;
 use App\Models\Item;
 use App\Models\Order;
 use App\Models\User;
 use App\Repositories\Contracts\OrderRepositoryContract;
+use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Support\IstDate;
+use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\TestCase;
@@ -101,6 +109,44 @@ final class CustomerCheckoutSmokeTest extends TestCase
         $this->assertSame((int) $this->slab->id, (int) $line->commission_slab_id);
         $this->assertSame(1000, $line->commission_rate_bps);
         $this->assertSame(2000, $line->commission_paise);
+    }
+
+    /** Points 76–78: each line pays its own marketplace category's commission; a store override beats it. */
+    public function test_commission_is_worked_out_per_line_by_marketplace_category(): void
+    {
+        $electronics = Category::query()->create([
+            'business_type' => $this->marketplaceCategory->business_type?->value,
+            'name' => 'Electronics', 'slug' => 'electronics', 'sort_order' => 9, 'is_active' => true,
+        ]);
+        $phones = Category::query()->create([
+            'parent_id' => $electronics->id, 'name' => 'Phones', 'slug' => 'phones', 'sort_order' => 1, 'is_active' => true,
+        ]);
+        $this->store->extraCategories()->attach($electronics->id);
+        $categorySlab = CommissionSlab::query()->create([
+            'name' => 'Electronics 5%', 'business_type' => $electronics->business_type?->value, 'category_id' => $electronics->id,
+            'rate_bps' => 500, 'effective_from' => IstDate::today(), 'is_active' => true,
+        ]);
+
+        $phone = app(UpsertItemAction::class)->handle(ItemData::fromArray([
+            'seller_id' => $this->store->id, 'category_id' => $phones->id, 'name' => 'Phone', 'unit_label' => '1 pc', 'price_rupees' => '100',
+        ]));
+        $phone = app(PublishOwnItemAction::class)->handle($phone, $this->marketplaceAdmin);
+
+        $sellers = app(SellerRepositoryContract::class);
+        $this->assertSame('Category commission', $sellers->commissionWithSource($this->store->refresh(), $electronics->id)['source']);
+
+        $cart = $this->addToBasket($this->item, 1);
+        $this->addToBasket($phone, 1);
+        $order = app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart->refresh(), $this->makeAddress()));
+
+        $this->assertSame(1000, (int) $order->lines->firstWhere('item_id', $this->item->id)->commission_rate_bps);
+        $phoneLine = $order->lines->firstWhere('item_id', $phone->id);
+        $this->assertSame((int) $categorySlab->id, (int) $phoneLine->commission_slab_id);
+        $this->assertSame(500, (int) $phoneLine->commission_paise);
+
+        // A store's own override comes first, for every category.
+        app(SetSellerCommissionAction::class)->handle($this->store, 1500, Money::zero(), IstDate::today(), $this->marketplaceAdmin);
+        $this->assertSame('Store override', $sellers->commissionWithSource($this->store, $electronics->id)['source']);
     }
 
     public function test_the_address_is_copied_and_survives_the_address_being_deleted(): void

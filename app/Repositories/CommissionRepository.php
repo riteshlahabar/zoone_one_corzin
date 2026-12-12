@@ -16,7 +16,7 @@ final class CommissionRepository implements CommissionRepositoryContract
 {
     public function slabQuery(): Builder
     {
-        return CommissionSlab::query()->with(['seller:id,seller_account_id,is_published,store_name']);
+        return CommissionSlab::query()->with(['seller:id,seller_account_id,is_published,store_name', 'category:id,name']);
     }
 
     public function find(int $id): ?CommissionSlab
@@ -47,19 +47,24 @@ final class CommissionRepository implements CommissionRepositoryContract
         return $references;
     }
 
-    public function overlappingSharedSlabs(CommissionSlab|int|null $ignore, ?string $businessType, string $from, ?string $to): Collection
+    public function overlappingSharedSlabs(CommissionSlab|int|null $ignore, ?string $businessType, string $from, ?string $to, ?int $categoryId = null): Collection
     {
         $ignoreId = $ignore instanceof CommissionSlab ? $ignore->id : $ignore;
 
         return CommissionSlab::query()
             ->whereNull('seller_id')
             ->where('is_active', true)
-            // whereNull, not where(..., null): the seeded "Platform default"
-            // slab carries no business type.
+            // A category commission only runs into another of the same category.
             ->when(
-                $businessType === null,
-                fn (Builder $q) => $q->whereNull('business_type'),
-                fn (Builder $q) => $q->where('business_type', $businessType),
+                $categoryId !== null,
+                fn (Builder $q) => $q->where('category_id', $categoryId),
+                fn (Builder $q) => $q->whereNull('category_id')->when(
+                    // whereNull, not where(..., null): the seeded "Platform
+                    // default" slab carries no business type.
+                    $businessType === null,
+                    fn (Builder $q) => $q->whereNull('business_type'),
+                    fn (Builder $q) => $q->where('business_type', $businessType),
+                ),
             )
             ->when($ignoreId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreId))
             // Two windows overlap unless one ends before the other starts.
@@ -95,7 +100,15 @@ final class CommissionRepository implements CommissionRepositoryContract
             ->orderByDesc('effective_from')->orderByDesc('id');
 
         // A business type's own shared slab first, then the platform-wide one.
-        return ($type === null ? null : CommissionSlab::query()->where('business_type', $type->value)->tap($live)->first())
-            ?? CommissionSlab::query()->whereNull('business_type')->tap($live)->first();
+        // Category commissions are not defaults: they are asked for by category.
+        return ($type === null ? null : CommissionSlab::query()->whereNull('category_id')->where('business_type', $type->value)->tap($live)->first())
+            ?? CommissionSlab::query()->whereNull('category_id')->whereNull('business_type')->tap($live)->first();
+    }
+
+    /** The live commission set for one marketplace category (point 76), if any. */
+    public function forCategory(int $categoryId): ?CommissionSlab
+    {
+        return CommissionSlab::query()->whereNull('seller_id')->where('category_id', $categoryId)
+            ->effectiveOn(IstDate::today())->orderByDesc('effective_from')->orderByDesc('id')->first();
     }
 }

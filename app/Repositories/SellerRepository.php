@@ -249,16 +249,66 @@ final class SellerRepository implements SellerRepositoryContract
             ->get();
     }
 
-    public function effectiveCommissionSlab(Seller $seller): ?CommissionSlab
+    /**
+     * Points 76–77: the commission that applies, in order — the store's own
+     * override, the marketplace category's commission, the business type's
+     * default, the platform default. A 0 % slab is a real rate, never "missing".
+     * $categoryId is the marketplace (top-level) category of the line; without
+     * one, the store's main category.
+     */
+    public function effectiveCommissionSlab(Seller $seller, ?int $categoryId = null): ?CommissionSlab
     {
-        $today = IstDate::today();
+        return $this->commissionWithSource($seller, $categoryId)['slab'];
+    }
 
-        return CommissionSlab::query()
+    /**
+     * Point 77: the rate and its source for each marketplace category the
+     * store sells in (main category first, then its extra categories).
+     *
+     * @return list<array{category: string, slab: ?CommissionSlab, source: string, label: string}>
+     */
+    public function commissionByCategory(Seller $seller): array
+    {
+        $seller->loadMissing(['category:id,name,parent_id', 'extraCategories:id,name,parent_id']);
+
+        return collect([$seller->category, ...$seller->extraCategories])->filter()->unique('id')->values()
+            ->map(function ($category) use ($seller): array {
+                $marketplaceId = (int) ($category->parent_id ?? $category->id);
+                ['slab' => $slab, 'source' => $source] = $this->commissionWithSource($seller, $marketplaceId);
+
+                return [
+                    'category' => (string) $category->name,
+                    'slab' => $slab,
+                    'source' => $source,
+                    'label' => $slab === null ? 'Not set' : $slab->ratePercent().($slab->flatFee()->isZero() ? '' : ' + '.$slab->flatFee()->format()).' ('.$source.')',
+                ];
+            })->all();
+    }
+
+    /** @return array{slab: ?CommissionSlab, source: string} */
+    public function commissionWithSource(Seller $seller, ?int $categoryId = null): array
+    {
+        $commissions = app(CommissionRepositoryContract::class);
+        $own = CommissionSlab::query()
             ->where('seller_id', $seller->id)
-            ->effectiveOn($today)
+            ->effectiveOn(IstDate::today())
             ->orderByDesc('effective_from')
-            ->first()
-            ?? app(CommissionRepositoryContract::class)->sharedDefault($seller->businessType());
+            ->first();
+
+        if ($own !== null) {
+            return ['slab' => $own, 'source' => 'Store override'];
+        }
+
+        $categoryId ??= $seller->category_id === null ? null : (int) $seller->category_id;
+        $category = $categoryId === null ? null : $commissions->forCategory($categoryId);
+
+        if ($category !== null) {
+            return ['slab' => $category, 'source' => 'Category commission'];
+        }
+
+        $shared = $commissions->sharedDefault($seller->businessType());
+
+        return ['slab' => $shared, 'source' => $shared?->business_type !== null ? $shared->business_type->label().' default' : 'Platform default'];
     }
 
     public function latestRegistered(int $limit = 5): Collection

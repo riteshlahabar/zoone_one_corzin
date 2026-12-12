@@ -29,6 +29,7 @@ final readonly class CommissionSlabData
         public CarbonImmutable $effectiveFrom,
         public ?CarbonImmutable $effectiveTo,
         public bool $isActive,
+        public ?int $categoryId = null,
     ) {}
 
     /** @param  array<string, mixed>  $input  Already validated by the screen's rules(). */
@@ -42,6 +43,7 @@ final readonly class CommissionSlabData
             effectiveFrom: IstDate::parseDate((string) $input['effective_from']) ?? IstDate::today(),
             effectiveTo: IstDate::parseDate(self::nullIfBlank($input['effective_to'] ?? null)),
             isActive: (bool) ($input['is_active'] ?? true),
+            categoryId: (int) ($input['category_id'] ?? 0) > 0 ? (int) $input['category_id'] : null,
         );
     }
 
@@ -51,6 +53,7 @@ final readonly class CommissionSlabData
         return [
             'name' => $this->name,
             'business_type' => $this->businessType,
+            'category_id' => $this->categoryId,
             'rate_bps' => $this->rateBps,
             'flat_fee_paise' => $this->flatFee->toPaise(),
             'effective_from' => $this->effectiveFrom->toDateString(),

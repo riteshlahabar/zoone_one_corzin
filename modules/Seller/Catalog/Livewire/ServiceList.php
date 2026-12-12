@@ -158,8 +158,6 @@ final class ServiceList extends OwnCatalogTable
     /** @return array<int|string, string> */
     private function categoryOptions(): array
     {
-        $categoryId = $this->store()->category_id;
-
-        return $categoryId === null ? [] : app(CatalogRepositoryContract::class)->subcategoryOptions((int) $categoryId);
+        return app(CatalogRepositoryContract::class)->storeSubcategoryOptions($this->store());
     }
 }

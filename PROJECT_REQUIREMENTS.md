@@ -4971,3 +4971,10 @@ The owner asked to proceed; the recommended answers to questions 1–7 and 10–
 | 22–23 | Multi-store cart, order relations | Passed earlier today (#57) |
 | 24 | Ownership | Passed in tests — another account's store 404, cannot be selected |
 | 25 | Existing data | Passed — old stores still published and listed, 18 documents moved |
+
+### Points 76–78, 98, 99 (implemented)
+
+- **Point 99:** Marketplace Management menu = Marketplace Categories, Subcategories, Dynamic Attributes. Catalogue menu removed; admin sees listings at All Vendors → vendor → Vendor Listings (`admin.vendor.listings`), filtered by Products / Food items / Services, store, status, availability. Booking Questions moved under Settings.
+- **Points 76–78:** `commission_slabs.category_id` (migration `2026_12_17_100001`). Order: store override → marketplace category commission → business-type default → platform default. Worked out per order line by the line's marketplace category. Admin store commission screen and seller store page show rate and source per category. Commission list filter "Category commission".
+- **Point 98:** listings may be filed under subcategories of the store's main category or its further categories (`seller_categories`).
+- Tests: 1062 smoke tests; browser-checked on MariaDB (Clothing 7% category slab shown for store 6).

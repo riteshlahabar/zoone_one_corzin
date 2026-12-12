@@ -8,6 +8,7 @@ use App\Enums\BusinessType;
 use App\Models\CatalogAttribute;
 use App\Models\Category;
 use App\Models\CommissionSlab;
+use App\Models\Seller;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -87,6 +88,25 @@ final class CatalogRepository implements CatalogRepositoryContract
             ->active()
             ->ordered()
             ->pluck('name', 'id')
+            ->all();
+    }
+
+    /**
+     * Point 98: subcategories of every marketplace category the store may sell
+     * in. With one category the names stay plain; with several each is shown
+     * as "Category › Subcategory".
+     */
+    public function storeSubcategoryOptions(Seller $seller): array
+    {
+        $ids = $seller->marketplaceCategoryIds();
+
+        if (count($ids) <= 1) {
+            return $ids === [] ? [] : $this->subcategoryOptions($ids[0]);
+        }
+
+        return Category::query()->with('parent:id,name')->whereIn('parent_id', $ids)->active()->ordered()->get()
+            ->sortBy(fn (Category $c): int => (int) array_search((int) $c->parent_id, $ids, true))
+            ->mapWithKeys(fn (Category $c): array => [(int) $c->id => $c->parent->name.' › '.$c->name])
             ->all();
     }
 

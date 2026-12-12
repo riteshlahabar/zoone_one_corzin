@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A catalog row belonging to one store. Status and the admin stock block are
@@ -122,12 +123,22 @@ class Item extends Model
                 ? $this->category
                 : Category::query()->select(['id', 'parent_id'])->find($this->category_id);
 
+        if ($category?->parent_id === null) {
+            return false;
+        }
+
         $storeCategoryId = $this->relationLoaded('seller') && $this->seller !== null
             && array_key_exists('category_id', $this->seller->getAttributes())
                 ? $this->seller->category_id
                 : Seller::query()->whereKey($this->seller_id)->value('category_id');
 
-        return $category?->parent_id !== null && (int) $category->parent_id === (int) $storeCategoryId;
+        if ((int) $category->parent_id === (int) $storeCategoryId) {
+            return true;
+        }
+
+        // Point 98: or one of the store's further marketplace categories.
+        return DB::table('seller_categories')
+            ->where('seller_id', $this->seller_id)->where('category_id', $category->parent_id)->exists();
     }
 
     /** Values of the subcategory's dynamic attributes (and a variation's combination). */

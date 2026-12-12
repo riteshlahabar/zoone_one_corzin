@@ -91,7 +91,8 @@ final class BasketCoupon
      * @param  list<OrderLineData>  $lines
      * @return list<OrderLineData>
      */
-    public function allocate(array $lines, ?CouponQuote $quote, CommissionSlab $slab): array
+    /** @param  CommissionSlab|list<CommissionSlab>  $slab  one slab, or one per line (point 78) */
+    public function allocate(array $lines, ?CouponQuote $quote, CommissionSlab|array $slab): array
     {
         if ($quote === null || $quote->discount->isZero()) {
             return $lines;
@@ -102,10 +103,13 @@ final class BasketCoupon
             array_map(fn (OrderLineData $line): int => $line->lineTotal->toPaise(), $lines),
         );
 
+        $slabs = is_array($slab) ? array_values($slab) : array_fill(0, count($lines), $slab);
+
         return array_map(
-            fn (OrderLineData $line, int $share): OrderLineData => $line->withDiscount($share, $slab),
-            $lines,
+            fn (OrderLineData $line, int $share, CommissionSlab $lineSlab): OrderLineData => $line->withDiscount($share, $lineSlab),
+            array_values($lines),
             $shares,
+            $slabs,
         );
     }
 }

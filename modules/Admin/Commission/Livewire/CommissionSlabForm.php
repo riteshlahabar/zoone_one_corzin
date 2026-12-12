@@ -10,11 +10,13 @@ use App\Actions\Commission\UpdateCommissionSlabAction;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
+use App\Models\Category;
 use App\Models\CommissionSlab;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\CommissionRepositoryContract;
 use App\Support\IstDate;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 
 /**
@@ -67,6 +69,7 @@ class CommissionSlabForm extends ResourceForm
         $this->fillForm([
             'name' => $slab->name,
             'business_type' => (string) ($slab->business_type?->value ?? ''),
+            'category_id' => (string) ($slab->category_id ?? ''),
             'rate_percent' => number_format($slab->rate_bps / 100, 2, '.', ''),
             'flat_fee_rupees' => $slab->flatFee()->toRupees(),
             'effective_from' => IstDate::forInput($slab->effective_from),
@@ -91,6 +94,12 @@ class CommissionSlabForm extends ResourceForm
                     app(CatalogRepositoryContract::class)->businessTypeOptions(),
                 )->width(6)->placeholder('Every business type')
                     ->hint('Product, Food or Service default. Leave as Every business type for the platform-wide default.'),
+                Field::select(
+                    'category_id',
+                    'Marketplace category',
+                    app(CatalogRepositoryContract::class)->rootCategoryOptions(),
+                )->width(6)->placeholder('No category — a default slab')
+                    ->hint('Points 76–77: a rate for one marketplace category, e.g. Electronics 5%. Used before the business-type and platform defaults; a store override still comes first.'),
             ])
             ->section('The charge', [
                 Field::number('rate_percent', 'Commission rate')->required()->width(4)
@@ -117,6 +126,7 @@ class CommissionSlabForm extends ResourceForm
         return [
             'form.name' => ['required', 'string', 'max:120'],
             'form.business_type' => ['nullable', 'in:product,food,service'],
+            'form.category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->whereNull('parent_id')],
             'form.rate_percent' => ['required', 'numeric', 'min:0', 'max:100'],
             'form.flat_fee_rupees' => ['required', 'numeric', 'min:0', 'max:999999'],
             'form.effective_from' => ['required', 'date_format:Y-m-d'],
@@ -131,6 +141,7 @@ class CommissionSlabForm extends ResourceForm
             'form.name.required' => 'Give this slab a name an operator will recognise, like "Food standard".',
             'form.name.max' => 'Keep the slab name under 120 characters.',
             'form.business_type.in' => 'Choose Product, Food or Service.',
+            'form.category_id.exists' => 'Choose a marketplace category from the list.',
             'form.rate_percent.required' => 'Enter the commission rate as a percentage, for example 10.00.',
             'form.rate_percent.numeric' => 'The commission rate must be a percentage, for example 12.5.',
             'form.rate_percent.max' => 'A commission rate above 100% would charge more than the order is worth.',
@@ -144,7 +155,14 @@ class CommissionSlabForm extends ResourceForm
 
     protected function persist(): ?string
     {
-        $data = CommissionSlabData::fromArray($this->form);
+        $form = $this->form;
+
+        // A category commission belongs to its category's business type.
+        if ((int) ($form['category_id'] ?? 0) > 0) {
+            $form['business_type'] = (string) (Category::query()->find((int) $form['category_id'])?->business_type?->value ?? '');
+        }
+
+        $data = CommissionSlabData::fromArray($form);
 
         if (! $this->windowIsSane($data)) {
             return null;
@@ -190,6 +208,7 @@ class CommissionSlabForm extends ResourceForm
             businessType: $this->businessType(),
             from: $from,
             to: $this->blankToNull($this->form['effective_to'] ?? null),
+            categoryId: (int) ($this->form['category_id'] ?? 0) > 0 ? (int) $this->form['category_id'] : null,
         );
     }
 

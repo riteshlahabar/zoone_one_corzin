@@ -6,7 +6,25 @@
 
     $current = $this->effectiveSlab();
     $overrides = $this->overrides();
+    $byCategory = $this->commissionByCategory();
 @endphp
+@if (count($byCategory) > 0)
+    {{-- Point 77: the rate each of the store's marketplace categories pays, and why. --}}
+    <div class="table-responsive mb-3">
+        <table class="table table-sm mb-0">
+            <thead><tr><th>Category</th><th>Rate</th><th>Source</th></tr></thead>
+            <tbody>
+                @foreach ($byCategory as $row)
+                    <tr>
+                        <td>{{ $row['category'] }}</td>
+                        <td>{{ $row['slab']?->ratePercent() ?? 'Not set' }}@if ($row['slab'] && ! $row['slab']->flatFee()->isZero()) + {{ $row['slab']->flatFee()->format() }}@endif</td>
+                        <td>{{ $row['source'] }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+@endif
 <div class="row g-3">
     @if ($current === null)
         <div class="col-12">

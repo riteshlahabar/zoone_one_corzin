@@ -71,9 +71,10 @@ final class UpsertItemAction
     {
         $category = Category::query()->find($categoryId);
 
-        if ($seller->category_id === null
-            || $category === null
-            || (int) $category->parent_id !== (int) $seller->category_id) {
+        // Point 98: the main category or one of the store's further categories.
+        if ($category === null
+            || $category->parent_id === null
+            || ! in_array((int) $category->parent_id, $seller->marketplaceCategoryIds(), true)) {
             throw new InvalidArgumentException(
                 'Choose a subcategory of this store\'s own marketplace category.'
             );
