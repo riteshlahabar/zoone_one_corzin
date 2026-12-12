@@ -95,6 +95,7 @@ Route::livewire('offers/{id}', 'customer.offer.offer-details')->whereNumber('id'
  */
 Route::livewire('page/{slug}', 'customer.page.cms-page')->where('slug', '[a-z0-9-]+')->name('page');
 Route::get('brand/logo', BrandLogoController::class)->name('brand.logo');
+Route::get('brand/favicon', [BrandLogoController::class, 'favicon'])->name('brand.favicon');
 // A store with no cover shows its KYC shop photograph (see StoreShopPhotoController).
 Route::get('stores/{id}/photo', StoreShopPhotoController::class)->whereNumber('id')->name('store.photo');
 

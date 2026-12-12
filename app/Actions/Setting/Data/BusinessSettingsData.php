@@ -24,6 +24,8 @@ final readonly class BusinessSettingsData
         public bool $maintenanceEnabled,
         public ?string $maintenanceMessage,
         public int $minListingsToPublish = 5,
+        // Requirement 6.15: grace days after a subscription ends (default 3).
+        public int $subscriptionGraceDays = 3,
     ) {}
 
     /** @param  array<string, mixed>  $form  validated screen state */
@@ -45,6 +47,7 @@ final readonly class BusinessSettingsData
             maintenanceEnabled: (bool) ($form['maintenance_enabled'] ?? false),
             maintenanceMessage: $text('maintenance_message'),
             minListingsToPublish: max(0, (int) ($form['min_listings_to_publish'] ?? 5)),
+            subscriptionGraceDays: max(0, (int) ($form['subscription_grace_days'] ?? 3)),
         );
     }
 
@@ -65,6 +68,7 @@ final readonly class BusinessSettingsData
             'maintenance_enabled' => $this->maintenanceEnabled,
             'maintenance_message' => $this->maintenanceMessage,
             'min_listings_to_publish' => $this->minListingsToPublish,
+            'subscription_grace_days' => $this->subscriptionGraceDays,
         ];
     }
 }

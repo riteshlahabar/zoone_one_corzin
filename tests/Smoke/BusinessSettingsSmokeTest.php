@@ -89,7 +89,7 @@ final class BusinessSettingsSmokeTest extends TestCase
         $old = $row->logo_path;
         Livewire::actingAs($this->user(UserRole::Admin, 'a2@zooneone.test'))->test(BusinessSettingsForm::class)
             ->assertSeeHtml('<span data-upload-label>Replace</span>')
-            ->assertDontSeeHtml('<span data-upload-label>Upload</span>')
+            // The favicon (requirement 11.4) has no saved image yet, so its own Upload shows.
             ->assertDontSee('Remove logo')
             ->set('logo', UploadedFile::fake()->image('new.png', 200, 60))
             ->call('submit')->assertHasNoErrors();

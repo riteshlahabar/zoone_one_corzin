@@ -18,14 +18,24 @@ final class BrandLogoController
 {
     public function __invoke(BusinessSettingRepositoryContract $settings): Response
     {
-        $path = $settings->current()->logo_path;
+        return $this->stream($settings->current()->logo_path, asset('assets/customer/zoone-one-logo.webp'), 'logo');
+    }
+
+    /** Requirement 11.4: the favicon set in Business settings, else the bundled one. */
+    public function favicon(BusinessSettingRepositoryContract $settings): Response
+    {
+        return $this->stream($settings->current()->favicon_path ?? null, asset('favicon.ico'), 'favicon');
+    }
+
+    private function stream(?string $path, string $fallback, string $name): Response
+    {
         $disk = Storage::disk('local');
 
         if ($path === null || ! $disk->exists($path)) {
-            return redirect()->to(asset('assets/customer/zoone-one-logo.webp'));
+            return redirect()->to($fallback);
         }
 
-        return $disk->response($path, 'logo', [
+        return $disk->response($path, $name, [
             'Cache-Control' => 'public, max-age=300',
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; sandbox",

@@ -26,10 +26,11 @@ final class SaveBusinessSettingsAction
 
     public function __construct(private readonly BusinessSettingRepositoryContract $settings) {}
 
-    public function handle(BusinessSettingsData $data, ?UploadedFile $logo = null, bool $removeLogo = false): BusinessSetting
+    public function handle(BusinessSettingsData $data, ?UploadedFile $logo = null, bool $removeLogo = false, ?UploadedFile $favicon = null, bool $removeFavicon = false): BusinessSetting
     {
         $row = $this->settings->stored() ?? new BusinessSetting;
         $oldLogo = $row->logo_path;
+        $oldFavicon = $row->favicon_path;
 
         $row->fill($data->toAttributes());
 
@@ -39,10 +40,21 @@ final class SaveBusinessSettingsAction
             $row->logo_path = null;
         }
 
+        // Requirement 11.4: the favicon is the other editable branding image.
+        if ($favicon !== null) {
+            $row->favicon_path = $favicon->store(self::LOGO_DIR, 'local');
+        } elseif ($removeFavicon) {
+            $row->favicon_path = null;
+        }
+
         $row->save();
 
         if ($oldLogo !== null && $oldLogo !== $row->logo_path) {
             Storage::disk('local')->delete($oldLogo);
+        }
+
+        if ($oldFavicon !== null && $oldFavicon !== $row->favicon_path) {
+            Storage::disk('local')->delete($oldFavicon);
         }
 
         $this->settings->forget();

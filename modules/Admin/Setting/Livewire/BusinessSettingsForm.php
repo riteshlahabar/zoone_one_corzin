@@ -28,16 +28,22 @@ class BusinessSettingsForm extends ResourceForm
     /** Kept outside $form: a file upload binds to its own property. */
     public ?TemporaryUploadedFile $logo = null;
 
+    /** Requirement 11.4: the favicon is the other editable branding image. */
+    public ?TemporaryUploadedFile $favicon = null;
+
     public bool $hasLogo = false;
 
-    /** @var array{logo: bool} ticked by Remove: the logo is cleared and its file deleted on save */
-    public array $removeImages = ['logo' => false];
+    public bool $hasFavicon = false;
+
+    /** @var array{logo: bool, favicon: bool} ticked by Remove: cleared and its file deleted on save */
+    public array $removeImages = ['logo' => false, 'favicon' => false];
 
     public function mount(BusinessSettingRepositoryContract $settings): void
     {
         $row = $settings->current();
         $this->form = $this->blankForm();
         $this->hasLogo = filled($row->logo_path);
+        $this->hasFavicon = filled($row->favicon_path);
         $this->fillForm([
             ...$row->only(array_keys(BusinessSetting::DEFAULTS)),
             'seller_signup_enabled' => (bool) $row->seller_signup_enabled,
@@ -54,8 +60,10 @@ class BusinessSettingsForm extends ResourceForm
                 Field::text('business_name', 'Business name')->required()->width(6),
                 Field::view('logo', 'Logo', 'crud.image-field')->width(6)
                     ->hint('Optional. PNG, JPG or WebP, up to 1 MB. Without a logo the storefront shows the business name.'),
+                Field::view('favicon', 'Favicon', 'crud.image-field')->width(6)
+                    ->hint('Optional. Square PNG, 32–512 px, up to 256 KB. Shown in browser tabs; without one the ZOONE ONE icon is used.'),
                 Field::textarea('address', 'Address')->rows(2),
-            ], null, 'fa-solid fa-store')
+            ], 'Currency (INR) and timezone (IST) are fixed.', 'fa-solid fa-store')
             ->section('Support contact', [
                 Field::email('support_email', 'Support email')->width(6)->placeholder('support@yourdomain.in'),
                 Field::text('support_phone', 'Support phone')->width(6)->placeholder('+91 98765 43210'),
@@ -71,6 +79,8 @@ class BusinessSettingsForm extends ResourceForm
             ->section('Store publishing', [
                 Field::number('min_listings_to_publish', 'Minimum Listings Required to Publish Store')->required()->width(6)
                     ->hint('One minimum for Product, Food and Service stores. Counted per store: complete listings of its own type.'),
+                Field::number('subscription_grace_days', 'Subscription grace period')->required()->width(6)->suffix('days')
+                    ->hint('After a store\'s subscription ends it stays published this many days, then is unpublished. Default 3.'),
             ], 'A seller can publish a store only once it has this many listings.', 'fa-solid fa-store')
             ->section('Switches', [
                 Field::checkbox('seller_signup_enabled', 'Seller self-signup open')->width(6)
@@ -90,8 +100,22 @@ class BusinessSettingsForm extends ResourceForm
     }
 
     /** @return array{model: string, saved: ?string, removeFlag: ?string, shape: string} for crud.image-field */
+    public function updatedFavicon(): void
+    {
+        $this->removeImages['favicon'] = false;
+    }
+
     public function imageFieldState(string $key): array
     {
+        if ($key === 'favicon') {
+            return [
+                'model' => 'favicon',
+                'saved' => $this->hasFavicon ? route('customer.brand.favicon') : null,
+                'removeFlag' => $this->hasFavicon ? 'removeImages.favicon' : null,
+                'shape' => 'width:32px;height:32px',
+            ];
+        }
+
         return [
             'model' => 'logo',
             'saved' => $this->hasLogo ? route('customer.brand.logo') : null,
@@ -116,6 +140,8 @@ class BusinessSettingsForm extends ResourceForm
             BusinessSettingsData::fromArray($this->form),
             $this->logo,
             (bool) $this->removeImages['logo'],
+            $this->favicon,
+            (bool) $this->removeImages['favicon'],
         );
 
         session()->flash('success', 'Business settings saved. The storefront uses them straight away.');

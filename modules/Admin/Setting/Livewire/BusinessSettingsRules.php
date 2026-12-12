@@ -14,6 +14,7 @@ final class BusinessSettingsRules
 
         return [
             'form.min_listings_to_publish' => ['required', 'integer', 'min:0', 'max:1000'],
+            'form.subscription_grace_days' => ['required', 'integer', 'min:0', 'max:60'],
             'form.business_name' => ['required', 'string', 'max:80'],
             'form.support_email' => ['nullable', 'email', 'max:150'],
             'form.support_phone' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9][0-9 \-]{6,18}$/'],
@@ -28,6 +29,7 @@ final class BusinessSettingsRules
             'form.maintenance_message' => ['nullable', 'string', 'max:500'],
             // No SVG: an SVG can carry script, and the logo is served from this origin.
             'logo' => ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg,webp', 'mimetypes:image/png,image/jpeg,image/webp', 'max:1024', 'dimensions:max_width=2000,max_height=2000'],
+            'favicon' => ['nullable', 'file', 'image', 'mimes:png', 'mimetypes:image/png', 'max:256', 'dimensions:min_width=16,min_height=16,max_width=512,max_height=512'],
         ];
     }
 
@@ -45,6 +47,7 @@ final class BusinessSettingsRules
             'form.min_listings_to_publish.integer' => 'Enter a whole number, such as 5, 10 or 20.',
             'form.min_listings_to_publish.min' => 'The minimum cannot be negative.',
             'form.min_listings_to_publish.max' => 'Keep the minimum at 1000 or fewer.',
+            'form.subscription_grace_days.*' => 'Enter the grace period as 0 to 60 days.',
             'form.business_name.required' => 'Enter the business name shown on the storefront.',
             'form.business_name.max' => 'Keep the business name under 80 characters.',
             'form.support_email.email' => 'Enter a valid support email, e.g. support@yourdomain.in.',
@@ -65,6 +68,11 @@ final class BusinessSettingsRules
             'logo.max' => 'The logo must be 1 MB or smaller.',
             'logo.dimensions' => 'The logo must be at most 2000 × 2000 pixels.',
             'logo.uploaded' => 'The logo did not upload. It must be 1 MB or smaller.',
+            'favicon.image' => 'The favicon must be a PNG image.',
+            'favicon.mimes' => 'The favicon must be a PNG file.',
+            'favicon.mimetypes' => 'The favicon must be a PNG file.',
+            'favicon.max' => 'The favicon must be 256 KB or smaller.',
+            'favicon.dimensions' => 'The favicon must be between 16 and 512 pixels on each side.',
         ];
     }
 }
