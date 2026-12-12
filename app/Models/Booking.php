@@ -189,7 +189,7 @@ class Booking extends Model
     /** Requirement 7.1: how this booking is paid, in the customer's words. */
     public function paymentMethodLabel(): string
     {
-        return $this->payment_method === self::PAY_ONLINE ? 'Paid online' : 'Pay after service';
+        return $this->payment_method === self::PAY_ONLINE ? 'Online payment' : 'Pay after service';
     }
 
     public function paymentStatusLabel(): string

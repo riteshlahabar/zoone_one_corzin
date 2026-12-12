@@ -6218,3 +6218,19 @@ Automated smoke suite: **1084 passed, 0 failed** (25 new tests added during this
 | Mobile app | Customer mobile app | Not Tested | No app code in this repository | — | — |
 
 **Still awaiting your confirmation** (from the previous round): plan required only where a plan is offered for the store's category; CSV-only export; no online payment for quotation-only services; slot held during the 30-minute payment window.
+
+### Retest of the fixed points (12-12-2026, 22:35–22:45 IST)
+
+| # | Fix | Retest | Result |
+|---|---|---|---|
+| 1 | Category removal message | Added Bakery → listing in Cakes → remove: "This category still has 1 listing…" → listing deleted → "Category removed from this store." (browser) | Passed |
+| 2 | Booking payment labels | Booking 5: Online payment / Refunded; booking 6: Online payment / Awaiting payment; booking 3: Pay after service / Nothing charged (browser). Label changed from "Paid online" to "Online payment" so an unpaid online booking is not called paid | Passed |
+| 3 | Admin order shows the whole customer transaction | Order 12: reference, gateway order, both store orders with status (browser) | Passed |
+| 4 | Booking money rows protected | Delete rule RESTRICT on payments / wallet / settlement booking_id; deleting booking 4 refused by the database | Passed |
+| 5 | Renewal recorded once | Unique key present; a duplicate gateway payment id refused; renewal webhook test (automated) | Passed |
+| 6 | Booking completion and wallet entry in one transaction | Booking, Razorpay and subscription test files: 36 passed | Passed |
+| 7 | CSV-only export | Customer orders, wishlist and admin orders offer CSV only (browser) | Passed |
+| 8 | Booking reference in wallets | Seller and admin wallet ledger show ZSV-261212-4BNCYN (browser) | Passed |
+| 9 | Admin FSSAI / ticket messages | "FSSAI document verified." and "Reply sent." shown; seller sees Verified and the reply, ticket Answered (browser) | Passed |
+| 10 | Favicon on sign-in pages; delete wording | Favicon on storefront, customer, seller and admin sign-in pages; ordered item refusal says "Mark it unavailable" (browser) | Passed |
+| — | Regression | Full smoke suite 1084 passed, 0 failed | Passed |
