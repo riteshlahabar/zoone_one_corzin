@@ -57,15 +57,16 @@ trait WithBulkActions
             return;
         }
 
+        $this->notice = null;
         $ids = $this->selectedIds();
 
         if ($ids === []) {
             session()->flash('error', 'Tick at least one row first.');
-
-            return;
+        } else {
+            $this->handleBulkAction($key, $ids);
         }
 
-        $this->handleBulkAction($key, $ids);
+        $this->showFlashOnTable();
     }
 
     public function selectedCount(): int

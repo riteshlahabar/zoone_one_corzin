@@ -3,6 +3,13 @@
 <div class="container-fluid" @if ($config->poll) wire:poll.{{ $config->poll }} @endif>
     <div class="row">
         <div class="col-sm-12">
+            @if ($notice)
+                <div class="alert alert-{{ $notice['variant'] }} dark alert-dismissible fade show" role="alert"
+                    wire:key="table-notice-{{ md5($notice['text']) }}">
+                    <p class="mb-0">{{ $notice['text'] }}</p>
+                    <button class="btn-close" type="button" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            @endif
             <div class="card">
                 <div class="card-header pb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <div>

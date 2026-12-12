@@ -84,6 +84,11 @@ final class ServiceList extends OwnCatalogTable
             ->rowActions([
                 RowAction::edit(),
                 RowAction::make('stock', 'Available / unavailable')->icon('package')->variant('secondary'),
+                RowAction::delete()->confirm(
+                    'Delete this service permanently?',
+                    'Only possible if it was never ordered or booked. It is removed from carts and its photos are deleted.',
+                    'Delete',
+                ),
             ])
             ->bulkActions([
                 BulkAction::make('publish', 'Publish selected')->icon('send')->variant('success'),
@@ -109,6 +114,7 @@ final class ServiceList extends OwnCatalogTable
         match ($key) {
             'edit' => $this->openEdit($id),
             'stock' => $this->toggleStock($id),
+            'delete' => $this->deleteListing($id),
             default => null,
         };
     }

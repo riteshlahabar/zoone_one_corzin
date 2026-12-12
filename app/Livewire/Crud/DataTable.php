@@ -32,6 +32,9 @@ abstract class DataTable extends Component
     #[Url(as: 'sort', except: '')]
     public string $sortColumn = '';
 
+    /** @var array{variant: string, text: string}|null The last action's message, shown above the table. */
+    public ?array $notice = null;
+
     #[Url(as: 'dir', except: '')]
     public string $sortDirection = '';
 
@@ -119,7 +122,28 @@ abstract class DataTable extends Component
             return;
         }
 
+        $this->notice = null;
         $this->handleRowAction($key, $id);
+        $this->showFlashOnTable();
+    }
+
+    /**
+     * A row, bulk or import action runs in a Livewire request, so a session
+     * flash would only appear on some later page. It is shown above the
+     * table now instead, unless the action is leaving the page.
+     */
+    protected function showFlashOnTable(): void
+    {
+        if (\Livewire\store($this)->has('redirect')) {
+            return;
+        }
+
+        foreach (['error' => 'danger', 'warning' => 'warning', 'success' => 'success', 'info' => 'primary'] as $key => $variant) {
+            if (session()->has($key)) {
+                $this->notice ??= ['variant' => $variant, 'text' => (string) session($key)];
+                session()->forget($key);
+            }
+        }
     }
 
     public function export(string $format): StreamedResponse

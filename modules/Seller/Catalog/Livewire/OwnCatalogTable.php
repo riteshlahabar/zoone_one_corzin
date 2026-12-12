@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Catalog\Livewire;
 
+use App\Actions\Catalog\DeleteOwnListingAction;
 use App\Actions\Catalog\ToggleStockAction;
 use App\Enums\ItemKind;
+use App\Exceptions\DeleteBlockedException;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
 use App\Models\Item;
@@ -95,6 +97,28 @@ abstract class OwnCatalogTable extends DataTable
     protected function storeId(): int
     {
         return (int) $this->store()->id;
+    }
+
+    /**
+     * Permanently deletes a listing that was never ordered, booked or
+     * reviewed (decision #43); anything else can only be unpublished.
+     */
+    protected function deleteListing(int $id): void
+    {
+        $item = $this->ownItem($id);
+
+        if ($item === null) {
+            session()->flash('error', 'That listing is not in your catalog.');
+
+            return;
+        }
+
+        try {
+            app(DeleteOwnListingAction::class)->handle($item);
+            session()->flash('success', "\"{$item->name}\" was deleted.");
+        } catch (DeleteBlockedException) {
+            session()->flash('error', "\"{$item->name}\" has orders, bookings or reviews, so it cannot be deleted. Unpublish it to take it off sale.");
+        }
     }
 
     /**

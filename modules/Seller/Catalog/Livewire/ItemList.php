@@ -93,6 +93,11 @@ final class ItemList extends OwnCatalogTable
             ->rowActions([
                 RowAction::edit(),
                 RowAction::make('stock', 'In stock / out of stock')->icon('package')->variant('secondary'),
+                RowAction::delete()->confirm(
+                    'Delete this item permanently?',
+                    'Only possible if it was never ordered or booked. It is removed from carts and its photos are deleted.',
+                    'Delete',
+                ),
             ])
             ->bulkActions([
                 BulkAction::make('publish', 'Publish selected')->icon('send')->variant('success'),
@@ -161,6 +166,7 @@ final class ItemList extends OwnCatalogTable
             // becomes a URL this panel will then 404 on.
             'edit' => $this->openEdit($id),
             'stock' => $this->toggleStock($id),
+            'delete' => $this->deleteListing($id),
             default => null,
         };
     }

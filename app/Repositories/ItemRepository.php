@@ -202,7 +202,8 @@ final class ItemRepository implements ItemRepositoryContract
     {
         return Item::query()
             ->where('seller_id', $sellerId)
-            ->where('sku', $sku)
+            // Case-insensitive on every database: "ab-1" and "AB-1" are one SKU.
+            ->whereRaw('LOWER(sku) = ?', [mb_strtolower(trim($sku))])
             ->when($ignoreId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreId))
             ->exists();
     }

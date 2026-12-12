@@ -4174,3 +4174,10 @@ General instructions
 - **Verified:** test database backed up first (`/home/claude/tools/pre-price-conversion.sql`, local only); every converted value compared with the backup (0 differences); full order on MariaDB (cart → checkout → accept → deliver): order, lines, commission and ledger stored in rupees and shown correctly to customer, seller and admin; invoice PDF; reports, earnings, wallet, coupons, plans, settlements, listings with price sorting; plan saved at ₹999.50. Smoke suite 1078 passed.
 - **Not changed:** `config/seller.php` `withdrawal_min_paise` (a setting, not stored money). Online payment settlement not run in the browser (offline driver only).
 
+### Step B — listing deletion and list messages (#43, #60, 12-12-2026)
+
+- **Delete (#43):** sellers have a Delete row action on Products and Services lists (food items are products). `DeleteOwnListingAction` deletes only a listing (with its variations/packages) that was never ordered, booked or reviewed; it removes it from every cart and deletes its photo files when no other listing uses them. Otherwise the list says it cannot be deleted and to unpublish it (existing deactivation). Orders, bookings and financial records are untouched.
+- **Messages (#19/#60):** row, bulk and import actions on every list now show their success/error message above the table at once (`DataTable::$notice`), instead of losing it or showing it on a later page.
+- **SKU check** is now case-insensitive on every database.
+- **Test file (#60):** `tests/Smoke/ListingLifecycleSmokeTest.php` — delete with cart lines and photos, blocked delete message, required/removed attribute values, SKU uniqueness, decimal rupee storage. Smoke suite 1082 passed. Browser: blocked delete (ordered variable product) and allowed delete on MariaDB; admin attribute delete message now visible.
+

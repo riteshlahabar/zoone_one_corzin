@@ -61,6 +61,13 @@ trait WithCrudImport
 
     public function import(): void
     {
+        $this->notice = null;
+        $this->runImport();
+        $this->showFlashOnTable();
+    }
+
+    private function runImport(): void
+    {
         $this->validate(
             ['importFile' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:5120']],
             [
