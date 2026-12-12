@@ -5416,3 +5416,59 @@ Final instruction: Do not silently skip any approved requirement. If something c
 10. Razorpay credentials and testing: Use a simulated payment gateway for development and initial testing. Once I add "RAZORPAY_KEY_ID" and "RAZORPAY_KEY_SECRET" to the local ".env", perform a real Razorpay test-mode integration test.
 
 **Schema notes that follow from these answers:** answer 4 (one plan, several categories) needs a pivot `subscription_plan_categories` in place of a single `subscription_plans.category_id`; answer 9 (no duplicate Razorpay plans) needs `subscription_plans.gateway_plan_id`. `subscription_plans.duration_days` and `seller_subscriptions.duration_days` are kept (not dropped) so history stays readable.
+
+### Consolidated requirements — implemented (12-12-2026)
+
+**Database** (migrations `2026_12_18_100001`–`100008`, backup `pre-consolidated.sql` first; full rollback and re-run tested): `orders.checkout_reference`; `payments.booking_id`, `payments.order_id` nullable, gateway order id now a plain index (several store payments share one gateway order); `sellers.revenue_model` (existing stores = subscription_commission); `subscription_plans.duration_months` (30 days = 1 month), `gateway_plan_id`; pivot `subscription_plan_categories`; `seller_subscriptions.duration_months / auto_renew / auto_renew_consented_at / gateway_subscription_id / reminder_sent_at`; `business_settings.subscription_grace_days` (3) and `favicon_path`; `seller_documents.seller_id`; `bookings.commission_slab_id / commission_rate_bps / commission / seller_payout`; `seller_ledger_entries.booking_id`, `payout_lines.booking_id`; `support_tickets`, `support_ticket_messages`.
+
+**What was built**
+- **Payments (7):** checkout offers Pay online (Razorpay, or the simulated gateway while `PAYMENT_DRIVER=simulated`) or Cash on Delivery. Online: every store order of the checkout shares one `checkout_reference` and one gateway order; each store order keeps its own payment row and amount. Pay page `/pay/{reference}` with retry; orders reach stores only once paid. Unpaid after 30 minutes → cancelled by `payments:cancel-unpaid` (every 5 min); Razorpay is asked first, so a captured payment is recorded, never cancelled. COD: payment row recorded at placing, marked collected on delivery, commission debited from the store wallet. A paid store order that is cancelled or rejected is refunded on its own amount only. Razorpay webhook handles checkout, booking and subscription charges. No credentials in code.
+- **Commission (8):** per line by marketplace category (store override → category → business-type default → platform default); base = discounted item price **excluding GST** and delivery; earned on delivery / booking completion (wallet entry then). Subscription-only stores pay 0%.
+- **Bookings (13):** optional online payment when booking (not for quotation-only services); commission snapshot on the package price (visit fee excluded); provider does not see an unpaid booking; completion credits (online) or debits commission (cash); admin Service Bookings list (status, provider, category, payment filters, CSV) and detail with cancel-with-reason (refunds an online payment). No reassignment.
+- **Subscriptions (6):** revenue model per store set by admin (Vendor → store → Revenue); plans in months, linked to several categories (none = all), offered by the store's main category; admin assigns (manual payment reference), extends (months, reference) and cancels (reason); sellers pay online (simulated/Razorpay) or by UTR for admin check; automatic renewal with consent checkbox (Razorpay plan created once per plan, Razorpay subscription starting at period end; simulated renewal by `subscriptions:housekeeping`); 7-day reminder email (logged in testing); store stays visible during the grace period (admin setting, default 3 days) and is unpublished after it; orders/bookings stay manageable.
+- **Stores (3, 4, 5, 14):** seller adds/removes categories of the store's business type; removal blocked while the category has listings; subcategories shown under each category (create and view); listings may use subcategories of any of the store's categories; revenue model and commission per category shown on All Stores / Store View; FSSAI number + document per food store (optional), admin verifies/rejects in Vendor Details; legacy pending stores approved when the account is approved (KYC untouched).
+- **Wallets and settlements (9):** wallet per store; All Stores shows each store's wallet and a read-only total; weekly settlement builder `payouts:weekly` (Mondays) per store with ₹500 minimum, including completed bookings; paying stays an admin action.
+- **Support (10):** customers (Account → Help & support) and sellers (Support menu) raise tickets; admin Support Tickets list and reply/close; open → answered → closed.
+- **Settings (11):** favicon upload beside the logo; INR and IST fixed; one admin.
+- **Reports (12):** new Category sales, Bookings, Refunds, Settlements reports; all exports are CSV only (XLSX/XLS export options removed; imports unchanged).
+
+**Decisions taken while building (please confirm)**
+1. A store is asked for a subscription only when an active plan is offered for its main category; otherwise it could never comply (a category with no plan would be locked out).
+2. "CSV export only": the existing XLSX/XLS export choices were removed from every list.
+3. Online payment is not offered for quotation-only services (the price is not known when booking).
+4. During the 30 minutes an online booking may be paid, its slot is held.
+
+### Consolidated requirements — testing report (12-12-2026)
+
+Automated smoke suite: **1079 passed, 0 failed**. Browser tests on MariaDB `zooneone_test` with the simulated gateway.
+
+| Area | Scenario | Result | Issue found | Fix | Retest |
+|---|---|---|---|---|---|
+| Customer | Online checkout, one store: pay page → simulated pay → order placed, payment paid | Passed | `checkout_reference` not saved (not fillable) | Added to Order fillable | Passed |
+| Customer | Online checkout, two stores: one payment, two store orders, shared gateway order, separate amounts | Passed | Unique key on gateway order id refused the second row | Migration 100008 (plain index) | Passed |
+| Customer | Failed payment then retry within 30 min | Passed | — | — | — |
+| Customer | COD checkout → payment row "created" → seller delivers → collected; commission ₹37.50 debited | Passed | — | — | — |
+| Customer | Cancel one paid store order of a two-store checkout → only that store's ₹250 refunded, other order untouched | Passed | — | — | — |
+| Customer | Online booking (fixed price) → pay → provider sees it → complete → ₹269.10 credited to store wallet | Passed | Wording said "pay after the service" | Wording follows the payment method | Passed |
+| Customer | Quotation-only service: online option hidden | Passed | — | — | — |
+| Customer | Raise support ticket, see admin reply | Passed | — | — | — |
+| Customer | Unpublished / no-plan store and its items 404; visible again after subscribing | Passed | — | — | — |
+| Seller | Subscribe online (simulated) → active 1 month; turn on automatic renewal with consent | Passed | — | — | — |
+| Seller | Plans offered only for the store's main category | Passed | A store whose category had no plan was locked out | Decision 1 above | Passed |
+| Seller | Add / remove store category; removal blocked with listings (automated) | Passed | — | — | — |
+| Seller | FSSAI number + document → admin verifies → seller sees Verified | Passed | — | — | — |
+| Seller | All Stores wallet column and read-only total | Passed | — | — | — |
+| Seller | Support ticket | Passed | — | — | — |
+| Admin | Marketplace menu (categories, subcategories, attributes); Vendor Listings | Passed | — | — | — |
+| Admin | Category commission (Clothing 7%) shown with source to admin and seller; per-line commission (automated) | Passed | — | — | — |
+| Admin | Revenue model change; assign subscription with manual payment reference | Passed | — | — | — |
+| Admin | Extend / cancel subscription; reminder once; grace then unpublish; simulated renewal (automated) | Passed | — | — | — |
+| Admin | Service bookings list/detail; cancel paid booking with reason → refunded (automated) | Passed | — | — | — |
+| Admin | Orders filtered by payment status and category | Passed | — | — | — |
+| Admin | New reports + CSV export (category sales, bookings) | Passed | — | — | — |
+| Admin | Support tickets reply / close | Passed | — | — | — |
+| System | Unpaid online orders/bookings cancelled after 30 min, paid ones untouched (automated) | Passed | — | — | — |
+| System | Weekly settlement ₹500 minimum (automated) | Passed | — | — | — |
+| System | Commission excludes GST (automated) | Passed | Base included GST | Base is the taxable value | Passed |
+| Razorpay | Real test-mode payment, refund, recurring mandate, webhook | Pending | Needs RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET (and webhook secret + public URL for webhooks) | — | — |
+| Email | Real reminder email delivery | Not Tested | Mail is logged in testing by rule | — | — |
