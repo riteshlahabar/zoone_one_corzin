@@ -8,13 +8,13 @@ use App\Actions\Catalog\Concerns\ChangesItemStatus;
 use App\Enums\ItemStatus;
 use App\Models\Item;
 use App\Models\User;
-use App\Support\SubscriptionGate;
 
 /**
- * A seller's own item goes live as soon as it is saved — there is no review
- * queue in front of the storefront (decided 09-12-2026) — provided the store
- * holds a running subscription plan (SubscriptionGate). Without one the item
- * is kept as a Draft and the screen asks the seller to pick a plan.
+ * A seller's own item becomes a complete listing ("Published") as soon as it
+ * is saved — no review queue (decided 09-12-2026) and no plan check: since
+ * 12-12-2026 the seller publishes the whole store, and the subscription is
+ * checked then (point 9 / requirement 12). Customers see the listing only
+ * while its store is published.
  *
  * A Draft, a row still sitting in the old PendingReview queue, or a row
  * rejected under the old admin review (removed 12-12-2026, decision 9) is
@@ -29,8 +29,6 @@ final class PublishOwnItemAction
     /** Statuses a seller's save moves to Published. */
     private const PUBLISHABLE = [ItemStatus::Draft, ItemStatus::PendingReview, ItemStatus::Rejected];
 
-    public function __construct(private readonly SubscriptionGate $gate) {}
-
     public function handle(Item $item, User $by): Item
     {
         if (! $this->publishable($item)) {
@@ -44,8 +42,7 @@ final class PublishOwnItemAction
     {
         return in_array($item->status, self::PUBLISHABLE, true)
             && $item->isFiledUnderSubcategory()
-            && $this->hasSomethingToSell($item)
-            && $this->gate->allowsPublishing((int) $item->seller_id);
+            && $this->hasSomethingToSell($item);
     }
 
     /**
@@ -60,7 +57,6 @@ final class PublishOwnItemAction
             (bool) $item->is_stock_blocked => 'Withdrawn from sale by ZooneOne.',
             ! $item->isFiledUnderSubcategory() => 'Choose a subcategory first: edit it and pick one.',
             ! $this->hasSomethingToSell($item) => 'Add at least one variation first.',
-            ! ($item->seller?->status?->canTrade() ?? false) => 'Your store is not approved yet — finish KYC and wait for approval.',
             default => null,
         };
     }
@@ -70,12 +66,5 @@ final class PublishOwnItemAction
     private function hasSomethingToSell(Item $item): bool
     {
         return ! $item->isVariable() || $item->variants()->exists();
-    }
-
-    public function waitsOnSubscription(Item $item): bool
-    {
-        return in_array($item->status, self::PUBLISHABLE, true)
-            && $item->isFiledUnderSubcategory()
-            && ! $this->gate->allowsPublishing((int) $item->seller_id);
     }
 }

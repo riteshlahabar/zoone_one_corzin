@@ -75,26 +75,19 @@ final class SellerServiceListSmokeTest extends TestCase
         $this->assertFalse((bool) $this->service->refresh()->is_in_stock);
     }
 
-    public function test_services_publish_and_unpublish_by_row_and_in_bulk(): void
+    /** Point 9: no per-service Publish; services are made available or unavailable, own rows only. */
+    public function test_services_are_made_available_or_unavailable_in_bulk(): void
     {
-        Livewire::test(ServiceList::class)
-            ->assertSeeHtml('wire:click="publishItem('.$this->service->id.')"')
-            ->call('publishItem', $this->service->id)
-            ->call('publishItem', $this->foreign->id);
-        $this->assertSame('published', $this->service->refresh()->status->value);
-        $this->assertSame('draft', $this->foreign->refresh()->status->value);
+        $this->service->forceFill(['is_in_stock' => true])->save();
+        $this->foreign->forceFill(['is_in_stock' => true])->save();
 
         Livewire::test(ServiceList::class)
-            ->assertSeeHtml('wire:click="unpublishItem('.$this->service->id.')"')
+            ->assertDontSeeHtml('publishItem(')
             ->set('selected', [(string) $this->service->id, (string) $this->foreign->id])
-            ->call('bulkAction', 'unpublish');
-        $this->assertSame('draft', $this->service->refresh()->status->value);
+            ->call('bulkAction', 'out-of-stock');
 
-        Livewire::test(ServiceList::class)
-            ->set('selected', [(string) $this->service->id, (string) $this->foreign->id])
-            ->call('bulkAction', 'publish');
-        $this->assertSame('published', $this->service->refresh()->status->value);
-        $this->assertSame('draft', $this->foreign->refresh()->status->value);
+        $this->assertFalse((bool) $this->service->refresh()->is_in_stock);
+        $this->assertTrue((bool) $this->foreign->refresh()->is_in_stock, 'Another store\'s service is never touched.');
     }
 
     public function test_a_both_stores_product_list_excludes_services(): void

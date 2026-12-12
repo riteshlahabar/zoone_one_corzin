@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Catalog\Livewire;
 
+use App\Actions\Catalog\SetItemsStockAction;
 use App\Enums\ItemKind;
 use App\Enums\ItemStatus;
 use App\Livewire\Crud\Concerns\WithBulkActions;
@@ -25,7 +26,6 @@ use Illuminate\Contracts\View\View;
 final class ServiceList extends OwnCatalogTable
 {
     use Concerns\ImportsOwnServices;
-    use Concerns\PublishesOwnItems;
     use WithBulkActions;
 
     public function mount(): void
@@ -66,7 +66,6 @@ final class ServiceList extends OwnCatalogTable
                 Column::number('duration_min_minutes', 'Shortest (min)')->sortable(),
                 Column::number('duration_max_minutes', 'Longest (min)')->sortable(),
                 Column::badge('status', 'Status')->sortable(),
-                Column::view('publish_toggle', 'Publish', 'seller-catalog::publish-cell')->notExportable(),
                 Column::boolean('is_in_stock', 'Available')->sortable(),
                 Column::boolean('is_stock_blocked', 'Withdrawn')->sortable(),
                 Column::date('created_at', 'Added')->sortable(),
@@ -90,9 +89,11 @@ final class ServiceList extends OwnCatalogTable
                     'Delete',
                 ),
             ])
+            // Point 9: publishing is per store (Store Management); a service is made
+            // available or unavailable on its own row.
             ->bulkActions([
-                BulkAction::make('publish', 'Publish selected')->icon('send')->variant('success'),
-                BulkAction::make('unpublish', 'Unpublish selected')->icon('eye-off')->variant('outline-warning'),
+                BulkAction::make('in-stock', 'Mark available')->icon('check-circle')->variant('success'),
+                BulkAction::make('out-of-stock', 'Mark unavailable')->icon('slash')->variant('warning'),
             ])
             ->defaultSort('created_at', 'desc')
             ->searchPlaceholder('Service or subcategory…')
@@ -119,14 +120,27 @@ final class ServiceList extends OwnCatalogTable
         };
     }
 
-    /** @param  list<int>  $ids  narrowed to this store inside PublishesOwnItems */
+    /** @param  list<int>  $ids  narrowed to this store by setStock() */
     protected function handleBulkAction(string $key, array $ids): void
     {
         match ($key) {
-            'publish' => $this->publishIds($ids),
-            'unpublish' => $this->unpublishIds($ids),
+            'in-stock' => $this->setStock($ids, true),
+            'out-of-stock' => $this->setStock($ids, false),
             default => null,
         };
+    }
+
+    /** @param  list<int>  $ids */
+    private function setStock(array $ids, bool $available): void
+    {
+        $changed = app(SetItemsStockAction::class)->handle($this->ownedIds($ids), $available);
+
+        session()->flash($changed > 0 ? 'success' : 'error', match (true) {
+            $changed === 0 => 'Nothing changed: those services were already '.($available ? 'available.' : 'unavailable.'),
+            default => $changed.' '.str('service')->plural($changed).' marked '.($available ? 'available.' : 'unavailable.'),
+        });
+
+        $this->clearSelection();
     }
 
     /** Scoped before the redirect, so a foreign id never becomes a URL. */

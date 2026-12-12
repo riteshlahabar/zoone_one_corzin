@@ -257,15 +257,8 @@ final class ItemForm extends ResourceForm
 
         // Publishing is where the store is asked for a plan: the item is kept
         // as a draft and the seller is taken to choose one.
-        if ($publish->waitsOnSubscription($saved)) {
-            session()->flash('warning', '"'.$saved->name.'" is saved as a draft. '
-                .'Choose a subscription plan to publish it on the storefront.');
-
-            return route('seller.subscription.index');
-        }
-
         session()->flash('success', '"'.$saved->name.'" saved'
-            .($saved->status->canSell() ? ' and live on the storefront.' : '.')
+            .($saved->status->canSell() ? '. It shows to customers while your store is published.' : '.')
             .($item === null && $saved->isVariable() ? ' Add or change variations in the Variations card below.' : ''));
 
         // Saved anyway: selling below cost is the seller's call, not an error.

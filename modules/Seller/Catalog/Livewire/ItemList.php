@@ -32,7 +32,6 @@ final class ItemList extends OwnCatalogTable
 {
     use Concerns\DecidesOwnItemsInBulk;
     use Concerns\ImportsOwnItems;
-    use Concerns\PublishesOwnItems;
     use WithBulkActions;
 
     protected function breadcrumb(): string
@@ -66,7 +65,6 @@ final class ItemList extends OwnCatalogTable
                 // Price minus purchase price; blank until a cost is entered.
                 Column::money('margin_paise', 'Margin'),
                 Column::badge('status', 'Status')->sortable(),
-                Column::view('publish_toggle', 'Publish', 'seller-catalog::publish-cell')->notExportable(),
                 Column::number('stock_qty', 'Qty')->sortable(),
                 Column::boolean('is_in_stock', 'In stock')->sortable(),
                 Column::boolean('is_stock_blocked', 'Withdrawn')->sortable(),
@@ -100,8 +98,6 @@ final class ItemList extends OwnCatalogTable
                 ),
             ])
             ->bulkActions([
-                BulkAction::make('publish', 'Publish selected')->icon('send')->variant('success'),
-                BulkAction::make('unpublish', 'Unpublish selected')->icon('eye-off')->variant('outline-warning'),
                 BulkAction::make('price', 'Change price')->icon('percent')->variant('primary'),
                 BulkAction::make('in-stock', 'Mark in stock')->icon('check-circle')->variant('success'),
                 BulkAction::make('out-of-stock', 'Mark out of stock')

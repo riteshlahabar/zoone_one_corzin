@@ -10,7 +10,7 @@ use InvalidArgumentException;
 
 /**
  * The seller's bulk catalog decisions: reprice by a percentage, mark a shelf
- * in or out of stock, and publish or unpublish (PublishesOwnItems).
+ * in or out of stock. Publishing is per store (point 9), not per item.
  *
  * The one rule this file exists to hold: **every id is narrowed to the store
  * before any Action sees it.** Ticked ids arrive from the browser, and the
@@ -36,9 +36,6 @@ trait DecidesOwnItemsInBulk
             'price' => $this->openPricePanel(),
             'in-stock' => $this->setStock($ids, true),
             'out-of-stock' => $this->setStock($ids, false),
-            // PublishesOwnItems: the plan popup and the store scoping live there.
-            'publish' => $this->publishIds($ids),
-            'unpublish' => $this->unpublishIds($ids),
             default => null,
         };
     }

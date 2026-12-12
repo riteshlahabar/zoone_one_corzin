@@ -104,7 +104,8 @@ final class SubscriptionSmokeTest extends TestCase
         $this->assertTrue(app(SubscriptionGate::class)->allowsPublishing((int) $this->store->id));
     }
 
-    public function test_publishing_without_a_plan_keeps_a_draft_and_asks_for_one(): void
+    /** Requirement 12: creating a listing never asks for a plan; the plan is checked when the store is published. */
+    public function test_creating_a_listing_without_a_plan_is_not_blocked(): void
     {
         $this->plan();
 
@@ -116,12 +117,9 @@ final class SubscriptionSmokeTest extends TestCase
             ->set('form.price_rupees', '180')
             ->set('form.stock_qty', '5')
             ->call('submit')
-            ->assertHasNoErrors()
-            ->assertRedirect(route('seller.subscription.index'));
+            ->assertHasNoErrors();
 
-        $this->assertSame(ItemStatus::Draft, Item::query()->where('name', 'Paneer tikka')->firstOrFail()->status);
-
-        $this->actingAs($this->owner)->get(route('seller.subscription.index'))->assertOk()->assertSee('Starter');
+        $this->assertSame(ItemStatus::Published, Item::query()->where('name', 'Paneer tikka')->firstOrFail()->status);
     }
 
     public function test_a_paid_plan_needs_a_reference_then_an_admin_activates_it(): void

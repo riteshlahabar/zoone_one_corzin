@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
-use App\Actions\Catalog\Data\ItemData;
-use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\ItemStatus;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -135,46 +133,6 @@ final class SellerCatalogBulkSmokeTest extends TestCase
     }
 
     /** A mixed selection publishes the drafts and leaves the rest alone. */
-    public function test_a_bulk_publish_publishes_the_drafts_and_skips_the_rest(): void
-    {
-        $draft = $this->makeDraftItem('Draft one');
-        $published = $this->makePublishedItem('Already live');
-
-        Livewire::actingAs($this->owner)
-            ->test(ItemList::class)
-            ->set('selected', [(string) $draft->id, (string) $published->id])
-            ->call('bulkAction', 'publish');
-
-        $this->assertSame(ItemStatus::Published, $draft->refresh()->status);
-        $this->assertSame(ItemStatus::Published, $published->refresh()->status);
-    }
-
-    /** A bulk publish republishes a formerly rejected row (decision 9) but never a rival's draft. */
-    public function test_a_bulk_publish_revives_old_rejections_and_skips_rival_rows(): void
-    {
-        $down = $this->makePublishedItem('Taken down');
-        $down->forceFill(['status' => ItemStatus::Rejected, 'status_reason' => 'Wrong photo'])->save();
-        $theirs = app(UpsertItemAction::class)->handle(ItemData::fromArray([
-            'seller_id' => $this->makeRivalStore('smoke-seller-bulk')->id,
-            'category_id' => $this->category->id,
-            'name' => 'Their draft',
-            'unit_label' => '1 kg',
-            'price_rupees' => '150',
-        ]));
-
-        Livewire::actingAs($this->owner)
-            ->test(ItemList::class)
-            ->set('selected', [(string) $down->id, (string) $theirs->id])
-            ->call('bulkAction', 'publish');
-
-        $this->assertSame(ItemStatus::Published, $down->refresh()->status);
-        $this->assertSame(ItemStatus::Draft, $theirs->refresh()->status);
-    }
-
-    /**
-     * The import has no seller_slug column at all, so there is no field in
-     * which to name another store — rows land in the signed-in one.
-     */
     public function test_the_import_writes_into_the_signed_in_store(): void
     {
         $this->assertNotContains('seller_slug', ItemList::IMPORT_COLUMNS);
