@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Enums\BookingStatus;
+use App\Enums\BusinessType;
+use App\Enums\ItemKind;
+use App\Enums\OrderStatus;
+use App\Enums\PayoutStatus;
+use App\Enums\RefundRequestStatus;
+use App\Enums\SellerStatus;
+use App\Enums\SubscriptionStatus;
+use App\Models\Booking;
+use App\Models\Category;
+use App\Models\Item;
+use App\Models\Order;
+use App\Models\Payout;
+use App\Models\RefundRequest;
+use App\Models\Seller;
+use App\Models\SellerSubscription;
+use App\Repositories\Contracts\DashboardRepositoryContract;
+use App\Support\Money;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * Point 60: every figure is a query, nothing is cached or typed in.
+ *
+ * Gross sales are what customers paid for delivered orders and completed
+ * bookings; platform revenue is only commission plus subscription fees, never
+ * the whole order amount. A "store" is a seller row and a "vendor" is the
+ * account behind it, so the two counts differ once one account runs several
+ * stores.
+ */
+final class DashboardRepository implements DashboardRepositoryContract
+{
+    public function vendorStats(): array
+    {
+        $byStatus = Seller::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+
+        return [
+            'vendors' => (int) Seller::query()->distinct()->count('user_id'),
+            'activeVendors' => (int) Seller::query()->where('status', SellerStatus::Approved->value)->distinct()->count('user_id'),
+            'pendingVendors' => (int) Seller::query()->where('status', SellerStatus::Pending->value)->distinct()->count('user_id'),
+            'suspendedVendors' => (int) Seller::query()->where('status', SellerStatus::Suspended->value)->distinct()->count('user_id'),
+            'stores' => (int) $byStatus->sum(),
+            'activeStores' => (int) ($byStatus[SellerStatus::Approved->value] ?? 0),
+        ];
+    }
+
+    public function catalogueStats(): array
+    {
+        $listings = fn (): Builder => Item::query()->standalone();
+        $ofType = fn (BusinessType $type): Builder => $listings()
+            ->where('kind', $type->itemKind()->value)
+            ->whereHas('category', fn (Builder $c) => $c->ofBusinessType($type));
+        $active = (int) $listings()->sellable()->count();
+
+        return [
+            'products' => (int) $ofType(BusinessType::Product)->count(),
+            'food' => (int) $ofType(BusinessType::Food)->count(),
+            'services' => (int) $listings()->where('kind', ItemKind::Service->value)->count(),
+            'active' => $active,
+            'inactive' => (int) $listings()->count() - $active,
+        ];
+    }
+
+    public function orderStats(DateTimeInterface $from, DateTimeInterface $to): array
+    {
+        $orders = fn (): Builder => Order::query()->whereBetween('created_at', [$from, $to]);
+        $bookings = fn (): Builder => Booking::query()->whereBetween('created_at', [$from, $to]);
+        $food = Category::query()->select('id')->whereNull('parent_id')->where('business_type', BusinessType::Food->value);
+        $foodSellers = Seller::query()->select('id')->whereIn('category_id', $food);
+
+        $pending = [OrderStatus::PendingPayment, OrderStatus::Placed, OrderStatus::Accepted, OrderStatus::Preparing, OrderStatus::Ready, OrderStatus::Dispatched];
+        $values = fn (array $cases): array => array_map(fn ($case) => $case->value, $cases);
+
+        return [
+            'productOrders' => (int) $orders()->whereNotIn('seller_id', $foodSellers)->count(),
+            'foodOrders' => (int) $orders()->whereIn('seller_id', $foodSellers)->count(),
+            'bookings' => (int) $bookings()->count(),
+            'pending' => (int) $orders()->whereIn('status', $values($pending))->count()
+                + (int) $bookings()->whereIn('status', $values([BookingStatus::AwaitingProvider, BookingStatus::AwaitingCustomer, BookingStatus::Confirmed, BookingStatus::InProgress]))->count(),
+            'completed' => (int) $orders()->where('status', OrderStatus::Delivered->value)->count()
+                + (int) $bookings()->where('status', BookingStatus::Completed->value)->count(),
+            'cancelled' => (int) $orders()->whereIn('status', $values([OrderStatus::Cancelled, OrderStatus::Rejected, OrderStatus::Refunded]))->count()
+                + (int) $bookings()->whereIn('status', $values([BookingStatus::Cancelled, BookingStatus::Declined]))->count(),
+        ];
+    }
+
+    public function subscriptionStats(DateTimeInterface $from, DateTimeInterface $to): array
+    {
+        $now = now();
+        $active = fn (): Builder => SellerSubscription::query()->where('status', SubscriptionStatus::Active->value);
+
+        return [
+            'active' => (int) $active()->where('starts_at', '<=', $now)->where('ends_at', '>', $now)->count(),
+            'expired' => (int) $active()->where('ends_at', '<=', $now)->count(),
+            'expiringSoon' => (int) $active()->whereBetween('ends_at', [$now, $now->copy()->addDays(7)])->count(),
+            'revenue' => $this->sum($active()->whereBetween('decided_at', [$from, $to]), 'price'),
+        ];
+    }
+
+    public function financeStats(DateTimeInterface $from, DateTimeInterface $to): array
+    {
+        $delivered = Order::query()->where('status', OrderStatus::Delivered->value)->whereBetween('delivered_at', [$from, $to]);
+        $bookings = Booking::query()->where('status', BookingStatus::Completed->value)->whereBetween('completed_at', [$from, $to]);
+        $commission = $this->sum(clone $delivered, 'commission_total');
+        $subscriptions = $this->subscriptionStats($from, $to)['revenue'];
+
+        return [
+            'gross' => $this->sum(clone $delivered, 'grand_total')->add($this->sum($bookings, 'total')),
+            'commission' => $commission,
+            'subscriptions' => $subscriptions,
+            'platform' => $commission->add($subscriptions),
+            'pendingSettlement' => $this->sum(Payout::query()->where('status', PayoutStatus::Pending->value), 'net'),
+            'settled' => $this->sum(Payout::query()->where('status', PayoutStatus::Paid->value)->whereBetween('paid_at', [$from, $to]), 'net'),
+            'refunds' => $this->sum(RefundRequest::query()
+                ->whereIn('status', [RefundRequestStatus::Approved->value, RefundRequestStatus::Resolved->value])
+                ->whereBetween('decided_at', [$from, $to]), 'approved_amount'),
+        ];
+    }
+
+    /** A DECIMAL(12,2) column summed in SQL and read back exactly as Money. */
+    private function sum(Builder $query, string $column): Money
+    {
+        return Money::fromDecimal((string) ($query->sum($column) ?? '0'));
+    }
+}

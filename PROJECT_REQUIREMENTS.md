@@ -4890,3 +4890,9 @@ Ask all necessary questions together before starting implementation.
 - Listing detail (point 23): business type, selling / original price and discount, food type, preparation time, stock, the subcategory's specifications, and a Variations / Portions / Packages table with each option's prices, SKU, stock or availability.
 - Customer item page (point 24): Specifications tab now shows the subcategory's dynamic attributes (e.g. Brand Samsung, Processor, Battery, Features, Dual SIM) and the preparation time for food.
 - Tests: 1 added to `ItemExtraFieldsSmokeTest`, 3 routes added to `AdminPanelSmokeTest`; smoke suite passes. Browser (MariaDB): the three catalogue screens list only their own type; Galaxy shows 4 variations, Paneer Butter Masala 2 portions; customer specifications show the attributes.
+
+### Admin dashboard with real figures (point 60, 12-12-2026)
+
+- `DashboardRepository` + rebuilt dashboard: vendors (total, active, pending, suspended), stores (total, active), catalogue (products, food items, services, active, inactive listings), orders and bookings in the period (product orders, food orders, bookings, pending, completed, cancelled), subscriptions (active, expired, expiring in 7 days, revenue) and money in the period (gross sales, commission, subscription revenue, platform revenue = commission + subscriptions, pending and completed settlements, refunds). Gross sales and platform revenue are shown apart.
+- Period: Today / This week / This month / Custom range (IST), validated with field messages. No charts, no typed-in values; the duplicate "Sellers by status" card removed.
+- Browser (MariaDB): 4 stores, 3 vendors; 5 products, 3 food items, 2 services; gross ₹16,000.00, commission ₹1,600.00, platform ₹1,600.00 — matches the database. Test added to `AdminPanelSmokeTest`; smoke suite 1076 passed.

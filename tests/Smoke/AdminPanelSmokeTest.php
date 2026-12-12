@@ -24,6 +24,7 @@ use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Admin\Category\Livewire\CategoryForm;
+use Modules\Admin\Dashboard\Livewire\Dashboard;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Tests\Smoke\Concerns\VerifiesKyc;
 use Tests\TestCase;
@@ -278,5 +279,20 @@ final class AdminPanelSmokeTest extends TestCase
             ->call('submit')
             ->assertHasErrors(['form.name' => 'required', 'form.sort_order' => 'required'])
             ->assertDispatched('crud-focus-invalid', field: 'name');
+    }
+
+    /** Point 60: real counts, and a custom range is validated with its own message. */
+    public function test_the_dashboard_shows_real_figures_and_validates_the_range(): void
+    {
+        Livewire::actingAs($this->admin)->test(Dashboard::class)
+            ->assertSee('Total vendors')->assertSee('Gross marketplace sales')->assertSee('Platform revenue')
+            ->set('period', 'custom')
+            ->set('from', '2026-12-10')
+            ->set('to', '2026-12-01')
+            ->assertHasErrors(['to' => 'after_or_equal'])
+            ->assertSee('The end date cannot be before the start date.')
+            ->set('to', '2026-12-12')
+            ->assertHasNoErrors()
+            ->assertSee('10-12-2026');
     }
 }
