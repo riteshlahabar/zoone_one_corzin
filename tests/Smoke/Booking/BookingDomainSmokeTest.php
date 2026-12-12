@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Smoke\Booking;
 
+use App\Actions\Booking\AdminCancelBookingAction;
 use App\Actions\Booking\ApproveRescheduleAction;
 use App\Actions\Booking\CancelBookingAction;
 use App\Actions\Booking\CompleteBookingAction;
@@ -12,15 +13,24 @@ use App\Actions\Booking\Data\PlaceBookingData;
 use App\Actions\Booking\PlaceBookingAction;
 use App\Actions\Booking\RequestRescheduleAction;
 use App\Actions\Booking\StartBookingAction;
+use App\Actions\Payment\CancelUnpaidAction;
+use App\Actions\Payment\ConfirmCheckoutPaymentAction;
+use App\Actions\Payment\StartCheckoutPaymentAction;
 use App\Booking\SlotCalendar;
 use App\Enums\BookingStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\ServiceLocation;
 use App\Enums\UserRole;
 use App\Exceptions\BookingBlockedException;
 use App\Exceptions\BookingTransitionDeniedException;
 use App\Models\Booking;
 use App\Models\BookingQuestion;
+use App\Models\SellerLedgerEntry;
 use App\Models\User;
+use App\Payment\Contracts\PaymentGateway;
+use App\Payment\Data\GatewayCallback;
+use App\Payment\Gateways\SimulatedGateway;
+use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
@@ -177,7 +187,7 @@ final class BookingDomainSmokeTest extends TestCase
         $this->assertSame([['label' => 'Home size', 'answer' => '2 BHK']], $booking->answerList());
     }
 
-    private function place(CarbonImmutable $at): Booking
+    private function place(CarbonImmutable $at, bool $online = false): Booking
     {
         return app(PlaceBookingAction::class)->handle(new PlaceBookingData(
             customerId: $this->customer->id,
@@ -186,7 +196,94 @@ final class BookingDomainSmokeTest extends TestCase
             location: ServiceLocation::AtCustomer,
             addressId: $this->home->id,
             startsAt: $at,
+            payOnline: $online,
         ));
+    }
+
+    private function useSimulatedGateway(): void
+    {
+        config(['payment.driver' => 'simulated']);
+        $this->app->forgetInstance(PaymentGateway::class);
+    }
+
+    /** Requirements 7.1, 8.1–8.4: an online booking waits for payment, then earns on completion. */
+    public function test_an_online_booking_is_paid_before_the_provider_sees_it_and_earns_on_completion(): void
+    {
+        $this->useSimulatedGateway();
+        $booking = $this->place($this->tomorrowAt('09:00'), online: true);
+
+        $this->assertSame(BookingStatus::PendingPayment, $booking->status);
+        $this->assertSame(0, app(BookingRepositoryContract::class)->sellerQuery((int) $this->store->id, 'all')->count());
+        // Commission snapshot on the package price only, never the visit fee.
+        $this->assertSame(149900 + 4900 - (int) $booking->commission_paise, (int) $booking->seller_payout_paise);
+
+        $payment = app(StartCheckoutPaymentAction::class)->forBooking($booking)->first();
+        $sim = SimulatedGateway::paymentFor((string) $payment->gateway_order_id);
+        app(ConfirmCheckoutPaymentAction::class)->fromCheckout(
+            new GatewayCallback((string) $payment->gateway_order_id, $sim['payment_id'], $sim['signature']),
+        );
+
+        $booking->refresh();
+        $this->assertSame(BookingStatus::AwaitingProvider, $booking->status);
+
+        $booking = app(ConfirmBookingAction::class)->handle($booking);
+        $booking = app(StartBookingAction::class)->handle($booking);
+        $this->assertSame(0, SellerLedgerEntry::query()->where('booking_id', $booking->id)->count(), 'not earned before completion');
+        app(CompleteBookingAction::class)->handle($booking);
+
+        $entry = SellerLedgerEntry::query()->where('booking_id', $booking->id)->sole();
+        $this->assertSame('credit', $entry->direction->value);
+        $this->assertSame((int) $booking->seller_payout_paise, (int) $entry->amount_paise);
+    }
+
+    /** Answer 6 applied to bookings: paid in cash, the commission is taken from the store wallet. */
+    public function test_a_cash_booking_debits_commission_on_completion(): void
+    {
+        $booking = $this->place($this->tomorrowAt('09:00'));
+        $booking = app(ConfirmBookingAction::class)->handle($booking);
+        $booking = app(StartBookingAction::class)->handle($booking);
+        app(CompleteBookingAction::class)->handle($booking);
+
+        $entry = SellerLedgerEntry::query()->where('booking_id', $booking->id)->sole();
+        $this->assertSame('debit', $entry->direction->value);
+        $this->assertSame((int) $booking->commission_paise, (int) $entry->amount_paise);
+        $this->assertGreaterThan(0, (int) $booking->commission_paise);
+    }
+
+    /** Requirements 13.2–13.3, 7.7: admin cancels with a reason; an online payment is refunded. */
+    public function test_admin_cancels_a_paid_booking_with_a_reason_and_it_is_refunded(): void
+    {
+        $this->useSimulatedGateway();
+        $booking = $this->place($this->tomorrowAt('09:00'), online: true);
+        $payment = app(StartCheckoutPaymentAction::class)->forBooking($booking)->first();
+        $sim = SimulatedGateway::paymentFor((string) $payment->gateway_order_id);
+        app(ConfirmCheckoutPaymentAction::class)->fromCheckout(
+            new GatewayCallback((string) $payment->gateway_order_id, $sim['payment_id'], $sim['signature']),
+        );
+
+        try {
+            app(AdminCancelBookingAction::class)->handle($booking->refresh(), '  ');
+            $this->fail('A reason is required.');
+        } catch (BookingTransitionDeniedException) {
+        }
+
+        $booking = app(AdminCancelBookingAction::class)->handle($booking->refresh(), 'Provider unavailable that day');
+
+        $this->assertSame(BookingStatus::Cancelled, $booking->status);
+        $this->assertSame(PaymentStatus::Refunded, $payment->refresh()->status);
+    }
+
+    /** Answer 7: an online booking left unpaid for 30 minutes is cancelled and frees its slot. */
+    public function test_an_unpaid_online_booking_is_cancelled_after_thirty_minutes(): void
+    {
+        $this->useSimulatedGateway();
+        $booking = $this->place($this->tomorrowAt('09:00'), online: true);
+
+        $this->travel(31)->minutes();
+        app(CancelUnpaidAction::class)->run();
+
+        $this->assertSame(BookingStatus::Cancelled, $booking->refresh()->status);
+        $this->place($this->tomorrowAt('09:00'));
     }
 
     private function tomorrowAt(string $time): CarbonImmutable

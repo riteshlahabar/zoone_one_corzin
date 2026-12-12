@@ -5,18 +5,27 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Actions\Subscription\ActivateSubscriptionAction;
+use App\Actions\Subscription\AutoRenewAction;
 use App\Actions\Subscription\Data\SubscriptionPlanData;
+use App\Actions\Subscription\ManageStoreSubscriptionAction;
+use App\Actions\Subscription\RenewSubscriptionAction;
 use App\Actions\Subscription\RequestSubscriptionAction;
 use App\Actions\Subscription\SaveSubscriptionPlanAction;
+use App\Actions\Subscription\SubscriptionLifecycleAction;
 use App\Enums\ItemStatus;
 use App\Enums\SubscriptionState;
 use App\Enums\SubscriptionStatus;
 use App\Exceptions\SubscriptionBlockedException;
+use App\Mail\SubscriptionExpiringMail;
+use App\Models\Category;
 use App\Models\Item;
 use App\Models\SellerSubscription;
 use App\Models\SubscriptionPlan;
+use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Repositories\Contracts\SubscriptionRepositoryContract;
 use App\Support\SubscriptionGate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Modules\Admin\Subscription\Livewire\SellerSubscriptionReview;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
@@ -231,5 +240,108 @@ final class SubscriptionSmokeTest extends TestCase
     {
         $this->get(route('seller.subscription.index'))->assertRedirect(route('seller.login'));
         $this->actingAs($this->customer)->get(route('seller.subscription.index'))->assertRedirect(route('seller.login'));
+    }
+
+    private function running(SubscriptionPlan $plan, int $endsInDays): SellerSubscription
+    {
+        $s = app(ManageStoreSubscriptionAction::class)
+            ->assign($this->store, $plan, 'UTR-TEST-1', $this->marketplaceAdmin);
+        $s->forceFill(['starts_at' => now()->subDays(20), 'ends_at' => now()->addDays($endsInDays)])->save();
+
+        return $s->refresh();
+    }
+
+    /** Requirements 6.2–6.3: the revenue model decides whether a plan and a commission apply. */
+    public function test_each_revenue_model_decides_plan_and_commission(): void
+    {
+        $this->plan();
+        $gate = fn () => new SubscriptionGate(app(SubscriptionRepositoryContract::class));
+        $this->assertFalse($gate()->allowsPublishing((int) $this->store->id), 'Subscription + Commission needs a plan');
+
+        $this->store->forceFill(['revenue_model' => 'commission_only'])->save();
+        $this->assertTrue($gate()->allowsPublishing((int) $this->store->id), 'Commission only needs no plan');
+
+        $this->store->forceFill(['revenue_model' => 'subscription_only'])->save();
+        $this->assertFalse($gate()->allowsPublishing((int) $this->store->id));
+        $rate = app(SellerRepositoryContract::class)->commissionWithSource($this->store->refresh());
+        $this->assertSame(0, (int) $rate['slab']->rate_bps);
+        $this->assertSame('Subscription only (0%)', $rate['source']);
+    }
+
+    /** Requirements 6.4–6.8: admin assigns (months, manual payment), extends and cancels. */
+    public function test_admin_assigns_extends_and_cancels_a_store_subscription(): void
+    {
+        $plan = $this->plan('Quarterly', '1200', 90);
+        $this->assertSame(3, (int) $plan->duration_months);
+
+        $s = app(ManageStoreSubscriptionAction::class)->assign($this->store, $plan, 'UTR998877', $this->marketplaceAdmin);
+        $this->assertSame(SubscriptionStatus::Active, $s->status);
+        $this->assertSame('UTR998877', $s->payment_reference);
+        $this->assertTrue($s->ends_at->equalTo($s->starts_at->copy()->addMonthsNoOverflow(3)));
+
+        $before = $s->ends_at->copy();
+        $s = app(ManageStoreSubscriptionAction::class)->extend($s, 2, 'UTR112233', $this->marketplaceAdmin);
+        $this->assertTrue($s->ends_at->equalTo($before->copy()->addMonthsNoOverflow(2)));
+
+        $s = app(ManageStoreSubscriptionAction::class)->cancel($s, 'Paid by mistake', $this->marketplaceAdmin);
+        $this->assertSame(SubscriptionStatus::Cancelled, $s->status);
+        $this->assertNull(app(SubscriptionRepositoryContract::class)->runningFor((int) $this->store->id));
+    }
+
+    /** Requirement 6.5 / answer 3: a plan linked to other categories is not offered to this store. */
+    public function test_a_plan_is_offered_by_the_stores_main_category(): void
+    {
+        $plan = $this->plan('Other category plan');
+        $other = Category::query()->create(['business_type' => 'product', 'name' => 'Toys', 'slug' => 'toys', 'sort_order' => 5, 'is_active' => true]);
+        $plan->categories()->sync([$other->id]);
+
+        $this->assertNull(app(SubscriptionRepositoryContract::class)->findActivePlan($plan->id, (int) $this->store->category_id, false));
+        $this->expectException(SubscriptionBlockedException::class);
+        app(RequestSubscriptionAction::class)->handle($this->store, $plan, 'UTR123456', $this->owner);
+    }
+
+    /** Requirements 6.13–6.16: one reminder 7 days before; unpublished only after the grace period. */
+    public function test_reminder_then_grace_period_then_unpublish(): void
+    {
+        Mail::fake();
+        $s = $this->running($this->plan(), 5);
+        $this->store->refresh()->forceFill(['is_published' => true])->save();
+        $life = app(SubscriptionLifecycleAction::class);
+
+        $this->assertSame(1, $life->remind());
+        $this->assertSame(0, $life->remind(), 'sent once');
+        Mail::assertSent(SubscriptionExpiringMail::class, 1);
+
+        $s->forceFill(['ends_at' => now()->subDays(2)])->save();
+        $this->assertSame(0, $life->enforce(), 'inside the 3-day grace period');
+        $this->assertTrue((bool) $this->store->refresh()->is_published);
+
+        $s->forceFill(['ends_at' => now()->subDays(4)])->save();
+        $this->assertSame(1, (new SubscriptionLifecycleAction(new SubscriptionGate(app(SubscriptionRepositoryContract::class))))->enforce());
+        $this->assertFalse((bool) $this->store->refresh()->is_published);
+    }
+
+    /** Requirements 6.9–6.12: renewal needs consent; the simulated gateway renews the next period. */
+    public function test_automatic_renewal_needs_consent_and_renews_the_next_period(): void
+    {
+        config(['payment.driver' => 'simulated']);
+        $s = $this->running($this->plan(), 1);
+        $action = app(AutoRenewAction::class);
+
+        try {
+            $action->enable($s, false, $this->owner);
+            $this->fail('Consent is required.');
+        } catch (SubscriptionBlockedException) {
+        }
+
+        $this->assertNull($action->enable($s, true, $this->owner));
+        $this->assertTrue((bool) $s->refresh()->auto_renew);
+        $this->assertNotNull($s->auto_renew_consented_at);
+
+        $this->assertSame(1, app(RenewSubscriptionAction::class)->runSimulated());
+        $next = SellerSubscription::query()->where('seller_id', $this->store->id)->latest('id')->first();
+        $this->assertTrue($next->starts_at->equalTo($s->ends_at));
+        $this->assertTrue((bool) $next->auto_renew);
+        $this->assertSame(0, app(RenewSubscriptionAction::class)->runSimulated(), 'renewed once');
     }
 }

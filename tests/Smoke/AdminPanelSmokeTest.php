@@ -133,6 +133,15 @@ final class AdminPanelSmokeTest extends TestCase
             route('admin.customer.index'),
             route('admin.report.sales'),
             route('admin.setting.index'),
+            // Consolidated requirements: revenue, bookings, support, new reports.
+            route('admin.seller.revenue', ['id' => $this->seller->id]),
+            route('admin.booking.index'),
+            route('admin.support.index'),
+            route('admin.report.category-sales'),
+            route('admin.report.bookings'),
+            route('admin.report.refunds'),
+            route('admin.report.settlements'),
+            route('admin.subscription.plan.create'),
         ];
 
         foreach ($routes as $url) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
+use App\Actions\Payout\RunWeeklySettlementsAction;
 use App\Enums\PayoutStatus;
 use App\Models\Item;
 use App\Models\Order;
@@ -268,6 +269,32 @@ final class AdminPayoutSmokeTest extends TestCase
     }
 
     /** One delivered order, settled for today, pending. */
+    /** Requirements 9.7–9.8: the weekly run settles a store only from ₹500. */
+    public function test_the_weekly_run_settles_from_five_hundred_rupees(): void
+    {
+        $order = $this->makePlacedOrder([[$this->item, 1]]);
+        $this->walkToDelivered($order);
+        $this->travel(8)->days();
+
+        $net = (int) $order->refresh()->seller_payout_paise;
+        $run = app(RunWeeklySettlementsAction::class)->run();
+
+        if ($net < RunWeeklySettlementsAction::MINIMUM_PAISE) {
+            $this->assertSame(['built' => 0, 'skipped' => 1], $run);
+            $this->assertSame(0, Payout::query()->count());
+        } else {
+            $this->assertSame(1, $run['built']);
+        }
+
+        // Enough sales to pass the minimum: the week is settled once.
+        $big = $this->makePlacedOrder([[$this->item, 5]]);
+        $this->walkToDelivered($big);
+        $this->travel(8)->days();
+        app(RunWeeklySettlementsAction::class)->run();
+        $this->assertSame(1, Payout::query()->count());
+        $this->assertSame(0, app(RunWeeklySettlementsAction::class)->run()['built'], 'nothing settles twice');
+    }
+
     private function settledPayout(): Payout
     {
         $order = $this->makePlacedOrder([[$this->item, 1]]);

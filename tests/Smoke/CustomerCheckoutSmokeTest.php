@@ -7,20 +7,33 @@ namespace Tests\Smoke;
 use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\UpsertItemAction;
+use App\Actions\Order\CancelOrderAction;
 use App\Actions\Order\Data\PlaceOrderData;
 use App\Actions\Order\PlaceOrderAction;
+use App\Actions\Payment\CancelUnpaidAction;
+use App\Actions\Payment\ConfirmCheckoutPaymentAction;
+use App\Actions\Payment\StartCheckoutPaymentAction;
 use App\Actions\Seller\SetSellerCommissionAction;
+use App\Actions\Wallet\RecordOrderDeliveryAction;
 use App\Enums\DeliveryType;
+use App\Enums\OrderActor;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
 use App\Exceptions\CheckoutBlockedException;
+use App\Exceptions\PaymentFailedException;
 use App\Models\Cart;
 use App\Models\CartLine;
 use App\Models\Category;
 use App\Models\CommissionSlab;
 use App\Models\Item;
 use App\Models\Order;
+use App\Models\Payment;
+use App\Models\SellerLedgerEntry;
 use App\Models\User;
+use App\Payment\Contracts\PaymentGateway;
+use App\Payment\Data\GatewayCallback;
+use App\Payment\Gateways\SimulatedGateway;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\IstDate;
@@ -147,6 +160,100 @@ final class CustomerCheckoutSmokeTest extends TestCase
         // A store's own override comes first, for every category.
         app(SetSellerCommissionAction::class)->handle($this->store, 1500, Money::zero(), IstDate::today(), $this->marketplaceAdmin);
         $this->assertSame('Store override', $sellers->commissionWithSource($this->store, $electronics->id)['source']);
+    }
+
+    private function useSimulatedGateway(): void
+    {
+        config(['payment.driver' => 'simulated']);
+        $this->app->forgetInstance(PaymentGateway::class);
+    }
+
+    private function placeOnline(string $reference, int $qty = 1): Order
+    {
+        $cart = $this->addToBasket($this->item, $qty);
+
+        return app(PlaceOrderAction::class)->handle(
+            PlaceOrderData::delivery($cart->refresh(), $this->makeAddress())->paidBy(PlaceOrderData::ONLINE, $reference),
+        );
+    }
+
+    /** Requirements 7.1, 7.3: an online order waits for the one payment, then reaches the store. */
+    public function test_an_online_order_waits_for_payment_and_a_forged_callback_is_refused(): void
+    {
+        $this->useSimulatedGateway();
+        $order = $this->placeOnline('CHKREF000001');
+
+        $this->assertSame(OrderStatus::PendingPayment, $order->status);
+        $this->assertSame('CHKREF000001', $order->checkout_reference);
+        $this->assertSame(0, Payment::query()->count());
+
+        $payments = app(StartCheckoutPaymentAction::class)->forOrders('CHKREF000001', (int) $this->customer->id);
+        $this->assertCount(1, $payments);
+        $gw = (string) $payments->first()->gateway_order_id;
+        // A retry reuses the same open gateway order.
+        $this->assertSame($gw, (string) app(StartCheckoutPaymentAction::class)->forOrders('CHKREF000001', (int) $this->customer->id)->first()->gateway_order_id);
+
+        try {
+            app(ConfirmCheckoutPaymentAction::class)->fromCheckout(new GatewayCallback($gw, 'sim_pay_forged', 'bad'));
+            $this->fail('A forged signature must not pay the order.');
+        } catch (PaymentFailedException) {
+        }
+        $this->assertSame(OrderStatus::PendingPayment, $order->refresh()->status);
+
+        $sim = SimulatedGateway::paymentFor($gw);
+        app(ConfirmCheckoutPaymentAction::class)->fromCheckout(new GatewayCallback($gw, $sim['payment_id'], $sim['signature']));
+
+        $this->assertSame(OrderStatus::Placed, $order->refresh()->status);
+        $this->assertSame(PaymentStatus::Paid, $payments->first()->refresh()->status);
+
+        // Requirement 7.7: cancelling the paid store order refunds only its own amount.
+        app(CancelOrderAction::class)->handle($order, OrderActor::Customer, 'Ordered by mistake');
+        $this->assertSame(PaymentStatus::Refunded, $payments->first()->refresh()->status);
+        $this->assertSame(OrderStatus::Refunded, $order->refresh()->status);
+    }
+
+    /** Answer 7: unpaid after 30 minutes is cancelled; a paid order is left alone. */
+    public function test_unpaid_online_orders_are_cancelled_after_thirty_minutes_and_paid_ones_are_not(): void
+    {
+        $this->useSimulatedGateway();
+        $stock = $this->item->refresh()->stock_qty;
+        $unpaid = $this->placeOnline('CHKREF000002', 2);
+
+        $paid = $this->placeOnline('CHKREF000003');
+        $p = app(StartCheckoutPaymentAction::class)->forOrders('CHKREF000003', (int) $this->customer->id)->first();
+        $sim = SimulatedGateway::paymentFor((string) $p->gateway_order_id);
+        app(ConfirmCheckoutPaymentAction::class)->fromCheckout(new GatewayCallback((string) $p->gateway_order_id, $sim['payment_id'], $sim['signature']));
+
+        $this->travel(20)->minutes();
+        app(CancelUnpaidAction::class)->run();
+        $this->assertSame(OrderStatus::PendingPayment, $unpaid->refresh()->status, 'still inside the 30 minutes');
+
+        $this->travel(11)->minutes();
+        app(CancelUnpaidAction::class)->run();
+
+        $this->assertSame(OrderStatus::Cancelled, $unpaid->refresh()->status);
+        $this->assertSame(OrderStatus::Placed, $paid->refresh()->status);
+        if ($stock !== null) {
+            $this->assertSame($stock - 1, (int) $this->item->refresh()->stock_qty, 'the unpaid order gave its stock back');
+        }
+    }
+
+    /** Requirement 7.2 and answer 6: COD is collected on delivery and the commission is taken from the store wallet. */
+    public function test_a_cod_order_is_collected_on_delivery_and_its_commission_debited(): void
+    {
+        $cart = $this->addToBasket($this->item, 1);
+        $order = app(PlaceOrderAction::class)->handle(PlaceOrderData::delivery($cart, $this->makeAddress()));
+
+        $cod = Payment::query()->where('order_id', $order->id)->sole();
+        $this->assertSame(Payment::COD, $cod->gateway);
+        $this->assertSame(PaymentStatus::Created, $cod->status);
+
+        app(RecordOrderDeliveryAction::class)->handle($order);
+
+        $this->assertSame(PaymentStatus::Paid, $cod->refresh()->status);
+        $debit = SellerLedgerEntry::query()->where('order_id', $order->id)->sole();
+        $this->assertSame('commission_due', $debit->type->value);
+        $this->assertSame((int) $order->grand_total_paise - (int) $order->seller_payout_paise, (int) $debit->amount_paise);
     }
 
     public function test_the_address_is_copied_and_survives_the_address_being_deleted(): void

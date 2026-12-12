@@ -9,13 +9,18 @@ use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Actions\Order\Data\PlaceOrderData;
 use App\Actions\Order\PlaceOrderAction;
+use App\Actions\Seller\DecideSellerAccountAction;
+use App\Actions\Seller\UpdateStoreCategoriesAction;
+use App\Actions\Support\SupportTicketAction;
 use App\Enums\BusinessType;
 use App\Enums\FoodType;
 use App\Enums\ItemKind;
+use App\Enums\SellerStatus;
 use App\Exceptions\CartLineDeniedException;
 use App\Exceptions\CheckoutBlockedException;
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\SupportTicket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Testing\File;
 use Illuminate\Http\UploadedFile;
@@ -23,6 +28,7 @@ use Livewire\Livewire;
 use Modules\Admin\Seller\Livewire\SellerListingDetail;
 use Modules\Admin\Vendor\Livewire\VendorListings;
 use Modules\Customer\Catalog\Livewire\ItemListing;
+use Modules\Customer\Support\Livewire\SupportTickets;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
@@ -343,5 +349,64 @@ final class ItemExtraFieldsSmokeTest extends TestCase
 
         $screen->set('reason', 'Claims removed by the vendor.')->call('withdraw', false);
         $this->assertTrue($item->refresh()->isSellable());
+    }
+
+    /** Requirements 3.7–3.9, answer 8: add a category; removing one with listings is blocked. */
+    public function test_store_categories_are_added_and_removal_waits_for_listings(): void
+    {
+        $extra = Category::query()->create(['business_type' => $this->marketplaceCategory->business_type?->value, 'name' => 'Stationery', 'slug' => 'stationery', 'sort_order' => 8, 'is_active' => true]);
+        $pens = Category::query()->create(['parent_id' => $extra->id, 'name' => 'Pens', 'slug' => 'pens', 'sort_order' => 1, 'is_active' => true]);
+        $action = app(UpdateStoreCategoriesAction::class);
+
+        $action->add($this->store, (int) $extra->id, $this->owner);
+        $this->assertContains((int) $extra->id, $this->store->refresh()->marketplaceCategoryIds());
+
+        $item = app(UpsertItemAction::class)->handle(ItemData::fromArray([
+            'seller_id' => $this->store->id, 'category_id' => $pens->id, 'name' => 'Blue pen', 'unit_label' => '1 pc', 'price_rupees' => '10',
+        ]));
+
+        try {
+            $action->remove($this->store, (int) $extra->id, $this->owner);
+            $this->fail('A category with listings cannot be removed.');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertStringContainsString('1 listing', $e->getMessage());
+        }
+
+        $item->delete();
+        $action->remove($this->store, (int) $extra->id, $this->owner);
+        $this->assertNotContains((int) $extra->id, $this->store->refresh()->marketplaceCategoryIds());
+
+        $this->expectException(\InvalidArgumentException::class);
+        $action->remove($this->store, (int) $this->store->category_id, $this->owner);
+    }
+
+    /** Requirement 14: a legacy pending store is approved with its account; KYC stays its own status. */
+    public function test_a_pending_legacy_store_is_approved_with_its_account(): void
+    {
+        $account = $this->store->account;
+        $account->forceFill(['status' => SellerStatus::Pending->value])->save();
+        $this->store->forceFill(['status' => SellerStatus::Pending->value])->save();
+
+        app(DecideSellerAccountAction::class)->approve($account->refresh(), $this->marketplaceAdmin);
+
+        $this->assertSame(SellerStatus::Approved, $this->store->refresh()->status);
+    }
+
+    /** Requirement 10: tickets are each person's own; admin replies and the status follows. */
+    public function test_support_tickets_are_scoped_and_answered(): void
+    {
+        $tickets = app(SupportTicketAction::class);
+        $ticket = $tickets->open($this->customer, 'customer', null, 'Late order', 'My order did not come today.');
+        $this->assertSame(SupportTicket::OPEN, $ticket->status);
+
+        $tickets->reply($ticket, $this->marketplaceAdmin, 'Checking with the store.', true);
+        $this->assertSame(SupportTicket::ANSWERED, $ticket->refresh()->status);
+
+        Livewire::actingAs($this->customer)->test(SupportTickets::class)
+            ->set('ticketId', $ticket->id)->assertSee('Checking with the store.');
+
+        // Another person's ticket is never shown.
+        Livewire::actingAs($this->owner)->test(\Modules\Seller\Support\Livewire\SupportTickets::class)
+            ->set('ticketId', $ticket->id)->assertStatus(404);
     }
 }
