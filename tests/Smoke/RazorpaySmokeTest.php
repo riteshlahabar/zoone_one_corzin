@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
+use App\Actions\Payment\StartCheckoutPaymentAction;
+use App\Actions\Subscription\AutoRenewAction;
 use App\Actions\Subscription\Data\SubscriptionPlanData;
+use App\Actions\Subscription\ManageStoreSubscriptionAction;
 use App\Actions\Subscription\SaveSubscriptionPlanAction;
+use App\Enums\OrderStatus;
 use App\Enums\SubscriptionStatus;
+use App\Exceptions\SubscriptionBlockedException;
 use App\Models\Payment;
 use App\Models\SellerSubscription;
 use App\Models\SubscriptionPlan;
@@ -54,7 +59,7 @@ final class RazorpaySmokeTest extends TestCase
     private function plan(): SubscriptionPlan
     {
         return app(SaveSubscriptionPlanAction::class)->handle(SubscriptionPlanData::fromArray([
-            'name' => 'Starter', 'price_rupees' => '499', 'duration_days' => 30, 'is_active' => true,
+            'name' => 'Starter', 'price_rupees' => '499', 'duration_months' => 1, 'is_active' => true,
         ]));
     }
 
@@ -67,6 +72,13 @@ final class RazorpaySmokeTest extends TestCase
             ->assertDispatched('zo-razorpay-open');
 
         return SellerSubscription::query()->sole();
+    }
+
+    /** A fresh fake: Laravel keeps earlier stubs first, so a test replacing them starts clean. */
+    private function fakeRazorpay(array $stubs): void
+    {
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake($stubs);
     }
 
     private function sign(string $payload, string $secret): string
@@ -158,5 +170,69 @@ final class RazorpaySmokeTest extends TestCase
             ->assertHasErrors(['paymentReference' => 'required'])
             ->assertNotDispatched('zo-razorpay-open');
         Http::assertNothingSent();
+    }
+
+    /** Answer 9: one Razorpay plan per subscription plan; an API error is a clear message; renewal via webhook once. */
+    public function test_auto_renew_makes_one_razorpay_plan_and_renews_from_the_webhook(): void
+    {
+        $plan = $this->plan();
+        $s = app(ManageStoreSubscriptionAction::class)->assign($this->store, $plan, 'UTR-1', $this->marketplaceAdmin);
+
+        $this->fakeRazorpay(['api.razorpay.com/v1/plans' => Http::response(['error' => ['description' => 'Bad plan']], 400)]);
+        try {
+            app(AutoRenewAction::class)->enable($s, true, $this->owner);
+            $this->fail('A Razorpay error must be reported.');
+        } catch (SubscriptionBlockedException $e) {
+            $this->assertStringContainsString('try again', $e->getMessage());
+        }
+        $this->assertNull($plan->refresh()->gateway_plan_id);
+        $this->assertFalse((bool) $s->refresh()->auto_renew);
+
+        $this->fakeRazorpay([
+            'api.razorpay.com/v1/plans' => Http::response(['id' => 'plan_P1']),
+            'api.razorpay.com/v1/subscriptions' => Http::response(['id' => 'sub_S1', 'short_url' => 'https://rzp.io/i/x']),
+        ]);
+        $link = app(AutoRenewAction::class)->enable($s, true, $this->owner);
+        $this->assertSame('https://rzp.io/i/x', $link);
+        $this->assertSame('plan_P1', $plan->refresh()->gateway_plan_id);
+        $this->assertSame('sub_S1', $s->refresh()->gateway_subscription_id);
+
+        // A second store on the same plan reuses plan_P1: no duplicate Razorpay plan.
+        $s->forceFill(['gateway_subscription_id' => null, 'auto_renew' => false])->save();
+        app(AutoRenewAction::class)->enable($s, true, $this->owner);
+        Http::assertSentCount(3); // plan once, subscription twice — never a second plan
+
+        $body = json_encode(['event' => 'subscription.charged', 'payload' => [
+            'subscription' => ['entity' => ['id' => 'sub_S1']], 'payment' => ['entity' => ['id' => 'pay_R1', 'amount' => 49900]],
+        ]]);
+        $post = fn () => $this->call('POST', '/seller/razorpay/webhook', [], [], [], [
+            'CONTENT_TYPE' => 'application/json', 'HTTP_X_RAZORPAY_SIGNATURE' => $this->sign($body, self::HOOK_SECRET),
+        ], $body);
+
+        $post()->assertOk();
+        $post()->assertOk();
+        $this->assertSame(2, SellerSubscription::query()->where('seller_id', $this->store->id)->count(), 'renewed exactly once');
+    }
+
+    /** Requirement 7.3: a signed checkout webhook pays the store orders once, even when repeated. */
+    public function test_a_checkout_webhook_pays_once(): void
+    {
+        $order = $this->makeOrder([[$this->makePublishedItem(), 1]]);
+        $order->forceFill(['checkout_reference' => 'WHREF0001'])->save();
+        $this->fakeRazorpay(['api.razorpay.com/v1/orders' => Http::response(['id' => 'order_C1', 'amount' => (int) $order->grand_total_paise])]);
+        app(StartCheckoutPaymentAction::class)->forOrders('WHREF0001', (int) $order->customer_id);
+
+        $body = json_encode(['event' => 'payment.captured', 'payload' => ['payment' => ['entity' => [
+            'id' => 'pay_C1', 'order_id' => 'order_C1', 'amount' => (int) $order->grand_total_paise, 'notes' => ['kind' => 'checkout'],
+        ]]]]);
+        $post = fn () => $this->call('POST', '/seller/razorpay/webhook', [], [], [], [
+            'CONTENT_TYPE' => 'application/json', 'HTTP_X_RAZORPAY_SIGNATURE' => $this->sign($body, self::HOOK_SECRET),
+        ], $body);
+
+        $post()->assertOk();
+        $post()->assertOk();
+
+        $this->assertSame(OrderStatus::Placed, $order->refresh()->status);
+        $this->assertSame(1, Payment::query()->where('order_id', $order->id)->where('status', 'paid')->count());
     }
 }
