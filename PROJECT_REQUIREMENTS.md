@@ -1,4 +1,4 @@
-# Zoone One — Project Notes
+# Zoone One — Project Requirements
 
 Approved development rules and open decisions for this repository. Follow them for every change and keep this file updated.
 
@@ -236,6 +236,175 @@ Completed functionality; files created, modified and deleted; database changes; 
 
 **Final instruction:** develop only what is required and approved. No unnecessary features, fields, tables, relationships, packages or complex architecture. Explain and get approval before adding anything extra. Next step for rules 13–32: **audit and proposal only, no file changes until approved.**
 
+## Points 33–57 — stores, business types, dynamic forms, pricing (added 12-12-2026)
+
+These extend points 1–32; earlier rules still apply unless overridden here. **Where earlier rules restrict a seller to one marketplace category, the multiple-store / multiple-category architecture below takes priority — after the migration plan is confirmed.** Extend existing modules; never duplicate them.
+
+## 33. Multiple marketplace categories per vendor
+
+- One seller account and login can run businesses in several marketplace categories (e.g. mobile shop, restaurant, repair centre, clothing, grocery, salon).
+- Categories and subcategories stay admin-controlled; vendors never create them.
+- Vendors choose applicable categories at registration or when creating a business.
+- Ask before adding a category approval or category-change request workflow.
+
+## 34. Multiple stores under one seller account
+
+- Several independent stores under one seller account. Each store: name, address, applicable marketplace categories, contact details, timings (where applicable), active/inactive.
+- Reuse existing business information; don't duplicate seller account data. No separate seller accounts or auth per store.
+- Each store can have one or more permitted categories. Products, food items, services, orders and bookings belong to the correct store.
+- Ask before adding store fields, documents, licences, verification or approval requirements.
+
+## 35. Business types
+
+- Initially three: **Product**, **Food**, **Service**. Admin sets the business type of each marketplace category (examples: Electronics → Product, Restaurant → Food, Salon → Service; never hardcoded).
+- Behaviour comes from the configured business type, never from category names.
+- A store may have several business types through its categories (e.g. a mobile shop that also repairs phones).
+- No per-category tables or apps. Ask before adding business types.
+
+## 36. Seller Panel — store selection
+
+- One Seller Panel. Store switcher only when the seller has more than one store; a single store is selected automatically.
+- Menus follow the selected store's business types — Product: dashboard, products, inventory, product orders, reports. Food: dashboard, food menu, food orders, food availability, reports. Service: dashboard, services, bookings, service availability, reports. Combined when a store has several types; nothing unrelated.
+- Reuse the existing layout, navigation, auth and components. Validate store ownership and permitted business types on the backend for every request.
+
+## 37. Product-based businesses
+
+- Product management from points 1–32 continues, extended with store ownership and multiple categories.
+- Seller and selected authorised store are set on the backend; no seller dropdown.
+- Store with one category: inherited automatically. Several: grouped subcategory selection (or a category selection only when needed). Only permitted categories/subcategories shown.
+- Marketplace category derived from the subcategory; not duplicated on the product.
+
+## 38. Food-based businesses
+
+- Restaurants, cafes, hotels etc., reusing the product architecture where practical; not a separate platform.
+- Food item: name, subcategory, description, original price (optional), selling price, main image (single upload), additional images (multiple upload), food classification where applicable (veg / non-veg / egg), preparation time where applicable, portion variations where applicable (small/medium/large/half/full — configurable, not hardcoded), available/unavailable.
+- Variable food items: price at variation level.
+- Never force SKU, brand, MRP, fixed stock, warranty or physical product specifications. Availability works without stock quantity; quantity-based inventory only after confirmation.
+- Discuss before building: add-ons, extra toppings, ingredient inventory, takeaway, dine-in, table booking, restaurant-specific delivery.
+
+## 39. Service-based businesses
+
+- Separate service module inside the existing Seller Panel (no separate app or auth).
+- Service: name, subcategory, short description (where required), detailed description, main image, additional images, pricing type, original price (where applicable), selling or starting price (where applicable), estimated duration (where applicable), location type, dynamic service attributes, active/inactive. Direct file uploads.
+- No SKU, stock, MRP, product brand (unless applicable), shipping dimensions or inventory. Availability does not depend on stock.
+- Ask before adding service packages, subscriptions, employee assignment, service materials or advanced service inventory.
+
+## 40. Service pricing types
+
+- **Fixed price** (original + selling price), **Starting from** (minimum price; customer told the final price before confirming a chargeable service), **Request quotation** (no price fields; show Request Quote, never an artificial price).
+- Discuss before adding hourly, inspection-charge, recurring or subscription pricing.
+
+## 41. Service location types
+
+- At seller's shop (uses the store address, never re-entered), at customer's location (address collected at booking), both (customer chooses), online (no address).
+- Show only relevant location fields. Discuss coverage areas, distance-based charges, location tracking and geographic restrictions first.
+
+## 42. Service booking workflow
+
+- Simple request → seller confirmation: customer picks service, sees details and price, picks location, gives preferred date/time (where applicable) and notes, submits; seller accepts, rejects or proposes another time, confirms final price where needed; customer confirms revised price/time where needed; seller performs and marks completed.
+- Quotation services: seller sends a quote; customer must accept before proceeding.
+- A requested appointment is not confirmed until the seller confirms. Prevent conflicting confirmed appointments under the approved availability rules. Booking history for both sides.
+- Not in the product cart; separate workflow reusing customer accounts, payments and shared components.
+- Not automatic: advanced calendars, automatic slot generation, staff scheduling, recurring bookings. Fixed time slots discussed separately.
+
+## 43. Separate operational workflows
+
+- Shared design and components; separate operational logic.
+- Suggested statuses — products: pending, confirmed, packed, shipped, delivered, cancelled. Food: pending, accepted, preparing, ready, out for delivery, delivered, cancelled. Services: requested, accepted, scheduled, in progress, completed, rejected, cancelled.
+- Inspect and reuse existing statuses; no duplicate status systems. No shipping statuses for services, no appointment statuses for products, no preparation statuses for unrelated items. Valid transitions and backend authorization.
+- Ask before finalising cancellation, refund, payment timing, delivery assignment and settlement rules. Discuss mixing products and food in one cart and how multi-store orders are processed.
+
+## 44. Database architecture
+
+- Inspect before creating tables. Conceptual: sellers, stores, store↔category (many-to-many), categories, subcategories, products, product images, product variations, attribute tables, services, service images, service attribute values (where required), service bookings — reuse existing tables wherever possible.
+- Product architecture shared by physical products and food items; separate services table where necessary (different booking and pricing).
+- No per-category product tables, no universal table with hundreds of nullable columns, no duplicated common attributes, no unnecessary slugs, UUIDs, metadata or generic media tables. Simplest structure for any food-specific storage.
+- Preserve existing seller, product and order data when migrating from the single-category design; explain how existing sellers and products map to stores. Approval before any schema change.
+
+## 45. Overall architecture
+
+One Admin Panel, one Seller Panel, one customer website, one customer app (if applicable), one seller auth; multiple stores per seller; multiple categories per store; admin-managed categories and subcategories; product, food and service management; common customer design. No separate sites, apps or seller panels per business type. Reuse common functionality; keep business-specific logic separate only where necessary.
+
+## 46. Dynamic field management (mandatory)
+
+- Three levels: **1. business type** (product / food / service → its core fields), **2. subcategory** (its configured attributes only), **3. conditional fields** driven by chosen options (simple vs variable product; fixed / starting / quotation service pricing; customer-location vs shop-location; food-specific fields only where applicable).
+- Never show disabled, empty or unrelated fields; never force irrelevant information.
+
+## 47. Dynamic forms per subcategory
+
+- Reusable forms showing only applicable fields, e.g. mobile phone (name, brand, description, type, pricing, stock, RAM, storage, processor, battery, screen, colour, images), clothing (size, colour, fabric, fit…), grocery (net weight, pack size, ingredients, shelf life…), restaurant food item, mobile repair service (pricing type, duration, location type, supported brands if configured…), salon service. Examples only.
+- No hardcoded per-subcategory forms; fields load from the approved attribute configuration.
+
+## 48. Field visibility
+
+- **Common:** name, description, subcategory, main image, additional images, original price / selling price (where applicable), active/inactive.
+- **Physical product only:** brand, SKU, stock, product type, specifications, variations, statutory MRP where required.
+- **Food only:** classification, preparation time, portion variations, availability, food attributes.
+- **Service only:** pricing type, duration, location type, service attributes, booking availability.
+- Never add all fields to every form, never require irrelevant ones, never show the same information twice; a non-applicable field appears neither on the seller form nor on the customer page.
+
+## 49. Admin — dynamic attribute configuration
+
+- Recommended: admin configures standard attributes per subcategory (confirm before finalising if not yet approved — see #21). Name, input type (text, number, textarea, dropdown, multiple selection, yes/no), options, required/optional, used for variations.
+- Examples: phones (RAM, storage…), clothing (size, colour, fabric), food (cuisine, classification, portion size), mobile repair (supported brands, repair type), salon. Never hardcoded in the schema; admin adds attributes without a developer.
+- No generic form builder. Core business fields (pricing, inventory, booking, images) stay in their modules; no attribute duplicating a core field.
+
+## 50. Conditional validation and storage
+
+- **Frontend:** show only applicable fields; load them after subcategory choice and per configuration; clear obsolete unsaved values when the choice changes.
+- **Backend:** validate store, ownership, permitted categories and subcategory; take the business type from trusted DB configuration; validate only applicable fields; reject unrelated or unauthorised fields; validate attribute values and options; prevent hidden-field manipulation.
+- **Database:** store only relevant data; never save irrelevant submitted fields; no duplicates; proper relationships for attributes; keep historical order and booking data.
+- **Editing:** load existing relevant values; show only applicable fields; keep valid data; handle obsolete attribute values safely on subcategory change; never auto-delete historical or required data; never silently turn a product into a service or vice versa — ask before any business-type conversion.
+- Hiding fields with CSS/JS alone is not enough.
+
+## 51. Laravel implementation approach
+
+- Existing Blade layouts/components, reusable form sections, existing frontend JS, Form Request validation, Eloquent relationships, existing auth/authorization, Laravel Storage, dynamic attribute loading, DB transactions where needed.
+- Three reusable form structures: **product**, **food item**, **service**, sharing sections (basic info, description, images, pricing, dynamic attributes, status).
+- No per-category forms, no per-subcategory controllers, no generic form-building framework, no new packages without approval. New categories/subcategories configurable without schema changes.
+
+## 52. Common customer-facing design (mandatory)
+
+Same design for products, food and services across website and app: header, footer, navigation, search, category navigation, listing cards, detail layout, gallery, typography, colours, buttons, spacing, responsive behaviour. No separate themes, sites or apps; only content, fields, actions and workflows change.
+
+## 53. Common listing card
+
+- One reusable card: main image, name, category/subcategory (where required), original price struck through, selling price, discount %, availability, relevant action.
+- Actions — product / food: Add to Cart + View Details. Fixed or starting-price service: Book Now + View Details. Quotation service: Request Quote + View Details.
+- Never all buttons at once; no Add to Cart for services (unless a service purchase flow is approved); no Book Now for products. Same visual structure for every type.
+
+## 54. Common detail page
+
+- One layout with sections shown as applicable — product: gallery, name, original/selling price, discount, description, specifications, variations, stock, quantity, Add to Cart. Food: gallery, name, prices, discount, description, classification, preparation time, portions, availability, quantity, Add to Cart. Service: gallery, name, original price (where applicable), selling or starting price, discount (where applicable), description, attributes, duration, location options, Book Now / Request Quote.
+- No empty or irrelevant sections; no stock for services; no duration for products; no preparation time for unrelated listings.
+- Search and category pages use the same listing components; reuse existing APIs, returning only relevant data.
+
+## 55. Common pricing structure
+
+- Two common price fields where applicable: **original price** (genuine regular/reference price) and **selling price** (actual current price); common names `original_price` / `selling_price` where appropriate.
+- Inspect existing price columns first; reuse them; no duplicate price columns.
+- Where statutory MRP applies, keep the legally required MRP; never treat statutory MRP and an ordinary reference price as interchangeable.
+- Variable products and food: both prices at variation level. Fixed-price services: both. Starting-price services: the starting price. Quotation services: no price required. Original price optional unless legally/business required.
+
+## 56. Common pricing display
+
+- One reusable price component everywhere (homepage, category pages, search, all listing cards, detail pages, app screens): original price struck through, selling price prominent, discount % when applicable. E.g. ₹20,000 → ₹15,000 (25% OFF); "From ₹500"; "Request Quote".
+- Selecting a variation updates original price, selling price and discount for that variation; never mix prices from different variations into a misleading discount.
+
+## 57. Mandatory pricing and discount rules
+
+- Original price optional where legally permitted; selling price required for fixed-price listings; starting price required for starting-price services; quotation services need no price.
+- No negative prices; selling price ≤ original price when original is given; appropriate decimal types.
+- Discount % = ((original − selling) / original) × 100, calculated, never stored, no discount column; consistent rounding everywhere.
+- No discount when none exists, when original is zero/missing, or when original = selling (then show selling price only). Original > selling → original struck through, selling prominent. Never artificial or misleading original prices.
+- Variable products/food: discount from that variation's prices. Starting-price services clearly marked as starting price. Quotation services show Request Quote, never zero.
+- Validate all prices on the backend; never trust customer-submitted prices. Historical orders and bookings keep their actual transaction prices; later price changes never alter them.
+- No coupons, promotions, flash sales, dynamic pricing or advanced discounts without approval.
+
+### Before implementing 33–57 provide
+
+Existing implementation audit; architectural changes; database changes; fields/tables to keep and to remove; store↔category structure; product, food and service form structure; dynamic field approach; service booking workflow; common frontend components; common pricing implementation; existing data migration plan; files to create/modify/delete; dependencies and risks; pending business decisions. **Wait for approval before database, architectural or destructive changes**, then implement module by module with a completion report of real verification results.
+
 ## Testing rules
 
 ### What counts as verified
@@ -339,6 +508,24 @@ Update the **Decision** column when answered and move the row to *Decided*.
 | 26 | Optional product fields list (rule 27), and at which level each is managed | Discuss each | — |
 | 27 | Product deletion when carts or orders reference it (rule 22) | Explain dependency and propose an alternative if hard delete is unsafe | — |
 | 28 | Rich text editor for the detailed description (rule 15) | Use the existing one if present; ask before any new package | — |
+
+#### Stores, business types and pricing (points 33–57) — to be confirmed during the audit and proposal
+
+| # | Item | Status | Decision |
+|---|------|--------|----------|
+| 29 | **Conflict with implemented decisions #13 and #17** (one category per seller, admin-only change) | Points 33–34 take priority: multiple stores per seller, several categories per store. Needs a migration plan for `sellers.category_id` and existing items → stores before any change | — |
+| 30 | Category approval / category-change request workflow (33) | Ask | — |
+| 31 | Extra store fields, documents, licences, verification or approval (34) | Ask | — |
+| 32 | Mapping the existing Product / Services / Both super-categories to the new Product / Food / Service business types set per category (35) | Propose during audit | — |
+| 33 | Food: add-ons, toppings, ingredient inventory, takeaway, dine-in, table booking, restaurant delivery; quantity-based food stock (38) | Discuss | — |
+| 34 | Services: packages, subscriptions, staff assignment, materials, advanced inventory (39) — the project already has service packages | Discuss | — |
+| 35 | Hourly, inspection-charge, recurring or subscription service pricing (40) | Discuss | — |
+| 36 | Service coverage areas, distance charges, location tracking, geographic limits (41) | Discuss | — |
+| 37 | Fixed time-slot booking (42) — the project already has slots/weekly hours | Discuss | — |
+| 38 | Cancellation, refund, payment timing, delivery assignment, settlement rules; products + food in one cart; multi-store orders (43) | Ask | — |
+| 39 | Business-type conversion of existing listings (50) | Ask | — |
+| 40 | Price storage: rules 18/55/57 say decimal types and `original_price`/`selling_price`; the project stores integer paise (`price_paise` etc.). Reuse vs rename vs convert | Propose during audit | — |
+| 41 | Statutory MRP vs original price (55) | Confirm which categories need statutory MRP | — |
 
 #### Found while implementing (not yet fixed)
 
