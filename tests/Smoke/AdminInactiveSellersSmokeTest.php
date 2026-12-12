@@ -99,4 +99,23 @@ final class AdminInactiveSellersSmokeTest extends TestCase
             ->call('showScope', 'everything')
             ->assertSee('Deactivated sellers');
     }
+
+    /** Point 61: the vendor list offers only the decisions the store's status allows, and opens the reason box. */
+    public function test_the_vendor_list_shows_actions_by_status(): void
+    {
+        $this->actingAs($this->marketplaceAdmin);
+
+        $html = Livewire::test(\Modules\Admin\Seller\Livewire\SellerList::class)->html();
+        $this->assertStringContainsString('crud-row-action-suspend', $html);
+        $this->assertStringNotContainsString('crud-row-action-approve', $html);
+        $this->assertStringNotContainsString('crud-row-action-reactivate', $html);
+        $this->assertStringContainsString($this->owner->email, $html);
+
+        Livewire::test(\Modules\Admin\Seller\Livewire\SellerList::class)
+            ->call('rowAction', 'suspend', $this->store->id)
+            ->assertRedirect(route('admin.seller.review', ['id' => $this->store->id, 'decide' => 'suspend']));
+
+        $this->get(route('admin.seller.review', ['id' => $this->store->id, 'decide' => 'suspend']))
+            ->assertOk()->assertSee('Confirm suspend');
+    }
 }

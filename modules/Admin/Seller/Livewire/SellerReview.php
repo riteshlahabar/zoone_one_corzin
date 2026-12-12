@@ -43,6 +43,12 @@ class SellerReview extends Component
         $this->sellerId = $id;
 
         abort_if($this->seller() === null, 404);
+
+        // From the seller list (point 61): open that decision's reason box straight away.
+        $decide = (string) request()->query('decide', '');
+        if (in_array($decide, self::REASONED, true)) {
+            $this->askFor($decide);
+        }
     }
 
     public function render(): View

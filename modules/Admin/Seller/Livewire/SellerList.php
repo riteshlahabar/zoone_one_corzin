@@ -29,11 +29,15 @@ class SellerList extends DataTable
     {
         return TableConfig::make('Sellers')
             ->columns([
+                Column::number('id', 'ID')->sortable(),
                 Column::text('store_name', 'Store')->sortable()->searchable(),
                 Column::text('owner.name', 'Owner')->searchable(),
+                Column::text('owner.phone', 'Mobile')->searchable(),
+                Column::text('owner.email', 'Email')->searchable(),
+                Column::number('stores_count', 'Stores'),
                 Column::text('category.name', 'Category'),
                 Column::text('city', 'City')->sortable()->searchable(),
-                Column::text('phone', 'Phone')->searchable(),
+                Column::view('running_subscriptions_count', 'Subscription', 'admin::seller.subscription-cell')->notExportable(),
                 Column::badge('status', 'Status')->sortable(),
                 Column::view('kyc', 'KYC', 'admin::seller.kyc-cell')->notExportable(),
                 Column::number('documents_count', 'Docs')->sortable(),
@@ -46,16 +50,28 @@ class SellerList extends DataTable
             ->filters([
                 Filter::select('status', 'Status', SellerStatus::options()),
                 Filter::select('business_type', 'Business type', app(CatalogRepositoryContract::class)->businessTypeOptions())->custom(),
+                Filter::select('category_id', 'Marketplace category', app(CatalogRepositoryContract::class)->activeCategoryOptions()),
+                Filter::select('subscription', 'Subscription', ['running' => 'Running', 'none' => 'None running'])->custom(),
                 Filter::select('kyc', 'KYC', ['pending' => 'Pending', 'done' => 'All verified'])->custom(),
                 Filter::dateRange('created_at', 'Applied'),
             ])
             ->rowActions([
                 RowAction::view('Review'),
+                // Point 61: only the decisions the current status allows; each opens the
+                // review screen, where the reason is entered and the transition is checked.
+                RowAction::make('approve', 'Approve')->icon('check')->variant('success')
+                    ->visibleWhen(fn ($row) => $row->status === SellerStatus::Pending),
+                RowAction::make('reject', 'Reject')->icon('x')->variant('danger')
+                    ->visibleWhen(fn ($row) => $row->status === SellerStatus::Pending),
+                RowAction::make('suspend', 'Suspend')->icon('pause')->variant('warning')
+                    ->visibleWhen(fn ($row) => $row->status === SellerStatus::Approved),
+                RowAction::make('reactivate', 'Reactivate')->icon('play')->variant('success')
+                    ->visibleWhen(fn ($row) => in_array($row->status, [SellerStatus::Suspended, SellerStatus::Inactive, SellerStatus::Rejected], true)),
                 RowAction::make('zone', 'Zone and hours')->icon('map-pin')->variant('secondary'),
                 RowAction::make('commission', 'Commission override')->icon('percent')->variant('primary'),
             ])
             ->defaultSort('created_at', 'desc')
-            ->searchPlaceholder('Store, owner, city or phone…')
+            ->searchPlaceholder('Store, owner, mobile, email or city…')
             ->emptyMessage('No seller applications yet.')
             ->exportAs('sellers');
     }
@@ -64,6 +80,14 @@ class SellerList extends DataTable
     {
         if ($key === 'business_type' && ($type = BusinessType::tryFrom((string) $value)) !== null) {
             $query->ofBusinessType($type);
+
+            return;
+        }
+
+        if ($key === 'subscription') {
+            $value === 'running'
+                ? $query->whereHas('subscriptions', fn (Builder $q) => $q->runningAt(now()))
+                : $query->whereDoesntHave('subscriptions', fn (Builder $q) => $q->runningAt(now()));
 
             return;
         }
@@ -83,6 +107,12 @@ class SellerList extends DataTable
 
     protected function handleRowAction(string $key, int $id): void
     {
+        if (in_array($key, ['approve', 'reject', 'suspend', 'reactivate'], true)) {
+            $this->redirectRoute('admin.seller.review', ['id' => $id, 'decide' => $key], navigate: true);
+
+            return;
+        }
+
         $route = match ($key) {
             'view' => 'admin.seller.review',
             'zone' => 'admin.seller.zone',

@@ -82,6 +82,7 @@
                         <td class="text-end">
                             <div class="action crud-row-actions" role="group">
                                 @foreach ($config->rowActions as $action)
+                                    @continue(! $action->visibleFor($row))
                                     <button type="button"
                                         class="crud-row-action crud-row-action-{{ $action->key }}"
                                         title="{{ $action->label }}"

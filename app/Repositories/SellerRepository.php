@@ -68,8 +68,12 @@ final class SellerRepository implements SellerRepositoryContract
     public function query(): Builder
     {
         return Seller::query()
-            ->with(['owner:id,name,email', 'category:id,name,parent_id,business_type'])
+            ->with(['owner:id,name,email,phone', 'category:id,name,parent_id,business_type'])
+            // Point 61: how many stores the same account runs.
+            ->addSelect(['stores_count' => Seller::query()->from('sellers as same_owner')
+                ->selectRaw('count(*)')->whereColumn('same_owner.user_id', 'sellers.user_id')])
             ->withCount([
+                'subscriptions as running_subscriptions_count' => fn (Builder $q) => $q->runningAt(now()),
                 'documents',
                 'documents as unverified_documents_count' => fn (Builder $q) => $q->whereNull('verified_at'),
             ]);

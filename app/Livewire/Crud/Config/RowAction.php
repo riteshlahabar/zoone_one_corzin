@@ -27,6 +27,22 @@ final class RowAction
         public readonly string $label,
     ) {}
 
+    /** @var (\Closure(mixed): bool)|null Shown only for rows this returns true for. */
+    public ?\Closure $visibleWhen = null;
+
+    /** Show this action only on rows it applies to, such as one account status (point 61). */
+    public function visibleWhen(\Closure $test): self
+    {
+        $this->visibleWhen = $test;
+
+        return $this;
+    }
+
+    public function visibleFor(mixed $row): bool
+    {
+        return $this->visibleWhen === null || (bool) ($this->visibleWhen)($row);
+    }
+
     public static function make(string $key, string $label): self
     {
         return new self($key, $label);
@@ -79,6 +95,9 @@ final class RowAction
         'percent' => 'fa-percent',
         'package' => 'fa-box',
         'check' => 'fa-check',
+        'x' => 'fa-xmark',
+        'pause' => 'fa-circle-pause',
+        'play' => 'fa-circle-play',
     ];
 
     public function fontAwesomeIcon(): string
