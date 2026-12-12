@@ -65,7 +65,7 @@ final class ListingLifecycleSmokeTest extends TestCase
         Livewire::actingAs($this->owner)->test(ItemList::class)
             ->call('rowAction', 'delete', $item->id)
             ->assertSet('notice.variant', 'danger')
-            ->assertSee('cannot be deleted. Unpublish it');
+            ->assertSee('cannot be deleted. Mark it unavailable');
 
         $this->assertNotNull(Item::query()->find($item->id));
         $this->assertNull(session('error'), 'Shown on the list, not left for a later page.');

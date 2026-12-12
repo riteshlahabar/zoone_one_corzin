@@ -101,7 +101,7 @@ abstract class OwnCatalogTable extends DataTable
 
     /**
      * Permanently deletes a listing that was never ordered, booked or
-     * reviewed (decision #43); anything else can only be unpublished.
+     * reviewed (decision #43); anything else can only be marked unavailable.
      */
     protected function deleteListing(int $id): void
     {
@@ -117,7 +117,7 @@ abstract class OwnCatalogTable extends DataTable
             app(DeleteOwnListingAction::class)->handle($item);
             session()->flash('success', "\"{$item->name}\" was deleted.");
         } catch (DeleteBlockedException) {
-            session()->flash('error', "\"{$item->name}\" has orders, bookings or reviews, so it cannot be deleted. Unpublish it to take it off sale.");
+            session()->flash('error', "\"{$item->name}\" has orders, bookings or reviews, so it cannot be deleted. Mark it unavailable to take it off sale.");
         }
     }
 

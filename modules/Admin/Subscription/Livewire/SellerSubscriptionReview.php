@@ -135,7 +135,7 @@ class SellerSubscriptionReview extends Component
 
         try {
             $decision($subscription);
-            session()->flash('success', "The {$subscription->plan_name} request from \"{$subscription->seller->store_name}\" was {$outcome}.");
+            session()->flash('success', "The {$subscription->plan_name} subscription of \"{$subscription->seller->store_name}\" was {$outcome}.");
         } catch (SubscriptionBlockedException $e) {
             session()->flash('error', $e->getMessage());
         }
