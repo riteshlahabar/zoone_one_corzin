@@ -6,6 +6,7 @@ namespace App\Support;
 
 use App\Enums\SellerDocumentType;
 use App\Models\Seller;
+use App\Models\SellerAccount;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -22,7 +23,8 @@ final class KycRequirement
      *
      * @return list<array{type: SellerDocumentType, uploaded: bool, rejected: bool}>
      */
-    public function unmet(Seller $seller): array
+    /** @param  Seller|SellerAccount  $seller  a store reads its account's documents */
+    public function unmet(Seller|SellerAccount $seller): array
     {
         $documents = $seller->documents()->orderBy('id')->get(['id', 'type', 'verified_at', 'rejected_at']);
 
@@ -52,7 +54,7 @@ final class KycRequirement
      *
      * @return list<SellerDocumentType>
      */
-    public function requiredFor(Seller $seller): array
+    public function requiredFor(Seller|SellerAccount $seller): array
     {
         if (! $seller->kyc_back_sides_waived) {
             return SellerDocumentType::required();
@@ -88,7 +90,7 @@ final class KycRequirement
         }
     }
 
-    public function isMet(Seller $seller): bool
+    public function isMet(Seller|SellerAccount $seller): bool
     {
         return $this->unmet($seller) === [];
     }
@@ -98,8 +100,17 @@ final class KycRequirement
      * compulsory paper verified — a store approved before KYC became
      * compulsory stops trading until its papers are verified.
      */
+    /** The store may run in the seller panel: approved itself, its account approved, KYC complete. */
     public function allowsTrading(Seller $seller): bool
     {
-        return $seller->status->canTrade() && $this->isMet($seller);
+        return $seller->status->canTrade()
+            && ($seller->account?->isApproved() ?? false)
+            && $this->isMet($seller);
+    }
+
+    /** Customers may buy from it: it may trade and the seller has published it. */
+    public function allowsSelling(Seller $seller): bool
+    {
+        return $seller->is_published && $this->allowsTrading($seller);
     }
 }

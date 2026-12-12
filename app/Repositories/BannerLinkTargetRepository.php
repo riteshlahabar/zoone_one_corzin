@@ -60,7 +60,7 @@ final class BannerLinkTargetRepository implements BannerLinkTargetRepositoryCont
             ->where('is_active', true)
             ->whereNull('blocked_at')
             ->where('ends_at', '>', IstDate::now()->format('Y-m-d H:i:s'))
-            ->with('seller:id,seller_account_id,store_name')
+            ->with('seller:id,seller_account_id,is_published,store_name')
             ->orderBy('ends_at')
             ->get(['id', 'seller_id', 'code', 'title'])
             ->mapWithKeys(fn (Coupon $c): array => [$c->id => ($c->seller?->store_name ?? 'Store').' — '.$c->code.' ('.$c->title.')'])

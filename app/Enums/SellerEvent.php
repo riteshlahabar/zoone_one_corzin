@@ -34,6 +34,11 @@ enum SellerEvent: string
     case WithdrawalRejected = 'withdrawal_rejected';
     case CouponDeactivated = 'coupon_deactivated';
     case MarketplaceCategoriesChanged = 'marketplace_categories_changed';
+    case StoreCreated = 'store_created';
+    case StorePublished = 'store_published';
+    case StoreUnpublished = 'store_unpublished';
+    case ListingWithdrawn = 'listing_withdrawn';
+    case ListingReinstated = 'listing_reinstated';
 
     public function label(): string
     {
@@ -58,6 +63,11 @@ enum SellerEvent: string
             self::WithdrawalRejected => 'Withdrawal rejected',
             self::CouponDeactivated => 'Coupon deactivated',
             self::MarketplaceCategoriesChanged => 'Marketplace category changed',
+            self::StoreCreated => 'Store created',
+            self::StorePublished => 'Store published',
+            self::StoreUnpublished => 'Store unpublished',
+            self::ListingWithdrawn => 'Listing deactivated by ZooneOne',
+            self::ListingReinstated => 'Listing reactivated by ZooneOne',
         };
     }
 
@@ -66,10 +76,11 @@ enum SellerEvent: string
     {
         return match ($this) {
             self::Approved, self::Reinstated, self::Reactivated, self::KycDocumentVerified,
-            self::SubscriptionActivated, self::BankVerified, self::WithdrawalApproved => 'success',
+            self::SubscriptionActivated, self::BankVerified, self::WithdrawalApproved,
+            self::StorePublished, self::ListingReinstated => 'success',
             self::Rejected, self::KycDocumentRejected, self::SubscriptionRejected, self::WithdrawalRejected => 'danger',
             self::Suspended, self::DeactivatedInactive, self::CouponDeactivated,
-            self::KycDocumentUnverified => 'warning',
+            self::KycDocumentUnverified, self::StoreUnpublished, self::ListingWithdrawn => 'warning',
             default => 'primary',
         };
     }

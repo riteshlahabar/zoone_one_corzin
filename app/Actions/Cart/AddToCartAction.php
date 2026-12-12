@@ -93,7 +93,7 @@ final class AddToCartAction
         $seller = $item->seller;
 
         if ($seller === null
-            || ! app(KycRequirement::class)->allowsTrading($seller)
+            || ! app(KycRequirement::class)->allowsSelling($seller)
             || ! app(SubscriptionGate::class)->allowsSelling((int) $seller->id)) {
             throw CartLineDeniedException::storeNotTrading($seller?->store_name ?? 'This store');
         }

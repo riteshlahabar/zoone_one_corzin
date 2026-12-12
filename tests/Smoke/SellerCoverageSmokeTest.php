@@ -100,6 +100,7 @@ final class SellerCoverageSmokeTest extends TestCase
 
         $this->giveVerifiedKyc($rival);
         app(ApproveSellerAction::class)->handle($rival, $this->marketplaceAdmin);
+        $rival->refresh()->forceFill(['is_published' => true])->save();
 
         $this->assertContains($rival->id, $this->served('110001'));
     }

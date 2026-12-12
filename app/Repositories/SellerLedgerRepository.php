@@ -25,7 +25,7 @@ final class SellerLedgerRepository implements SellerLedgerRepositoryContract
     public function query(): Builder
     {
         return SellerLedgerEntry::query()
-            ->with(['seller:id,seller_account_id,store_name', 'order:id,order_number', 'createdBy:id,name']);
+            ->with(['seller:id,seller_account_id,is_published,store_name', 'order:id,order_number', 'createdBy:id,name']);
     }
 
     public function balance(int $sellerId): Money

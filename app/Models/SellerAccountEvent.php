@@ -17,7 +17,7 @@ use LogicException;
  * One entry in a seller's account history. Written only by
  * RecordSellerEventAction; append-only, so updates and deletes are refused.
  */
-#[Fillable(['seller_id', 'event', 'actor_type', 'actor_user_id', 'reason', 'meta', 'created_at'])]
+#[Fillable(['seller_account_id', 'seller_id', 'event', 'actor_type', 'actor_user_id', 'reason', 'meta', 'created_at'])]
 class SellerAccountEvent extends Model
 {
     public const UPDATED_AT = null;

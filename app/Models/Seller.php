@@ -308,7 +308,11 @@ class Seller extends Model
     #[Scope]
     protected function trading(Builder $query): void
     {
-        $query->where('status', SellerStatus::Approved->value);
+        // Customers see a store only when it is approved, its seller account is
+        // approved, and the seller has published it (store-level publishing).
+        $query->where('sellers.status', SellerStatus::Approved->value)
+            ->where('sellers.is_published', true)
+            ->whereHas('account', fn (Builder $account) => $account->where('status', SellerStatus::Approved->value));
 
         app(KycRequirement::class)->constrainToMet($query);
 

@@ -16,7 +16,7 @@ final class PayoutRepository implements PayoutRepositoryContract
 {
     public function ledgerQuery(): Builder
     {
-        return Payout::query()->with(['seller:id,seller_account_id,store_name', 'paidBy:id,name']);
+        return Payout::query()->with(['seller:id,seller_account_id,is_published,store_name', 'paidBy:id,name']);
     }
 
     public function find(int $id): ?Payout
@@ -28,7 +28,7 @@ final class PayoutRepository implements PayoutRepositoryContract
     {
         return Payout::query()
             ->with([
-                'seller:id,seller_account_id,store_name,phone,city',
+                'seller:id,seller_account_id,is_published,store_name,phone,city',
                 'paidBy:id,name',
                 // The lines and the order each one settled: a statement has to
                 // name the orders, and the store will quote those numbers back.

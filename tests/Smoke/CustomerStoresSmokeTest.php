@@ -231,6 +231,7 @@ final class CustomerStoresSmokeTest extends TestCase
         $this->giveVerifiedKyc($this->pending);
         app(ApproveSellerAction::class)
             ->handle($this->pending, $this->marketplaceAdmin);
+        $this->pending->refresh()->forceFill(['is_published' => true])->save();
 
         for ($i = 0; $i < $count - 1; $i++) {
             $store = Seller::query()->create([
@@ -251,6 +252,7 @@ final class CustomerStoresSmokeTest extends TestCase
             $this->giveVerifiedKyc($store);
             app(ApproveSellerAction::class)
                 ->handle($store, $this->marketplaceAdmin);
+            $store->refresh()->forceFill(['is_published' => true])->save();
         }
     }
 }

@@ -71,6 +71,8 @@ final class SellerAccountHistorySmokeTest extends TestCase
         $this->assertSame((int) $this->admin->id, (int) $suspended->actor_user_id);
 
         app(ApproveSellerAction::class)->handle($this->store->refresh(), $this->admin);
+
+        $this->store->refresh()->forceFill(['is_published' => true])->save();
         $this->assertSame(SellerEvent::Reinstated, $this->latest()->event);
         $this->assertSame(3, SellerAccountEvent::query()->count());
     }

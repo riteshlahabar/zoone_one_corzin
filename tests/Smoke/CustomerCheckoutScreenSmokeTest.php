@@ -291,6 +291,7 @@ final class CustomerCheckoutScreenSmokeTest extends TestCase
         ]);
         $this->giveVerifiedKyc($store);
         app(ApproveSellerAction::class)->handle($store, $this->marketplaceAdmin);
+        $store->refresh()->forceFill(['is_published' => true])->save();
         $this->openAllDay($store->refresh());
 
         return $store->refresh();

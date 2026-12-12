@@ -53,6 +53,20 @@ final class ApproveSellerAction
 
             $seller->owner->update(['role' => UserRole::Seller]);
 
+            // Approving a store of an account still pending approves the account
+            // too: its KYC was just checked above (stores of accounts approved
+            // before multiple stores existed).
+            // One decision, one history line: the store's Approved event covers both.
+            $account = $seller->account;
+            if ($account !== null && $account->status === SellerStatus::Pending) {
+                $account->forceFill([
+                    'status' => SellerStatus::Approved->value,
+                    'approved_at' => IstDate::now(),
+                    'status_changed_at' => IstDate::now(),
+                    'status_changed_by' => $by->id,
+                ])->save();
+            }
+
             return $seller;
         });
     }

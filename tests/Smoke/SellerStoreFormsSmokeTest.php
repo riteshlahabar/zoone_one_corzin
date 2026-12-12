@@ -201,7 +201,7 @@ final class SellerStoreFormsSmokeTest extends TestCase
             'zone_radius_km' => '3.00',
             'delivery_type' => DeliveryType::Pickup->value,
         ]);
-        $rival->forceFill(['status' => SellerStatus::Approved->value])->save();
+        $rival->forceFill(['status' => SellerStatus::Approved->value, 'is_published' => true])->save();
 
         Livewire::actingAs($intruder)
             ->test(StoreProfileForm::class)

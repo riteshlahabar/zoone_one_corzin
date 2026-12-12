@@ -19,7 +19,7 @@ final class OrderRepository implements OrderRepositoryContract
     {
         return Order::query()
             ->with([
-                'seller:id,seller_account_id,store_name',
+                'seller:id,seller_account_id,is_published,store_name',
                 'customer:id,name,phone',
             ])
             // The admin list shows a line count per row, and it is this
@@ -37,7 +37,7 @@ final class OrderRepository implements OrderRepositoryContract
     {
         return Order::query()
             ->with([
-                'seller:id,seller_account_id,store_name,phone,city',
+                'seller:id,seller_account_id,is_published,store_name,phone,city',
                 'customer:id,name,email,phone',
                 'lines',
                 'statusChangedBy:id,name',
@@ -65,7 +65,7 @@ final class OrderRepository implements OrderRepositoryContract
     public function findForCustomer(int $id, int $customerId): ?Order
     {
         return Order::query()
-            ->with(['seller:id,seller_account_id,store_name,phone,address_line,city,pincode', 'lines', 'statusEvents'])
+            ->with(['seller:id,seller_account_id,is_published,store_name,phone,address_line,city,pincode', 'lines', 'statusEvents'])
             ->forCustomer($customerId)
             ->whereKey($id)
             ->first();
@@ -74,7 +74,7 @@ final class OrderRepository implements OrderRepositoryContract
     public function historyQuery(int $customerId): Builder
     {
         return Order::query()
-            ->with(['seller:id,seller_account_id,store_name,slug'])
+            ->with(['seller:id,seller_account_id,is_published,store_name,slug'])
             ->withCount('lines')
             ->forCustomer($customerId)
             ->orderByDesc('id');

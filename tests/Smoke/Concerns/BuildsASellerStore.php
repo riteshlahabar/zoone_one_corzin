@@ -90,6 +90,7 @@ trait BuildsASellerStore
 
         $this->giveVerifiedKyc($this->store);
         app(ApproveSellerAction::class)->handle($this->store, $admin);
+        $this->store->refresh()->forceFill(['is_published' => true])->save();
 
         $this->store->refresh();
         $this->owner->refresh();

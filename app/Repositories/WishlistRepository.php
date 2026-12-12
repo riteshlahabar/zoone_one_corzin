@@ -20,7 +20,7 @@ final class WishlistRepository implements WishlistRepositoryContract
                 'items.name as item_name',
                 'items.selling_price as item_price_rupees',
             ])
-            ->with(['item.seller:id,seller_account_id,store_name,status'])
+            ->with(['item.seller:id,seller_account_id,is_published,store_name,status'])
             ->orderByDesc('wishlist_items.id');
     }
 

@@ -172,6 +172,7 @@ final class OffersPagesSmokeTest extends TestCase
         $rival = $this->makeRivalStore('offers');
         $this->giveVerifiedKyc($rival);
         app(ApproveSellerAction::class)->handle($rival, $this->marketplaceAdmin);
+        $rival->refresh()->forceFill(['is_published' => true])->save();
 
         return $rival->refresh();
     }

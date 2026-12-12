@@ -229,6 +229,7 @@ final class AdminPanelSmokeTest extends TestCase
     {
         try {
             app(ApproveSellerAction::class)->handle($this->seller, $this->admin);
+            $this->seller->refresh()->forceFill(['is_published' => true])->save();
             $this->fail('Approval without KYC should have been refused.');
         } catch (KycIncompleteException $e) {
             $this->assertStringContainsString('PAN card — front (not uploaded)', $e->getMessage());

@@ -192,6 +192,7 @@ final class BookingRulesScreenSmokeTest extends TestCase
         ]);
         $this->giveVerifiedKyc($store);
         app(ApproveSellerAction::class)->handle($store, $admin);
+        $store->refresh()->forceFill(['is_published' => true])->save();
 
         return [$owner->refresh(), $store];
     }
