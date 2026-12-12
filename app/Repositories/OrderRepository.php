@@ -153,10 +153,11 @@ final class OrderRepository implements OrderRepositoryContract
             ->when($to !== null, fn (Builder $q) => $q->where('delivered_at', '<=', $to))
             ->selectRaw(
                 'count(*) as orders_count, '
-                .'coalesce(sum(items_total_paise - discount_paise), 0) as gross_paise, '
-                .'coalesce(sum(commission_total_paise), 0) as commission_paise, '
-                .'coalesce(sum(delivery_fee_paise), 0) as delivery_paise, '
-                .'coalesce(sum(seller_payout_paise), 0) as net_paise'
+                // Rupee columns summed exactly, returned as paise for EarningsTotals.
+                .'round(coalesce(sum(items_total - discount), 0) * 100) as gross_paise, '
+                .'round(coalesce(sum(commission_total), 0) * 100) as commission_paise, '
+                .'round(coalesce(sum(delivery_fee), 0) * 100) as delivery_paise, '
+                .'round(coalesce(sum(seller_payout), 0) * 100) as net_paise'
             )
             ->first();
 

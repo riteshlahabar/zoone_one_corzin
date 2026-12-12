@@ -9,6 +9,7 @@ use App\Enums\DeliveryType;
 use App\Enums\SellerStatus;
 use App\Enums\SubscriptionStatus;
 use App\Models\Concerns\HasSalesCoverage;
+use App\Models\Concerns\StoresRupees;
 use App\Support\IstDate;
 use App\Support\KycRequirement;
 use App\Support\Money;
@@ -39,6 +40,18 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 ])]
 class Seller extends Model
 {
+    use StoresRupees;
+
+    /** Paise attributes and the DECIMAL rupee columns they are stored in. */
+    protected const RUPEE_COLUMNS = [
+        'gmv_paise' => 'gmv_rupees',
+        'commission_paise' => 'commission_rupees',
+        'payout_paise' => 'payout_rupees',
+        'from_price_paise' => 'from_price_rupees',
+        'min_order_paise' => 'min_order',
+        'delivery_fee_paise' => 'delivery_fee',
+    ];
+
     use HasSalesCoverage;
 
     /**
@@ -64,8 +77,8 @@ class Seller extends Model
             'covers_all_india' => 'boolean',
             'kyc_back_sides_waived' => 'boolean',
             'prep_minutes' => 'integer',
-            'min_order_paise' => 'integer',
-            'delivery_fee_paise' => 'integer',
+            'min_order' => 'decimal:2',
+            'delivery_fee' => 'decimal:2',
             'approved_at' => 'datetime',
             'status_changed_at' => 'datetime',
             'last_active_at' => 'datetime',

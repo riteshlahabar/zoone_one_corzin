@@ -14,6 +14,7 @@ use App\Models\Review;
 use App\Models\Seller;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Support\IstDate;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
@@ -48,7 +49,7 @@ final class ServiceRepository implements ServiceRepositoryContract
             ->trading()
             ->whereHas('items', fn (Builder $item) => $this->bookableService($item, $categoryIds))
             ->addSelect([
-                'from_price_paise' => $this->fromPriceSubquery($categoryIds),
+                'from_price_rupees' => $this->fromPriceSubquery($categoryIds),
                 'rating_average' => Review::query()->published()
                     ->selectRaw('avg(rating)')
                     ->whereColumn('reviews.seller_id', 'sellers.id'),
@@ -79,7 +80,7 @@ final class ServiceRepository implements ServiceRepositoryContract
 
         foreach (['min_price_paise' => '>=', 'max_price_paise' => '<='] as $key => $operator) {
             if (($filters[$key] ?? 0) > 0) {
-                $query->where($this->fromPriceSubquery($categoryIds), $operator, (int) $filters[$key]);
+                $query->where($this->fromPriceSubquery($categoryIds), $operator, Money::fromPaise((int) $filters[$key])->toDecimal());
             }
         }
 
@@ -94,8 +95,8 @@ final class ServiceRepository implements ServiceRepositoryContract
 
         return match ($sort) {
             'rating' => $query->orderByDesc('rating_average')->orderBy('sellers.id'),
-            'price_asc' => $query->orderBy('from_price_paise')->orderBy('sellers.id'),
-            'price_desc' => $query->orderByDesc('from_price_paise')->orderBy('sellers.id'),
+            'price_asc' => $query->orderBy('from_price_rupees')->orderBy('sellers.id'),
+            'price_desc' => $query->orderByDesc('from_price_rupees')->orderBy('sellers.id'),
             default => $query->orderByDesc('rating_average')->orderBy('sellers.store_name')->orderBy('sellers.id'),
         };
     }
@@ -260,7 +261,7 @@ final class ServiceRepository implements ServiceRepositoryContract
         $query = Item::query()
             ->from('items as pkg')
             ->join('items as svc', 'svc.id', '=', 'pkg.parent_item_id')
-            ->selectRaw('min(pkg.price_paise)')
+            ->selectRaw('min(pkg.selling_price)')
             ->whereColumn('svc.seller_id', 'sellers.id')
             ->where('svc.status', ItemStatus::Published->value)
             ->where('svc.kind', ItemKind::Service->value)

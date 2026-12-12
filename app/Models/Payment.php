@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\PaymentStatus;
+use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -23,6 +24,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['order_id', 'gateway', 'gateway_order_id', 'amount_paise'])]
 class Payment extends Model
 {
+    use StoresRupees;
+
+    /** Paise attributes and the DECIMAL rupee columns they are stored in. */
+    protected const RUPEE_COLUMNS = [
+        'amount_paise' => 'amount',
+    ];
+
     /**
      * An attempt exists before the customer has done anything. The column
      * default alone is not read back onto a created model, which would leave
@@ -38,7 +46,7 @@ class Payment extends Model
     {
         return [
             'status' => PaymentStatus::class,
-            'amount_paise' => 'integer',
+            'amount' => 'decimal:2',
             'paid_at' => 'datetime',
             'refunded_at' => 'datetime',
         ];

@@ -64,7 +64,7 @@ final class SellerCouponBookingSmokeTest extends TestCase
         $this->assertSame('CLEAN20', $booking->coupon_code);
         $this->assertSame(149900 + 4900 - 20000, $booking->total_paise);
         $this->assertSame(1, $coupon->refresh()->used_count);
-        $this->assertSame(20000, CouponRedemption::query()->where('booking_id', $booking->id)->value('discount_paise'));
+        $this->assertSame(20000, CouponRedemption::query()->where('booking_id', $booking->id)->sole()->discount_paise);
     }
 
     public function test_a_products_only_coupon_and_a_minimum_are_refused_on_the_coupon_field(): void

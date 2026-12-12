@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\BookingEventKind;
 use App\Enums\BookingStatus;
 use App\Enums\ServiceLocation;
+use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
 use App\Support\ServiceDuration;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -33,6 +34,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Booking extends Model
 {
+    use StoresRupees;
+
+    /** Paise attributes and the DECIMAL rupee columns they are stored in. */
+    protected const RUPEE_COLUMNS = [
+        'price_paise' => 'price',
+        'visit_fee_paise' => 'visit_fee',
+        'total_paise' => 'total',
+        'discount_paise' => 'discount',
+    ];
+
     public const PAY_AFTER_SERVICE = 'pay_after_service';
 
     /** @var array<string, mixed> */
@@ -54,10 +65,10 @@ class Booking extends Model
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'answers' => 'array',
-            'price_paise' => 'integer',
-            'visit_fee_paise' => 'integer',
-            'total_paise' => 'integer',
-            'discount_paise' => 'integer',
+            'price' => 'decimal:2',
+            'visit_fee' => 'decimal:2',
+            'total' => 'decimal:2',
+            'discount' => 'decimal:2',
             'duration_min_minutes' => 'integer',
             'duration_max_minutes' => 'integer',
         ];

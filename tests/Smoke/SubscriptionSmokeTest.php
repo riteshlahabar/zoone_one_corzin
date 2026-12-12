@@ -96,7 +96,7 @@ final class SubscriptionSmokeTest extends TestCase
             ->assertHasNoErrors()
             ->assertRedirect(route('admin.subscription.plan.index'));
 
-        $this->assertSame(99950, SubscriptionPlan::query()->where('name', 'Growth')->value('price_paise'));
+        $this->assertSame(99950, SubscriptionPlan::query()->where('name', 'Growth')->sole()->price_paise);
     }
 
     public function test_with_no_plans_offered_publishing_is_not_gated(): void

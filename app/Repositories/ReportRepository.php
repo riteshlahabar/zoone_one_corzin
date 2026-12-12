@@ -28,9 +28,9 @@ final class ReportRepository implements ReportRepositoryContract
             ->with('superCategory:id,name')
             ->when($superCategoryId !== null, fn (Builder $q) => $q->where('super_category_id', $superCategoryId))
             ->withCount(['orders as delivered_count' => $window])
-            ->withSum(['orders as gmv_paise' => $window], 'grand_total_paise')
-            ->withSum(['orders as commission_paise' => $window], 'commission_total_paise')
-            ->withSum(['orders as payout_paise' => $window], 'seller_payout_paise')
+            ->withSum(['orders as gmv_rupees' => $window], 'grand_total')
+            ->withSum(['orders as commission_rupees' => $window], 'commission_total')
+            ->withSum(['orders as payout_rupees' => $window], 'seller_payout')
             // A store that delivered nothing in the window is not a row in a
             // sales report; it is a store with no sales, and listing it would
             // bury the ones that did behind pages of zeroes.
@@ -55,8 +55,8 @@ final class ReportRepository implements ReportRepositoryContract
     ): SalesTotals {
         $row = $this->inVertical($this->delivered(Order::query(), $from, $to), $superCategoryId)
             ->selectRaw('COUNT(*) as orders_count')
-            ->selectRaw('COALESCE(SUM(grand_total_paise), 0) as gmv_paise')
-            ->selectRaw('COALESCE(SUM(commission_total_paise), 0) as commission_paise')
+            ->selectRaw('ROUND(COALESCE(SUM(grand_total), 0) * 100) as gmv_paise')
+            ->selectRaw('ROUND(COALESCE(SUM(commission_total), 0) * 100) as commission_paise')
             ->first();
 
         return SalesTotals::fromAggregate($row);
@@ -66,7 +66,8 @@ final class ReportRepository implements ReportRepositoryContract
     {
         return $this->delivered(Order::query(), $from, $to)
             ->toBase()
-            ->get(['delivered_at', 'grand_total_paise', 'commission_total_paise']);
+            ->selectRaw('delivered_at, ROUND(grand_total * 100) as grand_total_paise, ROUND(commission_total * 100) as commission_total_paise')
+            ->get();
     }
 
     public function inFlightCount(?int $superCategoryId = null): int

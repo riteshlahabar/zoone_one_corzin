@@ -67,7 +67,7 @@ final class ItemExtraFieldsSmokeTest extends TestCase
         $this->assertSame('0402', $item->hsn_code);
         $this->assertSame(4950, $item->margin_paise);
         $this->assertSame(FoodType::NotApplicable, $item->food_type, 'No food type outside a flagged vertical.');
-        $this->assertArrayNotHasKey('purchase_price_paise', $item->toArray(), 'Cost never serialises.');
+        $this->assertArrayNotHasKey('purchase_price', $item->toArray(), 'Cost never serialises.');
     }
 
     public function test_bad_extras_get_their_own_messages_and_blank_means_none(): void

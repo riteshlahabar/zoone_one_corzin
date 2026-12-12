@@ -81,8 +81,8 @@ class ReportsOverview extends Component
                 ['label' => 'New customers', 'value' => number_format($customers['joined']), 'icon' => 'fa-user-plus', 'tone' => 'info'],
             ],
             'series' => DailySeries::build($from, $to, $sales->deliveredFigures($from, $to), $subs->confirmedIn($from, $to)),
-            'topStores' => $sales->storeBreakdownQuery($from, $to)->orderByDesc('gmv_paise')->limit(5)->get(),
-            'topItems' => $market->itemQuery($from, $to)->orderByDesc('revenue_paise')->limit(5)->get(),
+            'topStores' => $sales->storeBreakdownQuery($from, $to)->orderByDesc('gmv_rupees')->limit(5)->get(),
+            'topItems' => $market->itemQuery($from, $to)->orderByDesc('revenue_rupees')->limit(5)->get(),
             'pendingPlans' => $subTotals['pending'],
         ])->layoutData([
             'pageTitle' => 'Reports',

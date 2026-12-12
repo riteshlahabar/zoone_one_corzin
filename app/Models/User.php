@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Models\Concerns\StoresRupees;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -20,6 +21,14 @@ use Illuminate\Notifications\Notifiable;
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
+    use StoresRupees;
+
+    /** Paise attributes and the rupee columns or query aliases they are read from. */
+    protected const RUPEE_COLUMNS = [
+        'spend_paise' => 'spend_rupees',
+        'delivered_total_paise' => 'delivered_total_rupees',
+    ];
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 

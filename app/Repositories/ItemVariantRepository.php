@@ -23,7 +23,7 @@ final class ItemVariantRepository implements ItemVariantRepositoryContract
             // Fixed expressions, no input: group each product with its variants.
             ->orderByRaw('coalesce(parent_item_id, id)')
             ->orderByRaw('case when parent_item_id is null then 0 else 1 end')
-            ->orderBy('price_paise')
+            ->orderBy('selling_price')
             ->orderBy('id');
     }
 

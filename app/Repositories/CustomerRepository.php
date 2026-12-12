@@ -22,8 +22,8 @@ final class CustomerRepository implements CustomerRepositoryContract
             // the customer spent, and counting it would make the list disagree
             // with every earnings and settlement figure in the application.
             ->withSum(
-                ['orders as delivered_total_paise' => fn (Builder $q) => $q->payoutEligible()],
-                'grand_total_paise',
+                ['orders as delivered_total_rupees' => fn (Builder $q) => $q->payoutEligible()],
+                'grand_total',
             );
     }
 

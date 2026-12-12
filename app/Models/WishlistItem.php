@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\StoresRupees;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class WishlistItem extends Model
 {
+    use StoresRupees;
+
+    /** Paise attributes and the rupee columns or query aliases they are read from. */
+    protected const RUPEE_COLUMNS = [
+        'item_price_paise' => 'item_price_rupees',
+    ];
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'customer_id');

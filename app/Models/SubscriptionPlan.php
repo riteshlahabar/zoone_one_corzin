@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -16,10 +17,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['name', 'description', 'price_paise', 'duration_days', 'is_active'])]
 class SubscriptionPlan extends Model
 {
+    use StoresRupees;
+
+    /** Paise attributes and the DECIMAL rupee columns they are stored in. */
+    protected const RUPEE_COLUMNS = [
+        'price_paise' => 'price',
+    ];
+
     protected function casts(): array
     {
         return [
-            'price_paise' => 'integer',
+            'price' => 'decimal:2',
             'duration_days' => 'integer',
             'is_active' => 'boolean',
         ];

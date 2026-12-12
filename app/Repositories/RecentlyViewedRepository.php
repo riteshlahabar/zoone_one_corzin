@@ -18,7 +18,7 @@ final class RecentlyViewedRepository implements RecentlyViewedRepositoryContract
             ->select('recently_viewed_items.*')
             ->addSelect([
                 'items.name as item_name',
-                'items.price_paise as item_price_paise',
+                'items.selling_price as item_price_rupees',
             ])
             ->with(['item.seller:id,store_name,status'])
             ->orderByDesc('recently_viewed_items.viewed_at')

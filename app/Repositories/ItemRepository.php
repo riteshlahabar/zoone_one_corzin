@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
+use App\Support\Money;
 use App\Support\Pincode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -95,8 +96,8 @@ final class ItemRepository implements ItemRepositoryContract
             ->with(['seller:id,store_name,slug,city', 'category:id,name,slug'])
             // An empty branch must match nothing, not everything.
             ->whereIn('category_id', $ids === [] ? [0] : $ids)
-            ->when($minPaise !== null, fn (Builder $q) => $q->where('price_paise', '>=', $minPaise))
-            ->when($maxPaise !== null, fn (Builder $q) => $q->where('price_paise', '<=', $maxPaise))
+            ->when($minPaise !== null, fn (Builder $q) => $q->where('selling_price', '>=', Money::fromPaise($minPaise)->toDecimal()))
+            ->when($maxPaise !== null, fn (Builder $q) => $q->where('selling_price', '<=', Money::fromPaise($maxPaise)->toDecimal()))
             ->matchingSearch((string) $search)
             ->tap(fn (Builder $q) => $this->servedBy($q, $servesPincode));
 
@@ -104,8 +105,8 @@ final class ItemRepository implements ItemRepositoryContract
         // `?sort=` arrives from the browser and must not reach orderBy().
         // Every branch ends on id so paging is stable across equal values.
         return match ($sort) {
-            'price-asc' => $query->orderBy('price_paise')->orderBy('id'),
-            'price-desc' => $query->orderByDesc('price_paise')->orderBy('id'),
+            'price-asc' => $query->orderBy('selling_price')->orderBy('id'),
+            'price-desc' => $query->orderByDesc('selling_price')->orderBy('id'),
             'newest' => $query->orderByDesc('created_at')->orderBy('id'),
             'name' => $query->orderBy('name')->orderBy('id'),
             default => $query->orderByDesc('created_at')->orderBy('id'),

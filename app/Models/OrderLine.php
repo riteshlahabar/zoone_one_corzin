@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -26,16 +27,29 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class OrderLine extends Model
 {
+    use StoresRupees;
+
+    /** Paise attributes and the DECIMAL rupee columns they are stored in. */
+    protected const RUPEE_COLUMNS = [
+        'unit_price_paise' => 'unit_price',
+        'line_total_paise' => 'line_total',
+        'commission_flat_fee_paise' => 'commission_flat_fee',
+        'commission_paise' => 'commission',
+        'taxable_paise' => 'taxable',
+        'gst_paise' => 'gst',
+        'discount_paise' => 'discount',
+    ];
+
     protected function casts(): array
     {
         return [
-            'unit_price_paise' => 'integer',
+            'unit_price' => 'decimal:2',
             'quantity' => 'integer',
-            'line_total_paise' => 'integer',
+            'line_total' => 'decimal:2',
             'commission_rate_bps' => 'integer',
-            'commission_flat_fee_paise' => 'integer',
-            'commission_paise' => 'integer',
-            'discount_paise' => 'integer',
+            'commission_flat_fee' => 'decimal:2',
+            'commission' => 'decimal:2',
+            'discount' => 'decimal:2',
         ];
     }
 

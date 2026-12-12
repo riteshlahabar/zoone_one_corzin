@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\CouponAppliesTo;
 use App\Enums\CouponType;
+use App\Models\Concerns\StoresRupees;
 use App\Support\IstDate;
 use App\Support\Money;
 use App\Support\OfferImagePath;
@@ -31,15 +32,24 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Coupon extends Model
 {
+    use StoresRupees;
+
+    /** Paise attributes and the DECIMAL rupee columns they are stored in. */
+    protected const RUPEE_COLUMNS = [
+        'max_discount_paise' => 'max_discount',
+        'flat_off_paise' => 'flat_off',
+        'min_order_paise' => 'min_order',
+    ];
+
     protected function casts(): array
     {
         return [
             'type' => CouponType::class,
             'applies_to' => CouponAppliesTo::class,
             'percent_off' => 'integer',
-            'max_discount_paise' => 'integer',
-            'flat_off_paise' => 'integer',
-            'min_order_paise' => 'integer',
+            'max_discount' => 'decimal:2',
+            'flat_off' => 'decimal:2',
+            'min_order' => 'decimal:2',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'usage_limit' => 'integer',

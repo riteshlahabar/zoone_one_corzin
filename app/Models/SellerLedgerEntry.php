@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\LedgerDirection;
 use App\Enums\LedgerEntryType;
 use App\Enums\LedgerHoldStatus;
+use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -24,12 +25,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class SellerLedgerEntry extends Model
 {
+    use StoresRupees;
+
+    /** Paise attributes and the DECIMAL rupee columns they are stored in. */
+    protected const RUPEE_COLUMNS = [
+        'amount_paise' => 'amount',
+    ];
+
     protected function casts(): array
     {
         return [
             'type' => LedgerEntryType::class,
             'direction' => LedgerDirection::class,
-            'amount_paise' => 'integer',
+            'amount' => 'decimal:2',
             'hold_status' => LedgerHoldStatus::class,
             'release_at' => 'datetime',
             'hold_days' => 'integer',

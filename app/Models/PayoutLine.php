@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -19,12 +20,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['order_id', 'gross_paise', 'commission_paise', 'net_paise'])]
 class PayoutLine extends Model
 {
+    use StoresRupees;
+
+    /** Paise attributes and the DECIMAL rupee columns they are stored in. */
+    protected const RUPEE_COLUMNS = [
+        'gross_paise' => 'gross',
+        'commission_paise' => 'commission',
+        'net_paise' => 'net',
+    ];
+
     protected function casts(): array
     {
         return [
-            'gross_paise' => 'integer',
-            'commission_paise' => 'integer',
-            'net_paise' => 'integer',
+            'gross' => 'decimal:2',
+            'commission' => 'decimal:2',
+            'net' => 'decimal:2',
         ];
     }
 

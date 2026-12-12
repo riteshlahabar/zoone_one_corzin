@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\PayoutStatus;
+use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -27,6 +28,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Payout extends Model
 {
+    use StoresRupees;
+
+    /** Paise attributes and the DECIMAL rupee columns they are stored in. */
+    protected const RUPEE_COLUMNS = [
+        'gross_paise' => 'gross',
+        'commission_paise' => 'commission',
+        'net_paise' => 'net',
+    ];
+
     /**
      * A settlement exists before anyone has sent the money. The column default
      * alone is not read back onto a created model, which would leave status
@@ -45,9 +55,9 @@ class Payout extends Model
             'period_start' => 'date',
             'period_end' => 'date',
             'orders_count' => 'integer',
-            'gross_paise' => 'integer',
-            'commission_paise' => 'integer',
-            'net_paise' => 'integer',
+            'gross' => 'decimal:2',
+            'commission' => 'decimal:2',
+            'net' => 'decimal:2',
             'paid_at' => 'datetime',
         ];
     }

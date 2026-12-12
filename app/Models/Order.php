@@ -8,6 +8,7 @@ use App\Enums\DeliveryType;
 use App\Enums\LedgerHoldStatus;
 use App\Enums\OrderStatus;
 use App\Enums\RefundRequestStatus;
+use App\Models\Concerns\StoresRupees;
 use App\Observers\OrderLedgerObserver;
 use App\Support\Money;
 use DateTimeInterface;
@@ -40,6 +41,19 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[ObservedBy(OrderLedgerObserver::class)]
 class Order extends Model
 {
+    use StoresRupees;
+
+    /** Paise attributes and the DECIMAL rupee columns they are stored in. */
+    protected const RUPEE_COLUMNS = [
+        'items_total_paise' => 'items_total',
+        'delivery_fee_paise' => 'delivery_fee',
+        'grand_total_paise' => 'grand_total',
+        'commission_total_paise' => 'commission_total',
+        'seller_payout_paise' => 'seller_payout',
+        'gst_total_paise' => 'gst_total',
+        'discount_paise' => 'discount',
+    ];
+
     /**
      * A new order waits on payment before it ever reaches the database. The
      * column default alone is not read back onto a created model, which would
@@ -56,12 +70,12 @@ class Order extends Model
         return [
             'status' => OrderStatus::class,
             'delivery_type' => DeliveryType::class,
-            'items_total_paise' => 'integer',
-            'delivery_fee_paise' => 'integer',
-            'grand_total_paise' => 'integer',
-            'commission_total_paise' => 'integer',
-            'seller_payout_paise' => 'integer',
-            'discount_paise' => 'integer',
+            'items_total' => 'decimal:2',
+            'delivery_fee' => 'decimal:2',
+            'grand_total' => 'decimal:2',
+            'commission_total' => 'decimal:2',
+            'seller_payout' => 'decimal:2',
+            'discount' => 'decimal:2',
             'placed_at' => 'datetime',
             'delivered_at' => 'datetime',
             'status_changed_at' => 'datetime',

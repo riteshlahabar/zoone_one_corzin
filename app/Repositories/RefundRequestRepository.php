@@ -47,6 +47,6 @@ final class RefundRequestRepository implements RefundRequestRepositoryContract
     /** requested_paise = sum of the selected lines' snapshots (null: no lines). */
     private function withRequested(Builder $query): Builder
     {
-        return $query->withSum('lines as requested_paise', 'amount_paise');
+        return $query->withSum('lines as requested_rupees', 'amount');
     }
 }

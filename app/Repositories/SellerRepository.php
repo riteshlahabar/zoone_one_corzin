@@ -38,7 +38,7 @@ final class SellerRepository implements SellerRepositoryContract
         'phone', 'email', 'address_line', 'address_line_2', 'landmark', 'city', 'state', 'pincode',
         'lat', 'lng', 'zone_radius_km', 'covers_all_india', 'delivery_type',
         'is_open', 'prep_minutes', 'description', 'logo_path', 'cover_path',
-        'min_order_paise', 'delivery_fee_paise', 'approved_at',
+        'min_order', 'delivery_fee', 'approved_at',
     ];
 
     /**
@@ -50,7 +50,7 @@ final class SellerRepository implements SellerRepositoryContract
     private const PUBLIC_SORTS = [
         'name' => ['store_name', 'asc'],
         'newest' => ['approved_at', 'desc'],
-        'delivery_fee' => ['delivery_fee_paise', 'asc'],
+        'delivery_fee' => ['delivery_fee', 'asc'],
     ];
 
     /**

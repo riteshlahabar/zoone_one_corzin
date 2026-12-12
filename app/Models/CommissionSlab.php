@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -23,11 +24,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class CommissionSlab extends Model
 {
+    use StoresRupees;
+
+    /** Paise attributes and the DECIMAL rupee columns they are stored in. */
+    protected const RUPEE_COLUMNS = [
+        'flat_fee_paise' => 'flat_fee',
+    ];
+
     protected function casts(): array
     {
         return [
             'rate_bps' => 'integer',
-            'flat_fee_paise' => 'integer',
+            'flat_fee' => 'decimal:2',
             'effective_from' => 'date',
             'effective_to' => 'date',
             'is_active' => 'boolean',

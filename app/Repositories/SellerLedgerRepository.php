@@ -30,26 +30,26 @@ final class SellerLedgerRepository implements SellerLedgerRepositoryContract
 
     public function balance(int $sellerId): Money
     {
-        $credits = (int) SellerLedgerEntry::query()
+        $credits = Money::fromDecimal(SellerLedgerEntry::query()
             ->where('seller_id', $sellerId)
             ->where('direction', LedgerDirection::Credit->value)
-            ->sum('amount_paise');
+            ->sum('amount') ?? 0);
 
-        $debits = (int) SellerLedgerEntry::query()
+        $debits = Money::fromDecimal(SellerLedgerEntry::query()
             ->where('seller_id', $sellerId)
             ->where('direction', LedgerDirection::Debit->value)
-            ->sum('amount_paise');
+            ->sum('amount') ?? 0);
 
-        return Money::fromPaise($credits - $debits);
+        return $credits->subtract($debits);
     }
 
     public function onHold(int $sellerId): Money
     {
-        return Money::fromPaise((int) SellerLedgerEntry::query()
+        return Money::fromDecimal(SellerLedgerEntry::query()
             ->where('seller_id', $sellerId)
             ->where('direction', LedgerDirection::Credit->value)
             ->where('hold_status', LedgerHoldStatus::OnHold->value)
-            ->sum('amount_paise'));
+            ->sum('amount') ?? 0);
     }
 
     public function releasableQuery(DateTimeInterface $now): Builder

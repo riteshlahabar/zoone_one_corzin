@@ -63,11 +63,11 @@ final class PayoutRepository implements PayoutRepositoryContract
 
     public function pendingTotal(): Money
     {
-        return Money::fromPaise((int) Payout::query()->pending()->sum('net_paise'));
+        return Money::fromDecimal(Payout::query()->pending()->sum('net') ?? 0);
     }
 
     public function pendingTotalForSeller(int $sellerId): Money
     {
-        return Money::fromPaise((int) Payout::query()->pending()->forSeller($sellerId)->sum('net_paise'));
+        return Money::fromDecimal(Payout::query()->pending()->forSeller($sellerId)->sum('net') ?? 0);
     }
 }

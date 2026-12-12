@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Catalog;
 
 use App\Models\Item;
+use App\Support\Money;
 
 /**
  * Keeps a product's variation rows in step with it: name, subcategory and
@@ -28,7 +29,7 @@ final class SyncItemVariantsAction
 
         if ($product->isVariable()) {
             $product->forceFill([
-                'price_paise' => (int) (Item::query()->where('parent_item_id', $product->id)->min('price_paise') ?? 0),
+                'price_paise' => Money::fromDecimal(Item::query()->where('parent_item_id', $product->id)->min('selling_price') ?? 0)->toPaise(),
                 'compare_at_price_paise' => null,
                 'sku' => null,
                 'stock_qty' => 0,

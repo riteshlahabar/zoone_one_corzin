@@ -10,6 +10,7 @@ use App\Enums\ItemStatus;
 use App\Enums\ProductType;
 use App\Models\Concerns\HasItemExtras;
 use App\Models\Concerns\HasVariantOptions;
+use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -35,6 +36,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Item extends Model
 {
+    use StoresRupees;
+
+    /** Paise attributes and the DECIMAL rupee columns they are stored in. */
+    protected const RUPEE_COLUMNS = [
+        'revenue_paise' => 'revenue_rupees',
+        'commission_paise' => 'commission_rupees',
+        'price_paise' => 'selling_price',
+        'compare_at_price_paise' => 'original_price',
+        'purchase_price_paise' => 'purchase_price',
+        'visit_fee_paise' => 'visit_fee',
+    ];
+
     use HasItemExtras, HasVariantOptions;
 
     /**
@@ -43,7 +56,7 @@ class Item extends Model
      *
      * @var list<string>
      */
-    protected $hidden = ['purchase_price_paise'];
+    protected $hidden = ['purchase_price'];
 
     /**
      * A new item is a Draft before it reaches the database. The column default
@@ -65,19 +78,19 @@ class Item extends Model
             'status' => ItemStatus::class,
             'kind' => ItemKind::class,
             'product_type' => ProductType::class,
-            'price_paise' => 'integer',
+            'selling_price' => 'decimal:2',
             'is_in_stock' => 'boolean',
             'is_stock_blocked' => 'boolean',
             'stock_qty' => 'integer',
             'specifications' => 'array',
             'status_changed_at' => 'datetime',
-            'compare_at_price_paise' => 'integer',
+            'original_price' => 'decimal:2',
             'duration_min_minutes' => 'integer',
             'duration_max_minutes' => 'integer',
             'serves_at_customer' => 'boolean',
             'serves_at_provider' => 'boolean',
-            'visit_fee_paise' => 'integer',
-            'purchase_price_paise' => 'integer',
+            'visit_fee' => 'decimal:2',
+            'purchase_price' => 'decimal:2',
             'max_per_order' => 'integer',
             'food_type' => FoodType::class,
         ];
@@ -160,7 +173,7 @@ class Item extends Model
     /** A service's package tiers, cheapest first. */
     public function packages(): HasMany
     {
-        return $this->hasMany(self::class, 'parent_item_id')->orderBy('price_paise')->orderBy('id');
+        return $this->hasMany(self::class, 'parent_item_id')->orderBy('selling_price')->orderBy('id');
     }
 
     /**
@@ -170,7 +183,7 @@ class Item extends Model
      */
     public function variants(): HasMany
     {
-        return $this->hasMany(self::class, 'parent_item_id')->orderBy('price_paise')->orderBy('id');
+        return $this->hasMany(self::class, 'parent_item_id')->orderBy('selling_price')->orderBy('id');
     }
 
     /** Order lines that sold this item — read by the product report. */

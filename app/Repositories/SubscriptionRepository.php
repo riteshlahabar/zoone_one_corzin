@@ -32,7 +32,7 @@ final class SubscriptionRepository implements SubscriptionRepositoryContract
     public function activePlans(): Collection
     {
         return SubscriptionPlan::query()->active()
-            ->orderBy('price_paise')->orderBy('duration_days')->get();
+            ->orderBy('price')->orderBy('duration_days')->get();
     }
 
     public function hasActivePlans(): bool

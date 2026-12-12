@@ -31,8 +31,8 @@ final class MarketplaceReportRepository implements MarketplaceReportRepositoryCo
                 'items as live_items_count' => fn (Builder $q) => $q->standalone()->where('status', ItemStatus::Published->value),
                 'orders as delivered_count' => $window,
             ])
-            ->withSum(['orders as gmv_paise' => $window], 'grand_total_paise')
-            ->withSum(['orders as commission_paise' => $window], 'commission_total_paise');
+            ->withSum(['orders as gmv_rupees' => $window], 'grand_total')
+            ->withSum(['orders as commission_rupees' => $window], 'commission_total');
     }
 
     public function sellerTotals(?DateTimeInterface $from = null, ?DateTimeInterface $to = null): array
@@ -53,7 +53,7 @@ final class MarketplaceReportRepository implements MarketplaceReportRepositoryCo
             ->role(UserRole::Customer)
             ->with('orderedStores:sellers.id,store_name')
             ->withCount(['orders as delivered_count' => $window])
-            ->withSum(['orders as spend_paise' => $window], 'grand_total_paise')
+            ->withSum(['orders as spend_rupees' => $window], 'grand_total')
             ->withMax(['orders as last_delivered_at' => $window], 'delivered_at')
             ->withCasts(['last_delivered_at' => 'datetime'])
             ->whereHas('orders', $window);
@@ -82,8 +82,8 @@ final class MarketplaceReportRepository implements MarketplaceReportRepositoryCo
         return Item::query()
             ->with(['seller:id,store_name', 'category:id,name'])
             ->withSum(['orderLines as units_sold' => $sold], 'quantity')
-            ->withSum(['orderLines as revenue_paise' => $sold], 'line_total_paise')
-            ->withSum(['orderLines as commission_paise' => $sold], 'commission_paise')
+            ->withSum(['orderLines as revenue_rupees' => $sold], 'line_total')
+            ->withSum(['orderLines as commission_rupees' => $sold], 'commission')
             ->whereHas('orderLines', $sold);
     }
 
@@ -92,8 +92,8 @@ final class MarketplaceReportRepository implements MarketplaceReportRepositoryCo
         $row = OrderLine::query()
             ->whereHas('order', fn (Builder $o) => $this->inVertical($this->delivered($o, $from, $to), $superCategoryId))
             ->selectRaw('COALESCE(SUM(quantity), 0) as units')
-            ->selectRaw('COALESCE(SUM(line_total_paise), 0) as revenue')
-            ->selectRaw('COALESCE(SUM(commission_paise), 0) as commission')
+            ->selectRaw('ROUND(COALESCE(SUM(line_total), 0) * 100) as revenue')
+            ->selectRaw('ROUND(COALESCE(SUM(commission), 0) * 100) as commission')
             ->selectRaw('COUNT(DISTINCT item_id) as items')
             ->first();
 

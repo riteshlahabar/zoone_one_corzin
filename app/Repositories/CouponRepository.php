@@ -42,7 +42,7 @@ final class CouponRepository implements CouponRepositoryContract
     {
         return $this->live(Coupon::query()->where('seller_id', $sellerId), $now)
             ->when($use !== null, fn (Builder $q) => $q->whereIn('applies_to', [$use->value, CouponAppliesTo::Both->value]))
-            ->orderBy('min_order_paise')
+            ->orderBy('min_order')
             ->limit(10)
             ->get();
     }

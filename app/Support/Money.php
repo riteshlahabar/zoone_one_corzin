@@ -39,6 +39,28 @@ final class Money implements JsonSerializable, Stringable
         return new self((int) round((float) $rupees * 100));
     }
 
+    /**
+     * An amount stored in a DECIMAL rupee column ("499.50", 499.5 or 499),
+     * read exactly: decimal strings never pass through a float.
+     */
+    public static function fromDecimal(int|float|string $rupees): self
+    {
+        $text = is_string($rupees) ? trim($rupees) : number_format((float) $rupees, 2, '.', '');
+        $negative = str_starts_with($text, '-');
+        [$whole, $fraction] = array_pad(explode('.', ltrim($text, '-+'), 2), 2, '');
+        $paise = (int) $whole * 100 + (int) substr(str_pad($fraction, 2, '0'), 0, 2);
+
+        return new self($negative ? -$paise : $paise);
+    }
+
+    /** Rupees for a DECIMAL(12,2) column, exact: 49950 paise → "499.50". */
+    public function toDecimal(): string
+    {
+        $abs = abs($this->paise);
+
+        return ($this->paise < 0 ? '-' : '').intdiv($abs, 100).'.'.str_pad((string) ($abs % 100), 2, '0', STR_PAD_LEFT);
+    }
+
     public static function zero(): self
     {
         return new self(0);

@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\SubscriptionState;
 use App\Enums\SubscriptionStatus;
+use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -26,6 +27,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class SellerSubscription extends Model
 {
+    use StoresRupees;
+
+    /** Paise attributes and the DECIMAL rupee columns they are stored in. */
+    protected const RUPEE_COLUMNS = [
+        'price_paise' => 'price',
+    ];
+
     /** @var array<string, mixed> */
     protected $attributes = [
         'status' => 'pending',
@@ -35,7 +43,7 @@ class SellerSubscription extends Model
     {
         return [
             'status' => SubscriptionStatus::class,
-            'price_paise' => 'integer',
+            'price' => 'decimal:2',
             'duration_days' => 'integer',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',

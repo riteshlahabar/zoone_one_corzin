@@ -70,7 +70,7 @@ final class Wishlist extends Component
             ->columns([
                 Column::text('item_name', 'Item')->sortable('items.name'),
                 Column::text('item.seller.store_name', 'Store'),
-                Column::money('item_price_paise', 'Price')->sortable('items.price_paise'),
+                Column::money('item_price_paise', 'Price')->sortable('items.selling_price'),
                 Column::dateTime('created_at', 'Saved on'),
             ])
             ->perPage($this->perPage)

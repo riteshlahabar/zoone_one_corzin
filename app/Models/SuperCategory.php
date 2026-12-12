@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\DeliveryType;
 use App\Enums\DisplayMode;
 use App\Enums\SuperCategoryType;
+use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -26,6 +27,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class SuperCategory extends Model
 {
+    use StoresRupees;
+
+    /** Paise attributes and the DECIMAL rupee columns they are stored in. */
+    protected const RUPEE_COLUMNS = [
+        'min_order_paise' => 'min_order',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -38,7 +46,7 @@ class SuperCategory extends Model
             'allows_subscription' => 'boolean',
             // Its items carry a veg / non-veg / egg mark (10-12).
             'uses_food_type' => 'boolean',
-            'min_order_paise' => 'integer',
+            'min_order' => 'decimal:2',
         ];
     }
 

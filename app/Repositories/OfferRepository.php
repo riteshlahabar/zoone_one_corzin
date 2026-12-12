@@ -28,8 +28,8 @@ final class OfferRepository implements OfferRepositoryContract
 
     /** Discount as basis points of the order (percent × 100), as one SQL expression. */
     private const DISCOUNT_BPS = 'CASE WHEN coupons.type = ? THEN coupons.percent_off * 100 '
-        .'WHEN coupons.min_order_paise > 0 '
-        .'THEN (coupons.flat_off_paise * 10000) / coupons.min_order_paise ELSE 0 END';
+        .'WHEN coupons.min_order > 0 '
+        .'THEN (coupons.flat_off * 10000) / coupons.min_order ELSE 0 END';
 
     public function liveOffersQuery(array $filters, string $sort, ?array $sellerIds, DateTimeInterface $now): Builder
     {
@@ -82,7 +82,7 @@ final class OfferRepository implements OfferRepositoryContract
 
         match ((string) ($filters['deal'] ?? '')) {
             // Usable on a small basket: the minimum order is ₹499 or less.
-            'under499' => $query->where('min_order_paise', '<=', 49900),
+            'under499' => $query->where('min_order', '<=', 499),
             'half' => $query->whereRaw(self::DISCOUNT_BPS.' >= 5000', [CouponType::Percent->value]),
             'ending' => $query->where(
                 'ends_at',

@@ -29,10 +29,10 @@ final class WithdrawalRepository implements WithdrawalRepositoryContract
 
     public function pendingTotalForSeller(int $sellerId): Money
     {
-        return Money::fromPaise((int) WithdrawalRequest::query()
+        return Money::fromDecimal(WithdrawalRequest::query()
             ->where('seller_id', $sellerId)
             ->where('status', WithdrawalStatus::Pending->value)
-            ->sum('amount_paise'));
+            ->sum('amount') ?? 0);
     }
 
     public function pendingCount(): int

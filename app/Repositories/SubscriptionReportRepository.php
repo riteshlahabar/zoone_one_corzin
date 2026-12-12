@@ -7,6 +7,7 @@ namespace App\Repositories;
 use App\Enums\SubscriptionStatus;
 use App\Models\SellerSubscription;
 use App\Repositories\Contracts\SubscriptionReportRepositoryContract;
+use App\Support\Money;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -18,7 +19,7 @@ final class SubscriptionReportRepository implements SubscriptionReportRepository
         $confirmed = $this->confirmed($from, $to);
 
         return [
-            'revenuePaise' => (int) (clone $confirmed)->sum('price_paise'),
+            'revenuePaise' => Money::fromDecimal((clone $confirmed)->sum('price') ?? 0)->toPaise(),
             'sold' => (clone $confirmed)->count(),
             'running' => SellerSubscription::query()->runningAt(now())->count(),
             'expiringSoon' => SellerSubscription::query()->runningAt(now())->where('ends_at', '<=', now()->addDays(7))->count(),
@@ -31,7 +32,7 @@ final class SubscriptionReportRepository implements SubscriptionReportRepository
         return $this->confirmed($from, $to)
             ->select('plan_name')
             ->selectRaw('COUNT(*) as sold')
-            ->selectRaw('COALESCE(SUM(price_paise), 0) as revenue')
+            ->selectRaw('ROUND(COALESCE(SUM(price), 0) * 100) as revenue')
             ->groupBy('plan_name')
             ->orderByDesc('revenue')
             ->toBase()
@@ -40,7 +41,8 @@ final class SubscriptionReportRepository implements SubscriptionReportRepository
 
     public function confirmedIn(DateTimeInterface $from, DateTimeInterface $to): Collection
     {
-        return $this->confirmed($from, $to)->toBase()->get(['decided_at', 'price_paise']);
+        return $this->confirmed($from, $to)->toBase()
+            ->selectRaw('decided_at, ROUND(price * 100) as price_paise')->get();
     }
 
     private function confirmed(?DateTimeInterface $from, ?DateTimeInterface $to): Builder

@@ -18,7 +18,7 @@ final class WishlistRepository implements WishlistRepositoryContract
             ->select('wishlist_items.*')
             ->addSelect([
                 'items.name as item_name',
-                'items.price_paise as item_price_paise',
+                'items.selling_price as item_price_rupees',
             ])
             ->with(['item.seller:id,store_name,status'])
             ->orderByDesc('wishlist_items.id');

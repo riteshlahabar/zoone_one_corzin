@@ -242,7 +242,7 @@ abstract class DataTable extends Component
         $column = $config->findColumn($this->sortColumn);
 
         if ($column === null || ! $column->sortable) {
-            $query->orderBy($config->sortColumn, $config->sortDirection);
+            $query->orderBy($this->storedColumn($query, $config->sortColumn), $config->sortDirection);
 
             return;
         }
@@ -251,6 +251,14 @@ abstract class DataTable extends Component
         $target = $column->databaseColumn();
 
         // A dotted sort key is not a column; the screen exposes it via sortColumn().
-        $query->orderBy(str_contains($target, '.') ? $config->sortColumn : $target, $direction);
+        $query->orderBy($this->storedColumn($query, str_contains($target, '.') ? $config->sortColumn : $target), $direction);
+    }
+
+    /** A paise attribute sorts by the DECIMAL rupee column it is stored in (StoresRupees). */
+    private function storedColumn(Builder $query, string $column): string
+    {
+        $model = $query->getModel();
+
+        return method_exists($model, 'rupeeColumn') ? ($model::rupeeColumn($column) ?? $column) : $column;
     }
 }

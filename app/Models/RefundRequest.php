@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\RefundReason;
 use App\Enums\RefundRequestStatus;
 use App\Enums\RefundRequestType;
+use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -22,6 +23,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['order_id', 'customer_id', 'seller_id', 'request_type', 'reason', 'note'])]
 class RefundRequest extends Model
 {
+    use StoresRupees;
+
+    /** Paise attributes and the DECIMAL rupee columns they are stored in. */
+    protected const RUPEE_COLUMNS = [
+        'requested_paise' => 'requested_rupees',
+        'approved_paise' => 'approved_amount',
+    ];
+
     /** @var array<string, mixed> */
     protected $attributes = [
         'status' => 'pending',
@@ -34,7 +43,7 @@ class RefundRequest extends Model
             'status' => RefundRequestStatus::class,
             'request_type' => RefundRequestType::class,
             'reason' => RefundReason::class,
-            'approved_paise' => 'integer',
+            'approved_amount' => 'decimal:2',
             'decided_at' => 'datetime',
         ];
     }
@@ -82,7 +91,7 @@ class RefundRequest extends Model
     public function requestedAmount(): ?Money
     {
         $paise = $this->getAttribute('requested_paise')
-            ?? ($this->relationLoaded('lines') ? $this->lines->sum('amount_paise') : $this->lines()->sum('amount_paise'));
+            ?? ($this->relationLoaded('lines') ? $this->lines->sum('amount_paise') : Money::fromDecimal($this->lines()->sum('amount') ?? 0)->toPaise());
 
         return (int) $paise === 0 ? null : Money::fromPaise((int) $paise);
     }
