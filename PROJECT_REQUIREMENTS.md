@@ -3700,6 +3700,7 @@ Update the **Decision** column when answered and move the row to *Decided*.
 
 Work goes in batches of about 10 points; each batch is proposed, questions answered, then implemented and verified.
 
+- **Batch 2 — points 11–20** (answers 12-12-2026, see *Batch 2 decisions*). Price storage change to decimal rupees needs the migration plan approved before it runs.
 - **Batch 1 — points 1–8** (approved 12-12-2026) — **implemented 12-12-2026**, see *Implemented → Batch 1*. Points 9–10 stay **pending** until the multiple-store / multiple-category work (points 33–36, 98); they are not complete.
 
 ### Open
@@ -3725,18 +3726,9 @@ Work goes in batches of about 10 points; each batch is proposed, questions answe
 |---|------|------------------------|----------|
 | 11 | Slug columns | Present on `super_categories`, `categories`, `sellers`, `items`, `cms_pages`. Not to be touched until requested; removal needs a dependency audit and proposal first (admin CSV import in #8 depends on them) | — |
 
-#### Products (rules 13–32) — to be confirmed during the audit and proposal
+#### Products (rules 13–32)
 
-| # | Item | Status | Decision |
-|---|------|--------|----------|
-| 21 | Admin-defined standard attributes per subcategory (rule 14) | Recommended approach; needs confirmation | — |
-| 22 | Attribute inheritance, measurement units, advanced filtering (rule 14) | Not to be added unless asked | — |
-| 23 | Seller custom specification name/value pairs (rule 16) | Ask | — |
-| 24 | SKU uniqueness policy (rule 18) | Preferred: unique within each seller's products and variations | — |
-| 25 | Admin product approval / rejection / suspension (rules 8, 23) | Ask; no workflow added automatically. Overlaps #9 | — |
-| 26 | Optional product fields list (rule 27), and at which level each is managed | Discuss each | — |
-| 27 | Product deletion when carts or orders reference it (rule 22) | Explain dependency and propose an alternative if hard delete is unsafe | — |
-| 28 | Rich text editor for the detailed description (rule 15) | Use the existing one if present; ask before any new package | — |
+#21–#25 and #28 answered in *Batch 2 decisions* below. #26 (rule 27 optional fields) and #27 (deleting a listing used by carts/orders) are still open.
 
 #### Stores, business types and pricing (points 33–57) — to be confirmed during the audit and proposal
 
@@ -3756,12 +3748,154 @@ Work goes in batches of about 10 points; each batch is proposed, questions answe
 | 40 | Price storage: rules 18/55/57 say decimal types and `original_price`/`selling_price`; the project stores integer paise (`price_paise` etc.). Reuse vs rename vs convert | Propose during audit | — |
 | 41 | Statutory MRP vs original price (55) | Confirm which categories need statutory MRP | — |
 
+#### Questions for points 21–50 (asked 12-12-2026)
+
+| # | Point | Question (recommendation) | Decision |
+|---|-------|---------------------------|----------|
+| 42 | 18 / Q8 | Price conversion plan: about 45 money columns in about 20 tables (items, orders, order lines, bookings, payments, payouts, ledger, coupons, plans, subscriptions, refunds, withdrawals, GST, sellers, commission slabs, carts) become DECIMAL(12,2) via new migrations (value ÷ 100). Code keeps exact arithmetic internally (existing `Money` class) and converts to paise only for the payment gateway. Rename columns without `_paise` (e.g. `price_paise` → `selling_price`, `compare_at_price_paise` → `original_price`)? Recommended: rename; run it as its own step right after the batch 2 features | — |
+| 43 | 22 | Sellers have no Delete for products today. Add Delete: allowed only if the listing was never ordered or booked (else offer Deactivate); removes it from carts and deletes its images? | — |
+| 44 | 27 | Add any of the rule-27 optional fields now? Recommended: none | — |
+| 45 | 34 | Store structure: keep `sellers` as the seller account (login, KYC, bank, subscription, wallet, payouts) and add a `stores` table (name, address, contact, logo/cover, active; timings reuse weekly hours) plus a store ↔ category pivot. Each existing seller becomes Store 1 with its current details; listings, carts, orders, bookings, coverage, hours, holidays and favourites move to `store_id`. Approve? | — |
+| 46 | 34 | Per account or per store: subscription, KYC, bank, wallet/settlement? Recommended: all per account; commission stays per category | — |
+| 47 | 33 | Category approval / change request workflow? Recommended: none — seller picks categories when creating a store; admin can add or remove them (removal blocked while listings use it) | — |
+| 48 | 34 | New store: extra documents/licences or admin approval? Recommended: none; a new store is live once the seller account is approved | — |
+| 49 | 35 / 98 | Business type (Product/Food/Service) as one column on top-level categories, subcategories inherit. Remove the `super_categories` level (Product/Services/Both) after moving its settings (min order, subscription, food-type flag) to categories? Customer pages that group by super category would group by category | — |
+| 50 | 36 | Several stores: a store switcher in the seller panel header (remembered in the session); menus shown by the store's business types. OK? | — |
+| 51 | 38 | Food stays in the `items` table; available/unavailable instead of stock quantity; portions through variation attributes; Veg/Non-veg/Egg uses the existing food-type field; preparation time = 1 new column. Approve? | — |
+| 52 | 38 | Food add-ons, toppings, takeaway, dine-in, table booking: not now? | — |
+| 53 | 39 / 44 | Services stay in the `items` table (not a separate services table) — they already work with bookings, packages and slots. Keep existing service packages? | — |
+| 54 | 40 | Pricing type fixed / starting from / quotation = 1 new column. Quotation: customer sends a request without price, seller sends a quote, customer accepts before it is confirmed. Approve? | — |
+| 55 | 41 | Existing at-shop / at-customer / both covers it. Add an "Online" option? Keep existing coverage areas as they are? | — |
+| 56 | 42 | Booking: add "seller proposes another time / revised price → customer confirms" (1 new status + proposed time/price columns on bookings)? Keep existing slot booking? | — |
+| 57 | 43 | Cart is one store per cart today. Keep that (customer checks out each store separately)? Products and food from the same store in one cart: yes? Keep current cancellation, refund, payment and settlement rules unchanged for now? | — |
+| 58 | 46–48 | One product form, one food form, one service form, chosen by the subcategory's business type; non-applicable fields hidden and rejected on the backend. Food and service forms have no SKU, MRP or stock quantity. OK? | — |
+| 59 | 50 | Converting an existing listing to another business type (product ↔ service): not allowed? | — |
+| 60 | — | Also open: #19 fix lost error messages on list actions? #20 add one focused test file? | — |
+
 #### Found while implementing (not yet fixed)
 
 | # | Item | Current implementation | Decision |
 |---|------|------------------------|----------|
 | 19 | Messages from table row actions and imports are not shown | A blocked delete (e.g. a category with subcategories) or a failed import is correctly refused, but its error message never appears — it is lost after the Livewire update. Affects every admin/seller list (super categories too), so it is a shared-component issue, not a category one | — |
 | 20 | Regression tests for rules 10–12 | The three test files for the removed seller-category features were deleted. Proposed (needs approval): one focused test file for subcategory rules — form shows only the store's subcategories, a foreign/top-level id is refused, admin category change is blocked when the store has products, migrated items stay draft until re-filed | — |
+
+### Batch 2 decisions — points 11–20 (owner's answers, 12-12-2026)
+
+All 13 decisions are confirmed. Proceed according to the following:
+
+1. Seller category — Point 12
+
+Keep the existing single-category behaviour temporarily. Implement multiple stores and multiple categories together in Points 33–36. Avoid creating new dependencies on the temporary structure.
+
+2. Dynamic attributes — Point 14
+
+Admin manages attributes per subcategory through Marketplace Management → Dynamic Attributes.
+
+Support Products, Food and Services.
+
+The proposed three tables are approved if necessary. First inspect existing tables and reuse applicable functionality. Design attribute value storage to support all three business types.
+
+3. Brand — Point 99
+
+Brand must be an optional dropdown attribute for applicable subcategories. No separate brand management module or brand table is required. Preserve existing brand data through an approved migration before removing obsolete functionality.
+
+4. Seller specifications — Option A
+
+Keep the existing free-text specification box. Sellers can enter additional specifications apart from Admin-defined attributes. No additional specification tables.
+
+5. Description
+
+Add an optional short description field if an equivalent field does not exist. Keep the existing plain-text detailed description. Do not install a rich text editor package.
+
+6. Product variations
+
+Support Simple and Variable product types.
+
+- Simple: Product-level price, stock and optional SKU.
+- Variable: Variation-level price, stock and optional SKU.
+- Reuse existing variant tables.
+- Preserve existing variants and their functionality until sellers edit them.
+- Maintain compatibility with existing carts and orders.
+- Avoid conflicting price and stock values at product and variation levels.
+
+7. Original price and selling price
+
+- Original price is optional, except where legally required.
+- Selling price is compulsory for physical products.
+- Selling price cannot exceed original price when provided.
+- Calculate discount percentage automatically.
+- No separate discount percentage column.
+- Preserve statutory MRP where applicable.
+- Reuse existing pricing fields where appropriate, subject to the decimal conversion in Question 8.
+
+8. Price storage — Decimal rupees
+
+Follow Point 18. Change whole-paise storage to decimal rupees.
+
+Example: Existing 49950 paise becomes 499.50 rupees.
+
+- Use appropriate DECIMAL database columns, not FLOAT or DOUBLE.
+- Inspect all dependent columns, models, controllers, APIs, calculations and integrations.
+- Preserve existing monetary values and historical financial records.
+- Update dependent cart, order, payment, commission and finance calculations.
+- Convert to paise only where external payment gateways require it.
+- Prevent double conversion and rounding errors.
+- Present the migration approach and affected areas for approval before executing the conversion.
+- Do not leave inconsistent monetary units between dependent modules.
+
+9. SKU
+
+SKU is optional. When provided, it must be unique across the same seller's products and variations. Different sellers can use the same SKU. Do not force SKU on food items or services.
+
+10. Variation image
+
+Allow one optional image per variation. Reuse an existing image field if available; otherwise, one additional image column is approved. Fall back to the main product image when no variation image exists.
+
+11. Extra fields
+
+Remove tags after checking dependencies and preserving existing data where necessary.
+
+Keep the following fields unchanged until Point 27 is discussed:
+
+- Purchase price.
+- Maximum quantity per order.
+- HSN.
+- GST.
+- Food type.
+- Return policy.
+- Unit.
+
+12. Subcategory changes
+
+When a seller changes the subcategory:
+
+- Display applicable attributes for the new subcategory.
+- Preserve compatible attribute values.
+- Remove incompatible attribute values only after seller confirmation.
+- Validate newly required attributes.
+- Check variation dependencies before removing attributes.
+- Do not silently delete variations or inventory.
+- Preserve historical order records.
+
+13. Customer product page and cart
+
+Keep existing customer product pages and cart functionality working during this batch. Complete their full changes in their respective batches.
+
+Verify that pricing, attributes, variations, stock validation, cart and orders continue working correctly.
+
+General instructions
+
+- Products, Food and Services are managed exclusively through the Seller Panel.
+- Admin can only view listings through Vendor Details.
+- Follow all previously approved requirements.
+- Reuse existing code and database structures.
+- Do not introduce unnecessary fields, tables, files, packages or abstraction layers.
+- Preserve existing business data.
+- Ask before introducing additional functionality.
+- Perform actual functional testing, not merely seeder execution or syntax checks.
+- Clearly report completed, deferred and untested functionality.
+- Minimize token consumption.
+- Do not implement unrelated future requirements prematurely.
 
 ### Decided
 
