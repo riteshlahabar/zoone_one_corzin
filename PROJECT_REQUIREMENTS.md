@@ -4792,6 +4792,26 @@ Do not make independent decisions regarding unresolved business rules.
 
 Ask all necessary questions together before starting implementation.
 
+### Multiple stores — answers taken (owner: "Go for pending points … complete pending points", 12-12-2026 18:39–18:40)
+
+The owner asked to proceed; the recommended answers to questions 1–7 and 10–13 are used. Question 9 (revenue models) and question 8 (Razorpay) stay open.
+
+| # | Question | Answer used |
+|---|----------|-------------|
+| 1 | Stores live today | Marked Published |
+| 2 | Hiding one listing after per-listing Publish is removed | Available / Unavailable switch on every listing; listings unpublished today become Unavailable |
+| 3 | Minimum listings | Admin setting, default 5; a product with variations counts as 1; out-of-stock / unavailable listings count |
+| 4 | Store drops below the minimum later | Stays published; the minimum is checked when publishing |
+| 5 | Subscription at publish | Today's rule: if admin offers active plans, the store needs its own running plan; subscriptions stay per store |
+| 6 | FSSAI | Optional field on Food stores; no new documents |
+| 7 | Store phone and email | Per store, prefilled from the account |
+| 10 | Menus without a feature | Not shown |
+| 11 | Admin catalogue actions | View, and Deactivate / Reactivate with a reason the vendor sees; no admin editing |
+| 12 | Admin Add Vendor | Name, mobile, email, password (hashed); no invitation or OTP for now |
+| 13 | Brands | The "Brand" dropdown attribute per subcategory; no brand table |
+| — | Money records | Each store keeps its own ledger, wallet balance, settlements and payouts (store-wise, #57); the seller account holds login, KYC documents, GSTIN and the one bank account; the wallet page shows every store and the total |
+| — | Store categories | `sellers.category_id` stays the store's main marketplace category (it fixes the business type); further permitted categories of the same business type in one pivot table `seller_categories` |
+
 ## Implemented
 
 ### Rules 9–12 — categories and subcategories (12-12-2026)

@@ -80,7 +80,7 @@ final class MarketplaceReportRepository implements MarketplaceReportRepositoryCo
         $sold = fn (Builder $q) => $q->whereHas('order', fn (Builder $o) => $this->inVertical($this->delivered($o, $from, $to), $businessType));
 
         return Item::query()
-            ->with(['seller:id,store_name', 'category:id,name'])
+            ->with(['seller:id,seller_account_id,store_name', 'category:id,name'])
             ->withSum(['orderLines as units_sold' => $sold], 'quantity')
             ->withSum(['orderLines as revenue_rupees' => $sold], 'line_total')
             ->withSum(['orderLines as commission_rupees' => $sold], 'commission')

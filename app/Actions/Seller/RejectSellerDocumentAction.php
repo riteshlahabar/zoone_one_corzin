@@ -32,7 +32,7 @@ final class RejectSellerDocumentAction
             ])->save();
 
             $this->history->handle(
-                sellerId: (int) $document->seller_id,
+                sellerId: (int) $document->account->stores()->value('id'),
                 event: SellerEvent::KycDocumentRejected,
                 by: $by,
                 reason: $reason,

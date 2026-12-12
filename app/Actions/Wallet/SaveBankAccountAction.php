@@ -19,7 +19,7 @@ final class SaveBankAccountAction
     /** @param  array{account_holder: string, account_number: string, ifsc: string, bank_name: string, branch?: ?string, upi_id: ?string}  $details */
     public function handle(Seller $seller, array $details): SellerBankAccount
     {
-        $account = SellerBankAccount::query()->firstOrNew(['seller_id' => $seller->id]);
+        $account = SellerBankAccount::query()->firstOrNew(['seller_account_id' => $seller->seller_account_id]);
 
         $account->fill([
             'account_holder' => trim($details['account_holder']),

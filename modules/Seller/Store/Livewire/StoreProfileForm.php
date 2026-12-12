@@ -40,7 +40,7 @@ final class StoreProfileForm extends StoreSettingsForm
                     ->hint('Optional. Used for order and payout notices.'),
             ])
             ->section('Licences', [
-                Field::text('gstin', 'GSTIN')->width(6)
+                Field::text('gstin', 'GSTIN (your account — shared by all your stores)')->width(6)
                     ->placeholder('27AAAAA0000A1Z5')
                     ->hint('Optional, 15 characters. Leave blank if you are not registered.'),
                 Field::text('fssai', 'FSSAI licence')->width(6)

@@ -107,7 +107,8 @@ final class SellerCouponCheckoutSmokeTest extends TestCase
 
     public function test_gst_taxable_value_is_on_the_discounted_amount(): void
     {
-        $this->store->forceFill(['gstin' => '27ABCDE1234F1Z5', 'state' => 'Maharashtra'])->save();
+        $this->store->account->forceFill(['gstin' => '27ABCDE1234F1Z5'])->save();
+        $this->store->forceFill(['state' => 'Maharashtra'])->save();
         $this->item->forceFill(['gst_rate_id' => GstRate::query()->where('rate_bps', 1800)->value('id')])->save();
         $this->makeCoupon(['type' => 'flat', 'flat_off_rupees' => '118']);
 

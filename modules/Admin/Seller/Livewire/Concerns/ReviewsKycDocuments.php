@@ -118,7 +118,7 @@ trait ReviewsKycDocuments
     private function documentOfThisSeller(int $documentId): ?SellerDocument
     {
         $document = SellerDocument::query()
-            ->where('seller_id', $this->sellerId)
+            ->where('seller_account_id', Seller::query()->whereKey($this->sellerId)->select('seller_account_id'))
             ->find($documentId);
 
         if ($document === null) {

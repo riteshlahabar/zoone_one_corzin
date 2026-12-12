@@ -137,7 +137,8 @@ final class CustomerStoresSmokeTest extends TestCase
 
     public function test_the_profile_never_shows_a_licence_number_or_commission(): void
     {
-        $this->store->forceFill(['gstin' => '27AAAAA0000A1Z5', 'fssai' => '12345678901234'])->save();
+        $this->store->account->forceFill(['gstin' => '27AAAAA0000A1Z5'])->save();
+        $this->store->forceFill(['fssai' => '12345678901234'])->save();
 
         $response = $this->get(route('customer.store', ['id' => $this->store->id]))->assertOk();
 

@@ -60,7 +60,7 @@ final class StoreSellerDocumentAction
 
         return DB::transaction(function () use ($seller, $type, $file, $path, $existing): SellerDocument {
             $document = SellerDocument::query()->create([
-                'seller_id' => $seller->getKey(),
+                'seller_account_id' => $seller->seller_account_id,
                 'type' => $type->value,
                 // Kept for display only, and basename-ed so a crafted name
                 // like "../../x" cannot read as a path anywhere downstream.
@@ -82,7 +82,7 @@ final class StoreSellerDocumentAction
     private function existing(Seller $seller, SellerDocumentType $type): ?SellerDocument
     {
         return SellerDocument::query()
-            ->where('seller_id', $seller->getKey())
+            ->where('seller_account_id', $seller->seller_account_id)
             ->where('type', $type->value)
             ->latest('id')
             ->first();

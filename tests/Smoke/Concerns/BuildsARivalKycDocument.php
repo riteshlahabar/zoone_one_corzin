@@ -39,7 +39,7 @@ trait BuildsARivalKycDocument
         ]);
 
         return SellerDocument::query()->create([
-            'seller_id' => $rival->id,
+            'seller_account_id' => $rival->seller_account_id,
             'type' => SellerDocumentType::PanCardFront->value,
             'original_name' => 'rival-pan.pdf',
             'path' => "seller-documents/{$rival->id}/rival.pdf",

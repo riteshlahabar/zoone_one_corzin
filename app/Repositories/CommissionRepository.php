@@ -16,7 +16,7 @@ final class CommissionRepository implements CommissionRepositoryContract
 {
     public function slabQuery(): Builder
     {
-        return CommissionSlab::query()->with(['seller:id,store_name']);
+        return CommissionSlab::query()->with(['seller:id,seller_account_id,store_name']);
     }
 
     public function find(int $id): ?CommissionSlab

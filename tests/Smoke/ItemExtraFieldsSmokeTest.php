@@ -235,7 +235,7 @@ final class ItemExtraFieldsSmokeTest extends TestCase
     {
         $item = $this->makePublishedItem('Ghee tin');
         $item->forceFill(['hsn_code' => '04059020'])->save();
-        $this->store->forceFill(['gstin' => '27ABCDE1234F1Z5'])->save();
+        $this->store->account->forceFill(['gstin' => '27ABCDE1234F1Z5'])->save();
 
         $order = app(PlaceOrderAction::class)->handle(
             PlaceOrderData::delivery($this->addToBasket($item), $this->makeAddress()),

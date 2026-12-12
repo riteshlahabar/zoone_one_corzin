@@ -98,7 +98,7 @@ final class SellerKycSmokeTest extends TestCase
 
         foreach (SellerDocumentType::cases() as $type) {
             $document = SellerDocument::query()->where('type', $type->value)->sole();
-            $this->assertSame($this->store->id, $document->seller_id);
+            $this->assertSame($this->store->seller_account_id, $document->seller_account_id);
             $this->assertSame("my {$type->value}.pdf", $document->original_name);
             $this->assertStringStartsWith("seller-documents/{$this->store->id}/", $document->path);
             $this->assertStringNotContainsString('my ', $document->path);
@@ -221,7 +221,7 @@ final class SellerKycSmokeTest extends TestCase
         $this->upload(SellerDocumentType::PanCardFront, UploadedFile::fake()->create('mine.pdf', 10, 'application/pdf'));
 
         $this->assertSame('rival-pan.pdf', $rival->fresh()->original_name);
-        $this->assertSame($this->store->id, SellerDocument::query()->where('original_name', 'mine.pdf')->sole()->seller_id);
+        $this->assertSame($this->store->seller_account_id, SellerDocument::query()->where('original_name', 'mine.pdf')->sole()->seller_account_id);
     }
 
     public function test_a_seller_can_view_its_own_document(): void

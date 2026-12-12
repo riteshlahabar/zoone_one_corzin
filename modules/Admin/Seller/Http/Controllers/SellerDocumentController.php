@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Seller\Http\Controllers;
 
+use App\Models\Seller;
 use App\Models\SellerDocument;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -25,7 +26,7 @@ final class SellerDocumentController
     public function __invoke(int $seller, int $document): StreamedResponse
     {
         $record = SellerDocument::query()
-            ->where('seller_id', $seller)
+            ->where('seller_account_id', Seller::query()->whereKey($seller)->select('seller_account_id'))
             ->findOrFail($document);
 
         $disk = Storage::disk('local');

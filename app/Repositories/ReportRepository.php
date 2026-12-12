@@ -46,7 +46,7 @@ final class ReportRepository implements ReportRepositoryContract
         return $this->inVertical(
             $this->delivered(Order::query(), $from, $to),
             $businessType,
-        )->with(['seller:id,store_name,category_id', 'seller.category:id,name,parent_id,business_type']);
+        )->with(['seller:id,seller_account_id,store_name,category_id', 'seller.category:id,name,parent_id,business_type']);
     }
 
     public function totals(

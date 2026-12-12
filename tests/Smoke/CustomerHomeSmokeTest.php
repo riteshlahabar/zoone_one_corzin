@@ -151,7 +151,8 @@ final class CustomerHomeSmokeTest extends TestCase
     /** No customer-facing figure from the seller's private record is printed. */
     public function test_the_storefront_leaks_nothing_private_about_a_store(): void
     {
-        $this->store->forceFill(['gstin' => '27ZOONE0001Z5', 'fssai' => '12345678901234'])->save();
+        $this->store->account->forceFill(['gstin' => '27ZOONE0001Z5'])->save();
+        $this->store->forceFill(['fssai' => '12345678901234'])->save();
 
         $this->get(route('customer.home'))
             ->assertOk()

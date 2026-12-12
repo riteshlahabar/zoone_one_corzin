@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -32,8 +33,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * app/Actions/Seller, never through a mass assignment on this model.
  */
 #[Fillable([
-    'user_id', 'category_id', 'store_name', 'slug',
-    'phone', 'email', 'gstin', 'fssai',
+    'user_id', 'seller_account_id', 'category_id', 'store_name', 'slug',
+    'phone', 'email', 'fssai',
     'address_line', 'address_line_2', 'landmark', 'city', 'state', 'pincode', 'lat', 'lng',
     'zone_radius_km', 'delivery_type', 'is_open', 'prep_minutes', 'description',
     'logo_path', 'cover_path',
@@ -76,7 +77,7 @@ class Seller extends Model
             'zone_radius_km' => 'decimal:2',
             'is_open' => 'boolean',
             'covers_all_india' => 'boolean',
-            'kyc_back_sides_waived' => 'boolean',
+            'is_published' => 'boolean',
             'prep_minutes' => 'integer',
             'min_order' => 'decimal:2',
             'delivery_fee' => 'decimal:2',
@@ -89,7 +90,44 @@ class Seller extends Model
     /** Every new store starts with the default seven-day week, so it is never hourless. */
     protected static function booted(): void
     {
+        // Every store belongs to its owner's seller account; one is opened the
+        // first time a user has a store, so no caller can leave a store without one.
+        static::creating(function (Seller $seller): void {
+            $seller->seller_account_id ??= SellerAccount::query()->firstOrCreate(['user_id' => $seller->user_id])->id;
+        });
         static::created(fn (Seller $seller) => app(SeedWeeklyHoursAction::class)->handle($seller));
+    }
+
+    /** The seller account this store belongs to: login, KYC, GSTIN and bank account. */
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(SellerAccount::class, 'seller_account_id');
+    }
+
+    /** Further marketplace categories of the same business type the store may sell in (#45). */
+    public function extraCategories(): BelongsToMany
+    {
+        return $this->belongsToMany(Category::class, 'seller_categories');
+    }
+
+    /** @return list<int> The main marketplace category first, then the further ones. */
+    public function marketplaceCategoryIds(): array
+    {
+        return array_values(array_unique(array_filter([
+            $this->category_id === null ? null : (int) $this->category_id,
+            ...$this->extraCategories()->pluck('categories.id')->map(fn ($id) => (int) $id)->all(),
+        ])));
+    }
+
+    /** The account's GSTIN: one per seller, shared by its stores. */
+    protected function gstin(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->account?->gstin);
+    }
+
+    protected function kycBackSidesWaived(): Attribute
+    {
+        return Attribute::get(fn (): bool => (bool) $this->account?->kyc_back_sides_waived);
     }
 
     public function owner(): BelongsTo
@@ -103,9 +141,10 @@ class Seller extends Model
         return $this->belongsTo(Category::class);
     }
 
+    /** The account's KYC documents: submitted once, shared by every store of the account. */
     public function documents(): HasMany
     {
-        return $this->hasMany(SellerDocument::class);
+        return $this->hasMany(SellerDocument::class, 'seller_account_id', 'seller_account_id');
     }
 
     public function items(): HasMany

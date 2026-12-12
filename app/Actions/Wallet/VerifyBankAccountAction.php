@@ -29,7 +29,7 @@ final class VerifyBankAccountAction
                 'verified_by' => $by->id,
             ])->save();
 
-            app(RecordSellerEventAction::class)->handle((int) $account->seller_id, SellerEvent::BankVerified, $by, meta: [
+            app(RecordSellerEventAction::class)->handle((int) $account->account->stores()->value('id'), SellerEvent::BankVerified, $by, meta: [
                 'bank' => $account->bank_name,
                 'ifsc' => $account->ifsc,
             ]);

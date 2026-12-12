@@ -68,7 +68,8 @@ final class GstSmokeTest extends TestCase
 
     public function test_an_order_keeps_the_product_rate_and_gst(): void
     {
-        $this->store->forceFill(['gstin' => '27ABCDE1234F1Z5', 'state' => 'Maharashtra'])->save();
+        $this->store->account->forceFill(['gstin' => '27ABCDE1234F1Z5'])->save();
+        $this->store->forceFill(['state' => 'Maharashtra'])->save();
         $this->item->forceFill(['gst_rate_id' => $this->rate(1800)->id])->save();
 
         $order = $this->placeOrder(2);
@@ -89,13 +90,13 @@ final class GstSmokeTest extends TestCase
 
         $this->assertSame(0, $this->placeOrder()->gst_total_paise, 'A store without GSTIN charges no GST.');
 
-        $this->store->forceFill(['gstin' => '27ABCDE1234F1Z5'])->save();
+        $this->store->account->forceFill(['gstin' => '27ABCDE1234F1Z5'])->save();
         $this->assertSame(500, $this->placeOrder()->lines->first()->gst_rate_bps);
     }
 
     public function test_invoice_downloads_for_its_owners_only(): void
     {
-        $this->store->forceFill(['gstin' => '27ABCDE1234F1Z5'])->save();
+        $this->store->account->forceFill(['gstin' => '27ABCDE1234F1Z5'])->save();
         $order = $this->placeOrder();
 
         $this->actingAs($this->customer)->get(route('customer.order.invoice', $order->id))

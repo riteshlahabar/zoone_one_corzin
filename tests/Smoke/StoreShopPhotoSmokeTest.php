@@ -37,7 +37,7 @@ final class StoreShopPhotoSmokeTest extends TestCase
         Storage::disk('local')->put($path, 'bytes-'.$name);
 
         return SellerDocument::query()->create([
-            'seller_id' => $this->store->id, 'type' => $type->value, 'original_name' => $name,
+            'seller_account_id' => $this->store->seller_account_id, 'type' => $type->value, 'original_name' => $name,
             'path' => $path, 'mime' => $mime, 'size_bytes' => 10,
         ]);
     }
@@ -70,7 +70,7 @@ final class StoreShopPhotoSmokeTest extends TestCase
         $placeholder = asset('assets/customer/placeholder.svg');
 
         // No shop photo: other KYC papers (here a PAN image) are never shown.
-        SellerDocument::query()->where('seller_id', $this->store->id)->where('type', SellerDocumentType::ShopPhoto->value)->delete();
+        SellerDocument::query()->where('seller_account_id', $this->store->seller_account_id)->where('type', SellerDocumentType::ShopPhoto->value)->delete();
         $this->paper(SellerDocumentType::PanCardFront, 'image/png', 'pan.png');
         $this->get($url)->assertRedirect($placeholder);
 

@@ -53,7 +53,6 @@ final readonly class StoreProfileData
             'store_name' => $this->storeName,
             'phone' => $this->phone,
             'email' => $this->email,
-            'gstin' => $this->gstin,
             'fssai' => $this->fssai,
             'address_line' => $this->addressLine,
             'address_line_2' => $this->addressLine2,

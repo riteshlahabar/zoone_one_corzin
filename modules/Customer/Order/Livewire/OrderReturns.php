@@ -95,7 +95,7 @@ final class OrderReturns extends Component
     public function render(): View
     {
         $order = $this->orderOrFail()->load([
-            'seller:id,store_name,phone,return_policy',
+            'seller:id,seller_account_id,store_name,phone,return_policy',
             'lines.item:id,return_policy',
             'refundRequest.lines.orderLine',
         ]);

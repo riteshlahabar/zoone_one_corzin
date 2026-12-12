@@ -52,7 +52,7 @@ final class SubscriptionRepository implements SubscriptionRepositoryContract
 
     public function subscriptionQuery(): Builder
     {
-        return SellerSubscription::query()->with(['seller:id,store_name,city', 'decidedBy:id,name']);
+        return SellerSubscription::query()->with(['seller:id,seller_account_id,store_name,city', 'decidedBy:id,name']);
     }
 
     public function find(int $id): ?SellerSubscription

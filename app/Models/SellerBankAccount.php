@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * verified_at / verified_by are not fillable: VerifyBankAccountAction sets
  * them and SaveBankAccountAction clears them on any edit.
  */
-#[Fillable(['seller_id', 'account_holder', 'account_number', 'ifsc', 'bank_name', 'branch', 'upi_id'])]
+#[Fillable(['seller_account_id', 'account_holder', 'account_number', 'ifsc', 'bank_name', 'branch', 'upi_id'])]
 #[Hidden(['account_number'])]
 class SellerBankAccount extends Model
 {
@@ -38,9 +38,9 @@ class SellerBankAccount extends Model
         ];
     }
 
-    public function seller(): BelongsTo
+    public function account(): BelongsTo
     {
-        return $this->belongsTo(Seller::class);
+        return $this->belongsTo(SellerAccount::class, 'seller_account_id');
     }
 
     public function verifiedBy(): BelongsTo

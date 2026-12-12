@@ -78,7 +78,7 @@ final class KycRequirement
 
             if ($type->isBackSide()) {
                 $sellers->where(fn (Builder $q) => $q
-                    ->where('kyc_back_sides_waived', true)
+                    ->whereHas('account', fn (Builder $account) => $account->where('kyc_back_sides_waived', true))
                     ->orWhereHas('documents', $verified));
 
                 continue;

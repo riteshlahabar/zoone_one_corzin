@@ -19,12 +19,12 @@ final class WithdrawalRepository implements WithdrawalRepositoryContract
 
     public function query(): Builder
     {
-        return WithdrawalRequest::query()->with(['seller:id,store_name', 'decidedBy:id,name']);
+        return WithdrawalRequest::query()->with(['seller:id,seller_account_id,store_name', 'decidedBy:id,name']);
     }
 
     public function find(int $id): ?WithdrawalRequest
     {
-        return WithdrawalRequest::query()->with('seller:id,store_name')->find($id);
+        return WithdrawalRequest::query()->with('seller:id,seller_account_id,store_name')->find($id);
     }
 
     public function pendingTotalForSeller(int $sellerId): Money

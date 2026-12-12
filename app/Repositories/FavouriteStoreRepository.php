@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 final class FavouriteStoreRepository implements FavouriteStoreRepositoryContract
 {
     /** What a favourite card shows. No KYC, commission or contact column. */
-    private const SELLER_COLUMNS = 'seller:id,store_name,slug,city,status,is_open,cover_path,logo_path,'
+    private const SELLER_COLUMNS = 'seller:id,seller_account_id,store_name,slug,city,status,is_open,cover_path,logo_path,'
         .'delivery_type,category_id';
 
     public function listQuery(int $customerId): Builder

@@ -88,7 +88,7 @@ final class ReviewRepository implements ReviewRepositoryContract
     {
         return Review::query()
             ->with([
-                'seller:id,store_name,slug',
+                'seller:id,seller_account_id,store_name,slug',
                 'item:id,name',
                 'order:id,order_number',
             ])
@@ -106,7 +106,7 @@ final class ReviewRepository implements ReviewRepositoryContract
     public function pendingQuery(int $customerId): Builder
     {
         return OrderLine::query()
-            ->with(['order:id,order_number,seller_id,delivered_at', 'order.seller:id,store_name'])
+            ->with(['order:id,order_number,seller_id,delivered_at', 'order.seller:id,seller_account_id,store_name'])
             ->whereHas(
                 'order',
                 fn (Builder $query) => $query
@@ -127,7 +127,7 @@ final class ReviewRepository implements ReviewRepositoryContract
     public function findForCustomer(int $reviewId, int $customerId): ?Review
     {
         return Review::query()
-            ->with(['seller:id,store_name', 'item:id,name', 'order:id,order_number'])
+            ->with(['seller:id,seller_account_id,store_name', 'item:id,name', 'order:id,order_number'])
             ->forCustomer($customerId)
             ->whereKey($reviewId)
             ->first();
@@ -170,7 +170,7 @@ final class ReviewRepository implements ReviewRepositoryContract
     {
         return Review::query()->with([
             'customer:id,name,email',
-            'seller:id,store_name',
+            'seller:id,seller_account_id,store_name',
             'item:id,name',
             'moderatedBy:id,name',
         ]);

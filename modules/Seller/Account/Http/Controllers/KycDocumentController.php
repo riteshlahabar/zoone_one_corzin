@@ -29,7 +29,7 @@ final class KycDocumentController
         $store = app(CurrentStore::class)->orFail();
 
         $record = SellerDocument::query()
-            ->where('seller_id', $store->getKey())
+            ->where('seller_account_id', $store->seller_account_id)
             ->findOrFail($document);
 
         abort_unless(Storage::disk('local')->exists($record->path), 404);

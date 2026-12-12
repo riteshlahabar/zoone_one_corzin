@@ -35,7 +35,7 @@ final class ItemRepository implements ItemRepositoryContract
         return Item::query()
             ->standalone()
             ->with([
-                'seller:id,store_name,category_id',
+                'seller:id,seller_account_id,store_name,category_id',
                 'category:id,name,parent_id,business_type',
             ]);
     }
@@ -49,7 +49,7 @@ final class ItemRepository implements ItemRepositoryContract
     {
         return Item::query()
             ->standalone()
-            ->with(['category:id,name,parent_id', 'seller:id,category_id'])
+            ->with(['category:id,name,parent_id', 'seller:id,seller_account_id,category_id'])
             ->forSeller($sellerId);
     }
 
@@ -62,7 +62,7 @@ final class ItemRepository implements ItemRepositoryContract
     {
         return $this->publiclyListed()
             ->with([
-                'seller:id,store_name,slug,city,status,pincode,is_open,prep_minutes,min_order,delivery_fee,delivery_type,return_policy',
+                'seller:id,seller_account_id,store_name,slug,city,status,pincode,is_open,prep_minutes,min_order,delivery_fee,delivery_type,return_policy',
                 'category:id,name,slug,parent_id,business_type',
                 'category.parent:id,name,slug,business_type',
                 'seller.weeklyHours', 'seller.upcomingHolidays',
@@ -93,7 +93,7 @@ final class ItemRepository implements ItemRepositoryContract
         $ids = array_values(array_unique(array_filter(array_map('intval', $categoryIds))));
 
         $query = $this->publiclyListed()
-            ->with(['seller:id,store_name,slug,city', 'category:id,name,slug'])
+            ->with(['seller:id,seller_account_id,store_name,slug,city', 'category:id,name,slug'])
             // An empty branch must match nothing, not everything.
             ->whereIn('category_id', $ids === [] ? [0] : $ids)
             ->when($minPaise !== null, fn (Builder $q) => $q->where('selling_price', '>=', Money::fromPaise($minPaise)->toDecimal()))
@@ -116,7 +116,7 @@ final class ItemRepository implements ItemRepositoryContract
     public function latestPubliclyListed(int $limit, ?string $servesPincode = null): Collection
     {
         return $this->publiclyListed()
-            ->with(['seller:id,store_name', 'category:id,name'])
+            ->with(['seller:id,seller_account_id,store_name', 'category:id,name'])
             ->tap(fn (Builder $q) => $this->servedBy($q, $servesPincode))
             ->orderByDesc('id')
             ->limit($limit)
@@ -190,7 +190,7 @@ final class ItemRepository implements ItemRepositoryContract
     {
         return Item::query()
             ->with([
-                'seller:id,store_name,status,category_id',
+                'seller:id,seller_account_id,store_name,status,category_id',
                 'seller.category:id,name,parent_id,business_type',
                 'category:id,name',
                 'statusChangedBy:id,name',

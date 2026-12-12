@@ -33,7 +33,8 @@ final class BankAccountList extends DataTable
     {
         return TableConfig::make('Seller bank accounts')
             ->columns([
-                Column::text('seller.store_name', 'Store')->searchable(),
+                Column::text('account.owner.name', 'Seller')->searchable(),
+                Column::view('account_id', 'Stores', 'admin::wallet.account-stores-cell')->notExportable(),
                 Column::text('account_holder', 'Account holder')->sortable()->searchable(),
                 Column::text('masked_account_number', 'Account number'),
                 Column::text('ifsc', 'IFSC')->sortable()->searchable(),
@@ -72,7 +73,7 @@ final class BankAccountList extends DataTable
 
         try {
             app(VerifyBankAccountAction::class)->handle($account, auth()->user());
-            session()->flash('success', "Bank details for {$account->seller->store_name} verified.");
+            session()->flash('success', "Bank details for {$account->account->owner->name} verified.");
         } catch (WalletException $e) {
             session()->flash('error', $e->getMessage());
         }

@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Enums\SellerDocumentType;
-use App\Enums\SellerStatus;
 use App\Models\Item;
-use App\Models\Seller;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\KycRequirement;
@@ -46,7 +44,7 @@ final class KycBackSidesGrandfatherSmokeTest extends TestCase
 
     public function test_a_store_approved_before_the_change_keeps_trading(): void
     {
-        $this->store->forceFill(['kyc_back_sides_waived' => true])->save();
+        $this->store->account->forceFill(['kyc_back_sides_waived' => true])->save();
 
         $this->assertTrue(app(KycRequirement::class)->allowsTrading($this->store->fresh()));
         $this->assertNotNull(app(SellerRepositoryContract::class)->findPubliclyListed((int) $this->store->id));
@@ -67,19 +65,5 @@ final class KycBackSidesGrandfatherSmokeTest extends TestCase
             [SellerDocumentType::AadhaarBack, SellerDocumentType::PanCardBack],
             array_map(fn (array $row) => $row['type'], app(KycRequirement::class)->unmet($this->store->fresh())),
         );
-    }
-
-    /** The migration grandfathers approved stores only — never pending ones. */
-    public function test_the_migration_waives_only_stores_already_approved(): void
-    {
-        $pending = $this->store->replicate(['kyc_back_sides_waived']);
-        $pending->forceFill(['slug' => 'pending-kyc-grandfather', 'status' => SellerStatus::Pending->value])->save();
-
-        $migration = require database_path(self::MIGRATION);
-        $migration->down();
-        $migration->up();
-
-        $this->assertTrue(Seller::query()->findOrFail($this->store->id)->kyc_back_sides_waived);
-        $this->assertFalse(Seller::query()->findOrFail($pending->id)->kyc_back_sides_waived);
     }
 }

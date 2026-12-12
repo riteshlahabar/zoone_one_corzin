@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Enums\SellerDocumentType;
+use App\Models\Seller;
 use App\Models\SellerDocument;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -22,7 +23,7 @@ final class StoreShopPhoto
     public static function query(int $sellerId): Builder
     {
         return SellerDocument::query()
-            ->where('seller_id', $sellerId)
+            ->where('seller_account_id', Seller::query()->whereKey($sellerId)->select('seller_account_id'))
             ->where('type', SellerDocumentType::ShopPhoto->value)
             ->whereIn('mime', self::IMAGE_MIMES)
             ->latest('id');

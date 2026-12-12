@@ -64,7 +64,7 @@ final class AdminKycCardsSmokeTest extends TestCase
 
     public function test_a_grandfathered_store_sees_its_back_sides_waived(): void
     {
-        $this->store->forceFill(['kyc_back_sides_waived' => true])->save();
+        $this->store->account->forceFill(['kyc_back_sides_waived' => true])->save();
         $this->paper(SellerDocumentType::AadhaarBack)->delete();
 
         Livewire::actingAs($this->admin)->test(SellerReview::class, ['id' => $this->store->id])
@@ -125,7 +125,7 @@ final class AdminKycCardsSmokeTest extends TestCase
     {
         $document = $this->withFile(SellerDocumentType::AadhaarFront, 'front.png', base64_decode(self::PNG));
 
-        $response = $this->actingAs($this->admin)->get($this->url($document->seller_id, $document->id));
+        $response = $this->actingAs($this->admin)->get($this->url((int) $this->store->id, $document->id));
 
         $response->assertOk();
         $this->assertSame('image/png', $response->headers->get('Content-Type'));
@@ -142,7 +142,7 @@ final class AdminKycCardsSmokeTest extends TestCase
     {
         $document = $this->withFile(SellerDocumentType::PanCardFront, 'pan.pdf', "%PDF-1.4\n%%EOF\n");
 
-        $response = $this->actingAs($this->admin)->get($this->url($document->seller_id, $document->id));
+        $response = $this->actingAs($this->admin)->get($this->url((int) $this->store->id, $document->id));
 
         $response->assertOk();
         $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
@@ -155,7 +155,7 @@ final class AdminKycCardsSmokeTest extends TestCase
     {
         $document = $this->withFile(SellerDocumentType::BankProof, 'proof.html', '<script>alert(1)</script>');
 
-        $response = $this->actingAs($this->admin)->get($this->url($document->seller_id, $document->id));
+        $response = $this->actingAs($this->admin)->get($this->url((int) $this->store->id, $document->id));
 
         $this->assertSame('application/octet-stream', $response->headers->get('Content-Type'));
         $this->assertStringStartsWith('attachment', (string) $response->headers->get('Content-Disposition'));
@@ -164,7 +164,7 @@ final class AdminKycCardsSmokeTest extends TestCase
     public function test_the_route_refuses_non_admins_and_other_sellers_documents(): void
     {
         $document = $this->withFile(SellerDocumentType::AadhaarFront, 'front.png', base64_decode(self::PNG));
-        $url = $this->url($document->seller_id, $document->id);
+        $url = $this->url((int) $this->store->id, $document->id);
 
         $this->get($url)->assertRedirect(route('admin.login'));
         $this->actingAs($this->owner)->get($url)->assertForbidden();

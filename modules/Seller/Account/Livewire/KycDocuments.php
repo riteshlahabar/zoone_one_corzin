@@ -155,7 +155,7 @@ final class KycDocuments extends Component
     private function currentDocument(SellerDocumentType $type): ?SellerDocument
     {
         return SellerDocument::query()
-            ->where('seller_id', $this->store()->getKey())
+            ->where('seller_account_id', $this->store()->seller_account_id)
             ->where('type', $type->value)
             ->latest('id')
             ->first();

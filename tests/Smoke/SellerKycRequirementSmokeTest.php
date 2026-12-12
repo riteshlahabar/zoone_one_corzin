@@ -94,7 +94,7 @@ final class SellerKycRequirementSmokeTest extends TestCase
     {
         foreach (['aadhaar' => true, 'pan_card' => false] as $old => $verified) {
             DB::table('seller_documents')->insert([
-                'seller_id' => $this->store->id, 'type' => $old, 'original_name' => "{$old}.pdf",
+                'seller_account_id' => $this->store->seller_account_id, 'type' => $old, 'original_name' => "{$old}.pdf",
                 'path' => "kyc/{$old}.pdf", 'mime' => 'application/pdf', 'size_bytes' => 10,
                 'verified_at' => $verified ? now() : null, 'created_at' => now(), 'updated_at' => now(),
             ]);

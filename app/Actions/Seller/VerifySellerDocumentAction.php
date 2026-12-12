@@ -27,7 +27,7 @@ final class VerifySellerDocumentAction
             )->save();
 
             $this->history->handle(
-                sellerId: (int) $document->seller_id,
+                sellerId: (int) $document->account->stores()->value('id'),
                 event: $verified ? SellerEvent::KycDocumentVerified : SellerEvent::KycDocumentUnverified,
                 by: $by,
                 meta: ['document' => $document->type->label(), 'file' => $document->original_name],
