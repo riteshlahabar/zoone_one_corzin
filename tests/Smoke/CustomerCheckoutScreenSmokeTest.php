@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
+use App\Actions\Catalog\Data\ItemData;
+use App\Actions\Catalog\PublishOwnItemAction;
+use App\Actions\Catalog\UpsertItemAction;
+use App\Actions\Seller\ApproveSellerAction;
 use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
 use App\Enums\UserRole;
 use App\Models\Cart;
+use App\Models\CartLine;
 use App\Models\Item;
 use App\Models\Order;
+use App\Models\Seller;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -93,13 +99,18 @@ final class CustomerCheckoutScreenSmokeTest extends TestCase
             ->assertDontSee('Place order');
     }
 
-    /** Another customer's basket id in the URL is a 404, never a page. */
-    public function test_a_basket_that_is_not_mine_is_a_404(): void
+    /** Another customer's basket never appears, and its id is a 404 for any action. */
+    public function test_a_basket_that_is_not_mine_is_never_checked_out(): void
     {
         $theirs = $this->addToBasket($this->item, 1, $this->stranger('basket'));
 
         $this->actingAs($this->customer)
-            ->get(route('customer.checkout', ['basket' => $theirs->id]))
+            ->get(route('customer.checkout'))
+            ->assertOk()
+            ->assertSee('There is nothing to check out');
+
+        Livewire::actingAs($this->customer)->test(CheckoutPage::class)
+            ->call('chooseFulfilment', $theirs->id, 'pickup')
             ->assertNotFound();
     }
 
@@ -223,5 +234,75 @@ final class CustomerCheckoutScreenSmokeTest extends TestCase
             fn (ReflectionProperty $property): string => $property->getName(),
             (new ReflectionClass(CheckoutPage::class))->getProperties(ReflectionProperty::IS_PUBLIC),
         );
+    }
+
+    /** Decision #57: one checkout, one order per store, each with its own delivery fee. */
+    public function test_one_checkout_places_one_order_per_store(): void
+    {
+        $other = $this->secondStore();
+        $tea = $this->publishedItemOf($other, 'Masala tea', '150');
+        $this->addToBasket($this->item, 1);
+        $this->addToBasket($tea, 1);
+        $this->makeAddress();
+
+        Livewire::actingAs($this->customer)->test(CheckoutPage::class)
+            ->assertSee('Smoke Kitchen')->assertSee('Second Store')
+            ->assertSee('Place 2 orders')
+            ->call('placeOrder')
+            ->assertRedirect(route('customer.orders'));
+
+        $orders = Order::query()->orderBy('seller_id')->get();
+        $this->assertCount(2, $orders);
+        $this->assertSame([(int) $this->store->id, (int) $other->id], $orders->pluck('seller_id')->map(fn ($id) => (int) $id)->all());
+        // ₹200 + ₹30 delivery, and ₹150 + ₹20 delivery: each store's own figures.
+        $this->assertSame([23000, 17000], $orders->pluck('grand_total_paise')->all());
+        $this->assertSame(0, CartLine::query()->count(), 'Both baskets became orders.');
+    }
+
+    /** Decision #69: each store's minimum counts only its own items; one short store blocks the checkout. */
+    public function test_a_store_below_its_own_minimum_blocks_the_whole_checkout(): void
+    {
+        $other = $this->secondStore(minOrderPaise: 50000);
+        $this->addToBasket($this->item, 3);
+        $this->addToBasket($this->publishedItemOf($other, 'Masala tea', '150'), 1);
+        $this->makeAddress();
+
+        Livewire::actingAs($this->customer)->test(CheckoutPage::class)
+            ->assertSee('Add ₹350.00 more from Second Store to meet the minimum order requirement.')
+            ->call('placeOrder')
+            ->assertSee('Add ₹350.00 more from Second Store to meet the minimum order requirement.');
+
+        $this->assertSame(0, Order::query()->count(), 'Nothing is placed when one store refuses.');
+        $this->assertSame(2, CartLine::query()->count());
+    }
+
+    private function secondStore(int $minOrderPaise = 0): Seller
+    {
+        $owner = User::query()->create([
+            'name' => 'Second Owner', 'email' => 'second-owner@zooneone.test', 'password' => 'password',
+            'role' => UserRole::Seller, 'is_active' => true,
+        ]);
+        $store = Seller::query()->create([
+            'user_id' => $owner->id, 'category_id' => $this->marketplaceCategory->id,
+            'store_name' => 'Second Store', 'slug' => 'second-store', 'phone' => '9900110088',
+            'address_line' => '3 Test Road', 'city' => 'Pune', 'state' => 'Maharashtra', 'pincode' => '411001',
+            'lat' => '18.5204303', 'lng' => '73.8567437', 'zone_radius_km' => '5.00',
+            'delivery_type' => DeliveryType::Seller->value, 'min_order_paise' => $minOrderPaise, 'delivery_fee_paise' => 2000,
+        ]);
+        $this->giveVerifiedKyc($store);
+        app(ApproveSellerAction::class)->handle($store, $this->marketplaceAdmin);
+        $this->openAllDay($store->refresh());
+
+        return $store->refresh();
+    }
+
+    private function publishedItemOf(Seller $store, string $name, string $price): Item
+    {
+        $item = app(UpsertItemAction::class)->handle(ItemData::fromArray([
+            'seller_id' => $store->id, 'category_id' => $this->category->id, 'name' => $name,
+            'unit_label' => '1 cup', 'price_rupees' => $price, 'stock_qty' => '50',
+        ]));
+
+        return app(PublishOwnItemAction::class)->handle($item, $this->marketplaceAdmin);
     }
 }

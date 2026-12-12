@@ -1,12 +1,10 @@
 {{--
-    Checkout — zoone_one_checkout_premium.html, <main> only.
+    Checkout — every store basket at once (decision #57). Each store is its own
+    card and becomes its own order, with its own fulfilment, delivery fee,
+    coupon and minimum order; one address serves every store that delivers.
 
-    Three sections the domain actually backs: how the order is fulfilled, where
-    it goes, and what is in it. The design's "Payment method" card and its
-    Discount / Taxes summary lines are not here: `orders` has no payment-method,
-    discount or tax column, and payment is offline for now (decision 05-12):
-    PlaceOrderAction sends the order straight to the seller. A radio nobody stores
-    would be a promise this build cannot keep.
+    Payment is offline for now (decision 05-12): PlaceOrderAction sends each
+    order straight to its store.
 --}}
 <main id="checkout">
     @push('styles')
@@ -19,10 +17,16 @@
         <div class="heading">
             <div class="kicker">Almost there</div>
             <h1>Complete your order</h1>
-            <p class="sub">Confirm how and where this order should arrive, then place it.</p>
+            <p class="sub">
+                @if (count($checkout['stores']) > 1)
+                    {{ count($checkout['stores']) }} stores, one checkout. Each store gets its own order.
+                @else
+                    Confirm how and where this order should arrive, then place it.
+                @endif
+            </p>
         </div>
 
-        @if ($priced === null || $priced->isEmpty())
+        @if ($checkout['stores'] === [])
             <div class="panel ckcard">
                 <div class="cardhead">
                     <h2>There is nothing to check out</h2>
@@ -40,10 +44,10 @@
 
             <div class="layout">
                 <div>
-                    @include('customer::checkout.baskets')
-                    @include('customer::checkout.fulfilment')
+                    @foreach ($checkout['stores'] as $store)
+                        @include('customer::checkout.summary', $store)
+                    @endforeach
                     @include('customer::checkout.addresses')
-                    @include('customer::checkout.summary')
                 </div>
 
                 <aside class="summary">

@@ -6,44 +6,38 @@ namespace Modules\Customer\Checkout\Livewire;
 
 use App\Actions\Order\Data\PlaceOrderData;
 use App\Actions\Order\PlaceOrderAction;
-use App\Coupon\BasketCoupon;
 use App\Enums\DeliveryType;
 use App\Exceptions\CheckoutBlockedException;
 use App\Models\Address;
 use App\Models\Cart;
-use App\Pricing\CartPricer;
 use App\Repositories\Contracts\AddressRepositoryContract;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Checkout — one basket becoming one order.
+ * Checkout — every store basket at once, one order per store (decision #57).
  *
  * The screen holds no money. Every rupee on it is CartPricer's answer,
- * recomputed from the catalog on each render, and the figure the customer is
- * actually charged is recomputed a third time inside PlaceOrderAction from the
- * line snapshots it writes. There is no total, price or fee property here, so
- * there is nothing a tampered request could post: the only values this
- * component sends to the domain are a cart id, an address id and a fulfilment
- * choice, and all three are resolved against the signed-in account first.
+ * recomputed from the catalog on each render, and the figure each order is
+ * charged is recomputed again inside PlaceOrderAction from the line snapshots
+ * it writes. The only values this component sends to the domain are cart ids
+ * from the customer's own baskets, an address id and a fulfilment choice per
+ * store, each resolved against the signed-in account first.
  *
- * It also decides nothing. Whether this order may be placed at all — store
- * open, basket buyable, floor met, address serviceable — is PlaceOrderAction's
- * answer, and its refusal is shown to the customer exactly as written. The
- * screen disables the button early where it already knows, but never substitutes
- * its own judgement for the domain's.
- *
- * Reading and switching baskets is ChoosesABasket; the address book and the
- * inline add-address form are ChoosesTheDeliveryAddress.
+ * It decides nothing either. Whether a store's order may be placed — store
+ * open, basket buyable, its own minimum met, address serviceable — is
+ * PlaceOrderAction's answer. All orders are placed in one transaction: if one
+ * store refuses, none is placed and the refusal is shown, naming the store.
  */
 #[Layout('customer::layouts.app')]
 #[Title('Checkout — ZOONE ONE')]
 final class CheckoutPage extends Component
 {
-    use Concerns\ChoosesABasket;
+    use Concerns\ChecksOutEveryBasket;
     use Concerns\ChoosesTheDeliveryAddress;
 
     /** The last refusal, shown as the domain wrote it. */
@@ -51,9 +45,7 @@ final class CheckoutPage extends Component
 
     public function mount(): void
     {
-        $cart = $this->cart();
-
-        $this->fulfilment = $this->defaultFulfilment($cart)->value;
+        $this->rememberFulfilments();
 
         $default = app(AddressRepositoryContract::class)
             ->defaultForCustomer($this->customerId());
@@ -63,84 +55,91 @@ final class CheckoutPage extends Component
 
     public function render(): View
     {
-        $cart = $this->cart();
+        $this->rememberFulfilments();
         $addresses = app(AddressRepositoryContract::class)
             ->allForCustomer($this->customerId());
-        $priced = $cart === null ? null : app(CartPricer::class)->price($cart, $this->deliveryType());
 
         return view('customer::checkout.page', [
-            'cart' => $cart,
-            'priced' => $priced,
-            'coupon' => $cart === null ? null : app(BasketCoupon::class)->quote($cart, $priced),
-            'baskets' => $this->baskets(),
-            'options' => $this->fulfilmentOptions($cart),
+            'checkout' => $this->checkoutStores(),
             'addresses' => $this->matchingAddresses($addresses),
             'addressCount' => $addresses->count(),
-            'isDelivery' => $this->deliveryType() !== DeliveryType::Pickup,
         ]);
     }
 
     /**
-     * Hands the basket to PlaceOrderAction and goes to the confirmation.
+     * Places one order per store basket, all or none.
      *
-     * No total is passed and none is checked: the action prices the cart again
-     * and writes the five money columns from the line snapshots, so a price
-     * that changed while this page sat open is the price on the order. The
-     * address is re-resolved through the customer-scoped repository on the way
-     * in, and the action asserts the ownership a second time.
+     * No total is passed and none is checked: each order is priced again
+     * inside PlaceOrderAction. A second click finds the baskets already empty
+     * (each placed basket is cleared), so the same items cannot be ordered
+     * twice.
      */
     public function placeOrder(): void
     {
-        $cart = $this->cart();
+        $baskets = $this->baskets();
 
-        if ($cart === null) {
+        if ($baskets->isEmpty()) {
             $this->blocked = 'Your basket is empty.';
 
             return;
         }
 
-        $address = $this->addressForOrder();
+        $needsAddress = $baskets->contains(fn (Cart $cart): bool => $this->deliveryTypeFor($cart) !== DeliveryType::Pickup);
+        $address = $needsAddress ? $this->addressForOrder() : null;
 
-        if ($this->deliveryType() !== DeliveryType::Pickup && $address === null) {
+        if ($needsAddress && $address === null) {
             return;
         }
+
+        $current = null;
 
         try {
-            $order = app(PlaceOrderAction::class)->handle($this->orderData($cart, $address));
+            $orders = DB::transaction(function () use ($baskets, $address, &$current): array {
+                $orders = [];
+
+                foreach ($baskets as $cart) {
+                    $current = $cart;
+                    $orders[] = app(PlaceOrderAction::class)->handle($this->orderData($cart, $address));
+                }
+
+                return $orders;
+            });
         } catch (CheckoutBlockedException $e) {
-            // The domain refused after the screen was drawn — the store closed,
-            // an item sold out, the price moved. Report it, write nothing.
-            $this->blocked = $e->getMessage();
+            // One store refused after the screen was drawn — closed, sold out,
+            // price moved. Nothing was placed; say which store and why.
+            $store = (string) $current?->seller?->store_name;
+            $this->blocked = $store !== '' && ! str_contains($e->getMessage(), $store)
+                ? $store.': '.$e->getMessage()
+                : $e->getMessage();
+            $this->basketsCache = null;
 
             return;
         }
 
-        $this->redirectRoute(
-            'customer.order.confirmation',
-            ['id' => $order->id],
-            navigate: false,
-        );
+        if (count($orders) === 1) {
+            $this->redirectRoute('customer.order.confirmation', ['id' => $orders[0]->id], navigate: false);
+
+            return;
+        }
+
+        session()->flash('success', count($orders).' orders placed, one for each store: '
+            .collect($orders)->map(fn ($order): string => (string) $order->order_number)->implode(', ').'.');
+        $this->redirectRoute('customer.orders', navigate: false);
     }
 
     private function orderData(Cart $cart, ?Address $address): PlaceOrderData
     {
-        return $this->deliveryType() === DeliveryType::Pickup
+        return $this->deliveryTypeFor($cart) === DeliveryType::Pickup
             ? PlaceOrderData::pickup($cart)
             : PlaceOrderData::delivery($cart, $address);
     }
 
     /**
-     * The address this order will be sent to, or null on a pickup order and on
-     * a delivery order with nothing chosen yet — which is reported here rather
-     * than left to the action, so the customer is scrolled to the card they
-     * have to fill in.
+     * The delivery address, or null with the reason shown when none is
+     * chosen — so the customer is scrolled to the card they have to fill in.
      */
     private function addressForOrder(): ?Address
     {
-        if ($this->deliveryType() === DeliveryType::Pickup) {
-            return null;
-        }
-
         if ($this->addressId === null) {
             $this->blocked = 'Choose a delivery address before placing the order.';
             $this->dispatch('crud-focus-invalid', field: 'addressId');

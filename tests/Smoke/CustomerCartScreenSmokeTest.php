@@ -284,15 +284,15 @@ final class CustomerCartScreenSmokeTest extends TestCase
             ->assertSee('Not ready for checkout');
     }
 
-    /** A basket the domain is happy with gets a real link to checkout. */
-    public function test_a_ready_basket_links_to_checkout_for_its_own_cart(): void
+    /** Ready baskets get one link to the common checkout (decision #57). */
+    public function test_ready_baskets_link_to_the_common_checkout(): void
     {
-        $cart = $this->addToBasket($this->item, 1);
+        $this->addToBasket($this->item, 1);
 
         $this->actingAs($this->customer)
             ->get(route('customer.cart'))
             ->assertOk()
             ->assertSee('Proceed to Checkout')
-            ->assertSee(route('customer.checkout', ['cart' => $cart->id]), false);
+            ->assertSee('href="'.route('customer.checkout').'"', false);
     }
 }

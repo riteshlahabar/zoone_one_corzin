@@ -75,7 +75,7 @@ final class PlaceOrderAction
         $priced = $this->pricer->price($cart, $data->deliveryType);
 
         $this->assertBasketIsBuyable($priced);
-        $this->assertMinimumMet($priced);
+        $this->assertMinimumMet($priced, $seller->store_name);
 
         $delivery = $this->resolveDelivery($seller, $data);
         $slab = $this->resolveSlab($seller);
@@ -171,10 +171,10 @@ final class PlaceOrderAction
     }
 
     /** @throws CheckoutBlockedException */
-    private function assertMinimumMet(PricedCart $priced): void
+    private function assertMinimumMet(PricedCart $priced, string $storeName): void
     {
         if (! $priced->meetsMinimum()) {
-            throw CheckoutBlockedException::belowMinimum($priced->minOrder, $priced->shortfall());
+            throw CheckoutBlockedException::belowMinimum($priced->minOrder, $priced->shortfall(), $storeName);
         }
     }
 

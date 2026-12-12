@@ -57,8 +57,8 @@
 
     @unless ($priced->meetsMinimum())
         <p class="notice warn">
-            Add {{ $priced->shortfall()->format() }} more to reach this store's
-            {{ $priced->minOrder->format() }} minimum order.
+            Add {{ $priced->shortfall()->format() }} more from {{ $priced->seller->store_name }}
+            to meet the minimum order requirement.
         </p>
     @endunless
 

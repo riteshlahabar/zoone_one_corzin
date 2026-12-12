@@ -130,25 +130,25 @@ final class CustomerCheckoutAddressFormSmokeTest extends TestCase
 
     public function test_a_fulfilment_the_store_does_not_offer_is_ignored(): void
     {
-        $this->addToBasket($this->item, 2);
+        $cart = $this->addToBasket($this->item, 2);
 
         // The fixture store delivers only.
         Livewire::actingAs($this->customer)
             ->test(CheckoutPage::class)
-            ->call('chooseFulfilment', 'pickup')
-            ->assertSet('fulfilment', DeliveryType::Seller->value)
-            ->call('chooseFulfilment', 'both')
-            ->assertSet('fulfilment', DeliveryType::Seller->value);
+            ->call('chooseFulfilment', $cart->id, 'pickup')
+            ->assertSet("fulfilments.{$cart->id}", DeliveryType::Seller->value)
+            ->call('chooseFulfilment', $cart->id, 'both')
+            ->assertSet("fulfilments.{$cart->id}", DeliveryType::Seller->value);
     }
 
     public function test_pickup_at_a_store_that_offers_it_costs_nothing(): void
     {
         $this->store->update(['delivery_type' => DeliveryType::Both->value]);
-        $this->addToBasket($this->item, 2);
+        $cart = $this->addToBasket($this->item, 2);
 
         Livewire::actingAs($this->customer)
             ->test(CheckoutPage::class)
-            ->call('chooseFulfilment', DeliveryType::Pickup->value)
+            ->call('chooseFulfilment', $cart->id, DeliveryType::Pickup->value)
             ->assertSee('Collect it yourself')
             ->assertSee('Free')
             ->call('placeOrder');
@@ -168,9 +168,9 @@ final class CustomerCheckoutAddressFormSmokeTest extends TestCase
 
         Livewire::actingAs($this->customer)
             ->test(CheckoutPage::class)
-            ->assertSee('Store minimum')
+            ->assertSee('to meet the minimum order requirement.')
             ->call('placeOrder')
-            ->assertSee('minimum order');
+            ->assertSee('Add ₹59.00 more from '.$this->store->store_name.' to meet the minimum order requirement.');
 
         $this->assertSame(0, Order::query()->count());
     }

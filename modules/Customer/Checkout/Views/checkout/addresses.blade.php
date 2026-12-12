@@ -9,17 +9,15 @@
 --}}
 <div class="panel ckcard" data-field="addressId">
     <div class="cardhead">
-        <h2>2. Delivery address</h2>
+        <h2>Delivery address</h2>
         <span class="hint">
-            {{ $isDelivery ? 'Choose where we should deliver' : 'Not needed — you are collecting this order' }}
+            {{ $checkout['anyDelivery'] ? 'One address for every store that delivers' : 'Not needed — you are collecting every order' }}
         </span>
     </div>
 
-    @if (! $isDelivery)
+    @if (! $checkout['anyDelivery'])
         <div class="deliverynote">
-            &check; Collect from {{ $cart->seller->store_name }} —
-            {{ $cart->seller->address_line }}, {{ $cart->seller->city }} {{ $cart->seller->pincode }}.
-            The store will call {{ $cart->seller->phone }} when it is ready.
+            &check; You collect each order from its store. The address is shown with each store above.
         </div>
     @else
         <div class="addrsearch">
@@ -75,10 +73,14 @@
             </p>
         @endif
 
-        <div class="deliverynote">
-            &check; {{ $cart->seller->store_name }} delivers to
-            {{ app(\App\Support\CoverageSummary::class)->for($cart->seller) }}. An address
-            outside that area is refused when the order is placed.
-        </div>
+        @foreach ($checkout['stores'] as $store)
+            @if ($store['type'] !== \App\Enums\DeliveryType::Pickup)
+                <div class="deliverynote">
+                    &check; {{ $store['cart']->seller->store_name }} delivers to
+                    {{ app(\App\Support\CoverageSummary::class)->for($store['cart']->seller) }}. An address
+                    outside that area is refused when the order is placed.
+                </div>
+            @endif
+        @endforeach
     @endif
 </div>

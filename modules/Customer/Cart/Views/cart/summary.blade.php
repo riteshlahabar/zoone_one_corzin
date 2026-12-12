@@ -4,9 +4,8 @@
     item that stopped being buyable, has its checkout button disabled here as
     well as refused inside PlaceOrderAction.
 
-    One button per basket, because one cart is one store and therefore one
-    order. The design drew a single button; the domain has never allowed a
-    single order across two stores.
+    One button for every basket (decision #57): checkout places one order per
+    store in one go. It waits until every store's basket is ready.
 --}}
 <div class="summary">
     <h2>Order Summary</h2>
@@ -37,30 +36,16 @@
         Inclusive of applicable taxes. Delivery charges are each store's own and
         are confirmed at checkout against your address.
         @if ($rollup['stores'] > 1)
-            Your {{ $rollup['stores'] }} baskets are checked out one store at a time.
+            Your {{ $rollup['stores'] }} store baskets are checked out together, one order per store.
         @endif
     </div>
 
-    @foreach ($baskets as $basket)
-        @if ($basket['ready'])
-            <a class="checkout" href="{{ route('customer.checkout', ['cart' => $basket['cart']->id]) }}">
-                @if ($rollup['stores'] > 1)
-                    Checkout {{ $basket['priced']->seller->store_name }}
-                @else
-                    Proceed to Checkout
-                @endif
-                &nbsp;&rarr;
-            </a>
-        @else
-            <button type="button" class="checkout" disabled>
-                @if ($rollup['stores'] > 1)
-                    {{ $basket['priced']->seller->store_name }} not ready
-                @else
-                    Not ready for checkout
-                @endif
-            </button>
-        @endif
-    @endforeach
+    @if (collect($baskets)->every(fn (array $basket): bool => $basket['ready']))
+        <a class="checkout" href="{{ route('customer.checkout') }}">Proceed to Checkout &nbsp;&rarr;</a>
+    @else
+        <button type="button" class="checkout" disabled>Not ready for checkout</button>
+        <p class="taxnote">Follow the message under each store above to continue.</p>
+    @endif
 
     <div class="secure">&clubs; Secure checkout &middot; Your details are protected</div>
 </div>

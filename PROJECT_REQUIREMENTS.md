@@ -4868,3 +4868,11 @@ Ask all necessary questions together before starting implementation.
 - Customer item page shows "Ready in about N min" when the item has a preparation time.
 - Fixed: the store review screen loaded the store category twice with too few columns.
 - Tests: 3 tests added to `ItemExtraFieldsSmokeTest`; smoke suite 1070 passed. Browser (MariaDB): food item with prep time saved with no SKU/stock; preparation time over 240 refused with its message; admin added a "Portion" variation attribute (Half, Full) to North Indian; food item with Half ₹180 / Full ₹320 created, portions card shows no SKU/Qty; customer saw "Ready in about 30 min" and added Full to the basket.
+
+### Multi-store checkout and per-store minimum (#57, #68, #69, 12-12-2026)
+
+- The basket already held one cart per store; checkout now takes **all store baskets at once**: one page, one address, a fulfilment choice per store, each store's own items, delivery fee, coupon (#68 — one per store, already per cart) and total, plus the grand total. "Place N orders" creates **one order per store** in one transaction — if any store refuses (closed, sold out, below its minimum, address outside its area), nothing is placed and the message names the store. A second click finds the baskets empty, so nothing is ordered twice. Services stay separate as bookings.
+- #69 message everywhere (basket, checkout, order refusal): "Add ₹X more from <store> to meet the minimum order requirement." Other stores' items never count.
+- Basket page: one "Proceed to Checkout" button, enabled when every store's basket is ready.
+- **#67 (one online payment for several store orders) is not built yet:** checkout has no online payment today (payment is offline — each order goes straight to its store). It needs the online payment flow switched on first; see the open question.
+- Tests: checkout tests updated; 2 added (two stores → two orders with their own delivery fees; one store under its minimum blocks the whole checkout). Smoke suite 1072 passed. Browser (MariaDB): basket with Old Electro Store + Shree Restaurant → "2 stores, one checkout" → 2 orders placed (commission 10% and 15% respectively), baskets emptied; Shree minimum ₹500 → "Add ₹140.00 more from Shree Restaurant…" and checkout disabled.

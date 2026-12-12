@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Customer\Checkout\Livewire\Concerns;
+
+use App\Coupon\BasketCoupon;
+use App\Enums\DeliveryType;
+use App\Models\Cart;
+use App\Pricing\CartPricer;
+use App\Repositories\Contracts\CartRepositoryContract;
+use Illuminate\Database\Eloquent\Collection;
+
+/**
+ * Decision #57: one common checkout for every store basket the customer
+ * holds. Each basket stays one store and becomes its own order, with its own
+ * fulfilment, delivery fee, coupon (#68) and minimum order (#69).
+ *
+ * The baskets are always CartRepository::allForCustomer(), which filters on
+ * customer_id, so no id in the request can reach another account's cart. The
+ * only per-store value the browser holds is the fulfilment choice, keyed by
+ * cart id and checked against what that store offers.
+ */
+trait ChecksOutEveryBasket
+{
+    /** @var array<int|string, string> Fulfilment per cart id: seller | pickup. */
+    public array $fulfilments = [];
+
+    private ?Collection $basketsCache = null;
+
+    public function chooseFulfilment(int $cartId, string $type): void
+    {
+        $cart = $this->baskets()->firstWhere('id', $cartId);
+
+        // Not one of this customer's baskets: it does not exist for them.
+        abort_if($cart === null, 404);
+
+        $chosen = DeliveryType::tryFrom($type);
+
+        // `both` is what a store offers, not how one order is fulfilled.
+        if ($chosen === null || $chosen === DeliveryType::Both || ! $cart->seller->offers($chosen)) {
+            return;
+        }
+
+        $this->fulfilments[$cartId] = $chosen->value;
+        $this->blocked = null;
+    }
+
+    /** Every non-empty basket of the signed-in customer, one per store. */
+    private function baskets(): Collection
+    {
+        return $this->basketsCache ??= app(CartRepositoryContract::class)
+            ->allForCustomer($this->customerId())
+            ->filter(fn (Cart $cart): bool => $cart->lines->isNotEmpty())
+            ->values();
+    }
+
+    private function rememberFulfilments(): void
+    {
+        foreach ($this->baskets() as $cart) {
+            $this->fulfilments[$cart->id] ??= $this->defaultFulfilment($cart)->value;
+        }
+    }
+
+    private function deliveryTypeFor(Cart $cart): DeliveryType
+    {
+        $chosen = DeliveryType::tryFrom((string) ($this->fulfilments[$cart->id] ?? ''));
+
+        if ($chosen === DeliveryType::Pickup && $cart->seller->offers(DeliveryType::Pickup)) {
+            return DeliveryType::Pickup;
+        }
+
+        return $this->defaultFulfilment($cart) === DeliveryType::Pickup && $chosen !== DeliveryType::Seller
+            ? DeliveryType::Pickup
+            : DeliveryType::Seller;
+    }
+
+    private function defaultFulfilment(Cart $cart): DeliveryType
+    {
+        return $cart->seller->offers(DeliveryType::Seller) ? DeliveryType::Seller : DeliveryType::Pickup;
+    }
+
+    /** @return list<DeliveryType> */
+    private function fulfilmentOptions(Cart $cart): array
+    {
+        return array_values(array_filter(
+            [DeliveryType::Seller, DeliveryType::Pickup],
+            fn (DeliveryType $type): bool => $cart->seller->offers($type),
+        ));
+    }
+
+    /**
+     * One priced entry per store, and the totals across them. Every figure is
+     * CartPricer's and BasketCoupon's quote; PlaceOrderAction prices each
+     * basket again when it becomes an order.
+     *
+     * @return array{stores: list<array<string, mixed>>, itemsTotal: \App\Support\Money, deliveryFee: \App\Support\Money, discount: \App\Support\Money, payable: \App\Support\Money, ready: bool, anyDelivery: bool}
+     */
+    private function checkoutStores(): array
+    {
+        $zero = \App\Support\Money::zero();
+        $totals = ['itemsTotal' => $zero, 'deliveryFee' => $zero, 'discount' => $zero, 'payable' => $zero];
+        $stores = [];
+        $ready = true;
+        $anyDelivery = false;
+
+        foreach ($this->baskets() as $cart) {
+            $type = $this->deliveryTypeFor($cart);
+            $priced = app(CartPricer::class)->price($cart, $type);
+            $coupon = app(BasketCoupon::class)->quote($cart, $priced);
+            $discount = $coupon?->discount ?? $zero;
+            $payable = $priced->grandTotal->subtract($discount);
+            $storeReady = $priced->meetsMinimum() && ! $priced->hasUnavailableLines() && ! $priced->isEmpty()
+                && ($coupon === null || $coupon->applies());
+
+            $stores[] = [
+                'cart' => $cart, 'priced' => $priced, 'coupon' => $coupon, 'discount' => $discount,
+                'payable' => $payable, 'type' => $type, 'options' => $this->fulfilmentOptions($cart),
+                'ready' => $storeReady,
+            ];
+
+            $totals['itemsTotal'] = $totals['itemsTotal']->add($priced->itemsTotal);
+            $totals['deliveryFee'] = $totals['deliveryFee']->add($priced->deliveryFee);
+            $totals['discount'] = $totals['discount']->add($discount);
+            $totals['payable'] = $totals['payable']->add($payable);
+            $ready = $ready && $storeReady;
+            $anyDelivery = $anyDelivery || $type !== DeliveryType::Pickup;
+        }
+
+        return [...$totals, 'stores' => $stores, 'ready' => $ready && $stores !== [], 'anyDelivery' => $anyDelivery];
+    }
+}

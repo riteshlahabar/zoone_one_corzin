@@ -43,11 +43,11 @@ final class CheckoutBlockedException extends RuntimeException
         return new self("Only {$left} of {$itemName} left. Lower the quantity in your basket to place the order.");
     }
 
-    public static function belowMinimum(Money $minimum, Money $shortfall): self
+    /** Decision #69: each store's own minimum, named, with what is still missing. */
+    public static function belowMinimum(Money $minimum, Money $shortfall, string $storeName): self
     {
         return new self(
-            "This store's minimum order is {$minimum->format()}. "
-            ."Add {$shortfall->format()} more to place it."
+            "Add {$shortfall->format()} more from {$storeName} to meet the minimum order requirement."
         );
     }
 
