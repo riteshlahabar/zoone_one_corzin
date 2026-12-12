@@ -10,7 +10,9 @@ use App\Enums\OrderStatus;
 use App\Models\CommissionSlab;
 use App\Models\Item;
 use App\Repositories\Contracts\OrderRepositoryContract;
+use App\Support\GstSplit;
 use App\Support\IstDate;
+use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
 use Tests\Smoke\Concerns\BuildsAnOrder;
@@ -159,5 +161,19 @@ final class OrderSnapshotSmokeTest extends TestCase
         $this->assertCount(count(OrderStatus::cases()), $counts);
         $this->assertSame(1, $counts[OrderStatus::Placed->value]);
         $this->assertSame(0, $counts[OrderStatus::Delivered->value]);
+    }
+
+    /** Requirements 8.1–8.3: commission is on the discounted price without GST. */
+    public function test_commission_leaves_gst_out_of_its_base(): void
+    {
+        $line = OrderLineData::fromItem($this->item, 1, $this->slab, 1800);
+        $taxable = GstSplit::ofInclusive($line->lineTotal->toPaise(), 1800)->taxablePaise;
+
+        $this->assertSame($this->slab->commissionOn(Money::fromPaise($taxable))->toPaise(), $line->commission->toPaise());
+        $this->assertLessThan($this->slab->commissionOn($line->lineTotal)->toPaise(), $line->commission->toPaise());
+
+        $discounted = $line->withDiscount(1000, $this->slab);
+        $base = GstSplit::ofInclusive($line->lineTotal->toPaise() - 1000, 1800)->taxablePaise;
+        $this->assertSame($this->slab->commissionOn(Money::fromPaise($base))->toPaise(), $discounted->commission->toPaise());
     }
 }

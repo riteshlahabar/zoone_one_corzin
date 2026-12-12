@@ -296,6 +296,8 @@ final class SubscriptionSmokeTest extends TestCase
         $plan->categories()->sync([$other->id]);
 
         $this->assertNull(app(SubscriptionRepositoryContract::class)->findActivePlan($plan->id, (int) $this->store->category_id, false));
+        // No plan is offered for this store's category, so it is not asked for one.
+        $this->assertTrue((new SubscriptionGate(app(SubscriptionRepositoryContract::class)))->allowsPublishing((int) $this->store->id));
         $this->expectException(SubscriptionBlockedException::class);
         app(RequestSubscriptionAction::class)->handle($this->store, $plan, 'UTR123456', $this->owner);
     }

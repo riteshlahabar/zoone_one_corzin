@@ -137,7 +137,7 @@
                                     wire:click="move({{ Js::from($target->value) }})" wire:loading.attr="disabled">{{ $labels[$target->value] ?? $target->label() }}</button>
                             @endforeach
                         </div>
-                        <p class="f-light f-12 mb-0 mt-3">The customer pays you after the service. Decline with a reason if you cannot take it.</p>
+                        <p class="f-light f-12 mb-0 mt-3">{{ $booking->payment_method === \App\Models\Booking::PAY_ONLINE ? "The customer has paid online; your share reaches your wallet when you complete the job." : "The customer pays you after the service." }} Decline with a reason if you cannot take it.</p>
                     @endif
                 </div>
             </div>

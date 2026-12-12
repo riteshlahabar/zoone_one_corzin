@@ -61,5 +61,5 @@
             <button type="button" class="secondary" wire:click="sendEnquiry" wire:loading.attr="disabled">Send question</button>
         </div>
     @endif
-    <p class="secure">&#128274; No payment now &middot; pay the provider after the service</p>
+    <p class="secure">&#128274; Pay online when booking, or pay the provider after the service</p>
 </aside>

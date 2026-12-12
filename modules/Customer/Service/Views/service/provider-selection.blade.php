@@ -109,7 +109,7 @@
                 <div class="sumrow"><span>2. Pick a package and place</span><b>Next</b></div>
                 <div class="sumrow"><span>3. Choose a date and time</span><b>&nbsp;</b></div>
                 <div class="sumrow"><span>4. Review and send</span><b>&nbsp;</b></div>
-                <div class="hint">No payment now. You pay the provider after the service.</div>
+                <div class="hint">Pay online when you book, or pay the provider after the service.</div>
             </div>
             <div class="card">
                 <h3>Every provider is checked</h3>

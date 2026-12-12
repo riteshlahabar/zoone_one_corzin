@@ -13,7 +13,7 @@
             <div class="checkmark">&check;</div>
             <div class="eyebrow">BOOKING SENT</div>
             <h1>Your service is booked!</h1>
-            <p>{{ $booking->seller?->store_name }} has your request. You'll see their answer in My Bookings, and you pay them after the service.</p>
+            <p>{{ $booking->seller?->store_name }} has your request. You'll see their answer in My Bookings{{ $booking->payment_method === \App\Models\Booking::PAY_ONLINE ? '. You have paid online.' : ', and you pay them after the service.' }}</p>
         </div>
         <div class="booking-id">
             <small>YOUR BOOKING REFERENCE</small>

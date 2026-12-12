@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Enums\RevenueModel;
 use App\Models\BusinessSetting;
 use App\Models\Seller;
+use App\Models\SubscriptionPlan;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
@@ -54,9 +55,16 @@ final class SubscriptionGate
             return false;
         }
 
-        $model = Seller::query()->whereKey($sellerId)->first(['id', 'revenue_model'])?->revenue_model;
+        $store = Seller::query()->whereKey($sellerId)->first(['id', 'revenue_model', 'category_id']);
 
-        return ($model ?? RevenueModel::SubscriptionCommission)->needsSubscription();
+        if (! ($store?->revenue_model ?? RevenueModel::SubscriptionCommission)->needsSubscription()) {
+            return false;
+        }
+
+        // Plans are category-linked (6.5): a store is asked for one only when a
+        // plan is offered for its main category; otherwise it could never comply.
+        return SubscriptionPlan::query()->active()
+            ->forCategory($store?->category_id === null ? null : (int) $store->category_id)->exists();
     }
 
     public function allowsPublishing(int $sellerId): bool
@@ -82,6 +90,15 @@ final class SubscriptionGate
 
         $sellers->where(fn (Builder $q) => $q
             ->where('sellers.revenue_model', RevenueModel::CommissionOnly->value)
-            ->orWhereHas('subscriptions', fn (Builder $plan) => $plan->coversAt(now(), $grace)));
+            ->orWhereHas('subscriptions', fn (Builder $plan) => $plan->coversAt(now(), $grace))
+            // No active plan offered for the store's main category: nothing to buy.
+            ->orWhereNotExists(fn ($plans) => $plans->selectRaw('1')->from('subscription_plans')
+                ->where('subscription_plans.is_active', true)
+                ->where(fn ($fit) => $fit
+                    ->whereNotExists(fn ($any) => $any->selectRaw('1')->from('subscription_plan_categories')
+                        ->whereColumn('subscription_plan_categories.subscription_plan_id', 'subscription_plans.id'))
+                    ->orWhereExists(fn ($own) => $own->selectRaw('1')->from('subscription_plan_categories')
+                        ->whereColumn('subscription_plan_categories.subscription_plan_id', 'subscription_plans.id')
+                        ->whereColumn('subscription_plan_categories.category_id', 'sellers.category_id')))));
     }
 }

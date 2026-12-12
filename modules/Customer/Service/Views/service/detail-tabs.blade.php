@@ -23,7 +23,7 @@
         <p>{{ $service->description ?: 'The provider will confirm the exact inclusions for your chosen package.' }}</p>
         <h3>How it works</h3>
         <p>Choose a package, pick a date and time, confirm where the service happens, and send the booking.
-            The provider accepts it, does the job, and you pay them after the service.</p>
+            The provider accepts it and does the job. You pay online when booking or pay them after the service.</p>
     </div>
 @else
     <div class="tab-content">

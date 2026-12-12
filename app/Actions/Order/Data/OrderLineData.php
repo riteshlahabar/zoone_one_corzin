@@ -63,7 +63,7 @@ final readonly class OrderLineData
             commissionSlabId: $this->commissionSlabId,
             commissionRateBps: $this->commissionRateBps,
             commissionFlatFee: $this->commissionFlatFee,
-            commission: self::cap($slab->commissionOn($net), $net),
+            commission: self::cap($slab->commissionOn(self::exGst($net, $this->gstRateBps)), $net),
             gstRateBps: $this->gstRateBps,
             hsnCode: $this->hsnCode,
             discountPaise: $discountPaise,
@@ -71,6 +71,15 @@ final readonly class OrderLineData
     }
 
     /** What the customer pays for this line: line total less its discount share. */
+    /**
+     * Requirements 8.1–8.3: commission is taken on the discounted item price
+     * without GST (prices are GST-inclusive) and without delivery.
+     */
+    private static function exGst(Money $inclusive, int $gstRateBps): Money
+    {
+        return Money::fromPaise(GstSplit::ofInclusive($inclusive->toPaise(), $gstRateBps)->taxablePaise);
+    }
+
     public function net(): Money
     {
         return $this->lineTotal->subtract(Money::fromPaise($this->discountPaise));
@@ -95,7 +104,7 @@ final readonly class OrderLineData
             commissionSlabId: $slab->exists ? (int) $slab->id : null,
             commissionRateBps: (int) $slab->rate_bps,
             commissionFlatFee: $slab->flatFee(),
-            commission: self::cap($slab->commissionOn($lineTotal), $lineTotal),
+            commission: self::cap($slab->commissionOn(self::exGst($lineTotal, $gstRateBps)), $lineTotal),
             gstRateBps: $gstRateBps,
             hsnCode: $item->hsnCode(),
         );
