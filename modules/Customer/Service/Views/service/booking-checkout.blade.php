@@ -3,7 +3,7 @@
     `zoone_one_service_booking_checkout.html`, scoped to #bookingCheckout.
     The provider's coupon box is booking-coupon. Wallet, platform fee, UPI and
     card are left out until those exist.
-    Pay after service is the only live method.
+    Payment: online now (requirement 7.1) or pay after the service.
 --}}
 @php
     $money = static fn (int $p): string => \App\Support\Money::fromPaise($p)->format();
@@ -66,8 +66,12 @@
 
             <div class="panel">
                 <div class="panel-head"><div><h2>Payment method</h2><p class="sub">How you will pay</p></div></div>
-                <div class="payment-options">
-                    <label class="pay selected"><input type="radio" checked><span><strong>Pay after service</strong><small>Pay the provider when the job is done</small></span></label>
+                {{-- Requirement 7.1: pay online now, or pay the provider after the service. --}}
+                <div class="payment-options" data-booking-payment>
+                    @if ($canPayOnline)
+                        <label class="pay {{ $payOnline ? 'selected' : '' }}"><input type="radio" name="payOnline" wire:model.live="payOnline" value="1" data-pay="online"><span><strong>Pay online now{{ $simulated ? ' (test mode)' : '' }}</strong><small>UPI, cards or net banking, on the next step</small></span></label>
+                    @endif
+                    <label class="pay {{ ! ($payOnline && $canPayOnline) ? 'selected' : '' }}"><input type="radio" name="payOnline" wire:model.live="payOnline" value="0" data-pay="cash"><span><strong>Pay after service</strong><small>Pay the provider when the job is done</small></span></label>
                 </div>
             </div>
             @foreach (['package', 'location', 'answers'] as $field)
@@ -89,13 +93,6 @@
                 @endif
                 <div class="rule"></div>
                 <div class="total"><span>{{ $payOnline && $canPayOnline ? 'Amount to pay now' : 'Amount to pay after service' }}</span><strong>{{ $money($total) }}</strong></div>
-                {{-- Requirement 7.1: pay online when booking, or pay the provider after the service. --}}
-                @if ($canPayOnline)
-                    <div class="paychoice" data-booking-payment>
-                        <label class="row" style="cursor:pointer"><span><input type="radio" wire:model.live="payOnline" value="1" data-pay="online"> Pay online now{{ $simulated ? ' (test mode)' : '' }}</span></label>
-                        <label class="row" style="cursor:pointer"><span><input type="radio" wire:model.live="payOnline" value="0" data-pay="cash"> Pay after the service</span></label>
-                    </div>
-                @endif
                 @if ($service->isQuotationOnly())
                     <div class="note">The provider sends you a quotation. You accept it before the booking is confirmed.</div>
                 @endif

@@ -76,7 +76,7 @@
                 @unless ($booking->visitFee()->isZero()) <div class="price"><span>Visit fee</span><b>{{ $booking->visitFee()->format() }}</b></div> @endunless
                 <div class="rule"></div>
                 <div class="total"><span>Total</span><strong>{{ $booking->total()->format() }}</strong></div>
-                <div class="price" style="margin-top:13px"><span>Payment method</span><b>Pay after service</b></div>
+                <div class="price" style="margin-top:13px"><span>Payment method</span><b>{{ $booking->paymentMethodLabel() }}</b></div>
             </div>
             @if ($canCancel || $canReschedule || $cancelNotice || $rescheduleNotice)
                 <div class="panel">

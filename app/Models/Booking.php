@@ -185,4 +185,25 @@ class Booking extends Model
     {
         $query->whereIn('status', array_map(fn (BookingStatus $s): string => $s->value, $statuses));
     }
+
+    /** Requirement 7.1: how this booking is paid, in the customer's words. */
+    public function paymentMethodLabel(): string
+    {
+        return $this->payment_method === self::PAY_ONLINE ? 'Paid online' : 'Pay after service';
+    }
+
+    public function paymentStatusLabel(): string
+    {
+        if ($this->payment_method !== self::PAY_ONLINE) {
+            return $this->status === \App\Enums\BookingStatus::Completed ? 'Pay the provider' : 'Nothing charged';
+        }
+
+        $payment = Payment::query()->where('booking_id', $this->id)->latest('id')->first();
+
+        return match ($payment?->status) {
+            \App\Enums\PaymentStatus::Paid => 'Paid',
+            \App\Enums\PaymentStatus::Refunded => 'Refunded',
+            default => 'Awaiting payment',
+        };
+    }
 }

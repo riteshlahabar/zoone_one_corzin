@@ -10,6 +10,6 @@
     @endunless
     <div class="rule"></div>
     <div class="total"><span>Total amount</span><strong>{{ $booking->total()->format() }}</strong></div>
-    <div class="price-row" style="margin-top:14px"><span>Payment method</span><b>Pay after service</b></div>
-    <div class="price-row"><span>Payment status</span><b>{{ $booking->status === \App\Enums\BookingStatus::Completed ? 'Pay the provider' : 'Nothing charged' }}</b></div>
+    <div class="price-row" style="margin-top:14px"><span>Payment method</span><b>{{ $booking->paymentMethodLabel() }}</b></div>
+    <div class="price-row"><span>Payment status</span><b data-booking-payment-status>{{ $booking->paymentStatusLabel() }}</b></div>
 </div>

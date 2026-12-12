@@ -91,7 +91,7 @@
                 <div class="info"><span class="ico">&#9638;</span><div><strong>CURRENT DATE</strong><small>{{ $start->format('l') }}, {{ \App\Support\IstDate::date($start) }}</small></div></div>
                 <div class="info"><span class="ico">&#9711;</span><div><strong>CURRENT TIME</strong><small>{{ $start->format('h:i A') }} &ndash; {{ $booking->ends_at->setTimezone(\App\Support\IstDate::TIMEZONE)->format('h:i A') }}</small></div></div>
                 <div class="rule"></div>
-                <div class="info"><span class="ico">&#8377;</span><div><strong>BOOKING TOTAL</strong><small>{{ $booking->total()->format() }} &middot; Pay after service</small></div></div>
+                <div class="info"><span class="ico">&#8377;</span><div><strong>BOOKING TOTAL</strong><small>{{ $booking->total()->format() }} &middot; {{ $booking->paymentMethodLabel() }}</small></div></div>
             </div>
             <div class="panel">
                 <h2>Before you continue</h2>
