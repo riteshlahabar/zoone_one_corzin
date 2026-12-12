@@ -9,6 +9,7 @@ use App\Enums\SellerStatus;
 use App\Enums\UserRole;
 use App\Exceptions\KycIncompleteException;
 use App\Exceptions\StatusTransitionDeniedException;
+use App\Models\Seller;
 use App\Models\SellerAccount;
 use App\Models\User;
 use App\Support\IstDate;
@@ -43,9 +44,16 @@ final class DecideSellerAccountAction
 
         $event = $account->status === SellerStatus::Pending ? SellerEvent::Approved : SellerEvent::Reinstated;
 
-        return $this->move($account, SellerStatus::Approved, $event, $by, null, [
+        $approved = $this->move($account, SellerStatus::Approved, $event, $by, null, [
             'approved_at' => $account->approved_at ?? IstDate::now(),
         ]);
+
+        // Requirement 14: a legacy store still pending is approved with its
+        // account. KYC is its own status and is never approved by this.
+        $approved->stores()->where('status', SellerStatus::Pending->value)->get()
+            ->each(fn (Seller $store) => app(ApproveSellerAction::class)->handle($store, $by));
+
+        return $approved->refresh();
     }
 
     public function reject(SellerAccount $account, string $reason, User $by): SellerAccount

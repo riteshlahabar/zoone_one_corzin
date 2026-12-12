@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Modules\Admin\Vendor\Livewire;
 
 use App\Actions\Seller\DecideSellerAccountAction;
+use App\Actions\Seller\StoreFssaiAction;
 use App\Exceptions\KycIncompleteException;
 use App\Exceptions\StatusTransitionDeniedException;
 use App\Models\Seller;
 use App\Models\SellerAccount;
+use App\Models\SellerDocument;
 use App\Repositories\Contracts\SellerAccountEventRepositoryContract;
 use App\Support\KycRequirement;
 use Illuminate\Contracts\View\View;
@@ -70,6 +72,32 @@ class VendorReview extends Component
         ]);
     }
 
+    public ?int $fssaiRejectId = null;
+
+    public string $fssaiReason = '';
+
+    /** Requirement 5.7: admin verifies a food store's FSSAI document. */
+    public function verifyFssai(int $documentId): void
+    {
+        $doc = $this->fssaiDocument($documentId);
+        app(StoreFssaiAction::class)->verify($doc, auth()->user());
+        session()->flash('success', 'FSSAI document verified.');
+    }
+
+    public function rejectFssai(): void
+    {
+        $this->validate(['fssaiReason' => ['required', 'string', 'min:5', 'max:500']], ['fssaiReason.*' => 'Give a reason of 5 to 500 characters.']);
+        app(StoreFssaiAction::class)->reject($this->fssaiDocument((int) $this->fssaiRejectId), $this->fssaiReason, auth()->user());
+        $this->reset('fssaiRejectId', 'fssaiReason');
+        session()->flash('success', 'FSSAI document rejected; the seller sees the reason.');
+    }
+
+    private function fssaiDocument(int $documentId): SellerDocument
+    {
+        return SellerDocument::query()->whereNotNull('seller_id')
+            ->where('seller_account_id', $this->accountId)->findOrFail($documentId);
+    }
+
     public function approve(): void
     {
         try {
@@ -126,7 +154,7 @@ class VendorReview extends Component
     private function account(): SellerAccount
     {
         return SellerAccount::query()
-            ->with(['owner', 'documents', 'stores.category', 'stores.extraCategories', 'bankAccount', 'statusChangedBy:id,name'])
+            ->with(['owner', 'documents', 'stores.category', 'stores.extraCategories', 'stores.fssaiDocument', 'bankAccount', 'statusChangedBy:id,name'])
             ->findOrFail($this->accountId);
     }
 }

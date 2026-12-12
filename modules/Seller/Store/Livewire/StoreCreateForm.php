@@ -76,8 +76,9 @@ final class StoreCreateForm extends ResourceForm
                     ->hint('Product, Food or Service. It cannot be changed later.'),
                 Field::select('category_id', 'Marketplace category', $categories)->required()->width(4)->live()
                     ->placeholder('Choose a category'),
-                Field::multiSelect('extra_category_ids', 'More categories (optional)', $extra)->width(4)
+                Field::multiSelect('extra_category_ids', 'More categories (optional)', $extra)->width(4)->live()
                     ->hint('Other categories of the same business type this store sells in.'),
+                Field::view('subcategories_preview', 'Subcategories', 'seller-store::stores.create-subcategories'),
             ], 'What this store sells. Listings are filed under these categories\' subcategories.', 'fa-solid fa-shapes')
             ->section('Store details', [
                 Field::text('store_name', 'Store name')->required()->width(4),

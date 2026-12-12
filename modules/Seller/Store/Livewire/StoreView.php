@@ -5,6 +5,13 @@ declare(strict_types=1);
 namespace Modules\Seller\Store\Livewire;
 
 use App\Actions\Seller\PublishStoreAction;
+use App\Actions\Seller\StoreFssaiAction;
+use App\Actions\Seller\UpdateStoreCategoriesAction;
+use App\Enums\RevenueModel;
+use App\Models\Category;
+use App\Models\Item;
+use App\Models\Seller;
+use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
 use App\Support\SubscriptionGate;
 use Illuminate\Contracts\View\View;
@@ -12,6 +19,8 @@ use InvalidArgumentException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 /**
  * Store Management → View (requirements 8, 9, 11, 12, 13): the store's
@@ -25,12 +34,60 @@ use Livewire\Component;
 final class StoreView extends Component
 {
     use Concerns\ManagesOwnStores;
+    use WithFileUploads;
 
     #[Locked]
     public int $storeId;
 
     /** Shown when publishing stopped only for want of a subscription. */
     public bool $needsPlan = false;
+
+    public string $addCategoryId = '';
+
+    public string $fssaiNumber = '';
+
+    /** @var TemporaryUploadedFile|null */
+    public $fssaiFile = null;
+
+    /** Requirement 3.7: add an existing category of the store's business type. */
+    public function addCategory(): void
+    {
+        try {
+            app(UpdateStoreCategoriesAction::class)->add($this->ownStore($this->storeId), (int) $this->addCategoryId, auth()->user());
+            session()->flash('success', 'Category added. Its subcategories are now open for your listings.');
+            $this->addCategoryId = '';
+        } catch (InvalidArgumentException $e) {
+            $this->addError('addCategoryId', $e->getMessage());
+        }
+    }
+
+    /** Answer 8: refused while the category still has listings. */
+    public function removeCategory(int $categoryId): void
+    {
+        try {
+            app(UpdateStoreCategoriesAction::class)->remove($this->ownStore($this->storeId), $categoryId, auth()->user());
+            session()->flash('success', 'Category removed from this store.');
+        } catch (InvalidArgumentException $e) {
+            session()->flash('error', $e->getMessage());
+        }
+    }
+
+    /** Requirements 5.6–5.7: optional FSSAI details for a food store. */
+    public function submitFssai(): void
+    {
+        $this->validate(
+            ['fssaiNumber' => ['nullable', 'regex:/^[0-9]{14}$/'], 'fssaiFile' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:4096']],
+            ['fssaiNumber.regex' => 'An FSSAI licence number is 14 digits.', 'fssaiFile.mimes' => 'Upload a PDF, JPG or PNG file.', 'fssaiFile.max' => 'The file is too large. Upload one under 4 MB.'],
+        );
+
+        try {
+            app(StoreFssaiAction::class)->submit($this->ownStore($this->storeId), $this->fssaiNumber, $this->fssaiFile);
+            session()->flash('success', 'FSSAI details sent. ZooneOne will review them; publishing does not wait for this.');
+            $this->reset('fssaiNumber', 'fssaiFile');
+        } catch (InvalidArgumentException|\RuntimeException $e) {
+            $this->addError('fssaiNumber', $e->getMessage());
+        }
+    }
 
     public function mount(int $id): void
     {
@@ -68,10 +125,33 @@ final class StoreView extends Component
             ...$facts,
             'plansApply' => $gate->enforced(),
             'running' => $subscriptions->runningFor((int) $store->id),
+            'categoryRows' => $this->categoryRows($store),
+            'addable' => array_diff_key(
+                $store->businessType() === null ? [] : app(CatalogRepositoryContract::class)->activeCategoryOptions($store->businessType()),
+                array_flip($store->marketplaceCategoryIds()),
+            ),
+            'fssaiDoc' => $store->fssaiDocument,
+            'revenueModel' => ($store->revenue_model ?? RevenueModel::SubscriptionCommission)->label(),
             'plans' => $this->needsPlan ? $subscriptions->activePlans($store->category_id === null ? null : (int) $store->category_id, false) : collect(),
         ])->layoutData([
             'pageTitle' => $store->store_name,
             'breadcrumbs' => [['label' => 'Store Management'], ['label' => 'All stores', 'route' => 'seller.stores.index'], ['label' => $store->store_name]],
         ]);
+    }
+
+    /** @return list<array{id: int, name: string, main: bool, subcategories: list<string>, listings: int}> */
+    private function categoryRows(Seller $store): array
+    {
+        $catalog = app(CatalogRepositoryContract::class);
+
+        return Category::query()->whereIn('id', $store->marketplaceCategoryIds())->get()
+            ->sortBy(fn ($c) => (int) $c->id === (int) $store->category_id ? 0 : 1)
+            ->map(fn ($c): array => [
+                'id' => (int) $c->id,
+                'name' => (string) $c->name,
+                'main' => (int) $c->id === (int) $store->category_id,
+                'subcategories' => array_values($catalog->subcategoryOptions((int) $c->id)),
+                'listings' => Item::query()->where('seller_id', $store->id)->whereHas('category', fn ($q) => $q->where('parent_id', $c->id))->count(),
+            ])->values()->all();
     }
 }

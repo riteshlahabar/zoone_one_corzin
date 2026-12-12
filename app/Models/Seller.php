@@ -146,7 +146,14 @@ class Seller extends Model
     /** The account's KYC documents: submitted once, shared by every store of the account. */
     public function documents(): HasMany
     {
-        return $this->hasMany(SellerDocument::class, 'seller_account_id', 'seller_account_id');
+        // KYC papers of the account; a store's own FSSAI document is apart.
+        return $this->hasMany(SellerDocument::class, 'seller_account_id', 'seller_account_id')->whereNull('seller_documents.seller_id');
+    }
+
+    /** Requirements 5.6–5.8: this food store's FSSAI document, optional, reviewed by admin. */
+    public function fssaiDocument(): HasOne
+    {
+        return $this->hasOne(SellerDocument::class, 'seller_id')->latestOfMany();
     }
 
     public function items(): HasMany

@@ -50,7 +50,7 @@ class SellerAccount extends Model
 
     public function documents(): HasMany
     {
-        return $this->hasMany(SellerDocument::class);
+        return $this->hasMany(SellerDocument::class)->whereNull('seller_documents.seller_id');
     }
 
     public function bankAccount(): HasOne

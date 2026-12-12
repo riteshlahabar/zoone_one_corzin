@@ -25,6 +25,7 @@
                             'Address' => trim(implode(', ', array_filter([$store->address_line, $store->address_line_2, $store->landmark, $store->city, $store->state.' '.$store->pincode]))),
                             'Total listings' => (string) $listings,
                             'Commission' => $commission,
+                            'Revenue model' => $revenueModel,
                         ]) as $label => $value)
                             <div class="col-md-6">
                                 <p class="f-light f-12 mb-1">{{ $label }}</p>
@@ -39,6 +40,65 @@
                     </div>
                 </div>
             </div>
+
+            {{-- Requirements 3.4–3.9: categories and their subcategories; add or remove. --}}
+            <div class="card" data-store-categories>
+                <div class="card-header"><h5 class="mb-0">Categories</h5></div>
+                <div class="card-body">
+                    @foreach ($categoryRows as $row)
+                        <div class="border rounded p-2 mb-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong>{{ $row['name'] }}</strong>
+                                @if ($row['main'])
+                                    <span class="badge badge-light-primary">Main category</span>
+                                @else
+                                    <button type="button" class="btn btn-outline-danger btn-xs btn-sm" wire:click="removeCategory({{ $row['id'] }})" wire:confirm="Remove {{ $row['name'] }} from this store?" data-remove-category="{{ $row['id'] }}">Remove</button>
+                                @endif
+                            </div>
+                            <p class="f-12 f-light mb-0 mt-1">Subcategories: {{ implode(', ', $row['subcategories']) ?: 'none yet' }} · {{ $row['listings'] }} {{ Str::plural('listing', $row['listings']) }}</p>
+                        </div>
+                    @endforeach
+                    @if ($addable !== [])
+                        <form wire:submit="addCategory" class="d-flex gap-2 mt-2" novalidate>
+                            <select class="form-select form-select-sm @error('addCategoryId') is-invalid @enderror" wire:model="addCategoryId" data-add-category>
+                                <option value="">Add a category…</option>
+                                @foreach ($addable as $id => $name)
+                                    <option value="{{ $id }}">{{ $name }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="btn btn-primary btn-sm">Add</button>
+                        </form>
+                        @error('addCategoryId') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+                    @endif
+                </div>
+            </div>
+
+            @if ($type === \App\Enums\BusinessType::Food)
+                {{-- Requirements 5.6–5.9: optional FSSAI details, reviewed by ZooneOne. --}}
+                <div class="card" data-fssai>
+                    <div class="card-header"><h5 class="mb-0">FSSAI licence (optional)</h5></div>
+                    <div class="card-body">
+                        <p class="mb-2">Number: <strong>{{ $store->fssai ?: 'not given' }}</strong>
+                            @if ($fssaiDoc)
+                                · Document: <span class="badge badge-light-{{ $fssaiDoc->verified_at ? 'success' : ($fssaiDoc->rejected_at ? 'danger' : 'warning') }}" data-fssai-status>{{ $fssaiDoc->verified_at ? 'Verified' : ($fssaiDoc->rejected_at ? 'Rejected' : 'Under review') }}</span>
+                            @endif
+                        </p>
+                        @if ($fssaiDoc?->rejected_at)
+                            <p class="text-danger f-12">Reason: {{ $fssaiDoc->rejection_reason }}</p>
+                        @endif
+                        <form wire:submit="submitFssai" novalidate>
+                            <div class="row g-2">
+                                <div class="col-md-6"><input type="text" class="form-control form-control-sm @error('fssaiNumber') is-invalid @enderror" placeholder="14-digit FSSAI number" wire:model="fssaiNumber" id="fssaiNumber"></div>
+                                <div class="col-md-6"><input type="file" class="form-control form-control-sm @error('fssaiFile') is-invalid @enderror" wire:model="fssaiFile" id="fssaiFile" accept=".pdf,.jpg,.jpeg,.png"></div>
+                            </div>
+                            @error('fssaiNumber') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+                            @error('fssaiFile') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+                            <button type="submit" class="btn btn-primary btn-sm mt-2">Send FSSAI details</button>
+                        </form>
+                        <p class="f-12 f-light mt-2 mb-0">FSSAI review is not needed to publish. Holding the licence the law requires is your responsibility.</p>
+                    </div>
+                </div>
+            @endif
         </div>
 
         <div class="col-xl-5">
