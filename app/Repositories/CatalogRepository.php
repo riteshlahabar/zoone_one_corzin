@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\BusinessType;
 use App\Models\CatalogAttribute;
 use App\Models\Category;
 use App\Models\CommissionSlab;
-use App\Models\SuperCategory;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,61 +15,65 @@ use Illuminate\Support\Collection;
 
 final class CatalogRepository implements CatalogRepositoryContract
 {
-    public function superCategoryQuery(): Builder
-    {
-        return SuperCategory::query()
-            ->withCount(['categories', 'sellers'])
-            ->with('defaultCommissionSlab:id,name,rate_bps');
-    }
-
     public function categoryQuery(): Builder
     {
         return Category::query()
-            ->with(['superCategory:id,name', 'parent:id,name']);
+            ->with(['parent:id,name,business_type']);
     }
 
-    public function activeSuperCategories(): Collection
+    public function activeBusinessTypes(): Collection
     {
-        return $this->storefrontSuperCategories()->get();
+        return $this->publicDirectory()->map(fn (object $group): object => (object) [
+            'type' => $group->type, 'id' => $group->id, 'slug' => $group->slug, 'name' => $group->name, 'image_path' => null,
+        ]);
     }
 
     public function publicDirectory(): Collection
     {
-        return $this->storefrontSuperCategories()
-            ->with(['rootCategories' => function (HasMany $categories): void {
-                $categories
-                    ->active()
-                    ->ordered()
-                    ->withCount(['children' => fn (Builder $child) => $child->where('is_active', true)]);
-            }])
-            ->get();
+        $roots = Category::query()
+            ->roots()
+            ->active()
+            ->whereNotNull('business_type')
+            ->ordered()
+            ->withCount(['children' => fn (Builder $child) => $child->where('is_active', true)])
+            ->get()
+            ->groupBy(fn (Category $c): string => $c->business_type->value);
+
+        return collect(BusinessType::cases())
+            ->filter(fn (BusinessType $type): bool => $roots->has($type->value))
+            ->map(fn (BusinessType $type): object => (object) [
+                'type' => $type,
+                'id' => $type->value,
+                'slug' => $type->value,
+                'name' => $type->label(),
+                'image_path' => null,
+                'rootCategories' => $roots->get($type->value),
+            ])
+            ->values();
     }
 
-    public function superCategoryOptions(): array
+    public function businessTypeOptions(): array
     {
-        return SuperCategory::query()
-            ->ordered()
-            ->pluck('name', 'id')
-            ->all();
+        return BusinessType::options();
     }
 
     public function rootCategoryOptions(?int $excludeId = null): array
     {
         return Category::query()
             ->roots()
-            ->with('superCategory:id,name')
             ->when($excludeId !== null, fn (Builder $q) => $q->whereKeyNot($excludeId))
             ->ordered()
             ->get()
-            ->mapWithKeys(fn (Category $c): array => [$c->id => $c->superCategory?->name.' › '.$c->name])
+            ->mapWithKeys(fn (Category $c): array => [$c->id => ($c->business_type?->label() ?? 'No type').' › '.$c->name])
             ->all();
     }
 
-    public function activeCategoryOptions(int $superCategoryId): array
+    public function activeCategoryOptions(?BusinessType $type = null): array
     {
         return Category::query()
             ->roots()
-            ->inVertical($superCategoryId)
+            ->whereNotNull('business_type')
+            ->when($type !== null, fn (Builder $q) => $q->where('business_type', $type->value))
             ->active()
             ->ordered()
             ->pluck('name', 'id')
@@ -110,11 +114,6 @@ final class CatalogRepository implements CatalogRepositoryContract
             ->all();
     }
 
-    public function findSuperCategory(int $id): ?SuperCategory
-    {
-        return SuperCategory::query()->find($id);
-    }
-
     public function findCategory(int $id): ?Category
     {
         return Category::query()->find($id);
@@ -126,7 +125,6 @@ final class CatalogRepository implements CatalogRepositoryContract
             ->active()
             ->where('slug', $slug)
             ->with([
-                'superCategory:id,name,slug',
                 // The sub-category strip on the listing: live branches only.
                 'children' => fn (HasMany $children) => $children->active(),
             ])
@@ -134,43 +132,25 @@ final class CatalogRepository implements CatalogRepositoryContract
             ->first();
     }
 
-    public function superCategorySlugExists(string $slug, ?int $ignoreId = null): bool
-    {
-        return SuperCategory::query()
-            ->where('slug', $slug)
-            ->when($ignoreId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreId))
-            ->exists();
-    }
-
-    public function categorySlugExists(string $slug, int $superCategoryId, ?int $ignoreId = null): bool
+    public function categorySlugExists(string $slug, ?int $ignoreId = null): bool
     {
         return Category::query()
             ->where('slug', $slug)
-            ->inVertical($superCategoryId)
             ->when($ignoreId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreId))
             ->exists();
     }
 
-    public function categoryNameTaken(string $name, ?int $parentId, int $superCategoryId, ?int $ignoreId = null): bool
+    public function categoryNameTaken(string $name, ?int $parentId, ?int $ignoreId = null): bool
     {
         return Category::query()
             ->where('name', trim($name))
             ->when(
                 $parentId === null,
-                fn (Builder $q) => $q->whereNull('parent_id')->inVertical($superCategoryId),
+                fn (Builder $q) => $q->whereNull('parent_id'),
                 fn (Builder $q) => $q->where('parent_id', $parentId),
             )
             ->when($ignoreId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreId))
             ->exists();
-    }
-
-    public function superCategoryReferences(SuperCategory $superCategory): array
-    {
-        return array_filter([
-            'categories' => $superCategory->categories()->count(),
-            'sellers' => $superCategory->sellers()->count(),
-            'commission slabs' => $superCategory->commissionSlabs()->count(),
-        ]);
     }
 
     public function categoryReferences(Category $category): array
@@ -191,14 +171,5 @@ final class CatalogRepository implements CatalogRepositoryContract
             ->pluck('id')
             ->map(fn ($id): int => (int) $id)
             ->all();
-    }
-
-    private function storefrontSuperCategories(): Builder
-    {
-        return SuperCategory::query()
-            ->active()
-            ->whereNotNull('type')
-            ->whereHas('rootCategories', fn (Builder $category) => $category->where('is_active', true))
-            ->ordered();
     }
 }

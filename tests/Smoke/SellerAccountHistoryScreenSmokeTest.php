@@ -130,7 +130,7 @@ final class SellerAccountHistoryScreenSmokeTest extends TestCase
     public function test_history_renders_for_admin_scoped_to_one_seller(): void
     {
         $rival = Seller::query()->create([
-            'user_id' => $this->admin->id, 'super_category_id' => $this->vertical->id, 'store_name' => 'Rival Store',
+            'user_id' => $this->admin->id, 'store_name' => 'Rival Store',
             'slug' => 'rival-store', 'phone' => '9900110033', 'address_line' => '2 Road', 'city' => 'Pune',
             'state' => 'Maharashtra', 'pincode' => '411001', 'lat' => '18.52', 'lng' => '73.85',
         ]);

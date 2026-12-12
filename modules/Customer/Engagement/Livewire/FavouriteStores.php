@@ -77,7 +77,7 @@ final class FavouriteStores extends Component
             ->columns([
                 Column::text('store_name', 'Store')->sortable('sellers.store_name'),
                 Column::text('seller.city', 'City'),
-                Column::text('seller.superCategory.name', 'Category'),
+                Column::text('seller.category.name', 'Category'),
                 Column::dateTime('created_at', 'Added on'),
             ])
             ->perPage($this->perPage)

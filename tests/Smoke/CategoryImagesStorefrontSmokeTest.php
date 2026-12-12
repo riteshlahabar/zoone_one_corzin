@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
-use App\Enums\SuperCategoryType;
+use App\Enums\BusinessType;
 use App\Models\Category;
-use App\Models\SuperCategory;
 use App\Support\CategoryImageUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -22,23 +21,14 @@ final class CategoryImagesStorefrontSmokeTest extends TestCase
 
     private const PLACEHOLDER = 'assets/customer/placeholder.svg';
 
-    private SuperCategory $product;
-
-    private SuperCategory $services;
-
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->product = SuperCategory::forType(SuperCategoryType::Product);
-        $this->services = SuperCategory::forType(SuperCategoryType::Service);
-        $this->product->forceFill(['is_active' => true, 'image_path' => 'super-categories/Prod01.webp'])->save();
-        $this->services->forceFill(['is_active' => true])->save();
-
-        $this->category($this->product, 'Fruits', 'fruits', 'categories/Fruit01.png');
-        $this->category($this->product, 'Bare', 'bare', null);
-        $this->category($this->product, 'Evil', 'evil', 'https://evil.test/x.png');
-        $this->category($this->services, 'Plumbing', 'plumbing', 'categories/Plumb01.jpg');
+        $this->category(BusinessType::Product, 'Fruits', 'fruits', 'categories/Fruit01.png');
+        $this->category(BusinessType::Product, 'Bare', 'bare', null);
+        $this->category(BusinessType::Product, 'Evil', 'evil', 'https://evil.test/x.png');
+        $this->category(BusinessType::Service, 'Plumbing', 'plumbing', 'categories/Plumb01.jpg');
     }
 
     public function test_home_tiles_show_the_image_or_the_placeholder(): void
@@ -49,11 +39,10 @@ final class CategoryImagesStorefrontSmokeTest extends TestCase
             ->assertDontSee('evil.test', false);
     }
 
-    public function test_all_categories_page_shows_category_and_super_category_images(): void
+    public function test_all_categories_page_shows_category_images(): void
     {
         $this->get(route('customer.categories'))->assertOk()
             ->assertSee('/uploads/categories/Fruit01.png', false)
-            ->assertSee('/uploads/super-categories/Prod01.webp', false)
             ->assertSee(self::PLACEHOLDER, false)
             ->assertDontSee('evil.test', false);
     }
@@ -73,8 +62,9 @@ final class CategoryImagesStorefrontSmokeTest extends TestCase
         $this->get(route('customer.services'))->assertOk()
             ->assertSee('/uploads/categories/Plumb01.jpg', false);
 
+        // Business-type tabs carry no image of their own: the placeholder shows.
         $this->get(route('customer.offers'))->assertOk()
-            ->assertSee('/uploads/super-categories/Prod01.webp', false);
+            ->assertSee(self::PLACEHOLDER, false);
     }
 
     public function test_unsafe_paths_are_refused(): void
@@ -92,10 +82,10 @@ final class CategoryImagesStorefrontSmokeTest extends TestCase
         $this->assertStringEndsWith('/uploads/super-categories/Z1.webp', (string) CategoryImageUrl::for('super-categories/Z1.webp'));
     }
 
-    private function category(SuperCategory $vertical, string $name, string $slug, ?string $image): void
+    private function category(BusinessType $type, string $name, string $slug, ?string $image): void
     {
         Category::query()->create([
-            'super_category_id' => $vertical->id, 'name' => $name, 'slug' => $slug,
+            'business_type' => $type->value, 'name' => $name, 'slug' => $slug,
             'image_path' => $image, 'sort_order' => 0, 'is_active' => true,
         ]);
     }

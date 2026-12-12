@@ -15,7 +15,7 @@
     </div>
     <div class="place-body">
         <h3>{{ $store->store_name }}</h3>
-        <span class="type">{{ $store->superCategory?->name }}</span>
+        <span class="type">{{ $store->category?->name }}</span>
         <div class="place-meta">
             <span class="rating">&#9733; {{ $place->rating->label() }}</span>
             @if ($place->distanceLabel() !== null)

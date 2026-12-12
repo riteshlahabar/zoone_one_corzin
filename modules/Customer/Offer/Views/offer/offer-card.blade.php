@@ -3,7 +3,7 @@
     old-price pair is replaced by the coupon's minimum order and its maximum
     saving: a coupon has no product price.
 
-    Expects: $offer (Coupon with seller.superCategory), $distance (?string)
+    Expects: $offer (Coupon with seller.category), $distance (?string)
 --}}
 @php($P = \Modules\Customer\Offer\Support\OfferPresenter::class)
 <article class="deal">
@@ -12,7 +12,7 @@
         <span class="discount">{{ $P::badge($offer) }}</span>
     </div>
     <div class="deal-body">
-        <div class="deal-type">{{ $offer->seller->superCategory?->name }}</div>
+        <div class="deal-type">{{ $offer->seller->category?->name }}</div>
         <h3>{{ $offer->title }}</h3>
         <div class="deal-desc">{{ $P::summary($offer) }} {{ $P::appliesTo($offer) }}.</div>
         <div class="merchant">

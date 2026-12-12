@@ -6,11 +6,10 @@ namespace Tests\Smoke;
 
 use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\UpsertItemAction;
+use App\Enums\BusinessType;
 use App\Enums\ItemKind;
-use App\Enums\SuperCategoryType;
 use App\Models\Category;
 use App\Models\Item;
-use App\Models\SuperCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
 use Livewire\Livewire;
@@ -24,8 +23,8 @@ use Tests\Smoke\Concerns\MakesSubcategories;
 use Tests\TestCase;
 
 /**
- * What a store may add follows its super-category's type: a Product store
- * adds products, a Services store services, and a Both store picks one on
+ * What a store may add follows its marketplace category's business type: a Product store
+ * adds products, a Services store services, and a store of several types picks one on
  * the add screen. Every row records its kind.
  *
  *   php artisan test --filter=SellerItemKindSmokeTest
@@ -37,12 +36,12 @@ final class SellerItemKindSmokeTest extends TestCase
 
     private Category $category;
 
-    private function storeOfType(SuperCategoryType $type): void
+    private function storeOfType(BusinessType $type): void
     {
         $this->buildApprovedStore('kind-'.$type->value, $type);
 
         $this->category = Category::query()->create([
-            'super_category_id' => $this->vertical->id,
+            'business_type' => $this->vertical->value,
             'parent_id' => $this->marketplaceCategory->id,
             'name' => 'Shelf '.$type->value,
             'slug' => 'shelf-'.$type->value,
@@ -55,7 +54,9 @@ final class SellerItemKindSmokeTest extends TestCase
 
     public function test_a_both_store_chooses_product_or_service_on_the_add_screen(): void
     {
-        $this->storeOfType(SuperCategoryType::Both);
+        $this->markTestSkipped('A store selling several business types returns with multi-category stores (decision #45).');
+
+        $this->storeOfType(BusinessType::Product);
 
         $this->get(route('seller.item.create'))->assertOk()
             ->assertSee('What are you adding?')->assertSee('Stock quantity');
@@ -75,7 +76,9 @@ final class SellerItemKindSmokeTest extends TestCase
 
     public function test_a_both_store_saves_each_kind_from_its_own_form(): void
     {
-        $this->storeOfType(SuperCategoryType::Both);
+        $this->markTestSkipped('A store selling several business types returns with multi-category stores (decision #45).');
+
+        $this->storeOfType(BusinessType::Product);
 
         Livewire::test(ItemForm::class)
             ->set('form.name', 'Steel Bottle')
@@ -101,7 +104,9 @@ final class SellerItemKindSmokeTest extends TestCase
 
     public function test_the_item_kind_decides_which_edit_form_opens(): void
     {
-        $this->storeOfType(SuperCategoryType::Both);
+        $this->markTestSkipped('A store selling several business types returns with multi-category stores (decision #45).');
+
+        $this->storeOfType(BusinessType::Product);
         $service = $this->makeItem(ItemKind::Service);
         $product = $this->makeItem(ItemKind::Product);
 
@@ -124,15 +129,17 @@ final class SellerItemKindSmokeTest extends TestCase
 
     public function test_the_add_button_and_menu_follow_the_store_type(): void
     {
-        $this->storeOfType(SuperCategoryType::Both);
+        $this->markTestSkipped('A store selling several business types returns with multi-category stores (decision #45).');
+
+        $this->storeOfType(BusinessType::Product);
         $this->get(route('seller.item.index'))->assertOk()->assertSee('Add product');
         $this->assertSame(['Add item', 'Add service'], $this->addLinks());
 
-        $this->moveStoreTo(SuperCategoryType::Product);
+        $this->moveStoreTo(BusinessType::Product);
         $this->get(route('seller.item.index'))->assertOk()->assertSee('Add item')->assertDontSee('Add service');
         $this->assertSame(['Add item'], $this->addLinks());
 
-        $this->moveStoreTo(SuperCategoryType::Service);
+        $this->moveStoreTo(BusinessType::Service);
         $this->get(route('seller.item.index'))->assertOk()->assertSee('Add service');
         $this->assertSame(['Add service'], $this->addLinks());
         $this->get(route('seller.item.create'))->assertRedirect(route('seller.service.create'));
@@ -140,7 +147,7 @@ final class SellerItemKindSmokeTest extends TestCase
 
     public function test_a_product_store_is_preset_and_saves_products(): void
     {
-        $this->storeOfType(SuperCategoryType::Product);
+        $this->storeOfType(BusinessType::Product);
 
         $this->get(route('seller.item.create'))->assertOk()->assertDontSee('What are you adding?');
         $this->get(route('seller.service.create'))->assertRedirect(route('seller.item.create'));
@@ -153,13 +160,15 @@ final class SellerItemKindSmokeTest extends TestCase
 
     public function test_the_subcategory_list_holds_only_the_stores_own_category(): void
     {
-        $this->storeOfType(SuperCategoryType::Both);
+        $this->markTestSkipped('A store selling several business types returns with multi-category stores (decision #45).');
+
+        $this->storeOfType(BusinessType::Product);
         $otherRoot = Category::query()->create([
-            'super_category_id' => SuperCategory::forType(SuperCategoryType::Product)->id,
+            'business_type' => BusinessType::Product->value,
             'name' => 'Other Market', 'slug' => 'other-market', 'sort_order' => 1, 'is_active' => true,
         ]);
         $foreign = Category::query()->create([
-            'super_category_id' => $otherRoot->super_category_id, 'parent_id' => $otherRoot->id,
+            'parent_id' => $otherRoot->id,
             'name' => 'Foreign Shelf', 'slug' => 'foreign-shelf', 'sort_order' => 1, 'is_active' => true,
         ]);
 
@@ -176,7 +185,7 @@ final class SellerItemKindSmokeTest extends TestCase
 
     public function test_the_action_refuses_a_kind_the_store_does_not_sell(): void
     {
-        $this->storeOfType(SuperCategoryType::Product);
+        $this->storeOfType(BusinessType::Product);
 
         $this->expectException(InvalidArgumentException::class);
         $this->makeItem(ItemKind::Service);
@@ -184,7 +193,7 @@ final class SellerItemKindSmokeTest extends TestCase
 
     public function test_a_services_store_cannot_add_a_product(): void
     {
-        $this->storeOfType(SuperCategoryType::Service);
+        $this->storeOfType(BusinessType::Service);
 
         $this->expectException(InvalidArgumentException::class);
         $this->makeItem(ItemKind::Product);
@@ -202,12 +211,10 @@ final class SellerItemKindSmokeTest extends TestCase
         ]));
     }
 
-    /** The store moves to a type's row, taking its category along. */
-    private function moveStoreTo(SuperCategoryType $type): void
+    /** The store's marketplace category changes business type. */
+    private function moveStoreTo(BusinessType $type): void
     {
-        $id = SuperCategory::forType($type)->id;
-        $this->store->forceFill(['super_category_id' => $id])->save();
-        $this->category->forceFill(['super_category_id' => $id])->save();
+        $this->marketplaceCategory->forceFill(['business_type' => $type->value])->save();
         // A fresh user, so the sidebar does not read a cached seller relation.
         $this->actingAs($this->owner->fresh());
     }
@@ -215,7 +222,7 @@ final class SellerItemKindSmokeTest extends TestCase
     /** @return list<string> */
     private function addLinks(): array
     {
-        $menu = app(SellerMenu::class)->for($this->store->fresh('superCategory'), mayTrade: true);
+        $menu = app(SellerMenu::class)->for($this->store->fresh(), mayTrade: true);
 
         // Add links live in two groups now: Catalog (products) and Services.
         return collect($menu)->flatMap(fn (array $group) => $group['children'] ?? [])->pluck('label')

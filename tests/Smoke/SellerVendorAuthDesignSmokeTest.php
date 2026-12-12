@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
-use App\Enums\SuperCategoryType;
+use App\Enums\BusinessType;
 use App\Models\Category;
 use App\Models\Seller;
-use App\Models\SuperCategory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
@@ -80,11 +79,11 @@ final class SellerVendorAuthDesignSmokeTest extends TestCase
     public function test_a_business_category_is_required_when_the_type_has_some_and_is_saved(): void
     {
         $category = Category::query()->create([
-            'super_category_id' => $this->vertical->id, 'name' => 'Grocery', 'slug' => 'grocery',
+            'business_type' => $this->vertical->value, 'name' => 'Grocery', 'slug' => 'grocery',
             'sort_order' => 0, 'is_active' => true,
         ]);
 
-        $this->fillTheForm()->call('submit')
+        $this->fillTheForm(['categoryId' => null])->call('submit')
             ->assertHasErrors(['categoryId' => 'required'])
             ->assertSee('Choose your business category.');
 
@@ -93,10 +92,10 @@ final class SellerVendorAuthDesignSmokeTest extends TestCase
         $this->assertSame((int) $category->id, (int) Seller::query()->firstOrFail()->category_id);
     }
 
-    public function test_a_category_from_another_super_category_is_refused(): void
+    public function test_a_category_of_another_business_type_is_refused(): void
     {
         $other = Category::query()->create([
-            'super_category_id' => SuperCategory::forType(SuperCategoryType::Service)->id,
+            'business_type' => BusinessType::Service->value,
             'name' => 'Cleaning', 'slug' => 'cleaning', 'sort_order' => 0, 'is_active' => true,
         ]);
 

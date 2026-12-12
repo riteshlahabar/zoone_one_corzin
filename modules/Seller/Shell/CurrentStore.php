@@ -28,10 +28,10 @@ final class CurrentStore
         return Auth::user()?->seller()->first();
     }
 
-    /** The same store with its vertical loaded, for screens that show the floor. */
+    /** The same store with its marketplace category loaded. */
     public function withVertical(): ?Seller
     {
-        return Auth::user()?->seller()->with('superCategory')->first();
+        return Auth::user()?->seller()->with('category.parent')->first();
     }
 
     /**

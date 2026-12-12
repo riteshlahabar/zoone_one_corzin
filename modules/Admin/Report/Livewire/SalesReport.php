@@ -36,7 +36,7 @@ class SalesReport extends DataTable
         return TableConfig::make('Sales by store')
             ->columns([
                 Column::text('store_name', 'Store')->sortable()->searchable(),
-                Column::text('superCategory.name', 'Vertical'),
+                Column::text('category.name', 'Category'),
                 Column::text('city', 'City')->sortable()->searchable(),
                 Column::number('delivered_count', 'Delivered')->sortable(),
                 Column::money('gmv_paise', 'GMV')->sortable(),
@@ -45,7 +45,7 @@ class SalesReport extends DataTable
             ])
             ->filters([
                 Filter::dateRange('delivered', 'Delivered between')->custom(),
-                Filter::select('super_category_id', 'Vertical', app(CatalogRepositoryContract::class)->superCategoryOptions())->custom(),
+                Filter::select('business_type', 'Business type', app(CatalogRepositoryContract::class)->businessTypeOptions())->custom(),
             ])
             ->defaultSort('gmv_paise', 'desc')
             ->perPage(25)

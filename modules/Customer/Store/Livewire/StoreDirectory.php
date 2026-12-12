@@ -46,7 +46,7 @@ final class StoreDirectory extends Component
     public string $search = '';
 
     #[Url(as: 'in', except: 0)]
-    public int $superCategoryId = 0;
+    public string $businessType = '';
 
     #[Url(as: 'get', except: '')]
     public string $fulfilment = '';
@@ -62,7 +62,7 @@ final class StoreDirectory extends Component
     {
         return [
             'search' => ['nullable', 'string', 'max:80'],
-            'superCategoryId' => ['integer', 'min:0'],
+            'businessType' => ['nullable', 'in:product,food,service'],
             'fulfilment' => ['nullable', 'in:delivery,pickup'],
             'openNow' => ['boolean'],
             'sort' => ['required', 'in:name,newest,delivery_fee'],
@@ -75,8 +75,7 @@ final class StoreDirectory extends Component
         return [
             'search.string' => 'Search for a store by name, city or pincode.',
             'search.max' => 'Keep the search under 80 characters.',
-            'superCategoryId.integer' => 'Choose a store category from the list.',
-            'superCategoryId.min' => 'Choose a store category from the list.',
+            'businessType.in' => 'Choose a store category from the list.',
             'fulfilment.in' => 'Choose either home delivery or store pickup.',
             'openNow.boolean' => 'Open now is either on or off.',
             'sort.required' => 'Choose how the stores should be ordered.',
@@ -91,15 +90,15 @@ final class StoreDirectory extends Component
         $this->validateFieldAndFocus($property);
     }
 
-    public function selectVertical(int $superCategoryId): void
+    public function selectVertical(string $businessType): void
     {
-        $this->superCategoryId = max(0, $superCategoryId);
+        $this->businessType = in_array($businessType, ['product', 'food', 'service'], true) ? $businessType : '';
         $this->resetPage();
     }
 
     public function clearFilters(): void
     {
-        $this->reset(['search', 'superCategoryId', 'fulfilment', 'openNow', 'sort']);
+        $this->reset(['search', 'businessType', 'fulfilment', 'openNow', 'sort']);
         $this->resetValidation();
         $this->resetPage();
     }
@@ -112,14 +111,14 @@ final class StoreDirectory extends Component
             'stores' => $sellers->publiclyListedQuery($this->filters(), $this->sort)
                 ->paginate(self::PER_PAGE),
             'sortOptions' => $sellers->publicSortOptions(),
-            'verticals' => app(CatalogRepositoryContract::class)->activeSuperCategories(),
+            'verticals' => app(CatalogRepositoryContract::class)->activeBusinessTypes(),
             'locationLabel' => $this->locationPincode(),
         ]);
     }
 
     /**
      * @return array{
-     *     search: string, super_category_id: int, fulfilment: string,
+     *     search: string, business_type: string, fulfilment: string,
      *     open_now: bool, serves_pincode: ?string
      * }
      */
@@ -127,7 +126,7 @@ final class StoreDirectory extends Component
     {
         return [
             'search' => $this->search,
-            'super_category_id' => $this->superCategoryId,
+            'business_type' => $this->businessType,
             'fulfilment' => $this->fulfilment,
             'open_now' => $this->openNow,
 

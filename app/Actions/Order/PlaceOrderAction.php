@@ -67,7 +67,7 @@ final class PlaceOrderAction
     /** @throws CheckoutBlockedException */
     public function handle(PlaceOrderData $data): Order
     {
-        $cart = $data->cart->loadMissing(['seller.superCategory', 'lines.item']);
+        $cart = $data->cart->loadMissing(['seller', 'lines.item']);
         $seller = $cart->seller;
 
         $this->assertStoreCanTake($seller, $data);

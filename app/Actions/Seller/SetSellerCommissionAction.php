@@ -50,7 +50,6 @@ final class SetSellerCommissionAction
 
             $slab = CommissionSlab::query()->create([
                 'name' => "Override — {$seller->store_name}",
-                'super_category_id' => $seller->super_category_id,
                 'seller_id' => $seller->id,
                 'rate_bps' => $rateBps,
                 'flat_fee_paise' => $flatFee->toPaise(),
@@ -59,7 +58,7 @@ final class SetSellerCommissionAction
             ]);
 
             $this->history->handle((int) $seller->id, SellerEvent::CommissionSet, $by, meta: [
-                'rate' => ['old' => $previous?->ratePercent() ?? 'vertical default', 'new' => $slab->ratePercent()],
+                'rate' => ['old' => $previous?->ratePercent() ?? 'business type default', 'new' => $slab->ratePercent()],
                 'flat_fee' => [
                     'old' => $previous === null ? null : Money::fromPaise((int) $previous->flat_fee_paise)->format(),
                     'new' => $flatFee->format(),

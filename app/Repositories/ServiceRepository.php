@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\BusinessType;
 use App\Enums\ItemKind;
 use App\Enums\ItemStatus;
-use App\Enums\SuperCategoryType;
 use App\Models\BookingQuestion;
 use App\Models\Category;
 use App\Models\Item;
@@ -26,7 +26,7 @@ final class ServiceRepository implements ServiceRepositoryContract
         return Category::query()
             ->active()
             ->roots()
-            ->whereHas('superCategory', fn (Builder $sc) => $this->inServiceVertical($sc))
+            ->ofBusinessType(BusinessType::Service)
             ->ordered()
             ->get();
     }
@@ -34,9 +34,9 @@ final class ServiceRepository implements ServiceRepositoryContract
     public function findServiceCategory(string $slug): ?Category
     {
         return Category::query()
-            ->active()
+            ->liveBranch()
             ->where('slug', $slug)
-            ->whereHas('superCategory', fn (Builder $sc) => $this->inServiceVertical($sc))
+            ->ofBusinessType(BusinessType::Service)
             ->first();
     }
 
@@ -110,7 +110,7 @@ final class ServiceRepository implements ServiceRepositoryContract
                 'packages' => fn (HasMany $packages) => $this->bookablePackage($packages),
                 'images',
                 'seller',
-                'category.superCategory',
+                'category.parent',
             ])
             ->first();
     }
@@ -211,8 +211,7 @@ final class ServiceRepository implements ServiceRepositoryContract
         $item->sellable()
             ->where('items.kind', ItemKind::Service->value)
             ->whereHas('category', function (Builder $category): void {
-                $category->where('is_active', true)
-                    ->whereHas('superCategory', fn (Builder $sc) => $this->inServiceVertical($sc));
+                $category->liveBranch()->ofBusinessType(BusinessType::Service);
             })
             ->whereHas('seller', fn (Builder $seller) => $seller->trading())
             ->whereHas('packages', fn (Builder $package) => $this->bookablePackage($package));
@@ -247,12 +246,6 @@ final class ServiceRepository implements ServiceRepositoryContract
             ->where('is_in_stock', true)
             ->where('is_stock_blocked', false)
             ->whereNotNull('duration_max_minutes');
-    }
-
-    private function inServiceVertical(Builder $superCategory): void
-    {
-        $superCategory->where('is_active', true)
-            ->whereIn('type', [SuperCategoryType::Service->value, SuperCategoryType::Both->value]);
     }
 
     /** @param list<int> $categoryIds */

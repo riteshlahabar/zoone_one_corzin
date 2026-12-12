@@ -7,6 +7,7 @@ namespace Tests\Smoke;
 use App\Actions\Cart\UpdateCartLineAction;
 use App\Actions\Order\Data\PlaceOrderData;
 use App\Actions\Order\PlaceOrderAction;
+use App\Enums\BusinessType;
 use App\Enums\FoodType;
 use App\Enums\ItemKind;
 use App\Exceptions\CartLineDeniedException;
@@ -16,7 +17,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Testing\File;
 use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
-use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
 use Modules\Customer\Catalog\Livewire\ItemListing;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
@@ -26,7 +26,7 @@ use Tests\TestCase;
 
 /**
  * Item extra fields (10-12-2026): HSN/SAC, purchase price, max per order,
- * food type (behind super_categories.uses_food_type) and search tags.
+ * food type (Food stores only) and search tags.
  *
  *   php artisan test --testsuite=Smoke --filter=ItemExtraFieldsSmokeTest
  */
@@ -110,11 +110,11 @@ final class ItemExtraFieldsSmokeTest extends TestCase
             ->assertSee('80.00');
     }
 
-    public function test_food_type_appears_only_when_the_super_category_uses_it(): void
+    public function test_food_type_appears_only_for_a_food_store(): void
     {
         $this->actingAs($this->owner)->get(route('seller.item.create'))->assertOk()->assertDontSee('Food type');
 
-        $this->vertical->forceFill(['uses_food_type' => true])->save();
+        $this->marketplaceCategory->forceFill(['business_type' => BusinessType::Food->value])->save();
 
         $this->actingAs($this->owner)->get(route('seller.item.create'))->assertOk()->assertSee('Food type');
 
@@ -132,18 +132,6 @@ final class ItemExtraFieldsSmokeTest extends TestCase
 
         $this->get(route('customer.item', ['id' => $item->id]))
             ->assertOk()->assertSee('food-dot', false)->assertSee('Non-veg');
-    }
-
-    public function test_admin_switches_the_food_type_flag(): void
-    {
-        $this->actingAs($this->marketplaceAdmin);
-
-        Livewire::test(SuperCategoryForm::class, ['id' => $this->vertical->id])
-            ->set('form.uses_food_type', true)
-            ->call('submit')
-            ->assertHasNoErrors();
-
-        $this->assertTrue($this->vertical->refresh()->uses_food_type);
     }
 
     public function test_max_per_order_is_enforced_in_cart_and_checkout(): void

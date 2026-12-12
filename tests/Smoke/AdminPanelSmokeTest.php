@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
-use App\Actions\Catalog\DeleteSuperCategoryAction;
+use App\Actions\Catalog\DeleteCategoryAction;
 use App\Actions\Seller\ApproveSellerAction;
 use App\Actions\Seller\SuspendSellerAction;
+use App\Enums\BusinessType;
 use App\Enums\DeliveryType;
 use App\Enums\SellerDocumentType;
 use App\Enums\SellerStatus;
-use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Exceptions\DeleteBlockedException;
 use App\Exceptions\KycIncompleteException;
@@ -18,14 +18,13 @@ use App\Exceptions\StatusTransitionDeniedException;
 use App\Models\Category;
 use App\Models\CommissionSlab;
 use App\Models\Seller;
-use App\Models\SuperCategory;
 use App\Models\User;
 use App\Support\IstDate;
 use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Seller\Livewire\SellerReview;
-use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
 use Tests\Smoke\Concerns\VerifiesKyc;
 use Tests\TestCase;
 
@@ -43,7 +42,9 @@ final class AdminPanelSmokeTest extends TestCase
 
     private User $admin;
 
-    private SuperCategory $vertical;
+    private BusinessType $vertical;
+
+    private Category $category;
 
     private Seller $seller;
 
@@ -59,21 +60,17 @@ final class AdminPanelSmokeTest extends TestCase
             'is_active' => true,
         ]);
 
-        $slab = CommissionSlab::query()->create([
+        CommissionSlab::query()->create([
             'name' => 'Smoke default',
             'rate_bps' => 1000,
             'effective_from' => IstDate::today(),
             'is_active' => true,
         ]);
 
-        $this->vertical = SuperCategory::forType(SuperCategoryType::Product);
-        $this->vertical->update([
-            'min_order_paise' => 9900,
-            'default_commission_slab_id' => $slab->id,
-        ]);
+        $this->vertical = BusinessType::Product;
 
-        Category::query()->create([
-            'super_category_id' => $this->vertical->id,
+        $this->category = Category::query()->create([
+            'business_type' => $this->vertical->value,
             'name' => 'Biryani',
             'slug' => 'biryani',
             'sort_order' => 1,
@@ -90,7 +87,6 @@ final class AdminPanelSmokeTest extends TestCase
 
         $this->seller = Seller::query()->create([
             'user_id' => $owner->id,
-            'super_category_id' => $this->vertical->id,
             'store_name' => 'Smoke Kitchen',
             'slug' => 'smoke-kitchen',
             'phone' => '9900110022',
@@ -112,9 +108,6 @@ final class AdminPanelSmokeTest extends TestCase
 
         $routes = [
             route('admin.dashboard'),
-            route('admin.super-category.index'),
-            route('admin.super-category.create'),
-            route('admin.super-category.edit', ['id' => $this->vertical->id]),
             route('admin.category.index'),
             route('admin.category.create'),
             route('admin.category.edit', ['id' => Category::query()->firstOrFail()->id]),
@@ -171,7 +164,6 @@ final class AdminPanelSmokeTest extends TestCase
         $this->assertSame(14950, Money::fromRupees('149.50')->toPaise());
         $this->assertSame(1234567, Money::fromRupees(12345.67)->toPaise());
         $this->assertSame("\u{20B9}12,345.67", Money::fromPaise(1234567)->format());
-        $this->assertSame(9900, $this->vertical->minOrder()->toPaise());
     }
 
     public function test_dates_display_as_dd_mm_yyyy_in_ist(): void
@@ -184,11 +176,12 @@ final class AdminPanelSmokeTest extends TestCase
         $this->assertSame('Asia/Kolkata', config('app.timezone'));
     }
 
-    public function test_a_vertical_in_use_cannot_be_deleted(): void
+    public function test_a_category_in_use_cannot_be_deleted(): void
     {
         $this->expectException(DeleteBlockedException::class);
 
-        app(DeleteSuperCategoryAction::class)->handle($this->vertical);
+        $this->seller->forceFill(['category_id' => $this->category->id])->save();
+        app(DeleteCategoryAction::class)->handle($this->category);
     }
 
     public function test_approving_a_seller_lets_it_trade_and_promotes_its_owner(): void
@@ -275,7 +268,8 @@ final class AdminPanelSmokeTest extends TestCase
     {
         $this->actingAs($this->admin);
 
-        Livewire::test(SuperCategoryForm::class)
+        Livewire::test(CategoryForm::class)
+            ->set('form.business_type', 'product')
             ->set('form.name', '')
             ->set('form.sort_order', '')
             ->call('submit')

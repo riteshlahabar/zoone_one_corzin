@@ -15,7 +15,8 @@
 @php
     $seller = $item->seller;
     $category = $item->category;
-    $vertical = $category?->superCategory;
+    // The breadcrumb's business type: Product, Food or Service.
+    $vertical = $category?->businessType();
     $placeholder = asset('assets/customer/placeholder.svg');
 
     // A stored image_path reaches an <img src> only through ItemPhotoUrl
@@ -37,7 +38,7 @@
                 <a href="{{ route('customer.home') }}">Home</a> &rsaquo;
                 <a href="{{ route('customer.categories') }}">Categories</a>
                 @if ($vertical)
-                    &rsaquo; {{ $vertical->name }}
+                    &rsaquo; {{ $vertical->label() }}
                 @endif
                 @if ($category)
                     &rsaquo; <a href="{{ route('customer.catalog', ['category' => $category->slug]) }}">

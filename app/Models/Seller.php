@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Actions\Seller\SeedWeeklyHoursAction;
+use App\Enums\BusinessType;
 use App\Enums\DeliveryType;
 use App\Enums\SellerStatus;
 use App\Enums\SubscriptionStatus;
@@ -31,7 +32,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * app/Actions/Seller, never through a mass assignment on this model.
  */
 #[Fillable([
-    'user_id', 'super_category_id', 'category_id', 'store_name', 'slug',
+    'user_id', 'category_id', 'store_name', 'slug',
     'phone', 'email', 'gstin', 'fssai',
     'address_line', 'address_line_2', 'landmark', 'city', 'state', 'pincode', 'lat', 'lng',
     'zone_radius_km', 'delivery_type', 'is_open', 'prep_minutes', 'description',
@@ -96,11 +97,6 @@ class Seller extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function superCategory(): BelongsTo
-    {
-        return $this->belongsTo(SuperCategory::class);
-    }
-
     /** The one marketplace category this store sells in. */
     public function category(): BelongsTo
     {
@@ -154,12 +150,16 @@ class Seller extends Model
         return $this->belongsTo(User::class, 'status_changed_by');
     }
 
-    /** Falls back to the vertical's floor when the store sets none. */
+    /** The store's own minimum order; none means no minimum. */
     public function minOrder(): Money
     {
-        return Money::fromPaise(
-            (int) ($this->min_order_paise ?? $this->superCategory->min_order_paise ?? 0)
-        );
+        return Money::fromPaise((int) ($this->min_order_paise ?? 0));
+    }
+
+    /** What the store sells, from its marketplace category (decision #49). */
+    public function businessType(): ?BusinessType
+    {
+        return $this->category?->businessType();
     }
 
     /**
@@ -286,10 +286,11 @@ class Seller extends Model
         $query->where('status', $status->value);
     }
 
+    /** Stores whose marketplace category has this business type. */
     #[Scope]
-    protected function inVertical(Builder $query, int $superCategoryId): void
+    protected function ofBusinessType(Builder $query, BusinessType $type): void
     {
-        $query->where('super_category_id', $superCategoryId);
+        $query->whereHas('category', fn (Builder $c) => $c->ofBusinessType($type));
     }
 
     /**

@@ -65,7 +65,7 @@ final class CartRepository implements CartRepositoryContract
     private function query(int $customerId): Builder
     {
         return Cart::query()
-            ->with(['seller.superCategory', 'lines.item'])
+            ->with(['seller', 'lines.item'])
             ->forCustomer($customerId);
     }
 }

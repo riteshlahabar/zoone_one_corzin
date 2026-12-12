@@ -25,7 +25,6 @@ trait BuildsARivalKycDocument
 
         $rival = Seller::query()->create([
             'user_id' => $rivalOwner->id,
-            'super_category_id' => $this->vertical->id,
             'store_name' => 'Rival Kitchen',
             'slug' => 'rival-kitchen',
             'phone' => '9900110033',

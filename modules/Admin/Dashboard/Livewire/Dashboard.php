@@ -21,7 +21,6 @@ class Dashboard extends Component
         $catalog = app(CatalogRepositoryContract::class);
 
         return view('admin::dashboard.index', [
-            'verticalCount' => $catalog->superCategoryQuery()->count(),
             'categoryCount' => $catalog->categoryQuery()->count(),
             'sellerCounts' => $sellers->countsByStatus(),
             'pendingCount' => $sellers->countWithStatus(SellerStatus::Pending),

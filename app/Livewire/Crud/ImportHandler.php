@@ -163,7 +163,7 @@ final class ImportHandler
 
     /**
      * Matches the file's header to the expected columns case-insensitively, so
-     * "Super category" and "super_category" both land on the same key.
+     * "Business type" and "business_type" both land on the same key.
      *
      * @param  list<list<string>>  $raw
      * @param  list<string>  $expectedColumns

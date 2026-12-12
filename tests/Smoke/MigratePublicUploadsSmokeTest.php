@@ -61,7 +61,6 @@ final class MigratePublicUploadsSmokeTest extends TestCase
             ['sellers', $sid, 'logo_path', "stores/{$sid}/logo-abc.png"],
             ['sellers', $sid, 'cover_path', "stores/{$sid}/cover-abc.png"],
             ['categories', $this->category->id, 'image_path', 'categories/Cat1.png'],
-            ['super_categories', $this->category->super_category_id, 'image_path', 'super-categories/Sup1.webp'],
             ['coupons', $coupon->id, 'image_path', $offer],
         ];
         foreach ($rows as [$table, $id, $column, $path]) {
@@ -77,13 +76,13 @@ final class MigratePublicUploadsSmokeTest extends TestCase
         $missing = ItemImage::query()->create(['item_id' => $product->id, 'path' => "items/{$sid}/Gone1.jpg", 'position' => 3]);
 
         $this->artisan('uploads:migrate-public', ['--from' => $this->old, '--dry-run' => true])
-            ->expectsOutputToContain('[dry run] Moved 9 file(s), updated 3 path(s); 1 missing, 1 not ours')
+            ->expectsOutputToContain('[dry run] Moved 8 file(s), updated 3 path(s); 1 missing, 1 not ours')
             ->assertSuccessful();
         $this->assertSame([], Storage::disk('public')->allFiles());
         $this->assertSame("items/{$sid}/Prod1.jpg", $product->refresh()->image_path);
 
         $this->artisan('uploads:migrate-public', ['--from' => $this->old])
-            ->expectsOutputToContain('Moved 9 file(s), updated 3 path(s); 1 missing, 1 not ours')
+            ->expectsOutputToContain('Moved 8 file(s), updated 3 path(s); 1 missing, 1 not ours')
             ->assertSuccessful();
 
         $this->assertSame("products/{$sid}/Prod1.jpg", $product->refresh()->image_path);
@@ -94,7 +93,7 @@ final class MigratePublicUploadsSmokeTest extends TestCase
 
         $expected = ["products/{$sid}/Prod1.jpg", "products/{$sid}/Prod2.webp", "services/{$sid}/Serv1.png",
             "stores/{$sid}/logo-abc.png", "stores/{$sid}/cover-abc.png", 'categories/Cat1.png',
-            'super-categories/Sup1.webp', 'banners/0abc.jpg', $offer];
+            'banners/0abc.jpg', $offer];
         foreach ($expected as $path) {
             Storage::disk('public')->assertExists($path);
         }

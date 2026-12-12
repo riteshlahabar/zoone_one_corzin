@@ -23,7 +23,7 @@ final readonly class CommissionSlabData
 {
     public function __construct(
         public string $name,
-        public ?int $superCategoryId,
+        public ?string $businessType,
         public int $rateBps,
         public Money $flatFee,
         public CarbonImmutable $effectiveFrom,
@@ -36,7 +36,7 @@ final readonly class CommissionSlabData
     {
         return new self(
             name: trim((string) $input['name']),
-            superCategoryId: self::intOrNull($input['super_category_id'] ?? null),
+            businessType: in_array($input['business_type'] ?? null, ['product', 'food', 'service'], true) ? $input['business_type'] : null,
             rateBps: self::bpsFromPercent($input['rate_percent'] ?? 0),
             flatFee: Money::fromRupees($input['flat_fee_rupees'] ?? 0),
             effectiveFrom: IstDate::parseDate((string) $input['effective_from']) ?? IstDate::today(),
@@ -50,7 +50,7 @@ final readonly class CommissionSlabData
     {
         return [
             'name' => $this->name,
-            'super_category_id' => $this->superCategoryId,
+            'business_type' => $this->businessType,
             'rate_bps' => $this->rateBps,
             'flat_fee_paise' => $this->flatFee->toPaise(),
             'effective_from' => $this->effectiveFrom->toDateString(),

@@ -28,7 +28,7 @@
             <section class="panel offer-main">
                 <div class="offer-top">
                     <span class="badge">{{ $P::badge($offer) }}</span>
-                    <span class="category">{{ $store->superCategory?->name }}</span>
+                    <span class="category">{{ $store->category?->name }}</span>
                 </div>
                 <h2>{{ $offer->title }}</h2>
                 <p class="lead">{{ $P::summary($offer) }} {{ $P::appliesTo($offer) }} at {{ $store->store_name }}.</p>
@@ -84,7 +84,7 @@
                 @endif
                 <div>
                     <b>{{ $store->store_name }}</b>
-                    <small>{{ $store->superCategory?->name }}{{ $store->city ? ' · '.$store->city : '' }}@if ($distance !== null)<br>{{ $distance }} away @endif</small>
+                    <small>{{ $store->category?->name }}{{ $store->city ? ' · '.$store->city : '' }}@if ($distance !== null)<br>{{ $distance }} away @endif</small>
                 </div>
                 <a href="{{ route('customer.store', $store->id) }}" wire:navigate>View store &#8599;</a>
             </div>

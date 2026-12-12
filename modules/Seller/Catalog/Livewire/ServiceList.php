@@ -31,7 +31,7 @@ final class ServiceList extends OwnCatalogTable
     public function mount(): void
     {
         // A Product store has no services; its catalog is the item list.
-        if (! SellerItemKinds::allows($this->store()->loadMissing('superCategory'), ItemKind::Service)) {
+        if (! SellerItemKinds::allows($this->store(), ItemKind::Service)) {
             $this->redirectRoute('seller.item.index', navigate: true);
 
             return;

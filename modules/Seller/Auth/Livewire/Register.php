@@ -6,8 +6,8 @@ namespace Modules\Seller\Auth\Livewire;
 
 use App\Actions\Seller\Data\SellerRegistrationData;
 use App\Actions\Seller\RegisterSellerAction;
+use App\Enums\BusinessType;
 use App\Exceptions\RegistrationBlockedException;
-use App\Models\SuperCategory;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\PincodeRepositoryContract;
@@ -44,7 +44,7 @@ final class Register extends Component
 
     public string $email = '';
 
-    public ?int $superCategoryId = null;
+    public ?string $businessType = null;
 
     public string $storeName = '';
 
@@ -76,7 +76,7 @@ final class Register extends Component
 
     public function mount(): void
     {
-        $this->superCategoryId = $this->verticals()->first()?->id;
+        $this->businessType = array_key_first($this->verticals());
     }
 
     public function render(): View
@@ -94,8 +94,8 @@ final class Register extends Component
         ]);
     }
 
-    /** A new super-category has its own categories; the old pick no longer applies. */
-    public function updatedSuperCategoryId(): void
+    /** A new business type has its own categories; the old pick no longer applies. */
+    public function updatedBusinessType(): void
     {
         $this->categoryId = null;
     }
@@ -162,7 +162,7 @@ final class Register extends Component
                 'email' => $this->email,
                 'phone' => $this->phone,
                 'password' => $this->password,
-                'super_category_id' => $this->superCategoryId,
+                'business_type' => $this->businessType,
                 'category_id' => $this->categoryId,
                 'store_name' => $this->storeName,
                 'address_line' => $this->addressLine,
@@ -176,7 +176,7 @@ final class Register extends Component
             // The refusal lands on the field it is about, and the details
             // form is shown again so it can be fixed.
             $field = str_contains(strtolower($e->getMessage()), 'pincode') || str_contains($e->getMessage(), 'on the map') ? 'pincode'
-                : (str_contains($e->getMessage(), 'business category') ? 'categoryId' : 'superCategoryId');
+                : (str_contains($e->getMessage(), 'business category') ? 'categoryId' : 'businessType');
             $this->otpSent = false;
             $this->addError($field, $e->getMessage());
             $this->dispatch('crud-focus-invalid', field: $field);
@@ -199,18 +199,18 @@ final class Register extends Component
         return app(BusinessSettingRepositoryContract::class)->current()->seller_signup_enabled;
     }
 
-    /** @return Collection<int, SuperCategory> The three typed rows a store may sell under. */
-    private function verticals(): Collection
+    /** @return array<string, string> The business types that have an active marketplace category. */
+    private function verticals(): array
     {
-        return SuperCategory::query()->active()->whereNotNull('type')->ordered()->get();
+        return app(CatalogRepositoryContract::class)->activeBusinessTypes()->pluck('name', 'slug')->all();
     }
 
     /** @return Collection<int, string> id => name of the chosen super-category's categories. */
     private function categories(): Collection
     {
-        return $this->superCategoryId === null
+        return BusinessType::tryFrom((string) $this->businessType) === null
             ? collect()
-            : collect(app(CatalogRepositoryContract::class)->activeCategoryOptions($this->superCategoryId));
+            : collect(app(CatalogRepositoryContract::class)->activeCategoryOptions(BusinessType::from((string) $this->businessType)));
     }
 
     /**

@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Actions\Seller\SetSellerCommissionAction;
+use App\Enums\BusinessType;
 use App\Enums\DeliveryType;
-use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
+use App\Models\Category;
 use App\Models\CommissionSlab;
 use App\Models\Seller;
-use App\Models\SuperCategory;
 use App\Models\User;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\IstDate;
@@ -57,14 +57,10 @@ final class SellerSettingsSmokeTest extends TestCase
             'is_active' => true,
         ]);
 
-        $vertical = SuperCategory::forType(SuperCategoryType::Product);
-        $vertical->forceFill([
-            'is_active' => true,
-            'delivery_type' => DeliveryType::Both->value,
-            'min_order_paise' => 9900,
-            'handler_key' => 'generic',
-            'default_commission_slab_id' => $this->verticalSlab->id,
-        ])->save();
+        $vertical = Category::query()->create([
+            'business_type' => BusinessType::Product->value, 'name' => 'Kitchen', 'slug' => 'kitchen',
+            'sort_order' => 0, 'is_active' => true,
+        ]);
 
         $owner = User::query()->create([
             'name' => 'Settings Seller',
@@ -76,7 +72,7 @@ final class SellerSettingsSmokeTest extends TestCase
 
         $this->seller = Seller::query()->create([
             'user_id' => $owner->id,
-            'super_category_id' => $vertical->id,
+            'category_id' => $vertical->id,
             'store_name' => 'Settings Kitchen',
             'slug' => 'settings-kitchen',
             'phone' => '9900110044',
@@ -108,7 +104,7 @@ final class SellerSettingsSmokeTest extends TestCase
         $this->assertSame(14950, $this->seller->min_order_paise);
     }
 
-    public function test_a_blank_minimum_falls_back_to_the_vertical_floor(): void
+    public function test_a_blank_minimum_means_no_minimum(): void
     {
         $this->actingAs($this->admin);
 
@@ -120,7 +116,7 @@ final class SellerSettingsSmokeTest extends TestCase
         $this->seller->refresh();
 
         $this->assertNull($this->seller->min_order_paise);
-        $this->assertSame(9900, $this->seller->minOrder()->toPaise());
+        $this->assertSame(0, $this->seller->minOrder()->toPaise());
     }
 
     public function test_the_zone_screen_rejects_an_unusable_zone_per_field(): void

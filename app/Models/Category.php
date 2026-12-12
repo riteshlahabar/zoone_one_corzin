@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\BusinessType;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * A node in one vertical's category tree. A category never spans verticals.
  */
 #[Fillable([
-    'super_category_id', 'parent_id', 'name', 'slug',
+    'business_type', 'parent_id', 'name', 'slug',
     'image_path', 'sort_order', 'is_active', 'default_gst_rate_id',
 ])]
 class Category extends Model
@@ -25,12 +27,8 @@ class Category extends Model
         return [
             'sort_order' => 'integer',
             'is_active' => 'boolean',
+            'business_type' => BusinessType::class,
         ];
-    }
-
-    public function superCategory(): BelongsTo
-    {
-        return $this->belongsTo(SuperCategory::class);
     }
 
     /** Used when a product has no GST rate of its own. */
@@ -83,9 +81,38 @@ class Category extends Model
         $query->orderBy('sort_order')->orderBy('name');
     }
 
+    /** Marketplace categories of a business type, and their subcategories. */
     #[Scope]
-    protected function inVertical(Builder $query, int $superCategoryId): void
+    protected function ofBusinessType(Builder $query, BusinessType $type): void
     {
-        $query->where('super_category_id', $superCategoryId);
+        $query->where(fn (Builder $q) => $q->where('categories.business_type', $type->value)
+            ->orWhereIn('categories.parent_id', fn ($sub) => $sub->select('id')->from('categories as roots')
+                ->whereNull('roots.parent_id')->where('roots.business_type', $type->value)));
+    }
+
+    /** Active itself, and under an active marketplace category when it is a subcategory. */
+    #[Scope]
+    protected function liveBranch(Builder $query): void
+    {
+        $query->where('categories.is_active', true)
+            ->where(fn (Builder $q) => $q->whereNull('categories.parent_id')
+                ->orWhereIn('categories.parent_id', fn ($sub) => $sub->select('id')->from('categories as live_roots')
+                    ->whereNull('live_roots.parent_id')->where('live_roots.is_active', true)));
+    }
+
+    /** "Product", "Food" or "Service" for a list column; "Not set" until the admin picks one. */
+    protected function businessTypeLabel(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->businessType()?->label() ?? 'Not set');
+    }
+
+    /** Its own business type, or its parent's for a subcategory (decision #49). */
+    public function businessType(): ?BusinessType
+    {
+        if ($this->parent_id === null) {
+            return $this->business_type;
+        }
+
+        return $this->parent?->business_type;
     }
 }

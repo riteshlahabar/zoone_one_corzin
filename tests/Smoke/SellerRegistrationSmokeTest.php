@@ -80,7 +80,7 @@ final class SellerRegistrationSmokeTest extends TestCase
         $this->assertSame('sharma-dairy', $seller->slug);
         $this->assertSame(SellerStatus::Pending, $seller->status);
         $this->assertNull($seller->approved_at);
-        $this->assertSame($this->vertical->id, $seller->super_category_id);
+        $this->assertSame($this->vertical, $seller->businessType());
 
         // The owner is a Seller account from the start: EnsureSellerRole is
         // what lets a pending store reach /seller/kyc, which is how it earns

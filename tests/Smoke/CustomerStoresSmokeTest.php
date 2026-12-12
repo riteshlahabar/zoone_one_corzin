@@ -234,7 +234,6 @@ final class CustomerStoresSmokeTest extends TestCase
         for ($i = 0; $i < $count - 1; $i++) {
             $store = Seller::query()->create([
                 'user_id' => $this->owner->id,
-                'super_category_id' => $this->vertical->id,
                 'store_name' => 'Smoke Branch '.$i,
                 'slug' => 'smoke-branch-'.$i,
                 'phone' => '9900110066',

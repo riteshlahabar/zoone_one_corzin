@@ -37,7 +37,7 @@ trait MakesSubcategories
 
         return Category::query()->firstOrCreate(
             ['parent_id' => $root->id, 'name' => $wanted],
-            ['super_category_id' => $root->super_category_id, 'slug' => str($wanted)->slug().'-'.$root->id, 'sort_order' => 0, 'is_active' => true],
+            ['slug' => str($wanted)->slug().'-'.$root->id, 'sort_order' => 0, 'is_active' => true],
         );
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories\Contracts;
 
+use App\Enums\BusinessType;
 use App\Models\CommissionSlab;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -33,8 +34,11 @@ interface CommissionRepositoryContract
      *
      * @return Collection<int, CommissionSlab>
      */
-    public function overlappingSharedSlabs(CommissionSlab|int|null $ignore, ?int $superCategoryId, string $from, ?string $to): Collection;
+    public function overlappingSharedSlabs(CommissionSlab|int|null $ignore, ?string $businessType, string $from, ?string $to): Collection;
 
-    /** Verticals that point their default at this slab. @return array<int, string> */
-    public function defaultedVerticals(CommissionSlab $slab): array;
+    /** Business types whose current default commission this shared slab is (decision #61). @return list<string> */
+    public function defaultFor(CommissionSlab $slab): array;
+
+    /** The live default commission for a business type: its own shared slab, else the platform-wide one. */
+    public function sharedDefault(?BusinessType $type, ?int $ignoreId = null): ?CommissionSlab;
 }

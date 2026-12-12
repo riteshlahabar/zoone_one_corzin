@@ -6,7 +6,6 @@ namespace Modules\Admin\Category\Livewire\Concerns;
 
 use App\Actions\Catalog\SaveCategoryImageAction;
 use App\Models\Category;
-use App\Models\SuperCategory;
 use App\Support\CategoryImageUrl;
 use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -84,7 +83,7 @@ trait HandlesCategoryImage
         ];
     }
 
-    protected function saveImage(Category|SuperCategory $record): void
+    protected function saveImage(Category $record): void
     {
         if ($this->image !== null) {
             app(SaveCategoryImageAction::class)->handle($record, $this->image);

@@ -21,7 +21,7 @@
         <div class="covercopy">
             <span>LOCAL BUSINESS &bull; ZOONE ONE</span>
             <h1>{{ $store->store_name }}</h1>
-            <p>{{ $store->superCategory?->name }} in {{ $store->city }}</p>
+            <p>{{ $store->category?->name }} in {{ $store->city }}</p>
         </div>
     </section>
 
@@ -36,7 +36,7 @@
                 {{ $store->store_name }}
                 <span class="verified">&check; VERIFIED BY ZOONE ONE</span>
             </h2>
-            <p>{{ $store->superCategory?->name }} &middot; {{ $store->delivery_type->label() }}</p>
+            <p>{{ $store->category?->name }} &middot; {{ $store->delivery_type->label() }}</p>
         </div>
 
         <div class="stats">
@@ -157,7 +157,7 @@
                     <div class="aboutgrid">
                         <div class="aboutbox">
                             <b>Business category</b>
-                            <span>{{ $store->superCategory?->name }}</span>
+                            <span>{{ $store->category?->name }}</span>
                         </div>
                         <div class="aboutbox">
                             <b>How you get your order</b>

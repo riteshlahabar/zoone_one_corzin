@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Catalog;
 
 use App\Models\Category;
-use App\Models\SuperCategory;
 use App\Support\CategoryImageUrl;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -29,7 +28,7 @@ final class SaveCategoryImageAction
 
     public const MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-    public function handle(Category|SuperCategory $record, ?UploadedFile $image): void
+    public function handle(Category $record, ?UploadedFile $image): void
     {
         if ($image === null) {
             return;
@@ -52,7 +51,7 @@ final class SaveCategoryImageAction
     }
 
     /** Clear the image and delete its file once the record no longer points at it. */
-    public function remove(Category|SuperCategory $record): void
+    public function remove(Category $record): void
     {
         $old = $record->image_path;
 

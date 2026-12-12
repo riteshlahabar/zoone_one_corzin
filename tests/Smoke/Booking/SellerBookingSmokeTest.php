@@ -9,12 +9,11 @@ use App\Actions\Booking\PlaceBookingAction;
 use App\Actions\Booking\RequestRescheduleAction;
 use App\Actions\Booking\SendEnquiryAction;
 use App\Enums\BookingStatus;
+use App\Enums\BusinessType;
 use App\Enums\ServiceLocation;
-use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Models\Booking;
 use App\Models\Seller;
-use App\Models\SuperCategory;
 use App\Models\User;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
@@ -62,18 +61,17 @@ final class SellerBookingSmokeTest extends TestCase
         $this->get(route('seller.enquiry.show', ['id' => $enquiry->id]))->assertOk();
     }
 
-    public function test_the_menu_shows_the_services_group_for_services_and_both_stores_only(): void
+    public function test_the_menu_shows_the_services_group_for_service_stores_only(): void
     {
-        $labelsFor = function (SuperCategoryType $type): array {
-            $this->store->forceFill(['super_category_id' => SuperCategory::forType($type)->id])->save();
+        $labelsFor = function (BusinessType $type): array {
+            $this->marketplaceCategory->forceFill(['business_type' => $type->value])->save();
 
-            return collect(app(SellerMenu::class)->for($this->store->fresh('superCategory'), mayTrade: true))
+            return collect(app(SellerMenu::class)->for($this->store->fresh(), mayTrade: true))
                 ->pluck('label')->all();
         };
 
-        $this->assertContains('Services', $labelsFor(SuperCategoryType::Service));
-        $this->assertContains('Services', $labelsFor(SuperCategoryType::Both));
-        $this->assertNotContains('Services', $labelsFor(SuperCategoryType::Product));
+        $this->assertContains('Services', $labelsFor(BusinessType::Service));
+        $this->assertNotContains('Services', $labelsFor(BusinessType::Product));
     }
 
     /** Detail and enquiry screens keep the Services menu open (data-zo-active). */
@@ -170,7 +168,7 @@ final class SellerBookingSmokeTest extends TestCase
     private function pendingOtherStore(User $owner): Seller
     {
         return Seller::query()->create([
-            'user_id' => $owner->id, 'super_category_id' => $this->vertical->id, 'store_name' => 'Other Store',
+            'user_id' => $owner->id, 'store_name' => 'Other Store',
             'slug' => 'other-store', 'phone' => '9900110033', 'address_line' => '2 Road', 'city' => 'Pune',
             'state' => 'Maharashtra', 'pincode' => '411001', 'lat' => '18.52', 'lng' => '73.85',
             'zone_radius_km' => '5.00', 'delivery_type' => 'seller',

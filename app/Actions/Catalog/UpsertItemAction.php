@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Catalog;
 
 use App\Actions\Catalog\Data\ItemData;
+use App\Enums\BusinessType;
 use App\Enums\ItemKind;
 use App\Enums\ProductType;
 use App\Models\Category;
@@ -26,16 +27,16 @@ final class UpsertItemAction
 {
     public function handle(ItemData $data, ?Item $item = null): Item
     {
-        $seller = Seller::query()->with('superCategory')->findOrFail($data->sellerId);
+        $seller = Seller::query()->with('category.parent')->findOrFail($data->sellerId);
 
         $attributes = $data->toAttributes();
 
         $this->assertSubcategoryOfStore((int) $attributes['category_id'], $seller);
         $this->assertKindSoldByStore($data, $seller, $item);
 
-        // Food type belongs only to a super-category whose admin switched it
-        // on. Elsewhere a posted value is dropped, never stored.
-        if (! $seller->superCategory?->uses_food_type) {
+        // Veg / non-veg / egg belongs to Food stores only (decision #51).
+        // Elsewhere a posted value is dropped, never stored.
+        if ($seller->businessType() !== BusinessType::Food) {
             unset($attributes['food_type']);
         }
 

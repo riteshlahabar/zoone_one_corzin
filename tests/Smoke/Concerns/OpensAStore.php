@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Smoke\Concerns;
 
-use App\Enums\DeliveryType;
-use App\Enums\SuperCategoryType;
+use App\Enums\BusinessType;
+use App\Models\Category;
 use App\Models\CommissionSlab;
 use App\Models\PincodeCentroid;
-use App\Models\SuperCategory;
 use App\Support\IstDate;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Features\SupportTesting\Testable;
@@ -29,7 +28,10 @@ use Modules\Seller\Auth\Livewire\Register;
  */
 trait OpensAStore
 {
-    private SuperCategory $vertical;
+    private BusinessType $vertical;
+
+    /** The live marketplace category a registration picks. */
+    private Category $registrationCategory;
 
     /** Gives each registration its own mobile: phone is unique per seller. */
     private int $registrations = 0;
@@ -38,21 +40,17 @@ trait OpensAStore
     {
         RateLimiter::clear('seller-register:127.0.0.1');
 
-        $slab = CommissionSlab::query()->create([
+        CommissionSlab::query()->create([
             'name' => 'Registration smoke',
             'rate_bps' => 1000,
             'effective_from' => IstDate::today(),
             'is_active' => true,
         ]);
 
-        $this->vertical = SuperCategory::forType(SuperCategoryType::Product);
-        $this->vertical->forceFill([
-            'is_active' => true,
-            'delivery_type' => DeliveryType::Both->value,
-            'min_order_paise' => 9900,
-            'handler_key' => 'generic',
-            'default_commission_slab_id' => $slab->id,
-        ])->save();
+        $this->vertical = BusinessType::Product;
+        $this->registrationCategory = Category::query()->create([
+            'business_type' => $this->vertical->value, 'name' => 'Dairy', 'slug' => 'dairy', 'sort_order' => 0, 'is_active' => true,
+        ]);
 
         PincodeCentroid::query()->create([
             'pincode' => '411001',
@@ -87,7 +85,8 @@ trait OpensAStore
     {
         $fields = array_merge([
             'storeName' => 'Sharma Dairy',
-            'superCategoryId' => $this->vertical->id,
+            'businessType' => $this->vertical->value,
+            'categoryId' => $this->registrationCategory->id,
             'addressLine' => '12 Shivaji Road',
             'pincode' => '411001',
             'ownerName' => 'Anil Sharma',

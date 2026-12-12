@@ -60,8 +60,6 @@ use Modules\Admin\Subscription\Livewire\SellerSubscriptionList;
 use Modules\Admin\Subscription\Livewire\SellerSubscriptionReview;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
-use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
-use Modules\Admin\SuperCategory\Livewire\SuperCategoryList;
 use Modules\Admin\Wallet\Livewire\AdjustmentForm;
 use Modules\Admin\Wallet\Livewire\BankAccountList;
 use Modules\Admin\Wallet\Livewire\LedgerList;
@@ -84,13 +82,6 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware([EnsureAdmin::class, ShareAdminNavigation::class])->group(function (): void {
 
         Route::get('/', Dashboard::class)->name('dashboard');
-
-        // Menu 1 — verticals
-        Route::prefix('super-categories')->name('super-category.')->group(function (): void {
-            Route::get('/', SuperCategoryList::class)->name('index');
-            Route::get('create', SuperCategoryForm::class)->name('create');
-            Route::get('{id}/edit', SuperCategoryForm::class)->whereNumber('id')->name('edit');
-        });
 
         // Menu 2 — categories
         Route::prefix('categories')->name('category.')->group(function (): void {

@@ -56,7 +56,7 @@ final class BookingRulesScreenSmokeTest extends TestCase
             'max_reschedules' => 5, 'provider_can_cancel' => false,
         ]);
 
-        $children = collect(app(SellerMenu::class)->for($this->store->fresh('superCategory'), mayTrade: true))
+        $children = collect(app(SellerMenu::class)->for($this->store->fresh(), mayTrade: true))
             ->firstWhere('label', 'Services')['children'];
         $this->assertContains('Booking rules', array_column($children, 'label'));
     }
@@ -181,7 +181,7 @@ final class BookingRulesScreenSmokeTest extends TestCase
             'role' => UserRole::Seller, 'is_active' => true,
         ]);
         $store = Seller::query()->create([
-            'user_id' => $owner->id, 'super_category_id' => $this->vertical->id, 'store_name' => 'Other Store',
+            'user_id' => $owner->id, 'store_name' => 'Other Store',
             'slug' => 'rules-other-store', 'phone' => '9900110044', 'address_line' => '2 Road', 'city' => 'Pune',
             'state' => 'Maharashtra', 'pincode' => '411001', 'lat' => '18.52', 'lng' => '73.85',
             'zone_radius_km' => '5.00', 'delivery_type' => 'seller',

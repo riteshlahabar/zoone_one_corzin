@@ -10,8 +10,8 @@ use App\Actions\Booking\SaveServicePackageAction;
 use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\UpsertItemAction;
+use App\Enums\BusinessType;
 use App\Enums\ItemKind;
-use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Models\Address;
 use App\Models\Category;
@@ -42,10 +42,9 @@ trait BuildsAServiceProvider
 
     private function buildServiceProvider(string $prefix): void
     {
-        $this->buildApprovedStore($prefix, SuperCategoryType::Service);
+        $this->buildApprovedStore($prefix, BusinessType::Service);
 
         $this->serviceCategory = Category::query()->create([
-            'super_category_id' => $this->vertical->id,
             'parent_id' => $this->marketplaceCategory->id,
             'name' => 'Home Cleaning',
             'slug' => 'home-cleaning',

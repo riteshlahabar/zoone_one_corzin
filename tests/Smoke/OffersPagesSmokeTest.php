@@ -6,8 +6,8 @@ namespace Tests\Smoke;
 
 use App\Actions\Coupon\DeactivateCouponAction;
 use App\Actions\Seller\ApproveSellerAction;
+use App\Enums\BusinessType;
 use App\Models\Seller;
-use App\Models\SuperCategory;
 use App\Support\CustomerLocation;
 use App\Support\IstDate;
 use Database\Seeders\PincodeSeeder;
@@ -115,7 +115,7 @@ final class OffersPagesSmokeTest extends TestCase
 
         $other = $this->rivalVertical();
         $this->assertSame([], $titles($page->set('sort', 'featured')->call('selectCategory', $other)));
-        $this->assertCount(3, $titles($page->call('selectCategory', (int) $this->vertical->id)));
+        $this->assertCount(3, $titles($page->call('selectCategory', $this->vertical->value)));
     }
 
     public function test_details_page_and_shop_now_link_carry_the_code(): void
@@ -176,9 +176,9 @@ final class OffersPagesSmokeTest extends TestCase
         return $rival->refresh();
     }
 
-    /** Another super-category id with no stores in it. */
-    private function rivalVertical(): int
+    /** Another business type with no stores in it. */
+    private function rivalVertical(): string
     {
-        return (int) SuperCategory::query()->whereKeyNot($this->vertical->id)->value('id');
+        return $this->vertical === BusinessType::Service ? BusinessType::Product->value : BusinessType::Service->value;
     }
 }

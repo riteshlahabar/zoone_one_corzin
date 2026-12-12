@@ -23,10 +23,14 @@ trait GuardsCategoryLevels
 
     public const FIELD_NAME = 3;
 
-    /** The data with a subcategory's super-category taken from its parent. */
+    /** A subcategory inherits its parent's business type; a marketplace category needs one. */
     private function placed(CategoryData $data, ?Category $self = null): CategoryData
     {
         if ($data->parentId === null) {
+            if ($data->businessType === null) {
+                $this->refuse(self::FIELD_VERTICAL, 'Choose Product, Food or Service for this marketplace category.');
+            }
+
             return $data;
         }
 
@@ -40,12 +44,12 @@ trait GuardsCategoryLevels
             $this->refuse(self::FIELD_PARENT, 'Choose a marketplace category as the parent. Subcategories cannot have subcategories.');
         }
 
-        return $data->withSuperCategory((int) $parent->super_category_id);
+        return $data->withoutBusinessType();
     }
 
     private function assertNameFree(CategoryData $data, ?int $ignoreId = null): void
     {
-        if ($this->catalog->categoryNameTaken($data->name, $data->parentId, $data->superCategoryId, $ignoreId)) {
+        if ($this->catalog->categoryNameTaken($data->name, $data->parentId, $ignoreId)) {
             $this->refuse(self::FIELD_NAME, $data->parentId === null
                 ? 'A marketplace category with this name already exists.'
                 : 'This category already has a subcategory with this name.');

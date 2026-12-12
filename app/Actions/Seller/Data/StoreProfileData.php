@@ -7,7 +7,7 @@ namespace App\Actions\Seller\Data;
 /**
  * The identity and address fields a seller may change about its own store.
  *
- * Deliberately absent: slug (public URLs would break), super_category_id and
+ * Deliberately absent: slug (public URLs would break), category_id and
  * status (admin decisions). A seller cannot promote itself by posting a field.
  */
 final readonly class StoreProfileData

@@ -34,7 +34,7 @@ interface NearbyPlaceRepositoryContract
      * one is set), with no distance — an unfiltered list is a better answer
      * than an empty one.
      *
-     * @param  array{pincode?: ?string, search?: string, super_category_id?: int, within_km?: int, open_now?: bool, sort?: string}  $filters
+     * @param  array{pincode?: ?string, search?: string, business_type?: string, within_km?: int, open_now?: bool, sort?: string}  $filters
      * @return LengthAwarePaginator<int, NearbyPlace>
      */
     public function page(array $filters, int $perPage, int $page): LengthAwarePaginator;

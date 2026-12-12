@@ -66,7 +66,7 @@ class CommissionSlabForm extends ResourceForm
 
         $this->fillForm([
             'name' => $slab->name,
-            'super_category_id' => (string) ($slab->super_category_id ?? ''),
+            'business_type' => (string) ($slab->business_type?->value ?? ''),
             'rate_percent' => number_format($slab->rate_bps / 100, 2, '.', ''),
             'flat_fee_rupees' => $slab->flatFee()->toRupees(),
             'effective_from' => IstDate::forInput($slab->effective_from),
@@ -80,17 +80,17 @@ class CommissionSlabForm extends ResourceForm
         $editing = $this->slabId !== null;
 
         return FormConfig::make($editing ? 'Edit commission slab' : 'New commission slab')
-            ->subtitle('A shared slab prices every store in its vertical. Per-seller rates are overrides, set from the store itself.')
+            ->subtitle('A shared slab is the default commission of its business type (or of every type). Per-seller rates are overrides, set from the store itself.')
             ->section('Identity', [
                 Field::text('name', 'Slab name')->required()->width(6)
                     ->placeholder('Food standard, Medicine launch rate…')
                     ->hint('What an operator will look for in the list.'),
                 Field::select(
-                    'super_category_id',
-                    'Vertical',
-                    app(CatalogRepositoryContract::class)->superCategoryOptions(),
-                )->width(6)->placeholder('Every vertical')
-                    ->hint('Leave as Every vertical for a platform-wide slab any vertical may default to.'),
+                    'business_type',
+                    'Business type',
+                    app(CatalogRepositoryContract::class)->businessTypeOptions(),
+                )->width(6)->placeholder('Every business type')
+                    ->hint('Product, Food or Service default. Leave as Every business type for the platform-wide default.'),
             ])
             ->section('The charge', [
                 Field::number('rate_percent', 'Commission rate')->required()->width(4)
@@ -116,7 +116,7 @@ class CommissionSlabForm extends ResourceForm
     {
         return [
             'form.name' => ['required', 'string', 'max:120'],
-            'form.super_category_id' => ['nullable', 'integer', 'exists:super_categories,id'],
+            'form.business_type' => ['nullable', 'in:product,food,service'],
             'form.rate_percent' => ['required', 'numeric', 'min:0', 'max:100'],
             'form.flat_fee_rupees' => ['required', 'numeric', 'min:0', 'max:999999'],
             'form.effective_from' => ['required', 'date_format:Y-m-d'],
@@ -130,7 +130,7 @@ class CommissionSlabForm extends ResourceForm
         return [
             'form.name.required' => 'Give this slab a name an operator will recognise, like "Food standard".',
             'form.name.max' => 'Keep the slab name under 120 characters.',
-            'form.super_category_id.exists' => 'That vertical no longer exists.',
+            'form.business_type.in' => 'Choose Product, Food or Service.',
             'form.rate_percent.required' => 'Enter the commission rate as a percentage, for example 10.00.',
             'form.rate_percent.numeric' => 'The commission rate must be a percentage, for example 12.5.',
             'form.rate_percent.max' => 'A commission rate above 100% would charge more than the order is worth.',
@@ -187,17 +187,17 @@ class CommissionSlabForm extends ResourceForm
 
         return app(CommissionRepositoryContract::class)->overlappingSharedSlabs(
             ignore: $this->slabId,
-            superCategoryId: $this->verticalId(),
+            businessType: $this->businessType(),
             from: $from,
             to: $this->blankToNull($this->form['effective_to'] ?? null),
         );
     }
 
-    private function verticalId(): ?int
+    private function businessType(): ?string
     {
-        $value = $this->form['super_category_id'] ?? null;
+        $value = (string) ($this->form['business_type'] ?? '');
 
-        return ($value === null || $value === '') ? null : (int) $value;
+        return $value === '' ? null : $value;
     }
 
     private function blankToNull(mixed $value): ?string

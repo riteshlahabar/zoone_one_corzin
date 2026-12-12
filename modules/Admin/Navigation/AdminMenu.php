@@ -32,12 +32,6 @@ final class AdminMenu
 
             ['heading' => 'Catalog'],
             [
-                'label' => 'Super Categories',
-                'route' => 'admin.super-category.index',
-                'icon' => 'widget',
-                'active' => 'admin.super-category.*',
-            ],
-            [
                 'label' => 'Categories',
                 'route' => 'admin.category.index',
                 'icon' => 'file',

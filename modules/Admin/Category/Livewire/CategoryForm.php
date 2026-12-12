@@ -49,7 +49,7 @@ class CategoryForm extends ResourceForm
 
         $this->currentImage = $record->image_path;
         $this->fillForm([
-            'super_category_id' => (string) $record->super_category_id,
+            'business_type' => (string) ($record->business_type?->value ?? ''),
             'parent_id' => (string) ($record->parent_id ?? ''),
             'name' => $record->name,
             'sort_order' => (string) $record->sort_order,
@@ -68,9 +68,9 @@ class CategoryForm extends ResourceForm
                 Field::select('parent_id', 'Parent category', $catalog->rootCategoryOptions($this->categoryId))->width(4)
                     ->placeholder('None — a marketplace category')
                     ->hint('Pick a marketplace category to make this a subcategory of it.'),
-                Field::select('super_category_id', 'Super category', $catalog->superCategoryOptions())->width(4)
-                    ->placeholder('Product, Services or Both')
-                    ->hint('Needed for a marketplace category. A subcategory follows its parent.'),
+                Field::select('business_type', 'Business type', $catalog->businessTypeOptions())->width(4)
+                    ->placeholder('Product, Food or Service')
+                    ->hint('Needed for a marketplace category. A subcategory inherits its parent\'s.'),
                 Field::text('name', 'Name')->required()->width(4),
                 Field::number('sort_order', 'Sort order')->required()->width(4),
                 Field::select('default_gst_rate_id', 'Default GST rate', app(GstRateRepositoryContract::class)->options())->width(4)
@@ -86,7 +86,7 @@ class CategoryForm extends ResourceForm
     {
         return [
             'form.parent_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->whereNull('parent_id')],
-            'form.super_category_id' => ['required_without:form.parent_id', 'nullable', 'integer', 'exists:super_categories,id'],
+            'form.business_type' => ['required_without:form.parent_id', 'nullable', 'in:product,food,service'],
             'form.name' => ['required', 'string', 'max:120'],
             'form.sort_order' => ['required', 'integer', 'min:0', 'max:65535'],
             'form.is_active' => ['boolean'],
@@ -99,9 +99,8 @@ class CategoryForm extends ResourceForm
     {
         return [
             'form.parent_id.exists' => 'Choose one of the listed marketplace categories as the parent.',
-            'form.super_category_id.required_without' => 'Choose Product, Services or Both for this marketplace category.',
-            'form.super_category_id.integer' => 'Choose one of the listed super categories.',
-            'form.super_category_id.exists' => 'That super category no longer exists.',
+            'form.business_type.required_without' => 'Choose Product, Food or Service for this marketplace category.',
+            'form.business_type.in' => 'Choose Product, Food or Service.',
             'form.name.required' => 'Give this category a name.',
             'form.name.max' => 'Keep the name to 120 characters or fewer.',
             'form.sort_order.required' => 'Enter a sort order. Use 0 to put it first.',
@@ -129,7 +128,7 @@ class CategoryForm extends ResourceForm
             $this->addError(match ($e->getCode()) {
                 CreateCategoryAction::FIELD_PARENT => 'form.parent_id',
                 CreateCategoryAction::FIELD_NAME => 'form.name',
-                default => 'form.super_category_id',
+                default => 'form.business_type',
             }, $e->getMessage());
             $this->focusFirstInvalid();
 

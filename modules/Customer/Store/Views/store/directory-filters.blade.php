@@ -16,18 +16,18 @@
 <aside class="sidebar">
     <h3>Refine your search</h3>
 
-    <div class="filter-group" data-field="superCategoryId">
+    <div class="filter-group" data-field="businessType">
         <b>Store category</b>
         <label class="check">
-            <input type="radio" wire:model.live="superCategoryId" value="0"> All categories
+            <input type="radio" wire:model.live="businessType" value=""> All categories
         </label>
         @foreach ($verticals as $vertical)
             <label class="check">
-                <input type="radio" wire:model.live="superCategoryId" value="{{ $vertical->id }}">
+                <input type="radio" wire:model.live="businessType" value="{{ $vertical->id }}">
                 {{ $vertical->name }}
             </label>
         @endforeach
-        @error('superCategoryId')
+        @error('businessType')
             <span class="field-error">{{ $message }}</span>
         @enderror
     </div>

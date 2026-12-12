@@ -6,14 +6,13 @@ namespace Tests\Smoke\Concerns;
 
 use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\UpsertItemAction;
+use App\Enums\BusinessType;
 use App\Enums\DeliveryType;
-use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\CommissionSlab;
 use App\Models\Item;
 use App\Models\Seller;
-use App\Models\SuperCategory;
 use App\Models\User;
 use App\Support\IstDate;
 use Illuminate\Http\Testing\File;
@@ -52,16 +51,10 @@ trait BuildsACatalog
             'is_active' => true,
         ]);
 
-        $vertical = SuperCategory::forType(SuperCategoryType::Product);
-        $vertical->forceFill([
-            'is_active' => true,
-            'delivery_type' => DeliveryType::Both->value,
-            'handler_key' => 'generic',
-            'default_commission_slab_id' => $slab->id,
-        ])->save();
+        $vertical = BusinessType::Product;
 
         $marketplace = Category::query()->create([
-            'super_category_id' => $vertical->id,
+            'business_type' => $vertical->value,
             'name' => 'Food',
             'slug' => 'food',
             'sort_order' => 0,
@@ -69,7 +62,7 @@ trait BuildsACatalog
         ]);
 
         $this->category = Category::query()->create([
-            'super_category_id' => $vertical->id,
+            'business_type' => $vertical->value,
             'parent_id' => $marketplace->id,
             'name' => 'Biryani',
             'slug' => 'biryani',
@@ -87,7 +80,6 @@ trait BuildsACatalog
 
         $this->seller = Seller::query()->create([
             'user_id' => $owner->id,
-            'super_category_id' => $vertical->id,
             'category_id' => $marketplace->id,
             'store_name' => 'Screens Kitchen',
             'slug' => 'screens-kitchen',

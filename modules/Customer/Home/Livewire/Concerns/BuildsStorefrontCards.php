@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Home\Livewire\Concerns;
 
-use App\Enums\SuperCategoryType;
+use App\Enums\BusinessType;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ReviewSettingRepositoryContract;
@@ -46,7 +46,7 @@ trait BuildsStorefrontCards
         $tiles = [];
 
         foreach (app(CatalogRepositoryContract::class)->publicDirectory() as $vertical) {
-            $isService = $vertical->type === SuperCategoryType::Service;
+            $isService = $vertical->type === BusinessType::Service;
 
             foreach ($vertical->rootCategories as $category) {
                 if (count($tiles) >= $limit) {
@@ -78,7 +78,7 @@ trait BuildsStorefrontCards
         $tiles = [];
 
         foreach (app(CatalogRepositoryContract::class)->publicDirectory() as $vertical) {
-            if ($vertical->type !== SuperCategoryType::Service) {
+            if ($vertical->type !== BusinessType::Service) {
                 continue;
             }
 
@@ -161,7 +161,7 @@ trait BuildsStorefrontCards
         foreach ($stores->values() as $store) {
             $cards[] = [
                 'name' => (string) $store->store_name,
-                'vertical' => (string) ($store->superCategory?->name ?? ''),
+                'vertical' => (string) ($store->category?->name ?? ''),
                 'city' => (string) $store->city,
                 'isOpen' => $store->isOpenNow(),
                 'photo' => $store->coverUrl() ?? self::placeholder(),

@@ -48,7 +48,7 @@ final class NearbyPlaces extends Component
     public string $search = '';
 
     #[Url(as: 'in', except: 0)]
-    public int $superCategoryId = 0;
+    public string $businessType = '';
 
     #[Url(as: 'km', except: 5)]
     public int $withinKm = 5;
@@ -78,7 +78,7 @@ final class NearbyPlaces extends Component
         return [
             'type' => ['required', 'in:'.implode(',', self::tabKeys())],
             'search' => ['nullable', 'string', 'max:80'],
-            'superCategoryId' => ['integer', 'min:0'],
+            'businessType' => ['nullable', 'in:product,food,service'],
             'withinKm' => ['required', 'integer', 'in:'.implode(',', $this->radii())],
             'openNow' => ['boolean'],
             'sort' => ['required', 'in:'.implode(',', array_keys(NearbyPlaceRepositoryContract::SORTS))],
@@ -93,8 +93,7 @@ final class NearbyPlaces extends Component
             'type.in' => 'Choose one of the listed place types.',
             'search.string' => 'Search for a place by name, city or pincode.',
             'search.max' => 'Keep the search under 80 characters.',
-            'superCategoryId.integer' => 'Choose a category from the list.',
-            'superCategoryId.min' => 'Choose a category from the list.',
+            'businessType.in' => 'Choose a category from the list.',
             'withinKm.required' => 'Choose how far to look.',
             'withinKm.integer' => 'Choose one of the listed distances.',
             'withinKm.in' => 'Choose one of the listed distances.',
@@ -123,15 +122,15 @@ final class NearbyPlaces extends Component
         $this->resetPage();
     }
 
-    public function selectVertical(int $superCategoryId): void
+    public function selectVertical(string $businessType): void
     {
-        $this->superCategoryId = max(0, $superCategoryId);
+        $this->businessType = in_array($businessType, ['product', 'food', 'service'], true) ? $businessType : '';
         $this->resetPage();
     }
 
     public function clearFilters(): void
     {
-        $this->reset(['search', 'superCategoryId', 'withinKm', 'openNow', 'sort']);
+        $this->reset(['search', 'businessType', 'withinKm', 'openNow', 'sort']);
         $this->resetValidation();
         $this->resetPage();
     }
@@ -164,7 +163,7 @@ final class NearbyPlaces extends Component
         $places = app(NearbyPlaceRepositoryContract::class)->page([
             'pincode' => $pincode,
             'search' => $this->search,
-            'super_category_id' => $this->superCategoryId,
+            'business_type' => $this->businessType,
             'within_km' => $this->withinKm,
             'open_now' => $this->openNow,
             'sort' => $this->sort,
@@ -173,7 +172,7 @@ final class NearbyPlaces extends Component
         return [
             'places' => $places,
             'measured' => $places->getCollection()->contains(fn ($p) => $p->distanceKm !== null),
-            'verticals' => app(CatalogRepositoryContract::class)->activeSuperCategories(),
+            'verticals' => app(CatalogRepositoryContract::class)->activeBusinessTypes(),
             'sortOptions' => NearbyPlaceRepositoryContract::SORTS,
         ];
     }

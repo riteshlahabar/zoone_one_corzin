@@ -33,7 +33,7 @@ final class LegacyUploadPath
             'items.image_path', 'item_images.path' => self::itemPhoto($path, $owner, $itemKind),
             'sellers.logo_path', 'sellers.cover_path' => StoreImagePath::isSafe($path, $owner) ? $path : null,
             'coupons.image_path' => OfferImagePath::isSafe($path, $owner) ? $path : null,
-            'categories.image_path', 'super_categories.image_path' => CategoryImageUrl::isStored($path) ? $path : null,
+            'categories.image_path' => CategoryImageUrl::isStored($path) ? $path : null,
             'home_banners.image_path' => BannerImagePath::isSafe($path) ? $path : null,
             default => null,
         };

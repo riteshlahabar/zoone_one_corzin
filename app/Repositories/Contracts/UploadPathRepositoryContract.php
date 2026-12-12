@@ -21,7 +21,6 @@ interface UploadPathRepositoryContract
         'sellers.logo_path',
         'sellers.cover_path',
         'categories.image_path',
-        'super_categories.image_path',
         'home_banners.image_path',
         'coupons.image_path',
     ];

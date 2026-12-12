@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
-use App\Enums\SuperCategoryType;
+use App\Enums\BusinessType;
+use App\Models\Category;
 use App\Models\Seller;
-use App\Models\SuperCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Smoke\Concerns\OpensAStore;
 use Tests\TestCase;
@@ -28,60 +28,50 @@ final class SellerTypedRegistrationSmokeTest extends TestCase
         $this->seedAVerticalAndAPincode();
     }
 
-    public function test_only_the_three_typed_rows_are_offered(): void
+    public function test_only_business_types_with_a_live_category_are_offered(): void
     {
-        $this->untypedRow();
-
         $this->get(route('seller.register'))->assertOk()
             ->assertSee('What do you want to list?')
-            ->assertSeeInOrder(['Product', 'Services', 'Both'])
-            ->assertDontSee('Legacy Food');
+            ->assertSee('Product')
+            ->assertDontSee('Both');
     }
 
-    public function test_each_type_can_be_chosen(): void
+    public function test_each_type_with_a_live_category_can_be_chosen(): void
     {
-        foreach (SuperCategoryType::cases() as $n => $type) {
-            $row = SuperCategory::forType($type);
-            $row->forceFill(['is_active' => true])->save();
+        foreach ([BusinessType::Food, BusinessType::Service] as $n => $type) {
+            $category = Category::query()->create([
+                'business_type' => $type->value, 'name' => "Root {$n}", 'slug' => "root-{$n}", 'sort_order' => 0, 'is_active' => true,
+            ]);
 
             $this->fillTheForm([
-                'superCategoryId' => $row->id,
+                'businessType' => $type->value,
+                'categoryId' => $category->id,
                 'email' => "owner{$n}@example.com",
                 'storeName' => "Store {$n}",
             ])->call('submit')->assertHasNoErrors();
 
             auth()->logout();
-            $this->assertSame($row->id, (int) Seller::query()->where('store_name', "Store {$n}")->value('super_category_id'));
+            $seller = Seller::query()->where('store_name', "Store {$n}")->sole();
+            $this->assertSame($type, $seller->businessType(), 'The type comes from its marketplace category.');
         }
     }
 
-    public function test_an_untyped_row_is_refused_with_its_own_message(): void
+    public function test_a_type_without_a_live_category_is_refused(): void
     {
-        $this->fillTheForm(['superCategoryId' => $this->untypedRow()->id])
+        $this->fillTheForm(['businessType' => BusinessType::Food->value, 'categoryId' => null])
             ->call('submit')
-            ->assertHasErrors(['superCategoryId' => 'exists'])
-            ->assertSee('Choose Products, Services or Both.')
-            ->assertDispatched('crud-focus-invalid', field: 'superCategoryId');
+            ->assertHasErrors(['businessType' => 'in'])
+            ->assertSee('Choose Products, Food or Services.')
+            ->assertDispatched('crud-focus-invalid', field: 'businessType');
 
         $this->assertSame(0, Seller::query()->count());
     }
 
     public function test_the_choice_is_required(): void
     {
-        $this->fillTheForm(['superCategoryId' => null])
+        $this->fillTheForm(['businessType' => null])
             ->call('submit')
-            ->assertHasErrors(['superCategoryId' => 'required'])
-            ->assertSee('Choose what you want to list: Products, Services or Both.');
-    }
-
-    private function untypedRow(): SuperCategory
-    {
-        $row = new SuperCategory;
-        $row->forceFill([
-            'name' => 'Legacy Food', 'slug' => 'legacy-food', 'icon' => 'home',
-            'sort_order' => 0, 'is_active' => true,
-        ])->save();
-
-        return $row;
+            ->assertHasErrors(['businessType' => 'required'])
+            ->assertSee('Choose what you want to list: Products, Food or Services.');
     }
 }

@@ -11,7 +11,6 @@ use App\Enums\UserRole;
 use App\Exceptions\RegistrationBlockedException;
 use App\Models\Category;
 use App\Models\Seller;
-use App\Models\SuperCategory;
 use App\Models\User;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use App\Repositories\Contracts\PincodeRepositoryContract;
@@ -56,22 +55,18 @@ final class RegisterSellerAction
             throw RegistrationBlockedException::signupClosed();
         }
 
-        $vertical = SuperCategory::query()
-            ->active()
-            ->whereNotNull('type')
-            ->find($data->superCategoryId);
+        $vertical = $data->businessType;
 
-        // Checked here and not only on the screen: the select was rendered
-        // before the submit, and a vertical can be deactivated in between.
+        // Checked here and not only on the screen.
         if ($vertical === null) {
             throw RegistrationBlockedException::verticalUnavailable();
         }
 
         // The business category must be a live marketplace (top-level) category
-        // of the chosen super-category.
+        // of the chosen business type (decision #49).
         $categoryOk = $data->categoryId === null || Category::query()
             ->roots()
-            ->inVertical($vertical->id)
+            ->where('business_type', $vertical->value)
             ->active()
             ->whereKey($data->categoryId)
             ->exists();
@@ -94,7 +89,7 @@ final class RegisterSellerAction
             throw RegistrationBlockedException::pincodeOutsideState($data->pincode, $pincodeState);
         }
 
-        return DB::transaction(function () use ($data, $vertical, $centroid): Seller {
+        return DB::transaction(function () use ($data, $centroid): Seller {
             $owner = User::query()->create([
                 'name' => $data->ownerName,
                 'email' => $data->email,
@@ -107,7 +102,6 @@ final class RegisterSellerAction
 
             $seller = Seller::query()->create([
                 'user_id' => $owner->id,
-                'super_category_id' => $vertical->id,
                 'category_id' => $data->categoryId,
                 'store_name' => $data->storeName,
                 'slug' => $this->uniqueSlug($data->storeName),

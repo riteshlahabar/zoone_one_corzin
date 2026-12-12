@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
+use App\Enums\BusinessType;
 use App\Enums\ItemKind;
-use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Livewire\Crud\Concerns\WithCrudImport;
 use App\Livewire\Crud\Config\TableConfig;
@@ -64,14 +64,14 @@ final class ImportSampleFilesSmokeTest extends TestCase
     {
         parent::setUp();
 
-        $this->buildApprovedStore('import-sample', SuperCategoryType::Both);
+        $this->buildApprovedStore('import-sample', BusinessType::Product);
         $this->admin = User::query()->create([
             'name' => 'Sample Admin', 'email' => 'sample-admin@zooneone.test', 'password' => 'password',
             'role' => UserRole::Admin, 'is_active' => true,
         ]);
 
         $produce = Category::query()->create([
-            'super_category_id' => $this->vertical->id, 'name' => 'Produce', 'slug' => 'produce', 'sort_order' => 1, 'is_active' => true,
+            'business_type' => $this->vertical->value, 'name' => 'Produce', 'slug' => 'produce', 'sort_order' => 1, 'is_active' => true,
         ]);
         $this->ownCategory($produce, ItemKind::Product, null, 'Fruits');
         $this->ownCategory($produce, ItemKind::Service, null, 'Cleaning');
@@ -105,6 +105,7 @@ final class ImportSampleFilesSmokeTest extends TestCase
     public function test_the_button_shows_and_the_sample_header_is_the_importers(): void
     {
         foreach (self::SCREENS as $class => [$route, $who]) {
+            $this->storeSells($class);
             $this->actingAs($this->actor($who))->get(route($route))->assertOk()->assertSee('Download sample');
 
             $screen = Livewire::actingAs($this->actor($who))->test($class)->call('downloadImportSample');
@@ -123,6 +124,7 @@ final class ImportSampleFilesSmokeTest extends TestCase
     public function test_each_downloaded_sample_imports_back(): void
     {
         foreach (self::SCREENS as $class => [, $who]) {
+            $this->storeSells($class);
             $this->assertRoundTrip($class, $who);
         }
 
@@ -168,6 +170,14 @@ final class ImportSampleFilesSmokeTest extends TestCase
         $this->assertNull(session('error'), "{$class}: ".session('error'));
         // The panel closes only once every row is written.
         $this->assertFalse($screen->get('showImport'), "{$class} did not import its sample.");
+    }
+
+    /** A store has one business type: the services screen is opened as a Service store. */
+    private function storeSells(string $class): void
+    {
+        $type = $class === ServiceList::class ? BusinessType::Service : BusinessType::Product;
+        Category::query()->whereNull('parent_id')->update(['business_type' => $type->value]);
+        $this->owner = $this->owner->fresh();
     }
 
     private function actor(string $who): User

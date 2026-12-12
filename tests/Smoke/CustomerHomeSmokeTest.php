@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Enums\SellerStatus;
-use App\Enums\SuperCategoryType;
 use App\Models\Category;
-use App\Models\SuperCategory;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -165,21 +163,18 @@ final class CustomerHomeSmokeTest extends TestCase
     /** Category tiles are the active typed rows that hold an active root category. */
     public function test_only_active_verticals_are_offered_as_category_tiles(): void
     {
-        $hidden = SuperCategory::forType(SuperCategoryType::Both);
-        $hidden->forceFill(['is_active' => false])->save();
         Category::query()->create([
-            'super_category_id' => $hidden->id, 'name' => 'Switched Off Branch',
-            'slug' => 'switched-off-branch', 'sort_order' => 1, 'is_active' => true,
+            'business_type' => 'food', 'name' => 'Switched Off Branch',
+            'slug' => 'switched-off-branch', 'sort_order' => 1, 'is_active' => false,
         ]);
 
         $response = $this->get(route('customer.home'));
 
         $response->assertOk();
-        $response->assertSee($this->vertical->name);
-        // Both is switched off and Services holds no category: neither is a tile.
+        // Food holds only a switched-off category and Service none: neither is a tile.
         $this->assertSame(
-            [$this->vertical->name],
-            app(CatalogRepositoryContract::class)->activeSuperCategories()->pluck('name')->all(),
+            [$this->vertical->label()],
+            app(CatalogRepositoryContract::class)->activeBusinessTypes()->pluck('name')->all(),
         );
         $response->assertDontSee('Switched Off Branch');
     }
@@ -187,17 +182,15 @@ final class CustomerHomeSmokeTest extends TestCase
     /** "What are you looking for?" shows category names, linked by super-category type. */
     public function test_category_tiles_show_category_names_with_type_links(): void
     {
-        $services = SuperCategory::forType(SuperCategoryType::Service);
-        $services->forceFill(['is_active' => true])->save();
         Category::query()->create([
-            'super_category_id' => $services->id, 'name' => 'Home Cleaning',
+            'business_type' => 'service', 'name' => 'Home Cleaning',
             'slug' => 'home-cleaning', 'sort_order' => 1, 'is_active' => true,
         ]);
         Category::query()->create([
-            'super_category_id' => $this->vertical->id, 'name' => 'Hidden Aisle',
+            'business_type' => $this->vertical->value, 'name' => 'Hidden Aisle',
             'slug' => 'hidden-aisle', 'sort_order' => 2, 'is_active' => false,
         ]);
-        $productCategory = Category::query()->where('super_category_id', $this->vertical->id)
+        $productCategory = Category::query()->where('business_type', $this->vertical->value)
             ->where('is_active', true)->whereNull('parent_id')->firstOrFail();
 
         $this->get(route('customer.home'))->assertOk()
@@ -225,10 +218,8 @@ final class CustomerHomeSmokeTest extends TestCase
         $this->get(route('customer.home'))->assertOk()
             ->assertSee('No services are listed yet.');
 
-        $services = SuperCategory::forType(SuperCategoryType::Service);
-        $services->forceFill(['is_active' => true])->save();
         Category::query()->create([
-            'super_category_id' => $services->id, 'name' => 'Plumbing Help',
+            'business_type' => 'service', 'name' => 'Plumbing Help',
             'slug' => 'plumbing-help', 'sort_order' => 1, 'is_active' => true,
         ]);
 

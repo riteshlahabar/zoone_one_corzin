@@ -35,7 +35,7 @@ final class OfferList extends Component
     public string $search = '';
 
     #[Url(as: 'in', except: 0)]
-    public int $superCategoryId = 0;
+    public string $businessType = '';
 
     #[Url(as: 'deal', except: '')]
     public string $deal = '';
@@ -48,7 +48,7 @@ final class OfferList extends Component
     {
         return [
             'search' => ['nullable', 'string', 'max:80'],
-            'superCategoryId' => ['integer', 'min:0'],
+            'businessType' => ['nullable', 'in:product,food,service'],
             'deal' => ['nullable', 'in:'.implode(',', array_filter(array_keys(OfferRepositoryContract::DEALS)))],
             'sort' => ['required', 'in:'.implode(',', array_keys(OfferRepositoryContract::SORTS))],
         ];
@@ -60,8 +60,7 @@ final class OfferList extends Component
         return [
             'search.string' => 'Search offers by title or store name.',
             'search.max' => 'Keep the search under 80 characters.',
-            'superCategoryId.integer' => 'Choose a category from the list.',
-            'superCategoryId.min' => 'Choose a category from the list.',
+            'businessType.in' => 'Choose a category from the list.',
             'deal.in' => 'Choose one of the listed deal filters.',
             'sort.required' => 'Choose how the offers should be ordered.',
             'sort.in' => 'Choose one of the listed sort orders.',
@@ -74,9 +73,9 @@ final class OfferList extends Component
         $this->validateFieldAndFocus($property);
     }
 
-    public function selectCategory(int $superCategoryId): void
+    public function selectCategory(string $businessType): void
     {
-        $this->superCategoryId = max(0, $superCategoryId);
+        $this->businessType = in_array($businessType, ['product', 'food', 'service'], true) ? $businessType : '';
         $this->resetPage();
     }
 
@@ -94,7 +93,7 @@ final class OfferList extends Component
         $offers = app(OfferRepositoryContract::class)->liveOffersQuery(
             [
                 'search' => $valid ? $this->search : '',
-                'super_category_id' => $this->superCategoryId,
+                'business_type' => $this->businessType,
                 'deal' => $valid ? $this->deal : '',
             ],
             $valid ? $this->sort : 'featured',
@@ -104,7 +103,7 @@ final class OfferList extends Component
 
         return view('customer::offer.list', [
             'offers' => $offers,
-            'categories' => app(CatalogRepositoryContract::class)->activeSuperCategories(),
+            'categories' => app(CatalogRepositoryContract::class)->activeBusinessTypes(),
             'deals' => OfferRepositoryContract::DEALS,
             'sorts' => OfferRepositoryContract::SORTS,
             'audience' => $audience,

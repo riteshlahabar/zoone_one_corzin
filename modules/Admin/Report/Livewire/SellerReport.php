@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Report\Livewire;
 
+use App\Enums\BusinessType;
 use App\Enums\SellerStatus;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
@@ -39,7 +40,7 @@ class SellerReport extends DataTable
         return TableConfig::make('Sellers')
             ->columns([
                 Column::text('store_name', 'Store')->sortable()->searchable(),
-                Column::text('superCategory.name', 'Vertical'),
+                Column::text('category.name', 'Category'),
                 Column::text('city', 'City')->sortable()->searchable(),
                 Column::badge('status', 'Status')->sortable(),
                 Column::text('runningSubscription.plan_name', 'Plan'),
@@ -53,7 +54,7 @@ class SellerReport extends DataTable
             ->filters([
                 Filter::dateRange('delivered', 'Sales between')->custom(),
                 Filter::select('status', 'Status', SellerStatus::options()),
-                Filter::select('super_category_id', 'Vertical', app(CatalogRepositoryContract::class)->superCategoryOptions()),
+                Filter::select('business_type', 'Business type', app(CatalogRepositoryContract::class)->businessTypeOptions())->custom(),
                 Filter::select('plan', 'Plan', self::PLAN)->custom()->placeholder('Any'),
             ])
             ->defaultSort('gmv_paise', 'desc')
@@ -66,6 +67,12 @@ class SellerReport extends DataTable
     /** Only the plan filter needs a hand; the window is read in tableQuery(). */
     protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
     {
+        if ($key === 'business_type' && ($type = BusinessType::tryFrom((string) $value)) !== null) {
+            $query->ofBusinessType($type);
+
+            return;
+        }
+
         if ($key !== 'plan' || ! in_array($value, ['on', 'off'], true)) {
             return;
         }

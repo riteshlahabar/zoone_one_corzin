@@ -191,7 +191,7 @@ final class SellerAccountHistorySmokeTest extends TestCase
 
         $event = $this->latest();
         $this->assertSame(SellerEvent::CommissionSet, $event->event);
-        $this->assertSame('vertical default', $event->meta['rate']['old']);
+        $this->assertSame('business type default', $event->meta['rate']['old']);
         $this->assertSame(2, SellerAccountEvent::query()->count());
     }
 

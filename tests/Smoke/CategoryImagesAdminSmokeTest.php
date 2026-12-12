@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
-use App\Enums\SuperCategoryType;
+use App\Enums\BusinessType;
 use App\Enums\UserRole;
 use App\Models\Category;
-use App\Models\SuperCategory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -16,7 +15,6 @@ use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyExceptio
 use Livewire\Livewire;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Category\Livewire\CategoryList;
-use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
 use Tests\Smoke\Concerns\ReadsAnExport;
 use Tests\TestCase;
 
@@ -32,7 +30,7 @@ final class CategoryImagesAdminSmokeTest extends TestCase
 
     private User $admin;
 
-    private SuperCategory $product;
+    private Category $product;
 
     protected function setUp(): void
     {
@@ -41,15 +39,17 @@ final class CategoryImagesAdminSmokeTest extends TestCase
         Storage::fake('public', ['url' => config('filesystems.disks.public.url')]);
         $this->admin = $this->makeUser(UserRole::Admin, 'images-admin');
         $this->actingAs($this->admin);
-        $this->product = SuperCategory::forType(SuperCategoryType::Product);
+        $this->product = Category::query()->create([
+            'business_type' => BusinessType::Product->value, 'name' => 'Grocery', 'slug' => 'grocery', 'sort_order' => 0,
+        ]);
     }
 
     public function test_forms_show_an_image_field_and_no_icon_field(): void
     {
         $this->get(route('admin.category.create'))->assertOk()
             ->assertSee('Image')->assertSee('800 × 800 px')->assertDontSee('Optional sprite id.');
-        $this->get(route('admin.super-category.edit', ['id' => $this->product->id]))->assertOk()
-            ->assertSee('Recommended: square')->assertDontSee('Sprite id from');
+        $this->get(route('admin.category.edit', ['id' => $this->product->id]))->assertOk()
+            ->assertSee('800 × 800 px')->assertDontSee('Optional sprite id.');
     }
 
     public function test_upload_is_validated_by_type_real_mime_and_size(): void
@@ -62,7 +62,7 @@ final class CategoryImagesAdminSmokeTest extends TestCase
 
         foreach ($cases as $file) {
             Livewire::test(CategoryForm::class)
-                ->set('form.super_category_id', (string) $this->product->id)
+                ->set('form.parent_id', (string) $this->product->id)
                 ->set('form.name', 'Fruits')
                 ->set('form.sort_order', '0')
                 ->set('image', $file)
@@ -71,14 +71,14 @@ final class CategoryImagesAdminSmokeTest extends TestCase
                 ->assertDispatched('crud-focus-invalid', field: 'image');
         }
 
-        $this->assertSame(0, Category::query()->count());
+        $this->assertSame(1, Category::query()->count(), 'Only the setUp category exists.');
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
     public function test_create_stores_a_random_name_under_categories(): void
     {
         Livewire::test(CategoryForm::class)
-            ->set('form.super_category_id', (string) $this->product->id)
+            ->set('form.parent_id', (string) $this->product->id)
             ->set('form.name', 'Fruits')
             ->set('form.sort_order', '0')
             ->set('image', UploadedFile::fake()->image('my fruits.png', 800, 800))
@@ -86,19 +86,19 @@ final class CategoryImagesAdminSmokeTest extends TestCase
             ->assertHasNoErrors()
             ->assertRedirect(route('admin.category.index'));
 
-        $path = (string) Category::query()->value('image_path');
+        $path = (string) Category::query()->where('name', 'Fruits')->value('image_path');
         $this->assertMatchesRegularExpression('#^categories/[A-Za-z0-9]{40}\.png$#', $path);
         Storage::disk('public')->assertExists($path);
     }
 
     public function test_replace_deletes_the_old_file_and_remove_clears_the_image(): void
     {
-        $form = fn () => Livewire::test(SuperCategoryForm::class, ['id' => $this->product->id]);
+        $form = fn () => Livewire::test(CategoryForm::class, ['id' => $this->product->id]);
 
         $form()->assertSeeHtml('<span data-upload-label>Upload</span>')
             ->set('image', UploadedFile::fake()->image('a.jpg', 800, 800))->call('submit')->assertHasNoErrors();
         $first = (string) $this->product->refresh()->image_path;
-        $this->assertStringStartsWith('super-categories/', $first);
+        $this->assertStringStartsWith('categories/', $first);
         Storage::disk('public')->assertExists($first);
 
         $form()->set('image', UploadedFile::fake()->image('b.webp', 800, 800))->call('submit')->assertHasNoErrors();
@@ -124,7 +124,7 @@ final class CategoryImagesAdminSmokeTest extends TestCase
     public function test_saving_without_a_file_keeps_the_image(): void
     {
         $category = Category::query()->create([
-            'super_category_id' => $this->product->id, 'name' => 'Tea', 'slug' => 'tea',
+            'parent_id' => $this->product->id, 'name' => 'Tea', 'slug' => 'tea',
             'image_path' => 'categories/abc123.png', 'sort_order' => 0,
         ]);
 
@@ -138,7 +138,7 @@ final class CategoryImagesAdminSmokeTest extends TestCase
     {
         Storage::disk('public')->put('products/1/keep.png', 'x');
         $category = Category::query()->create([
-            'super_category_id' => $this->product->id, 'name' => 'Odd', 'slug' => 'odd',
+            'parent_id' => $this->product->id, 'name' => 'Odd', 'slug' => 'odd',
             'image_path' => 'products/1/keep.png', 'sort_order' => 0,
         ]);
 
@@ -158,7 +158,7 @@ final class CategoryImagesAdminSmokeTest extends TestCase
     public function test_list_shows_a_thumbnail_and_export_carries_the_path(): void
     {
         Category::query()->create([
-            'super_category_id' => $this->product->id, 'name' => 'Rice', 'slug' => 'rice',
+            'parent_id' => $this->product->id, 'name' => 'Rice', 'slug' => 'rice',
             'image_path' => 'categories/Rice01.jpg', 'sort_order' => 0,
         ]);
 
@@ -174,7 +174,7 @@ final class CategoryImagesAdminSmokeTest extends TestCase
         foreach ([UserRole::Seller, UserRole::Customer] as $role) {
             $this->actingAs($this->makeUser($role, 'images-'.$role->value))
                 ->get(route('admin.category.create'))->assertForbidden();
-            $this->get(route('admin.super-category.edit', ['id' => $this->product->id]))->assertForbidden();
+            $this->get(route('admin.category.edit', ['id' => $this->product->id]))->assertForbidden();
         }
 
         auth()->logout();

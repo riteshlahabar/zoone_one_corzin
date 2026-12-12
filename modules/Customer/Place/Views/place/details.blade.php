@@ -29,7 +29,7 @@
                 <div>
                     <span class="listed">&check; LISTED BUSINESS</span>
                     <h1>{{ $store->store_name }}</h1>
-                    <span class="type">{{ $store->superCategory?->name }}</span>
+                    <span class="type">{{ $store->category?->name }}</span>
                 </div>
             </div>
 
@@ -73,7 +73,7 @@
                         </div>
                     @endif
                 @else
-                    <p class="about">{{ $store->store_name }} is a {{ strtolower((string) $store->superCategory?->name) ?: 'local' }}
+                    <p class="about">{{ $store->store_name }} is a {{ strtolower((string) $store->category?->name) ?: 'local' }}
                         business in {{ $store->city }}, listed and verified on ZOONE ONE.</p>
                     <ul class="info-list">
                         <li><span>Address</span><b>{{ $store->address_line }}, {{ $store->city }}, {{ $store->state }} {{ $store->pincode }}</b></li>
@@ -123,7 +123,7 @@
                         wire:key="rel-{{ $other->store->id }}">
                         <img src="{{ asset('assets/customer/placeholder.svg') }}" alt="" loading="lazy">
                         <b>{{ $other->store->store_name }}</b>
-                        <span>{{ $other->store->superCategory?->name }}{{ $other->distanceLabel() ? ' · '.$other->distanceLabel() : '' }}</span>
+                        <span>{{ $other->store->category?->name }}{{ $other->distanceLabel() ? ' · '.$other->distanceLabel() : '' }}</span>
                     </a>
                 @endforeach
             </div>

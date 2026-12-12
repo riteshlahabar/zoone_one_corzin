@@ -18,15 +18,15 @@
 
         <div class="field">
             <label>What do you want to list? <span class="req">*</span></label>
-            <div class="choices @error('superCategoryId') is-invalid @enderror" data-field="superCategoryId" tabindex="-1">
-                @foreach ($verticals as $vertical)
+            <div class="choices @error('businessType') is-invalid @enderror" data-field="businessType" tabindex="-1">
+                @foreach ($verticals as $value => $label)
                     <label class="choice">
-                        <input type="radio" name="superCategoryId" value="{{ $vertical->id }}" wire:model.live="superCategoryId">
-                        {{ $vertical->name }}
+                        <input type="radio" name="businessType" value="{{ $value }}" wire:model.live="businessType">
+                        {{ $label }}
                     </label>
                 @endforeach
             </div>
-            @error('superCategoryId')<div class="err">{{ $message }}</div>@enderror
+            @error('businessType')<div class="err">{{ $message }}</div>@enderror
         </div>
 
         @include('seller-auth::partials.input', ['name' => 'storeName', 'id' => 'business', 'label' => 'Business name', 'placeholder' => 'Enter your business / brand name', 'autocomplete' => 'organization'])

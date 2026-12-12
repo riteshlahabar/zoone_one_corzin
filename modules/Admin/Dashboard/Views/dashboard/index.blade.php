@@ -15,7 +15,6 @@
 
     <div class="row g-3">
         @foreach ([
-        ['label' => 'Super categories', 'value' => $verticalCount, 'icon' => 'fa-layer-group', 'tone' => 'primary', 'route' => 'admin.super-category.index'],
         ['label' => 'Categories', 'value' => $categoryCount, 'icon' => 'fa-tags', 'tone' => 'info', 'route' => 'admin.category.index'],
         ['label' => 'Pending sellers', 'value' => $pendingCount, 'icon' => 'fa-user-clock', 'tone' => 'warning', 'route' => 'admin.seller.index'],
         ['label' => 'Approved sellers', 'value' => $sellerCounts[SellerStatus::Approved->value] ?? 0, 'icon' => 'fa-user-check', 'tone' => 'success', 'route' => 'admin.seller.index'],
@@ -65,7 +64,7 @@
                                     <tr wire:key="new-seller-{{ $seller->id }}">
                                         <td class="f-w-600">{{ $seller->store_name }}</td>
                                         <td>{{ $seller->owner?->name ?? '—' }}</td>
-                                        <td>{{ $seller->superCategory?->name ?? '—' }}</td>
+                                        <td>{{ $seller->category?->name ?? '—' }}</td>
                                         <td>{{ $seller->city }}</td>
                                         <td><span class="badge badge-light-{{ $seller->status->colour() }}">{{ $seller->status->label() }}</span></td>
                                         <td>{{ \App\Support\IstDate::dateTime($seller->created_at) }}</td>

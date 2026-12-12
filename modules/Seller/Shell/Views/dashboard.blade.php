@@ -53,7 +53,7 @@
     <div class="card sd-hero sd-row">
         <div class="card-body d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
             <div>
-                <p class="mb-1 sd-muted f-12 text-uppercase">{{ $seller->superCategory->name ?? 'Store' }}</p>
+                <p class="mb-1 sd-muted f-12 text-uppercase">{{ $seller->category?->name ?? 'Store' }}</p>
                 <h3 class="mb-1 text-white">{{ $seller->store_name }}</h3>
                 <p class="mb-0 sd-muted">
                     <i class="fa-solid fa-calendar-day me-1" aria-hidden="true"></i>
@@ -108,7 +108,7 @@
             @include('seller-shell::partials.stat-tile', [
                 'label' => 'Minimum order',
                 'value' => $minOrder->format(),
-                'sub' => $seller->min_order_paise === null ? 'Inherited from the category' : 'Set by your store',
+                'sub' => $seller->min_order_paise === null ? 'No minimum' : 'Set by your store',
                 'icon' => 'fa-cart-shopping',
                 'tone' => 'secondary',
             ])

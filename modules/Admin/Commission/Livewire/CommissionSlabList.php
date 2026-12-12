@@ -56,7 +56,7 @@ class CommissionSlabList extends DataTable
         return TableConfig::make('Commission')
             ->columns([
                 Column::text('name', 'Slab')->sortable()->searchable(),
-                Column::text('vertical_label', 'Vertical'),
+                Column::text('vertical_label', 'Business type'),
                 Column::text('seller.store_name', 'Override for')->searchable(),
                 Column::text('rate_display', 'Rate')->sortable('rate_bps'),
                 Column::money('flat_fee_paise', 'Flat fee')->sortable(),
@@ -67,9 +67,9 @@ class CommissionSlabList extends DataTable
             ->filters([
                 Filter::boolean('is_active', 'Active'),
                 Filter::select(
-                    'super_category_id',
-                    'Vertical',
-                    app(CatalogRepositoryContract::class)->superCategoryOptions(),
+                    'business_type',
+                    'Business type',
+                    app(CatalogRepositoryContract::class)->businessTypeOptions(),
                 ),
                 Filter::select('scope', 'Kind', self::SCOPES)
                     ->custom()->placeholder('Shared and overrides'),
@@ -80,7 +80,7 @@ class CommissionSlabList extends DataTable
                 RowAction::edit(),
                 RowAction::delete()->confirm(
                     'Delete this commission slab?',
-                    'Deletion is refused while a vertical defaults to it or any order line was charged on it. Deactivate it instead — the history stays readable.',
+                    'Deletion is refused while it is the current default of a business type or any order line was charged on it. Deactivate it instead — the history stays readable.',
                     'Delete',
                 ),
             ])
@@ -88,7 +88,7 @@ class CommissionSlabList extends DataTable
             // almost always the one that started most recently.
             ->defaultSort('effective_from', 'desc')
             ->searchPlaceholder('Slab name or store…')
-            ->emptyMessage('No commission slabs yet. Every vertical needs one before its first order.')
+            ->emptyMessage('No commission slabs yet. A platform-wide slab is needed before the first order.')
             ->createButton('New slab', 'admin.commission.create')
             ->exportAs('commission-slabs');
     }

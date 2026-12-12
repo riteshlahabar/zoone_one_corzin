@@ -25,7 +25,7 @@ final class MarketplaceReportRepository implements MarketplaceReportRepositoryCo
         $window = fn (Builder $q) => $this->delivered($q, $from, $to);
 
         return Seller::query()
-            ->with(['superCategory:id,name', 'runningSubscription'])
+            ->with(['category:id,name,parent_id,business_type', 'runningSubscription'])
             ->withCount([
                 'items as items_count' => fn (Builder $q) => $q->standalone(),
                 'items as live_items_count' => fn (Builder $q) => $q->standalone()->where('status', ItemStatus::Published->value),
@@ -75,9 +75,9 @@ final class MarketplaceReportRepository implements MarketplaceReportRepositoryCo
         ];
     }
 
-    public function itemQuery(?DateTimeInterface $from = null, ?DateTimeInterface $to = null, ?int $superCategoryId = null): Builder
+    public function itemQuery(?DateTimeInterface $from = null, ?DateTimeInterface $to = null, ?string $businessType = null): Builder
     {
-        $sold = fn (Builder $q) => $q->whereHas('order', fn (Builder $o) => $this->inVertical($this->delivered($o, $from, $to), $superCategoryId));
+        $sold = fn (Builder $q) => $q->whereHas('order', fn (Builder $o) => $this->inVertical($this->delivered($o, $from, $to), $businessType));
 
         return Item::query()
             ->with(['seller:id,store_name', 'category:id,name'])
@@ -87,10 +87,10 @@ final class MarketplaceReportRepository implements MarketplaceReportRepositoryCo
             ->whereHas('orderLines', $sold);
     }
 
-    public function itemTotals(?DateTimeInterface $from = null, ?DateTimeInterface $to = null, ?int $superCategoryId = null): array
+    public function itemTotals(?DateTimeInterface $from = null, ?DateTimeInterface $to = null, ?string $businessType = null): array
     {
         $row = OrderLine::query()
-            ->whereHas('order', fn (Builder $o) => $this->inVertical($this->delivered($o, $from, $to), $superCategoryId))
+            ->whereHas('order', fn (Builder $o) => $this->inVertical($this->delivered($o, $from, $to), $businessType))
             ->selectRaw('COALESCE(SUM(quantity), 0) as units')
             ->selectRaw('ROUND(COALESCE(SUM(line_total), 0) * 100) as revenue')
             ->selectRaw('ROUND(COALESCE(SUM(commission), 0) * 100) as commission')

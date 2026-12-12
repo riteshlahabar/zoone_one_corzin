@@ -53,6 +53,6 @@ final class SellerActivityRepository implements SellerActivityRepositoryContract
 
     private function withContext(Builder $query): Builder
     {
-        return $query->with(['owner:id,name,email', 'superCategory:id,name', 'statusChangedBy:id,name']);
+        return $query->with(['owner:id,name,email', 'category:id,name,parent_id,business_type', 'statusChangedBy:id,name']);
     }
 }

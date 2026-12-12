@@ -41,7 +41,7 @@ class ProductReport extends DataTable
             ])
             ->filters([
                 Filter::dateRange('delivered', 'Delivered between')->custom(),
-                Filter::select('super_category_id', 'Vertical', app(CatalogRepositoryContract::class)->superCategoryOptions())->custom(),
+                Filter::select('business_type', 'Business type', app(CatalogRepositoryContract::class)->businessTypeOptions())->custom(),
             ])
             ->defaultSort('units_sold', 'desc')
             ->perPage(25)

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
-use App\Enums\SuperCategoryType;
+use App\Enums\BusinessType;
+use App\Models\Category;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Seller\Shell\SellerMenu;
@@ -24,7 +25,7 @@ final class SellerServicesMenuSmokeTest extends TestCase
 
     public function test_a_product_store_keeps_its_catalog_and_gets_no_services_group(): void
     {
-        $this->buildApprovedStore('menu-product', SuperCategoryType::Product);
+        $this->buildApprovedStore('menu-product', BusinessType::Product);
 
         $menu = $this->menu();
 
@@ -35,7 +36,7 @@ final class SellerServicesMenuSmokeTest extends TestCase
 
     public function test_a_services_store_gets_the_services_group_and_no_product_catalog(): void
     {
-        $this->buildApprovedStore('menu-service', SuperCategoryType::Service);
+        $this->buildApprovedStore('menu-service', BusinessType::Service);
 
         $menu = $this->menu();
 
@@ -49,7 +50,9 @@ final class SellerServicesMenuSmokeTest extends TestCase
 
     public function test_a_both_store_splits_products_and_services(): void
     {
-        $this->buildApprovedStore('menu-both', SuperCategoryType::Both);
+        $this->markTestSkipped('A store selling several business types returns with multi-category stores (decision #45).');
+
+        $this->buildApprovedStore('menu-both', BusinessType::Product);
 
         $menu = $this->menu();
 
@@ -60,7 +63,9 @@ final class SellerServicesMenuSmokeTest extends TestCase
 
     public function test_service_screens_highlight_the_services_group_only(): void
     {
-        $this->buildApprovedStore('menu-active', SuperCategoryType::Both);
+        $this->markTestSkipped('A store selling several business types returns with multi-category stores (decision #45).');
+
+        $this->buildApprovedStore('menu-active', BusinessType::Product);
         $this->actingAs($this->owner);
 
         $list = $this->get(route('seller.service.index'))->assertOk()->assertSee('My services')->getContent();
@@ -79,9 +84,9 @@ final class SellerServicesMenuSmokeTest extends TestCase
 
     public function test_the_service_edit_screen_keeps_all_services_open(): void
     {
-        $this->buildApprovedStore('menu-edit', SuperCategoryType::Service);
-        $category = $this->vertical->categories()->create([
-            'name' => 'Cleaning', 'slug' => 'cleaning', 'sort_order' => 1, 'is_active' => true,
+        $this->buildApprovedStore('menu-edit', BusinessType::Service);
+        $category = Category::query()->create([
+            'parent_id' => $this->marketplaceCategory->id, 'name' => 'Cleaning', 'slug' => 'cleaning', 'sort_order' => 1, 'is_active' => true,
         ]);
         $service = Item::query()->create([
             'seller_id' => $this->store->id, 'category_id' => $category->id, 'kind' => 'service',
@@ -97,7 +102,7 @@ final class SellerServicesMenuSmokeTest extends TestCase
 
     public function test_the_moved_routes_still_resolve_under_their_old_names(): void
     {
-        $this->buildApprovedStore('menu-routes', SuperCategoryType::Service);
+        $this->buildApprovedStore('menu-routes', BusinessType::Service);
         $this->actingAs($this->owner);
 
         foreach (['seller.service.index', 'seller.service.create', 'seller.booking.index',
@@ -108,7 +113,7 @@ final class SellerServicesMenuSmokeTest extends TestCase
 
     public function test_a_product_store_is_sent_from_the_services_list_to_its_catalog(): void
     {
-        $this->buildApprovedStore('menu-redirect', SuperCategoryType::Product);
+        $this->buildApprovedStore('menu-redirect', BusinessType::Product);
 
         $this->actingAs($this->owner)->get(route('seller.service.index'))
             ->assertRedirect(route('seller.item.index'));
@@ -117,7 +122,7 @@ final class SellerServicesMenuSmokeTest extends TestCase
     /** @return array<string, array<string, mixed>> groups keyed by label */
     private function menu(): array
     {
-        return collect(app(SellerMenu::class)->for($this->store->fresh('superCategory'), mayTrade: true))
+        return collect(app(SellerMenu::class)->for($this->store->fresh(), mayTrade: true))
             ->filter(fn (array $item) => isset($item['label']))
             ->keyBy('label')->all();
     }

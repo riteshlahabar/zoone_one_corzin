@@ -58,8 +58,6 @@ use Modules\Admin\Subscription\Livewire\SellerSubscriptionList;
 use Modules\Admin\Subscription\Livewire\SellerSubscriptionReview;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
-use Modules\Admin\SuperCategory\Livewire\SuperCategoryForm;
-use Modules\Admin\SuperCategory\Livewire\SuperCategoryList;
 
 /**
  * One provider for the Admin module. Presentation only — it registers routes,
@@ -71,8 +69,6 @@ class AdminServiceProvider extends ServiceProvider
     private const COMPONENTS = [
         'admin.login-form' => LoginForm::class,
         'admin.dashboard' => Dashboard::class,
-        'admin.super-category-list' => SuperCategoryList::class,
-        'admin.super-category-form' => SuperCategoryForm::class,
         'admin.category-list' => CategoryList::class,
         'admin.category-form' => CategoryForm::class,
         'admin.attribute-list' => AttributeList::class,

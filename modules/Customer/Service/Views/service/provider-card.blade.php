@@ -11,7 +11,7 @@
         <span class="tag">&check; VERIFIED</span>
     </div>
     <div class="provider-body">
-        <div class="provider-type">{{ $provider->superCategory?->name ?? 'Services' }}</div>
+        <div class="provider-type">{{ $provider->category?->name ?? 'Services' }}</div>
         <h3>{{ $provider->store_name }}</h3>
         <div class="provider-meta">
             @if ($rating && ! $rating->isUnrated())

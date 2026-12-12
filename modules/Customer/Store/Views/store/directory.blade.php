@@ -51,14 +51,14 @@
         </div>
 
         <div class="categories">
-            <button type="button" class="cat {{ $superCategoryId === 0 ? 'active' : '' }}"
-                wire:click="selectVertical(0)">
+            <button type="button" class="cat {{ $businessType === '' ? 'active' : '' }}"
+                wire:click="selectVertical('')">
                 <span aria-hidden="true">&#10022;</span>All stores
             </button>
             @foreach ($verticals as $vertical)
                 <button type="button"
-                    class="cat {{ $superCategoryId === (int) $vertical->id ? 'active' : '' }}"
-                    wire:click="selectVertical({{ (int) $vertical->id }})">
+                    class="cat {{ $businessType === $vertical->id ? 'active' : '' }}"
+                    wire:click="selectVertical('{{ $vertical->id }}')">
                     <span aria-hidden="true">&#9638;</span>{{ $vertical->name }}
                 </button>
             @endforeach

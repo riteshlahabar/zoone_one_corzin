@@ -43,7 +43,7 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
         $centroid = Pincode::isValid($pincode) ? $this->pincodes->centroid($pincode) : null;
         $directory = [
             'search' => (string) ($filters['search'] ?? ''),
-            'super_category_id' => (int) ($filters['super_category_id'] ?? 0),
+            'business_type' => (string) ($filters['business_type'] ?? ''),
             'open_now' => (bool) ($filters['open_now'] ?? false),
         ];
 
@@ -88,7 +88,7 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
     public function alsoNearby(Seller $place, ?string $pincode, int $limit): Collection
     {
         $centroid = Pincode::isValid((string) $pincode) ? $this->pincodes->centroid((string) $pincode) : null;
-        $sameVertical = ['super_category_id' => (int) $place->super_category_id, 'serves_pincode' => $pincode];
+        $sameVertical = ['business_type' => (string) $place->businessType()?->value, 'serves_pincode' => $pincode];
 
         $query = $this->sellers->publiclyListedQuery($sameVertical, 'name')->whereKeyNot($place->id);
 
@@ -106,7 +106,7 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
      * No measurable location: the directory's own SQL pagination, alphabetical,
      * narrowed to stores serving the pincode when one is set.
      *
-     * @param  array{search: string, super_category_id: int, open_now: bool}  $directory
+     * @param  array{search: string, business_type: string, open_now: bool}  $directory
      */
     private function unmeasuredPage(array $directory, string $pincode, int $perPage, int $page): LengthAwarePaginator
     {

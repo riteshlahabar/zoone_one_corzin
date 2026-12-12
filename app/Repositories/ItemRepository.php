@@ -35,8 +35,8 @@ final class ItemRepository implements ItemRepositoryContract
         return Item::query()
             ->standalone()
             ->with([
-                'seller:id,store_name,super_category_id',
-                'category:id,name,super_category_id',
+                'seller:id,store_name,category_id',
+                'category:id,name,parent_id,business_type',
             ]);
     }
 
@@ -62,9 +62,9 @@ final class ItemRepository implements ItemRepositoryContract
     {
         return $this->publiclyListed()
             ->with([
-                'seller:id,store_name,slug,city,status,pincode,is_open,prep_minutes,min_order_paise,delivery_fee_paise,delivery_type,return_policy',
-                'category:id,name,slug,parent_id,super_category_id',
-                'category.superCategory:id,name,slug',
+                'seller:id,store_name,slug,city,status,pincode,is_open,prep_minutes,min_order,delivery_fee,delivery_type,return_policy',
+                'category:id,name,slug,parent_id,business_type',
+                'category.parent:id,name,slug,business_type',
                 'seller.weeklyHours', 'seller.upcomingHolidays',
             ])
             ->whereKey($id)
@@ -190,8 +190,8 @@ final class ItemRepository implements ItemRepositoryContract
     {
         return Item::query()
             ->with([
-                'seller:id,store_name,status,super_category_id',
-                'seller.superCategory:id,name',
+                'seller:id,store_name,status,category_id',
+                'seller.category:id,name,parent_id,business_type',
                 'category:id,name',
                 'statusChangedBy:id,name',
             ])

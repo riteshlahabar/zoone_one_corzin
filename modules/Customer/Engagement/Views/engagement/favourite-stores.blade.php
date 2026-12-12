@@ -55,7 +55,7 @@
                                         wire:click="remove({{ (int) $row->seller_id }})">&hearts;</button>
                                 </div>
                                 <div class="eg-info">
-                                    <div class="eg-vendor">{{ $store?->superCategory?->name ?? 'Store' }}</div>
+                                    <div class="eg-vendor">{{ $store?->category?->name ?? 'Store' }}</div>
                                     <h3>
                                         @if ($trading)
                                             <a href="{{ route('customer.store', $row->seller_id) }}">{{ $row->store_name }}</a>

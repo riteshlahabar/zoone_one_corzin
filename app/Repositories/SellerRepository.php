@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\BusinessType;
 use App\Enums\DeliveryType;
 use App\Enums\SellerStatus;
 use App\Models\CommissionSlab;
 use App\Models\Seller;
 use App\Repositories\Concerns\FiltersOpenRightNow;
+use App\Repositories\Contracts\CommissionRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Support\IstDate;
@@ -34,7 +36,7 @@ final class SellerRepository implements SellerRepositoryContract
      * @var list<string>
      */
     public const PUBLIC_COLUMNS = [
-        'id', 'super_category_id', 'store_name', 'slug', 'status',
+        'id', 'category_id', 'store_name', 'slug', 'status',
         'phone', 'email', 'address_line', 'address_line_2', 'landmark', 'city', 'state', 'pincode',
         'lat', 'lng', 'zone_radius_km', 'covers_all_india', 'delivery_type',
         'is_open', 'prep_minutes', 'description', 'logo_path', 'cover_path',
@@ -66,7 +68,7 @@ final class SellerRepository implements SellerRepositoryContract
     public function query(): Builder
     {
         return Seller::query()
-            ->with(['owner:id,name,email', 'superCategory:id,name'])
+            ->with(['owner:id,name,email', 'category:id,name,parent_id,business_type'])
             ->withCount([
                 'documents',
                 'documents as unverified_documents_count' => fn (Builder $q) => $q->whereNull('verified_at'),
@@ -83,7 +85,7 @@ final class SellerRepository implements SellerRepositoryContract
         return Seller::query()
             ->with([
                 'owner:id,name,email,phone',
-                'superCategory:id,name,requires_prescription',
+                'category:id,name,parent_id,business_type',
                 'category:id,name',
                 'documents',
                 'statusChangedBy:id,name',
@@ -98,7 +100,7 @@ final class SellerRepository implements SellerRepositoryContract
         return Seller::query()
             ->trading()
             ->select(self::PUBLIC_COLUMNS)
-            ->with(['superCategory:id,name', ...self::HOURS])
+            ->with(['category:id,name,parent_id,business_type', ...self::HOURS])
             ->when(
                 Pincode::isValid((string) $servesPincode),
                 fn (Builder $q) => $q->whereIn('id', $this->servingStores->idsServingPincode((string) $servesPincode))
@@ -117,22 +119,22 @@ final class SellerRepository implements SellerRepositoryContract
      * `serves_pincode` is the header's location rather than one of the
      * screen's own filters, which is why `clearFilters()` cannot drop it.
      *
-     * @param  array{search?: ?string, super_category_id?: ?int, fulfilment?: ?string, open_now?: bool, serves_pincode?: ?string}  $filters
+     * @param  array{search?: ?string, business_type?: ?string, fulfilment?: ?string, open_now?: bool, serves_pincode?: ?string}  $filters
      */
     public function publiclyListedQuery(array $filters = [], string $sort = 'name'): Builder
     {
         [$column, $direction] = self::PUBLIC_SORTS[$sort] ?? self::PUBLIC_SORTS['name'];
 
         $search = trim((string) ($filters['search'] ?? ''));
-        $vertical = (int) ($filters['super_category_id'] ?? 0);
+        $type = BusinessType::tryFrom((string) ($filters['business_type'] ?? ''));
         $fulfilment = (string) ($filters['fulfilment'] ?? '');
 
         return Seller::query()
             ->trading()
             ->select(self::PUBLIC_COLUMNS)
-            ->with(['superCategory:id,name,slug,min_order_paise', ...self::HOURS])
+            ->with(['category:id,name,parent_id,business_type', ...self::HOURS])
             ->when($search !== '', fn (Builder $q) => $this->matchNameCityOrPincode($q, $search))
-            ->when($vertical > 0, fn (Builder $q) => $q->inVertical($vertical))
+            ->when($type !== null, fn (Builder $q) => $q->ofBusinessType($type))
             // Mirrors DeliveryType::allowsDelivery() / allowsPickup(), so a
             // store offering both stays in either list.
             ->when(
@@ -161,7 +163,7 @@ final class SellerRepository implements SellerRepositoryContract
         return Seller::query()
             ->trading()
             ->select(self::PUBLIC_COLUMNS)
-            ->with(['superCategory:id,name,slug,min_order_paise', ...self::HOURS])
+            ->with(['category:id,name,parent_id,business_type', ...self::HOURS])
             ->whereKey($id)
             ->first();
     }
@@ -251,13 +253,13 @@ final class SellerRepository implements SellerRepositoryContract
             ->effectiveOn($today)
             ->orderByDesc('effective_from')
             ->first()
-            ?? $seller->superCategory?->defaultCommissionSlab;
+            ?? app(CommissionRepositoryContract::class)->sharedDefault($seller->businessType());
     }
 
     public function latestRegistered(int $limit = 5): Collection
     {
         return Seller::query()
-            ->with(['owner:id,name,email', 'superCategory:id,name'])
+            ->with(['owner:id,name,email', 'category:id,name,parent_id,business_type'])
             ->latest('created_at')
             ->latest('id')
             ->limit($limit)

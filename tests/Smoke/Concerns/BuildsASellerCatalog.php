@@ -6,10 +6,9 @@ namespace Tests\Smoke\Concerns;
 
 use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\UpsertItemAction;
-use App\Enums\SuperCategoryType;
+use App\Enums\BusinessType;
 use App\Models\Category;
 use App\Models\Item;
-use App\Models\SuperCategory;
 use Illuminate\Http\Testing\File;
 use Illuminate\Http\UploadedFile;
 use Modules\Seller\Catalog\Livewire\ItemList;
@@ -44,10 +43,10 @@ trait BuildsASellerCatalog
      */
     private function makeForeignCategory(): Category
     {
-        $vertical = SuperCategory::forType(SuperCategoryType::Service);
+        $vertical = BusinessType::Service;
 
         return Category::query()->create([
-            'super_category_id' => $vertical->id,
+            'business_type' => $vertical->value,
             'name' => 'Syrups',
             'slug' => 'syrups',
             'sort_order' => 1,

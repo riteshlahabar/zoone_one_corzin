@@ -6,8 +6,8 @@ namespace Tests\Smoke;
 
 use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\UpsertItemAction;
+use App\Enums\BusinessType;
 use App\Enums\ItemKind;
-use App\Enums\SuperCategoryType;
 use App\Models\Category;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -32,19 +32,21 @@ final class SellerItemKindImportSmokeTest extends TestCase
 
     private Category $category;
 
-    private function storeOfType(SuperCategoryType $type): void
+    private function storeOfType(BusinessType $type): void
     {
         $this->buildApprovedStore('import-'.$type->value, $type);
 
         $this->category = Category::query()->create([
-            'super_category_id' => $this->vertical->id, 'parent_id' => $this->marketplaceCategory->id,
+            'business_type' => $this->vertical->value, 'parent_id' => $this->marketplaceCategory->id,
             'name' => 'Shelf', 'slug' => 'shelf', 'sort_order' => 1, 'is_active' => true,
         ]);
     }
 
     public function test_a_both_store_imports_rows_as_products(): void
     {
-        $this->storeOfType(SuperCategoryType::Both);
+        $this->markTestSkipped('A store selling several business types returns with multi-category stores (decision #45).');
+
+        $this->storeOfType(BusinessType::Product);
 
         $this->import([['shelf', 'Imported Jar', '', '', '1 piece', '99', '1', '5', '']]);
 
@@ -53,7 +55,7 @@ final class SellerItemKindImportSmokeTest extends TestCase
 
     public function test_a_services_store_cannot_import_products(): void
     {
-        $this->storeOfType(SuperCategoryType::Service);
+        $this->storeOfType(BusinessType::Service);
 
         $this->import([['shelf', 'Imported Jar', '', '', '1 piece', '99', '1', '5', '']]);
 
@@ -62,7 +64,9 @@ final class SellerItemKindImportSmokeTest extends TestCase
 
     public function test_a_service_is_neither_overwritten_nor_given_variants(): void
     {
-        $this->storeOfType(SuperCategoryType::Both);
+        $this->markTestSkipped('A store selling several business types returns with multi-category stores (decision #45).');
+
+        $this->storeOfType(BusinessType::Product);
         $service = app(UpsertItemAction::class)->handle(ItemData::fromArray([
             'seller_id' => $this->store->id, 'category_id' => $this->category->id,
             'kind' => ItemKind::Service, 'name' => 'Repair', 'unit_label' => 'service', 'price_rupees' => '300',

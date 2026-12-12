@@ -203,8 +203,8 @@ final class AdminReportSmokeTest extends TestCase
         Livewire::test(SystemSettings::class)
             ->assertSee('Off — cash / offline')
             ->assertSee('GST rates')
-            ->assertSee($this->vertical->name)
-            ->assertSee($this->vertical->minOrder()->format())
+            // The per-vertical settings card is gone with the super categories (decision #63).
+            ->assertDontSee('Minimum order')
             ->assertDontSee('secret')
             ->assertDontSee((string) config('app.key'));
     }

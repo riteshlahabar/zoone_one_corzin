@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
-use App\Enums\SuperCategoryType;
+use App\Enums\BusinessType;
 use App\Models\Category;
-use App\Models\SuperCategory;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -32,10 +31,10 @@ final class CustomerCategoriesSmokeTest extends TestCase
     {
         parent::setUp();
 
-        // The three fixed rows: Product (1) and Services (2) live, Both (3) off.
-        $food = $this->typedVertical(SuperCategoryType::Product, true, 9900);
-        $water = $this->typedVertical(SuperCategoryType::Service, true, 0, subscription: true);
-        $hidden = $this->typedVertical(SuperCategoryType::Both, false);
+        // Product and Service have live categories; Food has only a switched-off one.
+        $food = BusinessType::Product;
+        $water = BusinessType::Service;
+        $hidden = BusinessType::Food;
 
         $biryani = $this->makeCategory($food, 'Biryani', 'biryani');
         $this->makeCategory($food, 'Retired Snacks', 'retired-snacks', active: false);
@@ -45,7 +44,7 @@ final class CustomerCategoriesSmokeTest extends TestCase
         $this->makeCategory($food, 'Old Recipe', 'old-recipe', parent: $biryani, active: false);
 
         $this->makeCategory($water, 'Twenty Litre Cans', 'twenty-litre-cans');
-        $this->makeCategory($hidden, 'Hidden Branch', 'hidden-branch');
+        $this->makeCategory($hidden, 'Hidden Branch', 'hidden-branch', active: false);
     }
 
     /** A guest reaches the directory, and it is the real component that answers. */
@@ -67,17 +66,13 @@ final class CustomerCategoriesSmokeTest extends TestCase
 
         $this->assertIsString($html);
         $this->assertStringContainsString('id="vertical-product"', $html);
-        $this->assertStringContainsString('id="vertical-services"', $html);
+        $this->assertStringContainsString('id="vertical-service"', $html);
         $this->assertStringContainsString('href="#vertical-product"', $html);
 
         $this->assertTrue(
-            mb_strpos($html, 'id="vertical-product"') < mb_strpos($html, 'id="vertical-services"'),
-            'Verticals must render in sort_order'
+            mb_strpos($html, 'id="vertical-product"') < mb_strpos($html, 'id="vertical-service"'),
+            'Business types render Product, Food, Service'
         );
-
-        // Behaviour columns, formatted through Money — never a float.
-        $this->assertStringContainsString('Minimum order ₹99.00', $html);
-        $this->assertStringContainsString('Repeat deliveries can be scheduled.', $html);
     }
 
     /** Each card links to the one listing screen by slug, and counts live children. */
@@ -99,7 +94,7 @@ final class CustomerCategoriesSmokeTest extends TestCase
     {
         $response = $this->get(route('customer.categories'))->assertOk();
 
-        $response->assertDontSee('id="vertical-both"', false);
+        $response->assertDontSee('id="vertical-food"', false);
         $response->assertDontSee('Hidden Branch');
         $response->assertDontSee('Retired Snacks');
         $response->assertDontSee(route('customer.catalog', ['category' => 'hidden-branch']), false);
@@ -110,24 +105,21 @@ final class CustomerCategoriesSmokeTest extends TestCase
     {
         $verticals = app(CatalogRepositoryContract::class)->publicDirectory();
 
-        $this->assertSame(['Product', 'Services'], $verticals->pluck('name')->all());
+        $this->assertSame(['Product', 'Service'], $verticals->pluck('name')->all());
 
-        $food = $verticals->firstWhere('type', SuperCategoryType::Product);
+        $food = $verticals->firstWhere('type', BusinessType::Product);
         $this->assertNotNull($food);
         $this->assertSame(['Biryani'], $food->rootCategories->pluck('name')->all());
         $this->assertSame(1, (int) $food->rootCategories->first()->children_count);
     }
 
-    /** A live typed row with no live root category is not a section on the page. */
-    public function test_a_super_category_without_active_root_categories_is_left_out(): void
+    /** A business type with no live marketplace category is not a section on the page. */
+    public function test_a_business_type_without_active_root_categories_is_left_out(): void
     {
-        SuperCategory::forType(SuperCategoryType::Both)->forceFill(['is_active' => true])->save();
-        Category::query()->where('slug', 'hidden-branch')->update(['is_active' => false]);
-
         $verticals = app(CatalogRepositoryContract::class)->publicDirectory();
 
-        $this->assertSame(['Product', 'Services'], $verticals->pluck('name')->all());
-        $this->get(route('customer.categories'))->assertOk()->assertDontSee('id="vertical-both"', false);
+        $this->assertSame(['Product', 'Service'], $verticals->pluck('name')->all());
+        $this->get(route('customer.categories'))->assertOk()->assertDontSee('id="vertical-food"', false);
     }
 
     /** Chrome comes from the shell exactly once; the page prints none of its own. */
@@ -175,7 +167,6 @@ final class CustomerCategoriesSmokeTest extends TestCase
     public function test_an_empty_catalogue_offers_the_store_directory(): void
     {
         Category::query()->update(['is_active' => false]);
-        SuperCategory::query()->update(['is_active' => false]);
 
         $this->get(route('customer.categories'))
             ->assertOk()
@@ -192,33 +183,15 @@ final class CustomerCategoriesSmokeTest extends TestCase
             ->assertViewHas('verticals', fn ($verticals): bool => $verticals->count() === 2);
     }
 
-    /** One of the three migration-seeded rows, with the behaviour columns this test reads. */
-    private function typedVertical(
-        SuperCategoryType $type,
-        bool $active,
-        int $minOrderPaise = 0,
-        bool $subscription = false,
-    ): SuperCategory {
-        $vertical = SuperCategory::forType($type);
-
-        $vertical->forceFill([
-            'is_active' => $active,
-            'allows_subscription' => $subscription,
-            'min_order_paise' => $minOrderPaise,
-        ])->save();
-
-        return $vertical;
-    }
-
     private function makeCategory(
-        SuperCategory $vertical,
+        BusinessType $vertical,
         string $name,
         string $slug,
         ?Category $parent = null,
         bool $active = true,
     ): Category {
         return Category::query()->create([
-            'super_category_id' => $vertical->id,
+            'business_type' => $parent === null ? $vertical->value : null,
             'parent_id' => $parent?->id,
             'name' => $name,
             'slug' => $slug,

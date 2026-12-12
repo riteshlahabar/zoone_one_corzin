@@ -28,8 +28,8 @@
             <nav class="crumb" aria-label="Breadcrumb">
                 <a href="{{ route('customer.home') }}">Home</a> &rsaquo;
                 <a href="{{ route('customer.categories') }}">Categories</a>
-                @if ($shelf->superCategory)
-                    &rsaquo; {{ $shelf->superCategory->name }}
+                @if ($shelf->businessType())
+                    &rsaquo; {{ $shelf->businessType()->label() }}
                 @endif
                 &rsaquo; {{ $shelf->name }}
             </nav>

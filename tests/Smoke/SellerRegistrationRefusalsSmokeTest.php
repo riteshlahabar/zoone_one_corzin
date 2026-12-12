@@ -41,7 +41,7 @@ final class SellerRegistrationRefusalsSmokeTest extends TestCase
     {
         $this->fillTheForm([
             'storeName' => '',
-            'superCategoryId' => null,
+            'businessType' => null,
             'addressLine' => '',
             'pincode' => '',
             'ownerName' => '',
@@ -53,7 +53,7 @@ final class SellerRegistrationRefusalsSmokeTest extends TestCase
             ->call('submit')
             ->assertHasErrors([
                 'storeName' => 'required',
-                'superCategoryId' => 'required',
+                'businessType' => 'required',
                 'addressLine' => 'required',
                 'pincode' => 'required',
                 'ownerName' => 'required',
@@ -81,14 +81,14 @@ final class SellerRegistrationRefusalsSmokeTest extends TestCase
         $this->assertSame(0, SellerAccountEvent::query()->count());
     }
 
-    /** An inactive vertical is not offered, and is refused if posted anyway. */
-    public function test_an_inactive_vertical_is_refused(): void
+    /** A type whose only category was switched off is not offered, and is refused if posted anyway. */
+    public function test_a_type_without_a_live_category_is_refused(): void
     {
-        $this->vertical->update(['is_active' => false]);
+        $this->registrationCategory->update(['is_active' => false]);
 
         $this->fillTheForm()
             ->call('submit')
-            ->assertHasErrors('superCategoryId');
+            ->assertHasErrors('businessType');
 
         $this->assertNothingWasWritten();
     }

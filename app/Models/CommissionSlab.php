@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\BusinessType;
 use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
 use DateTimeInterface;
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * used is snapshotted onto the order, so editing a slab never rewrites history.
  */
 #[Fillable([
-    'name', 'super_category_id', 'seller_id', 'rate_bps',
+    'name', 'business_type', 'seller_id', 'rate_bps',
     'flat_fee_paise', 'effective_from', 'effective_to', 'is_active',
 ])]
 class CommissionSlab extends Model
@@ -34,17 +35,13 @@ class CommissionSlab extends Model
     protected function casts(): array
     {
         return [
+            'business_type' => BusinessType::class,
             'rate_bps' => 'integer',
             'flat_fee' => 'decimal:2',
             'effective_from' => 'date',
             'effective_to' => 'date',
             'is_active' => 'boolean',
         ];
-    }
-
-    public function superCategory(): BelongsTo
-    {
-        return $this->belongsTo(SuperCategory::class);
     }
 
     public function seller(): BelongsTo
@@ -74,14 +71,14 @@ class CommissionSlab extends Model
     }
 
     /**
-     * Which vertical this slab prices. A null super_category_id is not missing
+     * Which business type this slab prices. A null business_type is not missing
      * data — it is the platform-wide slab any vertical may point its default
      * at — so it must not render as the kit's em dash for an empty cell.
      */
     protected function verticalLabel(): Attribute
     {
         return Attribute::get(
-            fn (): string => $this->superCategory?->name ?? 'Every vertical',
+            fn (): string => $this->business_type?->label() ?? 'Every business type',
         );
     }
 

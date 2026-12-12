@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Catalog\Livewire\Concerns;
 
+use App\Enums\BusinessType;
 use App\Enums\FoodType;
 use App\Livewire\Crud\Config\Field;
 use App\Models\CartLine;
@@ -16,7 +17,7 @@ use Illuminate\Validation\Rule;
  * food type — with their rules, messages and load values.
  *
  * Food type is offered only when the store's super-category has
- * uses_food_type on: a flag admin edits, never a slug test.
+ * the Food business type of its marketplace category.
  */
 trait HandlesItemExtras
 {
@@ -109,6 +110,6 @@ trait HandlesItemExtras
 
     private function usesFoodType(): bool
     {
-        return (bool) $this->store()->superCategory?->uses_food_type;
+        return $this->store()->loadMissing('category.parent')->businessType() === BusinessType::Food;
     }
 }

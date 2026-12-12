@@ -18,7 +18,7 @@ trait ValidatesRegistration
 {
     /** On-screen order, for the scroll-to-first-invalid rule. */
     private const FIELD_ORDER = [
-        'ownerName', 'phone', 'email', 'superCategoryId', 'storeName',
+        'ownerName', 'phone', 'email', 'businessType', 'storeName',
         'addressLine', 'addressLine2', 'landmark', 'city', 'state', 'pincode', 'categoryId', 'password', 'acceptTerms', 'otp',
     ];
 
@@ -58,8 +58,8 @@ trait ValidatesRegistration
             'phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/',
                 Rule::unique('users', 'phone')->where('role', UserRole::Seller->value)],
             'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')],
-            'superCategoryId' => ['required', 'integer',
-                Rule::exists('super_categories', 'id')->whereNotNull('type')->where('is_active', true)],
+            // Only a type with a live marketplace category: the store needs one (decision #49).
+            'businessType' => ['required', Rule::in(array_keys($this->verticals()))],
             'storeName' => ['required', 'string', 'max:150'],
             'addressLine' => ['required', 'string', 'max:255'],
             'addressLine2' => ['nullable', 'string', 'max:255'],
@@ -89,9 +89,8 @@ trait ValidatesRegistration
             'email.email' => 'That does not look like a valid email address.',
             'email.unique' => 'An account already uses that email address. Sign in instead.',
             'email.max' => 'An email address cannot exceed 150 characters.',
-            'superCategoryId.required' => 'Choose what you want to list: Products, Services or Both.',
-            'superCategoryId.integer' => 'Choose what you want to list: Products, Services or Both.',
-            'superCategoryId.exists' => 'Choose Products, Services or Both.',
+            'businessType.required' => 'Choose what you want to list: Products, Food or Services.',
+            'businessType.in' => 'Choose Products, Food or Services.',
             'storeName.required' => 'Enter your business or brand name.',
             'storeName.max' => 'A business name cannot exceed 150 characters.',
             'addressLine.required' => 'Enter address line 1: shop number, building and street.',

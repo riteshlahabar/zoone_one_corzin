@@ -8,25 +8,19 @@ use App\Enums\ItemKind;
 use App\Models\Seller;
 
 /**
- * Which item kinds a store may list, read off its super-category's type:
- * a Product store lists products, a Services store services, a Both store
- * either. A store whose super-category carries no type is treated as a
- * product store, the column's default.
+ * What a store may list, from the business type of its marketplace category
+ * (decision #49): Product and Food add items, Service adds services. A store
+ * whose category has no type yet (none picked, or left untyped by the
+ * migration) keeps listing products, as it did before.
  */
 final class SellerItemKinds
 {
     /** @return list<ItemKind> */
     public static function for(Seller $seller): array
     {
-        $type = $seller->superCategory?->type;
+        $type = $seller->loadMissing('category.parent')->businessType();
 
-        if ($type === null) {
-            return [ItemKind::Product];
-        }
-
-        $preset = $type->presetKind();
-
-        return $preset !== null ? [$preset] : [ItemKind::Product, ItemKind::Service];
+        return [$type?->itemKind() ?? ItemKind::Product];
     }
 
     public static function allows(Seller $seller, ItemKind $kind): bool
@@ -34,7 +28,7 @@ final class SellerItemKinds
         return in_array($kind, self::for($seller), true);
     }
 
-    /** Whether the store chooses per item (a Both store) rather than being preset. */
+    /** Whether the store picks between products and services (from several business types, with stores). */
     public static function chooses(Seller $seller): bool
     {
         return count(self::for($seller)) > 1;

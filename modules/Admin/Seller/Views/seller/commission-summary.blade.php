@@ -12,7 +12,7 @@
         <div class="col-12">
             <div class="alert alert-warning dark mb-0">
                 <p class="mb-0">
-                    No commission applies to this store yet — its vertical has no default slab.
+                    No commission applies to this store yet — its business type has no default slab.
                     The override below will be the first rate it pays.
                 </p>
             </div>

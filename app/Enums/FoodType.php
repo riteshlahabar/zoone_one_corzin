@@ -8,7 +8,7 @@ use App\Enums\Concerns\HasOptions;
 
 /**
  * The veg / non-veg mark on a food item. Offered only where the item's
- * super-category has uses_food_type switched on; everything else stays
+ * Food business type (decision #51); everything else stays
  * NotApplicable and shows no mark.
  */
 enum FoodType: string

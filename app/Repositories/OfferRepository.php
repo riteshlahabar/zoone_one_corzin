@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\BusinessType;
 use App\Enums\CouponType;
 use App\Models\Coupon;
 use App\Models\Seller;
@@ -33,7 +34,7 @@ final class OfferRepository implements OfferRepositoryContract
 
     public function liveOffersQuery(array $filters, string $sort, ?array $sellerIds, DateTimeInterface $now): Builder
     {
-        $query = $this->visible($sellerIds, $now)->with('seller.superCategory');
+        $query = $this->visible($sellerIds, $now)->with('seller.category');
 
         $this->applyFilters($query, $filters, $now);
 
@@ -48,7 +49,7 @@ final class OfferRepository implements OfferRepositoryContract
     public function findLiveOffer(int $id, ?array $sellerIds, DateTimeInterface $now): ?Coupon
     {
         return $this->visible($sellerIds, $now)
-            ->with('seller.superCategory')
+            ->with('seller.category')
             ->whereKey($id)
             ->first();
     }
@@ -63,11 +64,11 @@ final class OfferRepository implements OfferRepositoryContract
         return $this->live(Coupon::query()->select('coupons.*')->whereIn('seller_id', $stores), $now);
     }
 
-    /** @param  array{search?: string, super_category_id?: int, deal?: string}  $filters */
+    /** @param  array{search?: string, business_type?: string, deal?: string}  $filters */
     private function applyFilters(Builder $query, array $filters, DateTimeInterface $now): void
     {
         $search = trim((string) ($filters['search'] ?? ''));
-        $vertical = (int) ($filters['super_category_id'] ?? 0);
+        $vertical = BusinessType::tryFrom((string) ($filters['business_type'] ?? ''));
 
         if ($search !== '') {
             $like = '%'.addcslashes($search, '%_\\').'%';
@@ -76,8 +77,8 @@ final class OfferRepository implements OfferRepositoryContract
                 ->orWhereHas('seller', fn (Builder $s) => $s->where('store_name', 'like', $like)));
         }
 
-        if ($vertical > 0) {
-            $query->whereHas('seller', fn (Builder $s) => $s->where('super_category_id', $vertical));
+        if ($vertical !== null) {
+            $query->whereHas('seller', fn (Builder $s) => $s->ofBusinessType($vertical));
         }
 
         match ((string) ($filters['deal'] ?? '')) {

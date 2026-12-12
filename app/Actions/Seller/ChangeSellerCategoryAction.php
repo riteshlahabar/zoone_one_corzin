@@ -37,12 +37,12 @@ final class ChangeSellerCategoryAction
         $category = Category::query()
             ->roots()
             ->active()
-            ->inVertical((int) $seller->super_category_id)
+            ->whereNotNull('business_type')
             ->find($categoryId);
 
         if ($category === null) {
             throw new SellerCategoryBlockedException(
-                'Choose an active marketplace category offered for this store type.', self::FIELD,
+                'Choose an active marketplace category.', self::FIELD,
             );
         }
 

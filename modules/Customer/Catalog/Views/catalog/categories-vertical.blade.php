@@ -1,8 +1,8 @@
 {{--
     One vertical of the directory: the design's `.sectionhead` + `.category-grid`
-    block, filled from a `SuperCategory` row and its active root categories.
+    block, filled from one business type (Product, Food, Service) and its active marketplace categories.
 
-    Expects: $vertical (SuperCategory, with rootCategories loaded and their
+    Expects: $vertical (business type group, with rootCategories loaded and their
     children counted) and $soft (bool — alternating background, the design's
     `.section.soft`).
 
@@ -21,15 +21,6 @@
                 <h2>Shop {{ $vertical->name }} by category</h2>
                 <p>
                     Browse every {{ $vertical->name }} category from stores near you.
-                    @if (! $vertical->minOrder()->isZero())
-                        Minimum order {{ $vertical->minOrder()->format() }}.
-                    @endif
-                    @if ($vertical->requires_prescription)
-                        A valid prescription is needed at checkout.
-                    @endif
-                    @if ($vertical->allows_subscription)
-                        Repeat deliveries can be scheduled.
-                    @endif
                 </p>
             </div>
             </div>

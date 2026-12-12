@@ -139,7 +139,7 @@ final class ServicePhotosSmokeTest extends TestCase
             'role' => UserRole::Seller, 'is_active' => true,
         ]);
         $rival = Seller::query()->create([
-            'user_id' => $rivalUser->id, 'super_category_id' => $this->vertical->id,
+            'user_id' => $rivalUser->id, 'business_type' => $this->vertical->value,
             'store_name' => 'Rival Store', 'slug' => 'rival-store', 'phone' => '9900110033',
             'address_line' => '2 Test Road', 'city' => 'Pune', 'state' => 'Maharashtra',
             'pincode' => '411001', 'lat' => '18.52', 'lng' => '73.85', 'zone_radius_km' => '5.00',

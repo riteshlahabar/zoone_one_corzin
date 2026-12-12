@@ -39,8 +39,7 @@ final class UpdateCategoryAction
 
     private function slugFor(Category $category, CategoryData $data): string
     {
-        $unchanged = $data->name === $category->name
-            && $data->superCategoryId === (int) $category->super_category_id;
+        $unchanged = $data->name === $category->name;
 
         if ($unchanged) {
             return (string) $category->slug;
@@ -50,14 +49,14 @@ final class UpdateCategoryAction
 
         return $this->freeSlug(
             $data->slug,
-            fn (string $s): bool => $this->catalog->categorySlugExists($s, $data->superCategoryId, $id),
+            fn (string $s): bool => $this->catalog->categorySlugExists($s, $id),
         );
     }
 
     private function assertMoveKeepsLinks(Category $category, CategoryData $data): void
     {
         $parentChanged = $data->parentId !== ($category->parent_id === null ? null : (int) $category->parent_id);
-        $verticalChanged = $data->superCategoryId !== (int) $category->super_category_id;
+        $verticalChanged = $category->parent_id === null && $data->businessType !== $category->business_type;
 
         if ($data->parentId !== null && $category->parent_id === null
             && ($category->children()->exists() || $category->sellers()->exists() || $category->items()->exists())) {
@@ -70,7 +69,7 @@ final class UpdateCategoryAction
 
         if ($verticalChanged && $data->parentId === null
             && ($category->sellers()->exists() || $category->items()->exists() || $category->children()->exists())) {
-            $this->refuse(self::FIELD_VERTICAL, 'This category is in use by sellers, products or subcategories, so its super category cannot change.');
+            $this->refuse(self::FIELD_VERTICAL, 'This category is in use by sellers, products or subcategories, so its business type cannot change. Product, Food and Service listings are never converted.');
         }
     }
 }

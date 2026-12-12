@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Seller\Livewire;
 
+use App\Enums\BusinessType;
 use App\Enums\SellerStatus;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
@@ -30,7 +31,7 @@ class SellerList extends DataTable
             ->columns([
                 Column::text('store_name', 'Store')->sortable()->searchable(),
                 Column::text('owner.name', 'Owner')->searchable(),
-                Column::text('superCategory.name', 'Vertical'),
+                Column::text('category.name', 'Category'),
                 Column::text('city', 'City')->sortable()->searchable(),
                 Column::text('phone', 'Phone')->searchable(),
                 Column::badge('status', 'Status')->sortable(),
@@ -44,11 +45,7 @@ class SellerList extends DataTable
             ])
             ->filters([
                 Filter::select('status', 'Status', SellerStatus::options()),
-                Filter::select(
-                    'super_category_id',
-                    'Vertical',
-                    app(CatalogRepositoryContract::class)->superCategoryOptions(),
-                ),
+                Filter::select('business_type', 'Business type', app(CatalogRepositoryContract::class)->businessTypeOptions())->custom(),
                 Filter::select('kyc', 'KYC', ['pending' => 'Pending', 'done' => 'All verified'])->custom(),
                 Filter::dateRange('created_at', 'Applied'),
             ])
@@ -65,6 +62,12 @@ class SellerList extends DataTable
 
     protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
     {
+        if ($key === 'business_type' && ($type = BusinessType::tryFrom((string) $value)) !== null) {
+            $query->ofBusinessType($type);
+
+            return;
+        }
+
         if ($key !== 'kyc') {
             return;
         }

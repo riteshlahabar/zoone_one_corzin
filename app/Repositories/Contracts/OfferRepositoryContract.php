@@ -36,7 +36,7 @@ interface OfferRepositoryContract
     public const ENDING_SOON_DAYS = 3;
 
     /**
-     * @param  array{search?: string, super_category_id?: int, deal?: string}  $filters
+     * @param  array{search?: string, business_type?: string, deal?: string}  $filters
      * @param  list<int>|null  $sellerIds
      */
     public function liveOffersQuery(array $filters, string $sort, ?array $sellerIds, DateTimeInterface $now): Builder;

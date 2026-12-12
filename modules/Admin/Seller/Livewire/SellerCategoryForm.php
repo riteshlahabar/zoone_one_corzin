@@ -86,7 +86,7 @@ class SellerCategoryForm extends ResourceForm
     /** @return array<int, string> */
     private function options(): array
     {
-        return app(CatalogRepositoryContract::class)->activeCategoryOptions((int) $this->seller()->super_category_id);
+        return app(CatalogRepositoryContract::class)->activeCategoryOptions();
     }
 
     private function seller(): Seller

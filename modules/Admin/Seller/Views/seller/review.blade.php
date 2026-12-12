@@ -10,7 +10,7 @@
                     <div>
                         <h4 class="mb-1">{{ $seller->store_name }}</h4>
                         <p class="f-light mb-0">
-                            {{ $seller->superCategory->name }} ·
+                            {{ $seller->category?->name ?? 'No category' }} ·
                             applied {{ IstDate::date($seller->created_at) }}
                         </p>
                     </div>
@@ -201,7 +201,7 @@
                             wire:navigate>
                             <span>Commission override</span>
                             <span class="f-light f-12">
-                                {{ $seller->commission_slabs_count === 0 ? 'vertical default' : 'overridden' }}
+                                {{ $seller->commission_slabs_count === 0 ? 'business type default' : 'overridden' }}
                             </span>
                         </a>
                     </div>

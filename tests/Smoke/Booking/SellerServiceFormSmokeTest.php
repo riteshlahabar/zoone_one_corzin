@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Smoke\Booking;
 
+use App\Enums\BusinessType;
 use App\Enums\ItemKind;
-use App\Enums\SuperCategoryType;
 use App\Models\Item;
-use App\Models\SuperCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Seller\Booking\Livewire\ServicePackages;
@@ -51,7 +50,7 @@ final class SellerServiceFormSmokeTest extends TestCase
 
     public function test_a_product_store_never_sees_the_service_form(): void
     {
-        $this->store->forceFill(['super_category_id' => SuperCategory::forType(SuperCategoryType::Product)->id])->save();
+        $this->marketplaceCategory->forceFill(['business_type' => BusinessType::Product->value])->save();
 
         $this->get(route('seller.service.create'))->assertRedirect(route('seller.item.create'));
     }

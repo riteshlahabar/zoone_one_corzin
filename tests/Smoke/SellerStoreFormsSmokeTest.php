@@ -97,7 +97,7 @@ final class SellerStoreFormsSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(StoreTimingsForm::class)
             ->assertSet('form.mon_opens', '09:00')
-            ->assertSet('form.min_order_rupees', '')
+            ->assertSet('form.min_order_rupees', '99.00')
             ->set('form.fri_opens', '18:00')
             ->set('form.fri_closes', '02:00')
             ->set('form.min_order_rupees', '149.50')
@@ -114,8 +114,8 @@ final class SellerStoreFormsSmokeTest extends TestCase
         $this->assertSame(14950, $this->store->minOrder()->toPaise());
     }
 
-    /** Blank means "use the category floor", not zero. */
-    public function test_clearing_the_minimum_order_falls_back_to_the_category_floor(): void
+    /** Blank means no minimum: the store's own value is the only floor (decision #62). */
+    public function test_clearing_the_minimum_order_means_no_minimum(): void
     {
         $this->store->forceFill(['min_order_paise' => 50000])->save();
 
@@ -128,7 +128,7 @@ final class SellerStoreFormsSmokeTest extends TestCase
         $this->store->refresh();
 
         $this->assertNull($this->store->min_order_paise);
-        $this->assertSame(9900, $this->store->minOrder()->toPaise());
+        $this->assertSame(0, $this->store->minOrder()->toPaise());
     }
 
     public function test_the_timings_form_refuses_a_zero_length_window(): void
@@ -189,7 +189,6 @@ final class SellerStoreFormsSmokeTest extends TestCase
 
         $rival = Seller::query()->create([
             'user_id' => $intruder->id,
-            'super_category_id' => $this->vertical->id,
             'store_name' => 'Rival Kitchen',
             'slug' => 'rival-kitchen',
             'phone' => '9900110033',

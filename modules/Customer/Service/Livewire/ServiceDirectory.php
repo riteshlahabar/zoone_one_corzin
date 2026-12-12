@@ -114,7 +114,7 @@ final class ServiceDirectory extends Component
         }
 
         $providers = $services->providerDirectoryQuery($filters, $this->sort)
-            ->with('superCategory:id,name')
+            ->with('category:id,name,parent_id,business_type')
             ->paginate(self::PER_PAGE);
         $sellerIds = $providers->getCollection()->pluck('id')->map(fn ($id): int => (int) $id)->all();
 

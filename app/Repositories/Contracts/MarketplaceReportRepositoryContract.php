@@ -27,8 +27,8 @@ interface MarketplaceReportRepositoryContract
     public function customerTotals(?DateTimeInterface $from = null, ?DateTimeInterface $to = null): array;
 
     /** Items sold in the window, with units, revenue and commission. */
-    public function itemQuery(?DateTimeInterface $from = null, ?DateTimeInterface $to = null, ?int $superCategoryId = null): Builder;
+    public function itemQuery(?DateTimeInterface $from = null, ?DateTimeInterface $to = null, ?string $businessType = null): Builder;
 
     /** @return array{units: int, revenuePaise: int, commissionPaise: int, items: int} */
-    public function itemTotals(?DateTimeInterface $from = null, ?DateTimeInterface $to = null, ?int $superCategoryId = null): array;
+    public function itemTotals(?DateTimeInterface $from = null, ?DateTimeInterface $to = null, ?string $businessType = null): array;
 }

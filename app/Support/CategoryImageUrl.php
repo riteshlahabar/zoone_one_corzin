@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use App\Models\SuperCategory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
@@ -19,8 +18,6 @@ use Illuminate\Support\Facades\Storage;
 final class CategoryImageUrl
 {
     public const CATEGORY_FOLDER = 'categories';
-
-    public const SUPER_CATEGORY_FOLDER = 'super-categories';
 
     public const PLACEHOLDER = 'assets/customer/placeholder.svg';
 
@@ -45,6 +42,6 @@ final class CategoryImageUrl
     /** Public-disk folder for this record's uploads. */
     public static function folderFor(Model $record): string
     {
-        return $record instanceof SuperCategory ? self::SUPER_CATEGORY_FOLDER : self::CATEGORY_FOLDER;
+        return self::CATEGORY_FOLDER;
     }
 }

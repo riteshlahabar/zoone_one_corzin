@@ -12,7 +12,7 @@
                         <h4 class="mb-1">{{ $item->name }}</h4>
                         <p class="f-light mb-0">
                             {{ $item->seller->store_name }} ·
-                            {{ $item->seller->superCategory->name }} ·
+                            {{ $item->seller->category?->name ?? '' }} ·
                             added {{ IstDate::date($item->created_at) }}
                         </p>
                     </div>

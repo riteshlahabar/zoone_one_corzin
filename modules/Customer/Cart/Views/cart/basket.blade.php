@@ -25,8 +25,8 @@
             </div>
             <div class="vendorloc">
                 {{ $priced->seller->city }}
-                @if ($priced->seller->superCategory !== null)
-                    &middot; {{ $priced->seller->superCategory->name }}
+                @if ($priced->seller->category !== null)
+                    &middot; {{ $priced->seller->category->name }}
                 @endif
             </div>
         </div>

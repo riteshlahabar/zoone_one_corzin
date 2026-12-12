@@ -37,7 +37,7 @@ class CommissionReport extends DataTable
             ->columns([
                 Column::text('order_number', 'Order')->sortable()->searchable(),
                 Column::text('seller.store_name', 'Store')->searchable(),
-                Column::text('seller.superCategory.name', 'Vertical'),
+                Column::text('seller.category.name', 'Category'),
                 Column::dateTime('delivered_at', 'Delivered')->sortable(),
                 Column::money('grand_total_paise', 'Order value')->sortable(),
                 Column::money('commission_total_paise', 'Commission')->sortable(),
@@ -45,7 +45,7 @@ class CommissionReport extends DataTable
             ])
             ->filters([
                 Filter::dateRange('delivered', 'Delivered between')->custom(),
-                Filter::select('super_category_id', 'Vertical', app(CatalogRepositoryContract::class)->superCategoryOptions())->custom(),
+                Filter::select('business_type', 'Business type', app(CatalogRepositoryContract::class)->businessTypeOptions())->custom(),
                 Filter::select('seller_id', 'Store', app(SellerRepositoryContract::class)->sellerOptions()),
             ])
             ->defaultSort('delivered_at', 'desc')

@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace Tests\Smoke\Concerns;
 
 use App\Actions\Seller\ApproveSellerAction;
+use App\Enums\BusinessType;
 use App\Enums\DeliveryType;
-use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\CommissionSlab;
 use App\Models\Seller;
-use App\Models\SuperCategory;
 use App\Models\User;
 use App\Support\IstDate;
 
@@ -31,24 +30,24 @@ trait BuildsASellerStore
 
     private Seller $store;
 
-    private SuperCategory $vertical;
+    private BusinessType $vertical;
 
     /** The store's registered marketplace category; fixtures file items under its subcategories. */
     private Category $marketplaceCategory;
 
-    private function buildApprovedStore(string $emailPrefix, SuperCategoryType $type = SuperCategoryType::Product): void
+    private function buildApprovedStore(string $emailPrefix, BusinessType $type = BusinessType::Product): void
     {
-        $slab = CommissionSlab::query()->create([
+        CommissionSlab::query()->create([
             'name' => 'Smoke default',
             'rate_bps' => 1000,
             'effective_from' => IstDate::today(),
             'is_active' => true,
         ]);
 
-        $this->vertical = $this->typedVertical($type, $slab);
+        $this->vertical = $type;
 
         $this->marketplaceCategory = Category::query()->create([
-            'super_category_id' => $this->vertical->id,
+            'business_type' => $this->vertical->value,
             'name' => 'Marketplace '.$type->value,
             'slug' => 'marketplace-'.$type->value,
             'sort_order' => 0,
@@ -65,7 +64,6 @@ trait BuildsASellerStore
 
         $this->store = Seller::query()->create([
             'user_id' => $this->owner->id,
-            'super_category_id' => $this->vertical->id,
             'category_id' => $this->marketplaceCategory->id,
             'store_name' => 'Smoke Kitchen',
             'slug' => 'smoke-kitchen',
@@ -78,6 +76,8 @@ trait BuildsASellerStore
             'lng' => '73.8567437',
             'zone_radius_km' => '5.00',
             'delivery_type' => DeliveryType::Seller->value,
+            // The ₹99 floor the old vertical gave every fixture store.
+            'min_order_paise' => 9900,
         ]);
 
         $admin = User::query()->create([
@@ -93,24 +93,5 @@ trait BuildsASellerStore
 
         $this->store->refresh();
         $this->owner->refresh();
-    }
-
-    /**
-     * The migration-seeded row for a type, given the ₹99 floor and the slab
-     * the fixtures price against. Never a new vertical: there are only three.
-     */
-    private function typedVertical(SuperCategoryType $type, CommissionSlab $slab): SuperCategory
-    {
-        $vertical = SuperCategory::forType($type);
-
-        $vertical->forceFill([
-            'is_active' => true,
-            'delivery_type' => DeliveryType::Both->value,
-            'min_order_paise' => 9900,
-            'handler_key' => 'generic',
-            'default_commission_slab_id' => $slab->id,
-        ])->save();
-
-        return $vertical->refresh();
     }
 }

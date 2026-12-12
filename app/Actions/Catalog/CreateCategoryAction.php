@@ -29,7 +29,7 @@ final class CreateCategoryAction
 
         $slug = $this->freeSlug(
             $data->slug,
-            fn (string $s): bool => $this->catalog->categorySlugExists($s, $data->superCategoryId),
+            fn (string $s): bool => $this->catalog->categorySlugExists($s),
         );
 
         return Category::query()->create([...$data->toAttributes(), 'slug' => $slug]);

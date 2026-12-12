@@ -12,6 +12,7 @@ use App\Enums\UserRole;
 use App\Exceptions\CheckoutBlockedException;
 use App\Models\Cart;
 use App\Models\CartLine;
+use App\Models\CommissionSlab;
 use App\Models\Item;
 use App\Models\Order;
 use App\Models\User;
@@ -302,8 +303,8 @@ final class CustomerCheckoutSmokeTest extends TestCase
         $cart = $this->addToBasket($this->item, 2);
         $address = $this->makeAddress();
 
-        // No seller override and no vertical default: nothing to snapshot.
-        $this->vertical->update(['default_commission_slab_id' => null]);
+        // No seller override and no shared slab for any business type: nothing to snapshot.
+        CommissionSlab::query()->whereNull('seller_id')->delete();
 
         $this->expectException(CheckoutBlockedException::class);
         $this->expectExceptionMessage('cannot take orders yet');

@@ -51,7 +51,7 @@ final class ItemList extends OwnCatalogTable
 
     private function listsProductsOnly(): bool
     {
-        return SellerItemKinds::chooses($this->store()->loadMissing('superCategory'));
+        return SellerItemKinds::chooses($this->store());
     }
 
     protected function catalogConfig(): TableConfig
@@ -197,7 +197,7 @@ final class ItemList extends OwnCatalogTable
      */
     private function createButton(): array
     {
-        $store = $this->store()->loadMissing('superCategory');
+        $store = $this->store();
 
         if (SellerItemKinds::chooses($store)) {
             return ['Add product', 'seller.item.create'];

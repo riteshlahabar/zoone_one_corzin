@@ -65,7 +65,7 @@ final class AdminCommissionSmokeTest extends TestCase
     {
         Livewire::test(CommissionSlabForm::class)
             ->set('form.name', 'Food launch rate')
-            ->set('form.super_category_id', (string) $this->vertical->id)
+            ->set('form.business_type', $this->vertical->value)
             ->set('form.rate_percent', '12.5')
             ->set('form.flat_fee_rupees', '5.00')
             ->set('form.effective_from', IstDate::today()->format(IstDate::INPUT_DATE))
@@ -99,14 +99,14 @@ final class AdminCommissionSmokeTest extends TestCase
 
     /**
      * The overlap is informational. It is also the case the repository used to
-     * miss entirely: the seeded platform slab has a null vertical, and
-     * `super_category_id = null` matches no row.
+     * miss entirely: the seeded platform slab has no business type, and
+     * `business_type = null` matches no row.
      */
     public function test_an_overlapping_window_is_reported_and_still_saves(): void
     {
         $platformWide = CommissionSlab::query()->create([
             'name' => 'Platform wide',
-            'super_category_id' => null,
+            'business_type' => null,
             'rate_bps' => 800,
             'effective_from' => IstDate::today()->subMonth(),
             'is_active' => true,
@@ -114,7 +114,7 @@ final class AdminCommissionSmokeTest extends TestCase
 
         $screen = Livewire::test(CommissionSlabForm::class)
             ->set('form.name', 'Second platform slab')
-            ->set('form.super_category_id', '')
+            ->set('form.business_type', '')
             ->set('form.rate_percent', '9')
             ->set('form.flat_fee_rupees', '0')
             ->set('form.effective_from', IstDate::today()->format(IstDate::INPUT_DATE));
@@ -134,7 +134,7 @@ final class AdminCommissionSmokeTest extends TestCase
     {
         $override = CommissionSlab::query()->create([
             'name' => 'Smoke Kitchen override',
-            'super_category_id' => $this->vertical->id,
+            'business_type' => $this->vertical->value,
             'seller_id' => $this->store->id,
             'rate_bps' => 700,
             'effective_from' => IstDate::today(),
@@ -193,7 +193,7 @@ final class AdminCommissionSmokeTest extends TestCase
     {
         CommissionSlab::query()->create([
             'name' => 'Kitchen override',
-            'super_category_id' => $this->vertical->id,
+            'business_type' => $this->vertical->value,
             'seller_id' => $this->store->id,
             'rate_bps' => 700,
             'effective_from' => IstDate::today(),

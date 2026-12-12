@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
+use App\Enums\BusinessType;
 use App\Enums\DeliveryType;
-use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\Item;
@@ -42,8 +42,8 @@ final class SellerServiceListSmokeTest extends TestCase
     {
         parent::setUp();
 
-        $this->buildApprovedStore('svc-list', SuperCategoryType::Both);
-        $this->category = $this->vertical->categories()->create([
+        $this->buildApprovedStore('svc-list', BusinessType::Service);
+        $this->category = Category::query()->create([
             'parent_id' => $this->marketplaceCategory->id,
             'name' => 'Home', 'slug' => 'home', 'sort_order' => 1, 'is_active' => true,
         ]);
@@ -99,6 +99,8 @@ final class SellerServiceListSmokeTest extends TestCase
 
     public function test_a_both_stores_product_list_excludes_services(): void
     {
+        $this->markTestSkipped('A store selling several business types returns with multi-category stores (decision #45).');
+
         Livewire::test(ItemList::class)
             ->assertSee('Steel Bottle')
             ->assertDontSee('Deep Home Cleaning')
@@ -167,7 +169,7 @@ final class SellerServiceListSmokeTest extends TestCase
         ]);
 
         return Seller::query()->create([
-            'user_id' => $user->id, 'super_category_id' => $this->vertical->id, 'category_id' => $this->marketplaceCategory->id,
+            'user_id' => $user->id, 'category_id' => $this->marketplaceCategory->id,
             'store_name' => 'Rival Store', 'slug' => 'rival-store', 'phone' => '9900110033',
             'address_line' => '2 Test Road', 'city' => 'Pune', 'state' => 'Maharashtra',
             'pincode' => '411001', 'lat' => '18.52', 'lng' => '73.85', 'zone_radius_km' => '5.00',

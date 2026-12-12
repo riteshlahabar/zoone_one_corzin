@@ -26,7 +26,7 @@ trait ListsAPublicCatalog
     private function makeSubCategory(string $name, string $slug): Category
     {
         return Category::query()->create([
-            'super_category_id' => $this->vertical->id,
+            'business_type' => $this->vertical->value,
             'parent_id' => $this->marketplaceCategory->id,
             'name' => $name,
             'slug' => $slug,

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Repositories\Contracts;
 
+use App\Enums\BusinessType;
 use App\Models\Category;
-use App\Models\SuperCategory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -15,33 +15,30 @@ use Illuminate\Support\Collection;
  */
 interface CatalogRepositoryContract
 {
-    /** Query for a list screen to sort, filter and paginate. */
-    public function superCategoryQuery(): Builder;
-
     public function categoryQuery(): Builder;
 
-    /** Storefront verticals: active typed rows holding an active root category, in display order. */
-    public function activeSuperCategories(): Collection;
+    /** The business types that have an active marketplace category: objects with type, id, slug, name. */
+    public function activeBusinessTypes(): Collection;
 
     /**
-     * The public category directory: active typed super-categories holding an
-     * active root category, in display order, each
-     * with its active root categories eager-loaded and counted. Inactive rows
+     * The public category directory, grouped by business type (Product, Food,
+     * Service): one object per type with its active marketplace categories
+     * (`rootCategories`, children counted). Inactive rows
      * never leave this method, so the storefront cannot show one.
      */
     public function publicDirectory(): Collection;
 
-    /** @return array<int, string> id => name, for a select box. */
-    public function superCategoryOptions(): array;
+    /** @return array<string, string> business type => label, for a select box. */
+    public function businessTypeOptions(): array;
 
     /**
-     * Every marketplace (top-level) category, labelled "Super category › Name",
+     * Every marketplace (top-level) category, labelled "Business type › Name",
      * for the subcategory parent select. @return array<int, string>
      */
     public function rootCategoryOptions(?int $excludeId = null): array;
 
-    /** @return array<int, string> id => name, the active marketplace categories of one super-category, in display order. */
-    public function activeCategoryOptions(int $superCategoryId): array;
+    /** @return array<int, string> id => name, active marketplace categories (of one business type when given). */
+    public function activeCategoryOptions(?BusinessType $type = null): array;
 
     /** @return array<int, string> id => name, the active subcategories of one marketplace category, in display order. */
     public function subcategoryOptions(int $categoryId): array;
@@ -52,8 +49,6 @@ interface CatalogRepositoryContract
 
     public function commissionSlabOptions(): array;
 
-    public function findSuperCategory(int $id): ?SuperCategory;
-
     public function findCategory(int $id): ?Category;
 
     /**
@@ -61,24 +56,17 @@ interface CatalogRepositoryContract
      * its active children for the sub-category strip.
      *
      * Switched-off branches come back null so the listing 404s instead of
-     * publishing a category admin has taken down. A slug is unique inside one
-     * vertical only, so a slug shared across verticals resolves to the oldest
-     * row — stable, and the same page every time.
+     * publishing a category admin has taken down. Slugs are unique.
      */
     public function activeCategoryBySlug(string $slug): ?Category;
 
-    public function superCategorySlugExists(string $slug, ?int $ignoreId = null): bool;
-
-    public function categorySlugExists(string $slug, int $superCategoryId, ?int $ignoreId = null): bool;
+    public function categorySlugExists(string $slug, ?int $ignoreId = null): bool;
 
     /**
      * A subcategory name is unique inside its marketplace category; a
-     * marketplace category name is unique inside its super-category.
+     * marketplace category name is unique among marketplace categories.
      */
-    public function categoryNameTaken(string $name, ?int $parentId, int $superCategoryId, ?int $ignoreId = null): bool;
-
-    /** What blocks a guarded delete. @return array<string, int> label => count */
-    public function superCategoryReferences(SuperCategory $superCategory): array;
+    public function categoryNameTaken(string $name, ?int $parentId, ?int $ignoreId = null): bool;
 
     /** @return array<string, int> label => count */
     public function categoryReferences(Category $category): array;

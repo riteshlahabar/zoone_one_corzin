@@ -68,7 +68,7 @@ class InactiveSellerList extends DataTable
             Column::text('owner.name', 'Owner')->searchable(),
             Column::text('phone', 'Phone')->searchable(),
             Column::text('city', 'City')->sortable()->searchable(),
-            Column::text('superCategory.name', 'Vertical'),
+            Column::text('category.name', 'Category'),
             Column::dateTime('last_active_at', 'Last active')->sortable(),
             Column::number('idle_days', 'Days idle'),
         ];

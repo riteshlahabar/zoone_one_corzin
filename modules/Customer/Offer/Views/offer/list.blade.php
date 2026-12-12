@@ -46,12 +46,12 @@
         </div>
 
         <div class="quick-cats">
-            <button type="button" @class(['cat', 'active' => $superCategoryId === 0]) wire:click="selectCategory(0)">
+            <button type="button" @class(['cat', 'active' => $businessType === '']) wire:click="selectCategory('')">
                 <span class="ico" aria-hidden="true">&#10022;</span> All Offers
             </button>
             @foreach ($categories as $category)
-                <button type="button" @class(['cat', 'active' => $superCategoryId === (int) $category->id])
-                    wire:click="selectCategory({{ (int) $category->id }})">
+                <button type="button" @class(['cat', 'active' => $businessType === $category->id])
+                    wire:click="selectCategory('{{ $category->id }}')">
                     <img class="ico" src="{{ \App\Support\CategoryImageUrl::orPlaceholder($category->image_path) }}" alt="" aria-hidden="true"> {{ $category->name }}
                 </button>
             @endforeach

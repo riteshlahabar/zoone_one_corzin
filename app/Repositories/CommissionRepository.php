@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\BusinessType;
 use App\Models\CommissionSlab;
 use App\Models\OrderLine;
-use App\Models\SuperCategory;
 use App\Repositories\Contracts\CommissionRepositoryContract;
+use App\Support\IstDate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -15,7 +16,7 @@ final class CommissionRepository implements CommissionRepositoryContract
 {
     public function slabQuery(): Builder
     {
-        return CommissionSlab::query()->with(['superCategory:id,name', 'seller:id,store_name']);
+        return CommissionSlab::query()->with(['seller:id,store_name']);
     }
 
     public function find(int $id): ?CommissionSlab
@@ -27,12 +28,12 @@ final class CommissionRepository implements CommissionRepositoryContract
     {
         $references = [];
 
-        // nullOnDelete: deleting the slab would silently leave the vertical with
-        // no commission at all, and the next order there would have none to snapshot.
-        $verticals = count($this->defaultedVerticals($slab));
+        // Deleting the current default of a business type would leave its next
+        // order with no commission to snapshot.
+        $types = count($this->defaultFor($slab));
 
-        if ($verticals > 0) {
-            $references[$verticals === 1 ? 'vertical using it as the default' : 'verticals using it as the default'] = $verticals;
+        if ($types > 0) {
+            $references[$types === 1 ? 'business type using it as the default' : 'business types using it as the default'] = $types;
         }
 
         // Also nullOnDelete, and the slab id is what makes a payout statement
@@ -46,21 +47,19 @@ final class CommissionRepository implements CommissionRepositoryContract
         return $references;
     }
 
-    public function overlappingSharedSlabs(CommissionSlab|int|null $ignore, ?int $superCategoryId, string $from, ?string $to): Collection
+    public function overlappingSharedSlabs(CommissionSlab|int|null $ignore, ?string $businessType, string $from, ?string $to): Collection
     {
         $ignoreId = $ignore instanceof CommissionSlab ? $ignore->id : $ignore;
 
         return CommissionSlab::query()
             ->whereNull('seller_id')
             ->where('is_active', true)
-            // whereNull, not where(..., null). The seeded "Platform default"
-            // slab carries no vertical, and `super_category_id = null` matches
-            // no row at all — which would have let a second platform-wide slab
-            // save with no overlap warning at all.
+            // whereNull, not where(..., null): the seeded "Platform default"
+            // slab carries no business type.
             ->when(
-                $superCategoryId === null,
-                fn (Builder $q) => $q->whereNull('super_category_id'),
-                fn (Builder $q) => $q->where('super_category_id', $superCategoryId),
+                $businessType === null,
+                fn (Builder $q) => $q->whereNull('business_type'),
+                fn (Builder $q) => $q->where('business_type', $businessType),
             )
             ->when($ignoreId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreId))
             // Two windows overlap unless one ends before the other starts.
@@ -72,12 +71,31 @@ final class CommissionRepository implements CommissionRepositoryContract
             ->get();
     }
 
-    public function defaultedVerticals(CommissionSlab $slab): array
+    public function defaultFor(CommissionSlab $slab): array
     {
-        return SuperCategory::query()
-            ->where('default_commission_slab_id', $slab->id)
-            ->orderBy('name')
-            ->pluck('name', 'id')
-            ->all();
+        if ($slab->seller_id !== null) {
+            return [];
+        }
+
+        $types = $slab->business_type === null ? [null, ...BusinessType::cases()] : [$slab->business_type];
+
+        // Only where no other live shared slab would take over once it is gone.
+        return collect($types)
+            ->filter(fn (?BusinessType $type): bool => $this->sharedDefault($type)?->id === $slab->id
+                && $this->sharedDefault($type, ignoreId: (int) $slab->id) === null)
+            ->map(fn (?BusinessType $type): string => $type?->label() ?? 'Every business type')
+            ->unique()->values()->all();
+    }
+
+    public function sharedDefault(?BusinessType $type, ?int $ignoreId = null): ?CommissionSlab
+    {
+        $today = IstDate::today();
+        $live = fn (Builder $q) => $q->whereNull('seller_id')->effectiveOn($today)
+            ->when($ignoreId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreId))
+            ->orderByDesc('effective_from')->orderByDesc('id');
+
+        // A business type's own shared slab first, then the platform-wide one.
+        return ($type === null ? null : CommissionSlab::query()->where('business_type', $type->value)->tap($live)->first())
+            ?? CommissionSlab::query()->whereNull('business_type')->tap($live)->first();
     }
 }

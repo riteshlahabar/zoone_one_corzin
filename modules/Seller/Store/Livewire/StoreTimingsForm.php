@@ -11,7 +11,6 @@ use App\Livewire\Crud\Config\FormConfig;
 use App\Models\Seller;
 use App\Support\Money;
 use App\Support\TradingHours;
-use Modules\Seller\Shell\CurrentStore;
 
 /**
  * Weekly trading hours and the order floor. Holidays are the card below the
@@ -111,13 +110,10 @@ final class StoreTimingsForm extends StoreSettingsForm
         app(UpdateStoreTimingsAction::class)->handle($store, StoreTimingsData::fromArray($this->form));
     }
 
-    /** What the vertical charges when this store sets no floor of its own. */
+    /** No store-level minimum means no minimum order. */
     private function floorHint(): string
     {
-        $vertical = app(CurrentStore::class)->withVertical()?->superCategory;
-        $inherited = Money::fromPaise((int) ($vertical->min_order_paise ?? 0))->format();
-
-        return "Leave blank to use your category's floor of {$inherited}. Stored as integer paise.";
+        return 'Leave blank for no minimum order.';
     }
 
     /** HH:MM:SS from the column, HH:MM for the input. */

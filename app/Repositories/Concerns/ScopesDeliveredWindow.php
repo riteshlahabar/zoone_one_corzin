@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories\Concerns;
 
+use App\Enums\BusinessType;
 use App\Enums\OrderStatus;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,12 +27,14 @@ trait ScopesDeliveredWindow
             ->when($to !== null, fn (Builder $q) => $q->where('delivered_at', '<=', $to));
     }
 
-    /** Narrows a query on orders (or on sellers' orders) to one vertical. */
-    private function inVertical(Builder $query, ?int $superCategoryId): Builder
+    /** Narrows a query on orders to stores of one business type (Product, Food, Service). */
+    private function inVertical(Builder $query, ?string $businessType): Builder
     {
+        $type = BusinessType::tryFrom((string) $businessType);
+
         return $query->when(
-            $superCategoryId !== null,
-            fn (Builder $q) => $q->whereHas('seller', fn (Builder $s) => $s->where('super_category_id', $superCategoryId)),
+            $type !== null,
+            fn (Builder $q) => $q->whereHas('seller', fn (Builder $s) => $s->ofBusinessType($type)),
         );
     }
 }

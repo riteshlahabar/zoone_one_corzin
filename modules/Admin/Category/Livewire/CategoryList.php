@@ -15,7 +15,6 @@ use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
 use App\Models\Category;
-use App\Models\SuperCategory;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
@@ -45,7 +44,7 @@ class CategoryList extends DataTable
                 Column::view('image_thumb', 'Image', 'admin::category.image-cell')->notExportable(),
                 Column::text('name', 'Name')->sortable()->searchable(),
                 Column::text('parent.name', 'Parent category')->searchable(),
-                Column::text('superCategory.name', 'Super category')->searchable(),
+                Column::text('business_type_label', 'Business type'),
                 Column::number('sort_order', 'Sort')->sortable(),
                 Column::boolean('is_active', 'Active')->sortable(),
                 Column::date('created_at', 'Created')->sortable(),
@@ -54,7 +53,7 @@ class CategoryList extends DataTable
             ])
             ->filters([
                 Filter::select('parent_id', 'Parent category', $catalog->rootCategoryOptions()),
-                Filter::select('super_category_id', 'Super category', $catalog->superCategoryOptions()),
+                Filter::select('business_type', 'Business type', $catalog->businessTypeOptions()),
                 Filter::boolean('is_active', 'Active'),
             ])
             ->rowActions([
@@ -70,14 +69,14 @@ class CategoryList extends DataTable
             ->emptyMessage('No categories yet. Create one, or import a file.')
             ->createButton('New category or subcategory', 'admin.category.create')
             ->exportAs('categories')
-            ->importable(['super_category_slug', 'parent_slug', 'name', 'slug', 'sort_order', 'is_active'])
+            ->importable(['business_type', 'parent_slug', 'name', 'slug', 'sort_order', 'is_active'])
             ->importSample(
-                ['super_category_slug' => 'product', 'parent_slug' => '', 'name' => 'Fruits & Vegetables', 'slug' => 'fruits-vegetables', 'sort_order' => '1', 'is_active' => 'yes'],
-                ['super_category_slug' => 'product', 'parent_slug' => 'fruits-vegetables', 'name' => 'Fresh Fruits', 'slug' => 'fresh-fruits', 'sort_order' => '2', 'is_active' => 'yes'],
+                ['business_type' => 'product', 'parent_slug' => '', 'name' => 'Fruits & Vegetables', 'slug' => 'fruits-vegetables', 'sort_order' => '1', 'is_active' => 'yes'],
+                ['business_type' => '', 'parent_slug' => 'fruits-vegetables', 'name' => 'Fresh Fruits', 'slug' => 'fresh-fruits', 'sort_order' => '2', 'is_active' => 'yes'],
             )
             ->importNotes([
-                'super_category_slug' => 'Slug of a super category in this marketplace (e.g. product, services, both).',
-                'parent_slug' => 'Blank for a marketplace category, or the slug of a marketplace category in the same super category (earlier rows count). Subcategories cannot have subcategories.',
+                'business_type' => 'product, food or service for a marketplace category; blank for a subcategory (it inherits its parent\'s).',
+                'parent_slug' => 'Blank for a marketplace category, or the slug of a marketplace category (earlier rows count). Subcategories cannot have subcategories.',
             ]);
     }
 
@@ -112,7 +111,7 @@ class CategoryList extends DataTable
     protected function importRules(): array
     {
         return [
-            'super_category_slug' => ['required', 'string', 'exists:super_categories,slug'],
+            'business_type' => ['nullable', 'in:product,food,service'],
             'parent_slug' => ['nullable', 'string', 'max:140'],
             'name' => ['required', 'string', 'max:120'],
             'slug' => ['nullable', 'string', 'max:140', 'alpha_dash'],
@@ -124,8 +123,7 @@ class CategoryList extends DataTable
     protected function importMessages(): array
     {
         return [
-            'super_category_slug.required' => 'Every row needs a super_category_slug.',
-            'super_category_slug.exists' => 'No super category has this slug. Create the vertical first.',
+            'business_type.in' => 'The business type must be product, food or service.',
             'name.required' => 'Every row needs a name.',
             'slug.alpha_dash' => 'A slug may hold only letters, numbers and hyphens.',
             'sort_order.integer' => 'The sort order must be a whole number.',
@@ -139,13 +137,9 @@ class CategoryList extends DataTable
         $written = 0;
 
         foreach ($rows as $row) {
-            $superCategoryId = (int) SuperCategory::query()
-                ->where('slug', $row['super_category_slug'])
-                ->value('id');
-
             $action->handle(CategoryData::fromArray([
-                'super_category_id' => $superCategoryId,
-                'parent_id' => $this->resolveParentId($row['parent_slug'] ?? null, $superCategoryId),
+                'business_type' => $row['business_type'] ?? '',
+                'parent_id' => $this->resolveParentId($row['parent_slug'] ?? null),
                 'name' => $row['name'],
                 'slug' => $row['slug'] ?? '',
                 'sort_order' => $row['sort_order'] ?? 0,
@@ -158,8 +152,8 @@ class CategoryList extends DataTable
         return $written;
     }
 
-    /** A parent is named by slug in the file, and must be a marketplace category of the same vertical. */
-    private function resolveParentId(?string $parentSlug, int $superCategoryId): ?int
+    /** A parent is named by slug in the file, and must be a marketplace category. */
+    private function resolveParentId(?string $parentSlug): ?int
     {
         $parentSlug = trim((string) $parentSlug);
 
@@ -170,11 +164,10 @@ class CategoryList extends DataTable
         $id = Category::query()
             ->roots()
             ->where('slug', $parentSlug)
-            ->inVertical($superCategoryId)
             ->value('id');
 
         if ($id === null) {
-            throw new \InvalidArgumentException("No marketplace category has the slug \"{$parentSlug}\" in that super category.");
+            throw new \InvalidArgumentException("No marketplace category has the slug \"{$parentSlug}\".");
         }
 
         return (int) $id;

@@ -32,11 +32,12 @@ trait ReadsReportWindow
         return IstDate::parse($this->filters[$this->windowKey()]['to'] ?? null, endOfDay: true);
     }
 
-    protected function verticalId(): ?int
+    /** The business type (product, food, service) the report is narrowed to. */
+    protected function verticalId(): ?string
     {
-        $value = $this->filters['super_category_id'] ?? null;
+        $value = (string) ($this->filters['business_type'] ?? '');
 
-        return ($value === null || $value === '' || ! is_numeric($value)) ? null : (int) $value;
+        return in_array($value, ['product', 'food', 'service'], true) ? $value : null;
     }
 
     protected function windowLabel(): string

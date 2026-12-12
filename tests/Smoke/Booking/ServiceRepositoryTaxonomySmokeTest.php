@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Smoke\Booking;
 
-use App\Enums\DisplayMode;
+use App\Enums\BusinessType;
 use App\Enums\ItemKind;
-use App\Enums\SuperCategoryType;
 use App\Models\Category;
 use App\Models\Item;
-use App\Models\SuperCategory;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Smoke\Booking\Concerns\BuildsAServiceProvider;
@@ -44,31 +42,12 @@ final class ServiceRepositoryTaxonomySmokeTest extends TestCase
         $this->assertNotNull($this->services->findPublicService($this->service->id));
     }
 
-    public function test_a_service_under_both_is_public_too(): void
-    {
-        $both = $this->moveCategoryTo(SuperCategoryType::Both);
-
-        $this->assertNotSame(DisplayMode::Service, $both->display_mode, 'type alone must decide');
-        $this->assertSame([$this->marketplaceCategory->slug], $this->services->serviceCategories()->pluck('slug')->all());
-        $this->assertNotNull($this->services->findServiceCategory('home-cleaning'));
-        $this->assertNotNull($this->services->findPublicService($this->service->id));
-    }
-
     public function test_a_category_under_product_is_never_a_service_category(): void
     {
-        $this->moveCategoryTo(SuperCategoryType::Product);
+        $this->moveCategoryTo(BusinessType::Product);
 
         $this->assertSame([], $this->services->serviceCategories()->all());
         $this->assertNull($this->services->findServiceCategory('home-cleaning'));
-        $this->assertNull($this->services->findPublicService($this->service->id));
-    }
-
-    public function test_display_mode_service_without_the_type_lists_nothing(): void
-    {
-        $this->moveCategoryTo(SuperCategoryType::Product)
-            ->forceFill(['display_mode' => DisplayMode::Service->value])->save();
-
-        $this->assertSame([], $this->services->serviceCategories()->all());
         $this->assertNull($this->services->findPublicService($this->service->id));
     }
 
@@ -89,20 +68,17 @@ final class ServiceRepositoryTaxonomySmokeTest extends TestCase
         $this->assertNull($this->services->findPublicService($this->service->id));
     }
 
-    public function test_an_inactive_services_row_hides_its_services(): void
+    public function test_an_inactive_marketplace_category_hides_its_services(): void
     {
-        SuperCategory::forType(SuperCategoryType::Service)->forceFill(['is_active' => false])->save();
+        $this->marketplaceCategory->forceFill(['is_active' => false])->save();
 
         $this->assertSame([], $this->services->serviceCategories()->all());
         $this->assertNull($this->services->findPublicService($this->service->id));
     }
 
-    private function moveCategoryTo(SuperCategoryType $type): SuperCategory
+    /** The subcategory inherits the marketplace category's business type. */
+    private function moveCategoryTo(BusinessType $type): void
     {
-        $target = SuperCategory::forType($type);
-        // The marketplace category and its subcategory move together.
-        Category::query()->whereKey([$this->serviceCategory->id, $this->marketplaceCategory->id])->update(['super_category_id' => $target->id]);
-
-        return $target;
+        $this->marketplaceCategory->forceFill(['business_type' => $type->value])->save();
     }
 }

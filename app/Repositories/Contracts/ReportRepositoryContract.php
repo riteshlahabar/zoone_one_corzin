@@ -28,7 +28,7 @@ interface ReportRepositoryContract
     public function storeBreakdownQuery(
         ?DateTimeInterface $from = null,
         ?DateTimeInterface $to = null,
-        ?int $superCategoryId = null,
+        ?string $businessType = null,
     ): Builder;
 
     /**
@@ -38,7 +38,7 @@ interface ReportRepositoryContract
     public function deliveredOrderQuery(
         ?DateTimeInterface $from = null,
         ?DateTimeInterface $to = null,
-        ?int $superCategoryId = null,
+        ?string $businessType = null,
     ): Builder;
 
     /**
@@ -53,7 +53,7 @@ interface ReportRepositoryContract
     public function totals(
         ?DateTimeInterface $from = null,
         ?DateTimeInterface $to = null,
-        ?int $superCategoryId = null,
+        ?string $businessType = null,
     ): SalesTotals;
 
     /**
@@ -61,5 +61,5 @@ interface ReportRepositoryContract
      * dispatched. Not revenue, and not in the totals: it is there so an
      * operator reading a thin day knows whether it is thin or just unfinished.
      */
-    public function inFlightCount(?int $superCategoryId = null): int;
+    public function inFlightCount(?string $businessType = null): int;
 }

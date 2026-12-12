@@ -60,7 +60,7 @@ class SellerZoneForm extends ResourceForm
                     ->required()->width(4)
                     ->hint('Seller delivers or customer collects. There is no fleet in v1.'),
                 Field::money('min_order_rupees', 'Minimum order')->width(4)
-                    ->hint('Leave blank to inherit the vertical floor. Stored as integer paise. Weekly hours are set by the seller.'),
+                    ->hint('Leave blank for no minimum order. Weekly hours are set by the seller.'),
                 Field::checkbox('is_open', 'Shutter open')->width(4)
                     ->hint('Only an approved store can actually trade while this is on.'),
             ])

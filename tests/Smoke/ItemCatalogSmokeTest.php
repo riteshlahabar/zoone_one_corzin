@@ -10,16 +10,15 @@ use App\Actions\Catalog\DeleteCategoryAction;
 use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\ToggleStockAction;
 use App\Actions\Catalog\UpsertItemAction;
+use App\Enums\BusinessType;
 use App\Enums\DeliveryType;
 use App\Enums\ItemStatus;
-use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Exceptions\DeleteBlockedException;
 use App\Models\Category;
 use App\Models\CommissionSlab;
 use App\Models\Item;
 use App\Models\Seller;
-use App\Models\SuperCategory;
 use App\Models\User;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\IstDate;
@@ -63,16 +62,8 @@ final class ItemCatalogSmokeTest extends TestCase
             'is_active' => true,
         ]);
 
-        $vertical = SuperCategory::forType(SuperCategoryType::Product);
-        $vertical->forceFill([
-            'is_active' => true,
-            'delivery_type' => DeliveryType::Both->value,
-            'handler_key' => 'generic',
-            'default_commission_slab_id' => $slab->id,
-        ])->save();
-
         $marketplace = Category::query()->create([
-            'super_category_id' => $vertical->id,
+            'business_type' => BusinessType::Product->value,
             'name' => 'Food',
             'slug' => 'food',
             'sort_order' => 0,
@@ -80,7 +71,6 @@ final class ItemCatalogSmokeTest extends TestCase
         ]);
 
         $this->category = Category::query()->create([
-            'super_category_id' => $vertical->id,
             'parent_id' => $marketplace->id,
             'name' => 'Biryani',
             'slug' => 'biryani',
@@ -98,7 +88,6 @@ final class ItemCatalogSmokeTest extends TestCase
 
         $this->seller = Seller::query()->create([
             'user_id' => $owner->id,
-            'super_category_id' => $vertical->id,
             'category_id' => $marketplace->id,
             'store_name' => 'Catalog Kitchen',
             'slug' => 'catalog-kitchen',
@@ -172,10 +161,8 @@ final class ItemCatalogSmokeTest extends TestCase
 
     public function test_an_item_cannot_be_listed_under_another_verticals_category(): void
     {
-        $otherVertical = SuperCategory::forType(SuperCategoryType::Service);
-
         $foreign = Category::query()->create([
-            'super_category_id' => $otherVertical->id,
+            'business_type' => BusinessType::Service->value,
             'name' => 'Tablets',
             'slug' => 'tablets',
             'sort_order' => 1,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\BusinessType;
 use App\Models\Order;
 use App\Models\Seller;
 use App\Repositories\Concerns\ScopesDeliveredWindow;
@@ -20,13 +21,13 @@ final class ReportRepository implements ReportRepositoryContract
     public function storeBreakdownQuery(
         ?DateTimeInterface $from = null,
         ?DateTimeInterface $to = null,
-        ?int $superCategoryId = null,
+        ?string $businessType = null,
     ): Builder {
         $window = fn (Builder $q) => $this->delivered($q, $from, $to);
 
         return Seller::query()
-            ->with('superCategory:id,name')
-            ->when($superCategoryId !== null, fn (Builder $q) => $q->where('super_category_id', $superCategoryId))
+            ->with('category:id,name,parent_id,business_type')
+            ->when(BusinessType::tryFrom((string) $businessType) !== null, fn (Builder $q) => $q->ofBusinessType(BusinessType::from((string) $businessType)))
             ->withCount(['orders as delivered_count' => $window])
             ->withSum(['orders as gmv_rupees' => $window], 'grand_total')
             ->withSum(['orders as commission_rupees' => $window], 'commission_total')
@@ -40,20 +41,20 @@ final class ReportRepository implements ReportRepositoryContract
     public function deliveredOrderQuery(
         ?DateTimeInterface $from = null,
         ?DateTimeInterface $to = null,
-        ?int $superCategoryId = null,
+        ?string $businessType = null,
     ): Builder {
         return $this->inVertical(
             $this->delivered(Order::query(), $from, $to),
-            $superCategoryId,
-        )->with(['seller:id,store_name,super_category_id', 'seller.superCategory:id,name']);
+            $businessType,
+        )->with(['seller:id,store_name,category_id', 'seller.category:id,name,parent_id,business_type']);
     }
 
     public function totals(
         ?DateTimeInterface $from = null,
         ?DateTimeInterface $to = null,
-        ?int $superCategoryId = null,
+        ?string $businessType = null,
     ): SalesTotals {
-        $row = $this->inVertical($this->delivered(Order::query(), $from, $to), $superCategoryId)
+        $row = $this->inVertical($this->delivered(Order::query(), $from, $to), $businessType)
             ->selectRaw('COUNT(*) as orders_count')
             ->selectRaw('ROUND(COALESCE(SUM(grand_total), 0) * 100) as gmv_paise')
             ->selectRaw('ROUND(COALESCE(SUM(commission_total), 0) * 100) as commission_paise')
@@ -70,8 +71,8 @@ final class ReportRepository implements ReportRepositoryContract
             ->get();
     }
 
-    public function inFlightCount(?int $superCategoryId = null): int
+    public function inFlightCount(?string $businessType = null): int
     {
-        return $this->inVertical(Order::query()->live(), $superCategoryId)->count();
+        return $this->inVertical(Order::query()->live(), $businessType)->count();
     }
 }

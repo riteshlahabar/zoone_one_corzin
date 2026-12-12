@@ -44,7 +44,7 @@ interface SellerRepositoryContract
      * pincode falls back to an exact pincode match, and an absent one filters
      * nothing: an unfiltered list is a better answer than an empty one.
      *
-     * @param  array{search?: ?string, super_category_id?: ?int, fulfilment?: ?string, open_now?: bool, serves_pincode?: ?string}  $filters
+     * @param  array{search?: ?string, business_type?: ?string, fulfilment?: ?string, open_now?: bool, serves_pincode?: ?string}  $filters
      */
     public function publiclyListedQuery(array $filters = [], string $sort = 'name'): Builder;
 
@@ -77,7 +77,7 @@ interface SellerRepositoryContract
      */
     public function commissionOverrides(Seller $seller): Collection;
 
-    /** The slab a new order would snapshot today: the override if one is live, else the vertical default. */
+    /** The slab a new order would snapshot today: the override if one is live, else the business type's default. */
     public function effectiveCommissionSlab(Seller $seller): ?CommissionSlab;
 
     /**

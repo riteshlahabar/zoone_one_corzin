@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums;
+
+use App\Enums\Concerns\HasOptions;
+
+/**
+ * What a marketplace category sells (point 35, decisions #49, #64): its
+ * subcategories inherit it. Product and Food list items; Service takes bookings.
+ */
+enum BusinessType: string
+{
+    use HasOptions;
+
+    case Product = 'product';
+    case Food = 'food';
+    case Service = 'service';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Product => 'Product',
+            self::Food => 'Food',
+            self::Service => 'Service',
+        };
+    }
+
+    /** The listing kind this business type adds. */
+    public function itemKind(): ItemKind
+    {
+        return $this === self::Service ? ItemKind::Service : ItemKind::Product;
+    }
+}

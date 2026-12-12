@@ -27,7 +27,7 @@ final class CartPricer
 
     public function price(Cart $cart, DeliveryType $deliveryType): PricedCart
     {
-        $cart->loadMissing(['seller.superCategory', 'lines.item.parent']);
+        $cart->loadMissing(['seller', 'lines.item.parent']);
 
         $lines = $cart->lines
             ->map(fn (CartLine $line): PricedLine => PricedLine::fromCartLine($line))

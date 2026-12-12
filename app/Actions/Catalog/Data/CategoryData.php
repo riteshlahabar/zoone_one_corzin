@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace App\Actions\Catalog\Data;
 
+use App\Enums\BusinessType;
 use Illuminate\Support\Str;
 
 /**
  * Validated input for creating or updating a category node. The slug is only
  * a base (an imported slug, else the name); the Action makes it unique inside
- * the super-category. The icon and image columns are never written here:
+ * the business type (a marketplace category's own; a subcategory inherits it). The icon and image columns are never written here:
  * the image goes through SaveCategoryImageAction; the icon is unused.
  */
 final readonly class CategoryData
 {
     public function __construct(
-        public int $superCategoryId,
+        public ?BusinessType $businessType,
         public ?int $parentId,
         public string $name,
         public string $slug,
@@ -32,7 +33,7 @@ final readonly class CategoryData
         $slug = trim((string) ($input['slug'] ?? ''));
 
         return new self(
-            superCategoryId: (int) $input['super_category_id'],
+            businessType: BusinessType::tryFrom((string) ($input['business_type'] ?? '')),
             parentId: self::intOrNull($input['parent_id'] ?? null),
             name: $name,
             slug: Str::slug($slug !== '' ? $slug : $name),
@@ -45,16 +46,16 @@ final readonly class CategoryData
     }
 
     /** @return array<string, mixed> */
-    /** The same data under another super-category (a subcategory follows its parent). */
-    public function withSuperCategory(int $superCategoryId): self
+    /** A subcategory carries no business type of its own: it inherits its parent's. */
+    public function withoutBusinessType(): self
     {
-        return new self($superCategoryId, $this->parentId, $this->name, $this->slug, $this->sortOrder, $this->isActive, $this->optional);
+        return new self(null, $this->parentId, $this->name, $this->slug, $this->sortOrder, $this->isActive, $this->optional);
     }
 
     public function toAttributes(): array
     {
         return [
-            'super_category_id' => $this->superCategoryId,
+            'business_type' => $this->parentId === null ? $this->businessType : null,
             'parent_id' => $this->parentId,
             'name' => $this->name,
             'slug' => $this->slug,
