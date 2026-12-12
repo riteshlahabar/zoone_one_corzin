@@ -78,7 +78,6 @@ final class ItemList extends OwnCatalogTable
                 Column::text('hsn_code', 'HSN code')->exportOnly(),
                 Column::number('max_per_order', 'Max per order')->exportOnly(),
                 Column::text('food_type', 'Food type')->exportOnly(),
-                Column::text('tags', 'Tags')->exportOnly(),
             ])
             ->filters([
                 Filter::select('status', 'Status', ItemStatus::options()),

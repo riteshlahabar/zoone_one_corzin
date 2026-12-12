@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\FoodType;
 use App\Enums\ItemKind;
 use App\Enums\ItemStatus;
+use App\Enums\ProductType;
 use App\Models\Concerns\HasItemExtras;
 use App\Models\Concerns\HasVariantOptions;
 use App\Support\Money;
@@ -23,14 +24,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * through app/Actions/Catalog, never through a mass assignment.
  */
 #[Fillable([
-    'seller_id', 'category_id', 'kind', 'name', 'slug', 'sku',
-    'unit_label', 'description', 'specifications', 'return_policy',
+    'seller_id', 'category_id', 'kind', 'product_type', 'name', 'slug', 'sku',
+    'unit_label', 'description', 'short_description', 'specifications', 'return_policy',
     'image_path', 'price_paise', 'is_in_stock', 'stock_qty', 'gst_rate_id',
     // Services (lane C): a package is a child row of its service.
     'parent_item_id', 'compare_at_price_paise', 'duration_min_minutes',
     'duration_max_minutes', 'serves_at_customer', 'serves_at_provider', 'visit_fee_paise',
     // Item extra fields (10-12).
-    'hsn_code', 'purchase_price_paise', 'max_per_order', 'food_type', 'tags',
+    'hsn_code', 'purchase_price_paise', 'max_per_order', 'food_type',
 ])]
 class Item extends Model
 {
@@ -54,6 +55,7 @@ class Item extends Model
     protected $attributes = [
         'status' => 'draft',
         'kind' => 'product',
+        'product_type' => 'simple',
         'food_type' => 'na',
     ];
 
@@ -62,6 +64,7 @@ class Item extends Model
         return [
             'status' => ItemStatus::class,
             'kind' => ItemKind::class,
+            'product_type' => ProductType::class,
             'price_paise' => 'integer',
             'is_in_stock' => 'boolean',
             'is_stock_blocked' => 'boolean',
@@ -105,6 +108,33 @@ class Item extends Model
                 : Seller::query()->whereKey($this->seller_id)->value('category_id');
 
         return $category?->parent_id !== null && (int) $category->parent_id === (int) $storeCategoryId;
+    }
+
+    /** Values of the subcategory's dynamic attributes (and a variation's combination). */
+    public function attributeValues(): HasMany
+    {
+        return $this->hasMany(ItemAttributeValue::class);
+    }
+
+    /** A Variable product sells only through its variations (points 17, 19). */
+    public function isVariable(): bool
+    {
+        return $this->kind === ItemKind::Product && $this->product_type === ProductType::Variable;
+    }
+
+    /** Original price (MRP), when the seller gave one. */
+    public function originalPrice(): ?Money
+    {
+        return $this->compare_at_price_paise === null ? null : Money::fromPaise((int) $this->compare_at_price_paise);
+    }
+
+    /** Discount from the original price, calculated, never stored (point 18). */
+    public function discountPercent(): ?int
+    {
+        $original = (int) $this->compare_at_price_paise;
+        $price = (int) $this->price_paise;
+
+        return $original > 0 && $price < $original ? (int) floor(($original - $price) * 100 / $original) : null;
     }
 
     /** The admin subcategory this item is filed under (its parent is the store's category). */

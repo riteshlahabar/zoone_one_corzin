@@ -35,6 +35,8 @@ trait ValidatesServiceForm
             'form.visit_fee_rupees' => ['nullable', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES],
             'form.is_in_stock' => ['boolean'],
             ...$this->photoRules(),
+            ...$this->attributeRules(),
+            'form.short_description' => ['nullable', 'string', 'max:255'],
         ];
     }
 
@@ -65,6 +67,8 @@ trait ValidatesServiceForm
             'form.visit_fee_rupees.min' => 'The visit fee cannot be negative.',
             'form.visit_fee_rupees.max' => 'That visit fee is beyond what can be stored.',
             ...$this->photoMessages(),
+            ...$this->attributeMessages(),
+            'form.short_description.max' => 'Keep the short description under 255 characters.',
         ];
     }
 

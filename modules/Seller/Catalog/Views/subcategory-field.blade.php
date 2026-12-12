@@ -15,7 +15,7 @@
     </div>
 @else
     <select id="field-category_id" class="form-select @error('form.category_id') is-invalid @enderror"
-        wire:model="form.category_id">
+        wire:model.live="form.category_id">
         <option value="">Choose…</option>
         @foreach ($choices as $value => $label)
             <option value="{{ $value }}">{{ $label }}</option>

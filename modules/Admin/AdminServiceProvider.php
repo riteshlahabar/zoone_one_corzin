@@ -7,6 +7,8 @@ namespace Modules\Admin;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
+use Modules\Admin\Attribute\Livewire\AttributeForm;
+use Modules\Admin\Attribute\Livewire\AttributeList;
 use Modules\Admin\Auth\Livewire\LoginForm;
 use Modules\Admin\Banner\Livewire\HomeBannerForm;
 use Modules\Admin\Banner\Livewire\HomeBannerList;
@@ -73,6 +75,8 @@ class AdminServiceProvider extends ServiceProvider
         'admin.super-category-form' => SuperCategoryForm::class,
         'admin.category-list' => CategoryList::class,
         'admin.category-form' => CategoryForm::class,
+        'admin.attribute-list' => AttributeList::class,
+        'admin.attribute-form' => AttributeForm::class,
         'admin.seller-list' => SellerList::class,
         'admin.inactive-seller-list' => InactiveSellerList::class,
         'admin.seller-review' => SellerReview::class,

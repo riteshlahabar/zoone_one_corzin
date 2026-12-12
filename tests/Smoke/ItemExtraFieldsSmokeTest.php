@@ -12,7 +12,6 @@ use App\Enums\ItemKind;
 use App\Exceptions\CartLineDeniedException;
 use App\Exceptions\CheckoutBlockedException;
 use App\Models\Item;
-use App\Support\TagList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Testing\File;
 use Illuminate\Http\UploadedFile;
@@ -58,7 +57,6 @@ final class ItemExtraFieldsSmokeTest extends TestCase
             ->set('form.purchase_rupees', '150.50')
             ->set('form.max_per_order', '3')
             ->set('form.hsn_code', '0402')
-            ->set('form.tags', ' Spicy, Starter ,spicy,  Paneer  Dish ')
             ->call('submit')
             ->assertHasNoErrors();
 
@@ -67,7 +65,6 @@ final class ItemExtraFieldsSmokeTest extends TestCase
         $this->assertSame(15050, $item->purchase_price_paise, 'Rupees in, integer paise stored.');
         $this->assertSame(3, $item->max_per_order);
         $this->assertSame('0402', $item->hsn_code);
-        $this->assertSame('spicy,starter,paneer dish', $item->tags);
         $this->assertSame(4950, $item->margin_paise);
         $this->assertSame(FoodType::NotApplicable, $item->food_type, 'No food type outside a flagged vertical.');
         $this->assertArrayNotHasKey('purchase_price_paise', $item->toArray(), 'Cost never serialises.');
@@ -90,7 +87,6 @@ final class ItemExtraFieldsSmokeTest extends TestCase
         $this->assertNull($plain->hsn_code);
         $this->assertNull($plain->purchase_price_paise);
         $this->assertNull($plain->max_per_order);
-        $this->assertNull($plain->tags);
     }
 
     public function test_purchase_above_price_warns_but_still_saves(): void
@@ -205,17 +201,16 @@ final class ItemExtraFieldsSmokeTest extends TestCase
         $this->actingAs($this->customer)->get(route('customer.order.invoice', $order->id))->assertOk();
     }
 
-    public function test_tags_feed_the_storefront_search(): void
+    public function test_storefront_search_matches_the_name(): void
     {
-        $tagged = $this->makePublishedItem('Chef special');
-        $tagged->forceFill(['tags' => TagList::normalise('Hyderabadi, Dum')])->save();
+        $this->makePublishedItem('Hyderabadi special');
         $this->makePublishedItem('Plain rice');
 
         Livewire::test(ItemListing::class, ['category' => 'biryani'])
             ->set('search', 'hyderabadi')
             ->call('applyFilters')
             ->assertHasNoErrors()
-            ->assertSee('Chef special')
+            ->assertSee('Hyderabadi special')
             ->assertDontSee('Plain rice');
 
         Livewire::test(ItemListing::class, ['category' => 'biryani'])
@@ -228,7 +223,7 @@ final class ItemExtraFieldsSmokeTest extends TestCase
     {
         $this->ownCategory($this->category, ItemKind::Product, null, 'biryani');
         $file = $this->sellerImportFile([
-            ['biryani', 'Imported pack', '', '', '1 kg', '250', '1', '5', '', '200', '1006', '4', 'veg', 'Rice, Basmati'],
+            ['biryani', 'Imported pack', '', '', '1 kg', '250', '1', '5', '', '200', '1006', '4', 'veg'],
         ]);
 
         Livewire::actingAs($this->owner)->test(ItemList::class)
@@ -240,7 +235,6 @@ final class ItemExtraFieldsSmokeTest extends TestCase
         $this->assertSame(20000, $item->purchase_price_paise);
         $this->assertSame('1006', $item->hsn_code);
         $this->assertSame(4, $item->max_per_order);
-        $this->assertSame('rice,basmati', $item->tags);
         $this->assertSame(FoodType::NotApplicable, $item->food_type, 'Ignored outside a flagged vertical.');
     }
 

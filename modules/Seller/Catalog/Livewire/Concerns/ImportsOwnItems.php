@@ -15,7 +15,6 @@ use App\Livewire\Crud\Concerns\WithCrudImport;
 use App\Models\CartLine;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
-use App\Support\TagList;
 use Closure;
 use RuntimeException;
 use Throwable;
@@ -45,11 +44,11 @@ trait ImportsOwnItems
     /** The expected header, in order. Deliberately without seller_slug. */
     public const IMPORT_COLUMNS = [
         'subcategory', 'name', 'slug', 'sku', 'unit_label', 'price_rupees', 'is_in_stock', 'stock_qty', 'variant_of',
-        'purchase_rupees', 'hsn_code', 'max_per_order', 'food_type', 'tags',
+        'purchase_rupees', 'hsn_code', 'max_per_order', 'food_type',
     ];
 
     /** Product-row extras; a blank cell leaves the stored value alone. */
-    private const EXTRA_COLUMNS = ['purchase_rupees', 'hsn_code', 'max_per_order', 'food_type', 'tags'];
+    private const EXTRA_COLUMNS = ['purchase_rupees', 'hsn_code', 'max_per_order', 'food_type'];
 
     /** Paise are an unsignedInteger, so a larger rupee amount cannot be stored. */
     private const MAX_RUPEES = 42949672;
@@ -73,13 +72,6 @@ trait ImportsOwnItems
             'food_type' => ['nullable', 'string', function (string $attribute, mixed $value, Closure $fail): void {
                 if (FoodType::fromInput((string) $value) === null) {
                     $fail('food_type must be veg, non_veg, egg or na.');
-                }
-            }],
-            'tags' => ['nullable', 'string', 'max:1000', function (string $attribute, mixed $value, Closure $fail): void {
-                $problem = TagList::problem((string) $value);
-
-                if ($problem !== null) {
-                    $fail($problem);
                 }
             }],
         ];
@@ -159,6 +151,11 @@ trait ImportsOwnItems
                     throw new RuntimeException("\"{$data->slug}\" is one of your services; edit it from its service screen.");
                 }
 
+                // A variable product's price and stock live on its variations (point 19).
+                if ($existing !== null && $existing->isVariable()) {
+                    throw new RuntimeException("\"{$data->slug}\" is a variable product; change its variations on its edit screen.");
+                }
+
                 $publish->handle($action->handle($data, $existing), auth()->user());
             } catch (Throwable $e) {
                 // Named by line, since the whole file is rolled back on one bad row.
@@ -192,6 +189,10 @@ trait ImportsOwnItems
             throw new RuntimeException("variant_of \"{$slug}\" is not one of your products.");
         }
 
+        if ($product->isVariable()) {
+            throw new RuntimeException("variant_of \"{$slug}\" is a variable product; add its variations on its edit screen.");
+        }
+
         $existing = app(ItemVariantRepositoryContract::class)->findByLabel($product, (string) $row['unit_label']);
         $stock = trim((string) ($row['stock_qty'] ?? ''));
 
@@ -216,8 +217,7 @@ trait ImportsOwnItems
         return [
             ['subcategory' => $subcategory, 'name' => 'Alphonso Mango', 'slug' => 'alphonso-mango', 'sku' => 'MANGO-1KG',
                 'unit_label' => '1 kg', 'price_rupees' => '349.00', 'is_in_stock' => 'yes', 'stock_qty' => '40',
-                'purchase_rupees' => '280', 'hsn_code' => '0804', 'max_per_order' => '5', 'food_type' => 'veg',
-                'tags' => 'mango, fresh fruit'],
+                'purchase_rupees' => '280', 'hsn_code' => '0804', 'max_per_order' => '5', 'food_type' => 'veg'],
             ['name' => '', 'sku' => 'MANGO-2KG', 'unit_label' => '2 kg', 'price_rupees' => '679', 'is_in_stock' => 'yes',
                 'stock_qty' => '20', 'variant_of' => 'alphonso-mango'],
         ];
@@ -230,7 +230,6 @@ trait ImportsOwnItems
         'variant_of' => 'Slug of one of your products (earlier rows count) to add this row as another size or pack.',
         'hsn_code' => '4 to 8 digits, e.g. 0804 (keep the leading zero).',
         'food_type' => 'veg | non_veg | egg | na',
-        'tags' => 'Search words, separated by commas.',
     ];
 
     private function truthy(mixed $value): bool

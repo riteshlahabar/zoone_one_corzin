@@ -1,16 +1,22 @@
-{{-- Other sizes or packs of one product. The product row is the first option. --}}
+{{-- Variations of one product (ItemVariants). A Variable product sells only
+     through these; a Simple product's older sizes or packs follow its main row. --}}
+@php($variable = $product->isVariable())
 <div class="card" id="item-variants">
     <div class="card-header pb-0 d-flex justify-content-between align-items-start flex-wrap gap-2">
         <div>
-            <h5 class="mb-1">Variants</h5>
+            <h5 class="mb-1">{{ $variable ? 'Variations' : 'Older sizes or packs' }}</h5>
             <p class="f-light mb-0">
-                Sell this product in more sizes or packs — each with its own price and stock.
-                Customers choose the option on the product page.
+                @if ($variable)
+                    Each variation is one combination of {{ $axes->pluck('name')->implode(', ') ?: 'options' }},
+                    with its own price, stock, SKU and optional image.
+                @else
+                    Added before variable products existed. Each has its own price and stock.
+                @endif
             </p>
         </div>
         @unless ($showForm)
-            <button type="button" class="btn btn-primary btn-sm" wire:click="add">
-                <i class="fa-solid fa-plus me-1"></i> Add variant
+            <button type="button" class="btn btn-primary btn-sm" wire:click="add" @disabled($variable && $axes->isEmpty())>
+                <i class="fa-solid fa-plus me-1"></i> Add {{ $variable ? 'variation' : 'variant' }}
             </button>
         @endunless
     </div>
@@ -20,11 +26,17 @@
             <div class="alert alert-light-{{ $flash['type'] }} py-2">{{ $flash['text'] }}</div>
         @endif
 
+        @if ($variable && $axes->isEmpty())
+            <div class="alert alert-light-warning py-2">This subcategory has no variation options yet. Please contact ZooneOne.</div>
+        @endif
+
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Option</th>
+                        @if ($variable)<th>Image</th>@endif
+                        <th>{{ $variable ? 'Variation' : 'Option' }}</th>
+                        <th class="text-end">Original</th>
                         <th class="text-end">Price</th>
                         <th>SKU</th>
                         <th class="text-end">Qty</th>
@@ -33,21 +45,37 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr class="table-active">
-                        <td>{{ $product->unit_label }} <span class="badge badge-light-primary ms-1">Main</span></td>
-                        <td class="text-end">{{ $product->price()->format() }}</td>
-                        <td>{{ $product->sku ?? '—' }}</td>
-                        <td class="text-end">{{ $product->stock_qty ?? '—' }}</td>
-                        <td class="text-center">
-                            <span class="badge badge-light-{{ $product->is_in_stock ? 'success' : 'warning' }}">
-                                {{ $product->is_in_stock ? 'Yes' : 'No' }}</span>
-                        </td>
-                        <td class="text-end f-light f-12">Edit above</td>
-                    </tr>
-                    @foreach ($variants as $row)
+                    @unless ($variable)
+                        <tr class="table-active">
+                            <td>{{ $product->unit_label }} <span class="badge badge-light-primary ms-1">Main</span></td>
+                            <td class="text-end">{{ $product->originalPrice()?->format() ?? '—' }}</td>
+                            <td class="text-end">{{ $product->price()->format() }}</td>
+                            <td>{{ $product->sku ?? '—' }}</td>
+                            <td class="text-end">{{ $product->stock_qty ?? '—' }}</td>
+                            <td class="text-center">
+                                <span class="badge badge-light-{{ $product->is_in_stock ? 'success' : 'warning' }}">
+                                    {{ $product->is_in_stock ? 'Yes' : 'No' }}</span>
+                            </td>
+                            <td class="text-end f-light f-12">Edit above</td>
+                        </tr>
+                    @endunless
+                    @forelse ($variants as $row)
                         <tr wire:key="variant-{{ $row->id }}">
+                            @if ($variable)
+                                <td>
+                                    @if ($url = \App\Support\ItemPhotoUrl::for($row->image_path))
+                                        <img src="{{ $url }}" alt="" width="40" height="40" class="rounded object-fit-cover">
+                                    @else
+                                        <span class="f-light f-12">Main image</span>
+                                    @endif
+                                </td>
+                            @endif
                             <td>{{ $row->unit_label }}</td>
-                            <td class="text-end">{{ $row->price()->format() }}</td>
+                            <td class="text-end">{{ $row->originalPrice()?->format() ?? '—' }}</td>
+                            <td class="text-end">
+                                {{ $row->price()->format() }}
+                                @if ($row->discountPercent())<span class="badge badge-light-success ms-1">{{ $row->discountPercent() }}% off</span>@endif
+                            </td>
                             <td>{{ $row->sku ?? '—' }}</td>
                             <td class="text-end">{{ $row->stock_qty ?? '—' }}</td>
                             <td class="text-center">
@@ -59,24 +87,49 @@
                                     wire:click="edit({{ $row->id }})">Edit</button>
                                 <button type="button" class="btn btn-sm btn-outline-danger"
                                     wire:click="delete({{ $row->id }})"
-                                    wire:confirm="Remove the {{ $row->unit_label }} option?">Remove</button>
+                                    wire:confirm="Remove the {{ $row->unit_label }} variation?">Remove</button>
                             </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        @if ($variable)
+                            <tr><td colspan="8" class="text-center f-light">No variations yet. Customers can buy this product once it has one.</td></tr>
+                        @endif
+                    @endforelse
                 </tbody>
             </table>
         </div>
 
+        @if ($variable)
+            <p class="f-light f-12 mt-2 mb-0">Total stock: {{ $variants->sum('stock_qty') }}.</p>
+        @endif
+
         @if ($showForm)
             <div class="border rounded p-3 mt-3">
-                <h6 class="f-w-600 mb-3">{{ $editingId ? 'Edit variant' : 'New variant' }}</h6>
+                <h6 class="f-w-600 mb-3">{{ $editingId ? 'Edit variation' : 'New variation' }}</h6>
+                @error('variant.options')<div class="alert alert-light-danger py-2">{{ $message }}</div>@enderror
                 <div class="row g-3">
-                    @foreach ([
-                        ['label', 'Size or pack', 'text', '2 kg', true, 'col-md-3'],
-                        ['price_rupees', 'Price (₹)', 'number', '0.00', true, 'col-md-3'],
+                    @if ($variable)
+                        @foreach ($axes as $attribute)
+                            @php($key = 'variant.options.' . $attribute->id)
+                            <div class="col-md-3" data-crud-field="{{ $key }}">
+                                <label class="form-label" for="variant-option-{{ $attribute->id }}">{{ $attribute->name }} <span class="text-danger">*</span></label>
+                                <select id="variant-option-{{ $attribute->id }}" class="form-select @error($key) is-invalid @enderror" wire:model="{{ $key }}">
+                                    <option value="">Choose…</option>
+                                    @foreach ($attribute->options as $option)
+                                        <option value="{{ $option->id }}">{{ $option->value }}</option>
+                                    @endforeach
+                                </select>
+                                @error($key)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                            </div>
+                        @endforeach
+                    @endif
+                    @foreach (array_filter([
+                        $variable ? null : ['label', 'Size or pack', 'text', '2 kg', true, 'col-md-3'],
+                        ['compare_at_rupees', 'Original price (₹)', 'number', 'Optional', false, 'col-md-3'],
+                        ['price_rupees', 'Selling price (₹)', 'number', '0.00', true, 'col-md-3'],
                         ['stock_qty', 'Stock quantity', 'number', '0', true, 'col-md-2'],
                         ['sku', 'SKU', 'text', 'Optional', false, 'col-md-4'],
-                    ] as [$key, $label, $type, $placeholder, $required, $width])
+                    ]) as [$key, $label, $type, $placeholder, $required, $width])
                         <div class="{{ $width }}" data-crud-field="variant-{{ $key }}">
                             <label class="form-label" for="variant-{{ $key }}">
                                 {{ $label }} @if ($required)<span class="text-danger">*</span>@endif
@@ -90,6 +143,26 @@
                             @enderror
                         </div>
                     @endforeach
+                    @if ($variable)
+                        <div class="col-md-6" data-crud-field="variant-image">
+                            <label class="form-label" for="variant-image">Variation image</label>
+                            <div class="d-flex align-items-center gap-3">
+                                @if ($image instanceof \Illuminate\Http\UploadedFile)
+                                    <img src="{{ $image->temporaryUrl() }}" alt="New image" width="64" height="64" class="rounded object-fit-cover">
+                                @elseif ($currentImage && ! $removeImage)
+                                    <img src="{{ $currentImage }}" alt="Current image" width="64" height="64" class="rounded object-fit-cover">
+                                    <button type="button" class="btn btn-sm btn-outline-danger" wire:click="$set('removeImage', true)">Remove</button>
+                                @elseif ($currentImage && $removeImage)
+                                    <span class="f-light f-12">Image will be removed.</span>
+                                    <button type="button" class="btn btn-sm btn-light" wire:click="$set('removeImage', false)">Undo</button>
+                                @endif
+                                <input id="variant-image" type="file" accept="image/jpeg,image/png,image/webp"
+                                    class="form-control @error('image') is-invalid @enderror" wire:model="image">
+                            </div>
+                            <small class="form-text f-light d-block">Optional. JPG, PNG or WEBP, up to 2 MB. Without one, the main image is shown.</small>
+                            @error('image')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                        </div>
+                    @endif
                     <div class="col-12">
                         <div class="form-check form-switch">
                             <input class="form-check-input" type="checkbox" id="variant-in-stock"
@@ -100,7 +173,7 @@
                 </div>
                 <div class="d-flex gap-2 mt-3">
                     <button type="button" class="btn btn-primary" wire:click="save" wire:loading.attr="disabled">
-                        Save variant
+                        Save variation
                     </button>
                     <button type="button" class="btn btn-light" wire:click="cancel">Cancel</button>
                 </div>

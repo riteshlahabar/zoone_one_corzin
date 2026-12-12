@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\Admin\Attribute\Livewire\AttributeForm;
+use Modules\Admin\Attribute\Livewire\AttributeList;
 use Modules\Admin\Auth\Http\Controllers\LogoutController;
 use Modules\Admin\Auth\Livewire\LoginForm;
 use Modules\Admin\Banner\Livewire\HomeBannerForm;
@@ -95,6 +97,13 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('/', CategoryList::class)->name('index');
             Route::get('create', CategoryForm::class)->name('create');
             Route::get('{id}/edit', CategoryForm::class)->whereNumber('id')->name('edit');
+        });
+
+        // Dynamic attributes of subcategories (points 14, 49).
+        Route::prefix('attributes')->name('attribute.')->group(function (): void {
+            Route::get('/', AttributeList::class)->name('index');
+            Route::get('create', AttributeForm::class)->name('create');
+            Route::get('{id}/edit', AttributeForm::class)->whereNumber('id')->name('edit');
         });
 
         // Menu 3 — sellers

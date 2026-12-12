@@ -6,20 +6,32 @@ namespace App\Actions\Catalog;
 
 use App\Actions\Catalog\Data\VariantData;
 use App\Models\Item;
+use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\ItemSlug;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
- * Create or update one variant of a product — the same product in another
- * size or pack, with its own price, SKU and stock.
- *
- * A variant is a child item row: name, store and category always come from
- * the product, so a cart line and an order line read "Tomatoes · 2 kg" with
- * no extra columns, and stock, cart and checkout work on it unchanged.
+ * Creates or updates one variation row (a child of its product), so carts and
+ * orders keep pointing at a row of `items` as before. On a Variable product
+ * the variation is a combination of the subcategory's variation attributes,
+ * unique within the product; its label is made from the chosen options.
  */
 final class SaveItemVariantAction
 {
-    public function __construct(private readonly ItemSlug $slugs) {}
+    public const FIELD_OPTIONS = 1;
+
+    public const FIELD_SKU = 2;
+
+    public const FIELD_PRICE = 3;
+
+    public function __construct(
+        private readonly ItemSlug $slugs,
+        private readonly ItemRepositoryContract $items,
+        private readonly SaveItemAttributeValuesAction $attributes,
+        private readonly SyncItemVariantsAction $sync,
+    ) {}
 
     public function handle(Item $product, VariantData $data, ?Item $variant = null): Item
     {
@@ -31,32 +43,99 @@ final class SaveItemVariantAction
             throw new InvalidArgumentException('That variant belongs to another product.');
         }
 
+        $label = $product->isVariable() ? $this->combinationLabel($product, $data, $variant) : $data->label;
+
+        if ($data->sku !== null && $this->items->skuTaken($data->sku, (int) $product->seller_id, $variant?->id)) {
+            throw new InvalidArgumentException('Another product or variation of your store already uses this SKU.', self::FIELD_SKU);
+        }
+
+        if ($data->originalPrice !== null && $data->price->toPaise() > $data->originalPrice->toPaise()) {
+            throw new InvalidArgumentException('The selling price cannot be more than the original price.', self::FIELD_PRICE);
+        }
+
         $attributes = [
-            'unit_label' => $data->label,
+            'unit_label' => $label,
             'price_paise' => $data->price->toPaise(),
+            'compare_at_price_paise' => $data->originalPrice?->toPaise(),
             'sku' => $data->sku,
             'stock_qty' => $data->stockQty,
             'is_in_stock' => $data->isInStock,
         ];
 
-        if ($variant !== null) {
-            $variant->update($attributes);
+        $saved = DB::transaction(function () use ($product, $data, $variant, $attributes, $label): Item {
+            if ($variant !== null) {
+                $variant->update($attributes);
+            } else {
+                $variant = new Item([
+                    ...$attributes,
+                    'seller_id' => $product->seller_id,
+                    'category_id' => $product->category_id,
+                    'parent_item_id' => $product->id,
+                    'name' => $product->name,
+                    'slug' => $this->slugs->free($product->slug.'-'.$label, (int) $product->seller_id),
+                ]);
+                // Moderation follows the product: a variant is live when its product is.
+                $variant->forceFill(['status' => $product->status->value])->save();
+            }
 
-            return $variant->refresh();
+            if ($product->isVariable()) {
+                $variant->attributeValues()->delete();
+                foreach ($data->options as $attributeId => $optionId) {
+                    $variant->attributeValues()->create(['attribute_id' => $attributeId, 'attribute_option_id' => $optionId]);
+                }
+            }
+
+            return $variant;
+        });
+
+        $this->sync->handle($product->refresh());
+
+        return $saved->refresh();
+    }
+
+    /** One option of every variation attribute, a combination the product does not have yet. */
+    private function combinationLabel(Item $product, VariantData $data, ?Item $variant): string
+    {
+        $definitions = $this->attributes->variationDefinitions((int) $product->category_id);
+
+        if ($definitions->isEmpty()) {
+            throw new InvalidArgumentException('This subcategory has no variation attributes yet. Please contact ZooneOne.', self::FIELD_OPTIONS);
         }
 
-        $variant = new Item([
-            ...$attributes,
-            'seller_id' => $product->seller_id,
-            'category_id' => $product->category_id,
-            'parent_item_id' => $product->id,
-            'name' => $product->name,
-            'slug' => $this->slugs->free($product->slug.'-'.$data->label, (int) $product->seller_id),
-        ]);
+        $parts = [];
+        foreach ($definitions as $attribute) {
+            $option = $attribute->options->firstWhere('id', $data->options[$attribute->id] ?? 0);
+            if ($option === null) {
+                throw new InvalidArgumentException("Choose the {$attribute->name} of this variation.", self::FIELD_OPTIONS);
+            }
+            $parts[] = $option->value;
+        }
 
-        // Moderation follows the product: a variant is live when its product is.
-        $variant->forceFill(['status' => $product->status->value])->save();
+        if (count($data->options) !== $definitions->count()) {
+            throw new InvalidArgumentException('Choose only the listed variation options.', self::FIELD_OPTIONS);
+        }
 
-        return $variant->refresh();
+        if ($this->combinationTaken($product, $data->options, $variant)) {
+            throw new InvalidArgumentException('This product already has a variation with these options.', self::FIELD_OPTIONS);
+        }
+
+        return Str::limit(implode(' / ', $parts), 40, '');
+    }
+
+    /** @param  array<int, int>  $options */
+    private function combinationTaken(Item $product, array $options, ?Item $variant): bool
+    {
+        ksort($options);
+
+        return $product->variants()
+            ->when($variant !== null, fn ($q) => $q->whereKeyNot($variant->id))
+            ->with('attributeValues')
+            ->get()
+            ->contains(function (Item $sibling) use ($options): bool {
+                $theirs = $sibling->attributeValues->pluck('attribute_option_id', 'attribute_id')->map(fn ($v) => (int) $v)->all();
+                ksort($theirs);
+
+                return $theirs === $options;
+            });
     }
 }

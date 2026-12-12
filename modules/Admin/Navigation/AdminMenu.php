@@ -44,6 +44,12 @@ final class AdminMenu
                 'active' => 'admin.category.*',
             ],
             [
+                'label' => 'Dynamic Attributes',
+                'route' => 'admin.attribute.index',
+                'icon' => 'form',
+                'active' => 'admin.attribute.*',
+            ],
+            [
                 'label' => 'Booking questions',
                 'route' => 'admin.booking-question.index',
                 'icon' => 'faq',

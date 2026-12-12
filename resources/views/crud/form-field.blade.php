@@ -26,7 +26,7 @@
         @switch ($field->type)
             @case(FieldType::Select)
                 <select id="{{ $id }}" class="form-select @error($model) is-invalid @enderror"
-                    wire:model="{{ $model }}" @disabled($field->disabled)>
+                    wire:model{{ $field->live ? '.live' : '' }}="{{ $model }}" @disabled($field->disabled)>
                     <option value="">{{ $field->placeholder ?? 'Select…' }}</option>
                     @foreach ($field->options as $value => $label)
                         <option value="{{ $value }}">{{ $label }}</option>
@@ -36,7 +36,7 @@
 
             @case(FieldType::MultiSelect)
                 <select id="{{ $id }}" class="form-select @error($model) is-invalid @enderror" multiple
-                    size="6" wire:model="{{ $model }}" @disabled($field->disabled)>
+                    size="6" wire:model{{ $field->live ? '.live' : '' }}="{{ $model }}" @disabled($field->disabled)>
                     @foreach ($field->options as $value => $label)
                         <option value="{{ $value }}">{{ $label }}</option>
                     @endforeach
@@ -46,13 +46,13 @@
             @case(FieldType::Textarea)
                 <textarea id="{{ $id }}" class="form-control @error($model) is-invalid @enderror"
                     rows="{{ $field->rows }}" placeholder="{{ $field->placeholder }}"
-                    wire:model="{{ $model }}" @disabled($field->disabled)></textarea>
+                    wire:model{{ $field->live ? '.live' : '' }}="{{ $model }}" @disabled($field->disabled)></textarea>
             @break
 
             @case(FieldType::Checkbox)
                 <div class="form-check form-switch mt-4">
                     <input id="{{ $id }}" class="form-check-input @error($model) is-invalid @enderror"
-                        type="checkbox" role="switch" wire:model="{{ $model }}"
+                        type="checkbox" role="switch" wire:model{{ $field->live ? '.live' : '' }}="{{ $model }}"
                         @disabled($field->disabled)>
                     <label class="form-check-label" for="{{ $id }}">
                         {{ $field->label }}
@@ -79,7 +79,7 @@
                     placeholder="{{ $field->placeholder }}"
                     @if ($field->step) step="{{ $field->step }}" @endif
                     @if ($field->type === FieldType::Money) min="0" @endif
-                    wire:model="{{ $model }}" @disabled($field->disabled)>
+                    wire:model{{ $field->live ? '.live' : '' }}="{{ $model }}" @disabled($field->disabled)>
         @endswitch
 
         @if ($field->suffix)

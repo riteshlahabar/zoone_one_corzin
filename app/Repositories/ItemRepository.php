@@ -197,6 +197,15 @@ final class ItemRepository implements ItemRepositoryContract
             ->find($id);
     }
 
+    public function skuTaken(string $sku, int $sellerId, ?int $ignoreId = null): bool
+    {
+        return Item::query()
+            ->where('seller_id', $sellerId)
+            ->where('sku', $sku)
+            ->when($ignoreId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreId))
+            ->exists();
+    }
+
     public function slugExists(string $slug, int $sellerId, ?int $ignoreId = null): bool
     {
         return Item::query()

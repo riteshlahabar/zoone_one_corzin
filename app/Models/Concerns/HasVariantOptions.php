@@ -21,6 +21,11 @@ trait HasVariantOptions
     {
         $variants = $this->variants->each(fn (Item $variant) => $variant->setRelation('parent', $this));
 
+        // A Variable product is not an option itself: only its variations sell.
+        if ($this->isVariable()) {
+            return $variants->values();
+        }
+
         return collect([$this])->merge($variants)->values();
     }
 

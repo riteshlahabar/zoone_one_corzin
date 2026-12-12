@@ -61,7 +61,7 @@ trait HasItemExtras
     }
 
     /**
-     * A shopper's search term against the name and the tags. The term is a
+     * A shopper's search term against the name. The term is a
      * bound parameter with its LIKE wildcards escaped — never interpolated.
      */
     #[Scope]
@@ -75,7 +75,7 @@ trait HasItemExtras
 
         $like = '%'.addcslashes(mb_strtolower($term), '%_\\').'%';
 
-        $query->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('tags', 'like', $like));
+        $query->where('name', 'like', $like);
     }
 
     private function parentRow(): ?Item

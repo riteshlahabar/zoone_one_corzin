@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Catalog\Livewire\Concerns;
 
+use App\Enums\ProductType;
 use App\Livewire\Crud\Config\Field;
+use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\SpecificationList;
 use Closure;
 use Illuminate\Validation\Rule;
@@ -27,16 +29,16 @@ trait ValidatesItemForm
             // Only subcategories of the store's own category (PicksSubcategory).
             ...$this->subcategoryRules(),
             'form.name' => ['required', 'string', 'max:150'],
-            'form.unit_label' => ['required', 'string', 'max:40'],
-            'form.price_rupees' => ['required', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES],
-            'form.sku' => ['nullable', 'string', 'max:60'],
+            'form.short_description' => ['nullable', 'string', 'max:255'],
+            'form.product_type' => ['required', Rule::enum(ProductType::class)],
+            ...($this->variableForm() ? [] : $this->simplePriceRules()),
             'form.description' => ['nullable', 'string', 'max:2000'],
             'form.specifications' => ['nullable', 'string', 'max:5000', $this->specificationRule()],
             'form.return_policy' => ['nullable', 'string', 'max:500'],
             'form.is_in_stock' => ['boolean'],
             'form.gst_rate_id' => ['nullable', Rule::exists('gst_rates', 'id')->where('is_active', true)],
-            'form.stock_qty' => ['required', 'integer', 'min:0', 'max:'.self::MAX_STOCK],
             ...$this->extraRules(),
+            ...$this->attributeRules(),
             ...$this->photoRules(),
             ...$this->newVariantRules(),
         ];
@@ -65,10 +67,44 @@ trait ValidatesItemForm
             ...$this->extraMessages(),
             ...$this->photoMessages(),
             ...$this->newVariantMessages(),
+            ...$this->attributeMessages(),
+            'form.short_description.max' => 'Keep the short description under 255 characters.',
+            'form.product_type.required' => 'Choose simple or variable.',
+            'form.compare_at_rupees.numeric' => 'The original price must be a number, such as 299.',
+            'form.compare_at_rupees.min' => 'A price cannot be negative.',
+            'form.sku.max' => 'Keep the SKU under 60 characters.',
         ];
     }
 
     /** @return list<Field> */
+    /**
+     * A Simple product's own price, stock and SKU. The selling price may not
+     * be above the original price; the SKU is unique in the store (decision 9).
+     *
+     * @return array<string, mixed>
+     */
+    private function simplePriceRules(): array
+    {
+        return [
+            'form.unit_label' => ['required', 'string', 'max:40'],
+            'form.compare_at_rupees' => ['nullable', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES],
+            'form.price_rupees' => ['required', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES,
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    $original = trim((string) ($this->form['compare_at_rupees'] ?? ''));
+                    if ($original !== '' && is_numeric($original) && is_numeric($value) && (float) $value > (float) $original) {
+                        $fail('The selling price cannot be more than the original price.');
+                    }
+                }],
+            'form.sku' => ['nullable', 'string', 'max:60', function (string $attribute, mixed $value, Closure $fail): void {
+                $sku = trim((string) $value);
+                if ($sku !== '' && app(ItemRepositoryContract::class)->skuTaken($sku, (int) $this->store()->id, $this->itemId)) {
+                    $fail('Another product or variation of your store already uses this SKU.');
+                }
+            }],
+            'form.stock_qty' => ['required', 'integer', 'min:0', 'max:'.self::MAX_STOCK],
+        ];
+    }
+
     private function stockFields(): array
     {
         $inStock = Field::checkbox('is_in_stock', 'In stock')
@@ -89,13 +125,12 @@ trait ValidatesItemForm
             Field::textarea('description', 'Description')->width(6)->rows(6)
                 ->placeholder('Fresh, crisp capsicum picked this morning from farms near Nashik.')
                 ->hint('Optional, but items with a description sell better.'),
-            Field::textarea('specifications', 'Specifications')->width(6)->rows(6)
+            Field::textarea('specifications', 'Other specifications')->width(6)->rows(6)
                 ->placeholder("Brand: Farm Fresh\nWeight: 500 g\nOrigin: Nashik")
-                ->hint('One per line as "Label: Value".'),
+                ->hint('Optional, besides the specifications above. One per line as "Label: Value".'),
             Field::textarea('return_policy', 'Return policy for this item')->width(6)->rows(3)
                 ->placeholder('Not returnable — perishable')
                 ->hint('Optional. Left blank, your store return policy (My Store → Profile) is shown.'),
-            $this->tagsField(),
         ];
     }
 

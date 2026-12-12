@@ -113,6 +113,9 @@ interface ItemRepositoryContract
     public function findForAdmin(int $id): ?Item;
 
     /** Scoped to the store: a slug is unique within one seller's catalog only. */
+    /** Whether another product or variation of this store already uses the SKU (point 18, decision 9). */
+    public function skuTaken(string $sku, int $sellerId, ?int $ignoreId = null): bool;
+
     public function slugExists(string $slug, int $sellerId, ?int $ignoreId = null): bool;
 
     /**

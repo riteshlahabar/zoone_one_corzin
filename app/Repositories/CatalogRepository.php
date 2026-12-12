@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Models\CatalogAttribute;
 use App\Models\Category;
 use App\Models\CommissionSlab;
 use App\Models\SuperCategory;
@@ -82,6 +83,17 @@ final class CatalogRepository implements CatalogRepositoryContract
             ->active()
             ->ordered()
             ->pluck('name', 'id')
+            ->all();
+    }
+
+    public function allSubcategoryOptions(): array
+    {
+        return Category::query()
+            ->whereNotNull('categories.parent_id')
+            ->join('categories as parents', 'parents.id', '=', 'categories.parent_id')
+            ->orderBy('parents.name')->orderBy('categories.name')
+            ->get(['categories.id', 'categories.name', 'parents.name as parent_name'])
+            ->mapWithKeys(fn ($c) => [(int) $c->id => $c->parent_name.' › '.$c->name])
             ->all();
     }
 
@@ -167,6 +179,7 @@ final class CatalogRepository implements CatalogRepositoryContract
             'subcategories' => $category->children()->count(),
             'sellers' => $category->sellers()->count(),
             'catalog items' => $category->items()->count(),
+            'attributes' => CatalogAttribute::query()->where('category_id', $category->id)->count(),
         ]);
     }
 

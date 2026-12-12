@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Actions\Catalog\Data;
 
 use App\Enums\FoodType;
+use App\Enums\ProductType;
 use App\Support\Money;
-use App\Support\TagList;
 
 /**
  * The item extra fields, turned from validated input into column values.
@@ -18,7 +18,8 @@ use App\Support\TagList;
  *   purchase_rupees rupees → purchase_price_paise (integer paise); "" → null
  *   max_per_order   "" → null (no cap)
  *   food_type       value or label → FoodType; "" → not applicable
- *   tags            normalised by TagList; "" → null
+ *   compare_at_rupees → compare_at_price_paise (original price); "" → null
+ *   short_description, product_type
  */
 final class ItemExtras
 {
@@ -52,8 +53,19 @@ final class ItemExtras
                 : (FoodType::fromInput((string) $type) ?? FoodType::NotApplicable);
         }
 
-        if (array_key_exists('tags', $input)) {
-            $out['tags'] = TagList::normalise((string) $input['tags']);
+        if (array_key_exists('compare_at_rupees', $input)) {
+            $rupees = trim((string) $input['compare_at_rupees']);
+            $out['compare_at_price_paise'] = $rupees === '' ? null : Money::fromRupees($rupees)->toPaise();
+        }
+
+        if (array_key_exists('short_description', $input)) {
+            $short = trim((string) $input['short_description']);
+            $out['short_description'] = $short === '' ? null : $short;
+        }
+
+        if (array_key_exists('product_type', $input)) {
+            $type = $input['product_type'];
+            $out['product_type'] = $type instanceof ProductType ? $type : (ProductType::tryFrom((string) $type) ?? ProductType::Simple);
         }
 
         return $out;

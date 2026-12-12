@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Actions\Catalog;
 
 use App\Actions\Catalog\Data\ItemData;
+use App\Enums\ItemKind;
+use App\Enums\ProductType;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Seller;
+use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\SellerItemKinds;
 use InvalidArgumentException;
 
@@ -34,6 +37,13 @@ final class UpsertItemAction
         // on. Elsewhere a posted value is dropped, never stored.
         if (! $seller->superCategory?->uses_food_type) {
             unset($attributes['food_type']);
+        }
+
+        $this->assertPricesAndSku($attributes, $item);
+
+        // Only a product can be variable; a service is always simple.
+        if (($attributes['kind'] ?? $item?->kind) === ItemKind::Service) {
+            $attributes['product_type'] = ProductType::Simple;
         }
 
         if ($item === null) {
@@ -63,6 +73,26 @@ final class UpsertItemAction
             throw new InvalidArgumentException(
                 'Choose a subcategory of this store\'s own marketplace category.'
             );
+        }
+    }
+
+    /**
+     * Checked here as well as on the forms: the selling price is never above
+     * the original price, and a SKU is unique within the store (decision 9).
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function assertPricesAndSku(array $attributes, ?Item $item): void
+    {
+        $original = $attributes['compare_at_price_paise'] ?? null;
+        if ($original !== null && ($attributes['kind'] ?? $item?->kind) !== ItemKind::Service
+            && (int) $attributes['price_paise'] > (int) $original) {
+            throw new InvalidArgumentException('The selling price cannot be more than the original price.');
+        }
+
+        $sku = $attributes['sku'] ?? null;
+        if ($sku !== null && app(ItemRepositoryContract::class)->skuTaken((string) $sku, (int) $attributes['seller_id'], $item?->id)) {
+            throw new InvalidArgumentException('Another product or variation of your store already uses this SKU.');
         }
     }
 

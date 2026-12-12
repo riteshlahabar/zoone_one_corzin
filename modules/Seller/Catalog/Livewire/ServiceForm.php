@@ -21,6 +21,7 @@ use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\WithFileUploads;
+use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemAttributes;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
 use Modules\Seller\Catalog\Livewire\Concerns\PicksSubcategory;
@@ -37,7 +38,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\ValidatesServiceForm;
 #[Layout('cuba.layouts.master')]
 final class ServiceForm extends ResourceForm
 {
-    use HandlesItemPhotos, WithFileUploads;
+    use HandlesItemAttributes, HandlesItemPhotos, WithFileUploads;
     use LoadsOwnCatalogItem, PicksSubcategory, ValidatesServiceForm;
 
     public ?int $itemId = null;
@@ -73,7 +74,9 @@ final class ServiceForm extends ResourceForm
         }
 
         $this->itemId = (int) $service->id;
+        $this->form['category_id'] = $this->subcategoryValue($service);
         $this->fillForm($this->valuesFrom($service));
+        $this->loadAttributes($service);
         $this->loadPhotos($service);
         $this->syncStatus($service);
     }
@@ -105,10 +108,20 @@ final class ServiceForm extends ResourceForm
                 Field::text('name', 'Service name')->required()->width(6)
                     ->placeholder('Deep Home Cleaning'),
                 $this->subcategoryField(),
+                Field::textarea('short_description', 'Short description')->width(6)->rows(2)
+                    ->placeholder('Full-home deep clean by a trained team.')
+                    ->hint('Optional. One or two lines shown near the name.'),
                 Field::textarea('description', "What's included")->fullWidth()->rows(5)
                     ->placeholder("Kitchen degreasing, bathroom scrub, dusting of every room.\nMaterials and equipment brought by us.")
                     ->hint('Shown on the service page under "What this service includes".'),
-            ], 'What the service is and where customers find it.', 'fa-solid fa-screwdriver-wrench')
+            ], 'What the service is and where customers find it.', 'fa-solid fa-screwdriver-wrench');
+
+        if (($specifications = $this->attributeSectionFields()) !== []) {
+            $config->section('Specifications', $specifications,
+                'Details ZooneOne set up for this subcategory.', 'fa-solid fa-list-check');
+        }
+
+        $config
             ->section('Photos', [
                 Field::view('photos', 'Service photos', 'seller-catalog::photos-field'),
             ], 'Up to 8 photos, JPG, PNG or WEBP, 2 MB each. The first photo is the cover.', 'fa-solid fa-images')
@@ -147,6 +160,7 @@ final class ServiceForm extends ResourceForm
             'category_id' => $this->form['category_id'],
             'name' => $this->form['name'],
             'description' => $this->form['description'],
+            'short_description' => $this->form['short_description'] ?? '',
             'price_rupees' => $this->form['price_rupees'],
             'is_in_stock' => $this->form['is_in_stock'],
             'unit_label' => 'service',
@@ -154,7 +168,9 @@ final class ServiceForm extends ResourceForm
         ]);
 
         $publish = app(PublishOwnItemAction::class);
-        $saved = $publish->handle(app(UpsertItemAction::class)->handle($data, $service), auth()->user());
+        $upserted = app(UpsertItemAction::class)->handle($data, $service);
+        $this->persistAttributes($upserted);
+        $saved = $publish->handle($upserted, auth()->user());
 
         try {
             $saved = app(SaveServiceDetailsAction::class)->handle($saved, ServiceDetailsData::fromArray($this->form));
@@ -194,6 +210,7 @@ final class ServiceForm extends ResourceForm
             'name' => $service->name,
             'category_id' => $this->subcategoryValue($service),
             'description' => $service->description ?? '',
+            'short_description' => $service->short_description ?? '',
             'price_rupees' => $service->price()->toRupees(),
             'compare_at_rupees' => $rupees($service->compare_at_price_paise),
             'duration_min_minutes' => (string) ($service->duration_min_minutes ?? ''),

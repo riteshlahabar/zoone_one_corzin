@@ -44,6 +44,7 @@ final class PublishOwnItemAction
     {
         return in_array($item->status, self::PUBLISHABLE, true)
             && $item->isFiledUnderSubcategory()
+            && $this->hasSomethingToSell($item)
             && $this->gate->allowsPublishing((int) $item->seller_id);
     }
 
@@ -58,12 +59,19 @@ final class PublishOwnItemAction
         return match (true) {
             (bool) $item->is_stock_blocked => 'Withdrawn from sale by ZooneOne.',
             ! $item->isFiledUnderSubcategory() => 'Choose a subcategory first: edit it and pick one.',
+            ! $this->hasSomethingToSell($item) => 'Add at least one variation first.',
             ! ($item->seller?->status?->canTrade() ?? false) => 'Your store is not approved yet — finish KYC and wait for approval.',
             default => null,
         };
     }
 
     /** True when this row would go live but for the store's missing plan. */
+    /** A Variable product sells only through its variations (point 19). */
+    private function hasSomethingToSell(Item $item): bool
+    {
+        return ! $item->isVariable() || $item->variants()->exists();
+    }
+
     public function waitsOnSubscription(Item $item): bool
     {
         return in_array($item->status, self::PUBLISHABLE, true)

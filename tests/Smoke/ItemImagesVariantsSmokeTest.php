@@ -6,6 +6,8 @@ namespace Tests\Smoke;
 
 use App\Actions\Catalog\Data\ItemPhotoReplacement;
 use App\Actions\Catalog\SaveItemPhotosAction;
+use App\Enums\AttributeInputType;
+use App\Models\CatalogAttribute;
 use App\Models\Item;
 use App\Models\ItemImage;
 use App\Support\ItemPhotoUrl;
@@ -210,14 +212,23 @@ final class ItemImagesVariantsSmokeTest extends TestCase
         $this->assertSame('https://cdn.example.test/a.jpg', ItemPhotoUrl::for('https://cdn.example.test/a.jpg'));
     }
 
-    public function test_variants_added_on_the_add_screen_show_on_the_detail_page(): void
+    public function test_variations_added_on_the_add_screen_show_on_the_detail_page(): void
     {
+        $subcategory = $this->ownCategory($this->category);
+        $size = CatalogAttribute::query()->create([
+            'category_id' => $subcategory->id, 'name' => 'Pack size', 'input_type' => AttributeInputType::Dropdown,
+            'is_required' => false, 'is_variation' => true, 'sort_order' => 0,
+        ]);
+        $fiveKg = $size->options()->create(['value' => '5 kg', 'sort_order' => 0]);
+        $size->options()->create(['value' => '10 kg', 'sort_order' => 1]);
+
         $this->addForm()
+            ->set('form.product_type', 'variable')
             ->call('addVariantRow')
             ->call('submit')
-            ->assertHasErrors(['newVariants.0.label', 'newVariants.0.price_rupees', 'newVariants.0.stock_qty'])
-            ->assertDispatched('crud-focus-invalid', field: 'newVariants.0.label')
-            ->set('newVariants.0.label', '5 kg')
+            ->assertHasErrors(["newVariants.0.options.{$size->id}", 'newVariants.0.price_rupees', 'newVariants.0.stock_qty'])
+            ->set("newVariants.0.options.{$size->id}", (string) $fiveKg->id)
+            ->set('newVariants.0.compare_at_rupees', '600')
             ->set('newVariants.0.price_rupees', '550')
             ->set('newVariants.0.stock_qty', '6')
             ->call('submit')
@@ -226,16 +237,20 @@ final class ItemImagesVariantsSmokeTest extends TestCase
         $product = Item::query()->whereNull('parent_item_id')->where('name', 'Basmati Rice')->firstOrFail();
         $variant = $product->variants()->sole();
 
+        $this->assertTrue($product->isVariable());
+        $this->assertSame('5 kg', $variant->unit_label, 'Label made from the chosen option.');
         $this->assertSame(55000, $variant->price_paise, 'Rupees in, integer paise stored.');
+        $this->assertSame(60000, $variant->compare_at_price_paise);
+        $this->assertSame(55000, $product->price_paise, 'The product row shows its cheapest variation.');
+        $this->assertSame(0, $product->stock_qty, 'Only variations sell.');
         $this->assertTrue($variant->status->canSell(), 'Live with its product.');
-        $this->assertStringContainsString('Variants card below', (string) session('success'));
+        $this->assertStringContainsString('Variations card below', (string) session('success'));
 
         Livewire::actingAs($this->owner)->test(ItemForm::class, ['id' => $product->id])
-            ->assertSee('1 variant')->assertSee('5 kg')->assertSee('₹550.00');
+            ->assertSee('1 variation');
 
         $this->get(route('customer.item', ['id' => $product->id]))->assertOk()
-            ->assertSee('Choose an option')
             ->assertSee('5 kg')->assertSee('₹550.00')->assertSee('6 in stock')
-            ->assertSee('20 in stock');
+            ->assertDontSee('20 in stock');
     }
 }

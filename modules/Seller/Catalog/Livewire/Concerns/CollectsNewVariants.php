@@ -5,26 +5,32 @@ declare(strict_types=1);
 namespace Modules\Seller\Catalog\Livewire\Concerns;
 
 use App\Actions\Catalog\Data\VariantData;
+use App\Actions\Catalog\SaveItemAttributeValuesAction;
 use App\Actions\Catalog\SaveItemVariantAction;
+use App\Models\CatalogAttribute;
 use App\Models\Item;
+use App\Repositories\Contracts\ItemRepositoryContract;
+use Closure;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 
 /**
- * Other sizes or packs entered on the Add item screen, so a seller does not
- * have to save first and find the Variants card afterwards. Rows are saved
- * through SaveItemVariantAction once the product exists. On Edit the
- * ItemVariants card below the form does this job instead.
+ * The variations of a new Variable product, entered on the Add item screen so
+ * the product is saved with them. Each row is one combination of the
+ * subcategory's variation attributes with its own price, stock and SKU. On
+ * Edit the Variations card below the form does this job.
  */
 trait CollectsNewVariants
 {
-    private const MAX_NEW_VARIANTS = 10;
+    private const MAX_NEW_VARIANTS = 20;
 
-    /** @var list<array{label: string, price_rupees: string, stock_qty: string, sku: string}> */
+    /** @var list<array{options: array<int|string, string>, compare_at_rupees: string, price_rupees: string, stock_qty: string, sku: string}> */
     public array $newVariants = [];
 
     public function addVariantRow(): void
     {
         if (count($this->newVariants) < self::MAX_NEW_VARIANTS) {
-            $this->newVariants[] = ['label' => '', 'price_rupees' => '', 'stock_qty' => '', 'sku' => ''];
+            $this->newVariants[] = ['options' => [], 'compare_at_rupees' => '', 'price_rupees' => '', 'stock_qty' => '', 'sku' => ''];
         }
     }
 
@@ -35,7 +41,7 @@ trait CollectsNewVariants
         $this->resetValidation();
     }
 
-    /** On Edit: how many variants the product has, for the pointer to its card. */
+    /** On Edit: how many variations the product has, for the pointer to its card. */
     public function existingVariantCount(): int
     {
         $product = $this->isEditing() ? $this->ownItem((int) $this->itemId) : null;
@@ -43,43 +49,105 @@ trait CollectsNewVariants
         return $product === null ? 0 : $product->variants()->count();
     }
 
+    /** @return Collection<int, CatalogAttribute> */
+    public function variationAttributes(): Collection
+    {
+        $subcategoryId = (int) ($this->form['category_id'] ?? 0);
+
+        return $subcategoryId === 0 || ! array_key_exists($subcategoryId, $this->subcategoryChoices())
+            ? collect()
+            : app(SaveItemAttributeValuesAction::class)->variationDefinitions($subcategoryId);
+    }
+
     /** @return array<string, mixed> */
     private function newVariantRules(): array
     {
-        if ($this->isEditing()) {
+        if ($this->isEditing() || ! $this->variableForm()) {
             return [];
         }
 
-        return [
-            'newVariants' => ['array', 'max:'.self::MAX_NEW_VARIANTS],
-            'newVariants.*.label' => ['required', 'string', 'max:40', 'distinct:ignore_case'],
-            'newVariants.*.price_rupees' => ['required', 'numeric', 'min:0', 'max:42949672'],
+        $rules = [
+            'newVariants' => ['required', 'array', 'min:1', 'max:'.self::MAX_NEW_VARIANTS, $this->distinctCombinationRule()],
+            'newVariants.*.compare_at_rupees' => ['nullable', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES],
+            'newVariants.*.price_rupees' => ['required', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES, $this->notAboveOriginalRule()],
             'newVariants.*.stock_qty' => ['required', 'integer', 'min:0', 'max:1000000'],
-            'newVariants.*.sku' => ['nullable', 'string', 'max:60'],
+            'newVariants.*.sku' => ['nullable', 'string', 'max:60', 'distinct:ignore_case', $this->skuFreeRule()],
         ];
+
+        foreach ($this->variationAttributes() as $attribute) {
+            $rules["newVariants.*.options.{$attribute->id}"] = ['required', Rule::in($attribute->options->pluck('id')->map(fn ($id) => (string) $id)->all())];
+        }
+
+        return $rules;
     }
 
     /** @return array<string, string> */
     private function newVariantMessages(): array
     {
-        return [
-            'newVariants.*.label.required' => 'Enter the size or pack, such as 500 g or Pack of 6.',
-            'newVariants.*.label.max' => 'Keep the option name under 40 characters.',
-            'newVariants.*.label.distinct' => 'Two variants have the same name.',
-            'newVariants.*.price_rupees.required' => 'Enter the price of this option in rupees.',
+        $messages = [
+            'newVariants.required' => 'Add at least one variation with its price and stock.',
+            'newVariants.min' => 'Add at least one variation with its price and stock.',
+            'newVariants.*.compare_at_rupees.numeric' => 'The original price must be a number.',
+            'newVariants.*.price_rupees.required' => 'Enter the selling price of this variation.',
             'newVariants.*.price_rupees.numeric' => 'The price must be a number, such as 249 or 249.50.',
             'newVariants.*.price_rupees.min' => 'A price cannot be negative.',
-            'newVariants.*.price_rupees.max' => 'That price is beyond what the price column can hold.',
-            'newVariants.*.stock_qty.required' => 'Enter how many of this option you have. Enter 0 if none.',
+            'newVariants.*.stock_qty.required' => 'Enter the stock of this variation. Enter 0 if none.',
             'newVariants.*.stock_qty.integer' => 'The stock quantity must be a whole number.',
             'newVariants.*.stock_qty.min' => 'The stock quantity cannot be negative.',
             'newVariants.*.sku.max' => 'Keep the SKU under 60 characters.',
+            'newVariants.*.sku.distinct' => 'Two variations have the same SKU.',
         ];
+
+        foreach ($this->variationAttributes() as $attribute) {
+            $messages["newVariants.*.options.{$attribute->id}.required"] = "Choose the {$attribute->name}.";
+            $messages["newVariants.*.options.{$attribute->id}.in"] = "Choose one of the listed {$attribute->name} options.";
+        }
+
+        return $messages;
+    }
+
+    private function distinctCombinationRule(): Closure
+    {
+        return function (string $attribute, mixed $rows, Closure $fail): void {
+            $seen = [];
+            foreach ((array) $rows as $row) {
+                $options = array_map('strval', (array) ($row['options'] ?? []));
+                ksort($options);
+                $key = json_encode($options);
+                if (isset($seen[$key])) {
+                    $fail('Two variations have the same options. Each combination can be added once.');
+
+                    return;
+                }
+                $seen[$key] = true;
+            }
+        };
+    }
+
+    private function notAboveOriginalRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            $row = data_get($this, str_replace('.price_rupees', '', $attribute));
+            $original = trim((string) ($row['compare_at_rupees'] ?? ''));
+            if ($original !== '' && is_numeric($original) && is_numeric($value) && (float) $value > (float) $original) {
+                $fail('The selling price cannot be more than the original price.');
+            }
+        };
+    }
+
+    private function skuFreeRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            $sku = trim((string) $value);
+            if ($sku !== '' && app(ItemRepositoryContract::class)->skuTaken($sku, (int) $this->store()->id)) {
+                $fail('Another product or variation of your store already uses this SKU.');
+            }
+        };
     }
 
     private function persistNewVariants(Item $product): void
     {
-        if ($this->isEditing()) {
+        if ($this->isEditing() || ! $product->isVariable()) {
             return;
         }
 

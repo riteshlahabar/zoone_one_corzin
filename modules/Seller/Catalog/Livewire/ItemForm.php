@@ -9,6 +9,7 @@ use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\SyncItemVariantsAction;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\ItemKind;
+use App\Enums\ProductType;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
@@ -20,6 +21,7 @@ use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\WithFileUploads;
 use Modules\Seller\Catalog\Livewire\Concerns\CollectsNewVariants;
+use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemAttributes;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemExtras;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
@@ -43,7 +45,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\ValidatesItemForm;
 #[Layout('cuba.layouts.master')]
 final class ItemForm extends ResourceForm
 {
-    use CollectsNewVariants, HandlesItemExtras, HandlesItemPhotos, LoadsOwnCatalogItem, PicksSubcategory, ValidatesItemForm, WithFileUploads;
+    use CollectsNewVariants, HandlesItemAttributes, HandlesItemExtras, HandlesItemPhotos, LoadsOwnCatalogItem, PicksSubcategory, ValidatesItemForm, WithFileUploads;
 
     public ?int $itemId = null;
 
@@ -60,7 +62,7 @@ final class ItemForm extends ResourceForm
 
         if ($id === null) {
             $this->form = [...$this->form, ...$this->extraValuesFrom(null),
-                'is_in_stock' => true, 'kind' => ItemKind::Product->value];
+                'is_in_stock' => true, 'kind' => ItemKind::Product->value, 'product_type' => ProductType::Simple->value];
             $this->syncStatus(null);
 
             return;
@@ -79,7 +81,11 @@ final class ItemForm extends ResourceForm
         }
 
         $this->itemId = (int) $item->id;
+        // Type and subcategory first: they decide which fields the form has.
+        $this->form['product_type'] = $item->product_type->value;
+        $this->form['category_id'] = $this->subcategoryValue($item);
         $this->fillForm($this->valuesFrom($item));
+        $this->loadAttributes($item);
         $this->loadPhotos($item);
         $this->syncStatus($item);
     }
@@ -104,6 +110,12 @@ final class ItemForm extends ResourceForm
 
     protected function formConfig(): FormConfig
     {
+        $variable = $this->variableForm();
+        $legacyVariants = ! $variable && $this->existingVariantCount() > 0;
+        $gst = Field::select('gst_rate_id', 'GST rate', app(GstRateRepositoryContract::class)->options())->width(4)
+            ->placeholder('Use the category default')
+            ->hint('Price already includes GST. No GSTIN on your store means no GST is charged.');
+
         $config = FormConfig::make($this->isEditing() ? 'Edit item' : 'Add item')
             ->subtitle('Your item goes live on the storefront as soon as you save it.')
             ->section('Basic details', [
@@ -111,28 +123,54 @@ final class ItemForm extends ResourceForm
                 Field::text('name', 'Item name')->required()->width(6)
                     ->placeholder('Green Capsicum'),
                 $this->subcategoryField(),
+                Field::textarea('short_description', 'Short description')->width(6)->rows(2)
+                    ->placeholder('Crisp green capsicum, farm fresh.')
+                    ->hint('Optional. One or two lines shown near the name.'),
                 ...$this->foodTypeFields(),
-            ], 'What the item is and where customers find it.', 'fa-solid fa-tag')
+            ], 'What the item is and where customers find it.', 'fa-solid fa-tag');
+
+        if (($specifications = $this->attributeSectionFields()) !== []) {
+            $config->section('Specifications', $specifications,
+                'Details ZooneOne set up for this subcategory.', 'fa-solid fa-list-check');
+        }
+
+        $config->section('Product type', [
+            Field::select('product_type', 'Product type', [
+                ProductType::Simple->value => 'Simple — one price and stock',
+                ProductType::Variable->value => 'Variable — variations such as size or colour',
+            ])->required()->width(6)->live()
+                ->hint('A variable product has no price or stock of its own: each variation has them.'),
+        ], null, 'fa-solid fa-shapes');
+
+        $config->section('Price & stock', $variable ? [$gst, ...$this->extraPriceFields()] : [
+            Field::text('unit_label', 'Selling unit')->required()->width(4)
+                ->placeholder('1 kg')
+                ->hint('What one of these is: 1 kg, 500 ml, 1 plate.'),
+            Field::money('compare_at_rupees', 'Original price (MRP)')->width(4)
+                ->hint('Optional. Shown struck through, with the discount worked out.'),
+            Field::money('price_rupees', 'Selling price')->required()->width(4),
+            Field::text('sku', 'SKU')->width(4)
+                ->hint('Optional. Your own code, unique in your store.'),
+            $gst,
+            ...$this->stockFields(),
+            ...$this->extraPriceFields(),
+        ], $variable ? 'Price, stock and SKU are set on each variation.' : 'The price and stock of this item.',
+            'fa-solid fa-indian-rupee-sign');
+
+        if ($variable) {
+            $config->section('Variations', [
+                Field::view('variations', 'Variations', 'seller-catalog::variations-field'),
+            ], 'Add only the combinations you sell, each with its own price, stock and SKU.', 'fa-solid fa-layer-group');
+        } elseif ($legacyVariants) {
+            $config->section('Older sizes or packs', [
+                Field::view('variants', 'Other sizes or packs', 'seller-catalog::variants-field'),
+            ], 'Added before variable products existed. They keep selling as they are.', 'fa-solid fa-layer-group');
+        }
+
+        $config
             ->section('Photos', [
                 Field::view('photos', 'Product photos', 'seller-catalog::photos-field'),
-            ], 'Up to 8 photos, JPG, PNG or WEBP, 2 MB each. The first photo is the cover.', 'fa-solid fa-images')
-            ->section('Price & stock', [
-                Field::text('unit_label', 'Selling unit')->required()->width(4)
-                    ->placeholder('1 kg')
-                    ->hint('What one of these is: 1 kg, 500 ml, 1 plate.'),
-                Field::money('price_rupees', 'Price')->required()->width(4),
-                Field::text('sku', 'SKU')->width(4)
-                    ->hint('Optional. Your own code for this item.'),
-                Field::select('gst_rate_id', 'GST rate', app(GstRateRepositoryContract::class)->options())->width(4)
-                    ->placeholder('Use the category default')
-                    ->hint('Price already includes GST. No GSTIN on your store means no GST is charged.'),
-                ...$this->stockFields(),
-                ...$this->extraPriceFields(),
-            ], 'The price and stock of the main option.', 'fa-solid fa-indian-rupee-sign')
-            ->section('Variants', [
-                Field::view('variants', 'Other sizes or packs', 'seller-catalog::variants-field'),
-            ], 'Optional. Sell the same product in more sizes or packs, each with its own price and stock.',
-                'fa-solid fa-layer-group')
+            ], 'Up to 8 photos, JPG, PNG or WEBP, 2 MB each. The first photo is the main image.', 'fa-solid fa-images')
             ->section('Product page', $this->productPageFields(),
                 'What customers read in the Description, Specifications and Delivery & Returns tabs.',
                 'fa-solid fa-file-lines')
@@ -142,8 +180,8 @@ final class ItemForm extends ResourceForm
             ->submitLabel($this->isEditing() ? 'Save item' : 'Create item')
             ->cancelRoute('seller.item.index');
 
-        // Other sizes or packs, once the product exists.
-        if ($this->isEditing()) {
+        // Variations (or older sizes and packs), once the product exists.
+        if ($this->isEditing() && ($variable || $legacyVariants)) {
             $config->after('seller-catalog::variants-panel', ['itemId' => $this->itemId]);
         }
 
@@ -162,8 +200,25 @@ final class ItemForm extends ResourceForm
             return route('seller.item.index');
         }
 
+        if (($problem = $this->typeChangeProblem($item)) !== null) {
+            $this->addError('form.product_type', $problem);
+            $this->focusFirstInvalid();
+
+            return null;
+        }
+
+        if (($problem = $this->subcategoryChangeProblem($item)) !== null) {
+            $this->addError('form.category_id', $problem);
+            $this->focusFirstInvalid();
+
+            return null;
+        }
+
         $data = ItemData::fromArray([
             ...$this->form,
+            // A Variable product's own price, stock and SKU are not entered:
+            // SyncItemVariantsAction keeps them from its variations.
+            ...($this->variableForm() ? ['price_rupees' => '0', 'unit_label' => '', 'sku' => '', 'stock_qty' => '0', 'compare_at_rupees' => ''] : []),
             // Always the signed-in store. The form carries no field for this.
             'seller_id' => (int) $store->id,
             // This screen only ever writes products; UpsertItemAction refuses
@@ -175,14 +230,13 @@ final class ItemForm extends ResourceForm
         ]);
 
         $publish = app(PublishOwnItemAction::class);
-        $saved = $publish->handle(
-            app(UpsertItemAction::class)->handle($data, $item),
-            auth()->user(),
-        );
-
-        $this->persistPhotos($saved);
-        $this->persistNewVariants($saved);
+        $upserted = app(UpsertItemAction::class)->handle($data, $item);
+        $this->persistAttributes($upserted);
+        $this->persistNewVariants($upserted);
+        $saved = $publish->handle($upserted->refresh(), auth()->user());
+        // Variations follow the product's name, subcategory and status.
         app(SyncItemVariantsAction::class)->handle($saved);
+        $this->persistPhotos($saved);
 
         // Publishing is where the store is asked for a plan: the item is kept
         // as a draft and the seller is taken to choose one.
@@ -195,7 +249,7 @@ final class ItemForm extends ResourceForm
 
         session()->flash('success', '"'.$saved->name.'" saved'
             .($saved->status->canSell() ? ' and live on the storefront.' : '.')
-            .($item === null ? ' Add more sizes or packs any time in the Variants card below.' : ''));
+            .($item === null && $saved->isVariable() ? ' Add or change variations in the Variations card below.' : ''));
 
         // Saved anyway: selling below cost is the seller's call, not an error.
         if ($saved->sellsBelowCost()) {
@@ -210,6 +264,41 @@ final class ItemForm extends ResourceForm
         return ItemKind::Product;
     }
 
+    protected function variableForm(): bool
+    {
+        return ($this->form['product_type'] ?? '') === ProductType::Variable->value;
+    }
+
+    /** Type changes never delete variations silently (point 50, decision 12). */
+    private function typeChangeProblem(?Item $item): ?string
+    {
+        if ($item === null || $item->product_type->value === ($this->form['product_type'] ?? '')) {
+            return null;
+        }
+
+        $count = $item->variants()->count();
+
+        if ($count === 0) {
+            return null;
+        }
+
+        return $item->isVariable()
+            ? "Remove its {$count} variations first, in the Variations card below, to make it a simple product."
+            : "Remove its {$count} older sizes or packs first, in the card below, to make it a variable product.";
+    }
+
+    /** A Variable product's variations are built on its subcategory's attributes. */
+    private function subcategoryChangeProblem(?Item $item): ?string
+    {
+        if ($item === null || ! $item->isVariable() || (int) $item->category_id === (int) ($this->form['category_id'] ?? 0)) {
+            return null;
+        }
+
+        return $item->variants()->exists()
+            ? 'Its variations use the options of its current subcategory. Remove them first to move it to another subcategory.'
+            : null;
+    }
+
     /** @return array<string, mixed> */
     private function valuesFrom(Item $item): array
     {
@@ -217,7 +306,10 @@ final class ItemForm extends ResourceForm
             'category_id' => $this->subcategoryValue($item),
             'name' => $item->name,
             'unit_label' => $item->unit_label,
-            'price_rupees' => $item->price()->toRupees(),
+            'price_rupees' => $item->isVariable() ? '' : $item->price()->toRupees(),
+            'compare_at_rupees' => $item->originalPrice()?->toRupees() ?? '',
+            'short_description' => $item->short_description ?? '',
+            'product_type' => $item->product_type->value,
             'sku' => $item->sku ?? '',
             'description' => $item->description ?? '',
             'specifications' => SpecificationList::toText($item->specifications),

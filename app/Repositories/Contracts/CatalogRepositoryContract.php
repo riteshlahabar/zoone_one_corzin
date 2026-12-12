@@ -47,6 +47,9 @@ interface CatalogRepositoryContract
     public function subcategoryOptions(int $categoryId): array;
 
     /** Shared slabs a vertical can default to. @return array<int, string> id => label */
+    /** @return array<int, string> Every subcategory, labelled "Category › Subcategory". */
+    public function allSubcategoryOptions(): array;
+
     public function commissionSlabOptions(): array;
 
     public function findSuperCategory(int $id): ?SuperCategory;

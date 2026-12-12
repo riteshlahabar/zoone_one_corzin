@@ -7,10 +7,10 @@ namespace App\Actions\Catalog;
 use App\Models\Item;
 
 /**
- * Keeps a product's variants in step with it after the product is saved:
- * same name, same category, same moderation status. Called by the seller
- * item form for product stores only — a service's package tiers have their
- * own names and must never be renamed after the service.
+ * Keeps a product's variation rows in step with it: name, subcategory and
+ * status. A Variable product's own row carries no price, stock or SKU a
+ * seller enters: its price is kept at its cheapest variation (for listing
+ * and sorting) and its own stock at 0, so only variations sell.
  */
 final class SyncItemVariantsAction
 {
@@ -25,5 +25,16 @@ final class SyncItemVariantsAction
         $product->variants()->get()->each(
             fn (Item $variant) => $variant->forceFill(['status' => $product->status->value])->save(),
         );
+
+        if ($product->isVariable()) {
+            $product->forceFill([
+                'price_paise' => (int) (Item::query()->where('parent_item_id', $product->id)->min('price_paise') ?? 0),
+                'compare_at_price_paise' => null,
+                'sku' => null,
+                'stock_qty' => 0,
+                'is_in_stock' => true,
+                'unit_label' => '',
+            ])->save();
+        }
     }
 }

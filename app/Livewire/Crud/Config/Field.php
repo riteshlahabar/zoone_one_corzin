@@ -39,6 +39,9 @@ final class Field
     /** wire:ignore wrapper, for a field driven by a jQuery widget. */
     public bool $wireIgnore = false;
 
+    /** Sends each change to the server at once, for a field that shows or hides others. */
+    public bool $live = false;
+
     /** A file field whose image already exists: its button reads "Replace", not "Upload". */
     public bool $hasImage = false;
 
@@ -216,6 +219,13 @@ final class Field
     public function hasImage(bool $hasImage = true): self
     {
         $this->hasImage = $hasImage;
+
+        return $this;
+    }
+
+    public function live(): self
+    {
+        $this->live = true;
 
         return $this;
     }
