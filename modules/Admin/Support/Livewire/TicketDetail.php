@@ -32,12 +32,14 @@ class TicketDetail extends Component
         app(SupportTicketAction::class)->reply($this->ticket(), auth()->user(), $this->reply, true);
         $this->reset('reply');
         session()->flash('success', 'Reply sent.');
+        $this->redirectRoute('admin.support.show', ['id' => $this->ticketId], navigate: true);
     }
 
     public function closeTicket(): void
     {
         app(SupportTicketAction::class)->close($this->ticket());
         session()->flash('success', 'Ticket closed.');
+        $this->redirectRoute('admin.support.show', ['id' => $this->ticketId], navigate: true);
     }
 
     public function render(): View

@@ -82,6 +82,7 @@ class VendorReview extends Component
         $doc = $this->fssaiDocument($documentId);
         app(StoreFssaiAction::class)->verify($doc, auth()->user());
         session()->flash('success', 'FSSAI document verified.');
+        $this->redirectRoute('admin.vendor.review', ['id' => $this->accountId], navigate: true);
     }
 
     public function rejectFssai(): void
@@ -90,6 +91,7 @@ class VendorReview extends Component
         app(StoreFssaiAction::class)->reject($this->fssaiDocument((int) $this->fssaiRejectId), $this->fssaiReason, auth()->user());
         $this->reset('fssaiRejectId', 'fssaiReason');
         session()->flash('success', 'FSSAI document rejected; the seller sees the reason.');
+        $this->redirectRoute('admin.vendor.review', ['id' => $this->accountId], navigate: true);
     }
 
     private function fssaiDocument(int $documentId): SellerDocument

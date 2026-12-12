@@ -42,6 +42,17 @@ final class StoreView extends Component
     /** Shown when publishing stopped only for want of a subscription. */
     public bool $needsPlan = false;
 
+    /** Result of the last action, shown on this screen (a flash would only show on the next page). */
+    public ?string $notice = null;
+
+    public string $noticeTone = 'success';
+
+    private function say(string $tone, string $message): void
+    {
+        $this->noticeTone = $tone;
+        $this->notice = $message;
+    }
+
     public string $addCategoryId = '';
 
     public string $fssaiNumber = '';
@@ -54,7 +65,7 @@ final class StoreView extends Component
     {
         try {
             app(UpdateStoreCategoriesAction::class)->add($this->ownStore($this->storeId), (int) $this->addCategoryId, auth()->user());
-            session()->flash('success', 'Category added. Its subcategories are now open for your listings.');
+            $this->say('success', 'Category added. Its subcategories are now open for your listings.');
             $this->addCategoryId = '';
         } catch (InvalidArgumentException $e) {
             $this->addError('addCategoryId', $e->getMessage());
@@ -66,9 +77,9 @@ final class StoreView extends Component
     {
         try {
             app(UpdateStoreCategoriesAction::class)->remove($this->ownStore($this->storeId), $categoryId, auth()->user());
-            session()->flash('success', 'Category removed from this store.');
+            $this->say('success', 'Category removed from this store.');
         } catch (InvalidArgumentException $e) {
-            session()->flash('error', $e->getMessage());
+            $this->say('error', $e->getMessage());
         }
     }
 
@@ -82,7 +93,7 @@ final class StoreView extends Component
 
         try {
             app(StoreFssaiAction::class)->submit($this->ownStore($this->storeId), $this->fssaiNumber, $this->fssaiFile);
-            session()->flash('success', 'FSSAI details sent. ZooneOne will review them; publishing does not wait for this.');
+            $this->say('success', 'FSSAI details sent. ZooneOne will review them; publishing does not wait for this.');
             $this->reset('fssaiNumber', 'fssaiFile');
         } catch (InvalidArgumentException|\RuntimeException $e) {
             $this->addError('fssaiNumber', $e->getMessage());
@@ -100,17 +111,17 @@ final class StoreView extends Component
 
         try {
             app(PublishStoreAction::class)->publish($this->ownStore($this->storeId), auth()->user());
-            session()->flash('success', 'Your store is published and visible to customers.');
+            $this->say('success', 'Your store is published and visible to customers.');
         } catch (InvalidArgumentException $e) {
             $this->needsPlan = $e->getCode() === PublishStoreAction::NEEDS_PLAN;
-            session()->flash('error', $e->getMessage());
+            $this->say('error', $e->getMessage());
         }
     }
 
     public function unpublish(): void
     {
         app(PublishStoreAction::class)->unpublish($this->ownStore($this->storeId), auth()->user());
-        session()->flash('success', 'Your store is unpublished. Customers no longer see it or its listings; nothing was deleted.');
+        $this->say('success', 'Your store is unpublished. Customers no longer see it or its listings; nothing was deleted.');
     }
 
     public function render(): View

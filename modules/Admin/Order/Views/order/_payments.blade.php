@@ -56,3 +56,32 @@
         </tbody>
     </table>
 </div>
+
+{{-- Requirement 7.3: the customer's one payment and every store order in it. --}}
+@if ($order->checkout_reference)
+    @php
+        $siblings = \App\Models\Order::query()->with('seller:id,store_name')
+            ->where('checkout_reference', $order->checkout_reference)->orderBy('id')->get();
+        $gatewayOrder = $order->payments->firstWhere('gateway_order_id', '!=', null)?->gateway_order_id;
+    @endphp
+    <div class="mt-3" data-checkout-transaction>
+        <h6 class="mb-1">Customer transaction {{ $order->checkout_reference }}</h6>
+        <p class="f-light f-12 mb-2">
+            {{ $siblings->count() }} store {{ Str::plural('order', $siblings->count()) }}
+            · total {{ \App\Support\Money::fromPaise((int) $siblings->sum('grand_total_paise'))->format() }}
+            @if ($gatewayOrder) · gateway order {{ $gatewayOrder }} @endif
+        </p>
+        <ul class="mb-0">
+            @foreach ($siblings as $sibling)
+                <li>
+                    @if ($sibling->id === $order->id)
+                        <strong>{{ $sibling->order_number }}</strong>
+                    @else
+                        <a href="{{ route('admin.order.show', ['id' => $sibling->id]) }}" wire:navigate>{{ $sibling->order_number }}</a>
+                    @endif
+                    · {{ $sibling->seller?->store_name }} · {{ $sibling->grandTotal()->format() }} · {{ $sibling->status->label() }}
+                </li>
+            @endforeach
+        </ul>
+    </div>
+@endif

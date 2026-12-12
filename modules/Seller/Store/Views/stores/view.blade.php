@@ -2,6 +2,9 @@
 @php($ready = $remaining === 0)
 @php($percent = $required > 0 ? min(100, (int) floor($listings * 100 / $required)) : 100)
 <div class="container-fluid">
+    @if ($notice)
+        <div class="alert alert-{{ $noticeTone === 'error' ? 'danger' : 'success' }} dark" role="alert" data-store-notice>{{ $notice }}</div>
+    @endif
     <div class="row">
         <div class="col-xl-7">
             <div class="card">
