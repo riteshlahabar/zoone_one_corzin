@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Enums\BusinessType;
 use App\Enums\ItemKind;
 use App\Enums\ItemStatus;
+use App\Models\BusinessSetting;
 use App\Models\Item;
 use App\Models\Seller;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
@@ -27,7 +28,9 @@ final class StoreListingCount
 
     public function required(): int
     {
-        return max(0, (int) $this->settings->current()->min_listings_to_publish);
+        // A settings row cached before the column existed reads null: the default applies.
+        return max(0, (int) ($this->settings->current()->min_listings_to_publish
+            ?? BusinessSetting::DEFAULTS['min_listings_to_publish']));
     }
 
     public function current(Seller $store): int

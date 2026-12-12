@@ -4934,3 +4934,40 @@ The owner asked to proceed; the recommended answers to questions 1–7 and 10–
 
 - Point 67: the category form asks for the business type only for a marketplace category; choosing a parent hides it, and a subcategory inherits the parent's type (the backend already stored none for subcategories). Point 66: name, business type, image (direct upload), display order, active; deletion stays blocked while stores, subcategories, listings or orders depend on it. Slug column left as is (rule 11).
 - Point 68: dynamic attributes per subcategory already in place; brands are the "Brand" dropdown attribute until question 13 is answered.
+
+### Multiple stores, seller account, KYC and store publishing (12-12-2026)
+
+**Database** (migrations `2026_12_16_100001`–`100003`, backup `pre-stores.sql` taken first; rollback of 100001 tested): `seller_accounts` (one per user: GSTIN, KYC back-side waiver, account status / reason) · `sellers.seller_account_id`, `sellers.is_published` (stores live before → published) · `seller_documents` and `seller_bank_accounts` moved to the account (no duplicates; files untouched) · `seller_categories` (further categories of a store) · `business_settings.min_listings_to_publish` (default 5) · `seller_account_events.seller_account_id` (KYC / account events with no store). Draft listings with a subcategory became complete-but-unavailable listings.
+
+**Seller**: registration = name, mobile, email, password, OTP → seller account only, panel opens. Account status screen with the four KYC messages and buttons (Complete KYC / under review / Update KYC / approved). Store Management → All Stores (store name and logo, business type, categories, listings, commission read-only, status with reason, publish status; View, Edit, Manage Listings, Publish) and Add Store (disabled until KYC approved; business type, main + further categories of that type, name, contact prefilled from account, order type, FSSAI for food, address; slug from name, store id added when taken). Store View: details, listings vs minimum with progress bar and the product / food item / service message, Add Product / Food Item / Service button, commission read-only, subscription line, Publish Store (disabled below minimum; backend checks ownership, KYC, admin status, minimum, plan) / Unpublish Store. One login switches between stores; every store screen works on the chosen store and checks it belongs to the account. Per-listing Publish removed; listings are available / unavailable; creating listings never asks for a plan.
+
+**Admin**: Vendor Management → All Vendors (accounts: mobile, email, stores, categories, status, KYC; status-based actions), Add Vendor, Pending Approvals, Stores, Deactivated stores. Vendor review: account details, GSTIN, bank account, common KYC cards (verify / reject with reason), approve / reject / suspend / reactivate with reason, stores with type, categories, status and publish state, history. Business settings: Minimum Listings Required to Publish Store. Listing detail: Deactivate / Reactivate with a reason the vendor sees.
+
+**Customers**: only approved stores of approved accounts that are published are listed; unpublished stores and their listings 404 and cannot be added to a cart or ordered; existing orders untouched.
+
+**Not built / open**: questions 8–13 (online payment, revenue models, combined wallet, seller editing store categories, FSSAI required, legacy pending store); admin editing a store's further categories (only the main category has an admin screen today).
+
+**Testing report** — smoke suite 1061 passed, 0 failed. Browser on MariaDB:
+| # | Check | Result |
+|---|-------|--------|
+| 1 | Seller registration without business type | Passed — fields: owner, mobile, email, password; lands on account status |
+| 2 | Seller login (saved session) | Passed |
+| 3 | KYC submission (6 papers) | Passed |
+| 4 | KYC rejection and approval | Passed — "requires attention" + Update KYC; re-upload; admin verified 6, approved |
+| 5 | Add Store before approval | Passed — button disabled, /stores/create and store screens redirect |
+| 6 | Store creation after approval | Passed |
+| 7–9 | Two stores, Food + Product, product store with two categories | Passed — slugs multi-kitchen / multi-kitchen-6 |
+| 10 | Store View / Edit | Passed (Edit opens store profile for that store) |
+| 11 | Food listing creation per store | Passed |
+| 12 | Independent listing counts | Passed — 2 vs 0 |
+| 13 | Admin minimum setting | Passed — 5 → 2 |
+| 14 | Publish disabled below minimum + backend refusal | Passed — forced call refused with the message |
+| 15 | Dynamic remaining message | Passed — 2 → 1 → ready |
+| 16 | Publish after minimum | Passed |
+| 17 | Subscription at publish | Passed in tests (no plans offered on MariaDB) |
+| 18 | Payment success / failure / pending | Not tested — online payment not built (question 8) |
+| 19–20 | Publish / unpublish and real customer pages | Passed — store and item 200 when published, 404 after unpublish; unpublished second store 404 |
+| 21 | Commission read-only | Passed — 15.00% food, 10.00% product shown, no field |
+| 22–23 | Multi-store cart, order relations | Passed earlier today (#57) |
+| 24 | Ownership | Passed in tests — another account's store 404, cannot be selected |
+| 25 | Existing data | Passed — old stores still published and listed, 18 documents moved |
