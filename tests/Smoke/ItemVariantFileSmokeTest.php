@@ -114,7 +114,7 @@ final class ItemVariantFileSmokeTest extends TestCase
 
         Livewire::actingAs($this->owner)
             ->test(ItemList::class)
-            ->call('export', 'xlsx')
+            ->call('export', 'csv')
             ->assertFileDownloaded();
     }
 

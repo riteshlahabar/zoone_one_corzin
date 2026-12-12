@@ -130,7 +130,7 @@ final class CustomerOrderHistorySmokeTest extends TestCase
     {
         $order = $this->makePlacedOrder([[$this->item, 2]]);
 
-        foreach (['csv', 'xlsx', 'xls'] as $format) {
+        foreach (['csv'] as $format) {
             Livewire::actingAs($this->customer)
                 ->test(OrderHistory::class)
                 ->call('export', $format)

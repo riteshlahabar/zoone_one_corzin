@@ -40,7 +40,7 @@ final class SellerMenuTest extends TestCase
         $labels = $this->labels($this->menu->for($this->seller(SellerStatus::Approved), mayTrade: true));
 
         $this->assertSame(
-            ['Store Management', 'Dashboard', 'Orders', 'Catalog', 'My store', 'Marketing', 'Earnings', 'Wallet', 'Subscription', 'KYC documents', 'Profile'],
+            ['Store Management', 'Dashboard', 'Orders', 'Catalog', 'My store', 'Marketing', 'Earnings', 'Wallet', 'Subscription', 'KYC documents', 'Profile', 'Support'],
             $labels,
         );
     }
@@ -51,7 +51,7 @@ final class SellerMenuTest extends TestCase
 
         $labels = $this->labels($this->menu->for($this->seller(SellerStatus::Pending), mayTrade: false));
 
-        $this->assertSame(['Store Management', 'Account status', 'KYC documents', 'Profile'], $labels);
+        $this->assertSame(['Store Management', 'Account status', 'KYC documents', 'Profile', 'Support'], $labels);
         $this->assertNotContains('Orders', $labels);
     }
 
@@ -84,7 +84,7 @@ final class SellerMenuTest extends TestCase
         $menu = $this->menu->for($this->seller(SellerStatus::Approved), mayTrade: true);
 
         $this->assertSame(
-            ['Store Management', 'Dashboard', 'Orders', 'Catalog', 'My store', 'Marketing', 'Earnings', 'Wallet', 'Subscription', 'KYC documents', 'Profile'],
+            ['Store Management', 'Dashboard', 'Orders', 'Catalog', 'My store', 'Marketing', 'Earnings', 'Wallet', 'Subscription', 'KYC documents', 'Profile', 'Support'],
             $this->labels($menu),
         );
         $this->assertSame(['Store Management', 'Store: ', 'Selling', 'Shop', 'Account'], $this->headings($menu));

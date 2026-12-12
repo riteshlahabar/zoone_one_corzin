@@ -105,7 +105,7 @@ final class AdminReportsMenuSmokeTest extends TestCase
         $this->assertSame((int) $this->delivered->commission_total_paise, $items['commissionPaise']);
 
         foreach ([SellerReport::class, CustomerReport::class, ProductReport::class, CommissionReport::class, SubscriptionReport::class] as $report) {
-            foreach (['csv', 'xlsx', 'xls'] as $format) {
+            foreach (['csv'] as $format) {
                 $this->assertNotNull(Livewire::test($report)->call('export', $format)->effects['download'] ?? null, "{$report} {$format}");
             }
         }

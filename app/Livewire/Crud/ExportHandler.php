@@ -17,7 +17,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Exports the current filtered query in CSV, XLSX or XLS. Cells are rendered by
+ * Exports the current filtered query as CSV (requirement 12.1). Cells are rendered by
  * the same Column::display() the table uses, so a file can never disagree with
  * the screen. Rows are chunked, since shared hosting has little memory.
  */
@@ -25,7 +25,8 @@ final class ExportHandler
 {
     private const CHUNK = 500;
 
-    public const FORMATS = ['csv', 'xlsx', 'xls'];
+    // Consolidated requirement 12.1: CSV export only.
+    public const FORMATS = ['csv'];
 
     public function download(Builder $query, TableConfig $config, string $format): StreamedResponse
     {

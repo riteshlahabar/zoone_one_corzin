@@ -160,7 +160,7 @@ final class SellerAccountHistoryScreenSmokeTest extends TestCase
     {
         $screen = Livewire::actingAs($this->admin)->test(SellerAccountHistory::class, ['sellerId' => $this->store->id]);
 
-        foreach (['csv', 'xlsx', 'xls'] as $format) {
+        foreach (['csv'] as $format) {
             $screen->call('export', $format)->assertFileDownloaded();
         }
     }

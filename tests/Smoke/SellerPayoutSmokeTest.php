@@ -205,7 +205,7 @@ final class SellerPayoutSmokeTest extends TestCase
 
         Livewire::actingAs($this->owner)
             ->test(EarningsStatement::class)
-            ->call('export', 'xlsx')
+            ->call('export', 'csv')
             ->assertFileDownloaded();
     }
 

@@ -64,6 +64,23 @@ class PayoutLine extends Model
     }
 
     /** @return array<string, int> The snapshot an order contributes. */
+    /** A completed booking (requirement 8.4): settled like an order, store by store. */
+    public static function attributesFromBooking(Booking $booking): array
+    {
+        return [
+            'order_id' => null,
+            'booking_id' => (int) $booking->id,
+            'gross_paise' => (int) $booking->total_paise,
+            'commission_paise' => (int) $booking->commission_paise,
+            'net_paise' => (int) $booking->seller_payout_paise,
+        ];
+    }
+
+    public function booking(): BelongsTo
+    {
+        return $this->belongsTo(Booking::class);
+    }
+
     public static function attributesFromOrder(Order $order): array
     {
         return [

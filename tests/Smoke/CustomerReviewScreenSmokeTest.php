@@ -171,7 +171,7 @@ final class CustomerReviewScreenSmokeTest extends TestCase
 
     public function test_the_submitted_list_exports_in_all_three_formats(): void
     {
-        foreach (['csv', 'xlsx', 'xls'] as $format) {
+        foreach (['csv'] as $format) {
             Livewire::actingAs($this->customer)
                 ->test(ReviewsRatings::class)
                 ->call('export', $format)

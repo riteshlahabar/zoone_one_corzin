@@ -36,12 +36,16 @@ use Modules\Admin\Pincode\Livewire\PincodeList;
 use Modules\Admin\Refund\Http\Controllers\RefundPhotoController;
 use Modules\Admin\Refund\Livewire\RefundRequestList;
 use Modules\Admin\Refund\Livewire\RefundRequestReview;
+use Modules\Admin\Report\Livewire\BookingReport;
+use Modules\Admin\Report\Livewire\CategorySalesReport;
 use Modules\Admin\Report\Livewire\CommissionReport;
 use Modules\Admin\Report\Livewire\CustomerReport;
 use Modules\Admin\Report\Livewire\ProductReport;
+use Modules\Admin\Report\Livewire\RefundReport;
 use Modules\Admin\Report\Livewire\ReportsOverview;
 use Modules\Admin\Report\Livewire\SalesReport;
 use Modules\Admin\Report\Livewire\SellerReport;
+use Modules\Admin\Report\Livewire\SettlementReport;
 use Modules\Admin\Report\Livewire\SubscriptionReport;
 use Modules\Admin\Review\Livewire\ReviewList;
 use Modules\Admin\Review\Livewire\ReviewModeration;
@@ -201,6 +205,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('sellers', SellerReport::class)->name('sellers');
             Route::get('customers', CustomerReport::class)->name('customers');
             Route::get('products', ProductReport::class)->name('products');
+            Route::get('category-sales', CategorySalesReport::class)->name('category-sales');
+            Route::get('bookings', BookingReport::class)->name('bookings');
+            Route::get('refunds', RefundReport::class)->name('refunds');
+            Route::get('settlements', SettlementReport::class)->name('settlements');
         });
 
         // Requirement 10.4: support tickets from customers and sellers.

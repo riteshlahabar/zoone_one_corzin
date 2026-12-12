@@ -58,6 +58,7 @@ class PayoutStatement extends DataTable
         return TableConfig::make('Settlement statement')
             ->columns([
                 Column::text('order.order_number', 'Order'),
+                Column::text('booking.reference', 'Booking'),
                 Column::dateTime('order.delivered_at', 'Delivered'),
                 Column::money('gross_paise', 'Sale'),
                 Column::money('commission_paise', 'Commission'),

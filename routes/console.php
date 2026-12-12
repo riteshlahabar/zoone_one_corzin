@@ -58,3 +58,12 @@ Schedule::command('payments:cancel-unpaid')
 Schedule::command('subscriptions:housekeeping')
     ->hourly()
     ->withoutOverlapping();
+
+/*
+ * Requirements 9.7–9.8: weekly settlements per store, minimum ₹500. Builds
+ * the statements only; paying them stays an admin action (no money moves
+ * without approval).
+ */
+Schedule::command('payouts:weekly')
+    ->weeklyOn(1, '06:17')
+    ->withoutOverlapping();

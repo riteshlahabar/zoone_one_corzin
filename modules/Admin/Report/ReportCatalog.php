@@ -28,6 +28,15 @@ final class ReportCatalog
                 'about' => 'Who is buying, how much, and from which stores.'],
             ['key' => 'products', 'label' => 'Products', 'route' => 'admin.report.products', 'icon' => 'fa-box-open', 'sprite' => 'package', 'tone' => 'dark',
                 'about' => 'Best sellers by units, revenue and commission.'],
+            // Requirement 12.3.
+            ['key' => 'category-sales', 'label' => 'Category sales', 'route' => 'admin.report.category-sales', 'icon' => 'fa-shapes', 'sprite' => 'charts', 'tone' => 'primary',
+                'about' => 'Delivered sales and commission by marketplace category.'],
+            ['key' => 'bookings', 'label' => 'Bookings', 'route' => 'admin.report.bookings', 'icon' => 'fa-calendar-check', 'sprite' => 'calendar', 'tone' => 'info',
+                'about' => 'Service bookings by status, with commission on completed ones.'],
+            ['key' => 'refunds', 'label' => 'Refunds', 'route' => 'admin.report.refunds', 'icon' => 'fa-rotate-left', 'sprite' => 'price', 'tone' => 'danger',
+                'about' => 'Refund requests and money returned online.'],
+            ['key' => 'settlements', 'label' => 'Settlements', 'route' => 'admin.report.settlements', 'icon' => 'fa-file-invoice', 'sprite' => 'reports', 'tone' => 'success',
+                'about' => 'Store-wise weekly settlements and what was paid.'],
         ];
     }
 }

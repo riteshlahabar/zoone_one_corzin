@@ -34,12 +34,16 @@ use Modules\Admin\Payout\Livewire\SettlementRun;
 use Modules\Admin\Pincode\Livewire\PincodeList;
 use Modules\Admin\Refund\Livewire\RefundRequestList;
 use Modules\Admin\Refund\Livewire\RefundRequestReview;
+use Modules\Admin\Report\Livewire\BookingReport;
+use Modules\Admin\Report\Livewire\CategorySalesReport;
 use Modules\Admin\Report\Livewire\CommissionReport;
 use Modules\Admin\Report\Livewire\CustomerReport;
 use Modules\Admin\Report\Livewire\ProductReport;
+use Modules\Admin\Report\Livewire\RefundReport;
 use Modules\Admin\Report\Livewire\ReportsOverview;
 use Modules\Admin\Report\Livewire\SalesReport;
 use Modules\Admin\Report\Livewire\SellerReport;
+use Modules\Admin\Report\Livewire\SettlementReport;
 use Modules\Admin\Report\Livewire\SubscriptionReport;
 use Modules\Admin\Review\Livewire\ReviewList;
 use Modules\Admin\Review\Livewire\ReviewModeration;
@@ -116,6 +120,10 @@ class AdminServiceProvider extends ServiceProvider
         'admin.seller-subscription-list' => SellerSubscriptionList::class,
         'admin.seller-subscription-review' => SellerSubscriptionReview::class,
         'admin.store-revenue-form' => StoreRevenueForm::class,
+        'admin.category-sales-report' => CategorySalesReport::class,
+        'admin.booking-report' => BookingReport::class,
+        'admin.refund-report' => RefundReport::class,
+        'admin.settlement-report' => SettlementReport::class,
         'admin.ticket-list' => TicketList::class,
         'admin.ticket-detail' => TicketDetail::class,
         'admin.booking-list' => BookingList::class,

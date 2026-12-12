@@ -155,7 +155,7 @@ final class CustomerEngagementSmokeTest extends TestCase
             ->set('sort', 'nonsense:asc')
             ->assertSet('sort', '');
 
-        foreach (['csv', 'xlsx', 'xls'] as $format) {
+        foreach (['csv'] as $format) {
             Livewire::actingAs($this->customer)
                 ->test(Wishlist::class)
                 ->call('export', $format)

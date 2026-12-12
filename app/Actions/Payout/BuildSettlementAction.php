@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Actions\Payout;
 
 use App\Actions\Payout\Data\SettlementPeriod;
+use App\Enums\BookingStatus;
 use App\Exceptions\PayoutBlockedException;
+use App\Models\Booking;
 use App\Models\Order;
 use App\Models\Payout;
 use App\Models\PayoutLine;
@@ -38,6 +40,16 @@ final class BuildSettlementAction
             ->get()
             ->map(fn (Order $order): array => PayoutLine::attributesFromOrder($order))
             ->all();
+
+        // Completed bookings of the period that are not settled yet (requirement 9.3).
+        $lines = [...$lines, ...Booking::query()
+            ->where('seller_id', $seller->id)
+            ->where('status', BookingStatus::Completed->value)
+            ->whereBetween('completed_at', [$period->from(), $period->to()])
+            ->whereNotIn('id', PayoutLine::query()->whereNotNull('booking_id')->select('booking_id'))
+            ->orderBy('completed_at')->get()
+            ->map(fn (Booking $b): array => PayoutLine::attributesFromBooking($b))
+            ->all()];
 
         if ($lines === []) {
             throw PayoutBlockedException::nothingToSettle((string) $seller->store_name);

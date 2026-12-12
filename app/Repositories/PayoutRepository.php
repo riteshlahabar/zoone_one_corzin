@@ -41,7 +41,7 @@ final class PayoutRepository implements PayoutRepositoryContract
     {
         return PayoutLine::query()
             ->where('payout_id', $payoutId)
-            ->with('order:id,order_number,delivered_at');
+            ->with(['order:id,order_number,delivered_at', 'booking:id,reference,completed_at']);
     }
 
     public function settleableStoreOptions(): array
