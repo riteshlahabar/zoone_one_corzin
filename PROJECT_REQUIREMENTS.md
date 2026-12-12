@@ -4300,6 +4300,498 @@ General instructions
 | 17 | Category change for an existing seller | Admin only, and only while the store has no products or services — **superseded by point 98** (admin can add categories to stores with products; removal blocked only while listings depend on it); correction pending approval |
 | 18 | Category fields | Keep image, sort order, active; `icon` column dropped |
 
+### Multiple stores, seller account, KYC and store publishing — owner's requirements (12-12-2026, recorded as given)
+
+Multivendor Marketplace — Multiple Stores, Seller Account, KYC and Store Publishing
+
+I approve Option A as the preferred architecture for supporting multiple stores under one seller account.
+
+Implement the following requirements in the existing project, subject to verification of existing database relationships and functionality.
+
+1. Multiple Stores Architecture — Option A
+
+- Each existing seller record should become a store record.
+- Create a small centralized seller-account record to manage common seller information.
+- One seller account must support multiple stores.
+- Preserve existing store IDs and existing relationships wherever possible.
+- Avoid unnecessarily migrating existing listings, products, cart items, orders, bookings, reviews and other dependent records.
+- Do not rebuild the entire marketplace architecture.
+
+The centralized seller account should manage common information such as:
+
+- Seller name and contact details.
+- Login credentials and authentication.
+- Common KYC documents.
+- GSTIN and applicable business identification details.
+- Bank account details.
+- Wallet.
+- Payouts.
+
+Subscription ownership must remain subject to our pending discussion. Do not permanently assume that one subscription covers all stores.
+
+Before implementation, inspect the existing database, authentication system, seller relationships, APIs and dependencies.
+
+If Option A creates any serious architectural, security or migration problems, explain them before proceeding.
+
+2. Seller Registration
+
+Keep seller registration common and simple.
+
+- Do not ask the seller to select a business type during registration.
+- Do not require marketplace category selection during registration.
+- Do not automatically create a store during registration.
+- After successful registration, allow the seller to access the Seller Panel.
+- One seller account must use one login to manage all its stores.
+- Do not require separate registration or login credentials for every store.
+
+Remove unnecessary business-type and store-specific fields from seller registration after checking existing dependencies.
+
+Preserve existing authentication functionality wherever possible.
+
+3. Common Seller KYC
+
+KYC functionality is already available in the Seller Panel.
+
+Reuse the existing KYC module. Do not create another duplicate KYC module.
+
+- Common KYC documents must belong to the seller account, not individual stores.
+- The seller should submit common KYC documents only once.
+- Common approved KYC should be applicable to all stores under that seller account.
+- Before allowing the seller to add a store, verify that the required common KYC documents are submitted and approved.
+- Do not allow sellers to bypass KYC requirements through direct URLs or API requests.
+
+Display the appropriate message according to KYC status.
+
+KYC Not Completed
+
+"Complete your KYC verification to create your first store and start selling on our marketplace."
+
+Provide a Complete KYC button that redirects to the existing KYC page.
+
+KYC Under Review
+
+"Your KYC documents are under review. You can create your store once your verification is approved."
+
+KYC Rejected
+
+"Your KYC verification requires attention. Please review the rejection reason and resubmit the required documents."
+
+Provide an Update KYC button.
+
+KYC Approved
+
+Allow the seller to create stores.
+
+Do not repeatedly request common KYC documents when the seller creates additional stores.
+
+If any business type requires additional store-specific regulatory documents, discuss those requirements with me separately before implementing them.
+
+4. Centralized Store Management Menu
+
+Create one centralized Store Management menu in the Seller Panel.
+
+Menu structure:
+
+- Store Management
+  - All Stores
+  - Add Store
+
+Do not create separate sidebar menus for Edit Store, View Store or Publish Store.
+
+Provide these actions within the All Stores listing.
+
+Reuse existing seller/store management functionality wherever possible.
+
+5. Add Store
+
+Business type must be selected at the time of adding a store, not during seller registration.
+
+Supported business types:
+
+1. Product
+2. Food
+3. Service
+
+Each store must have its own business type.
+
+For example, one seller account may manage:
+
+- Store A — Product business.
+- Store B — Food business.
+- Store C — Service business.
+
+Each store should manage its own applicable information, including:
+
+- Store name.
+- Store logo and images.
+- Business type.
+- Marketplace categories.
+- Store address.
+- Store-specific contact information, if required.
+- Products, food items or service listings.
+- Store status.
+- Publish/Unpublish status.
+
+Support multiple marketplace categories per store according to our previously approved requirements.
+
+Show applicable categories and fields according to the selected business type.
+
+Do not create unnecessary fields, tables, metadata or duplicate information.
+
+Do not ask for common seller KYC, bank details or GSTIN again unless a separately approved business requirement requires it.
+
+6. Multiple Store Management
+
+The seller must be able to independently manage each store.
+
+- Products must belong to their respective stores.
+- Food items must belong to their respective stores.
+- Services must belong to their respective stores.
+- Orders and bookings must remain associated with the correct stores.
+- Store-specific settings must not affect other stores unnecessarily.
+- Preserve the previously approved multi-store cart functionality.
+- Ensure correct seller and store ownership validation throughout the project.
+
+Review existing Seller Panel modules and provide appropriate store selection or store filters wherever necessary.
+
+Do not mix data belonging to different stores.
+
+7. All Stores Listing
+
+Provide the following columns in the Seller Panel All Stores page:
+
+- Store name and logo.
+- Business type.
+- Categories.
+- Total listings.
+- Commission.
+- Store status.
+- Publish status.
+- Actions.
+
+Actions:
+
+- View.
+- Edit.
+- Manage Listings.
+- Publish/Unpublish.
+
+Display the actual store information from the database.
+
+Do not hardcode store information or commission values.
+
+The Add Store button should remain disabled when the seller has not completed the required KYC verification.
+
+Display the appropriate KYC message and redirect option.
+
+8. Store View Page
+
+The Store View page should display:
+
+- Store details.
+- Business type.
+- Categories.
+- Store address.
+- Total listings.
+- Minimum listings required for publishing.
+- Remaining listings required.
+- Applicable commission.
+- Applicable subscription information, where relevant.
+- Store status.
+- Publish status.
+
+Commission must be displayed as read-only information.
+
+The seller must not be allowed to modify commission values.
+
+9. Store-Level Publish/Unpublish
+
+Move seller-controlled Publish/Unpublish functionality from individual products to the store level.
+
+- Remove unnecessary individual product Publish/Unpublish buttons from the Seller Panel.
+- Provide Publish/Unpublish functionality in Store Management.
+- Newly created stores must remain unpublished by default.
+- Sellers must be able to create stores and add listings without publishing the store.
+- Unpublished stores and their listings must not appear on the customer-facing application or website.
+- Publishing a store should make its eligible listings visible to customers.
+- Unpublishing a store must hide the store and its listings without deleting any data.
+- Existing orders, bookings, payments and order history must remain unaffected.
+
+Do not remove necessary product availability, stock status, admin approval, rejection, moderation or other essential listing controls.
+
+Check all dependencies before removing existing individual product publishing functionality.
+
+Fix the existing Publish/Unpublish functionality properly instead of only changing its button or UI.
+
+10. Minimum Listings Required to Publish
+
+Add a new configurable setting in the existing Admin Panel Settings section.
+
+Setting name:
+
+Minimum Listings Required to Publish Store
+
+The admin must be able to configure the required number, for example:
+
+- 5 listings.
+- 10 listings.
+- 20 listings.
+
+Do not hardcode the value.
+
+Reuse the existing settings table and settings functionality.
+
+Apply the minimum requirement independently to each store.
+
+For Product stores, count eligible products.
+
+For Food stores, count eligible food items.
+
+For Service stores, count eligible service listings.
+
+Inspect the existing database structure before implementing the counting mechanism.
+
+Do not count:
+
+- Deleted listings.
+- Incomplete listings.
+- Rejected listings.
+- Listings belonging to other stores.
+
+Do not require individual product publishing before counting products because seller publishing is now managed at the store level.
+
+Use one common configurable minimum for now. If separate minimum settings for Product, Food and Service are necessary, discuss this with me before implementation.
+
+11. Publish Button Activation
+
+The Publish Store button must remain disabled until the minimum listing requirement is fulfilled.
+
+Display the current listing count and required listing count.
+
+Example:
+
+Required listings: 10
+
+Current listings: 6
+
+Remaining listings: 4
+
+Display a professionally designed message with an information icon and progress indicator.
+
+For Product stores:
+
+"Add 4 more products to unlock publishing and make your store available to customers."
+
+For Food stores:
+
+"Add 4 more food items to unlock publishing and make your store available to customers."
+
+For Service stores:
+
+"Add 4 more services to unlock publishing and make your store available to customers."
+
+The remaining count and message must update dynamically.
+
+Provide an Add Product, Add Food Item or Add Service button according to the store business type.
+
+Once the minimum requirement is fulfilled, enable the Publish Store button.
+
+Display:
+
+"Your store meets the minimum listing requirements and is ready to publish."
+
+Validate the minimum listing requirement on the backend as well.
+
+Do not rely only on disabling the frontend button.
+
+12. Subscription Validation During Publishing
+
+Do not force sellers to purchase a subscription during:
+
+- Seller registration.
+- KYC submission.
+- Store creation.
+- Product creation.
+- Food item creation.
+- Service creation.
+
+Subscription validation must occur when the seller attempts to publish a store.
+
+When the seller clicks Publish Store:
+
+1. Verify seller ownership.
+2. Verify common KYC approval.
+3. Verify the minimum listing requirement.
+4. Check applicable admin restrictions.
+5. Check the applicable marketplace revenue model.
+6. Check whether a subscription is required.
+7. If a required subscription is not active, display the available applicable subscription plans.
+8. Allow the seller to complete the subscription purchase.
+9. Verify successful payment and subscription activation on the backend.
+10. Publish the store only after all applicable requirements are satisfied.
+
+If an applicable active subscription already exists, do not unnecessarily request another subscription purchase.
+
+If the marketplace operates on a commission-only model, do not force the seller to purchase a subscription.
+
+If payment fails, is cancelled or remains pending, do not publish the store.
+
+The following subscription-related decisions are still pending:
+
+- Subscription per seller or per store.
+- Subscription-only revenue model.
+- Commission-only revenue model.
+- Combined subscription and commission revenue model.
+- Subscription expiry behaviour.
+- Subscription renewal behaviour.
+- Grace period, if applicable.
+
+Do not independently finalize these pending decisions.
+
+13. Store Commission Management
+
+Commission must be controlled exclusively by the Admin Panel.
+
+- Display a Commission column in the Seller Panel All Stores listing.
+- Display applicable commission on the Store View page.
+- Commission must be read-only for sellers.
+- Do not provide an editable commission field in Add Store or Edit Store.
+- Retrieve the actual applicable commission from the backend.
+- Do not hardcode commission values.
+- Prevent commission modification through unauthorized API requests.
+- Reuse the existing commission management functionality.
+
+If different stores under the same seller have different applicable commissions, display the correct commission for each store.
+
+If commission assignment or calculation rules conflict with existing requirements, ask me before modifying them.
+
+14. Admin Panel Changes
+
+Update the existing Admin Panel to support the approved multiple-store architecture.
+
+The admin should be able to:
+
+- View seller accounts.
+- View common seller KYC documents.
+- Approve or reject seller KYC.
+- View all stores belonging to a seller account.
+- View store business types and categories.
+- Manage applicable store commissions.
+- Configure the minimum listings required for publishing.
+- View store publishing status.
+- Manage existing store approval, suspension and moderation functionality.
+- View store-specific orders, bookings and other applicable information.
+
+Reuse existing Admin Panel modules wherever possible.
+
+Do not create duplicate modules unnecessarily.
+
+15. Customer App and Website Changes
+
+Review the existing customer-facing application and website.
+
+Ensure that:
+
+- Only eligible published stores are visible.
+- Listings belonging to unpublished stores are not visible.
+- Store categories and business types work correctly.
+- Store details display correctly.
+- Product, Food and Service listings are associated with their correct stores.
+- Multi-store cart functionality continues to work.
+- Orders and bookings are associated with the correct stores.
+- Unpublished store listings cannot be purchased through old URLs or direct API requests.
+- Existing customer orders and booking history remain accessible.
+
+Check actual frontend visibility, not just database status values.
+
+16. Database Migration and Existing Data
+
+Before changing the architecture:
+
+- Review existing database tables and relationships.
+- Identify every module currently dependent on seller IDs.
+- Preserve existing seller/store IDs wherever possible.
+- Preserve existing products, orders, bookings, reviews and cart relationships.
+- Preserve existing authentication access.
+- Migrate existing common seller information to the new seller-account structure safely.
+- Avoid duplicate KYC documents, wallet balances, bank details and payout records.
+- Verify financial data integrity.
+- Prepare safe migrations and rollback procedures.
+
+Do not use destructive migration commands such as migrate:fresh on existing project data.
+
+Do not delete existing records without my approval.
+
+17. General Development Rules
+
+- Keep the implementation simple and practical.
+- Reuse existing Laravel functionality.
+- Prefer numeric IDs.
+- Avoid unnecessary tables and columns.
+- Avoid unnecessary slug fields, UUIDs, metadata and SEO fields.
+- Avoid unnecessary packages, repositories, services and abstraction layers.
+- Modify existing functionality instead of creating duplicate implementations.
+- Check dependencies before removing obsolete functionality.
+- Maintain proper authentication, authorization and seller ownership validation.
+- Preserve previously approved marketplace requirements.
+
+18. Functional Testing
+
+After implementing these changes, test the complete workflow across the Customer App/Website, Seller Panel and Admin Panel.
+
+Test at least the following:
+
+1. Seller registration without business type.
+2. Seller login.
+3. KYC submission.
+4. KYC approval and rejection.
+5. Add Store restrictions before KYC approval.
+6. Store creation after KYC approval.
+7. Multiple stores under one seller account.
+8. Different business types under the same seller account.
+9. Multiple categories per store.
+10. Store View and Edit functionality.
+11. Product, Food and Service listing creation.
+12. Independent listing counts for each store.
+13. Admin minimum listing settings.
+14. Disabled Publish button below the required count.
+15. Dynamic remaining listing messages.
+16. Enabled Publish button after fulfilling the requirement.
+17. Subscription validation according to approved rules.
+18. Successful, failed and pending subscription payment handling.
+19. Store publishing and unpublishing.
+20. Actual customer frontend listing visibility.
+21. Commission display and read-only restrictions.
+22. Multi-store cart.
+23. Correct order and booking relationships.
+24. Seller ownership and API security.
+25. Existing data and functionality after migration.
+
+Do not declare a module completed only because its code has been written.
+
+Perform actual functional testing wherever the environment permits.
+
+Provide a testing report showing Passed, Failed, Pending and Not Tested modules, with reasons and evidence.
+
+Fix incomplete workflows and retest them.
+
+19. Before Starting Implementation
+
+First review the existing code and provide:
+
+- Confirmation that Option A is technically suitable.
+- Existing tables that require modification.
+- New tables that are genuinely required.
+- Existing modules affected by the architecture change.
+- Migration strategy for existing sellers.
+- Authentication changes required.
+- Any conflicts with previously approved requirements.
+- Any questions requiring my decision.
+
+Do not make independent decisions regarding unresolved business rules.
+
+Ask all necessary questions together before starting implementation.
+
 ## Implemented
 
 ### Rules 9–12 — categories and subcategories (12-12-2026)
