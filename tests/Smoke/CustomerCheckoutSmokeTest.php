@@ -28,17 +28,23 @@ use App\Models\Category;
 use App\Models\CommissionSlab;
 use App\Models\Item;
 use App\Models\Order;
+use App\Models\OrderStatusEvent;
 use App\Models\Payment;
 use App\Models\SellerLedgerEntry;
 use App\Models\User;
 use App\Payment\Contracts\PaymentGateway;
 use App\Payment\Data\GatewayCallback;
 use App\Payment\Gateways\SimulatedGateway;
+use App\Payment\Razorpay\RazorpayClient;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\IstDate;
 use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
+use Modules\Customer\Checkout\Livewire\CheckoutPage;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\TestCase;
 
@@ -166,6 +172,82 @@ final class CustomerCheckoutSmokeTest extends TestCase
     {
         config(['payment.driver' => 'simulated']);
         $this->app->forgetInstance(PaymentGateway::class);
+    }
+
+    /** Payment edge cases: duplicate callback/webhook, amount mismatch, late capture, gateway down. */
+    public function test_payment_callbacks_are_idempotent_checked_and_late_ones_refunded(): void
+    {
+        $this->useSimulatedGateway();
+        $order = $this->placeOnline('CHKREF000010');
+        $payment = app(StartCheckoutPaymentAction::class)->forOrders('CHKREF000010', (int) $this->customer->id)->first();
+        $gw = (string) $payment->gateway_order_id;
+        $confirm = app(ConfirmCheckoutPaymentAction::class);
+
+        // A webhook reporting a different amount changes nothing.
+        $confirm->fromGateway($gw, 'sim_pay_x1', 1);
+        $this->assertSame(PaymentStatus::Created, $payment->refresh()->status);
+
+        // The same capture reported twice (callback, then webhook) pays once.
+        $confirm->fromGateway($gw, 'sim_pay_x1', (int) $payment->amount_paise);
+        $confirm->fromGateway($gw, 'sim_pay_x1', (int) $payment->amount_paise);
+        $this->assertSame(OrderStatus::Placed, $order->refresh()->status);
+        $this->assertSame(1, Payment::query()->where('order_id', $order->id)->count());
+        $this->assertSame(1, OrderStatusEvent::query()->where('order_id', $order->id)->where('to_status', 'placed')->count());
+
+        // A capture arriving after the unpaid sweep cancelled the order is refunded.
+        $late = $this->placeOnline('CHKREF000011');
+        $p2 = app(StartCheckoutPaymentAction::class)->forOrders('CHKREF000011', (int) $this->customer->id)->first();
+        $this->travel(31)->minutes();
+        app(CancelUnpaidAction::class)->run();
+        $this->assertSame(OrderStatus::Cancelled, $late->refresh()->status);
+        $this->assertSame(PaymentStatus::Failed, $p2->refresh()->status);
+
+        $confirm->fromGateway((string) $p2->gateway_order_id, 'sim_pay_late', (int) $p2->amount_paise);
+        $this->assertSame(PaymentStatus::Refunded, $p2->refresh()->status);
+        $this->assertSame(OrderStatus::Refunded, $late->refresh()->status);
+    }
+
+    /** Network failure while opening the payment: a clear message, no payment row, order still payable. */
+    public function test_a_gateway_failure_leaves_no_half_written_payment(): void
+    {
+        config(['payment.driver' => 'razorpay', 'payment.razorpay.key_id' => 'rzp_test_x', 'payment.razorpay.key_secret' => 'secret', 'payment.razorpay.base_url' => 'https://api.razorpay.test/v1']);
+        $this->app->forgetInstance(PaymentGateway::class);
+        $this->app->forgetInstance(RazorpayClient::class);
+        Http::fake(fn () => throw new ConnectionException('down'));
+
+        $order = $this->placeOnline('CHKREF000012');
+
+        try {
+            app(StartCheckoutPaymentAction::class)->forOrders('CHKREF000012', (int) $this->customer->id);
+            $this->fail('The gateway was down.');
+        } catch (PaymentFailedException $e) {
+            $this->assertStringContainsString('try again', $e->getMessage());
+        }
+
+        $this->assertSame(0, Payment::query()->where('order_id', $order->id)->count());
+        $this->assertSame(OrderStatus::PendingPayment, $order->refresh()->status);
+    }
+
+    /** The checkout screen: online sends the customer to one payment page; the orders wait for it. */
+    public function test_the_checkout_screen_sends_online_orders_to_the_pay_page(): void
+    {
+        $this->useSimulatedGateway();
+        $this->addToBasket($this->item, 1);
+        $address = $this->makeAddress();
+
+        Livewire::actingAs($this->customer)->test(CheckoutPage::class)
+            ->assertSet('paymentMethod', 'online')
+            ->set('addressId', $address->id)
+            ->call('placeOrder')
+            ->assertRedirectContains('/pay/');
+
+        $order = Order::query()->latest('id')->firstOrFail();
+        $this->assertSame(OrderStatus::PendingPayment, $order->status);
+
+        // Another customer cannot open this payment.
+        $other = User::query()->create(['name' => 'Other', 'email' => 'other-pay@zooneone.test', 'password' => 'password', 'role' => UserRole::Customer, 'is_active' => true]);
+        $this->actingAs($other)->get(route('customer.pay', ['reference' => $order->checkout_reference]))->assertNotFound();
+        $this->actingAs($this->customer)->get(route('customer.pay', ['reference' => $order->checkout_reference]))->assertOk()->assertSee($order->order_number);
     }
 
     private function placeOnline(string $reference, int $qty = 1): Order
