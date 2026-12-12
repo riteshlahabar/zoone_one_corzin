@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Actions\Catalog\AdjustItemPricesAction;
-use App\Actions\Catalog\BlockItemStockAction;
 use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\DeleteCategoryAction;
-use App\Actions\Catalog\PublishItemAction;
-use App\Actions\Catalog\RejectItemAction;
+use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\ToggleStockAction;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\DeliveryType;
@@ -17,7 +15,6 @@ use App\Enums\ItemStatus;
 use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Exceptions\DeleteBlockedException;
-use App\Exceptions\ItemTransitionDeniedException;
 use App\Models\Category;
 use App\Models\CommissionSlab;
 use App\Models\Item;
@@ -134,7 +131,7 @@ final class ItemCatalogSmokeTest extends TestCase
         $this->assertFalse($item->isSellable());
         $this->assertSame('Draft', $item->unavailableReason());
 
-        $item = app(PublishItemAction::class)->handle($item, $this->admin);
+        $item = app(PublishOwnItemAction::class)->handle($item, $this->admin);
 
         $this->assertTrue($item->isSellable());
         $this->assertNull($item->unavailableReason());
@@ -143,10 +140,11 @@ final class ItemCatalogSmokeTest extends TestCase
         $this->assertFalse(app(ToggleStockAction::class)->handle($item, false)->isSellable());
     }
 
-    public function test_an_admin_block_outlives_the_sellers_own_stock_toggle(): void
+    public function test_an_earlier_admin_withdrawal_outlives_the_sellers_own_stock_toggle(): void
     {
-        $item = app(PublishItemAction::class)->handle($this->makeItem(), $this->admin);
-        $item = app(BlockItemStockAction::class)->handle($item);
+        $item = app(PublishOwnItemAction::class)->handle($this->makeItem(), $this->admin);
+        // A withdrawal made before admin listing management was removed (12-12-2026).
+        $item->forceFill(['is_stock_blocked' => true])->save();
 
         $this->assertFalse($item->isSellable());
         $this->assertSame('Withdrawn by admin', $item->unavailableReason());
@@ -157,28 +155,19 @@ final class ItemCatalogSmokeTest extends TestCase
         $this->assertTrue($item->is_in_stock);
         $this->assertTrue($item->is_stock_blocked);
         $this->assertFalse($item->isSellable());
-
-        // Only admin releases it, and the item is still published underneath.
-        $this->assertTrue(app(BlockItemStockAction::class)->handle($item, false)->isSellable());
     }
 
-    public function test_a_draft_item_cannot_be_rejected_before_it_is_submitted(): void
+    public function test_a_formerly_rejected_item_is_published_again_by_its_seller(): void
     {
-        $this->expectException(ItemTransitionDeniedException::class);
+        $item = app(PublishOwnItemAction::class)->handle($this->makeItem(), $this->admin);
+        // Rejected under the old admin review (removed 12-12-2026, decision 9).
+        $item->forceFill(['status' => ItemStatus::Rejected, 'status_reason' => 'No FSSAI licence on file.'])->save();
+        $this->assertFalse($item->refresh()->isSellable());
 
-        // Draft may go to PendingReview or Published, never straight to Rejected.
-        app(RejectItemAction::class)->handle($this->makeItem(), 'Too soon.', $this->admin);
-    }
+        $item = app(PublishOwnItemAction::class)->handle($item, $this->admin);
 
-    public function test_a_rejection_keeps_the_reason_the_seller_is_shown(): void
-    {
-        $item = app(PublishItemAction::class)->handle($this->makeItem(), $this->admin);
-
-        $item = app(RejectItemAction::class)->handle($item, '  No FSSAI licence on file.  ', $this->admin);
-
-        $this->assertSame(ItemStatus::Rejected, $item->status);
-        $this->assertSame('No FSSAI licence on file.', $item->status_reason);
-        $this->assertFalse($item->isSellable());
+        $this->assertSame(ItemStatus::Published, $item->status);
+        $this->assertTrue($item->isSellable());
     }
 
     public function test_an_item_cannot_be_listed_under_another_verticals_category(): void
@@ -219,7 +208,7 @@ final class ItemCatalogSmokeTest extends TestCase
         app(AdjustItemPricesAction::class)->handle([$item->id], -100.0);
     }
 
-    public function test_the_repository_counts_the_moderation_queue(): void
+    public function test_the_repository_counts_items_by_status(): void
     {
         $items = app(ItemRepositoryContract::class);
 
@@ -228,7 +217,6 @@ final class ItemCatalogSmokeTest extends TestCase
             ->forceFill(['status' => ItemStatus::PendingReview->value])
             ->save();
 
-        $this->assertSame(1, $items->pendingReviewCount());
         $this->assertSame(1, $items->countWithStatus(ItemStatus::Draft));
         $this->assertSame(0, $items->countsByStatus()[ItemStatus::Published->value]);
         $this->assertTrue($items->slugExists('biryani-family-pack', $this->seller->id));

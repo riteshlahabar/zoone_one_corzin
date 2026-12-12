@@ -1,5 +1,5 @@
+{{-- Admin → Vendor Details → Vendor Listings → one listing. Read-only. --}}
 @php
-    use App\Enums\ItemStatus;
     use App\Support\IstDate;
 @endphp
 <div class="container-fluid">
@@ -26,9 +26,8 @@
                         @foreach ([
         'Price' => $item->price()->format(),
         'Selling unit' => $item->unit_label,
-        'Category' => $item->category->name,
+        'Subcategory' => $item->category->name,
         'SKU' => $item->sku ?: '—',
-        'Slug' => $item->slug,
         'Last updated' => IstDate::dateTime($item->updated_at),
     ] as $label => $value)
                             <div class="col-md-4">
@@ -45,7 +44,7 @@
 
                     @if ($item->status_reason)
                         <div class="alert alert-light dark mt-3 mb-0">
-                            <p class="mb-1 f-w-600">Last decision</p>
+                            <p class="mb-1 f-w-600">Last status note</p>
                             <p class="mb-0">
                                 {{ $item->status_reason }}
                                 <span class="f-light d-block f-12">
@@ -62,12 +61,12 @@
             <div class="card">
                 <div class="card-header pb-0">
                     <h5 class="mb-0">Availability</h5>
-                    <p class="f-light mb-0">An item sells only when all three hold.</p>
+                    <p class="f-light mb-0">A listing sells only when all three hold.</p>
                 </div>
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <p class="f-light f-12 mb-1">Moderation</p>
+                            <p class="f-light f-12 mb-1">Status</p>
                             <span class="badge badge-light-{{ $item->status->canSell() ? 'success' : 'danger' }}">
                                 {{ $item->status->canSell() ? 'Published' : $item->status->label() }}
                             </span>
@@ -79,7 +78,7 @@
                             </span>
                         </div>
                         <div class="col-md-4">
-                            <p class="f-light f-12 mb-1">Admin withdrawal</p>
+                            <p class="f-light f-12 mb-1">Withdrawn earlier by ZooneOne</p>
                             <span class="badge badge-light-{{ $item->is_stock_blocked ? 'danger' : 'success' }}">
                                 {{ $item->is_stock_blocked ? 'Withdrawn' : 'Not withdrawn' }}
                             </span>
@@ -99,69 +98,12 @@
             </div>
         </div>
 
-        {{-- Decisions --}}
         <div class="col-xl-4">
             <div class="card">
-                <div class="card-header pb-0">
-                    <h5 class="mb-0">Decision</h5>
-                    <p class="f-light mb-0">
-                        Allowed from {{ $item->status->label() }}:
-                        @forelse ($item->status->allowedTransitions() as $target)
-                            <span class="badge badge-light-{{ $target->colour() }}">{{ $target->label() }}</span>
-                        @empty
-                            nothing
-                        @endforelse
-                    </p>
-                </div>
-
                 <div class="card-body">
-                    @if ($askingReason)
-                        <div data-crud-field="reason">
-                            <label class="form-label" for="reject-reason">
-                                Reason <span class="text-danger" aria-hidden="true">*</span>
-                            </label>
-                            <textarea id="reject-reason" rows="4"
-                                class="form-control @error('reason') is-invalid @enderror" wire:model="reason"
-                                placeholder="The seller is shown exactly this text."></textarea>
-                            @error('reason')
-                                <div class="d-block invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="d-flex gap-2 mt-3">
-                            <button type="button" class="btn btn-danger" wire:click="reject">Confirm rejection</button>
-                            <button type="button" class="btn btn-light" wire:click="cancelReason">Cancel</button>
-                        </div>
-                    @else
-                        <div class="d-grid gap-2">
-                            @if (in_array(ItemStatus::Published, $item->status->allowedTransitions(), true))
-                                <button type="button" class="btn btn-success" wire:click="publish">
-                                    Publish this item
-                                </button>
-                            @endif
-
-                            @if (in_array(ItemStatus::Rejected, $item->status->allowedTransitions(), true))
-                                <button type="button" class="btn btn-outline-danger" wire:click="askForReason">
-                                    Reject with a reason
-                                </button>
-                            @endif
-
-                            <button type="button"
-                                class="btn btn-outline-{{ $item->is_stock_blocked ? 'success' : 'secondary' }}"
-                                wire:click="toggleWithdrawn">
-                                {{ $item->is_stock_blocked ? 'Return to sale' : 'Withdraw from sale' }}
-                            </button>
-                        </div>
-
-                        <p class="f-light f-12 mb-0 mt-3">
-                            Withdrawing does not change the status. The seller cannot undo it.
-                        </p>
-                    @endif
-                </div>
-
-                <div class="card-footer">
-                    <a href="{{ route('admin.item.index') }}" class="btn btn-link p-0" wire:navigate>
-                        ← Back to catalog
+                    <p class="f-light mb-3">Read-only. Listings are managed by the seller in the Seller Panel.</p>
+                    <a href="{{ route('admin.seller.listings', ['id' => $item->seller_id]) }}" class="btn btn-light w-100" wire:navigate>
+                        Back to {{ $item->seller->store_name }}'s listings
                     </a>
                 </div>
             </div>

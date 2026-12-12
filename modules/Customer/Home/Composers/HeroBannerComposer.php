@@ -7,12 +7,11 @@ namespace Modules\Customer\Home\Composers;
 use App\Enums\HomeBannerLinkType;
 use App\Repositories\Contracts\HomeBannerRepositoryContract;
 use App\Support\BannerImagePath;
-use App\Support\IstDate;
 use Illuminate\View\View;
 
 /**
- * Fills the hero's three image frames from Admin → Home banners: active,
- * in-date banners in sort order. The design has three slides with their own
+ * Fills the hero's three image frames from Admin → Home banners: active
+ * banners in sort order (phones get the mobile image when there is one). The design has three slides with their own
  * copy, so the first three banners are used; a slot with no banner keeps the
  * neutral placeholder.
  */
@@ -24,7 +23,7 @@ final class HeroBannerComposer
 
     public function compose(View $view): void
     {
-        $banners = array_slice($this->banners->forHome(IstDate::now()), 0, self::SLOTS);
+        $banners = array_slice($this->banners->forHome(), 0, self::SLOTS);
         $slots = [];
 
         for ($i = 0; $i < self::SLOTS; $i++) {
@@ -36,7 +35,7 @@ final class HeroBannerComposer
 
     /**
      * @param  array<string, mixed>  $banner
-     * @return array{src: string, alt: ?string, href: ?string, external: bool}
+     * @return array{src: string, mobile_src: ?string, href: ?string, external: bool}
      */
     private function slot(array $banner): array
     {
@@ -50,7 +49,9 @@ final class HeroBannerComposer
 
         return [
             'src' => BannerImagePath::urlOrPlaceholder((string) $banner['image_path']),
-            'alt' => $banner['title'] ?: null,
+            'mobile_src' => BannerImagePath::isSafe($banner['mobile_image_path'] ?? null)
+                ? BannerImagePath::urlOrPlaceholder($banner['mobile_image_path'])
+                : null,
             'href' => $href,
             'external' => $href !== null && preg_match('#^https?://#i', $href) === 1 && ! str_starts_with($href, url('/')),
         ];

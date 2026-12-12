@@ -33,7 +33,7 @@
         .hero-image-frame:after{content:'';position:absolute;inset:0;background:linear-gradient(145deg,rgba(17,27,80,.03),rgba(17,27,80,.22))}
         .hero-image-frame img{width:100%;height:100%;object-fit:cover;display:block}
         .hero-image-frame:after{pointer-events:none}
-        .hero-banner-link{display:block;width:100%;height:100%}
+        .hero-banner-link,.hero-image-frame picture{display:block;width:100%;height:100%}
         .hero-sticker{position:absolute;z-index:2;background:var(--white);border:1px solid var(--line);border-radius:var(--radius-md);padding:15px 18px;box-shadow:0 15px 38px rgba(17,27,80,.16)}
         .hero-sticker small{display:block;color:var(--purple);font-size:9px;font-weight:900;letter-spacing:1px;margin-bottom:7px}
         .hero-sticker b{display:block;color:var(--navy);font-family:var(--font-display);font-size:18px;line-height:1.2}

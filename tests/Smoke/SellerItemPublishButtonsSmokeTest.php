@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Actions\Catalog\Data\ItemData;
-use App\Actions\Catalog\RejectItemAction;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Actions\Subscription\Data\SubscriptionPlanData;
 use App\Actions\Subscription\SaveSubscriptionPlanAction;
@@ -144,21 +143,21 @@ final class SellerItemPublishButtonsSmokeTest extends TestCase
         $this->assertSame(ItemStatus::Published, $theirLive->refresh()->status);
     }
 
-    public function test_moderated_or_withdrawn_items_and_unapproved_stores_are_refused(): void
+    public function test_withdrawn_items_and_unapproved_stores_are_refused_but_old_rejections_republish(): void
     {
-        $down = app(RejectItemAction::class)->handle(
-            $this->makePublishedItem('Taken down'), 'Wrong photo', $this->marketplaceAdmin,
-        );
+        // Rejected under the old admin review (removed 12-12-2026): the seller may publish it again.
+        $down = $this->makePublishedItem('Taken down');
+        $down->forceFill(['status' => ItemStatus::Rejected, 'status_reason' => 'Wrong photo'])->save();
         $withdrawn = $this->makeDraftItem('Withdrawn');
         $withdrawn->forceFill(['is_stock_blocked' => true])->save();
 
         Livewire::actingAs($this->owner)->test(ItemList::class)
-            ->assertSee('Taken down by ZooneOne: Wrong photo.')
+            ->assertDontSee('Taken down by ZooneOne')
             ->assertSee('Withdrawn from sale by ZooneOne.')
             ->call('publishItem', $down->id)
             ->call('publishItem', $withdrawn->id);
 
-        $this->assertSame(ItemStatus::Rejected, $down->refresh()->status);
+        $this->assertSame(ItemStatus::Published, $down->refresh()->status);
         $this->assertSame(ItemStatus::Draft, $withdrawn->refresh()->status);
 
         $draft = $this->makeDraftItem('Unapproved');

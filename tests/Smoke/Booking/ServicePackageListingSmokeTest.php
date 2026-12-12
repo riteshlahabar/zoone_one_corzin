@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Modules\Admin\Catalog\Livewire\ItemList;
+use Modules\Admin\Seller\Livewire\SellerListings;
 use Modules\Seller\Catalog\Livewire\ItemList as SellerItemList;
 use Tests\Smoke\Booking\Concerns\BuildsAServiceProvider;
 use Tests\TestCase;
@@ -78,7 +78,7 @@ final class ServicePackageListingSmokeTest extends TestCase
         ]);
 
         Livewire::actingAs($admin)
-            ->test(ItemList::class)
+            ->test(SellerListings::class, ['id' => $this->store->id])
             ->assertSee('Deep Home Cleaning')
             ->assertDontSee('Premium');
 

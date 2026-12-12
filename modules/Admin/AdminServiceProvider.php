@@ -10,8 +10,6 @@ use Livewire\Livewire;
 use Modules\Admin\Auth\Livewire\LoginForm;
 use Modules\Admin\Banner\Livewire\HomeBannerForm;
 use Modules\Admin\Banner\Livewire\HomeBannerList;
-use Modules\Admin\Catalog\Livewire\ItemList;
-use Modules\Admin\Catalog\Livewire\ItemModeration;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Category\Livewire\CategoryList;
 use Modules\Admin\Cms\Livewire\CmsPageForm;
@@ -46,6 +44,8 @@ use Modules\Admin\Seller\Livewire\SellerAccountHistory;
 use Modules\Admin\Seller\Livewire\SellerCategoryForm;
 use Modules\Admin\Seller\Livewire\SellerCommissionForm;
 use Modules\Admin\Seller\Livewire\SellerList;
+use Modules\Admin\Seller\Livewire\SellerListingDetail;
+use Modules\Admin\Seller\Livewire\SellerListings;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
 use Modules\Admin\Setting\Livewire\BusinessSettingsForm;
@@ -73,14 +73,14 @@ class AdminServiceProvider extends ServiceProvider
         'admin.super-category-form' => SuperCategoryForm::class,
         'admin.category-list' => CategoryList::class,
         'admin.category-form' => CategoryForm::class,
-        'admin.item-list' => ItemList::class,
-        'admin.item-moderation' => ItemModeration::class,
         'admin.seller-list' => SellerList::class,
         'admin.inactive-seller-list' => InactiveSellerList::class,
         'admin.seller-review' => SellerReview::class,
         'admin.seller-account-history' => SellerAccountHistory::class,
         'admin.seller-zone-form' => SellerZoneForm::class,
         'admin.seller-category-form' => SellerCategoryForm::class,
+        'admin.seller-listings' => SellerListings::class,
+        'admin.seller-listing-detail' => SellerListingDetail::class,
         'admin.seller-commission-form' => SellerCommissionForm::class,
         'admin.commission-slab-list' => CommissionSlabList::class,
         'admin.commission-slab-form' => CommissionSlabForm::class,

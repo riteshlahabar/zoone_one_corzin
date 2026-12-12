@@ -110,7 +110,7 @@ interface ItemRepositoryContract
     public function findForSeller(int $id, int $sellerId): ?Item;
 
     /** Item with everything the moderation screen shows, in one trip. */
-    public function findForModeration(int $id): ?Item;
+    public function findForAdmin(int $id): ?Item;
 
     /** Scoped to the store: a slug is unique within one seller's catalog only. */
     public function slugExists(string $slug, int $sellerId, ?int $ignoreId = null): bool;
@@ -123,9 +123,6 @@ interface ItemRepositoryContract
 
     /** @return array<string, int> status value => count, for the list filter badges */
     public function countsByStatus(): array;
-
-    /** Items waiting on an admin decision, for the sidebar badge. */
-    public function pendingReviewCount(): int;
 
     /** One store's rows that are actually on sale right now — its dashboard tile. */
     public function sellableCountForSeller(int $sellerId): int;

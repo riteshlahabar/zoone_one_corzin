@@ -20,9 +20,9 @@ use Throwable;
  * position. New files go to the public disk (public/uploads) under
  * `products/{sellerId}/` or `services/{sellerId}/` with a random name.
  *
- * A saved photo is locked: every one of the item's current photos must come
- * back either kept (its path) or replaced (an ItemPhotoReplacement naming
- * it), or nothing is written. A replaced photo's file is deleted.
+ * Each current photo comes back kept (its path), replaced (an
+ * ItemPhotoReplacement naming it) or not at all (removed). A replaced or
+ * removed photo's file is deleted — it belongs to this item only.
  *
  * Current photos are read from the database here — a path sent from a
  * browser can never attach, replace or delete any other file.
@@ -84,8 +84,8 @@ final class SaveItemPhotosAction
     }
 
     /**
-     * The entries to write, after the lock check: unknown paths are dropped,
-     * and a current photo neither kept nor replaced refuses the whole save.
+     * The entries to write: unknown or repeated paths are dropped; a current
+     * photo neither kept nor replaced is removed.
      *
      * @param  list<mixed>  $ordered
      * @param  list<string>  $current
@@ -109,12 +109,6 @@ final class SaveItemPhotosAction
             } elseif ($entry instanceof UploadedFile) {
                 $entries[] = $entry;
             }
-        }
-
-        if (array_diff($current, $accounted) !== []) {
-            throw ValidationException::withMessages([
-                'photoOrder' => 'A saved photo cannot be removed. Use Replace on it to change the picture.',
-            ]);
         }
 
         if (count($entries) > self::MAX) {

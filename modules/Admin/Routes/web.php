@@ -8,8 +8,6 @@ use Modules\Admin\Auth\Livewire\LoginForm;
 use Modules\Admin\Banner\Livewire\HomeBannerForm;
 use Modules\Admin\Banner\Livewire\HomeBannerList;
 use Modules\Admin\BookingQuestion\Livewire\BookingQuestions;
-use Modules\Admin\Catalog\Livewire\ItemList;
-use Modules\Admin\Catalog\Livewire\ItemModeration;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Category\Livewire\CategoryList;
 use Modules\Admin\Cms\Livewire\CmsPageForm;
@@ -48,6 +46,8 @@ use Modules\Admin\Seller\Livewire\InactiveSellerList;
 use Modules\Admin\Seller\Livewire\SellerCategoryForm;
 use Modules\Admin\Seller\Livewire\SellerCommissionForm;
 use Modules\Admin\Seller\Livewire\SellerList;
+use Modules\Admin\Seller\Livewire\SellerListingDetail;
+use Modules\Admin\Seller\Livewire\SellerListings;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
 use Modules\Admin\Setting\Livewire\BusinessSettingsForm;
@@ -108,18 +108,15 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('{id}', SellerReview::class)->whereNumber('id')->name('review');
             Route::get('{id}/zone', SellerZoneForm::class)->whereNumber('id')->name('zone');
             Route::get('{id}/category', SellerCategoryForm::class)->whereNumber('id')->name('category');
+            // Vendor Listings: read-only; listings are managed in the Seller Panel.
+            Route::get('{id}/listings', SellerListings::class)->whereNumber('id')->name('listings');
+            Route::get('{id}/listings/{itemId}', SellerListingDetail::class)->whereNumber(['id', 'itemId'])->name('listing');
             Route::get('{id}/commission', SellerCommissionForm::class)
                 ->whereNumber('id')
                 ->name('commission');
             Route::get('{seller}/documents/{document}', SellerDocumentController::class)
                 ->whereNumber(['seller', 'document'])
                 ->name('document');
-        });
-
-        // Menu 5 — the catalog across every store
-        Route::prefix('items')->name('item.')->group(function (): void {
-            Route::get('/', ItemList::class)->name('index');
-            Route::get('{id}', ItemModeration::class)->whereNumber('id')->name('moderate');
         });
 
         // Menu 6 — shared commission slabs. A per-seller override is edited at

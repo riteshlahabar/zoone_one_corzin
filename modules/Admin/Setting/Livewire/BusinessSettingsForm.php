@@ -30,6 +30,9 @@ class BusinessSettingsForm extends ResourceForm
 
     public bool $hasLogo = false;
 
+    /** @var array{logo: bool} ticked by Remove: the logo is cleared and its file deleted on save */
+    public array $removeImages = ['logo' => false];
+
     public function mount(BusinessSettingRepositoryContract $settings): void
     {
         $row = $settings->current();
@@ -49,7 +52,8 @@ class BusinessSettingsForm extends ResourceForm
             ->subtitle('What customers see in the storefront header, footer and Help & Support.')
             ->section('Business', [
                 Field::text('business_name', 'Business name')->required()->width(6),
-                Field::view('logo', 'Logo', 'admin::setting.partials.logo-field')->width(6),
+                Field::view('logo', 'Logo', 'crud.image-field')->width(6)
+                    ->hint('Optional. PNG, JPG or WebP, up to 1 MB. Without a logo the storefront shows the business name.'),
                 Field::textarea('address', 'Address')->rows(2),
             ], null, 'fa-solid fa-store')
             ->section('Support contact', [
@@ -75,6 +79,23 @@ class BusinessSettingsForm extends ResourceForm
             ->cancelRoute('admin.setting.index');
     }
 
+    /** A newly picked logo cancels a pending Remove. */
+    public function updatedLogo(): void
+    {
+        $this->removeImages['logo'] = false;
+    }
+
+    /** @return array{model: string, saved: ?string, removeFlag: ?string, shape: string} for crud.image-field */
+    public function imageFieldState(string $key): array
+    {
+        return [
+            'model' => 'logo',
+            'saved' => $this->hasLogo ? route('customer.brand.logo') : null,
+            'removeFlag' => $this->hasLogo ? 'removeImages.logo' : null,
+            'shape' => 'max-height:48px;max-width:180px;width:auto;height:48px',
+        ];
+    }
+
     protected function rules(): array
     {
         return BusinessSettingsRules::rules();
@@ -90,6 +111,7 @@ class BusinessSettingsForm extends ResourceForm
         app(SaveBusinessSettingsAction::class)->handle(
             BusinessSettingsData::fromArray($this->form),
             $this->logo,
+            (bool) $this->removeImages['logo'],
         );
 
         session()->flash('success', 'Business settings saved. The storefront uses them straight away.');

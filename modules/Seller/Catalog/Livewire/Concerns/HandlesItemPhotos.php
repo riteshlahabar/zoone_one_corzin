@@ -13,9 +13,9 @@ use Livewire\Attributes\Locked;
 
 /**
  * The Photos section of the seller item form: pick several files, see
- * thumbnails, reorder and choose the cover (always the first). A photo, once
- * added, is locked: there is no remove, only Replace on its tile, which swaps
- * the file in place (the old one is deleted on save).
+ * thumbnails, reorder and choose the cover (always the first). Each tile can
+ * be replaced (the file swaps in place) or removed (rule 5); an old or
+ * removed file is deleted on save.
  * Nothing is stored until the form is saved; SaveItemPhotosAction then
  * writes files and rows.
  *
@@ -101,7 +101,7 @@ trait HandlesItemPhotos
     /**
      * A tile's Replace input: the new file takes the tile's place (and its
      * cover spot). On a saved photo the old file is deleted when the form is
-     * saved; nothing else can take a photo away.
+     * saved.
      */
     public function updatedReplacementPhotos(mixed $file, ?string $token = null): void
     {
@@ -129,6 +129,14 @@ trait HandlesItemPhotos
         }
 
         $this->newPhotos[$token] = $file;
+    }
+
+    /** Take a tile away; a saved photo's file is deleted when the form is saved. */
+    public function removePhoto(string $token): void
+    {
+        $this->photoOrder = array_values(array_diff($this->photoOrder, [$token]));
+        unset($this->newPhotos[$token]);
+        $this->resetValidation('newPhotos.'.$token);
     }
 
     public function movePhoto(string $token, int $by): void
@@ -179,12 +187,7 @@ trait HandlesItemPhotos
     private function photoRules(): array
     {
         return [
-            'photoOrder' => ['array', 'max:'.SaveItemPhotosAction::MAX, function (string $attribute, mixed $value, \Closure $fail): void {
-                // photoOrder is browser-editable; a saved photo can never drop out of it.
-                if (array_diff(array_keys($this->storedPhotos), is_array($value) ? $value : []) !== []) {
-                    $fail('A saved photo cannot be removed. Use Replace on it to change the picture.');
-                }
-            }],
+            'photoOrder' => ['array', 'max:'.SaveItemPhotosAction::MAX],
             'newPhotos.*' => $this->photoFileRule(),
         ];
     }

@@ -1,7 +1,7 @@
 {{-- Item photos (HandlesItemPhotos) on the product and service forms. Nothing is stored until the form
      is saved. Drag a tile, or use the arrows, to reorder; the first tile is
-     the cover. A photo, once added, is locked: no remove control; each tile
-     has Replace, and the Upload button adds photos up to the limit.
+     the cover. Each tile has Replace and Remove (applied when the form is
+     saved), and the Upload button adds photos up to the limit.
      Drag-and-drop is Alpine (bundled with Livewire) and posts only tokens,
      never paths. --}}
 @php($tiles = $this->photoTiles())
@@ -59,6 +59,8 @@
                     <button type="button" class="btn btn-link btn-sm p-0 mt-1 f-12"
                         wire:click="makeCover('{{ $tile['token'] }}')">Make cover</button>
                 @endif
+                <button type="button" class="btn btn-link btn-sm p-0 mt-1 f-12 text-danger d-block mx-auto"
+                    wire:click="removePhoto('{{ $tile['token'] }}')">Remove</button>
                 @error('newPhotos.'.$tile['token'])
                     <div class="invalid-feedback d-block">{{ $message }}</div>
                 @enderror

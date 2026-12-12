@@ -15,13 +15,12 @@ use RuntimeException;
 /**
  * Create or edit a home banner.
  *
- * The image goes to the public disk under `banners/` with a random name and
- * an extension guessed from the content — the uploader never picks the path.
+ * Images go to the public disk under `banners/` with a random name and an
+ * extension guessed from the content — the uploader never picks the path.
  * Mime and size are validated by the screen and re-checked here against the
- * real file. A replaced image is deleted once the new one is saved.
- *
- * $copyFrom is for the import only: an existing `banners/` file is copied to
- * a new random name, so two banners never share (and later delete) one file.
+ * real file. The desktop image is required; the mobile image is optional and
+ * can be replaced or removed. A replaced or removed file is deleted once the
+ * banner is saved (each file belongs to one banner only).
  */
 final class SaveHomeBannerAction
 {
@@ -35,38 +34,43 @@ final class SaveHomeBannerAction
 
     public function __construct(private readonly HomeBannerRepositoryContract $banners) {}
 
-    public function handle(HomeBannerData $data, ?UploadedFile $image = null, ?HomeBanner $banner = null, ?string $copyFrom = null): HomeBanner
-    {
+    public function handle(
+        HomeBannerData $data,
+        ?UploadedFile $image = null,
+        ?HomeBanner $banner = null,
+        ?UploadedFile $mobileImage = null,
+        bool $removeMobileImage = false,
+    ): HomeBanner {
         $banner ??= new HomeBanner;
-        $oldPath = $banner->image_path;
+        $old = [$banner->image_path, $banner->mobile_image_path];
 
         $banner->fill($data->toAttributes());
 
         if ($image !== null) {
             $banner->image_path = $this->store($image);
-        } elseif ($copyFrom !== null && ! $banner->exists) {
-            $banner->image_path = $this->copy($copyFrom);
+        }
+
+        if ($mobileImage !== null) {
+            $banner->mobile_image_path = $this->store($mobileImage);
+        } elseif ($removeMobileImage) {
+            $banner->mobile_image_path = null;
         }
 
         if (blank($banner->image_path)) {
-            throw new RuntimeException('A banner needs an image.');
+            throw new RuntimeException('A banner needs a desktop image.');
         }
 
         $banner->save();
 
-        if (BannerImagePath::isSafe($oldPath) && $oldPath !== $banner->image_path) {
-            Storage::disk(self::DISK)->delete($oldPath);
+        foreach ($old as $path) {
+            if (BannerImagePath::isSafe($path) && ! in_array($path, [$banner->image_path, $banner->mobile_image_path], true)) {
+                Storage::disk(self::DISK)->delete($path);
+            }
         }
 
         $this->banners->forget();
 
         return $banner;
-    }
-
-    /** Whether $path names a file this feature stored: banners/<name>.<image ext>. */
-    public static function isStoredImagePath(string $path): bool
-    {
-        return BannerImagePath::isSafe($path) && Storage::disk(self::DISK)->exists($path);
     }
 
     private function store(UploadedFile $file): string
@@ -81,29 +85,12 @@ final class SaveHomeBannerAction
             throw new RuntimeException('The banner image must be 2 MB or smaller.');
         }
 
-        $path = $file->storeAs(self::DIR, $this->randomName($extension), self::DISK);
+        $path = $file->storeAs(self::DIR, bin2hex(random_bytes(16)).'.'.$extension, self::DISK);
 
         if ($path === false) {
             throw new RuntimeException('The image could not be stored. Please try again.');
         }
 
         return $path;
-    }
-
-    private function copy(string $from): string
-    {
-        if (! self::isStoredImagePath($from)) {
-            throw new RuntimeException('That image file does not exist under banners/.');
-        }
-
-        $to = self::DIR.'/'.$this->randomName(strtolower(pathinfo($from, PATHINFO_EXTENSION)));
-        Storage::disk(self::DISK)->copy($from, $to);
-
-        return $to;
-    }
-
-    private function randomName(string $extension): string
-    {
-        return bin2hex(random_bytes(16)).'.'.$extension;
     }
 }

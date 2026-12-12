@@ -12,7 +12,6 @@ use App\Support\ItemPhotoUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
@@ -21,7 +20,7 @@ use Tests\TestCase;
 
 /**
  * Multiple product photos on the seller item form (upload, reorder, cover,
- * replace; a saved photo cannot be removed) and variants entered on the Add item screen, both shown on /i/{id}.
+ * replace or remove) and variants entered on the Add item screen, both shown on /i/{id}.
  *
  *   php artisan test --testsuite=Smoke --filter=ItemImagesVariantsSmokeTest
  */
@@ -103,7 +102,7 @@ final class ItemImagesVariantsSmokeTest extends TestCase
         $this->assertSame($names[$b]->hashName(), basename($paths[1]));
     }
 
-    public function test_a_saved_photo_is_locked_and_replace_swaps_its_file(): void
+    public function test_replace_swaps_a_saved_photo_and_remove_deletes_it(): void
     {
         // No photo yet: the button reads Upload and there is no Replace.
         $this->addForm()->assertSeeHtml('<span data-upload-label>Upload</span>')
@@ -113,10 +112,10 @@ final class ItemImagesVariantsSmokeTest extends TestCase
         $item = Item::query()->where('name', 'Basmati Rice')->firstOrFail();
         [$cover, $second] = $this->pathsOf($item);
 
-        // Each saved tile offers Replace; no remove control renders.
+        // Each saved tile offers Replace and Remove (rule 5).
         $edit = Livewire::actingAs($this->owner)->test(ItemForm::class, ['id' => $item->id])
             ->assertSeeHtml('<span data-upload-label>Replace</span>')
-            ->assertDontSee('Remove photo')->assertDontSee('removePhoto', false);
+            ->assertSee('removePhoto', false);
         [$coverToken] = $edit->get('photoOrder');
 
         $edit->set('replacementPhotos.'.$coverToken, $this->jpg('new.jpg'))->assertHasNoErrors()
@@ -134,15 +133,16 @@ final class ItemImagesVariantsSmokeTest extends TestCase
         $edit->set('replacementPhotos.'.$edit->get('photoOrder')[1], UploadedFile::fake()->create('x.gif', 5, 'image/gif'))
             ->assertHasErrors('newPhotos.'.$edit->get('photoOrder')[1]);
 
-        // Dropping a saved photo from the (browser-editable) order is refused.
-        $edit = Livewire::actingAs($this->owner)->test(ItemForm::class, ['id' => $item->id]);
-        $edit->set('photoOrder', [$edit->get('photoOrder')[1]])->call('submit')->assertHasErrors('photoOrder');
-        $this->assertSame([$newCover, $second], $this->pathsOf($item->refresh()));
-        Storage::disk('public')->assertExists([$newCover, $second]);
-
         // A plain save with no photo change keeps both.
         Livewire::actingAs($this->owner)->test(ItemForm::class, ['id' => $item->id])->call('submit');
         $this->assertSame([$newCover, $second], $this->pathsOf($item->refresh()));
+
+        // Remove on a saved tile deletes that photo's file on save; the rest stay.
+        $edit = Livewire::actingAs($this->owner)->test(ItemForm::class, ['id' => $item->id]);
+        $edit->call('removePhoto', $edit->get('photoOrder')[0])->call('submit')->assertHasNoErrors();
+        $this->assertSame([$second], $this->pathsOf($item->refresh()));
+        Storage::disk('public')->assertMissing($newCover);
+        Storage::disk('public')->assertExists($second);
     }
 
     /** IDOR: another store cannot open the item, and paths from a browser are never trusted. */
@@ -171,18 +171,14 @@ final class ItemImagesVariantsSmokeTest extends TestCase
             $this->assertStringContainsString('locked', strtolower($e->getMessage()));
         }
 
-        // The Action keeps only the item's own paths, and a saved photo is locked:
-        // sending foreign paths (or a "replacement" of the rival's photo) in
-        // place of ours is refused whole, writing and deleting nothing.
-        foreach ([[$rivalPhoto, '../../.env'], [new ItemPhotoReplacement($rivalPhoto, $this->jpg('r.jpg'))]] as $ordered) {
-            try {
-                app(SaveItemPhotosAction::class)->handle($item, $ordered);
-                $this->fail('Removing a saved photo without a replacement must be refused.');
-            } catch (ValidationException $e) {
-                $this->assertArrayHasKey('photoOrder', $e->errors());
-            }
+        // The Action keeps only the item's own paths: foreign paths, and a
+        // "replacement" of the rival's photo, are dropped — nothing is attached,
+        // written or deleted outside this item.
+        foreach ([[$mine, $rivalPhoto, '../../.env'], [$mine, new ItemPhotoReplacement($rivalPhoto, $this->jpg('r.jpg'))]] as $ordered) {
+            app(SaveItemPhotosAction::class)->handle($item, $ordered);
+            $this->assertSame($mine, $item->refresh()->image_path);
+            $this->assertSame(0, $item->images()->count());
         }
-        $this->assertSame($mine, $item->refresh()->image_path);
         Storage::disk('public')->assertExists([$mine, $rivalPhoto]);
         $this->assertSame([$mine], Storage::disk('public')->files('products/'.$this->store->id));
 

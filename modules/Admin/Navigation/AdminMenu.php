@@ -50,15 +50,6 @@ final class AdminMenu
                 'active' => 'admin.booking-question.*',
             ],
 
-            [
-                'label' => 'Catalog',
-                'route' => 'admin.item.index',
-                'icon' => 'board',
-                'active' => 'admin.item.*',
-                'badge' => $this->badges->moderationBadge(),
-                'badgeColour' => 'warning',
-            ],
-
             ['heading' => 'Marketplace'],
             [
                 'label' => 'Sellers',

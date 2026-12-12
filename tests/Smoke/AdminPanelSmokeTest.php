@@ -122,7 +122,7 @@ final class AdminPanelSmokeTest extends TestCase
             route('admin.seller.review', ['id' => $this->seller->id]),
             route('admin.seller.zone', ['id' => $this->seller->id]),
             route('admin.seller.commission', ['id' => $this->seller->id]),
-            route('admin.item.index'),
+            route('admin.seller.listings', ['id' => $this->seller->id]),
             route('admin.order.index'),
             route('admin.commission.index'),
             route('admin.commission.create'),

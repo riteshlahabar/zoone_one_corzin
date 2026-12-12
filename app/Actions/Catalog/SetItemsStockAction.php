@@ -12,13 +12,12 @@ use Illuminate\Support\Facades\DB;
  * for today" across a shelf, which is the single most repeated catalog job in
  * a shop.
  *
- * It is its own use case rather than a loop in a Livewire component for the
- * same reason as BlockItemsStockAction: it is all-or-nothing, so a half-applied
- * change cannot be left behind. Each row still goes through ToggleStockAction,
+ * It is its own use case rather than a loop in a Livewire component: it is
+ * all-or-nothing, so a half-applied change cannot be left behind. Each row still goes through ToggleStockAction,
  * so the single-item rule is written once.
  *
- * It does not touch is_stock_blocked. That flag is admin's withdrawal, and a
- * seller marking a withdrawn row back in stock still sells nothing — which is
+ * It does not touch is_stock_blocked. That flag is an earlier admin
+ * withdrawal, and a seller marking a withdrawn row back in stock still sells nothing — which is
  * exactly what Item::isSellable() enforces.
  */
 final class SetItemsStockAction

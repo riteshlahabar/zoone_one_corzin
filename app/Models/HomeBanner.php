@@ -9,8 +9,8 @@ use App\Support\BannerImagePath;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-/** One image in the storefront home hero. Written only by SaveHomeBannerAction. */
-#[Fillable(['title', 'link_type', 'link_target_id', 'link_url', 'sort_order', 'is_active', 'starts_at', 'ends_at'])]
+/** One storefront home hero banner: desktop image, optional mobile image, link, order, on/off. Written only by SaveHomeBannerAction. */
+#[Fillable(['link_type', 'link_target_id', 'link_url', 'sort_order', 'is_active'])]
 class HomeBanner extends Model
 {
     protected function casts(): array
@@ -20,13 +20,18 @@ class HomeBanner extends Model
             'link_target_id' => 'integer',
             'sort_order' => 'integer',
             'is_active' => 'boolean',
-            'starts_at' => 'datetime',
-            'ends_at' => 'datetime',
         ];
     }
 
+    /** The desktop image (always set). */
     public function imageUrl(): string
     {
         return BannerImagePath::urlOrPlaceholder($this->image_path);
+    }
+
+    /** The optional mobile image; null when phones use the desktop image. */
+    public function mobileImageUrl(): ?string
+    {
+        return blank($this->mobile_image_path) ? null : BannerImagePath::urlOrPlaceholder($this->mobile_image_path);
     }
 }

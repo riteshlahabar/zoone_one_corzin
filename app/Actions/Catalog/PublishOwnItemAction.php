@@ -16,17 +16,18 @@ use App\Support\SubscriptionGate;
  * holds a running subscription plan (SubscriptionGate). Without one the item
  * is kept as a Draft and the screen asks the seller to pick a plan.
  *
- * Only a Draft or a row still sitting in the old PendingReview queue is
- * published. A Rejected row is ZooneOne's takedown, and a seller saving it
- * again must not undo that, so it is left exactly as it is. A row that is
- * already Published is returned untouched.
+ * A Draft, a row still sitting in the old PendingReview queue, or a row
+ * rejected under the old admin review (removed 12-12-2026, decision 9) is
+ * published. A row that is already Published is returned untouched. An
+ * earlier admin withdrawal (is_stock_blocked) still holds: the seller cannot
+ * lift it.
  */
 final class PublishOwnItemAction
 {
     use ChangesItemStatus;
 
     /** Statuses a seller's save moves to Published. */
-    private const PUBLISHABLE = [ItemStatus::Draft, ItemStatus::PendingReview];
+    private const PUBLISHABLE = [ItemStatus::Draft, ItemStatus::PendingReview, ItemStatus::Rejected];
 
     public function __construct(private readonly SubscriptionGate $gate) {}
 
@@ -55,8 +56,6 @@ final class PublishOwnItemAction
     public function blockReason(Item $item): ?string
     {
         return match (true) {
-            $item->status === ItemStatus::Rejected => 'Taken down by ZooneOne'
-                .($item->status_reason ? ': '.$item->status_reason : '').'.',
             (bool) $item->is_stock_blocked => 'Withdrawn from sale by ZooneOne.',
             ! $item->isFiledUnderSubcategory() => 'Choose a subcategory first: edit it and pick one.',
             ! ($item->seller?->status?->canTrade() ?? false) => 'Your store is not approved yet — finish KYC and wait for approval.',

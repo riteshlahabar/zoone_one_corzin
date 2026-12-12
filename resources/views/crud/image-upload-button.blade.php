@@ -1,7 +1,7 @@
 {{-- One image file input shown as a single button. Before an image exists it reads
-     "Upload"; once one exists the image is locked — no remove control anywhere —
-     and the button reads "Replace": picking a file swaps it on save, and the
-     save Action deletes the old file. The input stays focusable (visually
+     "Upload"; once one exists it reads "Replace": picking a file swaps it on
+     save, and the save Action deletes the old file. Removal, where allowed,
+     is a separate control (crud.image-field). The input stays focusable (visually
      hidden, not display:none) so focus-first-invalid still reaches it.
      Expects: $id, $model, $hasImage; optional $invalid, $disabled, $multiple, $accept. --}}
 @php

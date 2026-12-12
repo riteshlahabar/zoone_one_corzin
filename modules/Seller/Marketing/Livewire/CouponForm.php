@@ -60,11 +60,15 @@ final class CouponForm extends ResourceForm
         $this->loadImage($coupon);
     }
 
-    /** Codes are stored upper-case; normalise as the seller types. */
+    /** Codes are stored upper-case; normalise as the seller types. A new image cancels Remove. */
     public function updatedForm(mixed $value, string $key): void
     {
         if ($key === 'code') {
             $this->form['code'] = strtoupper(trim((string) $value));
+        }
+
+        if ($key === 'image') {
+            $this->removeImages['image'] = false;
         }
     }
 

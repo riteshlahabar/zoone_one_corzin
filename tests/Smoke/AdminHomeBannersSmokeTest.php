@@ -10,7 +10,6 @@ use App\Enums\HomeBannerLinkType;
 use App\Enums\UserRole;
 use App\Models\HomeBanner;
 use App\Models\User;
-use App\Support\IstDate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -46,11 +45,13 @@ final class AdminHomeBannersSmokeTest extends TestCase
     }
 
     /** @param  array<string, mixed>  $values */
-    private function banner(array $values = []): HomeBanner
+    private function banner(array $values = [], bool $withMobile = false): HomeBanner
     {
         return app(SaveHomeBannerAction::class)->handle(
             HomeBannerData::fromArray(['link_type' => 'none', 'sort_order' => '1', 'is_active' => true, ...$values]),
             UploadedFile::fake()->image('b.jpg', 400, 300),
+            null,
+            $withMobile ? UploadedFile::fake()->image('m.jpg', 180, 320) : null,
         );
     }
 
@@ -77,7 +78,7 @@ final class AdminHomeBannersSmokeTest extends TestCase
             ->assertSeeHtml('<span data-upload-label>Upload</span>')
             ->assertDontSeeHtml('<span data-upload-label>Replace</span>')
             ->set('form.image', UploadedFile::fake()->image('hero.png', 1200, 900))
-            ->set('form.title', 'Fresh deals')
+            ->set('form.mobile_image', UploadedFile::fake()->image('hero-m.png', 720, 1280))
             ->set('form.link_type', 'store')
             ->set('form.link_target_id', (string) $this->store->id)
             ->set('form.sort_order', '2')
@@ -88,7 +89,18 @@ final class AdminHomeBannersSmokeTest extends TestCase
         $banner = HomeBanner::query()->sole();
         $this->assertSame(HomeBannerLinkType::Store, $banner->link_type);
         $this->assertMatchesRegularExpression('#^banners/[a-f0-9]{32}\.png$#', $banner->image_path);
+        $this->assertMatchesRegularExpression('#^banners/[a-f0-9]{32}\.png$#', $banner->mobile_image_path);
         Storage::disk('public')->assertExists($banner->image_path);
+        Storage::disk('public')->assertExists($banner->mobile_image_path);
+    }
+
+    public function test_the_form_has_no_title_schedule_or_import(): void
+    {
+        $this->actingAs($this->admin())->get(route('admin.banner.create'))->assertOk()
+            ->assertDontSee('form.title', false)->assertDontSee('form.starts_at', false)->assertDontSee('form.ends_at', false)
+            ->assertSee('form.mobile_image', false);
+        $this->actingAs($this->admin())->get(route('admin.banner.index'))->assertOk()
+            ->assertDontSee('importFile', false);
     }
 
     public function test_the_form_validates_image_and_link(): void
@@ -100,9 +112,12 @@ final class AdminHomeBannersSmokeTest extends TestCase
             ->assertDispatched('crud-focus-invalid', field: 'image');
 
         $form->set('form.image', UploadedFile::fake()->create('doc.pdf', 20, 'application/pdf'))->call('submit')
-            ->assertHasErrors('form.image')->assertSee('The banner must be an image.');
+            ->assertHasErrors('form.image')->assertSee('The desktop banner must be an image.');
         $form->set('form.image', UploadedFile::fake()->image('big.jpg')->size(3000))->call('submit')
-            ->assertSee('The banner image must be 2 MB or smaller.');
+            ->assertSee('The desktop banner image must be 2 MB or smaller.');
+        $form->set('form.mobile_image', UploadedFile::fake()->create('doc.pdf', 20, 'application/pdf'))->call('submit')
+            ->assertHasErrors('form.mobile_image')->assertSee('The mobile banner must be an image.');
+        $form->set('form.mobile_image', null);
 
         $form->set('form.link_type', 'url');
         foreach (['javascript:alert(1)', '//evil.test/x', 'ftp://x.test', 'offers'] as $bad) {
@@ -118,16 +133,13 @@ final class AdminHomeBannersSmokeTest extends TestCase
             ->assertSee('Choose the store this banner opens.');
     }
 
-    public function test_hero_shows_active_in_date_banners_in_order_with_links(): void
+    public function test_hero_shows_active_banners_in_order_with_links_and_mobile_images(): void
     {
         $this->buildApprovedStore('hero');
-        $now = IstDate::now();
 
-        $second = $this->banner(['title' => 'Second', 'sort_order' => '2', 'link_type' => 'url', 'link_url' => '/offers']);
-        $first = $this->banner(['title' => 'First', 'sort_order' => '1', 'link_type' => 'store', 'link_target_id' => (string) $this->store->id]);
-        $off = $this->banner(['title' => 'Switched off', 'is_active' => false]);
-        $future = $this->banner(['title' => 'Future', 'starts_at' => $now->addDay()->format('Y-m-d H:i')]);
-        $past = $this->banner(['title' => 'Ended', 'ends_at' => $now->subHour()->format('Y-m-d H:i')]);
+        $second = $this->banner(['sort_order' => '2', 'link_type' => 'url', 'link_url' => '/offers']);
+        $first = $this->banner(['sort_order' => '1', 'link_type' => 'store', 'link_target_id' => (string) $this->store->id], true);
+        $off = $this->banner(['is_active' => false]);
 
         $html = (string) $this->get(route('customer.home'))->assertOk()->getContent();
 
@@ -138,9 +150,10 @@ final class AdminHomeBannersSmokeTest extends TestCase
         $this->assertLessThan($secondAt, $firstAt);
         $this->assertStringContainsString('href="'.route('customer.store', ['id' => $this->store->id]).'"', $html);
         $this->assertStringContainsString('href="/offers"', $html);
-        foreach ([$off, $future, $past] as $hidden) {
-            $this->assertStringNotContainsString($hidden->image_path, $html);
-        }
+        $this->assertStringNotContainsString($off->image_path, $html);
+        // Phones get the mobile image where one exists, else the desktop image.
+        $this->assertStringContainsString('<source media="(max-width: 767.98px)" srcset="'.Storage::disk('public')->url($first->mobile_image_path).'">', $html);
+        $this->assertSame(1, substr_count($html, '<source media="(max-width: 767.98px)"'));
         // Two banners, three slides: the third keeps the placeholder.
         $this->assertSame(1, substr_count($html, 'assets/customer/placeholder.svg" alt="City neighbourhood'));
     }
@@ -156,20 +169,24 @@ final class AdminHomeBannersSmokeTest extends TestCase
 
     public function test_replacing_and_deleting_remove_the_file_and_refresh_the_cache(): void
     {
-        $banner = $this->banner(['title' => 'Old']);
+        $banner = $this->banner([], true);
         $old = $banner->image_path;
+        $oldMobile = $banner->mobile_image_path;
         $this->get(route('customer.home'))->assertSee(Storage::disk('public')->url($old), false);
 
         Livewire::actingAs($this->admin())->test(HomeBannerForm::class, ['id' => $banner->id])
-            // A saved image is locked: Replace, never Upload, and no remove control.
+            // The desktop image is replace-only; the mobile image can be removed.
             ->assertSeeHtml('<span data-upload-label>Replace</span>')
             ->assertDontSeeHtml('<span data-upload-label>Upload</span>')
-            ->assertDontSee('Remove image')
+            ->assertSeeHtml("wire:click=\"\$set('removeImages.mobile_image', true)\"")
             ->set('form.image', UploadedFile::fake()->image('new.webp', 1200, 900))
+            ->set('removeImages.mobile_image', true)
             ->call('submit')->assertHasNoErrors();
 
         $banner->refresh();
         Storage::disk('public')->assertMissing($old);
+        Storage::disk('public')->assertMissing($oldMobile);
+        $this->assertNull($banner->mobile_image_path);
         Storage::disk('public')->assertExists($banner->image_path);
         $this->get(route('customer.home'))->assertSee(Storage::disk('public')->url($banner->image_path), false);
 
@@ -179,35 +196,5 @@ final class AdminHomeBannersSmokeTest extends TestCase
         $this->assertDatabaseCount('home_banners', 0);
         Storage::disk('public')->assertMissing($banner->image_path);
         $this->get(route('customer.home'))->assertDontSee('/uploads/banners/', false);
-    }
-
-    public function test_import_updates_by_id_and_needs_an_image_for_new_rows(): void
-    {
-        $banner = $this->banner(['title' => 'Before']);
-        $csv = "id,image_path,title,link_type,link_target_id,link_url,sort_order,active,starts_at,ends_at\n"
-            ."{$banner->id},—,After,Custom URL,—,/offers,5,Yes,—,—\n"
-            .",{$banner->image_path},Copy,none,,,6,No,25-12-2026 09:00,\n";
-
-        Livewire::actingAs($this->admin())->test(HomeBannerList::class)
-            ->set('importFile', UploadedFile::fake()->createWithContent('b.csv', $csv))
-            ->call('import')->assertSet('importErrors', []);
-
-        $banner->refresh();
-        $this->assertSame('After', $banner->title);
-        $this->assertSame('/offers', $banner->link_url);
-        $copy = HomeBanner::query()->where('title', 'Copy')->sole();
-        $this->assertNotSame($banner->image_path, $copy->image_path);
-        Storage::disk('public')->assertExists($copy->image_path);
-        $this->assertSame('25-12-2026 09:00', IstDate::dateTime($copy->starts_at));
-
-        $bad = "id,image_path,title,link_type,link_target_id,link_url,sort_order,active,starts_at,ends_at\n"
-            .",../.env,New,none,,,1,Yes,,\n";
-        $errors = Livewire::actingAs($this->admin())->test(HomeBannerList::class)
-            ->set('importFile', UploadedFile::fake()->createWithContent('b.csv', $bad))
-            ->call('import')
-            ->get('importErrors');
-        $this->assertSame('image_path', $errors[0]['field']);
-        $this->assertStringContainsString('New banners need image_path naming an existing banners/ file.', $errors[0]['message']);
-        $this->assertDatabaseCount('home_banners', 2);
     }
 }

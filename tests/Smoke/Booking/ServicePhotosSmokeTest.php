@@ -106,8 +106,8 @@ final class ServicePhotosSmokeTest extends TestCase
             Storage::disk('public')->assertExists($path);
         }
 
-        // Saved photos are locked: Replace swaps the cover in place, no remove.
-        $edit = $this->editForm()->assertSeeHtml('<span data-upload-label>Replace</span>')->assertDontSee('removePhoto', false);
+        // Replace swaps the cover in place; each tile also offers Remove (rule 5).
+        $edit = $this->editForm()->assertSeeHtml('<span data-upload-label>Replace</span>')->assertSee('removePhoto', false);
         $edit->set('replacementPhotos.'.$edit->get('photoOrder')[0], $this->jpg('new.jpg'))->call('submit')->assertHasNoErrors();
 
         $after = $this->pathsOf($this->service->refresh());

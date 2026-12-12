@@ -185,7 +185,7 @@ final class ItemRepository implements ItemRepositoryContract
             ->first();
     }
 
-    public function findForModeration(int $id): ?Item
+    public function findForAdmin(int $id): ?Item
     {
         return Item::query()
             ->with([
@@ -230,11 +230,6 @@ final class ItemRepository implements ItemRepositoryContract
         }
 
         return $all;
-    }
-
-    public function pendingReviewCount(): int
-    {
-        return Item::query()->standalone()->status(ItemStatus::PendingReview)->count();
     }
 
     public function sellableCountForSeller(int $sellerId): int

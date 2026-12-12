@@ -21,8 +21,6 @@ use Illuminate\Testing\TestResponse;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
-use Modules\Admin\Banner\Livewire\HomeBannerList;
-use Modules\Admin\Catalog\Livewire\ItemList as AdminItemList;
 use Modules\Admin\Category\Livewire\CategoryList;
 use Modules\Admin\Cms\Livewire\CmsPageList;
 use Modules\Admin\Gst\Livewire\GstRateList;
@@ -51,8 +49,6 @@ final class ImportSampleFilesSmokeTest extends TestCase
 
     /** Every import-enabled list: class => [route, who opens it]. */
     private const SCREENS = [
-        HomeBannerList::class => ['admin.banner.index', 'admin'],
-        AdminItemList::class => ['admin.item.index', 'admin'],
         CategoryList::class => ['admin.category.index', 'admin'],
         CmsPageList::class => ['admin.cms.index', 'admin'],
         GstRateList::class => ['admin.gst.index', 'admin'],
@@ -127,26 +123,10 @@ final class ImportSampleFilesSmokeTest extends TestCase
     public function test_each_downloaded_sample_imports_back(): void
     {
         foreach (self::SCREENS as $class => [, $who]) {
-            if ($class === AdminItemList::class) {
-                continue; // References a store and category by slug: see the next test.
-            }
-
             $this->assertRoundTrip($class, $who);
         }
 
         $this->assertSame(1, Item::query()->where('seller_id', $this->store->id)->where('slug', 'alphonso-mango')->count());
-    }
-
-    public function test_the_admin_catalog_sample_imports_once_its_store_and_category_exist(): void
-    {
-        $this->store->forceFill(['slug' => 'fresh-mart'])->save();
-        Category::query()->create([
-            'super_category_id' => $this->vertical->id, 'parent_id' => $this->store->category_id,
-            'name' => 'Fresh Fruits', 'slug' => 'fresh-fruits', 'sort_order' => 2, 'is_active' => true,
-        ]);
-
-        $this->assertRoundTrip(AdminItemList::class, 'admin');
-        $this->assertSame(1, Item::query()->where('slug', 'robusta-banana')->count());
     }
 
     public function test_the_sample_is_gated_like_the_import(): void

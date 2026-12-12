@@ -17,6 +17,8 @@ final readonly class StoreStorefrontData
         public int $prepMinutes,
         public ?UploadedFile $logo,
         public ?UploadedFile $cover,
+        public bool $removeLogo = false,
+        public bool $removeCover = false,
     ) {}
 
     /** @param  array<string, mixed>  $input */
@@ -29,6 +31,8 @@ final readonly class StoreStorefrontData
             prepMinutes: (int) $input['prep_minutes'],
             logo: ($input['logo'] ?? null) instanceof UploadedFile ? $input['logo'] : null,
             cover: ($input['cover'] ?? null) instanceof UploadedFile ? $input['cover'] : null,
+            removeLogo: (bool) ($input['remove_logo'] ?? false),
+            removeCover: (bool) ($input['remove_cover'] ?? false),
         );
     }
 }

@@ -47,14 +47,6 @@ final class AdminMenuBadges
         return $unpaid > 0 ? (string) $unpaid : null;
     }
 
-    /** Catalog rows a seller has submitted and nobody has decided on yet. */
-    public function moderationBadge(): ?string
-    {
-        $pending = $this->items->pendingReviewCount();
-
-        return $pending > 0 ? (string) $pending : null;
-    }
-
     /** Plan requests waiting on a payment check, or null when there are none. */
     public function subscriptionBadge(): ?string
     {

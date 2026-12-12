@@ -9,7 +9,6 @@ use App\Actions\Seller\UpdateStoreStorefrontAction;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Models\Seller;
-use Illuminate\Http\UploadedFile;
 use Livewire\WithFileUploads;
 
 /**
@@ -35,12 +34,11 @@ final class StoreStorefrontForm extends StoreSettingsForm
         return FormConfig::make('Storefront')
             ->subtitle('Your logo, cover and description appear on your store page and store cards.')
             ->section('Images', [
-                Field::view('current_images', 'Current images', 'seller-store::storefront-images'),
-                // A saved logo or cover is locked: Replace swaps it, nothing removes it.
-                Field::file('logo', 'Logo')->width(6)->hasImage($this->hasImage('logo', $store->logo_path))
-                    ->hint('Square works best. JPG, PNG or WebP, up to 1 MB.'),
-                Field::file('cover', 'Cover image')->width(6)->hasImage($this->hasImage('cover', $store->cover_path))
-                    ->hint('Wide, about 1500 × 500. JPG, PNG or WebP, up to 3 MB.'),
+                // Preview, current image, Replace and Remove (rule 5).
+                Field::view('logo', 'Logo', 'crud.image-field')->width(6)
+                    ->hint('Optional. Square works best. JPG, PNG or WebP, up to 1 MB.'),
+                Field::view('cover', 'Cover image', 'crud.image-field')->width(6)
+                    ->hint('Optional. Wide, about 1500 × 500. JPG, PNG or WebP, up to 3 MB.'),
             ])
             ->section('About your store', [
                 Field::textarea('description', 'Description')
@@ -93,12 +91,35 @@ final class StoreStorefrontForm extends StoreSettingsForm
 
     protected function save(Seller $store): void
     {
-        app(UpdateStoreStorefrontAction::class)->handle($store, StoreStorefrontData::fromArray($this->form));
+        app(UpdateStoreStorefrontAction::class)->handle($store, StoreStorefrontData::fromArray([
+            ...$this->form,
+            'remove_logo' => $this->removeImages['logo'],
+            'remove_cover' => $this->removeImages['cover'],
+        ]));
+        $this->removeImages = ['logo' => false, 'cover' => false];
     }
 
-    /** A saved image, or a file picked to replace it: its button reads "Replace". */
-    private function hasImage(string $key, ?string $savedPath): bool
+    /** @var array{logo: bool, cover: bool} ticked by Remove: cleared and the file deleted on save */
+    public array $removeImages = ['logo' => false, 'cover' => false];
+
+    /** A newly picked file cancels a pending Remove. */
+    public function updatedForm(mixed $value, string $key): void
     {
-        return $savedPath !== null || ($this->form[$key] ?? null) instanceof UploadedFile;
+        if (array_key_exists($key, $this->removeImages)) {
+            $this->removeImages[$key] = false;
+        }
+    }
+
+    /** @return array{model: string, saved: ?string, removeFlag: string, shape: string} for crud.image-field */
+    public function imageFieldState(string $key): array
+    {
+        $store = $this->store();
+
+        return [
+            'model' => 'form.'.$key,
+            'saved' => $key === 'logo' ? $store->logoUrl() : $store->coverUrl(),
+            'removeFlag' => 'removeImages.'.$key,
+            'shape' => $key === 'logo' ? 'width:96px;height:96px' : 'width:288px;height:96px',
+        ];
     }
 }

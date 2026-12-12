@@ -184,6 +184,12 @@
                             <span>Zone and trading hours</span>
                             <span class="f-light f-12">Location</span>
                         </a>
+                        <a href="{{ route('admin.seller.listings', ['id' => $seller->id]) }}"
+                            class="btn btn-outline-secondary d-flex justify-content-between align-items-center"
+                            wire:navigate>
+                            <span>Vendor listings</span>
+                            <span class="f-light f-12">view only</span>
+                        </a>
                         <a href="{{ route('admin.seller.category', ['id' => $seller->id]) }}"
                             class="btn btn-outline-secondary d-flex justify-content-between align-items-center"
                             wire:navigate>

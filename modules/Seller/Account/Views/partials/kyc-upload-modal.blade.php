@@ -35,6 +35,18 @@
                     <div wire:loading wire:target="upload">
                         <small class="form-text f-light">Reading the file…</small>
                     </div>
+
+                    {{-- Preview before upload (rule 5); a PDF shows its name only. --}}
+                    @if ($upload instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile && ! $errors->has('upload'))
+                        <div class="mt-2" wire:loading.remove wire:target="upload">
+                            @if ($upload->isPreviewable())
+                                <img src="{{ $upload->temporaryUrl() }}" alt="Selected document preview" class="rounded border"
+                                    style="max-width:220px;max-height:160px;object-fit:contain">
+                            @else
+                                <small class="form-text f-light">Selected: {{ $upload->getClientOriginalName() }}</small>
+                            @endif
+                        </div>
+                    @endif
                 </div>
             </div>
 

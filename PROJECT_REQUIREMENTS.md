@@ -3700,7 +3700,7 @@ Update the **Decision** column when answered and move the row to *Decided*.
 
 Work goes in batches of about 10 points; each batch is proposed, questions answered, then implemented and verified.
 
-- **Batch 1 — points 1–8** (approved 12-12-2026). Points 9–10 stay **pending** until the multiple-store / multiple-category work (points 33–36, 98); they are not complete.
+- **Batch 1 — points 1–8** (approved 12-12-2026) — **implemented 12-12-2026**, see *Implemented → Batch 1*. Points 9–10 stay **pending** until the multiple-store / multiple-category work (points 33–36, 98); they are not complete.
 
 ### Open
 
@@ -3777,6 +3777,10 @@ Work goes in batches of about 10 points; each batch is proposed, questions answe
 | 8 | Admin CSV product import | Remove. Products, food items and services are managed only in the Seller Panel (seller keeps its own CSV import and bulk repricing) |
 | 9 | Admin approve/reject, bulk reprice, bulk withdraw | Remove all admin listing management (no add/edit/delete/active/bulk/import/pricing/inventory/availability, no approval workflow). Admin only views listings via Vendor Management → All Vendors → Vendor Details → Vendor Listings. Admin restrictions on inappropriate listings: to be discussed separately |
 | 10 | Homepage sections | Keep all existing sections unchanged |
+| 10a | Listings rejected under the old admin review | The seller can edit and publish them again (no data change) |
+| 10b | Listings an admin already withdrew from sale (`is_stock_blocked`) | Stay blocked; the seller cannot lift it; no admin unblock until admin restrictions are discussed |
+| 10c | Mobile banner image | Optional; phones fall back to the desktop image |
+| 10d | Removing product/service photos | Allowed down to none (photos were already optional) |
 | 12 | Product / Services / Both type step at registration | Keep it — **superseded by points 35 and 98** (Product / Food / Service per category); correction pending approval |
 | 13 | One marketplace category per seller | Approved: `sellers.category_id` replaces the `category_seller` pivot — **superseded by points 33–34 and 98** (multiple stores, multiple categories per store); correction pending approval |
 | 14 | Subcategories | Approved: two levels in the existing `categories` table, admin subcategory CRUD, names unique per parent |
@@ -3795,3 +3799,11 @@ Work goes in batches of about 10 points; each batch is proposed, questions answe
 - **Registration**: offers only active marketplace (top-level) categories; stored on `sellers.category_id`.
 - **Seller panel**: Product/Service categories screens, routes, menus, imports and the seller's own category form removed. Add/Edit product and service show only the subcategories of the store's category (no category or seller dropdown); the id is re-checked on save and again in `UpsertItemAction`. Imports use a `subcategory` column. Publishing (seller or admin) is refused until the item sits under a subcategory of its store's category.
 - **Storefront**: store shelf grouped by subcategory; category pages and the services directory include their subcategories; booking questions set on a category apply to its subcategories; GST default falls back from subcategory to its category.
+
+### Batch 1 — points 1–8 (12-12-2026)
+
+- **Banners (6):** new migration `2026_12_13_200001` adds `mobile_image_path` and drops `title`, `starts_at`, `ends_at`. Form: desktop image (replace only), optional mobile image (replace / remove), link, display order, active. CSV import removed (export kept). Hero uses `<picture>`: phones get the mobile image, else the desktop image. Files of a replaced/removed/deleted banner are deleted.
+- **Uploads (5):** shared `crud.image-field` partial (preview before upload, current image, Replace, Remove where allowed). Now removable: product/service photos (individually), store logo and cover, offer image, business logo, banner mobile image; files deleted on save. Previews added to the KYC upload modal and the customer return photo. **Not changed:** KYC documents stay replace-only (verification records; KYC rules to be discussed per point 62). Category images already complied.
+- **Admin listings (8, decision 9):** removed admin Catalog menu and routes, approve/reject screen, bulk reprice, bulk withdraw/return, admin CSV product import, pending-review badge, and their actions (`PublishItemAction`, `RejectItemAction`, `BlockItemStockAction`, `BlockItemsStockAction`). The former list/detail screens are now read-only **Vendor Listings** at Vendor Details → `admin/sellers/{id}/listings` (and `/{itemId}`); a listing of another store is a 404. Sellers keep add, edit, delete, active/inactive, bulk reprice, CSV import, stock and availability.
+- **Homepage (7):** unchanged.
+- **Tests:** admin catalog list/moderation test files deleted (feature removed); fixtures publish through the seller's own publish action; banner, photo, offer image, storefront and rejected-listing tests updated. Smoke suite: 1078 passed.

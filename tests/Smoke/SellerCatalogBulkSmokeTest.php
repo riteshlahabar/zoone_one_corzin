@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Actions\Catalog\Data\ItemData;
-use App\Actions\Catalog\RejectItemAction;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\ItemStatus;
 use App\Models\Item;
@@ -150,14 +149,11 @@ final class SellerCatalogBulkSmokeTest extends TestCase
         $this->assertSame(ItemStatus::Published, $published->refresh()->status);
     }
 
-    /** A bulk publish never revives a row ZooneOne took down, nor a rival's draft. */
-    public function test_a_bulk_publish_skips_takedowns_and_rival_rows(): void
+    /** A bulk publish republishes a formerly rejected row (decision 9) but never a rival's draft. */
+    public function test_a_bulk_publish_revives_old_rejections_and_skips_rival_rows(): void
     {
-        $down = app(RejectItemAction::class)->handle(
-            $this->makePublishedItem('Taken down'),
-            'Wrong photo',
-            $this->marketplaceAdmin,
-        );
+        $down = $this->makePublishedItem('Taken down');
+        $down->forceFill(['status' => ItemStatus::Rejected, 'status_reason' => 'Wrong photo'])->save();
         $theirs = app(UpsertItemAction::class)->handle(ItemData::fromArray([
             'seller_id' => $this->makeRivalStore('smoke-seller-bulk')->id,
             'category_id' => $this->category->id,
@@ -171,7 +167,7 @@ final class SellerCatalogBulkSmokeTest extends TestCase
             ->set('selected', [(string) $down->id, (string) $theirs->id])
             ->call('bulkAction', 'publish');
 
-        $this->assertSame(ItemStatus::Rejected, $down->refresh()->status);
+        $this->assertSame(ItemStatus::Published, $down->refresh()->status);
         $this->assertSame(ItemStatus::Draft, $theirs->refresh()->status);
     }
 

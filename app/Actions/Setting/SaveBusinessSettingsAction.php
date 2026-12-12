@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\Storage;
  * The logo goes to the private `local` disk under a random name and is
  * served by the storefront's brand-logo route — no `storage:link` needed on
  * shared hosting, and the file name is never chosen by the uploader. The old
- * file is deleted once the new one is stored. A saved logo is locked: it can
- * be replaced, never removed.
+ * file is deleted once the new one is stored, or when the logo is removed
+ * (rule 5) — the storefront then shows the business name.
  */
 final class SaveBusinessSettingsAction
 {
@@ -26,7 +26,7 @@ final class SaveBusinessSettingsAction
 
     public function __construct(private readonly BusinessSettingRepositoryContract $settings) {}
 
-    public function handle(BusinessSettingsData $data, ?UploadedFile $logo = null): BusinessSetting
+    public function handle(BusinessSettingsData $data, ?UploadedFile $logo = null, bool $removeLogo = false): BusinessSetting
     {
         $row = $this->settings->stored() ?? new BusinessSetting;
         $oldLogo = $row->logo_path;
@@ -35,6 +35,8 @@ final class SaveBusinessSettingsAction
 
         if ($logo !== null) {
             $row->logo_path = $logo->store(self::LOGO_DIR, 'local');
+        } elseif ($removeLogo) {
+            $row->logo_path = null;
         }
 
         $row->save();

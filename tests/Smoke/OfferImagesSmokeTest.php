@@ -62,7 +62,7 @@ final class OfferImagesSmokeTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
-    public function test_upload_then_replace_keeps_one_file_and_the_image_cannot_be_removed(): void
+    public function test_upload_then_replace_keeps_one_file_and_remove_clears_it(): void
     {
         $coupon = $this->makeCoupon();
         $form = fn () => Livewire::actingAs($this->owner)->test(CouponForm::class, ['id' => $coupon->id]);
@@ -88,15 +88,20 @@ final class OfferImagesSmokeTest extends TestCase
         Storage::disk('public')->assertMissing($first);
         Storage::disk('public')->assertExists($second);
 
-        // A saved image is locked: the button reads Replace, no remove control renders,
-        // and saving without a new file keeps it.
+        // The button reads Replace, a Remove control renders, and saving
+        // without a new file keeps the image.
         $form()->assertSeeHtml('<span data-upload-label>Replace</span>')
             ->assertDontSeeHtml('<span data-upload-label>Upload</span>')
-            ->assertDontSee('Remove image')->assertDontSee('removeImage', false)
+            ->assertSee('removeImages.image', false)
             ->call('submit')->assertHasNoErrors();
 
         $this->assertSame($second, $coupon->refresh()->image_path);
         Storage::disk('public')->assertExists($second);
+
+        // Remove clears the column and deletes the file on save (rule 5).
+        $form()->set('removeImages.image', true)->call('submit')->assertHasNoErrors();
+        $this->assertNull($coupon->refresh()->image_path);
+        Storage::disk('public')->assertMissing($second);
     }
 
     public function test_another_stores_coupon_is_refused(): void

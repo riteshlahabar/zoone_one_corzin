@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Smoke\Concerns;
 
 use App\Actions\Catalog\Data\ItemData;
-use App\Actions\Catalog\PublishItemAction;
+use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\DeliveryType;
 use App\Enums\UserRole;
@@ -20,7 +20,7 @@ use App\Models\User;
  * under, and a second store that is still PENDING so a test can prove an
  * unapproved store never reaches a customer.
  *
- * Items go through the real UpsertItemAction and PublishItemAction, so the
+ * Items go through the real UpsertItemAction and PublishOwnItemAction, so the
  * fixture cannot drift from the domain. Kept apart from the assertions so
  * neither file has two reasons to change.
  */
@@ -66,7 +66,7 @@ trait BuildsAStorefront
         ]));
 
         return $publish
-            ? app(PublishItemAction::class)->handle($item, $this->moderator)
+            ? app(PublishOwnItemAction::class)->handle($item, $this->moderator)
             : $item;
     }
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Smoke\Concerns;
 
 use App\Actions\Catalog\Data\ItemData;
-use App\Actions\Catalog\PublishItemAction;
+use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Models\Category;
 use App\Models\Item;
@@ -46,7 +46,7 @@ trait ListsAPublicCatalog
             'price_rupees' => $price,
         ]));
 
-        return app(PublishItemAction::class)->handle($item, $this->marketplaceAdmin);
+        return app(PublishOwnItemAction::class)->handle($item, $this->marketplaceAdmin);
     }
 
     /** @return list<string> what the listing is showing right now */

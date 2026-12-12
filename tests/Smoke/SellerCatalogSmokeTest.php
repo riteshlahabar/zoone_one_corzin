@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
-use App\Actions\Catalog\RejectItemAction;
 use App\Enums\ItemStatus;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -224,14 +223,11 @@ final class SellerCatalogSmokeTest extends TestCase
         $this->assertSame(ItemStatus::Published, $draft->refresh()->status);
     }
 
-    /** A ZooneOne takedown is not undone by the seller saving the row again. */
-    public function test_saving_a_taken_down_item_keeps_it_down(): void
+    /** A row rejected under the old admin review goes live again when its seller saves it (decision 9). */
+    public function test_saving_a_formerly_rejected_item_publishes_it(): void
     {
-        $item = app(RejectItemAction::class)->handle(
-            $this->makePublishedItem(),
-            'Wrong photo',
-            $this->marketplaceAdmin,
-        );
+        $item = $this->makePublishedItem();
+        $item->forceFill(['status' => ItemStatus::Rejected, 'status_reason' => 'Wrong photo'])->save();
 
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class, ['id' => $item->id])
@@ -241,6 +237,6 @@ final class SellerCatalogSmokeTest extends TestCase
             ->call('submit')
             ->assertHasNoErrors();
 
-        $this->assertSame(ItemStatus::Rejected, $item->refresh()->status);
+        $this->assertSame(ItemStatus::Published, $item->refresh()->status);
     }
 }

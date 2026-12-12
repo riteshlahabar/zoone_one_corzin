@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Route;
  *     panel stays usable while the remaining screens are still being built.
  *
  * Route names follow docs/rules/naming.md: `panel.module.action`, with the
- * module singular — `seller.order.incoming`, matching `admin.item.index`.
+ * module singular — `seller.order.incoming`, matching `admin.seller.index`.
  */
 final class SellerMenu
 {

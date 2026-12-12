@@ -18,8 +18,8 @@ use RuntimeException;
  * `stores/{id}/`, so the client filename never picks the path or the
  * extension. Mime and size are validated by the screen and re-checked here
  * against the real file, because a rule only a form enforces is a rule the
- * next caller forgets. A saved image is locked: it can be replaced (the old
- * file is deleted with it) but never removed.
+ * next caller forgets. A saved image can be replaced or removed (rule 5);
+ * the old file is deleted either way.
  */
 final class UpdateStoreStorefrontAction
 {
@@ -39,8 +39,8 @@ final class UpdateStoreStorefrontAction
             'prep_minutes' => max(1, $data->prepMinutes),
         ];
 
-        $attributes['logo_path'] = $this->nextPath($seller, 'logo', $seller->logo_path, $data->logo, self::LOGO_MAX_KILOBYTES);
-        $attributes['cover_path'] = $this->nextPath($seller, 'cover', $seller->cover_path, $data->cover, self::COVER_MAX_KILOBYTES);
+        $attributes['logo_path'] = $this->nextPath($seller, 'logo', $seller->logo_path, $data->logo, self::LOGO_MAX_KILOBYTES, $data->removeLogo);
+        $attributes['cover_path'] = $this->nextPath($seller, 'cover', $seller->cover_path, $data->cover, self::COVER_MAX_KILOBYTES, $data->removeCover);
 
         $seller->update($attributes);
 
@@ -48,7 +48,7 @@ final class UpdateStoreStorefrontAction
     }
 
     /** The path the column should hold after this save; old files are cleaned up. */
-    private function nextPath(Seller $seller, string $kind, ?string $current, ?UploadedFile $upload, int $maxKb): ?string
+    private function nextPath(Seller $seller, string $kind, ?string $current, ?UploadedFile $upload, int $maxKb, bool $remove): ?string
     {
         if ($upload !== null) {
             $this->guard($upload, $maxKb);
@@ -66,6 +66,12 @@ final class UpdateStoreStorefrontAction
             $this->discard($seller, $current);
 
             return $path;
+        }
+
+        if ($remove) {
+            $this->discard($seller, $current);
+
+            return null;
         }
 
         return $current;

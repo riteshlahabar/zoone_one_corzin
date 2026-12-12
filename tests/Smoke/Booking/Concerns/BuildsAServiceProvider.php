@@ -8,7 +8,7 @@ use App\Actions\Booking\Data\ServicePackageData;
 use App\Actions\Booking\SaveProviderSlotsAction;
 use App\Actions\Booking\SaveServicePackageAction;
 use App\Actions\Catalog\Data\ItemData;
-use App\Actions\Catalog\PublishItemAction;
+use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\ItemKind;
 use App\Enums\SuperCategoryType;
@@ -66,7 +66,7 @@ trait BuildsAServiceProvider
             'description' => 'Kitchen, bathrooms and every room.',
             'price_rupees' => '1499.00',
         ]));
-        $this->service = app(PublishItemAction::class)->handle($service, $moderator);
+        $this->service = app(PublishOwnItemAction::class)->handle($service, $moderator);
         $this->service->forceFill(['kind' => ItemKind::Service->value, 'visit_fee_paise' => 4900])->save();
 
         $save = app(SaveServicePackageAction::class);

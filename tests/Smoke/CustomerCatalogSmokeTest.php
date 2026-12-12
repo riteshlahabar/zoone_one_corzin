@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
-use App\Actions\Catalog\BlockItemStockAction;
 use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\ToggleStockAction;
 use App\Actions\Catalog\UpsertItemAction;
@@ -120,7 +119,7 @@ final class CustomerCatalogSmokeTest extends TestCase
         app(ToggleStockAction::class)->handle($soldOut, false);
 
         $withdrawn = $this->makePublishedItem('Withdrawn Thali', '140');
-        app(BlockItemStockAction::class)->handle($withdrawn);
+        $withdrawn->forceFill(['is_stock_blocked' => true])->save();
 
         // Published row, pending store: the store filter is what keeps it out.
         $rivalItem = $this->makeRivalItem($this->makeRivalStore('catalog'), 'Pending Store Thali');
@@ -276,7 +275,7 @@ final class CustomerCatalogSmokeTest extends TestCase
         $this->actingAs($this->customer);
 
         $withdrawn = $this->makePublishedItem('Withdrawn Thali', '140');
-        app(BlockItemStockAction::class)->handle($withdrawn);
+        $withdrawn->forceFill(['is_stock_blocked' => true])->save();
 
         Livewire::test(ItemListing::class, ['category' => 'biryani'])
             ->call('addToCart', $withdrawn->id)
