@@ -81,7 +81,7 @@
                                                 && request()->routeIs(...(array) $child['active']);
                                         @endphp
                                         <li>
-                                            <a href="{{ route($child['route']) }}"
+                                            <a href="{{ route($child['route'], $child['params'] ?? []) }}"
                                                 class="{{ $childActive ? 'active' : '' }}"
                                                 @if ($childActive) data-zo-active @endif>
                                                 {{ $child['label'] }}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Order\Livewire;
 
+use App\Enums\BusinessType;
 use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
 use App\Livewire\Crud\Config\Column;
@@ -50,6 +51,8 @@ class OrderList extends DataTable
             ])
             ->filters([
                 Filter::select('status', 'Stage', OrderStatus::options()),
+                // Point 59: Product orders and Food orders are this list, filtered by the store's business type.
+                Filter::select('business_type', 'Orders', ['product' => 'Product orders', 'food' => 'Food orders'])->custom(),
                 Filter::select('seller_id', 'Store', app(SellerRepositoryContract::class)->sellerOptions()),
                 Filter::select('delivery_type', 'Fulfilment', $this->fulfilmentOptions()),
                 Filter::dateRange('placed_at', 'Placed'),
@@ -62,6 +65,15 @@ class OrderList extends DataTable
             ->searchPlaceholder('Order number, store, customer or phone…')
             ->emptyMessage('No orders yet. The first one appears here the moment a customer places it.')
             ->exportAs('orders');
+    }
+
+    protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
+    {
+        $type = BusinessType::tryFrom((string) $value);
+
+        if ($key === 'business_type' && in_array($type, [BusinessType::Product, BusinessType::Food], true)) {
+            $query->whereHas('seller', fn (Builder $seller) => $seller->ofBusinessType($type));
+        }
     }
 
     protected function handleRowAction(string $key, int $id): void

@@ -22,6 +22,9 @@ final class AdminMenu
         $pendingSellers = $this->badges->pendingBadge();
 
         return [
+            // Point 59's groups, with only screens that exist: menus for modules not
+            // built or not approved yet (Add Vendor, Stores, Brands, Service Bookings,
+            // Complaints, Vendor Support, Roles and Permissions) are added with them.
             ['heading' => 'Dashboard'],
             [
                 'label' => 'Dashboard',
@@ -30,7 +33,37 @@ final class AdminMenu
                 'active' => 'admin.dashboard',
             ],
 
-            ['heading' => 'Catalog'],
+            ['heading' => 'Vendor Management'],
+            [
+                'label' => 'Vendors',
+                'icon' => 'user',
+                'active' => 'admin.seller.*',
+                'badge' => $pendingSellers,
+                'badgeColour' => 'warning',
+                'children' => [
+                    [
+                        'label' => 'All Vendors',
+                        'route' => 'admin.seller.index',
+                        'active' => ['admin.seller.index', 'admin.seller.review', 'admin.seller.zone', 'admin.seller.commission', 'admin.seller.listings', 'admin.seller.listing'],
+                    ],
+                    [
+                        'label' => 'Pending Approvals',
+                        'route' => 'admin.seller.index',
+                        'params' => ['f' => ['status' => 'pending']],
+                        'badge' => $pendingSellers,
+                        'badgeColour' => 'warning',
+                    ],
+                    [
+                        'label' => 'Deactivated',
+                        'route' => 'admin.seller.inactive',
+                        'active' => 'admin.seller.inactive',
+                        'badge' => $this->badges->inactiveBadge(),
+                        'badgeColour' => 'danger',
+                    ],
+                ],
+            ],
+
+            ['heading' => 'Marketplace Management'],
             [
                 'label' => 'Categories',
                 'route' => 'admin.category.index',
@@ -46,11 +79,11 @@ final class AdminMenu
             [
                 'label' => 'Booking questions',
                 'route' => 'admin.booking-question.index',
-                'icon' => 'faq',
+                'icon' => 'knowledgebase',
                 'active' => 'admin.booking-question.*',
             ],
 
-            ['heading' => 'Marketplace'],
+            ['heading' => 'Catalogue Management'],
             [
                 'label' => 'Catalogue',
                 'icon' => 'ecommerce',
@@ -61,51 +94,8 @@ final class AdminMenu
                     ['label' => 'Services', 'route' => 'admin.catalogue.service', 'active' => 'admin.catalogue.service'],
                 ],
             ],
-            [
-                'label' => 'Sellers',
-                'icon' => 'user',
-                'active' => 'admin.seller.*',
-                'badge' => $pendingSellers,
-                'badgeColour' => 'warning',
-                'children' => [
-                    [
-                        'label' => 'All sellers',
-                        'route' => 'admin.seller.index',
-                        'active' => ['admin.seller.index', 'admin.seller.review', 'admin.seller.zone', 'admin.seller.commission'],
-                        'badge' => $pendingSellers,
-                        'badgeColour' => 'warning',
-                    ],
-                    [
-                        'label' => 'Deactivated',
-                        'route' => 'admin.seller.inactive',
-                        'active' => 'admin.seller.inactive',
-                        'badge' => $this->badges->inactiveBadge(),
-                        'badgeColour' => 'danger',
-                    ],
-                ],
-            ],
-            [
-                'label' => 'Orders',
-                'route' => 'admin.order.index',
-                'icon' => 'ecommerce',
-                'active' => 'admin.order.*',
-            ],
-            [
-                'label' => 'Refund requests',
-                'route' => 'admin.refund.index',
-                'icon' => 'support-tickets',
-                'active' => 'admin.refund.*',
-                'badge' => $this->badges->refundBadge(),
-                'badgeColour' => 'danger',
-            ],
 
-            ['heading' => 'Money'],
-            [
-                'label' => 'Commission',
-                'route' => 'admin.commission.index',
-                'icon' => 'price',
-                'active' => 'admin.commission.*',
-            ],
+            ['heading' => 'Subscription Management'],
             [
                 'label' => 'Subscriptions',
                 'icon' => 'subscribe',
@@ -113,16 +103,38 @@ final class AdminMenu
                 'badge' => $pendingPlans,
                 'badgeColour' => 'warning',
                 'children' => [
+                    ['label' => 'Subscription Plans', 'route' => 'admin.subscription.plan.index', 'active' => 'admin.subscription.plan.*'],
                     [
-                        'label' => 'Seller requests',
+                        'label' => 'Vendor Subscriptions',
                         'route' => 'admin.subscription.index',
                         'active' => ['admin.subscription.index', 'admin.subscription.show'],
                         'badge' => $pendingPlans,
                         'badgeColour' => 'warning',
                     ],
-                    ['label' => 'Plans', 'route' => 'admin.subscription.plan.index', 'active' => 'admin.subscription.plan.*'],
                 ],
             ],
+
+            ['heading' => 'Commission Management'],
+            [
+                'label' => 'Commission Settings',
+                'route' => 'admin.commission.index',
+                'icon' => 'price',
+                'active' => 'admin.commission.*',
+            ],
+
+            ['heading' => 'Order Management'],
+            [
+                'label' => 'Orders',
+                'icon' => 'ecommerce',
+                'active' => 'admin.order.*',
+                'children' => [
+                    ['label' => 'All Orders', 'route' => 'admin.order.index', 'active' => ['admin.order.index', 'admin.order.show']],
+                    ['label' => 'Product Orders', 'route' => 'admin.order.index', 'params' => ['f' => ['business_type' => 'product']]],
+                    ['label' => 'Food Orders', 'route' => 'admin.order.index', 'params' => ['f' => ['business_type' => 'food']]],
+                ],
+            ],
+
+            ['heading' => 'Finance Management'],
             [
                 'label' => 'Settlements',
                 'route' => 'admin.payout.index',
@@ -132,25 +144,55 @@ final class AdminMenu
                 'badgeColour' => 'warning',
             ],
             [
-                'label' => 'Seller wallets',
+                'label' => 'Refunds',
+                'route' => 'admin.refund.index',
+                'icon' => 'support-tickets',
+                'active' => 'admin.refund.*',
+                'badge' => $this->badges->refundBadge(),
+                'badgeColour' => 'danger',
+            ],
+            [
+                'label' => 'Vendor Earnings',
                 'icon' => 'price',
                 'active' => 'admin.wallet.*',
                 'children' => [
+                    ['label' => 'Transactions', 'route' => 'admin.wallet.ledger', 'active' => ['admin.wallet.ledger', 'admin.wallet.adjust']],
                     ['label' => 'Withdrawals', 'route' => 'admin.wallet.withdrawals', 'active' => 'admin.wallet.withdrawals'],
-                    ['label' => 'Ledger', 'route' => 'admin.wallet.ledger', 'active' => ['admin.wallet.ledger', 'admin.wallet.adjust']],
                     ['label' => 'Bank accounts', 'route' => 'admin.wallet.bank', 'active' => 'admin.wallet.bank'],
                 ],
             ],
 
-            ['heading' => 'People'],
+            ['heading' => 'Customer Management'],
             [
-                'label' => 'Customers',
+                'label' => 'All Customers',
                 'route' => 'admin.customer.index',
                 'icon' => 'contact',
                 'active' => 'admin.customer.*',
             ],
+
+            ['heading' => 'Website Management'],
             [
-                'label' => 'Customer reviews',
+                'label' => 'Banners',
+                'route' => 'admin.banner.index',
+                'icon' => 'gallery',
+                'active' => 'admin.banner.*',
+            ],
+            [
+                'label' => 'Pages',
+                'route' => 'admin.cms.index',
+                'icon' => 'blog',
+                'active' => 'admin.cms.*',
+            ],
+            [
+                'label' => 'Header and Footer',
+                'route' => 'admin.setting.business',
+                'icon' => 'landing-page',
+                'active' => 'admin.setting.business',
+            ],
+
+            ['heading' => 'Reviews and Marketing'],
+            [
+                'label' => 'Reviews and Ratings',
                 'route' => 'admin.review.index',
                 'icon' => 'bookmark',
                 'active' => 'admin.review.*',
@@ -158,7 +200,7 @@ final class AdminMenu
                 'badgeColour' => 'warning',
             ],
             [
-                'label' => 'Seller coupons',
+                'label' => 'Store Coupons',
                 'route' => 'admin.coupon.index',
                 'icon' => 'bonus-kit',
                 'active' => 'admin.coupon.*',
@@ -167,41 +209,21 @@ final class AdminMenu
             ['heading' => 'Reports'],
             ...$this->reportItems(),
 
-            ['heading' => 'System'],
+            ['heading' => 'Settings'],
             [
-                'label' => 'System settings',
+                'label' => 'General Settings',
                 'route' => 'admin.setting.index',
                 'icon' => 'form',
-                // Not 'admin.setting.*': mail has its own entry below, and a
-                // wildcard here would light both rows on the mail screen.
                 'active' => 'admin.setting.index',
             ],
             [
-                'label' => 'Business settings',
-                'route' => 'admin.setting.business',
-                'icon' => 'landing-page',
-                'active' => 'admin.setting.business',
-            ],
-            [
-                'label' => 'Home banners',
-                'route' => 'admin.banner.index',
-                'icon' => 'gallery',
-                'active' => 'admin.banner.*',
-            ],
-            [
-                'label' => 'Content pages',
-                'route' => 'admin.cms.index',
-                'icon' => 'blog',
-                'active' => 'admin.cms.*',
-            ],
-            [
-                'label' => 'Mail settings',
+                'label' => 'Notification Settings',
                 'route' => 'admin.setting.mail',
                 'icon' => 'email',
                 'active' => 'admin.setting.mail',
             ],
             [
-                'label' => 'GST rates',
+                'label' => 'Tax Settings',
                 'route' => 'admin.gst.index',
                 'icon' => 'price',
                 'active' => 'admin.gst.*',
@@ -213,7 +235,7 @@ final class AdminMenu
                 'active' => 'admin.pincode.*',
             ],
             [
-                'label' => 'Review settings',
+                'label' => 'Review Settings',
                 'route' => 'admin.setting.reviews',
                 'icon' => 'knowledgebase',
                 'active' => 'admin.setting.reviews',
