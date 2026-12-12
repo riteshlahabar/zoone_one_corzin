@@ -21,10 +21,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 
 /**
- * Menu 2 — the category list, with import and export.
- *
- * The list is flat and paginated server-side, as the tables rule requires; the
- * super category column and filter group the rows.
+ * Menu 2 — marketplace categories and their subcategories, with import and
+ * export. One flat, server-side paginated list: the Parent column is empty for
+ * a marketplace category, and the Parent filter shows one category's
+ * subcategories.
  */
 #[Layout('cuba.layouts.master')]
 class CategoryList extends DataTable
@@ -44,6 +44,7 @@ class CategoryList extends DataTable
             ->columns([
                 Column::view('image_thumb', 'Image', 'admin::category.image-cell')->notExportable(),
                 Column::text('name', 'Name')->sortable()->searchable(),
+                Column::text('parent.name', 'Parent category')->searchable(),
                 Column::text('superCategory.name', 'Super category')->searchable(),
                 Column::number('sort_order', 'Sort')->sortable(),
                 Column::boolean('is_active', 'Active')->sortable(),
@@ -52,6 +53,7 @@ class CategoryList extends DataTable
                 Column::text('image_path', 'Image path')->exportOnly(),
             ])
             ->filters([
+                Filter::select('parent_id', 'Parent category', $catalog->rootCategoryOptions()),
                 Filter::select('super_category_id', 'Super category', $catalog->superCategoryOptions()),
                 Filter::boolean('is_active', 'Active'),
             ])
@@ -59,14 +61,14 @@ class CategoryList extends DataTable
                 RowAction::edit(),
                 RowAction::delete()->confirm(
                     'Delete this category?',
-                    'Deletion is refused while it has children or any seller stocks it.',
+                    'Deletion is refused while it has subcategories, sellers or products.',
                     'Delete',
                 ),
             ])
             ->defaultSort('name')
             ->searchPlaceholder('Name…')
             ->emptyMessage('No categories yet. Create one, or import a file.')
-            ->createButton('New category', 'admin.category.create')
+            ->createButton('New category or subcategory', 'admin.category.create')
             ->exportAs('categories')
             ->importable(['super_category_slug', 'parent_slug', 'name', 'slug', 'sort_order', 'is_active'])
             ->importSample(
@@ -75,7 +77,7 @@ class CategoryList extends DataTable
             )
             ->importNotes([
                 'super_category_slug' => 'Slug of a super category in this marketplace (e.g. product, services, both).',
-                'parent_slug' => 'Blank for a top-level category, or the slug of a category in the same super category (earlier rows count).',
+                'parent_slug' => 'Blank for a marketplace category, or the slug of a marketplace category in the same super category (earlier rows count). Subcategories cannot have subcategories.',
             ]);
     }
 
@@ -156,7 +158,7 @@ class CategoryList extends DataTable
         return $written;
     }
 
-    /** A parent is named by slug in the file, and must already sit in the same vertical. */
+    /** A parent is named by slug in the file, and must be a marketplace category of the same vertical. */
     private function resolveParentId(?string $parentSlug, int $superCategoryId): ?int
     {
         $parentSlug = trim((string) $parentSlug);
@@ -165,10 +167,17 @@ class CategoryList extends DataTable
             return null;
         }
 
-        return Category::query()
+        $id = Category::query()
+            ->roots()
             ->where('slug', $parentSlug)
             ->inVertical($superCategoryId)
             ->value('id');
+
+        if ($id === null) {
+            throw new \InvalidArgumentException("No marketplace category has the slug \"{$parentSlug}\" in that super category.");
+        }
+
+        return (int) $id;
     }
 
     private function truthy(mixed $value): bool

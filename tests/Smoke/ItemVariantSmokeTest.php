@@ -17,7 +17,7 @@ use Modules\Customer\Catalog\Livewire\ItemDetail;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemVariants;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
-use Tests\Smoke\Concerns\MakesSellerCategories;
+use Tests\Smoke\Concerns\MakesSubcategories;
 use Tests\TestCase;
 
 /**
@@ -29,7 +29,7 @@ use Tests\TestCase;
 final class ItemVariantSmokeTest extends TestCase
 {
     use BuildsACustomerBasket;
-    use MakesSellerCategories;
+    use MakesSubcategories;
     use RefreshDatabase;
 
     private Item $product;
@@ -162,7 +162,7 @@ final class ItemVariantSmokeTest extends TestCase
 
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class, ['id' => $this->product->id])
-            ->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
+            ->set('form.category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.specifications', "Origin: Nashik\nGrade: A")
             ->call('submit')
             ->assertHasNoErrors();

@@ -84,7 +84,7 @@ final class SellerRepository implements SellerRepositoryContract
             ->with([
                 'owner:id,name,email,phone',
                 'superCategory:id,name,requires_prescription',
-                'categories:id,name',
+                'category:id,name',
                 'documents',
                 'statusChangedBy:id,name',
             ])

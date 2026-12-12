@@ -4,21 +4,28 @@ declare(strict_types=1);
 
 namespace App\Actions\Catalog;
 
+use App\Actions\Catalog\Concerns\GuardsCategoryLevels;
 use App\Actions\Catalog\Concerns\SuffixesSlug;
 use App\Actions\Catalog\Data\CategoryData;
 use App\Models\Category;
 use App\Repositories\Contracts\CatalogRepositoryContract;
-use InvalidArgumentException;
 
+/**
+ * Create a marketplace category (no parent) or a subcategory (parent = a
+ * marketplace category). Two levels only; a subcategory takes its parent's
+ * super-category. Names are unique per level (GuardsCategoryLevels).
+ */
 final class CreateCategoryAction
 {
+    use GuardsCategoryLevels;
     use SuffixesSlug;
 
     public function __construct(private readonly CatalogRepositoryContract $catalog) {}
 
     public function handle(CategoryData $data): Category
     {
-        $this->assertParentInSameVertical($data);
+        $data = $this->placed($data);
+        $this->assertNameFree($data);
 
         $slug = $this->freeSlug(
             $data->slug,
@@ -26,21 +33,5 @@ final class CreateCategoryAction
         );
 
         return Category::query()->create([...$data->toAttributes(), 'slug' => $slug]);
-    }
-
-    /** A category tree never spans verticals, so the parent must share the vertical. */
-    private function assertParentInSameVertical(CategoryData $data): void
-    {
-        if ($data->parentId === null) {
-            return;
-        }
-
-        $parent = Category::query()->findOrFail($data->parentId);
-
-        if ((int) $parent->super_category_id !== $data->superCategoryId) {
-            throw new InvalidArgumentException(
-                'The parent category belongs to a different super category.'
-            );
-        }
     }
 }

@@ -20,7 +20,7 @@ use Modules\Seller\Catalog\Livewire\ServiceForm;
 use Modules\Seller\Catalog\Livewire\ServiceList;
 use Modules\Seller\Shell\SellerMenu;
 use Tests\Smoke\Concerns\BuildsASellerStore;
-use Tests\Smoke\Concerns\MakesSellerCategories;
+use Tests\Smoke\Concerns\MakesSubcategories;
 use Tests\TestCase;
 
 /**
@@ -33,7 +33,7 @@ use Tests\TestCase;
 final class SellerItemKindSmokeTest extends TestCase
 {
     use BuildsASellerStore, RefreshDatabase;
-    use MakesSellerCategories;
+    use MakesSubcategories;
 
     private Category $category;
 
@@ -43,6 +43,7 @@ final class SellerItemKindSmokeTest extends TestCase
 
         $this->category = Category::query()->create([
             'super_category_id' => $this->vertical->id,
+            'parent_id' => $this->marketplaceCategory->id,
             'name' => 'Shelf '.$type->value,
             'slug' => 'shelf-'.$type->value,
             'sort_order' => 1,
@@ -78,7 +79,7 @@ final class SellerItemKindSmokeTest extends TestCase
 
         Livewire::test(ItemForm::class)
             ->set('form.name', 'Steel Bottle')
-            ->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
+            ->set('form.category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.unit_label', '1 piece')
             ->set('form.price_rupees', '349')
             ->set('form.stock_qty', '10')
@@ -87,7 +88,7 @@ final class SellerItemKindSmokeTest extends TestCase
 
         Livewire::test(ServiceForm::class)
             ->set('form.name', 'Bottle Engraving')
-            ->set('form.seller_category_id', (string) $this->ownCategory($this->category, ItemKind::Service)->id)
+            ->set('form.category_id', (string) $this->ownCategory($this->category, ItemKind::Service)->id)
             ->set('form.price_rupees', '199')
             ->call('submit')
             ->assertHasNoErrors();
@@ -150,25 +151,27 @@ final class SellerItemKindSmokeTest extends TestCase
         $this->assertSame(ItemKind::Product, $this->makeItem(ItemKind::Product)->kind);
     }
 
-    public function test_the_category_list_holds_only_the_stores_own_super_category(): void
+    public function test_the_subcategory_list_holds_only_the_stores_own_category(): void
     {
         $this->storeOfType(SuperCategoryType::Both);
-        $foreign = Category::query()->create([
+        $otherRoot = Category::query()->create([
             'super_category_id' => SuperCategory::forType(SuperCategoryType::Product)->id,
+            'name' => 'Other Market', 'slug' => 'other-market', 'sort_order' => 1, 'is_active' => true,
+        ]);
+        $foreign = Category::query()->create([
+            'super_category_id' => $otherRoot->super_category_id, 'parent_id' => $otherRoot->id,
             'name' => 'Foreign Shelf', 'slug' => 'foreign-shelf', 'sort_order' => 1, 'is_active' => true,
         ]);
 
-        $this->ownCategory($this->category);
         $this->get(route('seller.item.create'))->assertSee('Shelf both')->assertDontSee('Foreign Shelf');
 
-        // A product category of the store's own is still not a service category.
+        // Another category's subcategory is refused on the service form too.
         Livewire::test(ServiceForm::class)
             ->set('form.name', 'Repair')
-            ->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
+            ->set('form.category_id', (string) $foreign->id)
             ->set('form.price_rupees', '99')
             ->call('submit')
-            ->assertHasErrors(['form.seller_category_id']);
-        $this->assertNotNull($foreign->id);
+            ->assertHasErrors(['form.category_id']);
     }
 
     public function test_the_action_refuses_a_kind_the_store_does_not_sell(): void

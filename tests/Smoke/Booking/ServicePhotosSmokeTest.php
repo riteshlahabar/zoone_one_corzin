@@ -28,7 +28,7 @@ use Modules\Customer\Service\Livewire\BookingSlot;
 use Modules\Customer\Service\Livewire\ServiceDetail;
 use Modules\Seller\Catalog\Livewire\ServiceForm;
 use Tests\Smoke\Booking\Concerns\BuildsAServiceProvider;
-use Tests\Smoke\Concerns\MakesSellerCategories;
+use Tests\Smoke\Concerns\MakesSubcategories;
 use Tests\TestCase;
 
 /**
@@ -40,7 +40,7 @@ use Tests\TestCase;
 final class ServicePhotosSmokeTest extends TestCase
 {
     use BuildsAServiceProvider;
-    use MakesSellerCategories;
+    use MakesSubcategories;
     use RefreshDatabase;
 
     private const PLACEHOLDER = 'assets/customer/placeholder.svg';
@@ -67,7 +67,7 @@ final class ServicePhotosSmokeTest extends TestCase
     private function editForm(): mixed
     {
         return Livewire::actingAs($this->owner)->test(ServiceForm::class, ['id' => $this->service->id])
-            ->set('form.seller_category_id', (string) $this->ownCategory($this->serviceCategory, ItemKind::Service)->id)
+            ->set('form.category_id', (string) $this->ownCategory($this->serviceCategory, ItemKind::Service)->id)
             ->set('form.duration_min_minutes', '120')->set('form.duration_max_minutes', '180');
     }
 
@@ -122,7 +122,7 @@ final class ServicePhotosSmokeTest extends TestCase
     {
         Livewire::actingAs($this->owner)->test(ServiceForm::class)
             ->set('form.name', 'Sofa Shampoo')
-            ->set('form.seller_category_id', (string) $this->ownCategory($this->serviceCategory, ItemKind::Service)->id)
+            ->set('form.category_id', (string) $this->ownCategory($this->serviceCategory, ItemKind::Service)->id)
             ->set('form.price_rupees', '699')
             ->set('incomingPhotos', [$this->jpg('sofa.jpg')])
             ->call('submit')

@@ -22,12 +22,12 @@ use Modules\Customer\Catalog\Livewire\ItemListing;
  */
 trait ListsAPublicCatalog
 {
-    /** A live child of the fixture's root category. */
+    /** A live sibling of the fixture's subcategory, under the store's marketplace category. */
     private function makeSubCategory(string $name, string $slug): Category
     {
         return Category::query()->create([
             'super_category_id' => $this->vertical->id,
-            'parent_id' => $this->category->id,
+            'parent_id' => $this->marketplaceCategory->id,
             'name' => $name,
             'slug' => $slug,
             'sort_order' => 1,

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Enums\ItemStatus;
+use App\Models\Category;
 use App\Models\Item;
-use App\Models\SellerCategory;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Support\Pincode;
@@ -48,7 +48,7 @@ final class ItemRepository implements ItemRepositoryContract
     {
         return Item::query()
             ->standalone()
-            ->with(['category:id,name', 'sellerCategory:id,name'])
+            ->with(['category:id,name,parent_id', 'seller:id,category_id'])
             ->forSeller($sellerId);
     }
 
@@ -146,13 +146,13 @@ final class ItemRepository implements ItemRepositoryContract
      */
     public function publicShelfForSeller(int $sellerId): Builder
     {
-        // Grouped by the store's own categories, in their sort order, so the
-        // profile can head each run of items with its category's name.
-        $shelf = fn (string $column) => SellerCategory::query()->select($column)
-            ->whereColumn('seller_categories.id', 'items.seller_category_id');
+        // Grouped by subcategory, in the admin's sort order, so the profile
+        // can head each run of items with its subcategory's name.
+        $shelf = fn (string $column) => Category::query()->select($column)
+            ->whereColumn('categories.id', 'items.category_id');
 
         return $this->publiclyListed()
-            ->with(['category:id,name,slug', 'sellerCategory:id,name'])
+            ->with(['category:id,name,slug'])
             ->forSeller($sellerId)
             ->orderBy($shelf('sort_order'))
             ->orderBy($shelf('name'))

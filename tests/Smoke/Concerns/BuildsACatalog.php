@@ -60,8 +60,17 @@ trait BuildsACatalog
             'default_commission_slab_id' => $slab->id,
         ])->save();
 
+        $marketplace = Category::query()->create([
+            'super_category_id' => $vertical->id,
+            'name' => 'Food',
+            'slug' => 'food',
+            'sort_order' => 0,
+            'is_active' => true,
+        ]);
+
         $this->category = Category::query()->create([
             'super_category_id' => $vertical->id,
+            'parent_id' => $marketplace->id,
             'name' => 'Biryani',
             'slug' => 'biryani',
             'sort_order' => 1,
@@ -79,6 +88,7 @@ trait BuildsACatalog
         $this->seller = Seller::query()->create([
             'user_id' => $owner->id,
             'super_category_id' => $vertical->id,
+            'category_id' => $marketplace->id,
             'store_name' => 'Screens Kitchen',
             'slug' => 'screens-kitchen',
             'phone' => '9900110044',

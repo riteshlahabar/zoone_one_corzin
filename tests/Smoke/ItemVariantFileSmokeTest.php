@@ -14,14 +14,14 @@ use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use ReflectionMethod;
 use Tests\Smoke\Concerns\BuildsASellerCatalog;
-use Tests\Smoke\Concerns\MakesSellerCategories;
+use Tests\Smoke\Concerns\MakesSubcategories;
 use Tests\TestCase;
 
 /** Variants in the catalog's CSV / Excel import and export. */
 final class ItemVariantFileSmokeTest extends TestCase
 {
     use BuildsASellerCatalog;
-    use MakesSellerCategories;
+    use MakesSubcategories;
     use RefreshDatabase;
 
     protected function setUp(): void

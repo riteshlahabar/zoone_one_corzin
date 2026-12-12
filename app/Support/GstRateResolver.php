@@ -20,11 +20,13 @@ final class GstRateResolver
             return 0;
         }
 
-        $item->loadMissing(['gstRate', 'parent.gstRate', 'category.defaultGstRate']);
+        $item->loadMissing(['gstRate', 'parent.gstRate', 'category.defaultGstRate', 'category.parent.defaultGstRate']);
 
+        // The subcategory's default, else its marketplace category's.
         $rate = $item->gstRate
             ?? $item->parent?->gstRate
-            ?? $item->category?->defaultGstRate;
+            ?? $item->category?->defaultGstRate
+            ?? $item->category?->parent?->defaultGstRate;
 
         return (int) ($rate?->rate_bps ?? 0);
     }

@@ -42,6 +42,7 @@ final class PublishOwnItemAction
     public function publishable(Item $item): bool
     {
         return in_array($item->status, self::PUBLISHABLE, true)
+            && $item->isFiledUnderSubcategory()
             && $this->gate->allowsPublishing((int) $item->seller_id);
     }
 
@@ -57,6 +58,7 @@ final class PublishOwnItemAction
             $item->status === ItemStatus::Rejected => 'Taken down by ZooneOne'
                 .($item->status_reason ? ': '.$item->status_reason : '').'.',
             (bool) $item->is_stock_blocked => 'Withdrawn from sale by ZooneOne.',
+            ! $item->isFiledUnderSubcategory() => 'Choose a subcategory first: edit it and pick one.',
             ! ($item->seller?->status?->canTrade() ?? false) => 'Your store is not approved yet — finish KYC and wait for approval.',
             default => null,
         };
@@ -66,6 +68,7 @@ final class PublishOwnItemAction
     public function waitsOnSubscription(Item $item): bool
     {
         return in_array($item->status, self::PUBLISHABLE, true)
+            && $item->isFiledUnderSubcategory()
             && ! $this->gate->allowsPublishing((int) $item->seller_id);
     }
 }

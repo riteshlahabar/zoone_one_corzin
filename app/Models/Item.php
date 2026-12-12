@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * through app/Actions/Catalog, never through a mass assignment.
  */
 #[Fillable([
-    'seller_id', 'category_id', 'seller_category_id', 'kind', 'name', 'slug', 'sku',
+    'seller_id', 'category_id', 'kind', 'name', 'slug', 'sku',
     'unit_label', 'description', 'specifications', 'return_policy',
     'image_path', 'price_paise', 'is_in_stock', 'stock_qty', 'gst_rate_id',
     // Services (lane C): a package is a child row of its service.
@@ -85,15 +85,32 @@ class Item extends Model
         return $this->belongsTo(Seller::class);
     }
 
+    /**
+     * Filed under a subcategory of its store's marketplace category. An item
+     * still on a top-level category (from before 13-12-2026) cannot be
+     * published until its seller picks one.
+     */
+    public function isFiledUnderSubcategory(): bool
+    {
+        // Read from the loaded relations only when they carry the column; a
+        // list may have loaded them with a narrower select.
+        $category = $this->relationLoaded('category') && $this->category !== null
+            && array_key_exists('parent_id', $this->category->getAttributes())
+                ? $this->category
+                : Category::query()->select(['id', 'parent_id'])->find($this->category_id);
+
+        $storeCategoryId = $this->relationLoaded('seller') && $this->seller !== null
+            && array_key_exists('category_id', $this->seller->getAttributes())
+                ? $this->seller->category_id
+                : Seller::query()->whereKey($this->seller_id)->value('category_id');
+
+        return $category?->parent_id !== null && (int) $category->parent_id === (int) $storeCategoryId;
+    }
+
+    /** The admin subcategory this item is filed under (its parent is the store's category). */
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
-    }
-
-    /** The store's own shelf this item is filed under; sets category_id. */
-    public function sellerCategory(): BelongsTo
-    {
-        return $this->belongsTo(SellerCategory::class);
     }
 
     /**

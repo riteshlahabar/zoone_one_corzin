@@ -28,7 +28,7 @@ final class SellerServicesMenuSmokeTest extends TestCase
 
         $menu = $this->menu();
 
-        $this->assertSame(['All items', 'Product categories', 'Add item', 'Stock & price'], $this->childLabels($menu, 'Catalog'));
+        $this->assertSame(['All items', 'Add item', 'Stock & price'], $this->childLabels($menu, 'Catalog'));
         $this->assertArrayNotHasKey('Services', $menu);
         $this->assertArrayNotHasKey('Bookings', $menu);
     }
@@ -42,7 +42,7 @@ final class SellerServicesMenuSmokeTest extends TestCase
         $this->assertArrayNotHasKey('Catalog', $menu);
         $this->assertArrayNotHasKey('Bookings', $menu);
         $this->assertSame(
-            ['All services', 'Service categories', 'Add service', 'Bookings', 'Time slots', 'Enquiries', 'Booking rules'],
+            ['All services', 'Add service', 'Bookings', 'Time slots', 'Enquiries', 'Booking rules'],
             $this->childLabels($menu, 'Services'),
         );
     }
@@ -53,7 +53,7 @@ final class SellerServicesMenuSmokeTest extends TestCase
 
         $menu = $this->menu();
 
-        $this->assertSame(['All products', 'Product categories', 'Add item', 'Stock & price'], $this->childLabels($menu, 'Catalog'));
+        $this->assertSame(['All products', 'Add item', 'Stock & price'], $this->childLabels($menu, 'Catalog'));
         $this->assertContains('All services', $this->childLabels($menu, 'Services'));
         $this->assertContains('Add service', $this->childLabels($menu, 'Services'));
     }

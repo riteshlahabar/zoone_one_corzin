@@ -23,7 +23,7 @@ use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Subscription\Livewire\SubscriptionPlans;
 use Tests\Smoke\Concerns\BuildsASellerCatalog;
-use Tests\Smoke\Concerns\MakesSellerCategories;
+use Tests\Smoke\Concerns\MakesSubcategories;
 use Tests\TestCase;
 
 /**
@@ -36,7 +36,7 @@ use Tests\TestCase;
 final class SubscriptionSmokeTest extends TestCase
 {
     use BuildsASellerCatalog, RefreshDatabase;
-    use MakesSellerCategories;
+    use MakesSubcategories;
 
     protected function setUp(): void
     {
@@ -110,7 +110,7 @@ final class SubscriptionSmokeTest extends TestCase
 
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class)
-            ->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
+            ->set('form.category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.name', 'Paneer tikka')
             ->set('form.unit_label', '250 g')
             ->set('form.price_rupees', '180')

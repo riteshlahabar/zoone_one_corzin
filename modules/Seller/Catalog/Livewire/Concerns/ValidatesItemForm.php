@@ -24,8 +24,8 @@ trait ValidatesItemForm
     {
         return [
             ...$this->kindRules(),
-            // The store's own product categories only (PicksOwnSellerCategory).
-            ...$this->sellerCategoryRules(),
+            // Only subcategories of the store's own category (PicksSubcategory).
+            ...$this->subcategoryRules(),
             'form.name' => ['required', 'string', 'max:150'],
             'form.unit_label' => ['required', 'string', 'max:40'],
             'form.price_rupees' => ['required', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES],
@@ -46,7 +46,7 @@ trait ValidatesItemForm
     {
         return [
             ...$this->kindMessages(),
-            ...$this->sellerCategoryMessages(),
+            ...$this->subcategoryMessages(),
             'form.name.required' => 'Enter the name customers will see.',
             'form.name.max' => 'The item name cannot exceed 150 characters.',
             'form.unit_label.required' => 'Enter what one of these is, such as 1 kg or 1 plate.',

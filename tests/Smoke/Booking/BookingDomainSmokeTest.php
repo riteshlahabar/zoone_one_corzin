@@ -152,7 +152,8 @@ final class BookingDomainSmokeTest extends TestCase
             'name' => 'Q Admin', 'email' => 'q-admin@zooneone.test', 'password' => 'password',
             'role' => UserRole::Admin, 'is_active' => true,
         ]);
-        $this->actingAs($admin)->get(route('admin.booking-question.index'))->assertOk()->assertSee('Home Cleaning');
+        // Questions are set on the marketplace category; its subcategory's services ask them.
+        $this->actingAs($admin)->get(route('admin.booking-question.index'))->assertOk()->assertSee($this->marketplaceCategory->name);
 
         Livewire::test(BookingQuestions::class)
             ->set('label', 'Home size')

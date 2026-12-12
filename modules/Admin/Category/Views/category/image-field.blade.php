@@ -1,9 +1,9 @@
 {{-- Category / super-category → Image. Binds to the component's own $image
      (HandlesCategoryImage), so its error key is `image`. JPG/PNG/WebP, 1 MB.
-     No SVG: it can carry script. A saved image is locked: no remove control,
-     the button reads "Replace". --}}
+     No SVG: it can carry script. A saved image can be replaced, or removed
+     with the Remove button (applied when the form is saved). --}}
 @php
-    $savedUrl = $this->currentImageUrl();
+    $savedUrl = $this->removeImage ? null : $this->currentImageUrl();
     $newUrl = $this->newImagePreviewUrl();
 @endphp
 <div class="w-100">
@@ -15,6 +15,10 @@
         @elseif ($savedUrl)
             <img src="{{ $savedUrl }}" alt="Current image" class="rounded border"
                 style="width:80px;height:80px;object-fit:cover">
+            <button type="button" class="btn btn-sm btn-outline-danger" wire:click="$set('removeImage', true)">Remove image</button>
+        @elseif ($removeImage)
+            <span class="f-12">Image will be removed when you save.</span>
+            <button type="button" class="btn btn-sm btn-link" wire:click="$set('removeImage', false)">Undo</button>
         @endif
     </div>
 

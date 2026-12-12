@@ -48,12 +48,12 @@
 
                     <hr>
 
-                    <p class="f-light f-12 mb-1">Categories stocked</p>
-                    @forelse ($seller->categories as $category)
-                        <span class="badge badge-light-primary me-1">{{ $category->name }}</span>
-                    @empty
+                    <p class="f-light f-12 mb-1">Marketplace category</p>
+                    @if ($seller->category)
+                        <span class="badge badge-light-primary me-1">{{ $seller->category->name }}</span>
+                    @else
                         <p class="mb-0">None selected yet.</p>
-                    @endforelse
+                    @endif
 
                     @if ($seller->status_reason)
                         <div class="alert alert-light dark mt-3 mb-0">
@@ -183,6 +183,12 @@
                             wire:navigate>
                             <span>Zone and trading hours</span>
                             <span class="f-light f-12">Location</span>
+                        </a>
+                        <a href="{{ route('admin.seller.category', ['id' => $seller->id]) }}"
+                            class="btn btn-outline-secondary d-flex justify-content-between align-items-center"
+                            wire:navigate>
+                            <span>Marketplace category</span>
+                            <span class="f-light f-12">{{ $seller->category?->name ?? 'not set' }}</span>
                         </a>
                         <a href="{{ route('admin.seller.commission', ['id' => $seller->id]) }}"
                             class="btn btn-outline-primary d-flex justify-content-between align-items-center"

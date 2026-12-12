@@ -13,8 +13,8 @@ use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\ExportHandler;
+use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
-use App\Repositories\Contracts\SellerCategoryRepositoryContract;
 use App\Support\SellerItemKinds;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,7 +60,7 @@ final class ItemList extends OwnCatalogTable
             ->columns([
                 Column::text('name', 'Item')->sortable()->searchable(),
                 Column::text('sku', 'SKU')->searchable(),
-                Column::text('sellerCategory.name', 'Category')->searchable(),
+                Column::text('category.name', 'Subcategory')->searchable(),
                 Column::text('unit_label', 'Unit'),
                 Column::money('price_paise', 'Price')->sortable(),
                 // Price minus purchase price; blank until a cost is entered.
@@ -82,8 +82,8 @@ final class ItemList extends OwnCatalogTable
             ])
             ->filters([
                 Filter::select('status', 'Status', ItemStatus::options()),
-                // The store's own categories only.
-                Filter::select('seller_category_id', 'Category', $this->categoryOptions()),
+                // Subcategories of the store's own category only.
+                Filter::select('category_id', 'Subcategory', $this->categoryOptions()),
                 Filter::select('availability', 'Availability', [
                     'sellable' => 'On sale now',
                     'out' => 'Out of stock',
@@ -110,7 +110,7 @@ final class ItemList extends OwnCatalogTable
             ])
             ->bulkView('seller-catalog::bulk-price')
             ->defaultSort('created_at', 'desc')
-            ->searchPlaceholder('Item, SKU or category…')
+            ->searchPlaceholder('Item, SKU or subcategory…')
             ->emptyMessage('Your catalog is empty. Add an item, or import a file.')
             ->createButton(...$this->createButton())
             ->exportAs('my-catalog')
@@ -206,8 +206,8 @@ final class ItemList extends OwnCatalogTable
     /** @return array<int|string, string> */
     private function categoryOptions(): array
     {
-        $kind = $this->onlyKind() ?? SellerItemKinds::for($this->store()->loadMissing('superCategory'))[0];
+        $categoryId = $this->store()->category_id;
 
-        return app(SellerCategoryRepositoryContract::class)->options($this->storeId(), $kind);
+        return $categoryId === null ? [] : app(CatalogRepositoryContract::class)->subcategoryOptions((int) $categoryId);
     }
 }

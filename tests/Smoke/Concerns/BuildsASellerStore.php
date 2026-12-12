@@ -8,6 +8,7 @@ use App\Actions\Seller\ApproveSellerAction;
 use App\Enums\DeliveryType;
 use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
+use App\Models\Category;
 use App\Models\CommissionSlab;
 use App\Models\Seller;
 use App\Models\SuperCategory;
@@ -32,6 +33,9 @@ trait BuildsASellerStore
 
     private SuperCategory $vertical;
 
+    /** The store's registered marketplace category; fixtures file items under its subcategories. */
+    private Category $marketplaceCategory;
+
     private function buildApprovedStore(string $emailPrefix, SuperCategoryType $type = SuperCategoryType::Product): void
     {
         $slab = CommissionSlab::query()->create([
@@ -42,6 +46,14 @@ trait BuildsASellerStore
         ]);
 
         $this->vertical = $this->typedVertical($type, $slab);
+
+        $this->marketplaceCategory = Category::query()->create([
+            'super_category_id' => $this->vertical->id,
+            'name' => 'Marketplace '.$type->value,
+            'slug' => 'marketplace-'.$type->value,
+            'sort_order' => 0,
+            'is_active' => true,
+        ]);
 
         $this->owner = User::query()->create([
             'name' => 'Smoke Seller',
@@ -54,6 +66,7 @@ trait BuildsASellerStore
         $this->store = Seller::query()->create([
             'user_id' => $this->owner->id,
             'super_category_id' => $this->vertical->id,
+            'category_id' => $this->marketplaceCategory->id,
             'store_name' => 'Smoke Kitchen',
             'slug' => 'smoke-kitchen',
             'phone' => '9900110022',

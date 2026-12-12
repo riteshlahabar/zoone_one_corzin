@@ -49,7 +49,7 @@ final class ServiceRepositoryTaxonomySmokeTest extends TestCase
         $both = $this->moveCategoryTo(SuperCategoryType::Both);
 
         $this->assertNotSame(DisplayMode::Service, $both->display_mode, 'type alone must decide');
-        $this->assertSame(['home-cleaning'], $this->services->serviceCategories()->pluck('slug')->all());
+        $this->assertSame([$this->marketplaceCategory->slug], $this->services->serviceCategories()->pluck('slug')->all());
         $this->assertNotNull($this->services->findServiceCategory('home-cleaning'));
         $this->assertNotNull($this->services->findPublicService($this->service->id));
     }
@@ -100,7 +100,8 @@ final class ServiceRepositoryTaxonomySmokeTest extends TestCase
     private function moveCategoryTo(SuperCategoryType $type): SuperCategory
     {
         $target = SuperCategory::forType($type);
-        Category::query()->whereKey($this->serviceCategory->id)->update(['super_category_id' => $target->id]);
+        // The marketplace category and its subcategory move together.
+        Category::query()->whereKey([$this->serviceCategory->id, $this->marketplaceCategory->id])->update(['super_category_id' => $target->id]);
 
         return $target;
     }

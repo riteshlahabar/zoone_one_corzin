@@ -47,6 +47,7 @@ trait BuildsAnOrder
 
         $this->category = Category::query()->create([
             'super_category_id' => $this->vertical->id,
+            'parent_id' => $this->marketplaceCategory->id,
             'name' => 'Biryani',
             'slug' => 'biryani',
             'sort_order' => 1,
@@ -155,6 +156,7 @@ trait BuildsAnOrder
         return Seller::query()->create([
             'user_id' => $rivalOwner->id,
             'super_category_id' => $this->vertical->id,
+            'category_id' => $this->marketplaceCategory->id,
             'store_name' => 'Rival Kitchen',
             'slug' => 'rival-kitchen',
             'phone' => '9900110055',

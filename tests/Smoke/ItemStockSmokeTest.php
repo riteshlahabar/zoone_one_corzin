@@ -17,7 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
-use Tests\Smoke\Concerns\MakesSellerCategories;
+use Tests\Smoke\Concerns\MakesSubcategories;
 use Tests\TestCase;
 
 /**
@@ -29,7 +29,7 @@ use Tests\TestCase;
 final class ItemStockSmokeTest extends TestCase
 {
     use BuildsACustomerBasket;
-    use MakesSellerCategories;
+    use MakesSubcategories;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -43,7 +43,7 @@ final class ItemStockSmokeTest extends TestCase
     {
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class)
-            ->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
+            ->set('form.category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.name', 'Paneer')
             ->set('form.unit_label', '200 g')
             ->set('form.price_rupees', '90')
@@ -67,7 +67,7 @@ final class ItemStockSmokeTest extends TestCase
 
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class, ['id' => $item->id])
-            ->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
+            ->set('form.category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.stock_qty', '12')
             ->call('submit')
             ->assertHasNoErrors();

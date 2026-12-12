@@ -24,7 +24,7 @@ final class CatalogRepository implements CatalogRepositoryContract
     public function categoryQuery(): Builder
     {
         return Category::query()
-            ->with('superCategory:id,name');
+            ->with(['superCategory:id,name', 'parent:id,name']);
     }
 
     public function activeSuperCategories(): Collection
@@ -52,19 +52,22 @@ final class CatalogRepository implements CatalogRepositoryContract
             ->all();
     }
 
-    public function categoryTree(int $superCategoryId): Collection
+    public function rootCategoryOptions(?int $excludeId = null): array
     {
-        $all = Category::query()
-            ->inVertical($superCategoryId)
+        return Category::query()
+            ->roots()
+            ->with('superCategory:id,name')
+            ->when($excludeId !== null, fn (Builder $q) => $q->whereKeyNot($excludeId))
             ->ordered()
-            ->get();
-
-        return $this->flatten($all->groupBy('parent_id'), null, 0);
+            ->get()
+            ->mapWithKeys(fn (Category $c): array => [$c->id => $c->superCategory?->name.' › '.$c->name])
+            ->all();
     }
 
     public function activeCategoryOptions(int $superCategoryId): array
     {
         return Category::query()
+            ->roots()
             ->inVertical($superCategoryId)
             ->active()
             ->ordered()
@@ -72,29 +75,14 @@ final class CatalogRepository implements CatalogRepositoryContract
             ->all();
     }
 
-    public function categoryOptions(int $superCategoryId, ?int $excludeId = null): array
+    public function subcategoryOptions(int $categoryId): array
     {
-        $excluded = [];
-
-        if ($excludeId !== null) {
-            $category = $this->findCategory($excludeId);
-            // A category may never be re-parented under itself or its own descendants.
-            $excluded = $category === null
-                ? [$excludeId]
-                : [$excludeId, ...$this->descendantIds($category)];
-        }
-
-        $options = [];
-
-        foreach ($this->categoryTree($superCategoryId) as $category) {
-            if (in_array($category->id, $excluded, true)) {
-                continue;
-            }
-
-            $options[$category->id] = str_repeat('— ', (int) $category->tree_depth).$category->name;
-        }
-
-        return $options;
+        return Category::query()
+            ->where('parent_id', $categoryId)
+            ->active()
+            ->ordered()
+            ->pluck('name', 'id')
+            ->all();
     }
 
     public function commissionSlabOptions(): array
@@ -151,6 +139,19 @@ final class CatalogRepository implements CatalogRepositoryContract
             ->exists();
     }
 
+    public function categoryNameTaken(string $name, ?int $parentId, int $superCategoryId, ?int $ignoreId = null): bool
+    {
+        return Category::query()
+            ->where('name', trim($name))
+            ->when(
+                $parentId === null,
+                fn (Builder $q) => $q->whereNull('parent_id')->inVertical($superCategoryId),
+                fn (Builder $q) => $q->where('parent_id', $parentId),
+            )
+            ->when($ignoreId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreId))
+            ->exists();
+    }
+
     public function superCategoryReferences(SuperCategory $superCategory): array
     {
         return array_filter([
@@ -163,7 +164,7 @@ final class CatalogRepository implements CatalogRepositoryContract
     public function categoryReferences(Category $category): array
     {
         return array_filter([
-            'child categories' => $category->children()->count(),
+            'subcategories' => $category->children()->count(),
             'sellers' => $category->sellers()->count(),
             'catalog items' => $category->items()->count(),
         ]);
@@ -171,26 +172,14 @@ final class CatalogRepository implements CatalogRepositoryContract
 
     public function descendantIds(Category $category): array
     {
-        $ids = [];
-        $frontier = [$category->id];
-
-        // Iterative, so a deep tree never recurses into a stack overflow.
-        while ($frontier !== []) {
-            $frontier = Category::query()
-                ->whereIn('parent_id', $frontier)
-                ->pluck('id')
-                ->all();
-
-            $ids = [...$ids, ...$frontier];
-        }
-
-        return $ids;
+        // Two levels only (rule 11): a category's descendants are its children.
+        return Category::query()
+            ->where('parent_id', $category->id)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
     }
 
-    /**
-     * The storefront's verticals: the active typed rows (Product, Services,
-     * Both) that hold at least one active root category, in display order.
-     */
     private function storefrontSuperCategories(): Builder
     {
         return SuperCategory::query()
@@ -198,24 +187,5 @@ final class CatalogRepository implements CatalogRepositoryContract
             ->whereNotNull('type')
             ->whereHas('rootCategories', fn (Builder $category) => $category->where('is_active', true))
             ->ordered();
-    }
-
-    /**
-     * Depth-first flatten, tagging each row with tree_depth for indented display.
-     *
-     * @param  Collection<int|string, Collection<int, Category>>  $byParent
-     * @return Collection<int, Category>
-     */
-    private function flatten(Collection $byParent, ?int $parentId, int $depth): Collection
-    {
-        $flat = collect();
-
-        foreach ($byParent->get($parentId, collect()) as $category) {
-            $category->tree_depth = $depth;
-            $flat->push($category);
-            $flat = $flat->concat($this->flatten($byParent, (int) $category->id, $depth + 1));
-        }
-
-        return $flat;
     }
 }

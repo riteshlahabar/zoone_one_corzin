@@ -22,7 +22,7 @@ use Modules\Customer\Catalog\Livewire\ItemListing;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
-use Tests\Smoke\Concerns\MakesSellerCategories;
+use Tests\Smoke\Concerns\MakesSubcategories;
 use Tests\TestCase;
 
 /**
@@ -34,7 +34,7 @@ use Tests\TestCase;
 final class ItemExtraFieldsSmokeTest extends TestCase
 {
     use BuildsACustomerBasket, RefreshDatabase;
-    use MakesSellerCategories;
+    use MakesSubcategories;
 
     protected function setUp(): void
     {
@@ -45,7 +45,7 @@ final class ItemExtraFieldsSmokeTest extends TestCase
 
     private function fillBasics(mixed $form, string $name = 'Paneer tikka', string $price = '200'): mixed
     {
-        return $form->set('form.seller_category_id', (string) $this->ownCategory($this->category)->id)
+        return $form->set('form.category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.name', $name)
             ->set('form.unit_label', '250 g')
             ->set('form.price_rupees', $price)

@@ -45,6 +45,12 @@ final readonly class CategoryData
     }
 
     /** @return array<string, mixed> */
+    /** The same data under another super-category (a subcategory follows its parent). */
+    public function withSuperCategory(int $superCategoryId): self
+    {
+        return new self($superCategoryId, $this->parentId, $this->name, $this->slug, $this->sortOrder, $this->isActive, $this->optional);
+    }
+
     public function toAttributes(): array
     {
         return [

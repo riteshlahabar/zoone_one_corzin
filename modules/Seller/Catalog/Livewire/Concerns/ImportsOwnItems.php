@@ -35,16 +35,16 @@ use Throwable;
  * A fresh row goes live at once, like one saved from the form; a row
  * ZooneOne has taken down stays down.
  *
- * `category` is the name of one of the store's own product categories; the
- * admin category follows from its link (UpsertItemAction).
+ * `subcategory` is the name of an admin subcategory of the store's own
+ * marketplace category (ResolvesSubcategoryName; UpsertItemAction re-checks).
  */
 trait ImportsOwnItems
 {
-    use ResolvesOwnCategoryName, WithCrudImport;
+    use ResolvesSubcategoryName, WithCrudImport;
 
     /** The expected header, in order. Deliberately without seller_slug. */
     public const IMPORT_COLUMNS = [
-        'category', 'name', 'slug', 'sku', 'unit_label', 'price_rupees', 'is_in_stock', 'stock_qty', 'variant_of',
+        'subcategory', 'name', 'slug', 'sku', 'unit_label', 'price_rupees', 'is_in_stock', 'stock_qty', 'variant_of',
         'purchase_rupees', 'hsn_code', 'max_per_order', 'food_type', 'tags',
     ];
 
@@ -57,8 +57,8 @@ trait ImportsOwnItems
     protected function importRules(): array
     {
         return [
-            // A variant row takes its name and category from its product.
-            'category' => ['required_without:variant_of', 'nullable', 'string', 'max:50'],
+            // A variant row takes its name and subcategory from its product.
+            'subcategory' => ['required_without:variant_of', 'nullable', 'string', 'max:120'],
             'name' => ['required_without:variant_of', 'nullable', 'string', 'max:150'],
             'slug' => ['nullable', 'string', 'max:160', 'alpha_dash'],
             'sku' => ['nullable', 'string', 'max:60'],
@@ -88,7 +88,7 @@ trait ImportsOwnItems
     protected function importMessages(): array
     {
         return [
-            'category.required_without' => 'Every product row needs a category: the name of one of your product categories (a variant row may leave it blank).',
+            'subcategory.required_without' => 'Every product row needs a subcategory: the name of a subcategory of your category (a variant row may leave it blank).',
             'name.required_without' => 'Every product row needs a name (a variant row may leave it blank).',
             'variant_of.alpha_dash' => 'variant_of must be the slug of one of your products, such as green-capsicum.',
             'slug.alpha_dash' => 'A slug may hold only letters, numbers and hyphens.',
@@ -136,7 +136,7 @@ trait ImportsOwnItems
                     // added on their own form. A Services store is refused
                     // by UpsertItemAction.
                     'kind' => ItemKind::Product,
-                    'seller_category_id' => $this->sellerCategoryIdForName((string) $row['category'], ItemKind::Product),
+                    'category_id' => $this->subcategoryIdForName((string) $row['subcategory']),
                     'name' => $row['name'],
                     'slug' => $row['slug'] ?? '',
                     'sku' => $row['sku'] ?? null,
@@ -211,10 +211,10 @@ trait ImportsOwnItems
      */
     private function ownItemSample(): array
     {
-        $category = $this->sampleCategoryName(ItemKind::Product, 'Fruits');
+        $subcategory = $this->sampleSubcategoryName('Fruits');
 
         return [
-            ['category' => $category, 'name' => 'Alphonso Mango', 'slug' => 'alphonso-mango', 'sku' => 'MANGO-1KG',
+            ['subcategory' => $subcategory, 'name' => 'Alphonso Mango', 'slug' => 'alphonso-mango', 'sku' => 'MANGO-1KG',
                 'unit_label' => '1 kg', 'price_rupees' => '349.00', 'is_in_stock' => 'yes', 'stock_qty' => '40',
                 'purchase_rupees' => '280', 'hsn_code' => '0804', 'max_per_order' => '5', 'food_type' => 'veg',
                 'tags' => 'mango, fresh fruit'],
@@ -225,7 +225,7 @@ trait ImportsOwnItems
 
     /** @var array<string, string> */
     private const SAMPLE_NOTES = [
-        'category' => 'Name of one of your own product categories (create it first). Blank on a variant row.',
+        'subcategory' => 'Name of a subcategory of your marketplace category (ask ZooneOne to add one). Blank on a variant row.',
         'slug' => 'An existing slug updates that product; blank makes one from the name.',
         'variant_of' => 'Slug of one of your products (earlier rows count) to add this row as another size or pack.',
         'hsn_code' => '4 to 8 digits, e.g. 0804 (keep the leading zero).',

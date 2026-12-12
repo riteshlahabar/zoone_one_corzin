@@ -215,7 +215,8 @@ final class CustomerCatalogSmokeTest extends TestCase
     }
 
     /**
-     * A sub-category narrows the branch, the whole category includes it, and an
+     * Two levels (rule 11): the marketplace category lists Biryani and the new
+     * Hyderabadi subcategory. A sub-category narrows the branch, the whole category includes it, and an
      * id that is not one of this category's children is dropped rather than
      * queried — so a hand-edited payload cannot list another vertical here.
      */
@@ -224,20 +225,20 @@ final class CustomerCatalogSmokeTest extends TestCase
         $child = $this->makeSubCategory('Hyderabadi', 'hyderabadi');
         $inChild = $this->makePublishedItemIn($child, 'Hyderabadi Dum', '300');
 
-        $all = Livewire::test(ItemListing::class, ['category' => 'biryani']);
+        $all = Livewire::test(ItemListing::class, ['category' => $this->marketplaceCategory->slug]);
         $this->assertSame(2, $all->viewData('items')->total());
 
         $narrowed = $all->set('subs', [$child->id])->viewData('items');
         $this->assertSame([$inChild->name], $narrowed->pluck('name')->all());
 
         // The strip drives the same state, and "All" clears it again.
-        $chips = Livewire::test(ItemListing::class, ['category' => 'biryani']);
+        $chips = Livewire::test(ItemListing::class, ['category' => $this->marketplaceCategory->slug]);
         $this->assertSame(1, $chips->call('selectSub', $child->id)->viewData('items')->total());
         $this->assertSame(2, $chips->call('selectSub')->viewData('items')->total());
 
         // A foreign id is sanitised away, leaving the whole category.
-        $foreign = Livewire::test(ItemListing::class, ['category' => 'biryani'])
-            ->set('subs', [$this->category->id + 9999])
+        $foreign = Livewire::test(ItemListing::class, ['category' => $this->marketplaceCategory->slug])
+            ->set('subs', [$this->marketplaceCategory->id + 9999])
             ->viewData('items');
 
         $this->assertSame(2, $foreign->total());

@@ -50,4 +50,16 @@ final class SaveCategoryImageAction
             $disk->delete($old);
         }
     }
+
+    /** Clear the image and delete its file once the record no longer points at it. */
+    public function remove(Category|SuperCategory $record): void
+    {
+        $old = $record->image_path;
+
+        $record->forceFill(['image_path' => null])->save();
+
+        if (CategoryImageUrl::isStored($old)) {
+            Storage::disk('public')->delete($old);
+        }
+    }
 }

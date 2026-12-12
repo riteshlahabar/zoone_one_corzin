@@ -14,7 +14,7 @@ use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Modules\Seller\Catalog\Livewire\StockBoard;
 use Tests\Smoke\Concerns\BuildsASellerCatalog;
-use Tests\Smoke\Concerns\MakesSellerCategories;
+use Tests\Smoke\Concerns\MakesSubcategories;
 use Tests\TestCase;
 
 /**
@@ -28,7 +28,7 @@ use Tests\TestCase;
  */
 final class SellerCatalogBulkSmokeTest extends TestCase
 {
-    use BuildsASellerCatalog, MakesSellerCategories, RefreshDatabase;
+    use BuildsASellerCatalog, MakesSubcategories, RefreshDatabase;
 
     protected function setUp(): void
     {

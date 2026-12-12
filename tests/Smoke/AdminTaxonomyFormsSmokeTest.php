@@ -136,18 +136,18 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
             ->assertDontSee('Root only');
     }
 
-    public function test_category_form_has_no_parent_or_slug_field(): void
+    public function test_category_form_has_a_parent_but_no_slug_field(): void
     {
         $this->get(route('admin.category.create'))
             ->assertOk()
             ->assertSee('Super category')
-            ->assertDontSee('Parent category')
+            ->assertSee('Parent category')
             ->assertDontSee('Leave blank to generate it from the name.');
     }
 
-    public function test_category_slug_is_unique_within_its_super_category(): void
+    public function test_a_marketplace_category_name_is_unique_within_its_super_category(): void
     {
-        foreach ([$this->product, $this->product, $this->services] as $parent) {
+        foreach ([$this->product, $this->services] as $parent) {
             Livewire::test(CategoryForm::class)
                 ->set('form.super_category_id', (string) $parent->id)
                 ->set('form.name', 'Hair Care')
@@ -157,10 +157,15 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
                 ->assertRedirect(route('admin.category.index'));
         }
 
-        $this->assertSame(
-            ['hair-care', 'hair-care-2'],
-            Category::query()->where('super_category_id', $this->product->id)->orderBy('id')->pluck('slug')->all(),
-        );
+        Livewire::test(CategoryForm::class)
+            ->set('form.super_category_id', (string) $this->product->id)
+            ->set('form.name', 'Hair Care')
+            ->set('form.sort_order', '0')
+            ->call('submit')
+            ->assertHasErrors(['form.name'])
+            ->assertSee('A marketplace category with this name already exists.');
+
+        $this->assertSame(['hair-care'], Category::query()->where('super_category_id', $this->product->id)->pluck('slug')->all());
         $this->assertSame('hair-care', Category::query()->where('super_category_id', $this->services->id)->value('slug'));
         $this->assertSame(0, Category::query()->whereNotNull('parent_id')->count());
     }
@@ -171,8 +176,8 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
             ->set('form.name', '')
             ->set('form.sort_order', '')
             ->call('submit')
-            ->assertHasErrors(['form.super_category_id' => 'required', 'form.name' => 'required', 'form.sort_order' => 'required'])
-            ->assertSee('Choose Product, Services or Both for this category.')
+            ->assertHasErrors(['form.super_category_id' => 'required_without', 'form.name' => 'required', 'form.sort_order' => 'required'])
+            ->assertSee('Choose Product, Services or Both for this marketplace category.')
             ->assertSee('Give this category a name.')
             ->assertDispatched('crud-focus-invalid', field: 'super_category_id');
     }

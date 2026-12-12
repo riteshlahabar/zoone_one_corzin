@@ -37,7 +37,6 @@ final class SaveServicePackageAction
         $attributes = [
             'seller_id' => $service->seller_id,
             'category_id' => $service->category_id,
-            'seller_category_id' => $service->seller_category_id,
             'parent_item_id' => $service->id,
             'kind' => ItemKind::Service->value,
             'name' => $data->name,

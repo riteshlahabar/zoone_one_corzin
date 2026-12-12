@@ -115,8 +115,8 @@
                         <div class="products">
                             @php($shelfHeading = null)
                             @foreach ($shelf as $item)
-                                {{-- A heading wherever the store's own category changes (shelf is sorted by it). --}}
-                                @php($itemShelf = $item->sellerCategory?->name ?? 'More from this store')
+                                {{-- A heading wherever the subcategory changes (shelf is sorted by it). --}}
+                                @php($itemShelf = $item->category?->name ?? 'More from this store')
                                 @if ($itemShelf !== $shelfHeading)
                                     @php($shelfHeading = $itemShelf)
                                     <h4 class="shelfhead" data-shelf-heading>{{ $shelfHeading }}</h4>

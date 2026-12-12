@@ -12,7 +12,7 @@ use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
-use App\Repositories\Contracts\SellerCategoryRepositoryContract;
+use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Support\SellerItemKinds;
 use Illuminate\Contracts\View\View;
 
@@ -60,7 +60,7 @@ final class ServiceList extends OwnCatalogTable
         return TableConfig::make('My services')
             ->columns([
                 Column::text('name', 'Service')->sortable()->searchable(),
-                Column::text('sellerCategory.name', 'Category')->searchable(),
+                Column::text('category.name', 'Subcategory')->searchable(),
                 Column::money('price_paise', 'Starting price')->sortable(),
                 Column::money('visit_fee_paise', 'Visit fee')->sortable(),
                 Column::number('duration_min_minutes', 'Shortest (min)')->sortable(),
@@ -78,7 +78,7 @@ final class ServiceList extends OwnCatalogTable
             ])
             ->filters([
                 Filter::select('status', 'Status', ItemStatus::options()),
-                Filter::select('seller_category_id', 'Category', $this->categoryOptions()),
+                Filter::select('category_id', 'Subcategory', $this->categoryOptions()),
                 Filter::dateRange('created_at', 'Added'),
             ])
             ->rowActions([
@@ -90,7 +90,7 @@ final class ServiceList extends OwnCatalogTable
                 BulkAction::make('unpublish', 'Unpublish selected')->icon('eye-off')->variant('outline-warning'),
             ])
             ->defaultSort('created_at', 'desc')
-            ->searchPlaceholder('Service or category…')
+            ->searchPlaceholder('Service or subcategory…')
             ->emptyMessage('You have no services yet. Add a service, or import a file.')
             ->createButton('Add service', 'seller.service.create')
             ->exportAs('my-services')
@@ -138,6 +138,8 @@ final class ServiceList extends OwnCatalogTable
     /** @return array<int|string, string> */
     private function categoryOptions(): array
     {
-        return app(SellerCategoryRepositoryContract::class)->options($this->storeId(), ItemKind::Service);
+        $categoryId = $this->store()->category_id;
+
+        return $categoryId === null ? [] : app(CatalogRepositoryContract::class)->subcategoryOptions((int) $categoryId);
     }
 }

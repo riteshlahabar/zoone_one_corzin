@@ -46,6 +46,7 @@ trait BuildsAServiceProvider
 
         $this->serviceCategory = Category::query()->create([
             'super_category_id' => $this->vertical->id,
+            'parent_id' => $this->marketplaceCategory->id,
             'name' => 'Home Cleaning',
             'slug' => 'home-cleaning',
             'sort_order' => 1,

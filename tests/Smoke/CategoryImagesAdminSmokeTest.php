@@ -91,7 +91,7 @@ final class CategoryImagesAdminSmokeTest extends TestCase
         Storage::disk('public')->assertExists($path);
     }
 
-    public function test_replace_deletes_the_old_file_and_a_saved_image_cannot_be_removed(): void
+    public function test_replace_deletes_the_old_file_and_remove_clears_the_image(): void
     {
         $form = fn () => Livewire::test(SuperCategoryForm::class, ['id' => $this->product->id]);
 
@@ -107,28 +107,31 @@ final class CategoryImagesAdminSmokeTest extends TestCase
         Storage::disk('public')->assertMissing($first);
         Storage::disk('public')->assertExists($second);
 
-        // Locked: Replace, no remove control, and a plain save keeps the image.
+        // A plain save keeps the image; Replace and Remove are offered.
         $form()->assertSeeHtml('<span data-upload-label>Replace</span>')
             ->assertDontSeeHtml('<span data-upload-label>Upload</span>')
-            ->assertDontSee('Remove image')->assertDontSee('removeImage', false)
+            ->assertSee('Remove image')
             ->call('submit')->assertHasNoErrors();
         $this->assertSame($second, $this->product->refresh()->image_path);
         Storage::disk('public')->assertExists($second);
+
+        // Remove clears the column and deletes the file on save (rule 5).
+        $form()->set('removeImage', true)->call('submit')->assertHasNoErrors();
+        $this->assertNull($this->product->refresh()->image_path);
+        Storage::disk('public')->assertMissing($second);
     }
 
-    public function test_saving_without_a_file_keeps_the_image_and_icon(): void
+    public function test_saving_without_a_file_keeps_the_image(): void
     {
         $category = Category::query()->create([
             'super_category_id' => $this->product->id, 'name' => 'Tea', 'slug' => 'tea',
-            'icon' => 'cup', 'image_path' => 'categories/abc123.png', 'sort_order' => 0,
+            'image_path' => 'categories/abc123.png', 'sort_order' => 0,
         ]);
 
         Livewire::test(CategoryForm::class, ['id' => $category->id])
             ->set('form.name', 'Green Tea')->call('submit')->assertHasNoErrors();
 
-        $category->refresh();
-        $this->assertSame('categories/abc123.png', $category->image_path);
-        $this->assertSame('cup', $category->icon);
+        $this->assertSame('categories/abc123.png', $category->refresh()->image_path);
     }
 
     public function test_a_foreign_path_in_the_column_is_never_deleted(): void

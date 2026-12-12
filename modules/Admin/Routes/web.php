@@ -45,6 +45,7 @@ use Modules\Admin\Review\Livewire\ReviewList;
 use Modules\Admin\Review\Livewire\ReviewModeration;
 use Modules\Admin\Seller\Http\Controllers\SellerDocumentController;
 use Modules\Admin\Seller\Livewire\InactiveSellerList;
+use Modules\Admin\Seller\Livewire\SellerCategoryForm;
 use Modules\Admin\Seller\Livewire\SellerCommissionForm;
 use Modules\Admin\Seller\Livewire\SellerList;
 use Modules\Admin\Seller\Livewire\SellerReview;
@@ -106,6 +107,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('inactive', InactiveSellerList::class)->name('inactive');
             Route::get('{id}', SellerReview::class)->whereNumber('id')->name('review');
             Route::get('{id}/zone', SellerZoneForm::class)->whereNumber('id')->name('zone');
+            Route::get('{id}/category', SellerCategoryForm::class)->whereNumber('id')->name('category');
             Route::get('{id}/commission', SellerCommissionForm::class)
                 ->whereNumber('id')
                 ->name('commission');

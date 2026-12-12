@@ -28,8 +28,6 @@ use Modules\Admin\Cms\Livewire\CmsPageList;
 use Modules\Admin\Gst\Livewire\GstRateList;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
 use Modules\Seller\Catalog\Livewire\ItemList as SellerItemList;
-use Modules\Seller\Catalog\Livewire\ProductCategoryList;
-use Modules\Seller\Catalog\Livewire\ServiceCategoryList;
 use Modules\Seller\Catalog\Livewire\ServiceList;
 use Modules\Seller\Marketing\Livewire\CouponList;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -37,7 +35,7 @@ use ReflectionClass;
 use ReflectionMethod;
 use Symfony\Component\Finder\Finder;
 use Tests\Smoke\Concerns\BuildsASellerStore;
-use Tests\Smoke\Concerns\MakesSellerCategories;
+use Tests\Smoke\Concerns\MakesSubcategories;
 use Tests\TestCase;
 
 /**
@@ -49,7 +47,7 @@ use Tests\TestCase;
  */
 final class ImportSampleFilesSmokeTest extends TestCase
 {
-    use BuildsASellerStore, MakesSellerCategories, RefreshDatabase;
+    use BuildsASellerStore, MakesSubcategories, RefreshDatabase;
 
     /** Every import-enabled list: class => [route, who opens it]. */
     private const SCREENS = [
@@ -61,8 +59,6 @@ final class ImportSampleFilesSmokeTest extends TestCase
         SubscriptionPlanList::class => ['admin.subscription.plan.index', 'admin'],
         SellerItemList::class => ['seller.item.index', 'seller'],
         ServiceList::class => ['seller.service.index', 'seller'],
-        ProductCategoryList::class => ['seller.product-category.index', 'seller'],
-        ServiceCategoryList::class => ['seller.service-category.index', 'seller'],
         CouponList::class => ['seller.coupon.index', 'seller'],
     ];
 
@@ -145,7 +141,8 @@ final class ImportSampleFilesSmokeTest extends TestCase
     {
         $this->store->forceFill(['slug' => 'fresh-mart'])->save();
         Category::query()->create([
-            'super_category_id' => $this->vertical->id, 'name' => 'Fresh Fruits', 'slug' => 'fresh-fruits', 'sort_order' => 2, 'is_active' => true,
+            'super_category_id' => $this->vertical->id, 'parent_id' => $this->store->category_id,
+            'name' => 'Fresh Fruits', 'slug' => 'fresh-fruits', 'sort_order' => 2, 'is_active' => true,
         ]);
 
         $this->assertRoundTrip(AdminItemList::class, 'admin');

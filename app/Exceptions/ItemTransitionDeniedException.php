@@ -16,4 +16,9 @@ final class ItemTransitionDeniedException extends RuntimeException
             "A {$current->label()} item cannot be moved to {$target->label()}."
         );
     }
+
+    public static function needsSubcategory(): self
+    {
+        return new self('This item is not under a subcategory of its store\'s category yet. The seller must choose one first.');
+    }
 }

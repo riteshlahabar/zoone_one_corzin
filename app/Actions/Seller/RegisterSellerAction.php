@@ -67,8 +67,10 @@ final class RegisterSellerAction
             throw RegistrationBlockedException::verticalUnavailable();
         }
 
-        // The business category must sit in the chosen super-category and be live.
+        // The business category must be a live marketplace (top-level) category
+        // of the chosen super-category.
         $categoryOk = $data->categoryId === null || Category::query()
+            ->roots()
             ->inVertical($vertical->id)
             ->active()
             ->whereKey($data->categoryId)
@@ -106,6 +108,7 @@ final class RegisterSellerAction
             $seller = Seller::query()->create([
                 'user_id' => $owner->id,
                 'super_category_id' => $vertical->id,
+                'category_id' => $data->categoryId,
                 'store_name' => $data->storeName,
                 'slug' => $this->uniqueSlug($data->storeName),
                 'phone' => $data->phone,
@@ -126,10 +129,6 @@ final class RegisterSellerAction
             // instead of letting an unapproved store trade.
             if ($seller->status !== SellerStatus::Pending) {
                 throw RegistrationBlockedException::storeNotPending($seller->status->value);
-            }
-
-            if ($data->categoryId !== null) {
-                $seller->categories()->attach($data->categoryId);
             }
 
             $this->history->handle((int) $seller->id, SellerEvent::Registered, $owner);

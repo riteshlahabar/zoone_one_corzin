@@ -24,7 +24,7 @@ trait ValidatesServiceForm
         return [
             ...$this->kindRules(),
             'form.name' => ['required', 'string', 'max:150'],
-            ...$this->sellerCategoryRules(),
+            ...$this->subcategoryRules(),
             'form.description' => ['nullable', 'string', 'max:2000'],
             'form.price_rupees' => ['required', 'numeric', 'min:1', 'max:'.self::MAX_RUPEES],
             'form.compare_at_rupees' => ['nullable', 'numeric', 'gt:form.price_rupees', 'max:'.self::MAX_RUPEES],
@@ -44,7 +44,7 @@ trait ValidatesServiceForm
             ...$this->kindMessages(),
             'form.name.required' => 'Enter the service name customers will see.',
             'form.name.max' => 'The service name cannot exceed 150 characters.',
-            ...$this->sellerCategoryMessages(),
+            ...$this->subcategoryMessages(),
             'form.description.max' => 'Keep what is included under 2000 characters.',
             'form.price_rupees.required' => 'Enter the starting price in rupees.',
             'form.price_rupees.numeric' => 'The price must be a number, such as 499 or 499.50.',

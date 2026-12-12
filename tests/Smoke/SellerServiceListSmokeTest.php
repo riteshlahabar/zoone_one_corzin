@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Enums\DeliveryType;
-use App\Enums\ItemKind;
 use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Models\Category;
@@ -18,7 +17,6 @@ use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Modules\Seller\Catalog\Livewire\ServiceList;
 use Tests\Smoke\Concerns\BuildsASellerStore;
-use Tests\Smoke\Concerns\MakesSellerCategories;
 use Tests\Smoke\Concerns\ReadsAnExport;
 use Tests\TestCase;
 
@@ -31,7 +29,6 @@ use Tests\TestCase;
 final class SellerServiceListSmokeTest extends TestCase
 {
     use BuildsASellerStore, ReadsAnExport, RefreshDatabase;
-    use MakesSellerCategories;
 
     private Category $category;
 
@@ -47,12 +44,12 @@ final class SellerServiceListSmokeTest extends TestCase
 
         $this->buildApprovedStore('svc-list', SuperCategoryType::Both);
         $this->category = $this->vertical->categories()->create([
+            'parent_id' => $this->marketplaceCategory->id,
             'name' => 'Home', 'slug' => 'home', 'sort_order' => 1, 'is_active' => true,
         ]);
         $this->service = $this->item($this->store, 'service', 'Deep Home Cleaning');
         $this->product = $this->item($this->store, 'product', 'Steel Bottle');
         $this->foreign = $this->item($this->otherStore(), 'service', 'Rival Plumbing');
-        $this->ownCategory($this->category, ItemKind::Service, null, 'home');
         $this->actingAs($this->owner);
     }
 
@@ -170,7 +167,7 @@ final class SellerServiceListSmokeTest extends TestCase
         ]);
 
         return Seller::query()->create([
-            'user_id' => $user->id, 'super_category_id' => $this->vertical->id,
+            'user_id' => $user->id, 'super_category_id' => $this->vertical->id, 'category_id' => $this->marketplaceCategory->id,
             'store_name' => 'Rival Store', 'slug' => 'rival-store', 'phone' => '9900110033',
             'address_line' => '2 Test Road', 'city' => 'Pune', 'state' => 'Maharashtra',
             'pincode' => '411001', 'lat' => '18.52', 'lng' => '73.85', 'zone_radius_km' => '5.00',

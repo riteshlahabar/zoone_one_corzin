@@ -184,7 +184,7 @@ Update the **Decision** column when answered and move the row to *Decided*.
 
 | # | Item | Current implementation | Decision |
 |---|------|------------------------|----------|
-| 8 | Admin CSV product import | `ImportsItems` creates/updates products for any seller, matched by store and category **slug**. Conflicts with "products created through the Seller Panel only" | — |
+| 8 | Admin CSV product import | `ImportsItems` creates/updates products for any seller, matched by store and category **slug** (since rules 9–12 the slug must be a subcategory of that store's category). Conflicts with "products created through the Seller Panel only" | — |
 | 9a | Approve / reject products | `ItemModeration` screen | — |
 | 9b | Bulk reprice by percentage | `DecidesItemsInBulk::applyBulkPrice` | — |
 | 9c | Bulk withdraw | `DecidesItemsInBulk` | — |
@@ -201,26 +201,32 @@ Update the **Decision** column when answered and move the row to *Decided*.
 |---|------|------------------------|----------|
 | 11 | Slug columns | Present on `super_categories`, `categories`, `sellers`, `items`, `cms_pages`. Not to be touched until requested; removal needs a dependency audit and proposal first (admin CSV import in #8 depends on them) | — |
 
-#### Categories and subcategories (rules 9–12)
-
-Current structure found in the code:
-
-- `super_categories` holds three fixed types: **Product**, **Services**, **Both**. Registration asks for the type first, then a business category.
-- `categories` holds the admin categories. It has `super_category_id`, `parent_id`, `slug`, `icon`, `image_path`, `sort_order` and `is_active`. The admin form only creates **top-level** categories, so there is no admin UI for subcategories. Name uniqueness is enforced on `(super_category_id, slug)`, not per parent.
-- `category_seller` is a many-to-many pivot linking a seller to categories. Registration attaches one row.
-- `seller_categories` holds **seller-created** "Product categories" and "Service categories", each mapped to an admin category. The product form makes the seller pick one of these. 32 files use them, and `items` stores both `category_id` and `seller_category_id`.
-- The test DB has 0 categories (the seeder only creates the 3 types).
+#### Found while implementing (not yet fixed)
 
 | # | Item | Current implementation | Decision |
 |---|------|------------------------|----------|
-| 12 | Product / Services / Both types | Level above marketplace categories, chosen first at registration. Keep it as-is, or remove? | — |
-| 13 | Seller's one marketplace category | Many-to-many pivot `category_seller`. Proposal: replace it with a `sellers.category_id` column (one category per seller), move existing pivot rows into it, then drop the pivot | — |
-| 14 | Subcategories | Proposal: reuse `categories` — category = row with `parent_id` NULL, subcategory = row whose parent is a top-level category, so exactly 2 levels, enforced in code. Add admin subcategory CRUD. Validate unique name per parent | — |
-| 15 | Seller-created categories | Conflicts with rule 11. Proposal: remove `seller_categories`, `items.seller_category_id` and the seller "Product/Service categories" screens completely. The product form gets an admin-subcategory dropdown; `items.category_id` = subcategory (validated on the backend against the seller's category). The marketplace category is derived via `parent_id`, not stored | — |
-| 16 | Existing products when #15 changes | Items currently point to top-level categories. They need a subcategory: assign by admin, or set to draft until the seller picks one? | — |
-| 17 | Category change for an existing seller (rule 10) | Options: admin-only and blocked while the seller has products; or allowed, with existing products moved to draft until re-categorised | — |
-| 18 | Category fields | Keep `image_path`, `sort_order`, `is_active`? Remove `icon` (still a column and in `$fillable`)? Slug is covered by #11 | — |
+| 19 | Messages from table row actions and imports are not shown | A blocked delete (e.g. a category with subcategories) or a failed import is correctly refused, but its error message never appears — it is lost after the Livewire update. Affects every admin/seller list (super categories too), so it is a shared-component issue, not a category one | — |
+| 20 | Regression tests for rules 10–12 | The three test files for the removed seller-category features were deleted. Proposed (needs approval): one focused test file for subcategory rules — form shows only the store's subcategories, a foreign/top-level id is refused, admin category change is blocked when the store has products, migrated items stay draft until re-filed | — |
 
 ### Decided
 
-_None yet._
+| # | Item | Decision (12-12-2026) |
+|---|------|-----------------------|
+| 12 | Product / Services / Both type step at registration | Keep it |
+| 13 | One marketplace category per seller | Approved: `sellers.category_id` replaces the `category_seller` pivot |
+| 14 | Subcategories | Approved: two levels in the existing `categories` table, admin subcategory CRUD, names unique per parent |
+| 15 | Seller-created categories | Approved: removed completely; products store only their admin subcategory |
+| 16 | Existing products on a top-level category | Moved to Draft until the seller picks a subcategory |
+| 17 | Category change for an existing seller | Admin only, and only while the store has no products or services |
+| 18 | Category fields | Keep image, sort order, active; `icon` column dropped |
+
+## Implemented
+
+### Rules 9–12 — categories and subcategories (12-12-2026)
+
+- **Database** (new migrations, `2026_12_13_1000*`): `sellers.category_id` added and back-filled from the pivot (subcategory links count as their parent; several → the one with most items), pivot dropped; items not under a subcategory of their store's category set to Draft (rejected stay rejected); `items.seller_category_id` and `seller_categories` dropped; `categories.icon` dropped.
+- **Admin › Categories**: one form for categories and subcategories (Parent select lists marketplace categories only). Guards: two levels only; unique name per level; a category with subcategories, sellers or products cannot become a subcategory or change super category; a subcategory with products keeps its parent; delete refused while anything uses it. Category image can now be removed (file deleted).
+- **Admin › Sellers › Marketplace category**: new screen to change a store's category; refused while the store has products/services; recorded in the account history.
+- **Registration**: offers only active marketplace (top-level) categories; stored on `sellers.category_id`.
+- **Seller panel**: Product/Service categories screens, routes, menus, imports and the seller's own category form removed. Add/Edit product and service show only the subcategories of the store's category (no category or seller dropdown); the id is re-checked on save and again in `UpsertItemAction`. Imports use a `subcategory` column. Publishing (seller or admin) is refused until the item sits under a subcategory of its store's category.
+- **Storefront**: store shelf grouped by subcategory; category pages and the services directory include their subcategories; booking questions set on a category apply to its subcategories; GST default falls back from subcategory to its category.

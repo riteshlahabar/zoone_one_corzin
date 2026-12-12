@@ -45,6 +45,7 @@ trait BuildsAStorefront
 
         $this->category = Category::query()->create([
             'super_category_id' => $this->vertical->id,
+            'parent_id' => $this->marketplaceCategory->id,
             'name' => 'Biryani',
             'slug' => 'biryani',
             'sort_order' => 1,
@@ -82,6 +83,7 @@ trait BuildsAStorefront
         return Seller::query()->create([
             'user_id' => $owner->id,
             'super_category_id' => $this->vertical->id,
+            'category_id' => $this->marketplaceCategory->id,
             'store_name' => 'Not Yet Approved Store',
             'slug' => 'not-yet-approved-store',
             'phone' => '9900110099',

@@ -102,7 +102,7 @@ class ItemList extends DataTable
             )
             ->importNotes([
                 'seller_slug' => 'Example only: replace with the slug of an approved store in this marketplace.',
-                'category_slug' => 'Example only: replace with a category slug in that store\'s super category.',
+                'category_slug' => 'Example only: replace with the slug of a subcategory of that store\'s marketplace category.',
                 'slug' => 'An existing slug in that store updates the item; blank makes one from the name.',
             ]);
     }

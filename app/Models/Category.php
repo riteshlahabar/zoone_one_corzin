@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -17,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'super_category_id', 'parent_id', 'name', 'slug',
-    'icon', 'image_path', 'sort_order', 'is_active', 'default_gst_rate_id',
+    'image_path', 'sort_order', 'is_active', 'default_gst_rate_id',
 ])]
 class Category extends Model
 {
@@ -50,9 +49,10 @@ class Category extends Model
         return $this->hasMany(self::class, 'parent_id')->orderBy('sort_order')->orderBy('name');
     }
 
-    public function sellers(): BelongsToMany
+    /** Stores registered under this marketplace category. */
+    public function sellers(): HasMany
     {
-        return $this->belongsToMany(Seller::class);
+        return $this->hasMany(Seller::class);
     }
 
     public function items(): HasMany

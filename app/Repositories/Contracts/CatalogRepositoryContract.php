@@ -34,14 +34,17 @@ interface CatalogRepositoryContract
     /** @return array<int, string> id => name, for a select box. */
     public function superCategoryOptions(): array;
 
-    /** Categories of one vertical, flattened depth-first with indented labels. */
-    public function categoryTree(int $superCategoryId): Collection;
+    /**
+     * Every marketplace (top-level) category, labelled "Super category › Name",
+     * for the subcategory parent select. @return array<int, string>
+     */
+    public function rootCategoryOptions(?int $excludeId = null): array;
 
-    /** @return array<int, string> id => indented name, for a parent select box. */
-    public function categoryOptions(int $superCategoryId, ?int $excludeId = null): array;
-
-    /** @return array<int, string> id => name, the active categories of one super-category, in display order. */
+    /** @return array<int, string> id => name, the active marketplace categories of one super-category, in display order. */
     public function activeCategoryOptions(int $superCategoryId): array;
+
+    /** @return array<int, string> id => name, the active subcategories of one marketplace category, in display order. */
+    public function subcategoryOptions(int $categoryId): array;
 
     /** Shared slabs a vertical can default to. @return array<int, string> id => label */
     public function commissionSlabOptions(): array;
@@ -65,12 +68,18 @@ interface CatalogRepositoryContract
 
     public function categorySlugExists(string $slug, int $superCategoryId, ?int $ignoreId = null): bool;
 
+    /**
+     * A subcategory name is unique inside its marketplace category; a
+     * marketplace category name is unique inside its super-category.
+     */
+    public function categoryNameTaken(string $name, ?int $parentId, int $superCategoryId, ?int $ignoreId = null): bool;
+
     /** What blocks a guarded delete. @return array<string, int> label => count */
     public function superCategoryReferences(SuperCategory $superCategory): array;
 
     /** @return array<string, int> label => count */
     public function categoryReferences(Category $category): array;
 
-    /** Every descendant id of a category, itself excluded. @return list<int> */
+    /** Every subcategory id of a category (none for a subcategory). @return list<int> */
     public function descendantIds(Category $category): array;
 }

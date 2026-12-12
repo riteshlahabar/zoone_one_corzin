@@ -22,7 +22,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -31,7 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * app/Actions/Seller, never through a mass assignment on this model.
  */
 #[Fillable([
-    'user_id', 'super_category_id', 'store_name', 'slug',
+    'user_id', 'super_category_id', 'category_id', 'store_name', 'slug',
     'phone', 'email', 'gstin', 'fssai',
     'address_line', 'address_line_2', 'landmark', 'city', 'state', 'pincode', 'lat', 'lng',
     'zone_radius_km', 'delivery_type', 'is_open', 'prep_minutes', 'description',
@@ -89,9 +88,10 @@ class Seller extends Model
         return $this->belongsTo(SuperCategory::class);
     }
 
-    public function categories(): BelongsToMany
+    /** The one marketplace category this store sells in. */
+    public function category(): BelongsTo
     {
-        return $this->belongsToMany(Category::class);
+        return $this->belongsTo(Category::class);
     }
 
     public function documents(): HasMany

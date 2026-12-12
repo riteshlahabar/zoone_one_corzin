@@ -13,8 +13,8 @@ use App\Actions\Catalog\RejectItemAction;
 use App\Actions\Catalog\ToggleStockAction;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\DeliveryType;
-use App\Enums\SuperCategoryType;
 use App\Enums\ItemStatus;
+use App\Enums\SuperCategoryType;
 use App\Enums\UserRole;
 use App\Exceptions\DeleteBlockedException;
 use App\Exceptions\ItemTransitionDeniedException;
@@ -74,8 +74,17 @@ final class ItemCatalogSmokeTest extends TestCase
             'default_commission_slab_id' => $slab->id,
         ])->save();
 
+        $marketplace = Category::query()->create([
+            'super_category_id' => $vertical->id,
+            'name' => 'Food',
+            'slug' => 'food',
+            'sort_order' => 0,
+            'is_active' => true,
+        ]);
+
         $this->category = Category::query()->create([
             'super_category_id' => $vertical->id,
+            'parent_id' => $marketplace->id,
             'name' => 'Biryani',
             'slug' => 'biryani',
             'sort_order' => 1,
@@ -93,6 +102,7 @@ final class ItemCatalogSmokeTest extends TestCase
         $this->seller = Seller::query()->create([
             'user_id' => $owner->id,
             'super_category_id' => $vertical->id,
+            'category_id' => $marketplace->id,
             'store_name' => 'Catalog Kitchen',
             'slug' => 'catalog-kitchen',
             'phone' => '9900110033',

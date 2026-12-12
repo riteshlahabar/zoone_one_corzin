@@ -25,12 +25,16 @@ trait HandlesCategoryImage
 
     public ?TemporaryUploadedFile $image = null;
 
+    /** Ticked by the Remove button: the saved image is deleted on save. */
+    public bool $removeImage = false;
+
     /** The stored path, read from the row on mount — never from the browser. */
     #[Locked]
     public ?string $currentImage = null;
 
     public function updatedImage(): void
     {
+        $this->removeImage = false;
         $this->validateOnly('image', $this->imageRules(), $this->imageMessages());
     }
 
@@ -82,6 +86,10 @@ trait HandlesCategoryImage
 
     protected function saveImage(Category|SuperCategory $record): void
     {
-        app(SaveCategoryImageAction::class)->handle($record, $this->image);
+        if ($this->image !== null) {
+            app(SaveCategoryImageAction::class)->handle($record, $this->image);
+        } elseif ($this->removeImage) {
+            app(SaveCategoryImageAction::class)->remove($record);
+        }
     }
 }

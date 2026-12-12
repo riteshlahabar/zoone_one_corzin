@@ -95,9 +95,7 @@ final class AccountProfileForm extends ResourceForm
                 Field::password('password_confirmation', 'Repeat new password')->width(4),
             ])
             ->submitLabel('Save profile')
-            ->cancelRoute('seller.kyc')
-            // Which admin categories the store sells in: its own card and form.
-            ->after('seller-account::partials.marketplace-categories-slot');
+            ->cancelRoute('seller.kyc');
     }
 
     protected function rules(): array

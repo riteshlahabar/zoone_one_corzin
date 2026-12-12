@@ -57,7 +57,7 @@ enum SellerEvent: string
             self::WithdrawalApproved => 'Withdrawal approved',
             self::WithdrawalRejected => 'Withdrawal rejected',
             self::CouponDeactivated => 'Coupon deactivated',
-            self::MarketplaceCategoriesChanged => 'Marketplace categories changed',
+            self::MarketplaceCategoriesChanged => 'Marketplace category changed',
         };
     }
 

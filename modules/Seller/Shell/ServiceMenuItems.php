@@ -32,12 +32,11 @@ final class ServiceMenuItems
         return [[
             'label' => 'Services',
             'icon' => 'calendar',
-            'active' => ['seller.service.*', 'seller.service-category.*', 'seller.booking.*', 'seller.enquiry.*'],
+            'active' => ['seller.service.*', 'seller.booking.*', 'seller.enquiry.*'],
             'badge' => $badge,
             'badgeColour' => 'danger',
             'children' => [
                 ['label' => 'All services', 'route' => 'seller.service.index', 'active' => ['seller.service.index', 'seller.service.edit']],
-                ['label' => 'Service categories', 'route' => 'seller.service-category.index', 'active' => 'seller.service-category.*'],
                 ['label' => 'Add service', 'route' => 'seller.service.create', 'active' => 'seller.service.create'],
                 [
                     'label' => 'Bookings',

@@ -27,11 +27,11 @@ use Throwable;
  */
 trait ImportsOwnServices
 {
-    use ResolvesOwnCategoryName, WithCrudImport;
+    use ResolvesSubcategoryName, WithCrudImport;
 
     /** The expected header, in order. Deliberately without a seller column. */
     public const IMPORT_COLUMNS = [
-        'category', 'name', 'slug', 'price_rupees', 'compare_at_rupees', 'duration_min_minutes',
+        'subcategory', 'name', 'slug', 'price_rupees', 'compare_at_rupees', 'duration_min_minutes',
         'duration_max_minutes', 'serves_at_customer', 'serves_at_provider', 'visit_fee_rupees', 'is_in_stock',
     ];
 
@@ -45,7 +45,7 @@ trait ImportsOwnServices
         $longest = SaveServicePackageAction::MAX_DURATION_MINUTES;
 
         return [
-            'category' => ['required', 'string', 'max:50'],
+            'subcategory' => ['required', 'string', 'max:120'],
             'name' => ['required', 'string', 'max:150'],
             'slug' => ['nullable', 'string', 'max:160', 'alpha_dash'],
             'price_rupees' => ['required', 'numeric', 'min:1', 'max:'.self::MAX_SERVICE_RUPEES],
@@ -62,7 +62,7 @@ trait ImportsOwnServices
     protected function importMessages(): array
     {
         return [
-            'category.required' => 'Every row needs a category: the name of one of your service categories.',
+            'subcategory.required' => 'Every row needs a subcategory: the name of a subcategory of your category.',
             'name.required' => 'Every row needs a service name.',
             'slug.alpha_dash' => 'A slug may hold only letters, numbers and hyphens.',
             'price_rupees.required' => 'Every row needs a starting price in rupees.',
@@ -112,7 +112,7 @@ trait ImportsOwnServices
             // Never from the file: this line keeps the import inside the store.
             'seller_id' => $sellerId,
             'kind' => ItemKind::Service,
-            'seller_category_id' => $this->sellerCategoryIdForName((string) $row['category'], ItemKind::Service),
+            'category_id' => $this->subcategoryIdForName((string) $row['subcategory']),
             'name' => $row['name'],
             'slug' => $existing?->slug ?? app(ItemSlug::class)->free($slug !== '' ? $slug : (string) $row['name'], $sellerId),
             'unit_label' => 'service',
@@ -144,14 +144,14 @@ trait ImportsOwnServices
      */
     private function ownServiceSample(): array
     {
-        $category = $this->sampleCategoryName(ItemKind::Service, 'Home Cleaning');
+        $subcategory = $this->sampleSubcategoryName('Home Cleaning');
 
         return [
-            ['category' => $category, 'name' => 'Full Home Deep Cleaning', 'slug' => 'full-home-deep-cleaning',
+            ['subcategory' => $subcategory, 'name' => 'Full Home Deep Cleaning', 'slug' => 'full-home-deep-cleaning',
                 'price_rupees' => '2499', 'compare_at_rupees' => '2999', 'duration_min_minutes' => '180',
                 'duration_max_minutes' => '240', 'serves_at_customer' => 'yes', 'serves_at_provider' => 'no',
                 'visit_fee_rupees' => '0', 'is_in_stock' => 'yes'],
-            ['category' => $category, 'name' => 'Sofa Shampoo Cleaning (5 seats)', 'slug' => 'sofa-shampoo-cleaning',
+            ['subcategory' => $subcategory, 'name' => 'Sofa Shampoo Cleaning (5 seats)', 'slug' => 'sofa-shampoo-cleaning',
                 'price_rupees' => '899.00', 'duration_min_minutes' => '60', 'duration_max_minutes' => '90',
                 'serves_at_customer' => 'yes', 'serves_at_provider' => 'no', 'visit_fee_rupees' => '49', 'is_in_stock' => 'yes'],
         ];
@@ -159,7 +159,7 @@ trait ImportsOwnServices
 
     /** @var array<string, string> */
     private const SAMPLE_NOTES = [
-        'category' => 'Name of one of your own service categories (create it first).',
+        'subcategory' => 'Name of a subcategory of your marketplace category (ask ZooneOne to add one).',
         'slug' => 'An existing slug updates that service; blank makes one from the name.',
         'duration_min_minutes' => 'Shortest time the service takes, in minutes (15 or more).',
         'duration_max_minutes' => 'Longest time, in minutes; not less than the shortest.',

@@ -187,8 +187,12 @@ final class ServiceRepository implements ServiceRepositoryContract
 
     public function questionsForCategory(int $categoryId): Collection
     {
+        // Questions are set on a marketplace category; a service filed under
+        // one of its subcategories asks them too.
+        $parentId = Category::query()->whereKey($categoryId)->value('parent_id');
+
         return BookingQuestion::query()
-            ->where('category_id', $categoryId)
+            ->whereIn('category_id', array_values(array_filter([$categoryId, $parentId === null ? null : (int) $parentId])))
             ->orderBy('position')
             ->orderBy('id')
             ->get();
@@ -213,8 +217,22 @@ final class ServiceRepository implements ServiceRepositoryContract
             ->whereHas('packages', fn (Builder $package) => $this->bookablePackage($package));
 
         if ($categoryIds !== []) {
-            $item->whereIn('category_id', $categoryIds);
+            $item->whereIn('category_id', $this->withSubcategories($categoryIds));
         }
+    }
+
+    /**
+     * A marketplace category stands for its subcategories too: services are
+     * filed under subcategories (rules 11–12).
+     *
+     * @param  list<int>  $categoryIds
+     * @return list<int>
+     */
+    private function withSubcategories(array $categoryIds): array
+    {
+        $children = Category::query()->whereIn('parent_id', $categoryIds)->pluck('id')->map(fn ($id): int => (int) $id)->all();
+
+        return array_values(array_unique([...$categoryIds, ...$children]));
     }
 
     /**
@@ -254,7 +272,7 @@ final class ServiceRepository implements ServiceRepositoryContract
             ->whereNotNull('pkg.duration_max_minutes');
 
         if ($categoryIds !== []) {
-            $query->whereIn('svc.category_id', $categoryIds);
+            $query->whereIn('svc.category_id', $this->withSubcategories($categoryIds));
         }
 
         return $query;

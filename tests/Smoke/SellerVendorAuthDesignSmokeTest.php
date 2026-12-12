@@ -90,7 +90,7 @@ final class SellerVendorAuthDesignSmokeTest extends TestCase
 
         $this->fillTheForm(['categoryId' => $category->id])->call('submit')->assertHasNoErrors();
 
-        $this->assertSame([$category->id], Seller::query()->firstOrFail()->categories()->pluck('categories.id')->all());
+        $this->assertSame((int) $category->id, (int) Seller::query()->firstOrFail()->category_id);
     }
 
     public function test_a_category_from_another_super_category_is_refused(): void

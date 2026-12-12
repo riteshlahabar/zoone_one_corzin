@@ -13,14 +13,17 @@ use App\Livewire\Crud\ResourceForm;
 use App\Models\Category;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\GstRateRepositoryContract;
+use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use Livewire\Attributes\Layout;
 use Modules\Admin\Category\Livewire\Concerns\HandlesCategoryImage;
 
 /**
- * Menu 2 — create and edit a category under Product, Services or Both. The
- * slug follows the name (unique inside its super category); a new category is
- * always top-level. The image replaces the old icon field.
+ * Menu 2 — create and edit a marketplace category or a subcategory.
+ *
+ * Leave Parent empty for a marketplace category (it needs a super category:
+ * Product, Services or Both). Pick a parent for a subcategory; it takes the
+ * parent's super category. Two levels only — the actions enforce it.
  */
 #[Layout('cuba.layouts.master')]
 class CategoryForm extends ResourceForm
@@ -47,6 +50,7 @@ class CategoryForm extends ResourceForm
         $this->currentImage = $record->image_path;
         $this->fillForm([
             'super_category_id' => (string) $record->super_category_id,
+            'parent_id' => (string) ($record->parent_id ?? ''),
             'name' => $record->name,
             'sort_order' => (string) $record->sort_order,
             'is_active' => (bool) $record->is_active,
@@ -57,16 +61,16 @@ class CategoryForm extends ResourceForm
     protected function formConfig(): FormConfig
     {
         $editing = $this->categoryId !== null;
+        $catalog = app(CatalogRepositoryContract::class);
 
-        return FormConfig::make($editing ? 'Edit category' : 'New category')
+        return FormConfig::make($editing ? 'Edit category' : 'New category or subcategory')
             ->section('Details', [
-                Field::select(
-                    'super_category_id',
-                    'Super category',
-                    app(CatalogRepositoryContract::class)->superCategoryOptions(),
-                )->required()->width(4)
+                Field::select('parent_id', 'Parent category', $catalog->rootCategoryOptions($this->categoryId))->width(4)
+                    ->placeholder('None — a marketplace category')
+                    ->hint('Pick a marketplace category to make this a subcategory of it.'),
+                Field::select('super_category_id', 'Super category', $catalog->superCategoryOptions())->width(4)
                     ->placeholder('Product, Services or Both')
-                    ->hint('Product, Services or Both.'),
+                    ->hint('Needed for a marketplace category. A subcategory follows its parent.'),
                 Field::text('name', 'Name')->required()->width(4),
                 Field::number('sort_order', 'Sort order')->required()->width(4),
                 Field::select('default_gst_rate_id', 'Default GST rate', app(GstRateRepositoryContract::class)->options())->width(4)
@@ -81,7 +85,8 @@ class CategoryForm extends ResourceForm
     protected function rules(): array
     {
         return [
-            'form.super_category_id' => ['required', 'integer', 'exists:super_categories,id'],
+            'form.parent_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->whereNull('parent_id')],
+            'form.super_category_id' => ['required_without:form.parent_id', 'nullable', 'integer', 'exists:super_categories,id'],
             'form.name' => ['required', 'string', 'max:120'],
             'form.sort_order' => ['required', 'integer', 'min:0', 'max:65535'],
             'form.is_active' => ['boolean'],
@@ -93,7 +98,8 @@ class CategoryForm extends ResourceForm
     protected function validationMessages(): array
     {
         return [
-            'form.super_category_id.required' => 'Choose Product, Services or Both for this category.',
+            'form.parent_id.exists' => 'Choose one of the listed marketplace categories as the parent.',
+            'form.super_category_id.required_without' => 'Choose Product, Services or Both for this marketplace category.',
             'form.super_category_id.integer' => 'Choose one of the listed super categories.',
             'form.super_category_id.exists' => 'That super category no longer exists.',
             'form.name.required' => 'Give this category a name.',
@@ -114,29 +120,22 @@ class CategoryForm extends ResourceForm
                 session()->flash('success', "\"{$record->name}\" was created.");
             } else {
                 $record = Category::query()->findOrFail($this->categoryId);
-                app(UpdateCategoryAction::class)->handle($record, $this->dataKeepingParent($record));
+                app(UpdateCategoryAction::class)->handle($record, CategoryData::fromArray($this->form));
                 session()->flash('success', "\"{$record->name}\" was updated.");
             }
 
             $this->saveImage($record);
         } catch (InvalidArgumentException $e) {
-            $this->addError('form.super_category_id', $e->getMessage());
+            $this->addError(match ($e->getCode()) {
+                CreateCategoryAction::FIELD_PARENT => 'form.parent_id',
+                CreateCategoryAction::FIELD_NAME => 'form.name',
+                default => 'form.super_category_id',
+            }, $e->getMessage());
             $this->focusFirstInvalid();
 
             return null;
         }
 
         return route('admin.category.index');
-    }
-
-    /** An existing sub-category keeps its parent unless it moves to another super category. */
-    private function dataKeepingParent(Category $record): CategoryData
-    {
-        $sameVertical = (int) $this->form['super_category_id'] === (int) $record->super_category_id;
-
-        return CategoryData::fromArray([
-            ...$this->form,
-            'parent_id' => $sameVertical ? $record->parent_id : null,
-        ]);
     }
 }
