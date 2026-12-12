@@ -63,8 +63,6 @@
                     <div class="exports">
                         <span class="exportlabel">Export</span>
                         <button type="button" class="btn light" wire:click="export('csv')">CSV</button>
-                        <button type="button" class="btn light" wire:click="export('xlsx')">XLSX</button>
-                        <button type="button" class="btn light" wire:click="export('xls')">XLS</button>
                     </div>
                 </div>
 

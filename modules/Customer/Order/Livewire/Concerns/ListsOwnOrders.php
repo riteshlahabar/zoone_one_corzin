@@ -98,7 +98,7 @@ trait ListsOwnOrders
         $this->resetPage();
     }
 
-    /** CSV, XLSX and XLS of exactly the rows on screen — ExportHandler's job. */
+    /** CSV of exactly the rows on screen — ExportHandler's job. */
     public function export(string $format): ?StreamedResponse
     {
         if (! in_array($format, ExportHandler::FORMATS, true)) {

@@ -14,7 +14,7 @@ use Livewire\Attributes\Url;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Search, sort, server-side pagination and CSV / XLSX / XLS export for the
+ * Search, sort, server-side pagination and CSV export for the
  * engagement lists (wishlist, favourite stores, recently viewed, reviews).
  *
  * The same shape as Modules\Customer\Order\Livewire\Concerns\ListsOwnOrders:

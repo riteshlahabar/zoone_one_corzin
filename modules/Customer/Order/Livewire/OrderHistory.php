@@ -16,7 +16,7 @@ use Livewire\WithPagination;
  * My Orders — the customer's own history.
  *
  * A list screen, so it is server-side paginated, sortable and exportable in
- * CSV, XLSX and XLS; the sort whitelist and the export layout are one
+ * CSV (requirement 12.1); the sort whitelist and the export layout are one
  * TableConfig, reused from the shared CRUD kit. The rows come from
  * OrderRepository::historyQuery(Auth::id()), which is what makes a second
  * customer's order impossible to reach rather than merely hidden.
