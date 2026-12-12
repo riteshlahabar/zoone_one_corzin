@@ -30,7 +30,7 @@
         </p>
 
         @if ($line->isAvailable())
-            <span class="stock">&bull; In stock</span>
+            <span class="stock">&bull; {{ $line->item->businessType() === \App\Enums\BusinessType::Food ? 'Available' : 'In stock' }}</span>
         @else
             <span class="stock out">&bull; {{ $line->unavailableReason }}</span>
         @endif

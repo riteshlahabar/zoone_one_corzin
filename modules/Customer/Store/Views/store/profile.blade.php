@@ -124,7 +124,8 @@
                                 <article class="product">
                                     {{-- The item's own image URL, else the neutral placeholder. --}}
                                     @php($photo = (string) (\App\Support\ItemPhotoUrl::for($item->image_path) ?? ''))
-                                    @php($itemUrl = route('customer.item', ['id' => $item->id]))
+                                    @php($itemUrl = $item->publicUrl())
+                                    @php($tag = \App\Support\PriceTag::for($item))
                                     <a href="{{ $itemUrl }}" wire:navigate tabindex="-1" aria-hidden="true">
                                         <img src="{{ preg_match('#^https?://#i', $photo) === 1 ? $photo : asset('assets/customer/placeholder.svg') }}"
                                             alt="{{ $item->name }}" loading="lazy">
@@ -132,9 +133,14 @@
                                     <div class="productbody">
                                         <h4>@include('customer::catalog.food-dot', ['foodType' => $item->foodType()]) <a href="{{ $itemUrl }}" wire:navigate>{{ $item->name }}</a></h4>
                                         <span class="unit">{{ $item->unit_label }}</span>
-                                        <div><span class="price">{{ $item->listingPriceLabel() }}</span></div>
-                                        <a class="smallbtn" wire:navigate
-                                            href="{{ $itemUrl }}">View item</a>
+                                        <div>@include('customer::catalog.price-tag', ['tag' => $tag])</div>
+                                        <a class="smallbtn" wire:navigate href="{{ $itemUrl }}">
+                                            @if ($item->kind === \App\Enums\ItemKind::Service)
+                                                {{ $tag->quote ? 'Request Quote' : 'Book Now' }}
+                                            @else
+                                                View details
+                                            @endif
+                                        </a>
                                     </div>
                                 </article>
                             @endforeach

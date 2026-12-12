@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Catalog\Livewire\Concerns;
 
+use App\Enums\ItemKind;
 use App\Models\Item;
 use App\Support\ItemPhotoUrl;
+use App\Support\PriceTag;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
@@ -37,11 +39,12 @@ trait BuildsListingCards
             'category' => (string) ($item->category?->name ?? ''),
             'unit' => (string) $item->unit_label,
             'price' => $item->listingPriceLabel(),
+            // Points 53/56: the common price display and the action that fits the listing.
+            'tag' => PriceTag::for($item),
+            'service' => $item->kind === ItemKind::Service,
             'food' => $item->foodType()->value,
             'photo' => self::photo($item->image_path),
-            'url' => Route::has('customer.item')
-                ? route('customer.item', ['id' => (int) $item->id])
-                : null,
+            'url' => Route::has('customer.item') ? $item->publicUrl() : null,
         ];
     }
 

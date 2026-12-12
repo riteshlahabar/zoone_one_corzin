@@ -12,6 +12,7 @@ use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\TopRatedStoreRepositoryContract;
 use App\Support\CategoryImageUrl;
 use App\Support\ItemPhotoUrl;
+use App\Support\PriceTag;
 use Illuminate\Support\Str;
 
 /**
@@ -119,9 +120,10 @@ trait BuildsStorefrontCards
                 'store' => (string) ($item->seller?->store_name ?? ''),
                 'category' => (string) ($item->category?->name ?? ''),
                 'price' => $item->listingPriceLabel(),
+                'tag' => PriceTag::for($item),
                 'food' => $item->foodType()->value,
                 'photo' => self::photo($item->image_path),
-                'url' => route('customer.item', ['id' => (int) $item->id]),
+                'url' => $item->publicUrl(),
             ];
         }
 

@@ -24,15 +24,22 @@
             @endif
         </h3>
         <div class="price-row">
-            <span class="price">{{ $card['price'] }}</span>
+            @include('customer::catalog.price-tag', ['tag' => $card['tag']])
             <span class="unit">{{ $card['unit'] }}</span>
         </div>
-        <button class="add-cart" type="button"
-            wire:click="addToCart({{ $card['id'] }})"
-            wire:loading.attr="disabled"
-            wire:target="addToCart({{ $card['id'] }})">
-            &#65291; Add to Cart
-        </button>
+        {{-- Point 53: Add to Cart for products and food; Book Now or Request Quote for a service. --}}
+        @if ($card['service'])
+            <a class="add-cart" href="{{ $card['url'] }}" wire:navigate>
+                {{ $card['tag']->quote ? 'Request Quote' : 'Book Now' }}
+            </a>
+        @else
+            <button class="add-cart" type="button"
+                wire:click="addToCart({{ $card['id'] }})"
+                wire:loading.attr="disabled"
+                wire:target="addToCart({{ $card['id'] }})">
+                &#65291; Add to Cart
+            </button>
+        @endif
         <div class="delivery">&#8982; Sold by {{ $card['store'] }}</div>
     </div>
 </article>

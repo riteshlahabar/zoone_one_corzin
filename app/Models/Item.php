@@ -228,6 +228,14 @@ class Item extends Model
         return $this->belongsTo(User::class, 'status_changed_by');
     }
 
+    /** Where a customer opens this listing: the service page for a service, else the item page. */
+    public function publicUrl(): string
+    {
+        return $this->kind === ItemKind::Service
+            ? route('customer.services.show', ['id' => (int) $this->id])
+            : route('customer.item', ['id' => (int) $this->id]);
+    }
+
     public function price(): Money
     {
         return Money::fromPaise((int) $this->price_paise);

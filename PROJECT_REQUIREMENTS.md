@@ -4876,3 +4876,10 @@ Ask all necessary questions together before starting implementation.
 - Basket page: one "Proceed to Checkout" button, enabled when every store's basket is ready.
 - **#67 (one online payment for several store orders) is not built yet:** checkout has no online payment today (payment is offline — each order goes straight to its store). It needs the online payment flow switched on first; see the open question.
 - Tests: checkout tests updated; 2 added (two stores → two orders with their own delivery fees; one store under its minimum blocks the whole checkout). Smoke suite 1072 passed. Browser (MariaDB): basket with Old Electro Store + Shree Restaurant → "2 stores, one checkout" → 2 orders placed (commission 10% and 15% respectively), baskets emptied; Shree minimum ₹500 → "Add ₹140.00 more from Shree Restaurant…" and checkout disabled.
+
+### Common price display and listing actions (points 52–57, 12-12-2026)
+
+- `App\Support\PriceTag` + partial `customer::catalog.price-tag`: one price display for products, food and services on the category listing, home page, store page, related items and the service page — selling price, original price struck through and "N% OFF" only for a genuine discount (from the same option's own two prices), "From" for a choice of options or a starting-price service, "Request Quote" for a quotation service (no ₹0). Discount is calculated, never stored, rounded down everywhere.
+- Point 53 actions: products and food → Add to Cart / View details; fixed or starting-price service → Book Now; quotation service → Request Quote. Service cards open the service page, not the product page.
+- Food shows "Available" instead of "In stock" on the item page and in the basket. Item detail page already updates price and discount with the chosen variation.
+- Tests: 2 added to `CustomerCatalogSmokeTest`. Browser (MariaDB): Veg Biryani card "₹220.00 ₹260.00 15% OFF" on category, home and store pages; Paneer Butter Masala "From ₹180.00"; Online Cleaning Consult "₹299.00 · Book Now"; Sofa Deep Clean "Request Quote".

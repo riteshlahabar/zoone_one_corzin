@@ -228,3 +228,8 @@ section{padding:68px 0}
 .acctmenu a:hover,.acctmenu a.active,.acctmenu button:hover{color:var(--orange);background:var(--surface)}
 .acctmenu form{border-top:1px solid var(--line);margin-top:4px}
 .locgps{width:100%;margin-bottom:12px;padding:10px 12px;font-size:13px}
+
+/* --- Common price display (points 53, 56, 57) --------------------------- */
+.ptag{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+.ptag-was{text-decoration:line-through;color:var(--muted);font-size:.85em;font-weight:500}
+.ptag-off{background:var(--orange-soft);color:#d66d00;padding:2px 7px;border-radius:8px;font-size:12px;font-weight:800}

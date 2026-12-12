@@ -283,4 +283,38 @@ final class CustomerCatalogSmokeTest extends TestCase
 
         $this->assertSame(0, app(CartRepositoryContract::class)->unitsForCustomer((int) $this->customer->id));
     }
+
+    /** Points 56–57: one price display — original struck through and % OFF only for a genuine discount. */
+    public function test_cards_show_the_common_price_display(): void
+    {
+        $deal = $this->makePublishedItemIn($this->category, 'Deal pack', '150');
+        $deal->forceFill(['compare_at_price_paise' => 20000])->save();
+        $same = $this->makePublishedItemIn($this->category, 'Same price pack', '90');
+        $same->forceFill(['compare_at_price_paise' => 9000])->save();
+
+        $html = Livewire::test(ItemListing::class, ['category' => 'biryani'])->html();
+
+        $this->assertStringContainsString('<span class="ptag-was">₹200.00</span>', $html);
+        $this->assertStringContainsString('<span class="ptag-off">25% OFF</span>', $html);
+        // Equal prices: only the selling price, never a 0% discount or a struck-through twin.
+        $this->assertStringNotContainsString('0% OFF', $html);
+        $this->assertStringNotContainsString('<span class="ptag-was">₹90.00</span>', $html);
+    }
+
+    /** Point 57: a quotation service shows Request Quote, a starting price shows From, both get a booking action. */
+    public function test_service_prices_follow_their_pricing_type(): void
+    {
+        $service = $this->makePublishedItemIn($this->category, 'Sofa cleaning', '499');
+        $service->forceFill(['kind' => \App\Enums\ItemKind::Service->value, 'price_type' => 'quotation'])->save();
+        $this->assertSame('Request Quote', \App\Support\PriceTag::for($service->refresh())->text());
+
+        $service->forceFill(['price_type' => 'starting_from', 'compare_at_price_paise' => 99900])->save();
+        $tag = \App\Support\PriceTag::for($service->refresh());
+        $this->assertSame('From ₹499.00', $tag->text());
+        $this->assertNull($tag->original, 'A starting price is never shown as a discount.');
+
+        $service->forceFill(['price_type' => 'fixed'])->save();
+        $tag = \App\Support\PriceTag::for($service->refresh());
+        $this->assertSame(50, $tag->percentOff);
+    }
 }

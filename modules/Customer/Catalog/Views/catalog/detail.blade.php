@@ -95,10 +95,10 @@
                     <div class="tax-note">Inclusive of all taxes &middot; delivery is charged at checkout</div>
 
                     @if ($seller->isOpenNow())
-                        <p class="stock-note">&#10003; In stock &middot; {{ $seller->store_name }} is open now</p>
+                        <p class="stock-note">&#10003; {{ $item->businessType() === \App\Enums\BusinessType::Food ? 'Available' : 'In stock' }} &middot; {{ $seller->store_name }} is open now</p>
                     @else
                         <p class="stock-note closed">
-                            &#9201; In stock &middot; {{ $seller->store_name }} is closed right now, so your
+                            &#9201; {{ $item->businessType() === \App\Enums\BusinessType::Food ? 'Available' : 'In stock' }} &middot; {{ $seller->store_name }} is closed right now, so your
                             order will be confirmed when it reopens
                         </p>
                     @endif

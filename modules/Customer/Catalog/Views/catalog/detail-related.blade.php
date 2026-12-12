@@ -19,11 +19,11 @@
 
             <div class="related-grid">
                 @foreach ($strip as $other)
-                    <a class="related-card" href="{{ route('customer.item', ['id' => $other->id]) }}"
+                    <a class="related-card" href="{{ $other->publicUrl() }}"
                         wire:key="strip-{{ $other->id }}">
                         <img src="{{ $imageUrl($other->image_path) }}" alt="{{ $other->name }}" loading="lazy">
                         <b>@include('customer::catalog.food-dot', ['foodType' => $other->foodType()]) {{ $other->name }}</b>
-                        <span class="price">{{ $other->listingPriceLabel() }}</span>
+                        @include('customer::catalog.price-tag', ['tag' => \App\Support\PriceTag::for($other)])
                     </a>
                 @endforeach
             </div>
