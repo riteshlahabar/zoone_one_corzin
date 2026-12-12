@@ -25,6 +25,8 @@ enum SubscriptionState: string
 
     case Rejected = 'rejected';
 
+    case Cancelled = 'cancelled';
+
     public function label(): string
     {
         return match ($this) {
@@ -33,6 +35,7 @@ enum SubscriptionState: string
             self::Running => 'Running',
             self::Expired => 'Expired',
             self::Rejected => 'Rejected',
+            self::Cancelled => 'Cancelled',
         };
     }
 
@@ -44,6 +47,7 @@ enum SubscriptionState: string
             self::Running => 'success',
             self::Expired => 'light',
             self::Rejected => 'danger',
+            self::Cancelled => 'secondary',
         };
     }
 }

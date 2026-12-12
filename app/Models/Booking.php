@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'duration_min_minutes', 'duration_max_minutes',
     'price_paise', 'visit_fee_paise', 'total_paise', 'payment_method',
     'answers', 'notes', 'coupon_id', 'coupon_code', 'discount_paise',
+    'commission_slab_id', 'commission_rate_bps', 'commission_paise', 'seller_payout_paise',
 ])]
 class Booking extends Model
 {
@@ -43,9 +44,14 @@ class Booking extends Model
         'visit_fee_paise' => 'visit_fee',
         'total_paise' => 'total',
         'discount_paise' => 'discount',
+        'commission_paise' => 'commission',
+        'seller_payout_paise' => 'seller_payout',
     ];
 
     public const PAY_AFTER_SERVICE = 'pay_after_service';
+
+    /** Requirement 7.1: paid online when booking. */
+    public const PAY_ONLINE = 'online';
 
     /** @var array<string, mixed> */
     protected $attributes = [

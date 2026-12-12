@@ -8,6 +8,7 @@ use App\Enums\SubscriptionState;
 use App\Enums\SubscriptionStatus;
 use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
+use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Fillable([
     'seller_id', 'subscription_plan_id', 'plan_name',
-    'price_paise', 'duration_days', 'payment_reference',
+    'price_paise', 'duration_days', 'duration_months', 'payment_reference',
 ])]
 class SellerSubscription extends Model
 {
@@ -45,6 +46,10 @@ class SellerSubscription extends Model
             'status' => SubscriptionStatus::class,
             'price' => 'decimal:2',
             'duration_days' => 'integer',
+            'duration_months' => 'integer',
+            'auto_renew' => 'boolean',
+            'auto_renew_consented_at' => 'datetime',
+            'reminder_sent_at' => 'datetime',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'decided_at' => 'datetime',
@@ -80,6 +85,7 @@ class SellerSubscription extends Model
             return match (true) {
                 $this->status === SubscriptionStatus::Pending => SubscriptionState::Pending,
                 $this->status === SubscriptionStatus::Rejected => SubscriptionState::Rejected,
+                $this->status === SubscriptionStatus::Cancelled => SubscriptionState::Cancelled,
                 $this->starts_at !== null && $this->starts_at->greaterThan($now) => SubscriptionState::Scheduled,
                 $this->ends_at !== null && $this->ends_at->lessThanOrEqualTo($now) => SubscriptionState::Expired,
                 default => SubscriptionState::Running,
@@ -95,6 +101,15 @@ class SellerSubscription extends Model
         }
 
         return (int) ceil(now()->diffInSeconds($this->ends_at) / 86400);
+    }
+
+    /** Active and covering this instant, or ended less than $graceDays ago (requirement 6.14). */
+    #[Scope]
+    protected function coversAt(Builder $query, DateTimeInterface $at, int $graceDays): void
+    {
+        $query->where('status', SubscriptionStatus::Active->value)
+            ->where('starts_at', '<=', $at)
+            ->where('ends_at', '>', CarbonImmutable::instance($at)->subDays($graceDays));
     }
 
     /** Active and covering this instant. */

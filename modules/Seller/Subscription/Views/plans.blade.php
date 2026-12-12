@@ -18,6 +18,24 @@
                                 Runs until <strong>{{ IstDate::dateTime($running->ends_at) }}</strong> IST
                                 · {{ $running->daysLeft() }} {{ Str::plural('day', $running->daysLeft()) }} left
                             </p>
+                            {{-- Requirements 6.9–6.12: automatic renewal, with consent. --}}
+                            <div class="zo-subs-pending mt-2" data-auto-renew>
+                                @if ($running->auto_renew)
+                                    <p class="mb-1 f-w-600"><i class="fa-solid fa-rotate"></i> Automatic renewal is on</p>
+                                    <p class="mb-2 f-12">Renews for {{ $running->duration_months ?? 1 }} month(s) when this period ends. Consent given {{ IstDate::dateTime($running->auto_renew_consented_at) }}.</p>
+                                    <button type="button" class="btn btn-outline-danger btn-sm" wire:click="turnOffAutoRenew" wire:loading.attr="disabled">Turn off automatic renewal</button>
+                                @elseif ($online)
+                                    <p class="mb-1 f-w-600">Automatic renewal is off</p>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="autoRenewConsent" wire:model="autoRenewConsent">
+                                        <label class="form-check-label f-12" for="autoRenewConsent">I agree that ZooneOne may charge the plan price through Razorpay each time this plan renews, until I turn renewal off.</label>
+                                    </div>
+                                    @error('autoRenewConsent') <p class="text-danger f-12 mb-2">{{ $message }}</p> @enderror
+                                    <button type="button" class="btn btn-primary btn-sm" wire:click="turnOnAutoRenew" wire:loading.attr="disabled">Turn on automatic renewal</button>
+                                @else
+                                    <p class="mb-0 f-12">Renew manually before it ends. Automatic renewal needs online payment.</p>
+                                @endif
+                            </div>
                         @elseif ($mayPublish)
                             <p class="mb-1 f-light text-uppercase f-12 f-w-600">Subscription</p>
                             <h3 class="mb-1">No plan needed yet</h3>
@@ -164,25 +182,12 @@
              signature before anything changes. --}}
         @script
             <script>
-                const zoOpen = (options) => {
-                    const start = () => {
-                        const rzp = new window.Razorpay({
-                            ...options,
-                            handler: (r) => $wire.confirmRazorpay(r.razorpay_order_id, r.razorpay_payment_id, r.razorpay_signature),
-                            modal: { ondismiss: () => $wire.$refresh() },
-                        });
-                        rzp.open();
-                    };
-
-                    if (window.Razorpay) {
-                        return start();
-                    }
-
-                    const tag = document.createElement('script');
-                    tag.src = 'https://checkout.razorpay.com/v1/checkout.js';
-                    tag.onload = start;
-                    document.head.appendChild(tag);
-                };
+                @include('payment.zo-pay-js')
+                const zoOpen = (options) => window.zoPay(
+                    options,
+                    (r) => $wire.confirmRazorpay(r.razorpay_order_id, r.razorpay_payment_id, r.razorpay_signature),
+                    () => $wire.$refresh(),
+                );
 
                 $wire.on('zo-razorpay-open', (event) => zoOpen(event.options));
             </script>

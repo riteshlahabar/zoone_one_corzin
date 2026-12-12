@@ -28,5 +28,7 @@ final class PlaceBookingData
         public readonly ?string $notes = null,
         /** A seller coupon code; re-checked by PlaceBookingAction. */
         public readonly ?string $couponCode = null,
+        // Requirement 7.1: pay online now, or pay the provider after the service.
+        public readonly bool $payOnline = false,
     ) {}
 }

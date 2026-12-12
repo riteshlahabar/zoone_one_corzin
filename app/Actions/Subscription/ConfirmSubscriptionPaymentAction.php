@@ -7,6 +7,8 @@ namespace App\Actions\Subscription;
 use App\Enums\SubscriptionStatus;
 use App\Exceptions\SubscriptionBlockedException;
 use App\Models\SellerSubscription;
+use App\Payment\Gateways\SimulatedGateway;
+use App\Payment\OnlinePayments;
 use App\Payment\Razorpay\RazorpayClient;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -32,7 +34,7 @@ final class ConfirmSubscriptionPaymentAction
     {
         if ($subscription->gateway_order_id === null
             || ! hash_equals((string) $subscription->gateway_order_id, $orderId)
-            || ! $this->razorpay->paymentSignatureIsValid($orderId, $paymentId, $signature)) {
+            || ! $this->signatureIsValid($orderId, $paymentId, $signature)) {
             throw new SubscriptionBlockedException('We could not verify this payment. If money left your account, it will be confirmed automatically within a few minutes.');
         }
 
@@ -53,9 +55,16 @@ final class ConfirmSubscriptionPaymentAction
         return $this->settle($subscription, $paymentId);
     }
 
+    private function signatureIsValid(string $orderId, string $paymentId, string $signature): bool
+    {
+        return app(OnlinePayments::class)->isSimulated()
+            ? SimulatedGateway::signatureIsValid($orderId, $paymentId, $signature)
+            : $this->razorpay->paymentSignatureIsValid($orderId, $paymentId, $signature);
+    }
+
     private function settle(SellerSubscription $subscription, string $paymentId): SellerSubscription
     {
-        if (preg_match('/^pay_[A-Za-z0-9]+$/', $paymentId) !== 1) {
+        if (preg_match('/^(sim_)?pay_[A-Za-z0-9]+$/', $paymentId) !== 1) {
             throw new SubscriptionBlockedException('That is not a Razorpay payment.');
         }
 

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * verified_at / rejected_at / rejection_reason are not fillable: only
  * VerifySellerDocumentAction and RejectSellerDocumentAction set them.
  */
-#[Fillable(['seller_account_id', 'type', 'original_name', 'path', 'mime', 'size_bytes'])]
+#[Fillable(['seller_account_id', 'seller_id', 'type', 'original_name', 'path', 'mime', 'size_bytes'])]
 class SellerDocument extends Model
 {
     protected function casts(): array

@@ -73,7 +73,9 @@ enum PaymentStatus: string
         return match ($this) {
             self::Created => [self::Paid, self::Failed],
             self::Paid => [self::Refunded],
-            self::Failed, self::Refunded => [],
+            // A capture that lands after the unpaid sweep is still recorded, then refunded.
+            self::Failed => [self::Paid],
+            self::Refunded => [],
         };
     }
 }

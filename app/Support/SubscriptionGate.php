@@ -4,24 +4,32 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Enums\RevenueModel;
+use App\Models\BusinessSetting;
+use App\Models\Seller;
+use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Does this store need a running plan, and has it got one?
  *
- * Once an admin offers at least one active plan, a store without a running
- * plan may not publish, and it disappears from the storefront entirely —
- * store page, products, services, cart and checkout (decided 09-12-2026:
- * "expired plan hides the store and all products"). The seller panel stays
- * open so the owner can renew.
+ * Consolidated requirements 6: the answer depends on the store's revenue
+ * model. A Commission-only store never needs a plan. The other two need one
+ * once an admin offers at least one active plan (until then the gate is open:
+ * a marketplace with nothing to buy cannot ask anyone to buy it).
  *
- * Until any plan is offered the gate is open: a marketplace with nothing to
- * buy cannot ask anyone to buy it. Answers are cached per instance, because a
- * bulk publish asks once per row.
+ * - Publishing needs a paid, running period — a pending or failed payment
+ *   never counts (4.12).
+ * - Selling (store visible, cart, checkout) carries on through the grace
+ *   period after expiry (6.14–6.15); after it the store is unpublished by
+ *   `subscriptions:enforce` (6.16).
+ *
+ * Answers are cached per instance, because a bulk check asks once per row.
  */
 final class SubscriptionGate
 {
-    /** @var array<int, bool> */
+    /** @var array<string, bool> */
     private array $answers = [];
 
     private ?bool $enforced = null;
@@ -33,19 +41,47 @@ final class SubscriptionGate
         return $this->enforced ??= $this->subscriptions->hasActivePlans();
     }
 
-    /** True when the store has a running plan, or no plan is required yet. */
-    public function allowsPublishing(int $sellerId): bool
+    public function graceDays(): int
     {
-        if (! $this->enforced()) {
-            return true;
-        }
+        $days = app(BusinessSettingRepositoryContract::class)->current()->subscription_grace_days ?? null;
 
-        return $this->answers[$sellerId] ??= $this->subscriptions->runningFor($sellerId) !== null;
+        return max(0, (int) ($days ?? BusinessSetting::DEFAULTS['subscription_grace_days']));
     }
 
-    /** May customers see and buy from this store? The same answer as publishing. */
+    public function needsPlan(int $sellerId): bool
+    {
+        if (! $this->enforced()) {
+            return false;
+        }
+
+        $model = Seller::query()->whereKey($sellerId)->first(['id', 'revenue_model'])?->revenue_model;
+
+        return ($model ?? RevenueModel::SubscriptionCommission)->needsSubscription();
+    }
+
+    public function allowsPublishing(int $sellerId): bool
+    {
+        return $this->answers['p'.$sellerId] ??= ! $this->needsPlan($sellerId)
+            || $this->subscriptions->runningFor($sellerId) !== null;
+    }
+
     public function allowsSelling(int $sellerId): bool
     {
-        return $this->allowsPublishing($sellerId);
+        return $this->answers['s'.$sellerId] ??= ! $this->needsPlan($sellerId)
+            || $this->subscriptions->coveringFor($sellerId, $this->graceDays()) !== null;
+    }
+
+    /** The storefront's version of allowsSelling, for a sellers query. */
+    public function constrainToSelling(Builder $sellers): void
+    {
+        if (! $this->enforced()) {
+            return;
+        }
+
+        $grace = $this->graceDays();
+
+        $sellers->where(fn (Builder $q) => $q
+            ->where('sellers.revenue_model', RevenueModel::CommissionOnly->value)
+            ->orWhereHas('subscriptions', fn (Builder $plan) => $plan->coversAt(now(), $grace)));
     }
 }

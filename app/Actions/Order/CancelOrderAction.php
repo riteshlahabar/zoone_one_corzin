@@ -6,6 +6,7 @@ namespace App\Actions\Order;
 
 use App\Actions\Coupon\ReleaseCouponRedemptionAction;
 use App\Actions\Order\Concerns\ChangesOrderStatus;
+use App\Actions\Payment\RefundIfPaidOnlineAction;
 use App\Enums\OrderActor;
 use App\Enums\OrderStatus;
 use App\Models\Order;
@@ -33,7 +34,7 @@ final class CancelOrderAction
 
         // Cancellation is refused once dispatched, so the goods are still in
         // the shop and the stock goes back with the move.
-        return DB::transaction(function () use ($order, $actor, $reason, $by): Order {
+        $cancelled = DB::transaction(function () use ($order, $actor, $reason, $by): Order {
             $cancelled = $this->applyStatus(
                 order: $order,
                 target: OrderStatus::Cancelled,
@@ -47,5 +48,9 @@ final class CancelOrderAction
 
             return $cancelled;
         });
+
+        app(RefundIfPaidOnlineAction::class)->handle($cancelled, 'Order cancelled: '.$reason);
+
+        return $cancelled->refresh();
     }
 }

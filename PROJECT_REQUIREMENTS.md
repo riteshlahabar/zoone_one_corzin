@@ -5401,3 +5401,18 @@ Final instruction: Do not silently skip any approved requirement. If something c
 6. `seller_documents.seller_id` (nullable) — FSSAI document of one food store, reviewed with the existing verify/reject flow.
 7. `bookings` commission columns (`commission_slab_id`, `commission_rate_bps`, `commission`, `seller_payout`); `seller_ledger_entries.booking_id`, `payout_lines.booking_id` (nullable).
 8. New tables `support_tickets`, `support_ticket_messages`.
+
+### Answers to the 10 questions (12-12-2026, recorded as given)
+
+1. Database changes: Yes, approve all 8 database changes listed in the MD: link multiple store orders to one customer payment; store-level revenue model; subscription plan duration in months and category associations; automatic renewal fields; configurable grace days and favicon setting; FSSAI document per Food store; commission on bookings; support ticket tables.
+2. Existing stores' revenue model: Subscription + Commission. Keep the same model as today for existing stores.
+3. Multiple categories in one store: The subscription plan should follow the store's main category.
+4. Subscription plan categories: One subscription plan can be linked to multiple categories.
+5. Existing subscription plans: Convert existing durations from days to months, using 30 days = 1 month. Preserve existing subscription data as safely as possible.
+6. COD commission: The store's delivery person collects cash from the customer. The applicable commission should be deducted from that store's wallet.
+7. Failed or unfinished online payment: Automatically cancel the unpaid order after 30 minutes. Ensure successful payments are not affected by this cancellation process.
+8. Removing a category with existing listings: Block category removal until all associated listings are moved to another valid category or removed.
+9. Automatic Razorpay plans: Yes. Automatically create the corresponding Razorpay plan for each subscription plan. Handle API errors and avoid duplicate Razorpay plans.
+10. Razorpay credentials and testing: Use a simulated payment gateway for development and initial testing. Once I add "RAZORPAY_KEY_ID" and "RAZORPAY_KEY_SECRET" to the local ".env", perform a real Razorpay test-mode integration test.
+
+**Schema notes that follow from these answers:** answer 4 (one plan, several categories) needs a pivot `subscription_plan_categories` in place of a single `subscription_plans.category_id`; answer 9 (no duplicate Razorpay plans) needs `subscription_plans.gateway_plan_id`. `subscription_plans.duration_days` and `seller_subscriptions.duration_days` are kept (not dropped) so history stays readable.

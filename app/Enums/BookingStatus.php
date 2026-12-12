@@ -19,6 +19,9 @@ enum BookingStatus: string
     use HasOptions;
 
     /** Placed by the customer; the provider has not answered yet. */
+    /** Requirement 7.1: paid online; waits here until the payment is captured. */
+    case PendingPayment = 'pending_payment';
+
     case AwaitingProvider = 'awaiting_provider';
 
     /** The provider proposed another time or price (or sent a quotation); the customer decides. */
@@ -41,6 +44,7 @@ enum BookingStatus: string
     public function label(): string
     {
         return match ($this) {
+            self::PendingPayment => 'Awaiting payment',
             self::AwaitingProvider => 'Awaiting confirmation',
             self::AwaitingCustomer => 'Awaiting customer reply',
             self::Confirmed => 'Confirmed',
@@ -55,6 +59,7 @@ enum BookingStatus: string
     public function hint(): string
     {
         return match ($this) {
+            self::PendingPayment => 'Complete the payment within 30 minutes to send this booking to the provider.',
             self::AwaitingProvider => 'Your booking request has been received. Provider confirmation is pending.',
             self::AwaitingCustomer => 'The provider proposed a change. Accept or decline it.',
             self::Confirmed => 'Your provider has confirmed this appointment.',
@@ -69,7 +74,7 @@ enum BookingStatus: string
     public function tone(): string
     {
         return match ($this) {
-            self::AwaitingProvider, self::AwaitingCustomer => 'amber',
+            self::PendingPayment, self::AwaitingProvider, self::AwaitingCustomer => 'amber',
             self::Confirmed, self::InProgress => 'purple',
             self::Completed => 'green',
             self::Declined, self::Cancelled => 'red',
@@ -80,7 +85,7 @@ enum BookingStatus: string
     public function colour(): string
     {
         return match ($this) {
-            self::AwaitingProvider, self::AwaitingCustomer => 'warning',
+            self::PendingPayment, self::AwaitingProvider, self::AwaitingCustomer => 'warning',
             self::Confirmed => 'primary',
             self::InProgress => 'info',
             self::Completed => 'success',
@@ -92,6 +97,7 @@ enum BookingStatus: string
     public function stage(): int
     {
         return match ($this) {
+            self::PendingPayment => 0,
             self::AwaitingProvider, self::AwaitingCustomer => 1,
             self::Confirmed => 2,
             self::InProgress => 3,
@@ -108,13 +114,14 @@ enum BookingStatus: string
     /** Still holding a slot on the provider's calendar. */
     public function holdsSlot(): bool
     {
-        return in_array($this, [self::AwaitingProvider, self::AwaitingCustomer, self::Confirmed, self::InProgress], true);
+        return in_array($this, [self::PendingPayment, self::AwaitingProvider, self::AwaitingCustomer, self::Confirmed, self::InProgress], true);
     }
 
     /** @return list<self> the "Upcoming" tab */
     public static function upcoming(): array
     {
-        return [self::AwaitingProvider, self::AwaitingCustomer, self::Confirmed, self::InProgress];
+        // Pending payment holds the slot for the 30 minutes it may be paid in.
+        return [self::PendingPayment, self::AwaitingProvider, self::AwaitingCustomer, self::Confirmed, self::InProgress];
     }
 
     /** @return list<self> the "Cancelled" tab — either side stopped it */

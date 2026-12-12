@@ -31,12 +31,15 @@ final class PostLedgerEntryAction
         ?int $createdBy = null,
         ?CarbonInterface $releaseAt = null,
         ?int $holdDays = null,
+        ?int $bookingId = null,
     ): ?SellerLedgerEntry {
         if ($amountPaise <= 0) {
             return null;
         }
 
-        $existing = $this->existing($type, $orderId, $payoutId, $withdrawalId);
+        $existing = $bookingId !== null
+            ? SellerLedgerEntry::query()->where('booking_id', $bookingId)->where('type', $type->value)->first()
+            : $this->existing($type, $orderId, $payoutId, $withdrawalId);
 
         if ($existing !== null) {
             return $existing;
@@ -48,6 +51,7 @@ final class PostLedgerEntryAction
             'direction' => $direction->value,
             'amount_paise' => $amountPaise,
             'order_id' => $orderId,
+            'booking_id' => $bookingId,
             'payout_id' => $payoutId,
             'withdrawal_request_id' => $withdrawalId,
             'note' => $note,

@@ -40,7 +40,7 @@ class SubscriptionPlanList extends DataTable
             ->columns([
                 Column::text('name', 'Plan')->sortable()->searchable(),
                 Column::money('price_paise', 'Price')->sortable(),
-                Column::text('duration_label', 'Length')->sortable('duration_days'),
+                Column::text('duration_label', 'Length')->sortable('duration_months'),
                 Column::number('subscriptions_count', 'Stores sold')->sortable(),
                 Column::boolean('is_active', 'Offered')->sortable(),
                 Column::date('created_at', 'Created')->sortable(),
@@ -59,12 +59,12 @@ class SubscriptionPlanList extends DataTable
             ->emptyMessage('No plans yet. Until one is offered, sellers publish without a subscription.')
             ->createButton('New plan', 'admin.subscription.plan.create')
             ->exportAs('subscription-plans')
-            ->importable(['name', 'description', 'price_rupees', 'duration_days', 'is_active'])
+            ->importable(['name', 'description', 'price_rupees', 'duration_months', 'is_active'])
             ->importSample(
-                ['name' => 'Monthly Starter', 'description' => 'List up to 100 items for 30 days.', 'price_rupees' => '499', 'duration_days' => '30', 'is_active' => 'yes'],
-                ['name' => 'Yearly Growth', 'description' => 'Unlimited listings for a full year.', 'price_rupees' => '4999.00', 'duration_days' => '365', 'is_active' => 'yes'],
+                ['name' => 'Monthly Starter', 'description' => 'List up to 100 items for a month.', 'price_rupees' => '499', 'duration_months' => '1', 'is_active' => 'yes'],
+                ['name' => 'Yearly Growth', 'description' => 'Unlimited listings for a full year.', 'price_rupees' => '4999.00', 'duration_months' => '12', 'is_active' => 'yes'],
             )
-            ->importNotes(['name' => 'A row whose name already exists updates that plan.', 'duration_days' => 'Plan length in days.']);
+            ->importNotes(['name' => 'A row whose name already exists updates that plan.', 'duration_months' => 'Plan length in months.']);
     }
 
     protected function handleRowAction(string $key, int $id): void
@@ -98,7 +98,7 @@ class SubscriptionPlanList extends DataTable
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:2000'],
             'price_rupees' => ['required', 'numeric', 'min:0', 'max:9999999'],
-            'duration_days' => ['required', 'integer', 'min:1', 'max:3650'],
+            'duration_months' => ['required', 'integer', 'min:1', 'max:120'],
             'is_active' => ['nullable', 'in:0,1,yes,no,true,false,Yes,No,TRUE,FALSE'],
         ];
     }
@@ -109,9 +109,9 @@ class SubscriptionPlanList extends DataTable
             'name.required' => 'Every row needs a plan name.',
             'price_rupees.required' => 'Every row needs a price in rupees (0 for a free plan).',
             'price_rupees.numeric' => 'The price must be a number, such as 499 or 499.00.',
-            'duration_days.required' => 'Every row needs the plan length in days.',
-            'duration_days.integer' => 'The plan length must be a whole number of days, such as 30.',
-            'duration_days.max' => 'A plan cannot be longer than 3650 days.',
+            'duration_months.required' => 'Every row needs the plan length in months.',
+            'duration_months.integer' => 'The plan length must be a whole number of months, such as 1.',
+            'duration_months.max' => 'A plan cannot be longer than 120 months.',
         ];
     }
 
@@ -133,7 +133,7 @@ class SubscriptionPlanList extends DataTable
                 'name' => $row['name'],
                 'description' => $row['description'] ?? null,
                 'price_rupees' => $row['price_rupees'],
-                'duration_days' => $row['duration_days'],
+                'duration_months' => $row['duration_months'],
                 'is_active' => $this->truthy($row['is_active'] ?? '1'),
             ]), $existing);
 

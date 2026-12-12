@@ -41,6 +41,13 @@ final class RazorpayGateway implements PaymentGateway
         return new GatewayOrder(gatewayOrderId: $order['id'], amountPaise: $order['amount']);
     }
 
+    public function openOrder(int $amountPaise, string $receipt, array $notes = []): GatewayOrder
+    {
+        $order = $this->client->createOrder($amountPaise, $receipt, $notes);
+
+        return new GatewayOrder(gatewayOrderId: $order['id'], amountPaise: $order['amount']);
+    }
+
     public function verify(Payment $payment, GatewayCallback $callback): bool
     {
         return hash_equals((string) $payment->gateway_order_id, $callback->gatewayOrderId)

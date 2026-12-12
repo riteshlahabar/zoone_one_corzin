@@ -46,6 +46,11 @@ final class OfflineGateway implements PaymentGateway
      * the payment it claims to. A blank payment id is refused: the column is
      * the only reconciliation handle an offline payment has.
      */
+    public function openOrder(int $amountPaise, string $receipt, array $notes = []): GatewayOrder
+    {
+        return new GatewayOrder(gatewayOrderId: $this->reference('OFF'), amountPaise: $amountPaise);
+    }
+
     public function verify(Payment $payment, GatewayCallback $callback): bool
     {
         if ($callback->gatewayPaymentId === '') {

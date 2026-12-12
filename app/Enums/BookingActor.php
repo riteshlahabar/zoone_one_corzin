@@ -18,11 +18,19 @@ enum BookingActor: string
 
     case Provider = 'provider';
 
+    /** Admin cancels a booking with a reason (requirement 13.2). */
+    case Admin = 'admin';
+
+    /** Payment capture and the unpaid-booking sweep (requirement 7.1, answer 7). */
+    case System = 'system';
+
     public function label(): string
     {
         return match ($this) {
             self::Customer => 'Customer',
             self::Provider => 'Provider',
+            self::Admin => 'ZooneOne',
+            self::System => 'System',
         };
     }
 }

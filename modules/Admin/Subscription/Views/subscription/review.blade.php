@@ -18,7 +18,7 @@
                         @foreach ([
                             'Plan' => $subscription->plan_name,
                             'Amount' => $subscription->price()->format(),
-                            'Length' => $subscription->duration_days . ' ' . Str::plural('day', $subscription->duration_days),
+                            'Length' => $subscription->duration_months !== null ? \App\Models\SubscriptionPlan::monthsLabel((int) $subscription->duration_months) : $subscription->duration_days . ' ' . Str::plural('day', $subscription->duration_days),
                             'Payment reference' => $subscription->payment_reference ?: '—',
                             'Starts' => $subscription->starts_at ? IstDate::dateTime($subscription->starts_at) : 'On activation',
                             'Ends' => $subscription->ends_at ? IstDate::dateTime($subscription->ends_at) : '—',
@@ -103,6 +103,31 @@
                                 </div>
                             </form>
                         @endif
+                    @elseif ($subscription->status === SubscriptionStatus::Active)
+                        {{-- Requirements 6.7–6.8: extend with a manual payment record, or cancel. --}}
+                        <p class="mb-2">Ends {{ IstDate::date($subscription->ends_at) }}
+                            · automatic renewal {{ $subscription->auto_renew ? 'on' : 'off' }}</p>
+                        <form wire:submit="extend" novalidate class="mb-3" data-extend>
+                            <div class="row g-2">
+                                <div class="col-5">
+                                    <label class="form-label f-12" for="extendMonths">Extend by (months)</label>
+                                    <input id="extendMonths" type="number" min="1" max="120" class="form-control @error('extendMonths') is-invalid @enderror" wire:model="extendMonths">
+                                </div>
+                                <div class="col-7">
+                                    <label class="form-label f-12" for="extendReference">Payment reference</label>
+                                    <input id="extendReference" type="text" class="form-control @error('extendReference') is-invalid @enderror" wire:model="extendReference" placeholder="UTR / receipt (optional)">
+                                </div>
+                            </div>
+                            @error('extendMonths') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+                            @error('extendReference') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+                            <button type="submit" class="btn btn-primary btn-sm mt-2">Extend subscription</button>
+                        </form>
+                        <form wire:submit="cancelSubscription" novalidate data-cancel>
+                            <label class="form-label f-12" for="cancelReason">Cancel — reason <span class="text-danger">*</span></label>
+                            <textarea id="cancelReason" rows="2" class="form-control @error('cancelReason') is-invalid @enderror" wire:model="cancelReason"></textarea>
+                            @error('cancelReason') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+                            <button type="submit" class="btn btn-outline-danger btn-sm mt-2">Cancel subscription</button>
+                        </form>
                     @else
                         <p class="mb-0 f-light">This request has been decided. Nothing more to do here.</p>
                     @endif

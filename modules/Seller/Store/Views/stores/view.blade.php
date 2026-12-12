@@ -94,7 +94,7 @@
                             <p class="f-w-600 mb-2">Choose a subscription plan to publish this store</p>
                             @foreach ($plans as $plan)
                                 <div class="border rounded p-2 mb-2 d-flex justify-content-between align-items-center">
-                                    <span>{{ $plan->name }} · {{ $plan->price()->format() }} / {{ $plan->duration_days }} days</span>
+                                    <span>{{ $plan->name }} · {{ $plan->price()->format() }} / {{ $plan->duration_label }}</span>
                                 </div>
                             @endforeach
                             <a class="btn btn-primary btn-sm" href="{{ route('seller.subscription.index') }}" wire:click.prevent="openStore({{ $store->id }}, 'subscription')">Go to subscription</a>

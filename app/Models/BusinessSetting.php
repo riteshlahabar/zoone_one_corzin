@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
     'business_name', 'logo_path', 'support_email', 'support_phone', 'address',
     'facebook_url', 'instagram_url', 'x_url', 'youtube_url', 'whatsapp_number',
     'seller_signup_enabled', 'maintenance_enabled', 'maintenance_message',
-    'min_listings_to_publish',
+    'min_listings_to_publish', 'subscription_grace_days', 'favicon_path',
 ])]
 class BusinessSetting extends Model
 {
@@ -34,11 +34,14 @@ class BusinessSetting extends Model
         'maintenance_message' => self::DEFAULT_MAINTENANCE_MESSAGE,
         // Minimum Listings Required to Publish Store (requirement 10, answer 3).
         'min_listings_to_publish' => 5,
+        // Consolidated requirements 6.14 and 11.4.
+        'subscription_grace_days' => 3,
+        'favicon_path' => null,
     ];
 
     protected function casts(): array
     {
-        return ['seller_signup_enabled' => 'boolean', 'maintenance_enabled' => 'boolean', 'min_listings_to_publish' => 'integer'];
+        return ['seller_signup_enabled' => 'boolean', 'maintenance_enabled' => 'boolean', 'min_listings_to_publish' => 'integer', 'subscription_grace_days' => 'integer'];
     }
 
     public function maintenanceText(): string

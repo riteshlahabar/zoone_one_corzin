@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * The figures are copied from the order rather than read through the relation,
  * so a statement a store has already been paid against cannot change.
  */
-#[Fillable(['order_id', 'gross_paise', 'commission_paise', 'net_paise'])]
+#[Fillable(['order_id', 'booking_id', 'gross_paise', 'commission_paise', 'net_paise'])]
 class PayoutLine extends Model
 {
     use StoresRupees;

@@ -6,6 +6,7 @@ namespace App\Actions\Order;
 
 use App\Actions\Coupon\ReleaseCouponRedemptionAction;
 use App\Actions\Order\Concerns\ChangesOrderStatus;
+use App\Actions\Payment\RefundIfPaidOnlineAction;
 use App\Enums\OrderActor;
 use App\Enums\OrderStatus;
 use App\Models\Order;
@@ -25,7 +26,7 @@ final class RejectOrderAction
         $reason = $this->requireReason($reason, 'Tell the customer why the order was rejected.');
 
         // The goods never left the shop, so the stock goes back with the move.
-        return DB::transaction(function () use ($order, $by, $reason): Order {
+        $rejected = DB::transaction(function () use ($order, $by, $reason): Order {
             $rejected = $this->applyStatus(
                 order: $order,
                 target: OrderStatus::Rejected,
@@ -39,5 +40,9 @@ final class RejectOrderAction
 
             return $rejected;
         });
+
+        app(RefundIfPaidOnlineAction::class)->handle($rejected, 'Order rejected: '.$reason);
+
+        return $rejected->refresh();
     }
 }

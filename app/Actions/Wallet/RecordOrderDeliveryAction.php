@@ -6,11 +6,12 @@ namespace App\Actions\Wallet;
 
 use App\Enums\LedgerDirection;
 use App\Enums\LedgerEntryType;
+use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\SellerLedgerEntry;
 use App\Payment\Contracts\PaymentGateway;
-use App\Payment\Gateways\OfflineGateway;
+use App\Support\IstDate;
 use App\Support\RefundWindow;
 
 /**
@@ -38,6 +39,11 @@ final class RecordOrderDeliveryAction
 
     public function handle(Order $order): ?SellerLedgerEntry
     {
+        // Requirement 7.2: the COD cash was collected on delivery.
+        Payment::query()->where('order_id', $order->id)->where('gateway', Payment::COD)
+            ->where('status', PaymentStatus::Created->value)
+            ->update(['status' => PaymentStatus::Paid->value, 'paid_at' => IstDate::now()]);
+
         $payment = $this->onlinePayment($order);
 
         if ($payment !== null) {
@@ -81,6 +87,6 @@ final class RecordOrderDeliveryAction
     {
         $payment = $order->capturedPayment()->first();
 
-        return $payment !== null && $payment->gateway !== OfflineGateway::KEY ? $payment : null;
+        return $payment !== null && $payment->isOnline() ? $payment : null;
     }
 }

@@ -24,15 +24,19 @@ final class SubscriptionRepository implements SubscriptionRepositoryContract
         return SubscriptionPlan::query()->find($id);
     }
 
-    public function findActivePlan(int $id): ?SubscriptionPlan
+    /** $categoryId: the store's main category — the plan must be offered to it (answer 3). */
+    public function findActivePlan(int $id, ?int $categoryId = null, bool $anyCategory = true): ?SubscriptionPlan
     {
-        return SubscriptionPlan::query()->active()->whereKey($id)->first();
+        return SubscriptionPlan::query()->active()->whereKey($id)
+            ->when(! $anyCategory || $categoryId !== null, fn (Builder $q) => $q->forCategory($categoryId))
+            ->first();
     }
 
-    public function activePlans(): Collection
+    public function activePlans(?int $categoryId = null, bool $anyCategory = true): Collection
     {
         return SubscriptionPlan::query()->active()
-            ->orderBy('price')->orderBy('duration_days')->get();
+            ->when(! $anyCategory || $categoryId !== null, fn (Builder $q) => $q->forCategory($categoryId))
+            ->orderBy('price')->orderBy('duration_months')->get();
     }
 
     public function hasActivePlans(): bool
@@ -65,6 +69,15 @@ final class SubscriptionRepository implements SubscriptionRepositoryContract
         return SellerSubscription::query()
             ->where('seller_id', $sellerId)
             ->runningAt(now())
+            ->orderByDesc('ends_at')
+            ->first();
+    }
+
+    public function coveringFor(int $sellerId, int $graceDays): ?SellerSubscription
+    {
+        return SellerSubscription::query()
+            ->where('seller_id', $sellerId)
+            ->coversAt(now(), $graceDays)
             ->orderByDesc('ends_at')
             ->first();
     }

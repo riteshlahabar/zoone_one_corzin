@@ -50,6 +50,7 @@ use Modules\Admin\Seller\Livewire\SellerListingDetail;
 use Modules\Admin\Seller\Livewire\SellerListings;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
+use Modules\Admin\Seller\Livewire\StoreRevenueForm;
 use Modules\Admin\Setting\Livewire\BusinessSettingsForm;
 use Modules\Admin\Setting\Livewire\MailSettingsForm;
 use Modules\Admin\Setting\Livewire\ReviewSettingsForm;
@@ -110,6 +111,7 @@ class AdminServiceProvider extends ServiceProvider
         'admin.subscription-plan-form' => SubscriptionPlanForm::class,
         'admin.seller-subscription-list' => SellerSubscriptionList::class,
         'admin.seller-subscription-review' => SellerSubscriptionReview::class,
+        'admin.store-revenue-form' => StoreRevenueForm::class,
         'admin.system-settings' => SystemSettings::class,
         'admin.mail-settings-form' => MailSettingsForm::class,
         'admin.review-settings-form' => ReviewSettingsForm::class,

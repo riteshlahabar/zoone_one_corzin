@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Actions\Booking\Concerns;
 
 use App\Actions\Coupon\ReleaseCouponRedemptionAction;
+use App\Actions\Payment\RefundBookingPaymentAction;
+use App\Actions\Wallet\RecordBookingCompletionAction;
 use App\Booking\StoredTime;
 use App\Enums\BookingActor;
 use App\Enums\BookingEventKind;
 use App\Enums\BookingStatus;
 use App\Exceptions\BookingTransitionDeniedException;
 use App\Models\Booking;
+use App\Models\Payment;
 use App\StateMachine\BookingStateMachine;
 use Illuminate\Support\Facades\DB;
 
@@ -65,7 +68,21 @@ trait ChangesBookingStatus
             }
         });
 
-        return $booking->refresh();
+        $booking = $booking->refresh();
+
+        // Requirement 8.4: commission is earned once the booking is completed.
+        if ($target === BookingStatus::Completed) {
+            app(RecordBookingCompletionAction::class)->handle($booking);
+        }
+
+        // Requirement 7.7: a cancelled or declined booking paid online is refunded.
+        if (in_array($target, [BookingStatus::Cancelled, BookingStatus::Declined], true)) {
+            Payment::query()->where('booking_id', $booking->id)->captured()->get()
+                ->filter(fn (Payment $p): bool => $p->isOnline())
+                ->each(fn (Payment $p) => app(RefundBookingPaymentAction::class)->handle($p, 'Booking '.strtolower($target->label()).'.'));
+        }
+
+        return $booking;
     }
 
     private function requireReason(?string $reason, string $message): string

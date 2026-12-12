@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Admin\Subscription\Livewire;
 
 use App\Actions\Subscription\ActivateSubscriptionAction;
+use App\Actions\Subscription\ManageStoreSubscriptionAction;
 use App\Actions\Subscription\RejectSubscriptionAction;
 use App\Exceptions\SubscriptionBlockedException;
 use App\Models\SellerSubscription;
@@ -33,6 +34,36 @@ class SellerSubscriptionReview extends Component
         abort_if(app(SubscriptionRepositoryContract::class)->find($id) === null, 404);
 
         $this->subscriptionId = $id;
+    }
+
+    public int $extendMonths = 1;
+
+    public string $extendReference = '';
+
+    public string $cancelReason = '';
+
+    /** Requirement 6.7–6.8: extend an active subscription, with a manual payment record. */
+    public function extend(): void
+    {
+        $this->validate(
+            ['extendMonths' => ['required', 'integer', 'min:1', 'max:120'], 'extendReference' => ['nullable', 'string', 'max:100']],
+            ['extendMonths.*' => 'Extend by 1 to 120 months.', 'extendReference.max' => 'Keep the reference under 100 characters.'],
+        );
+
+        $this->decide(fn (SellerSubscription $s) => app(ManageStoreSubscriptionAction::class)
+            ->extend($s, $this->extendMonths, $this->extendReference, auth()->user()), 'extended');
+    }
+
+    /** Requirement 6.7: cancel, with a reason. */
+    public function cancelSubscription(): void
+    {
+        $this->validate(
+            ['cancelReason' => ['required', 'string', 'min:5', 'max:500']],
+            ['cancelReason.required' => 'Enter the reason for cancelling.', 'cancelReason.min' => 'Give at least 5 characters.', 'cancelReason.max' => 'Keep the reason under 500 characters.'],
+        );
+
+        $this->decide(fn (SellerSubscription $s) => app(ManageStoreSubscriptionAction::class)
+            ->cancel($s, $this->cancelReason, auth()->user()), 'cancelled');
     }
 
     public function activate(): void

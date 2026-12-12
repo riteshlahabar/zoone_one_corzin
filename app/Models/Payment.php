@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\PaymentStatus;
 use App\Models\Concerns\StoresRupees;
+use App\Payment\Gateways\OfflineGateway;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -21,9 +22,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Concerns/ChangesPaymentStatus, which is the only writer. Nothing may post a
  * payment as paid.
  */
-#[Fillable(['order_id', 'gateway', 'gateway_order_id', 'amount_paise'])]
+#[Fillable(['order_id', 'booking_id', 'gateway', 'gateway_order_id', 'amount_paise'])]
 class Payment extends Model
 {
+    /** Cash on delivery: collected by the store's delivery person (answer 6). */
+    public const COD = 'cod';
+
     use StoresRupees;
 
     /** Paise attributes and the DECIMAL rupee columns they are stored in. */
@@ -55,6 +59,17 @@ class Payment extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    public function isOnline(): bool
+    {
+        return $this->gateway !== self::COD && $this->gateway !== OfflineGateway::KEY;
+    }
+
+    /** Consolidated requirements 7.1: a booking paid online. */
+    public function booking(): BelongsTo
+    {
+        return $this->belongsTo(Booking::class);
     }
 
     public function amount(): Money

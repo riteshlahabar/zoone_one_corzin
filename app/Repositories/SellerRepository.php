@@ -6,6 +6,7 @@ namespace App\Repositories;
 
 use App\Enums\BusinessType;
 use App\Enums\DeliveryType;
+use App\Enums\RevenueModel;
 use App\Enums\SellerStatus;
 use App\Models\CommissionSlab;
 use App\Models\Seller;
@@ -289,6 +290,17 @@ final class SellerRepository implements SellerRepositoryContract
     public function commissionWithSource(Seller $seller, ?int $categoryId = null): array
     {
         $commissions = app(CommissionRepositoryContract::class);
+
+        // Requirement 6.2 A: a Subscription-only store pays 0% commission. The
+        // slab is not saved; order lines then carry no slab id and 0 bps.
+        $model = array_key_exists('revenue_model', $seller->getAttributes())
+            ? $seller->revenue_model
+            : Seller::query()->whereKey($seller->id)->first(['id', 'revenue_model'])?->revenue_model;
+
+        if ($model === RevenueModel::SubscriptionOnly) {
+            return ['slab' => new CommissionSlab(['name' => 'Subscription only', 'rate_bps' => 0, 'flat_fee_paise' => 0]), 'source' => 'Subscription only (0%)'];
+        }
+
         $own = CommissionSlab::query()
             ->where('seller_id', $seller->id)
             ->effectiveOn(IstDate::today())

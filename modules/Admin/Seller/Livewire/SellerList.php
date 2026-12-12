@@ -69,6 +69,7 @@ class SellerList extends DataTable
                     ->visibleWhen(fn ($row) => in_array($row->status, [SellerStatus::Suspended, SellerStatus::Inactive, SellerStatus::Rejected], true)),
                 RowAction::make('zone', 'Zone and hours')->icon('map-pin')->variant('secondary'),
                 RowAction::make('commission', 'Commission override')->icon('percent')->variant('primary'),
+                RowAction::make('revenue', 'Revenue & subscription')->icon('credit-card')->variant('primary'),
             ])
             ->defaultSort('created_at', 'desc')
             ->searchPlaceholder('Store, owner, mobile, email or city…')
@@ -117,6 +118,7 @@ class SellerList extends DataTable
             'view' => 'admin.seller.review',
             'zone' => 'admin.seller.zone',
             'commission' => 'admin.seller.commission',
+            'revenue' => 'admin.seller.revenue',
             default => null,
         };
 

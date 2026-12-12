@@ -120,7 +120,8 @@ class Order extends Model
     /** The one attempt that took money, if any. */
     public function capturedPayment(): HasOne
     {
-        return $this->hasOne(Payment::class)->captured();
+        // Money taken online; COD cash is not refunded through a gateway.
+        return $this->hasOne(Payment::class)->captured()->where('gateway', '!=', Payment::COD);
     }
 
     /**

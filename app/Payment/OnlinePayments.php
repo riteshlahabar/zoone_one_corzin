@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Payment;
+
+use App\Models\User;
+use App\Payment\Gateways\RazorpayGateway;
+use App\Payment\Gateways\SimulatedGateway;
+use App\Payment\Razorpay\RazorpayClient;
+
+/**
+ * Is online payment switched on, and what does the browser need to open it?
+ *
+ * Razorpay when PAYMENT_DRIVER=razorpay and both keys are set; the simulated
+ * gateway when PAYMENT_DRIVER=simulated (answer 10). Anything else means
+ * online payment is off and only COD / manual payment is offered.
+ */
+final class OnlinePayments
+{
+    public function __construct(private readonly RazorpayClient $razorpay) {}
+
+    public function driver(): string
+    {
+        return (string) config('payment.driver');
+    }
+
+    public function available(): bool
+    {
+        return match ($this->driver()) {
+            SimulatedGateway::KEY => true,
+            RazorpayGateway::KEY => $this->razorpay->isConfigured(),
+            default => false,
+        };
+    }
+
+    public function isSimulated(): bool
+    {
+        return $this->driver() === SimulatedGateway::KEY;
+    }
+
+    /** @return array<string, mixed> options for window.zoPay() */
+    public function checkoutOptions(string $gatewayOrderId, int $amountPaise, string $description, ?User $user = null): array
+    {
+        $options = [
+            'key' => $this->isSimulated() ? 'simulated' : $this->razorpay->keyId(),
+            'order_id' => $gatewayOrderId,
+            'amount' => $amountPaise,
+            'currency' => 'INR',
+            'name' => 'ZOONE ONE',
+            'description' => $description,
+            'prefill' => array_filter(['name' => $user?->name, 'email' => $user?->email, 'contact' => $user?->phone ?? null]),
+            'theme' => ['color' => '#7366ff'],
+        ];
+
+        if ($this->isSimulated()) {
+            $options['simulated'] = SimulatedGateway::paymentFor($gatewayOrderId);
+        }
+
+        return $options;
+    }
+}

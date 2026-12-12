@@ -28,9 +28,7 @@ return new class extends Migration
             $table->string('gateway_plan_id', 64)->nullable()->after('is_active');
         });
 
-        DB::table('subscription_plans')->update([
-            'duration_months' => DB::raw('GREATEST(1, ROUND(duration_days / 30))'),
-        ]);
+        $this->toMonths('subscription_plans');
 
         Schema::create('subscription_plan_categories', function (Blueprint $table): void {
             $table->foreignId('subscription_plan_id')->constrained()->cascadeOnDelete();
@@ -46,9 +44,17 @@ return new class extends Migration
             $table->timestamp('reminder_sent_at')->nullable()->after('ends_at');
         });
 
-        DB::table('seller_subscriptions')->update([
-            'duration_months' => DB::raw('GREATEST(1, ROUND(duration_days / 30))'),
-        ]);
+        $this->toMonths('seller_subscriptions');
+    }
+
+    /** Answer 5: 30 days = 1 month, never below 1. Row by row, so it runs on any database. */
+    private function toMonths(string $table): void
+    {
+        DB::table($table)->select(['id', 'duration_days'])->orderBy('id')->each(function (object $row) use ($table): void {
+            DB::table($table)->where('id', $row->id)->update([
+                'duration_months' => max(1, (int) round(((int) $row->duration_days) / 30)),
+            ]);
+        });
     }
 
     public function down(): void

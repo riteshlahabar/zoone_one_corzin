@@ -23,12 +23,16 @@ enum SubscriptionStatus: string
     /** Refused by an admin, with a note the seller is shown. */
     case Rejected = 'rejected';
 
+    /** Requirement 6.7: cancelled by admin; the store stops being covered at once. */
+    case Cancelled = 'cancelled';
+
     public function label(): string
     {
         return match ($this) {
             self::Pending => 'Awaiting payment check',
             self::Active => 'Active',
             self::Rejected => 'Rejected',
+            self::Cancelled => 'Cancelled',
         };
     }
 
@@ -38,6 +42,7 @@ enum SubscriptionStatus: string
             self::Pending => 'warning',
             self::Active => 'success',
             self::Rejected => 'danger',
+            self::Cancelled => 'secondary',
         };
     }
 }

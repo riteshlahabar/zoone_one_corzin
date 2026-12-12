@@ -28,6 +28,15 @@ enum SellerEvent: string
     case CommissionSet = 'commission_set';
     case SubscriptionActivated = 'subscription_activated';
     case SubscriptionRejected = 'subscription_rejected';
+    case SubscriptionAssigned = 'subscription_assigned';
+    case SubscriptionExtended = 'subscription_extended';
+    case SubscriptionCancelled = 'subscription_cancelled';
+    case SubscriptionRenewed = 'subscription_renewed';
+    case AutoRenewChanged = 'auto_renew_changed';
+    case RevenueModelChanged = 'revenue_model_changed';
+    case StoreCategoriesChanged = 'store_categories_changed';
+    case FssaiVerified = 'fssai_verified';
+    case FssaiRejected = 'fssai_rejected';
     case BankVerified = 'bank_verified';
     case WalletAdjusted = 'wallet_adjusted';
     case WithdrawalApproved = 'withdrawal_approved';
@@ -68,6 +77,15 @@ enum SellerEvent: string
             self::StoreUnpublished => 'Store unpublished',
             self::ListingWithdrawn => 'Listing deactivated by ZooneOne',
             self::ListingReinstated => 'Listing reactivated by ZooneOne',
+            self::SubscriptionAssigned => 'Subscription assigned by ZooneOne',
+            self::SubscriptionExtended => 'Subscription extended',
+            self::SubscriptionCancelled => 'Subscription cancelled',
+            self::SubscriptionRenewed => 'Subscription renewed automatically',
+            self::AutoRenewChanged => 'Automatic renewal changed',
+            self::RevenueModelChanged => 'Revenue model changed',
+            self::StoreCategoriesChanged => 'Store categories changed',
+            self::FssaiVerified => 'FSSAI document verified',
+            self::FssaiRejected => 'FSSAI document rejected',
         };
     }
 
@@ -77,8 +95,10 @@ enum SellerEvent: string
         return match ($this) {
             self::Approved, self::Reinstated, self::Reactivated, self::KycDocumentVerified,
             self::SubscriptionActivated, self::BankVerified, self::WithdrawalApproved,
-            self::StorePublished, self::ListingReinstated => 'success',
-            self::Rejected, self::KycDocumentRejected, self::SubscriptionRejected, self::WithdrawalRejected => 'danger',
+            self::StorePublished, self::ListingReinstated, self::SubscriptionAssigned, self::SubscriptionExtended,
+            self::SubscriptionRenewed, self::FssaiVerified => 'success',
+            self::Rejected, self::KycDocumentRejected, self::SubscriptionRejected, self::WithdrawalRejected,
+            self::SubscriptionCancelled, self::FssaiRejected => 'danger',
             self::Suspended, self::DeactivatedInactive, self::CouponDeactivated,
             self::KycDocumentUnverified, self::StoreUnpublished, self::ListingWithdrawn => 'warning',
             default => 'primary',

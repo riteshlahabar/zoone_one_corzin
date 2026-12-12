@@ -9,6 +9,7 @@ use App\Actions\Subscription\SaveSubscriptionPlanAction;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
+use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
@@ -27,7 +28,7 @@ class SubscriptionPlanForm extends ResourceForm
         $this->form = $this->blankForm();
 
         if ($id === null) {
-            $this->fillForm(['is_active' => true, 'duration_days' => '30']);
+            $this->fillForm(['is_active' => true, 'duration_months' => '1', 'category_ids' => []]);
 
             return;
         }
@@ -40,7 +41,8 @@ class SubscriptionPlanForm extends ResourceForm
             'name' => $plan->name,
             'description' => $plan->description ?? '',
             'price_rupees' => $plan->price()->toRupees(),
-            'duration_days' => (string) $plan->duration_days,
+            'duration_months' => (string) $plan->duration_months,
+            'category_ids' => $plan->categories()->pluck('categories.id')->map(fn ($id) => (string) $id)->all(),
             'is_active' => (bool) $plan->is_active,
         ]);
     }
@@ -61,8 +63,10 @@ class SubscriptionPlanForm extends ResourceForm
             ->section('Price & length', [
                 Field::money('price_rupees', 'Price')->required()->width(6)
                     ->hint('Enter 0 for a free plan. A free plan can be taken once per store.'),
-                Field::number('duration_days', 'Length')->required()->width(6)->suffix('days')->step('1')
-                    ->hint('30 for monthly, 365 for a year.'),
+                Field::number('duration_months', 'Length')->required()->width(6)->suffix('months')->step('1')
+                    ->hint('1 for monthly, 12 for a year.'),
+                Field::multiSelect('category_ids', 'Marketplace categories', app(CatalogRepositoryContract::class)->rootCategoryOptions())
+                    ->fullWidth()->hint('Requirement 6.5: the plan is offered to stores whose main category is one of these. Leave empty for every category.'),
             ], null, 'fa-solid fa-indian-rupee-sign')
             ->submitLabel($editing ? 'Save changes' : 'Create plan')
             ->cancelRoute('admin.subscription.plan.index');
@@ -75,7 +79,9 @@ class SubscriptionPlanForm extends ResourceForm
                 Rule::unique('subscription_plans', 'name')->ignore($this->planId)],
             'form.description' => ['nullable', 'string', 'max:2000'],
             'form.price_rupees' => ['required', 'numeric', 'min:0', 'max:9999999'],
-            'form.duration_days' => ['required', 'integer', 'min:1', 'max:3650'],
+            'form.duration_months' => ['required', 'integer', 'min:1', 'max:120'],
+            'form.category_ids' => ['array'],
+            'form.category_ids.*' => ['integer', Rule::exists('categories', 'id')->whereNull('parent_id')],
             'form.is_active' => ['boolean'],
         ];
     }
@@ -91,10 +97,11 @@ class SubscriptionPlanForm extends ResourceForm
             'form.price_rupees.numeric' => 'The price must be an amount in rupees, like 499.00.',
             'form.price_rupees.min' => 'The price cannot be negative.',
             'form.price_rupees.max' => 'That price is higher than a plan can be.',
-            'form.duration_days.required' => 'Enter how many days the plan runs for.',
-            'form.duration_days.integer' => 'The length must be a whole number of days.',
-            'form.duration_days.min' => 'A plan must run for at least 1 day.',
-            'form.duration_days.max' => 'A plan cannot run for more than 3650 days.',
+            'form.duration_months.required' => 'Enter how many months the plan runs for.',
+            'form.duration_months.integer' => 'The length must be a whole number of months.',
+            'form.duration_months.min' => 'A plan must run for at least 1 month.',
+            'form.duration_months.max' => 'A plan cannot run for more than 120 months.',
+            'form.category_ids.*.exists' => 'Choose marketplace categories from the list.',
         ];
     }
 

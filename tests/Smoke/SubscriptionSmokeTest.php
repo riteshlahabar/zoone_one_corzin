@@ -48,7 +48,7 @@ final class SubscriptionSmokeTest extends TestCase
     private function plan(string $name = 'Starter', string $price = '499', int $days = 30, bool $active = true): SubscriptionPlan
     {
         return app(SaveSubscriptionPlanAction::class)->handle(SubscriptionPlanData::fromArray([
-            'name' => $name, 'price_rupees' => $price, 'duration_days' => $days, 'is_active' => $active,
+            'name' => $name, 'price_rupees' => $price, 'duration_months' => max(1, (int) round($days / 30)), 'is_active' => $active,
         ]));
     }
 
@@ -83,15 +83,15 @@ final class SubscriptionSmokeTest extends TestCase
     {
         Livewire::actingAs($this->marketplaceAdmin)
             ->test(SubscriptionPlanForm::class)
-            ->set('form.duration_days', '')
+            ->set('form.duration_months', '')
             ->call('submit')
-            ->assertHasErrors(['form.name' => 'required', 'form.price_rupees' => 'required', 'form.duration_days' => 'required']);
+            ->assertHasErrors(['form.name' => 'required', 'form.price_rupees' => 'required', 'form.duration_months' => 'required']);
 
         Livewire::actingAs($this->marketplaceAdmin)
             ->test(SubscriptionPlanForm::class)
             ->set('form.name', 'Growth')
             ->set('form.price_rupees', '999.50')
-            ->set('form.duration_days', '90')
+            ->set('form.duration_months', '3')
             ->call('submit')
             ->assertHasNoErrors()
             ->assertRedirect(route('admin.subscription.plan.index'));
@@ -157,7 +157,8 @@ final class SubscriptionSmokeTest extends TestCase
 
         $request->refresh();
         $this->assertSame(SubscriptionState::Running, $request->state);
-        $this->assertTrue($request->ends_at->equalTo($request->starts_at->copy()->addDays(30)));
+        // Requirement 6.4: plans run in months.
+        $this->assertTrue($request->ends_at->equalTo($request->starts_at->copy()->addMonthsNoOverflow(1)));
         $this->assertTrue(app(SubscriptionGate::class)->allowsPublishing((int) $this->store->id));
     }
 

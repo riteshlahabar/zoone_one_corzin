@@ -38,7 +38,10 @@ final class ActivateSubscriptionAction
 
             $fresh->status = SubscriptionStatus::Active;
             $fresh->starts_at = $startsAt;
-            $fresh->ends_at = $startsAt->addDays((int) $fresh->duration_days);
+            // Requirement 6.4: plans run in months.
+            $fresh->ends_at = $fresh->duration_months !== null
+                ? $startsAt->addMonthsNoOverflow((int) $fresh->duration_months)
+                : $startsAt->addDays((int) $fresh->duration_days);
             $fresh->decided_at = now();
             $fresh->decided_by = $by?->id;
             $fresh->decision_note = $note;

@@ -92,8 +92,12 @@ final class SubscriptionVisibilitySmokeTest extends TestCase
         $this->assertTrue($this->itemIsListed());
         app(AddToCartAction::class)->handle($this->customer, $this->item);
 
-        // The period ends: no sweep needed, the dates decide.
+        // Requirement 6.14: still listed during the grace period (3 days by default).
         $subscription->forceFill(['starts_at' => now()->subDays(31), 'ends_at' => now()->subDay()])->save();
+        $this->assertTrue($this->storeIsListed());
+
+        // After the grace period: no sweep needed, the dates decide.
+        $subscription->forceFill(['starts_at' => now()->subDays(35), 'ends_at' => now()->subDays(4)])->save();
 
         $this->assertFalse($this->storeIsListed());
         $this->assertFalse($this->itemIsListed());

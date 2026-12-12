@@ -41,3 +41,20 @@ Schedule::command('otp:prune')
 Schedule::command('wallet:release-holds')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+/*
+ * Answer 7: online orders and bookings unpaid for 30 minutes are cancelled.
+ * Razorpay is asked first, so a captured payment is recorded, never cancelled.
+ */
+Schedule::command('payments:cancel-unpaid')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
+
+/*
+ * Requirements 6.9, 6.13–6.16: simulated renewals, the 7-day reminder and the
+ * grace-period unpublish. Hourly so a store goes offline close to the end of
+ * its grace period; each step is idempotent.
+ */
+Schedule::command('subscriptions:housekeeping')
+    ->hourly()
+    ->withoutOverlapping();

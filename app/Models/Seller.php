@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Actions\Seller\SeedWeeklyHoursAction;
 use App\Enums\BusinessType;
 use App\Enums\DeliveryType;
+use App\Enums\RevenueModel;
 use App\Enums\SellerStatus;
 use App\Enums\SubscriptionStatus;
 use App\Models\Concerns\HasSalesCoverage;
@@ -70,6 +71,7 @@ class Seller extends Model
     protected function casts(): array
     {
         return [
+            'revenue_model' => RevenueModel::class,
             'status' => SellerStatus::class,
             'delivery_type' => DeliveryType::class,
             'lat' => 'decimal:7',
@@ -318,9 +320,7 @@ class Seller extends Model
 
         // A store without a running plan is hidden once plans are offered.
         // Read through the gate so "offered" has one definition.
-        if (app(SubscriptionGate::class)->enforced()) {
-            $query->whereHas('subscriptions', fn (Builder $plan) => $plan->runningAt(now()));
-        }
+        app(SubscriptionGate::class)->constrainToSelling($query);
     }
 
     #[Scope]

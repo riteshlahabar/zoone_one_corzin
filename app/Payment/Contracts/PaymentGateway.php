@@ -39,6 +39,16 @@ interface PaymentGateway
      * Is this callback genuine, and is it about this payment? False means
      * forged or mismatched — the caller fails the payment, it does not retry.
      */
+    /**
+     * One gateway order for an amount that is not tied to a single payment row
+     * (requirement 7.3: one customer transaction for several store orders).
+     *
+     * @param  array<string, string>  $notes
+     *
+     * @throws GatewayRefusedException
+     */
+    public function openOrder(int $amountPaise, string $receipt, array $notes = []): GatewayOrder;
+
     public function verify(Payment $payment, GatewayCallback $callback): bool;
 
     /**

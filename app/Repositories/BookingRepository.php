@@ -53,7 +53,9 @@ final class BookingRepository implements BookingRepositoryContract
 
     public function sellerQuery(int $sellerId, string $tab = 'incoming'): Builder
     {
-        $query = Booking::query()->forSeller($sellerId)->with(['customer', 'service']);
+        // A booking awaiting online payment is not the provider's yet (requirement 7.1).
+        $query = Booking::query()->forSeller($sellerId)->with(['customer', 'service'])
+            ->where('status', '!=', BookingStatus::PendingPayment->value);
 
         match ($tab) {
             // Proposals waiting on the customer stay in Incoming until answered.
@@ -73,6 +75,7 @@ final class BookingRepository implements BookingRepositoryContract
     public function sellerCounts(int $sellerId): array
     {
         $byStatus = Booking::query()->forSeller($sellerId)
+            ->where('status', '!=', BookingStatus::PendingPayment->value)
             ->selectRaw('status, count(*) as aggregate')
             ->groupBy('status')
             ->pluck('aggregate', 'status');

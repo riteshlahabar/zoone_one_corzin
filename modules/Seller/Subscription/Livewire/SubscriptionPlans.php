@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Subscription\Livewire;
 
+use App\Actions\Subscription\AutoRenewAction;
 use App\Actions\Subscription\RequestSubscriptionAction;
 use App\Enums\SubscriptionStatus;
 use App\Exceptions\SubscriptionBlockedException;
@@ -33,11 +34,56 @@ final class SubscriptionPlans extends Component
 
     public string $paymentReference = '';
 
+    public bool $autoRenewConsent = false;
+
+    public function turnOnAutoRenew(): void
+    {
+        $running = app(SubscriptionRepositoryContract::class)->runningFor((int) $this->store()->id);
+
+        if ($running === null) {
+            return;
+        }
+
+        try {
+            $link = app(AutoRenewAction::class)->enable($running, $this->autoRenewConsent, auth()->user());
+        } catch (SubscriptionBlockedException $e) {
+            $this->addError('autoRenewConsent', $e->getMessage());
+
+            return;
+        }
+
+        if ($link !== null) {
+            // Razorpay: the seller authorises the recurring mandate there.
+            $this->redirect($link);
+
+            return;
+        }
+
+        session()->flash('success', 'Automatic renewal is on. Your plan will renew when the current period ends.');
+        $this->redirectRoute('seller.subscription.index', navigate: true);
+    }
+
+    public function turnOffAutoRenew(): void
+    {
+        $running = app(SubscriptionRepositoryContract::class)->runningFor((int) $this->store()->id);
+
+        if ($running !== null) {
+            try {
+                app(AutoRenewAction::class)->disable($running, auth()->user());
+                session()->flash('success', 'Automatic renewal is off. Your plan runs until the end of the current period.');
+            } catch (SubscriptionBlockedException $e) {
+                session()->flash('error', $e->getMessage());
+            }
+        }
+
+        $this->redirectRoute('seller.subscription.index', navigate: true);
+    }
+
     public function choose(int $planId): void
     {
         $this->resetValidation();
         $this->paymentReference = '';
-        $this->selectedPlanId = app(SubscriptionRepositoryContract::class)->findActivePlan($planId)?->id;
+        $this->selectedPlanId = app(SubscriptionRepositoryContract::class)->findActivePlan($planId, $this->storeCategoryId(), false)?->id;
     }
 
     public function cancelChoice(): void
@@ -51,7 +97,7 @@ final class SubscriptionPlans extends Component
     {
         $plan = $this->selectedPlanId === null
             ? null
-            : app(SubscriptionRepositoryContract::class)->findActivePlan($this->selectedPlanId);
+            : app(SubscriptionRepositoryContract::class)->findActivePlan($this->selectedPlanId, $this->storeCategoryId(), false);
 
         if ($plan === null) {
             $this->cancelChoice();
@@ -119,10 +165,10 @@ final class SubscriptionPlans extends Component
         return view('seller-subscription::plans', [
             'running' => $repo->runningFor($storeId),
             'pending' => $repo->pendingFor($storeId),
-            'plans' => $repo->activePlans(),
+            'plans' => $repo->activePlans($this->storeCategoryId(), false),
             'history' => $repo->historyFor($storeId),
             'mayPublish' => app(SubscriptionGate::class)->allowsPublishing($storeId),
-            'selectedPlan' => $this->selectedPlanId === null ? null : $repo->findActivePlan($this->selectedPlanId),
+            'selectedPlan' => $this->selectedPlanId === null ? null : $repo->findActivePlan($this->selectedPlanId, $this->storeCategoryId(), false),
             'online' => $this->onlinePayments(),
         ])->layoutData([
             'pageTitle' => 'Subscription',
@@ -133,5 +179,12 @@ final class SubscriptionPlans extends Component
     private function store(): Seller
     {
         return app(CurrentStore::class)->orFail();
+    }
+
+    private function storeCategoryId(): ?int
+    {
+        $id = $this->store()->category_id;
+
+        return $id === null ? null : (int) $id;
     }
 }

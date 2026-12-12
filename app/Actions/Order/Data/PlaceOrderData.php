@@ -26,7 +26,25 @@ final readonly class PlaceOrderData
         public Cart $cart,
         public DeliveryType $deliveryType,
         public ?Address $address,
+        // Consolidated requirements 7.1–7.3: COD or online, and the reference
+        // shared by every store order of one checkout.
+        public string $paymentMethod = self::COD,
+        public ?string $checkoutReference = null,
     ) {}
+
+    public const COD = 'cod';
+
+    public const ONLINE = 'online';
+
+    public function paidBy(string $method, string $checkoutReference): self
+    {
+        return new self($this->cart, $this->deliveryType, $this->address, $method === self::ONLINE ? self::ONLINE : self::COD, $checkoutReference);
+    }
+
+    public function isOnline(): bool
+    {
+        return $this->paymentMethod === self::ONLINE;
+    }
 
     public static function delivery(Cart $cart, ?Address $address): self
     {

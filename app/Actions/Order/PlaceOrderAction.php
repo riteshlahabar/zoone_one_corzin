@@ -13,6 +13,7 @@ use App\Coupon\BasketCoupon;
 use App\Exceptions\CheckoutBlockedException;
 use App\Models\CommissionSlab;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Seller;
 use App\Pricing\CartPricer;
 use App\Pricing\Data\PricedCart;
@@ -110,6 +111,7 @@ final class PlaceOrderAction
         return DB::transaction(function () use ($cart, $data, $lines, $totals, $delivery, $seller, $coupon): Order {
             $order = Order::query()->create([
                 'order_number' => $this->orderNumber(),
+                'checkout_reference' => $data->checkoutReference,
                 'customer_id' => $cart->customer_id,
                 'seller_id' => $cart->seller_id,
                 'delivery_type' => $data->deliveryType->value,
@@ -133,6 +135,21 @@ final class PlaceOrderAction
             // The basket has become the order. Leaving it would let the same
             // items be placed twice.
             $this->clearCart->handle($cart);
+
+            // Requirement 7.1: an online order waits at pending_payment until the
+            // one customer payment is captured (ConfirmCheckoutPaymentAction);
+            // unpaid after 30 minutes it is cancelled (answer 7).
+            if ($data->isOnline()) {
+                return $order->refresh()->load('lines');
+            }
+
+            // Requirement 7.2: COD is collected after delivery; the row records
+            // what is owed and is marked paid when the order is delivered.
+            Payment::query()->create([
+                'order_id' => $order->id,
+                'gateway' => Payment::COD,
+                'amount_paise' => (int) $order->grand_total_paise,
+            ]);
 
             return $this->markPlaced->handle($order->refresh())->load('lines');
         });

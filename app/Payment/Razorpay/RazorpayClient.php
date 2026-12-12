@@ -59,6 +59,58 @@ final class RazorpayClient
      *
      * @throws GatewayRefusedException
      */
+    /**
+     * Answer 7: before an unpaid order is cancelled, ask Razorpay whether a
+     * payment was captured against it, so a lost callback never cancels a
+     * successful payment.
+     *
+     * @return array{id: string, amount: int}|null the captured payment, if any
+     */
+    public function capturedPaymentFor(string $orderId): ?array
+    {
+        $response = $this->send('creatingOrder', fn (PendingRequest $http) => $http->get('/orders/'.$orderId.'/payments'));
+
+        foreach ((array) $response->json('items', []) as $payment) {
+            if (($payment['status'] ?? '') === 'captured') {
+                return ['id' => (string) $payment['id'], 'amount' => (int) $payment['amount']];
+            }
+        }
+
+        return null;
+    }
+
+    /** Answer 9: a Razorpay plan for a subscription plan (monthly period). */
+    public function createPlan(string $name, int $amountPaise, int $months): array
+    {
+        $response = $this->send('creatingOrder', fn (PendingRequest $http) => $http->post('/plans', [
+            'period' => 'monthly',
+            'interval' => max(1, $months),
+            'item' => ['name' => substr($name, 0, 100), 'amount' => $amountPaise, 'currency' => 'INR'],
+        ]));
+
+        return ['id' => (string) $response->json('id')];
+    }
+
+    /** Requirement 6.11: an authorised recurring arrangement; the seller approves it at short_url. */
+    public function createSubscription(string $planId, int $totalCount, array $notes = [], ?int $startAt = null): array
+    {
+        $response = $this->send('creatingOrder', fn (PendingRequest $http) => $http->post('/subscriptions', array_filter([
+            'plan_id' => $planId,
+            'total_count' => $totalCount,
+            'customer_notify' => 1,
+            'notes' => $notes,
+            // First charge when the current paid period ends.
+            'start_at' => $startAt,
+        ], fn ($v) => $v !== null)));
+
+        return ['id' => (string) $response->json('id'), 'short_url' => (string) $response->json('short_url')];
+    }
+
+    public function cancelSubscription(string $subscriptionId): void
+    {
+        $this->send('creatingOrder', fn (PendingRequest $http) => $http->post('/subscriptions/'.$subscriptionId.'/cancel', ['cancel_at_cycle_end' => 1]));
+    }
+
     public function refund(string $paymentId, int $amountPaise): array
     {
         if (preg_match('/^pay_[A-Za-z0-9]+$/', $paymentId) !== 1) {

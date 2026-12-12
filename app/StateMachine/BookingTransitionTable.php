@@ -31,23 +31,30 @@ final class BookingTransitionTable
     public static function all(): array
     {
         return [
+            // Requirement 7.1 / answer 7: paid online, or cancelled unpaid after 30 minutes.
+            BookingStatus::PendingPayment->value => [
+                BookingStatus::AwaitingProvider->value => [BookingActor::System],
+                BookingStatus::Cancelled->value => [BookingActor::Customer, BookingActor::System, BookingActor::Admin],
+            ],
+            // Requirement 13.2: admin may cancel any open booking, with a reason.
             BookingStatus::AwaitingProvider->value => [
                 BookingStatus::AwaitingCustomer->value => [BookingActor::Provider],
                 BookingStatus::Confirmed->value => [BookingActor::Provider],
                 BookingStatus::Declined->value => [BookingActor::Provider],
-                BookingStatus::Cancelled->value => [BookingActor::Customer],
+                BookingStatus::Cancelled->value => [BookingActor::Customer, BookingActor::Admin],
             ],
             // The customer accepts the proposal (confirmed) or declines it (cancelled).
             BookingStatus::AwaitingCustomer->value => [
                 BookingStatus::Confirmed->value => [BookingActor::Customer],
-                BookingStatus::Cancelled->value => [BookingActor::Customer, BookingActor::Provider],
+                BookingStatus::Cancelled->value => [BookingActor::Customer, BookingActor::Provider, BookingActor::Admin],
             ],
             BookingStatus::Confirmed->value => [
                 BookingStatus::InProgress->value => [BookingActor::Provider],
-                BookingStatus::Cancelled->value => [BookingActor::Customer, BookingActor::Provider],
+                BookingStatus::Cancelled->value => [BookingActor::Customer, BookingActor::Provider, BookingActor::Admin],
             ],
             BookingStatus::InProgress->value => [
                 BookingStatus::Completed->value => [BookingActor::Provider],
+                BookingStatus::Cancelled->value => [BookingActor::Admin],
             ],
         ];
     }

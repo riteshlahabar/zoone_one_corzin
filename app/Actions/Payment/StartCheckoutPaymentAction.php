@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Payment;
+
+use App\Enums\BookingStatus;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Exceptions\PaymentFailedException;
+use App\Models\Booking;
+use App\Models\Order;
+use App\Models\Payment;
+use App\Payment\Contracts\PaymentGateway;
+use App\Payment\Exceptions\GatewayRefusedException;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Consolidated requirements 7.1 and 7.3: one customer payment for everything
+ * placed in one checkout.
+ *
+ * The store orders of a checkout (same checkout_reference) — or one booking —
+ * get one gateway order for their total. Each order or booking keeps its own
+ * payment row with its own amount, all sharing that gateway order id, so the
+ * store-wise amounts, refunds and settlements stay separate and traceable.
+ *
+ * Opening again (a retry after a failed or abandoned attempt) reuses the open
+ * gateway order while nothing has changed.
+ */
+final class StartCheckoutPaymentAction
+{
+    public function __construct(private readonly PaymentGateway $gateway) {}
+
+    /** @return Collection<int, Payment> the open payment rows, one per store order */
+    public function forOrders(string $checkoutReference, int $customerId): Collection
+    {
+        $orders = Order::query()
+            ->where('checkout_reference', $checkoutReference)
+            ->where('customer_id', $customerId)
+            ->where('status', OrderStatus::PendingPayment->value)
+            ->orderBy('id')
+            ->get();
+
+        if ($orders->isEmpty()) {
+            throw new PaymentFailedException('There is nothing left to pay for this checkout.');
+        }
+
+        return $this->open(
+            $orders->map(fn (Order $o): array => ['order_id' => (int) $o->id, 'booking_id' => null, 'amount' => (int) $o->grand_total_paise]),
+            'chk_'.$checkoutReference,
+            ['kind' => 'checkout', 'reference' => $checkoutReference],
+        );
+    }
+
+    /** @return Collection<int, Payment> */
+    public function forBooking(Booking $booking): Collection
+    {
+        if ($booking->status !== BookingStatus::PendingPayment) {
+            throw new PaymentFailedException('This booking is not waiting for payment.');
+        }
+
+        return $this->open(
+            collect([['order_id' => null, 'booking_id' => (int) $booking->id, 'amount' => (int) $booking->total_paise]]),
+            'bkg_'.$booking->reference,
+            ['kind' => 'booking', 'reference' => (string) $booking->reference],
+        );
+    }
+
+    /**
+     * @param  Collection<int, array{order_id: ?int, booking_id: ?int, amount: int}>  $payables
+     * @return Collection<int, Payment>
+     */
+    private function open(Collection $payables, string $receipt, array $notes): Collection
+    {
+        $existing = Payment::query()
+            ->where(fn ($q) => $q
+                ->whereIn('order_id', $payables->pluck('order_id')->filter()->all())
+                ->orWhereIn('booking_id', $payables->pluck('booking_id')->filter()->all()))
+            ->where('status', PaymentStatus::Created->value)
+            ->where('gateway', $this->gateway->key())
+            ->whereNotNull('gateway_order_id')
+            ->get();
+
+        $sameGroup = $existing->pluck('gateway_order_id')->unique()->count() === 1
+            && $existing->count() === $payables->count()
+            && (int) $existing->sum('amount_paise') === (int) $payables->sum('amount');
+
+        if ($sameGroup) {
+            return $existing->sortBy('id')->values();
+        }
+
+        $total = (int) $payables->sum('amount');
+
+        try {
+            $opened = $this->gateway->openOrder($total, $receipt, $notes);
+        } catch (GatewayRefusedException) {
+            throw new PaymentFailedException('Online payment is not available right now. Please try again in a few minutes, or choose Cash on Delivery.');
+        }
+
+        if ($opened->amountPaise !== $total) {
+            throw PaymentFailedException::amountMismatch($total, $opened->amountPaise);
+        }
+
+        return DB::transaction(function () use ($existing, $payables, $opened): Collection {
+            // Rows of an abandoned earlier attempt are closed, not deleted.
+            $existing->each(fn (Payment $p) => $p->forceFill(['status' => PaymentStatus::Failed->value, 'failure_reason' => 'Replaced by a new payment attempt.'])->save());
+
+            return $payables->map(fn (array $p): Payment => Payment::query()->create([
+                'order_id' => $p['order_id'],
+                'booking_id' => $p['booking_id'],
+                'gateway' => $this->gateway->key(),
+                'gateway_order_id' => $opened->gatewayOrderId,
+                'amount_paise' => $p['amount'],
+            ]))->values();
+        });
+    }
+}

@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Fillable([
     'seller_id', 'type', 'direction', 'amount_paise', 'hold_status', 'release_at', 'hold_days',
-    'order_id', 'payout_id', 'withdrawal_request_id', 'note', 'created_by',
+    'order_id', 'booking_id', 'payout_id', 'withdrawal_request_id', 'note', 'created_by',
 ])]
 class SellerLedgerEntry extends Model
 {

@@ -14,7 +14,9 @@ return [
     | Razorpay driver is one entry there and one value here — no caller
     | changes, because nothing outside that provider names a driver class.
     |
-    | Stays "offline" until the Razorpay merchant account is open.
+    | "simulated" for development and testing (answer 10): checkout works end
+    | to end with signed callbacks and no money moving. "razorpay" once the
+    | keys are set. "offline" turns online payment off (COD and manual only).
     |
     */
 
@@ -32,7 +34,7 @@ return [
     |
     | Webhook URL to register in the Razorpay dashboard:
     |   https://<your-domain>/seller/razorpay/webhook
-    | Events: payment.captured, order.paid
+    | Events: payment.captured, order.paid, subscription.charged
     |
     */
 

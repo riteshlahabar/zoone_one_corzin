@@ -21,6 +21,10 @@ enum BookingEventKind: string
     case ProposalAccepted = 'proposal_accepted';
     case ProposalDeclined = 'proposal_declined';
 
+    case Paid = 'paid';
+
+    case AdminCancelled = 'admin_cancelled';
+
     public function title(): string
     {
         return match ($this) {
@@ -37,6 +41,8 @@ enum BookingEventKind: string
             self::ChangeProposed => 'Provider proposed a change',
             self::ProposalAccepted => 'Customer accepted the proposal',
             self::ProposalDeclined => 'Customer declined the proposal',
+            self::Paid => 'Payment received',
+            self::AdminCancelled => 'Cancelled by ZooneOne',
         };
     }
 }

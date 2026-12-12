@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Http\Controllers;
 
+use App\Actions\Payment\ConfirmCheckoutPaymentAction;
 use App\Actions\Subscription\ConfirmSubscriptionPaymentAction;
+use App\Actions\Subscription\RenewSubscriptionAction;
 use App\Exceptions\SubscriptionBlockedException;
 use App\Payment\Razorpay\RazorpayClient;
 use Illuminate\Http\Request;
@@ -30,11 +32,36 @@ final class RazorpayWebhookController
         }
 
         $event = json_decode($request->getContent(), true);
+        $name = is_array($event) ? (string) data_get($event, 'event') : '';
+
+        // Requirements 6.9–6.11: a recurring charge renewed a store's plan.
+        if ($name === 'subscription.charged') {
+            app(RenewSubscriptionAction::class)->fromGateway(
+                (string) data_get($event, 'payload.subscription.entity.id', ''),
+                (string) data_get($event, 'payload.payment.entity.id', ''),
+            );
+
+            return response('OK', 200);
+        }
+
         $payment = is_array($event) ? data_get($event, 'payload.payment.entity') : null;
 
-        if (! is_array($payment)
-            || ! in_array(data_get($event, 'event'), self::EVENTS, true)
-            || data_get($payment, 'notes.kind') !== 'subscription') {
+        if (! is_array($payment) || ! in_array($name, self::EVENTS, true)) {
+            return response('Ignored.', 200);
+        }
+
+        // Requirement 7.3: a customer checkout or a booking paid online.
+        if (in_array(data_get($payment, 'notes.kind'), ['checkout', 'booking'], true)) {
+            app(ConfirmCheckoutPaymentAction::class)->fromGateway(
+                (string) data_get($payment, 'order_id', ''),
+                (string) data_get($payment, 'id', ''),
+                (int) data_get($payment, 'amount', 0),
+            );
+
+            return response('OK', 200);
+        }
+
+        if (data_get($payment, 'notes.kind') !== 'subscription') {
             return response('Ignored.', 200);
         }
 

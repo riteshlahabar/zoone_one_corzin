@@ -68,7 +68,7 @@ final class StoreView extends Component
             ...$facts,
             'plansApply' => $gate->enforced(),
             'running' => $subscriptions->runningFor((int) $store->id),
-            'plans' => $this->needsPlan ? $subscriptions->activePlans() : collect(),
+            'plans' => $this->needsPlan ? $subscriptions->activePlans($store->category_id === null ? null : (int) $store->category_id, false) : collect(),
         ])->layoutData([
             'pageTitle' => $store->store_name,
             'breadcrumbs' => [['label' => 'Store Management'], ['label' => 'All stores', 'route' => 'seller.stores.index'], ['label' => $store->store_name]],

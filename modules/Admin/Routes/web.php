@@ -52,6 +52,7 @@ use Modules\Admin\Seller\Livewire\SellerListingDetail;
 use Modules\Admin\Seller\Livewire\SellerListings;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
+use Modules\Admin\Seller\Livewire\StoreRevenueForm;
 use Modules\Admin\Setting\Livewire\BusinessSettingsForm;
 use Modules\Admin\Setting\Livewire\MailSettingsForm;
 use Modules\Admin\Setting\Livewire\ReviewSettingsForm;
@@ -126,6 +127,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             // Vendor Listings: read-only; listings are managed in the Seller Panel.
             Route::get('{id}/listings', SellerListings::class)->whereNumber('id')->name('listings');
             Route::get('{id}/listings/{itemId}', SellerListingDetail::class)->whereNumber(['id', 'itemId'])->name('listing');
+            // Requirements 6.2–6.8: revenue model, assign subscription, manual payment.
+            Route::get('{id}/revenue', StoreRevenueForm::class)->whereNumber('id')->name('revenue');
             Route::get('{id}/commission', SellerCommissionForm::class)
                 ->whereNumber('id')
                 ->name('commission');

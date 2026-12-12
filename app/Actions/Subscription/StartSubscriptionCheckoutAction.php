@@ -7,8 +7,9 @@ namespace App\Actions\Subscription;
 use App\Enums\SubscriptionStatus;
 use App\Exceptions\SubscriptionBlockedException;
 use App\Models\SellerSubscription;
+use App\Payment\Contracts\PaymentGateway;
 use App\Payment\Exceptions\GatewayRefusedException;
-use App\Payment\Gateways\RazorpayGateway;
+use App\Payment\OnlinePayments;
 use App\Payment\Razorpay\RazorpayClient;
 
 /**
@@ -20,10 +21,10 @@ final class StartSubscriptionCheckoutAction
 {
     public function __construct(private readonly RazorpayClient $razorpay) {}
 
-    /** Online payment is on: the Razorpay driver is chosen and its keys are set. */
+    /** Online payment is on: Razorpay with its keys, or the simulated gateway (answer 10). */
     public function available(): bool
     {
-        return config('payment.driver') === RazorpayGateway::KEY && $this->razorpay->isConfigured();
+        return app(OnlinePayments::class)->available();
     }
 
     /** @throws SubscriptionBlockedException */
@@ -38,7 +39,8 @@ final class StartSubscriptionCheckoutAction
         }
 
         try {
-            $order = $this->razorpay->createOrder(
+            $gateway = app(PaymentGateway::class);
+            $opened = $gateway->openOrder(
                 (int) $subscription->price_paise,
                 'sub_'.$subscription->id,
                 [
@@ -47,6 +49,7 @@ final class StartSubscriptionCheckoutAction
                     'seller_id' => (string) $subscription->seller_id,
                 ],
             );
+            $order = ['id' => $opened->gatewayOrderId, 'amount' => $opened->amountPaise];
         } catch (GatewayRefusedException) {
             throw new SubscriptionBlockedException('Online payment is not available right now. Please try again in a few minutes.');
         }
@@ -56,7 +59,7 @@ final class StartSubscriptionCheckoutAction
         }
 
         $subscription->forceFill([
-            'gateway' => RazorpayGateway::KEY,
+            'gateway' => $gateway->key(),
             'gateway_order_id' => $order['id'],
         ])->save();
 

@@ -7,6 +7,7 @@ namespace App\Payment;
 use App\Payment\Contracts\PaymentGateway;
 use App\Payment\Gateways\OfflineGateway;
 use App\Payment\Gateways\RazorpayGateway;
+use App\Payment\Gateways\SimulatedGateway;
 use App\Payment\Razorpay\RazorpayClient;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
@@ -21,6 +22,7 @@ class PaymentServiceProvider extends ServiceProvider
     private array $drivers = [
         OfflineGateway::KEY => OfflineGateway::class,
         RazorpayGateway::KEY => RazorpayGateway::class,
+        SimulatedGateway::KEY => SimulatedGateway::class,
     ];
 
     public function register(): void

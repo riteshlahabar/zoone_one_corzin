@@ -92,7 +92,7 @@ final readonly class OrderLineData
             unitPrice: $item->price(),
             quantity: $quantity,
             lineTotal: $lineTotal,
-            commissionSlabId: (int) $slab->id,
+            commissionSlabId: $slab->exists ? (int) $slab->id : null,
             commissionRateBps: (int) $slab->rate_bps,
             commissionFlatFee: $slab->flatFee(),
             commission: self::cap($slab->commissionOn($lineTotal), $lineTotal),

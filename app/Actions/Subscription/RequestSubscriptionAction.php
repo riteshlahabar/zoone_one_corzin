@@ -38,6 +38,11 @@ final class RequestSubscriptionAction
             throw new SubscriptionBlockedException('That plan is no longer offered. Pick another one.');
         }
 
+        // Requirement 6.5 / answer 3: the plan must be offered to the store's main category.
+        if (! SubscriptionPlan::query()->whereKey($plan->id)->forCategory($seller->category_id === null ? null : (int) $seller->category_id)->exists()) {
+            throw new SubscriptionBlockedException('That plan is not offered for this store\'s category. Pick another one.');
+        }
+
         return DB::transaction(function () use ($seller, $plan, $paymentReference, $by): SellerSubscription {
             Seller::query()->whereKey($seller->id)->lockForUpdate()->first();
 
@@ -57,6 +62,7 @@ final class RequestSubscriptionAction
                 'plan_name' => $plan->name,
                 'price_paise' => $plan->price_paise,
                 'duration_days' => $plan->duration_days,
+                'duration_months' => $plan->duration_months,
                 'payment_reference' => $plan->isFree() ? null : $paymentReference,
             ]);
 

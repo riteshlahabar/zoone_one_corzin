@@ -9,7 +9,7 @@ use App\Actions\Subscription\ConfirmSubscriptionPaymentAction;
 use App\Actions\Subscription\StartSubscriptionCheckoutAction;
 use App\Exceptions\SubscriptionBlockedException;
 use App\Models\SellerSubscription;
-use App\Payment\Razorpay\RazorpayClient;
+use App\Payment\OnlinePayments;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
 
 /**
@@ -88,15 +88,13 @@ trait PaysOnline
         $owner = auth()->user();
 
         $this->dispatch('zo-razorpay-open', options: [
-            'key' => app(RazorpayClient::class)->keyId(),
-            'order_id' => $subscription->gateway_order_id,
-            'amount' => (int) $subscription->price_paise,
-            'currency' => 'INR',
-            'name' => 'ZOONE ONE',
-            'description' => $subscription->plan_name.' plan',
-            'prefill' => ['name' => $owner?->name, 'email' => $owner?->email, 'contact' => $this->store()->phone],
+            ...app(OnlinePayments::class)->checkoutOptions(
+                (string) $subscription->gateway_order_id,
+                (int) $subscription->price_paise,
+                $subscription->plan_name.' plan',
+                $owner,
+            ),
             'notes' => ['subscription_id' => (string) $subscription->id],
-            'theme' => ['color' => '#7366ff'],
         ]);
     }
 

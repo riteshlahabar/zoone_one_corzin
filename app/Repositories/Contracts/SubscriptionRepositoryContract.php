@@ -19,10 +19,10 @@ interface SubscriptionRepositoryContract
     public function findPlan(int $id): ?SubscriptionPlan;
 
     /** An active plan, or null — what a seller may pick. */
-    public function findActivePlan(int $id): ?SubscriptionPlan;
+    public function findActivePlan(int $id, ?int $categoryId = null, bool $anyCategory = true): ?SubscriptionPlan;
 
     /** @return Collection<int, SubscriptionPlan> active plans, cheapest first */
-    public function activePlans(): Collection;
+    public function activePlans(?int $categoryId = null, bool $anyCategory = true): Collection;
 
     public function hasActivePlans(): bool;
 
@@ -38,6 +38,9 @@ interface SubscriptionRepositoryContract
 
     /** The period covering now for this store, or null. */
     public function runningFor(int $sellerId): ?SellerSubscription;
+
+    /** Running, or ended within the grace period (requirement 6.14). */
+    public function coveringFor(int $sellerId, int $graceDays): ?SellerSubscription;
 
     /** The open request for this store, or null. */
     public function pendingFor(int $sellerId): ?SellerSubscription;

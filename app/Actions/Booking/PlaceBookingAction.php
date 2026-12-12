@@ -11,6 +11,7 @@ use App\Booking\StoredTime;
 use App\Coupon\BookingCoupon;
 use App\Enums\BookingActor;
 use App\Enums\BookingEventKind;
+use App\Enums\BookingStatus;
 use App\Enums\ServiceLocation;
 use App\Exceptions\BookingBlockedException;
 use App\Models\Address;
@@ -19,6 +20,7 @@ use App\Models\Item;
 use App\Models\User;
 use App\Repositories\Contracts\AddressRepositoryContract;
 use App\Repositories\Contracts\BookingRepositoryContract;
+use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Serviceability\ServiceabilityChecker;
 use App\Support\BookingReference;
@@ -74,7 +76,10 @@ final class PlaceBookingAction
                 throw new BookingBlockedException('That time was just taken. Please pick another slot.');
             }
 
+            $commission = $this->commission($service, $price - $discount);
+
             $booking = Booking::query()->create([
+                ...$commission,
                 'reference' => $this->uniqueReference(),
                 'customer_id' => $data->customerId,
                 'seller_id' => $service->seller_id,
@@ -94,13 +99,19 @@ final class PlaceBookingAction
                 'price_paise' => $price,
                 'visit_fee_paise' => $fee,
                 'total_paise' => $price + $fee - $discount,
+                'seller_payout_paise' => $price + $fee - $discount - $commission['commission_paise'],
                 'discount_paise' => $discount,
                 'coupon_id' => $coupon?->coupon->id,
                 'coupon_code' => $coupon?->coupon->code,
-                'payment_method' => Booking::PAY_AFTER_SERVICE,
+                'payment_method' => $data->payOnline ? Booking::PAY_ONLINE : Booking::PAY_AFTER_SERVICE,
                 'answers' => $answers,
                 'notes' => $this->clean($data->notes),
             ]);
+
+            // Requirement 7.1: an online booking reaches the provider once paid.
+            if ($data->payOnline) {
+                $booking->forceFill(['status' => BookingStatus::PendingPayment->value])->save();
+            }
 
             // Locks the coupon and takes one use; over the limit rolls back.
             $this->bookingCoupon->redeem($booking, $coupon);
@@ -109,6 +120,29 @@ final class PlaceBookingAction
 
             return $booking;
         });
+    }
+
+    /**
+     * Requirements 8.1–8.3: commission on the package price after the coupon,
+     * without the visit fee (a travel charge, like delivery). Snapshotted now,
+     * earned on completion.
+     *
+     * @return array<string, int|null>
+     */
+    private function commission(Item $service, int $basePaise): array
+    {
+        $category = $service->loadMissing('category')->category;
+        $marketplaceId = $category === null ? null : (int) ($category->parent_id ?? $category->id);
+        $slab = app(SellerRepositoryContract::class)
+            ->commissionWithSource($service->seller, $marketplaceId)['slab'];
+        $base = Money::fromPaise(max(0, $basePaise));
+        $commission = $slab === null ? 0 : min($slab->commissionOn($base)->toPaise(), $base->toPaise());
+
+        return [
+            'commission_slab_id' => $slab?->exists ? (int) $slab->id : null,
+            'commission_rate_bps' => (int) ($slab?->rate_bps ?? 0),
+            'commission_paise' => $commission,
+        ];
     }
 
     private function assertLocationOffered(Item $service, ServiceLocation $location): void
