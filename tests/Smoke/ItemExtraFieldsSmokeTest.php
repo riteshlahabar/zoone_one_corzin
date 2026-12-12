@@ -20,6 +20,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Testing\File;
 use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
+use Modules\Admin\Catalogue\Livewire\CatalogueList;
 use Modules\Customer\Catalog\Livewire\ItemListing;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
@@ -302,5 +303,22 @@ final class ItemExtraFieldsSmokeTest extends TestCase
         }
 
         return UploadedFile::fake()->createWithContent('my-catalog.csv', $csv);
+    }
+
+    /** Point 69: Products, Food Items and Services are separate read-only views of every vendor's listings. */
+    public function test_admin_catalogue_lists_each_business_type_apart(): void
+    {
+        $this->makePublishedItem('Rice bag');
+
+        Livewire::actingAs($this->marketplaceAdmin)->test(CatalogueList::class, ['type' => 'product'])
+            ->assertSee('Rice bag');
+        Livewire::actingAs($this->marketplaceAdmin)->test(CatalogueList::class, ['type' => 'food'])
+            ->assertDontSee('Rice bag');
+
+        $this->marketplaceCategory->forceFill(['business_type' => BusinessType::Food->value])->save();
+
+        Livewire::actingAs($this->marketplaceAdmin)->test(CatalogueList::class, ['type' => 'food'])
+            ->assertSee('Rice bag');
+        $this->actingAs($this->owner)->get(route('admin.catalogue.food'))->assertForbidden();
     }
 }

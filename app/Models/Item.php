@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\AttributeInputType;
 use App\Enums\BusinessType;
 use App\Enums\FoodType;
 use App\Enums\ItemKind;
@@ -133,6 +134,33 @@ class Item extends Model
     public function attributeValues(): HasMany
     {
         return $this->hasMany(ItemAttributeValue::class);
+    }
+
+    /**
+     * Its dynamic attribute values as "Label: Value" rows, in the admin's
+     * attribute order (points 23, 24): options joined, Yes/No spelled out.
+     * Attributes without a value are left out, so no empty row is shown.
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    public function specificationRows(): array
+    {
+        return $this->attributeValues()->with(['attribute', 'option'])->get()
+            ->filter(fn (ItemAttributeValue $row): bool => $row->attribute !== null)
+            ->groupBy('attribute_id')
+            ->sortBy(fn ($rows) => [$rows->first()->attribute->sort_order, $rows->first()->attribute->name])
+            ->map(function ($rows): array {
+                $attribute = $rows->first()->attribute;
+                $value = match ($attribute->input_type) {
+                    AttributeInputType::Dropdown, AttributeInputType::MultiSelect => $rows->map(fn ($r) => $r->option?->value)->filter()->implode(', '),
+                    AttributeInputType::YesNo => $rows->first()->value === 'yes' ? 'Yes' : 'No',
+                    default => trim((string) $rows->first()->value),
+                };
+
+                return ['label' => (string) $attribute->name, 'value' => $value];
+            })
+            ->filter(fn (array $row): bool => $row['value'] !== '')
+            ->values()->all();
     }
 
     /** A service priced only by quotation: the provider sends the price per booking. */

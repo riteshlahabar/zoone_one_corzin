@@ -10,6 +10,7 @@ use Modules\Admin\Auth\Livewire\LoginForm;
 use Modules\Admin\Banner\Livewire\HomeBannerForm;
 use Modules\Admin\Banner\Livewire\HomeBannerList;
 use Modules\Admin\BookingQuestion\Livewire\BookingQuestions;
+use Modules\Admin\Catalogue\Livewire\CatalogueList;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Category\Livewire\CategoryList;
 use Modules\Admin\Cms\Livewire\CmsPageForm;
@@ -95,6 +96,13 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('/', AttributeList::class)->name('index');
             Route::get('create', AttributeForm::class)->name('create');
             Route::get('{id}/edit', AttributeForm::class)->whereNumber('id')->name('edit');
+        });
+
+        // Catalogue Management (point 69): every vendor's listings by business type, read-only.
+        Route::prefix('catalogue')->name('catalogue.')->group(function (): void {
+            Route::get('products', CatalogueList::class)->defaults('type', 'product')->name('product');
+            Route::get('food-items', CatalogueList::class)->defaults('type', 'food')->name('food');
+            Route::get('services', CatalogueList::class)->defaults('type', 'service')->name('service');
         });
 
         // Menu 3 — sellers

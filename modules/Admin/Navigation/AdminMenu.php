@@ -52,6 +52,16 @@ final class AdminMenu
 
             ['heading' => 'Marketplace'],
             [
+                'label' => 'Catalogue',
+                'icon' => 'ecommerce',
+                'active' => 'admin.catalogue.*',
+                'children' => [
+                    ['label' => 'Products', 'route' => 'admin.catalogue.product', 'active' => 'admin.catalogue.product'],
+                    ['label' => 'Food Items', 'route' => 'admin.catalogue.food', 'active' => 'admin.catalogue.food'],
+                    ['label' => 'Services', 'route' => 'admin.catalogue.service', 'active' => 'admin.catalogue.service'],
+                ],
+            ],
+            [
                 'label' => 'Sellers',
                 'icon' => 'user',
                 'active' => 'admin.seller.*',

@@ -12,6 +12,7 @@ use Modules\Admin\Attribute\Livewire\AttributeList;
 use Modules\Admin\Auth\Livewire\LoginForm;
 use Modules\Admin\Banner\Livewire\HomeBannerForm;
 use Modules\Admin\Banner\Livewire\HomeBannerList;
+use Modules\Admin\Catalogue\Livewire\CatalogueList;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Category\Livewire\CategoryList;
 use Modules\Admin\Cms\Livewire\CmsPageForm;
@@ -80,6 +81,7 @@ class AdminServiceProvider extends ServiceProvider
         'admin.seller-zone-form' => SellerZoneForm::class,
         'admin.seller-category-form' => SellerCategoryForm::class,
         'admin.seller-listings' => SellerListings::class,
+        'admin.catalogue-list' => CatalogueList::class,
         'admin.seller-listing-detail' => SellerListingDetail::class,
         'admin.seller-commission-form' => SellerCommissionForm::class,
         'admin.commission-slab-list' => CommissionSlabList::class,

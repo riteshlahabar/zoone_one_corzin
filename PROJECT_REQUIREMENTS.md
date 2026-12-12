@@ -4883,3 +4883,10 @@ Ask all necessary questions together before starting implementation.
 - Point 53 actions: products and food → Add to Cart / View details; fixed or starting-price service → Book Now; quotation service → Request Quote. Service cards open the service page, not the product page.
 - Food shows "Available" instead of "In stock" on the item page and in the basket. Item detail page already updates price and discount with the chosen variation.
 - Tests: 2 added to `CustomerCatalogSmokeTest`. Browser (MariaDB): Veg Biryani card "₹220.00 ₹260.00 15% OFF" on category, home and store pages; Paneer Butter Masala "From ₹180.00"; Online Cleaning Consult "₹299.00 · Book Now"; Sofa Deep Clean "Request Quote".
+
+### Admin catalogue, listing details and specifications (points 23–24, 69, 12-12-2026)
+
+- Admin → Marketplace → **Catalogue → Products / Food Items / Services** (`modules/Admin/Catalogue`): every vendor's listings of that business type — image, listing, vendor, store, category, subcategory, price (same rules as the storefront: Request Quote, From, original struck through), status, availability; search, status / subcategory / availability filters, server-side paging. **Read-only** (point 8 / decision 9); View opens the existing listing detail. Deactivate / reactivate waits for question 11.
+- Listing detail (point 23): business type, selling / original price and discount, food type, preparation time, stock, the subcategory's specifications, and a Variations / Portions / Packages table with each option's prices, SKU, stock or availability.
+- Customer item page (point 24): Specifications tab now shows the subcategory's dynamic attributes (e.g. Brand Samsung, Processor, Battery, Features, Dual SIM) and the preparation time for food.
+- Tests: 1 added to `ItemExtraFieldsSmokeTest`, 3 routes added to `AdminPanelSmokeTest`; smoke suite passes. Browser (MariaDB): the three catalogue screens list only their own type; Galaxy shows 4 variations, Paneer Butter Masala 2 portions; customer specifications show the attributes.

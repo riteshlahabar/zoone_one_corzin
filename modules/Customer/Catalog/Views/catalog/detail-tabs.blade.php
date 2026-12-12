@@ -37,6 +37,10 @@
         @if ($activeTab === 'specifications')
             <div class="tab-panel" role="tabpanel" id="specifications">
                 <div class="spec-grid">
+                    {{-- Point 24: the subcategory's dynamic attributes first, then the seller's own lines. --}}
+                    @foreach ($item->specificationRows() as $spec)
+                        <div class="spec"><b>{{ $spec['label'] }}</b><span>{{ $spec['value'] }}</span></div>
+                    @endforeach
                     @foreach ($item->specifications ?? [] as $spec)
                         <div class="spec"><b>{{ $spec['label'] }}</b><span>{{ $spec['value'] }}</span></div>
                     @endforeach
@@ -47,6 +51,9 @@
                     @endif
                     @if ($vertical)
                         <div class="spec"><b>Department</b><span>{{ $vertical->name }}</span></div>
+                    @endif
+                    @if ($item->prep_minutes)
+                        <div class="spec"><b>Preparation time</b><span>About {{ $item->prep_minutes }} min</span></div>
                     @endif
                     @if ($selected->sku)
                         <div class="spec"><b>SKU</b><span>{{ $selected->sku }}</span></div>

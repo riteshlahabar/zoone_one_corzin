@@ -23,13 +23,20 @@
 
                 <div class="card-body">
                     <div class="row g-3">
-                        @foreach ([
-        'Price' => $item->price()->format(),
-        'Selling unit' => $item->unit_label,
+                        @php($tag = \App\Support\PriceTag::for($item))
+                        @foreach (array_filter([
+        'Business type' => $item->businessType()?->label(),
+        'Selling price' => $tag->text(),
+        'Original price' => $tag->original?->format(),
+        'Discount' => $tag->percentOff ? $tag->percentOff.'% off' : null,
+        'Selling unit' => $item->unit_label ?: null,
         'Subcategory' => $item->category->name,
-        'SKU' => $item->sku ?: '—',
+        'SKU' => $item->sku,
+        'Food type' => $item->foodType()->hasMark() ? $item->foodType()->label() : null,
+        'Preparation time' => $item->prep_minutes ? $item->prep_minutes.' min' : null,
+        'Stock' => $item->stock_qty === null || $item->isVariable() ? null : (string) $item->stock_qty,
         'Last updated' => IstDate::dateTime($item->updated_at),
-    ] as $label => $value)
+    ], fn ($value) => $value !== null && $value !== '') as $label => $value)
                             <div class="col-md-4">
                                 <p class="f-light f-12 mb-1">{{ $label }}</p>
                                 <p class="mb-0 f-w-500">{{ $value }}</p>
@@ -41,6 +48,18 @@
 
                     <p class="f-light f-12 mb-1">Description</p>
                     <p class="mb-0">{{ $item->description ?: 'The seller has not written one.' }}</p>
+
+                    {{-- Point 23: the subcategory's dynamic attributes as the seller filled them. --}}
+                    @php($specs = $item->specificationRows())
+                    @if ($specs !== [])
+                        <hr>
+                        <p class="f-light f-12 mb-2">Specifications</p>
+                        <div class="row g-2">
+                            @foreach ($specs as $spec)
+                                <div class="col-md-4"><span class="f-light">{{ $spec['label'] }}:</span> <span class="f-w-500">{{ $spec['value'] }}</span></div>
+                            @endforeach
+                        </div>
+                    @endif
 
                     @if ($item->status_reason)
                         <div class="alert alert-light dark mt-3 mb-0">
@@ -56,6 +75,37 @@
                     @endif
                 </div>
             </div>
+
+            {{-- Point 23: variations, portions or packages, each with its own figures. --}}
+            @php($children = $item->variants()->with('attributeValues.option')->get())
+            @if ($children->isNotEmpty())
+                @php($food = $item->businessType() === \App\Enums\BusinessType::Food)
+                <div class="card">
+                    <div class="card-header pb-0">
+                        <h5 class="mb-0">{{ $item->kind === \App\Enums\ItemKind::Service ? 'Packages' : ($food ? 'Portions' : 'Variations') }} ({{ $children->count() }})</h5>
+                    </div>
+                    <div class="card-body table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead><tr>
+                                <th>Option</th><th class="text-end">Original</th><th class="text-end">Selling</th>
+                                @unless ($food)<th>SKU</th><th class="text-end">Stock</th>@endunless
+                                <th>{{ $food ? 'Available' : 'In stock' }}</th>
+                            </tr></thead>
+                            <tbody>
+                                @foreach ($children as $child)
+                                    <tr>
+                                        <td>{{ $child->unit_label ?: $child->name }}</td>
+                                        <td class="text-end">{{ $child->originalPrice()?->format() ?? '—' }}</td>
+                                        <td class="text-end">{{ $child->price()->format() }}</td>
+                                        @unless ($food)<td>{{ $child->sku ?? '—' }}</td><td class="text-end">{{ $child->stock_qty ?? '—' }}</td>@endunless
+                                        <td>{{ $child->is_in_stock ? 'Yes' : 'No' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endif
 
             {{-- Availability is three separate conditions, so it is shown as three. --}}
             <div class="card">
