@@ -27,9 +27,13 @@ final class StoreList extends Component
         $kyc = app(AccountKycStatus::class);
         $state = $kyc->of($account);
         $stores = $account->stores()->with(['category.parent', 'extraCategories'])->get();
+        $ledger = app(\App\Repositories\Contracts\SellerLedgerRepositoryContract::class);
+        // Requirement 9.5: each store keeps its own wallet; the total is read-only.
+        $balances = $stores->mapWithKeys(fn ($s) => [(int) $s->id => $ledger->balance((int) $s->id)]);
 
         return view('seller-store::stores.list', [
-            'rows' => $stores->map(fn ($store) => ['store' => $store, ...$this->storeFacts($store)]),
+            'rows' => $stores->map(fn ($store) => ['store' => $store, 'balance' => $balances[(int) $store->id], ...$this->storeFacts($store)]),
+            'walletTotal' => \App\Support\Money::fromPaise((int) $balances->sum(fn ($m) => $m->toPaise())),
             'mayCreate' => $state === AccountKycStatus::APPROVED,
             'state' => $state,
             'message' => $kyc->message($state),

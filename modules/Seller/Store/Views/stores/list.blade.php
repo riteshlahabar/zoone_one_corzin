@@ -15,6 +15,9 @@
             <div>
                 <h4 class="mb-0">All stores</h4>
                 <p class="f-light mb-0">One login for every store. Commission is set by ZooneOne.</p>
+                @if ($rows->isNotEmpty())
+                    <p class="mb-0 mt-1" data-wallet-total>Wallet balance across all stores: <strong>{{ $walletTotal->format() }}</strong> <span class="f-light f-12">(read-only total; each store has its own wallet and settlements)</span></p>
+                @endif
             </div>
             @if ($mayCreate)
                 <a class="btn btn-primary" href="{{ route('seller.stores.create') }}"><i class="fa-solid fa-plus me-1"></i> Add Store</a>
@@ -27,7 +30,7 @@
                 <thead class="table-light">
                     <tr>
                         <th>Store</th><th>Business type</th><th>Categories</th><th class="text-end">Listings</th>
-                        <th>Commission</th><th>Status</th><th>Publish</th><th class="text-end">Actions</th>
+                        <th>Commission</th><th class="text-end">Wallet</th><th>Status</th><th>Publish</th><th class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -48,6 +51,7 @@
                             <td>{{ implode(', ', $row['categories']) ?: '—' }}</td>
                             <td class="text-end">{{ $row['listings'] }}</td>
                             <td>{{ $row['commission'] }}</td>
+                            <td class="text-end">{{ $row['balance']->format() }}</td>
                             <td>
                                 <span class="badge badge-light-{{ $store->status->colour() }}">{{ $store->status->label() }}</span>
                                 {{-- Why ZooneOne stopped it (point 63): the seller sees the reason. --}}
@@ -68,7 +72,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="text-center py-4 f-light">You have no stores yet.{{ $mayCreate ? ' Add your first store to start selling.' : '' }}</td></tr>
+                        <tr><td colspan="9" class="text-center py-4 f-light">You have no stores yet.{{ $mayCreate ? ' Add your first store to start selling.' : '' }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
