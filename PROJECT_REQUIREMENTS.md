@@ -1502,6 +1502,873 @@ Wait for my approval before implementing database, architectural or destructive 
 
 After approval, implement the requirements module by module and provide a completion report with actual verification results.
 
+## Additional Laravel Multivendor Marketplace Requirements — Points 58 to 85
+
+These requirements extend the previously discussed points 1 to 57.
+
+All previously approved development rules remain applicable.
+
+Focus on the existing Admin Panel, vendor administration, marketplace configuration, subscription management, commission management, financial management and reporting.
+
+Do not recreate existing working modules.
+
+### 58. Admin Panel General Requirements
+
+Maintain one centralized Admin Panel for managing the entire multivendor marketplace.
+
+The Admin Panel must manage:
+
+- Vendors.
+- Vendor stores.
+- Marketplace categories.
+- Marketplace subcategories.
+- Dynamic attributes.
+- Physical products.
+- Food items.
+- Services.
+- Subscriptions.
+- Commissions.
+- Orders.
+- Service bookings.
+- Customers.
+- Payments.
+- Vendor earnings.
+- Settlements.
+- Website content.
+- Reports.
+- System settings.
+
+Reuse the existing Admin Panel design, authentication, sidebar, header, footer, components and layouts.
+
+Do not introduce a new admin template without approval.
+
+Do not create separate Admin Panels for product, food and service businesses.
+
+Maintain a consistent design throughout all admin modules.
+
+### 59. Admin Panel Sidebar Menu Structure
+
+Organize the Admin Panel sidebar using the following menu groups.
+
+Dashboard
+
+Vendor Management
+
+- All Vendors.
+- Add Vendor.
+- Pending Approvals.
+- Stores.
+
+Marketplace Management
+
+- Marketplace Categories.
+- Subcategories.
+- Dynamic Attributes.
+- Brands, where applicable.
+
+Catalogue Management
+
+- Products.
+- Food Items.
+- Services.
+
+Subscription Management
+
+- Subscription Plans.
+- Vendor Subscriptions.
+- Subscription Payments.
+- Expired Subscriptions.
+
+Commission Management
+
+- Commission Settings.
+- Category Commissions.
+- Vendor Commission Overrides.
+- Commission History.
+
+Order Management
+
+- Product Orders.
+- Food Orders.
+- Service Bookings.
+
+Finance Management
+
+- Transactions.
+- Vendor Earnings.
+- Settlements.
+- Refunds.
+
+Customer Management
+
+- All Customers.
+
+Website Management
+
+- Banners.
+- Homepage Content.
+- Pages.
+- Header and Footer.
+
+Reviews and Support
+
+- Reviews and Ratings.
+- Customer Complaints.
+- Vendor Support.
+
+Reports
+
+- Sales Reports.
+- Vendor Reports.
+- Subscription Reports.
+- Commission Reports.
+- Settlement Reports.
+
+Settings
+
+- General Settings.
+- Payment Settings.
+- Notification Settings.
+- Tax Settings, where applicable.
+- Admin Roles and Permissions.
+- My Profile.
+
+Logout
+
+This is the proposed complete menu structure.
+
+Inspect existing menus before making changes.
+
+Do not create duplicate menus for existing functionality.
+
+Do not create separate database tables or controllers merely because separate menu items exist.
+
+For example, Pending Approvals and Expired Subscriptions may use filtered views of existing records.
+
+Do not display non-functional menus, placeholder pages or modules that have not been approved or implemented.
+
+Discuss additional modules before adding them.
+
+### 60. Admin Dashboard
+
+The Admin Dashboard should display actual marketplace statistics.
+
+Vendor Statistics
+
+- Total vendors.
+- Active vendors.
+- Pending vendor approvals.
+- Suspended vendors.
+- Total stores.
+- Active stores.
+
+Catalogue Statistics
+
+- Total physical products.
+- Total food items.
+- Total services.
+- Active listings.
+- Inactive listings.
+
+Order Statistics
+
+- Total product orders.
+- Total food orders.
+- Total service bookings.
+- Pending orders.
+- Completed orders and bookings.
+- Cancelled orders and bookings.
+
+Subscription Statistics
+
+- Active subscriptions.
+- Expired subscriptions.
+- Upcoming subscription expirations.
+- Subscription revenue.
+
+Financial Statistics
+
+- Gross marketplace sales.
+- Total commission earned.
+- Total subscription revenue.
+- Total platform revenue.
+- Pending vendor settlements.
+- Completed vendor settlements.
+- Refund amounts.
+
+Clearly distinguish gross marketplace sales from actual platform revenue.
+
+Do not count the entire customer order amount as platform revenue.
+
+Provide date filters such as:
+
+- Today.
+- This week.
+- This month.
+- Custom date range.
+
+Use real database information.
+
+Do not display hardcoded dashboard values.
+
+Avoid unnecessary charts and duplicate statistics.
+
+### 61. Vendor Management — All Vendors
+
+Admin must be able to view and manage all registered vendors.
+
+The vendor listing should display:
+
+- Vendor ID.
+- Vendor or business owner name.
+- Mobile number.
+- Email address.
+- Number of stores.
+- Applicable marketplace categories.
+- Revenue model.
+- Subscription status, where applicable.
+- Account status.
+- Registration date.
+- Actions.
+
+Provide applicable actions:
+
+- View.
+- Edit.
+- Approve.
+- Reject.
+- Activate.
+- Suspend.
+- Reactivate.
+
+Display actions according to the current vendor status.
+
+Do not display all actions unnecessarily.
+
+Provide search and filters for:
+
+- Vendor name.
+- Mobile number.
+- Email address.
+- Marketplace category.
+- Business type.
+- Revenue model.
+- Subscription status.
+- Account status.
+- Registration date.
+
+Use server-side pagination.
+
+Do not load all vendor records at once.
+
+Do not expose passwords, payment credentials or unnecessary private information.
+
+### 62. Vendor Registration and Admin Vendor Creation
+
+Support both:
+
+1. Vendor self-registration.
+2. Vendor creation by Admin.
+
+Reuse the existing vendor registration process.
+
+The basic vendor information should include:
+
+- Vendor or business owner name.
+- Mobile number.
+- Email address.
+- Authentication information.
+- Account status.
+
+Store-specific information should be maintained under the respective store.
+
+Allow the vendor to operate multiple stores and marketplace categories.
+
+Do not duplicate store information in the vendor account.
+
+Do not force the vendor to enter the same information repeatedly.
+
+When Admin creates a vendor, allow assignment of the applicable revenue model and subscription plan, where required.
+
+Do not display subscription plan fields for commission-only vendors.
+
+Do not display commission fields for subscription-only vendors.
+
+Passwords must be securely hashed.
+
+Do not store plain-text passwords.
+
+Discuss the account invitation, password setup and OTP verification process before implementing new authentication functionality.
+
+Do not automatically add Aadhaar, PAN, GST, business licence, bank documents or other KYC fields.
+
+Discuss applicable legal and business verification requirements with me first.
+
+### 63. Vendor Approval and Account Status
+
+Admin should be able to manage vendor account status.
+
+Suggested statuses:
+
+- Pending approval.
+- Active.
+- Rejected.
+- Suspended.
+
+Use existing status fields wherever possible.
+
+Do not create multiple duplicate approval and activation fields.
+
+When rejecting or suspending a vendor, allow Admin to provide a reason.
+
+The vendor should be able to view the applicable reason.
+
+A pending, rejected or suspended vendor must not be able to accept new marketplace transactions.
+
+Suspended vendors must not be able to bypass restrictions through direct API requests.
+
+Preserve access to necessary historical information, pending obligations and financial records according to the approved suspension policy.
+
+Do not automatically delete vendor products, stores, orders, bookings or financial records when a vendor is suspended.
+
+Discuss whether vendor registration requires manual approval or automatic activation before finalizing the registration workflow.
+
+### 64. Admin Vendor Details Page
+
+Create or extend the existing vendor details page.
+
+Organize vendor information into relevant tabs or sections.
+
+Suggested sections:
+
+Overview
+
+- Vendor information.
+- Contact information.
+- Registration date.
+- Account status.
+- Revenue model.
+
+Stores
+
+- All stores belonging to the vendor.
+- Assigned marketplace categories.
+- Business types.
+- Store status.
+
+Catalogue
+
+- Physical products.
+- Food items.
+- Services.
+
+Orders and Bookings
+
+- Product orders.
+- Food orders.
+- Service bookings.
+
+Subscription
+
+Display only when subscription functionality applies to the vendor.
+
+- Current subscription plan.
+- Start date.
+- Expiry date.
+- Subscription status.
+- Payment history.
+- Renewal history.
+
+Commission
+
+Display only when commission functionality applies to the vendor.
+
+- Applicable commission rate.
+- Category commission rates.
+- Approved vendor overrides.
+- Commission history.
+
+Finance
+
+- Gross sales.
+- Vendor earnings.
+- Commission deductions.
+- Refund adjustments.
+- Pending settlement.
+- Completed settlement.
+
+Do not duplicate existing records.
+
+Reuse relationships and existing listing components.
+
+Do not display irrelevant or empty tabs.
+
+### 65. Admin Store Management
+
+Admin must be able to manage all stores belonging to registered vendors.
+
+The store listing should display:
+
+- Store name.
+- Vendor name.
+- Marketplace categories.
+- Business types.
+- Location.
+- Store status.
+- Actions.
+
+Admin should be able to:
+
+- View store details.
+- Edit permitted store information.
+- Activate or deactivate a store.
+- Manage permitted marketplace categories.
+- View store products, food items and services.
+- View store orders and bookings.
+
+A vendor may have multiple stores.
+
+Deactivating one store must not automatically deactivate all other stores belonging to the same vendor.
+
+Deactivating the entire vendor account must restrict new marketplace activity across all associated stores.
+
+Do not automatically delete store records.
+
+Do not allow stores to operate under unauthorized marketplace categories.
+
+Discuss whether new stores require separate approval.
+
+### 66. Admin Marketplace Category Management
+
+Marketplace categories must be managed by Admin only.
+
+Category creation should contain only necessary fields:
+
+- Category name.
+- Business type.
+- Category image or icon, where required.
+- Display order, where required.
+- Active/inactive status.
+
+Supported business types:
+
+- Product.
+- Food.
+- Service.
+
+Use direct single-file uploading for category images.
+
+Do not create a separate media library.
+
+Do not automatically add:
+
+- Slug.
+- SEO title.
+- SEO description.
+- Meta keywords.
+- Unnecessary descriptions.
+- Duplicate image fields.
+
+Allow Admin to create, view, edit, activate and deactivate categories.
+
+Before deleting a category, check its relationships with stores, subcategories, products, services and historical transactions.
+
+Do not delete dependent records automatically.
+
+Commission configuration must use the approved commission management architecture.
+
+Do not create duplicate category commission settings in multiple modules.
+
+### 67. Admin Marketplace Subcategory Management
+
+Admin must manage all marketplace subcategories.
+
+Subcategory fields should include:
+
+- Parent marketplace category.
+- Subcategory name.
+- Subcategory image, where required.
+- Display order, where required.
+- Active/inactive status.
+
+Automatically inherit the business type from the parent marketplace category.
+
+Do not ask Admin to select the same business type again.
+
+Do not create unnecessary duplicate business type fields.
+
+Vendors must select from the subcategories available under their permitted marketplace categories.
+
+Vendors must not create their own marketplace subcategories.
+
+Prevent unauthorized category and subcategory assignment.
+
+Do not allow deletion of a subcategory containing dependent records without an approved migration or removal plan.
+
+### 68. Admin Dynamic Attributes and Brands
+
+Continue using the dynamic attribute architecture discussed in points 1 to 57.
+
+Admin must be able to configure relevant attributes for each marketplace subcategory.
+
+Examples:
+
+Mobile Phones:
+
+- RAM.
+- Storage.
+- Processor.
+- Battery capacity.
+
+Clothing:
+
+- Size.
+- Colour.
+- Fabric.
+
+Restaurant:
+
+- Applicable food attributes.
+
+Services:
+
+- Applicable service-specific attributes.
+
+Do not display unrelated attributes.
+
+Do not create a separate database column for every dynamic attribute.
+
+Brand management should be available only where relevant.
+
+If a brand management module already exists, reuse it.
+
+Do not require brands for restaurants, services or unbranded products unless applicable.
+
+Do not create duplicate brand tables.
+
+Obtain confirmation before introducing additional attribute types or a new brand management architecture.
+
+### 69. Admin Catalogue Monitoring
+
+Admin must be able to monitor listings created by vendors.
+
+Provide separate filtered views for:
+
+- Physical products.
+- Food items.
+- Services.
+
+Display relevant listing information:
+
+- Main image.
+- Listing name.
+- Vendor.
+- Store.
+- Marketplace category.
+- Subcategory.
+- Original price, where applicable.
+- Selling price, where applicable.
+- Listing status.
+- Actions.
+
+For quotation-based services, display Request Quote instead of an artificial price.
+
+Admin should be able to:
+
+- View listing details.
+- Search and filter listings.
+- Activate or deactivate listings according to permissions.
+- Review reported or inappropriate listings.
+
+Do not require Admin to create products, food items or services on behalf of vendors.
+
+Do not allow Admin to silently modify vendor pricing, inventory or service details.
+
+Discuss listing approval, rejection and admin editing permissions before implementation.
+
+Reuse the existing product and service architecture.
+
+### 70. Marketplace Revenue Models
+
+The marketplace must support three configurable vendor revenue models.
+
+Model 1 — Subscription Only
+
+The vendor pays a subscription fee for using the marketplace.
+
+No marketplace sales commission is charged.
+
+Example:
+
+- Subscription: ₹999 per month.
+- Commission: 0%.
+
+Model 2 — Commission Only
+
+The vendor does not pay a subscription fee.
+
+The marketplace earns a commission from eligible transactions.
+
+Example:
+
+- Subscription: ₹0.
+- Commission: 10%.
+
+Model 3 — Subscription and Commission
+
+The vendor pays a subscription fee and a commission on eligible transactions.
+
+Example:
+
+- Subscription: ₹499 per month.
+- Commission: 5%.
+
+These amounts are examples only.
+
+Do not hardcode subscription amounts or commission percentages.
+
+Admin must be able to assign the applicable revenue model.
+
+Initially propose vendor-level revenue model assignment covering the vendor's associated stores.
+
+Discuss store-level revenue models before implementing them.
+
+Do not automatically introduce additional revenue models.
+
+### 71. Revenue Model Conditional Fields
+
+Display fields according to the selected revenue model.
+
+Subscription Only
+
+Display:
+
+- Revenue model.
+- Subscription plan.
+- Applicable subscription information.
+
+Do not display commission percentage fields.
+
+The effective marketplace commission must be zero.
+
+Commission Only
+
+Display:
+
+- Revenue model.
+- Applicable commission configuration.
+
+Do not display subscription plan, subscription expiry or renewal fields.
+
+Do not create artificial subscription records for commission-only vendors.
+
+Subscription and Commission
+
+Display:
+
+- Revenue model.
+- Subscription plan.
+- Applicable subscription information.
+- Applicable commission configuration.
+
+Validate only the relevant fields on the backend.
+
+Reject unauthorized or irrelevant submitted financial settings.
+
+Do not rely only on JavaScript field visibility.
+
+When changing the revenue model, preserve historical subscriptions, commissions and transactions.
+
+Do not apply the new revenue model retrospectively.
+
+Define the effective date and treatment of existing subscriptions before changing a vendor's revenue model.
+
+### 72. Admin Subscription Plan Management
+
+Admin must be able to create and manage subscription plans.
+
+Initially include the following fields:
+
+- Plan name.
+- Subscription price.
+- Duration value.
+- Duration unit.
+- Active/inactive status.
+
+Supported duration units may include:
+
+- Days.
+- Months.
+- Years.
+
+Examples:
+
+Basic Plan:
+
+- Price: ₹499.
+- Duration: 1 month.
+
+Standard Plan:
+
+- Price: ₹999.
+- Duration: 3 months.
+
+Premium Plan:
+
+- Price: ₹2,999.
+- Duration: 1 year.
+
+These are examples only.
+
+Allow Admin to configure actual plan names, prices and durations.
+
+Do not create separate database columns for monthly, quarterly and yearly prices unless specifically required.
+
+Do not automatically introduce:
+
+- Free trials.
+- Product limits.
+- Store limits.
+- Category limits.
+- Order limits.
+- Featured listing benefits.
+- Premium badges.
+- Unlimited plan flags.
+- Complicated feature permission systems.
+
+Discuss whether subscription plans require these limitations or benefits.
+
+Admin should be able to create, view, edit, activate and deactivate plans.
+
+Deactivating a plan must prevent new purchases without invalidating already paid subscription periods.
+
+### 73. Vendor Subscription Management
+
+Admin must be able to manage subscriptions belonging to vendors.
+
+Display:
+
+- Vendor name.
+- Subscription plan.
+- Actual subscription amount.
+- Subscription start date.
+- Subscription expiry date.
+- Payment status.
+- Subscription status.
+
+Provide applicable actions:
+
+- View subscription.
+- Assign subscription.
+- View payment history.
+- View renewal history.
+- Extend subscription with an authorized reason.
+- Cancel subscription according to approved rules.
+
+Maintain subscription history.
+
+Do not overwrite previous subscription records during renewal.
+
+Store the actual purchased plan amount and applicable duration so future plan changes do not modify historical purchases.
+
+Subscription activation must depend on verified payment or an explicitly authorized administrative assignment.
+
+Do not activate subscriptions based only on a frontend payment success message.
+
+Do not automatically implement recurring payment deductions.
+
+### 74. Subscription Renewal and Expiry
+
+Calculate subscription expiry according to the purchased plan duration.
+
+Use a consistent application timezone and date calculation policy.
+
+Suggested subscription statuses:
+
+- Pending payment.
+- Active.
+- Expired.
+- Cancelled.
+
+Derive expiry from the actual subscription end date.
+
+Do not rely only on a scheduled task to determine whether a subscription remains valid.
+
+A commission-only vendor must not be affected by subscription expiry.
+
+For subscription-based vendors, the recommended expiry policy is:
+
+- Allow vendor login.
+- Allow viewing historical orders and bookings.
+- Allow access to financial records.
+- Allow subscription renewal.
+- Restrict new marketplace transactions.
+- Allow completion of existing obligations according to approved rules.
+
+Do not delete stores or listings when subscriptions expire.
+
+Restore permitted marketplace activity after successful renewal.
+
+Discuss whether expired vendor listings should remain visible but unavailable or be temporarily hidden from customers.
+
+Discuss grace periods, renewal reminders, early renewal, plan upgrades, downgrades and prorated charges before implementation.
+
+Do not automatically introduce these features.
+
+### 75. Subscription Payment Management
+
+Maintain subscription payments separately from ordinary customer order payments.
+
+The Admin Panel should display:
+
+- Vendor.
+- Subscription plan.
+- Payment amount.
+- Payment method.
+- Payment date.
+- Transaction reference.
+- Payment status.
+
+Reuse existing payment gateway integration where possible.
+
+Verify payment signatures and payment status on the backend.
+
+Prevent duplicate subscription activation from repeated payment callbacks.
+
+Do not store card numbers, CVV or sensitive payment credentials.
+
+Do not create a separate payment gateway integration for every subscription plan.
+
+Discuss whether Admin should accept manual subscription payments through cash, bank transfer or UPI.
+
+If manual payments are approved, record the actual payment reference, authorized admin and confirmation date.
+
+Do not mark unpaid subscriptions as paid without a verified or authorized payment record.
+
+### 76. Admin Commission Management
+
+Support percentage-based marketplace commission.
+
+Admin should be able to configure:
+
+- Default marketplace commission.
+- Category-specific commission.
+- Vendor-specific commission overrides.
+
+Example:
+
+Default marketplace commission: 10%.
+
+Category commissions:
+
+- Electronics: 5%.
+- Clothing: 12%.
+- Grocery: 4%.
+- Restaurant: 15%.
+- Servic
+
+> **Incomplete:** the text received stops here, part-way through point 76. Points 76 (rest) to 85 are still to be added.
+
 ## Testing rules
 
 ### What counts as verified
