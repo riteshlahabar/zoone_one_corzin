@@ -5472,3 +5472,686 @@ Automated smoke suite: **1079 passed, 0 failed**. Browser tests on MariaDB `zoon
 | System | Commission excludes GST (automated) | Passed | Base included GST | Base is the taxable value | Passed |
 | Razorpay | Real test-mode payment, refund, recurring mandate, webhook | Pending | Needs RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET (and webhook secret + public URL for webhooks) | — | — |
 | Email | Real reminder email delivery | Not Tested | Mail is logged in testing by rule | — | — |
+
+
+## Final task: end-to-end testing, bug fixing and integration verification (pasted 12-12-2026, recorded as it is)
+
+Final Task: Complete End-to-End Testing, Bug Fixing and Integration Verification
+
+The Multivendor Marketplace implementation and approved requirement changes are now complete.
+
+Your next task is to perform a comprehensive end-to-end audit and testing of the entire existing project.
+
+Do not assume the project is complete just because the screens, buttons, APIs or database migrations are implemented. Verify that the complete business workflows actually work.
+
+The testing must cover all three areas:
+
+1. Customer App and Website
+2. Seller Panel
+3. Admin Panel
+
+The objective is to identify incomplete functionality, broken workflows, incorrect business logic, API integration problems, database inconsistencies, permission issues and frontend/backend mismatches. Fix the problems you find and test them again.
+
+1. Important Rules Before Testing
+
+1. First inspect the current project structure, implemented changes, database schema, routes, APIs, models, controllers and services.
+2. Review the approved requirements and compare them against the actual implementation.
+3. Identify all modified and newly created files, tables, columns, APIs and workflows.
+4. Do not rewrite working modules unnecessarily.
+5. Reuse existing architecture and functionality.
+6. Do not introduce unnecessary tables, columns, packages or dependencies.
+7. Do not delete existing data.
+8. Do not run "migrate:fresh", destructive migrations or database-reset commands.
+9. Do not use real customer payments or real payouts during testing.
+10. Use simulated payment testing initially. Use Razorpay test mode only after the test credentials are configured.
+11. Do not change business requirements or make assumptions where a decision is required. Ask me before changing approved behavior.
+12. Never claim that a feature passed unless you actually tested it.
+
+Before running tests that modify data, use an appropriate test environment or isolated test records. Protect production data.
+
+2. Database and Architecture Audit
+
+Verify all relevant database changes and relationships.
+
+Check the following:
+
+- Seller accounts and multiple stores.
+- Seller-account-level KYC and common information.
+- Store-specific business types.
+- Store categories and subcategories.
+- Store listings for Product, Food and Service.
+- Multiple store orders linked to one customer payment.
+- Store-level revenue models.
+- Subscription plans and category associations.
+- Subscription duration in months.
+- Automatic renewal fields and payment references.
+- Subscription expiry and grace period.
+- FSSAI documents and review status per Food store.
+- Product/order commission records.
+- Booking commission records.
+- Separate store wallets and transactions.
+- Store-wise settlements and payouts.
+- Support ticket tables and relationships.
+- Payment records and refund records.
+- Favicon and branding settings.
+
+Verify:
+
+1. Foreign keys and relationships are correct.
+2. Existing records remain intact.
+3. Existing seller/store IDs and order relationships have not been unnecessarily changed.
+4. Database columns have appropriate types, nullability and defaults.
+5. Duplicate records cannot be created accidentally.
+6. Transactions are used where multiple related financial records must be updated together.
+7. Failed operations do not leave partially updated financial records.
+8. Database indexes are appropriate for frequently used queries.
+9. No unnecessary duplicate columns or tables were introduced.
+
+Report any migration or data-integrity concerns.
+
+3. Customer App and Website Testing
+
+A. Registration and Authentication
+
+Test:
+
+- Customer registration.
+- Login and logout.
+- Validation errors.
+- Incorrect credentials.
+- Session handling.
+- Protected routes and APIs.
+
+B. Store Discovery and Categories
+
+Test:
+
+- Display only published and eligible stores.
+- Hide unpublished or restricted stores.
+- Display the correct business type.
+- Display categories and subcategories correctly.
+- Ensure unrelated categories are not displayed.
+- Direct URL access to unpublished stores must fail safely.
+- Direct API requests must not expose unpublished store listings.
+
+C. Product, Food and Service Listings
+
+Test:
+
+- Listing details.
+- Prices and decimal values.
+- Discounts.
+- GST calculations.
+- Delivery charges.
+- Listing availability.
+- Store association.
+- Category and subcategory association.
+
+D. Multi-Store Cart and Orders
+
+Test:
+
+- Add products from one store.
+- Add products from multiple stores.
+- Update quantities.
+- Remove items.
+- Calculate discounts and totals correctly.
+- Handle unavailable items.
+- Create one customer payment transaction.
+- Create separate store orders linked to the same transaction.
+- Verify correct store-wise order amounts.
+- Verify order history.
+
+E. Payment Testing
+
+Test simulated Razorpay payments:
+
+- Successful payment.
+- Failed payment.
+- Cancelled payment.
+- Pending payment.
+- Duplicate callback/webhook.
+- Repeated payment attempts.
+- Invalid payment signature.
+- Payment amount mismatch.
+- Network failure during payment.
+- Payment callback received more than once.
+
+Verify that payment status and order status remain consistent.
+
+Test the 30-minute unpaid-order cancellation rule:
+
+- Unfinished online payments must be cancelled after 30 minutes.
+- Successfully paid orders must not be cancelled.
+- Late payment callbacks must not create inconsistent orders or financial records.
+- Cancellation must correctly update associated store orders.
+
+Test COD:
+
+- Customer selects COD.
+- Order is created correctly.
+- Store delivery person collects cash after delivery.
+- Commission is deducted from the correct store wallet.
+- No incorrect Razorpay payment record is created for COD.
+
+F. Cancellation and Refunds
+
+Test:
+
+- Customer cancellation.
+- Store-wise cancellation in multi-store orders.
+- Refund calculation.
+- Refund status.
+- Partial refunds where supported.
+- Financial records after cancellation.
+- One store's cancellation must not incorrectly cancel another store's order.
+
+G. Bookings and Services
+
+Test:
+
+- Service listing discovery.
+- Booking creation.
+- Booking status updates.
+- Booking completion.
+- Booking cancellation.
+- Cancellation reason.
+- Commission calculation after completion.
+- Refund handling where applicable.
+
+H. Customer Support
+
+Test:
+
+- Create support ticket.
+- View ticket.
+- Send replies if supported.
+- Ticket status changes.
+- Admin response visibility.
+
+4. Seller Panel Testing
+
+A. Seller Account and KYC
+
+Test:
+
+- Seller registration.
+- Login and logout.
+- KYC submission.
+- KYC under review.
+- KYC approval.
+- KYC rejection.
+- KYC resubmission.
+- Common KYC shared across multiple stores.
+- Prevent store creation when KYC is incomplete or rejected.
+- Allow store creation when KYC is approved.
+
+B. Multiple Store Management
+
+Test:
+
+- Create first store.
+- Create additional stores.
+- Create stores with different business types under one seller account.
+- Edit store details.
+- View store information.
+- Store publishing and unpublishing.
+- Ensure one store's changes do not incorrectly affect another store.
+
+C. Category and Subcategory Selection
+
+Test:
+
+- Select Product business type and display only Product categories.
+- Select Food business type and display only Food categories.
+- Select Service business type and display only Service categories.
+- Selecting a category displays its corresponding subcategories.
+- Multiple categories can be selected.
+- Subcategories appear under the correct selected categories.
+- Sellers cannot create categories or subcategories.
+- Sellers can add and remove existing categories.
+
+Test category removal:
+
+- If a category has existing listings, removal must be blocked.
+- Show a clear explanation.
+- Allow removal only after listings are moved to another valid category or removed.
+- Do not lose existing order history.
+
+D. Product, Food and Service Management
+
+Test:
+
+- Create listing.
+- Edit listing.
+- Delete listing where allowed.
+- Update price.
+- Update discount.
+- Update availability.
+- Upload and manage images.
+- Category and subcategory validation.
+- Listing visibility.
+- Correct association with the selected store.
+
+E. Store Publishing
+
+Test:
+
+- New store is unpublished.
+- Admin-configured minimum listing count.
+- Count is checked independently for each store.
+- Correct listing type is counted.
+- Publish button disabled below the minimum.
+- Dynamic remaining-listing message.
+- Publish enabled when the requirement is met.
+- Backend rejects invalid publishing requests.
+- KYC restrictions.
+- Subscription restrictions.
+- Admin restrictions.
+- Unpublished stores hidden from customers.
+- Store can be unpublished when subscription expires after the grace period.
+
+F. FSSAI
+
+Test:
+
+- FSSAI details are optional.
+- Seller can submit FSSAI information.
+- Seller can upload the relevant document.
+- Admin can review the submitted details.
+- Admin can approve or reject.
+- Rejection status and reason are visible to the seller.
+- FSSAI approval is not incorrectly enforced as a mandatory store publishing condition.
+
+G. Subscription Management
+
+Test all three revenue models:
+
+1. Subscription only — 0% commission.
+2. Commission only — no subscription.
+3. Subscription + Commission.
+
+Verify:
+
+- Different stores can have different revenue models.
+- Existing stores retain Subscription + Commission.
+- Plans use months.
+- Existing day-based plans were converted using 30 days = 1 month.
+- Plans can be linked to multiple categories.
+- Store subscription follows the store's main category.
+- One applicable subscription is purchased per store.
+- Subscription purchase.
+- Subscription activation.
+- Subscription extension.
+- Manual payment recording.
+- Manual renewal.
+- Automatic renewal.
+- Enable/disable automatic renewal.
+- Renewal consent.
+- Expiry reminder 7 days before expiry.
+- Configurable 3-day grace period by default.
+- Store is unpublished after grace period.
+- Existing orders and bookings remain manageable after unpublishing.
+
+H. Wallet and Settlement
+
+Test:
+
+- Separate wallet for each store.
+- Separate wallet transactions.
+- Correct credit and debit records.
+- Commission deductions.
+- COD commission deduction from the correct store wallet.
+- Booking commission.
+- Store-wise settlement.
+- Weekly settlement eligibility.
+- Minimum payout of ₹500.
+- Common seller bank account.
+- Correct transaction history.
+- No cross-store wallet contamination.
+
+I. Seller Support
+
+Test:
+
+- Create ticket.
+- View tickets.
+- Reply where supported.
+- View admin response.
+- Ticket status.
+
+5. Admin Panel Testing
+
+A. Seller and KYC Management
+
+Test:
+
+- Seller listing.
+- Seller details.
+- KYC document viewing.
+- KYC approval.
+- KYC rejection.
+- Rejection reason.
+- Resubmission.
+- Multiple stores belonging to the same seller.
+
+B. Store Management
+
+Test:
+
+- View all stores.
+- View store details.
+- View store business type.
+- View store categories and subcategories.
+- View listing counts.
+- View revenue model.
+- View commission.
+- Approve/restrict/publish/unpublish according to existing approved controls.
+- Verify legacy pending-store approval behavior.
+- Ensure store approval does not automatically approve seller KYC.
+
+C. Category Management
+
+Test:
+
+- Create categories.
+- Edit categories.
+- Delete categories where permitted.
+- Create subcategories.
+- Edit subcategories.
+- Delete subcategories where permitted.
+- Assign categories to business types.
+- Prevent invalid category/business-type associations.
+- Ensure seller selection reflects admin changes correctly.
+
+D. Publishing Configuration
+
+Test:
+
+- Configure minimum listing count.
+- Change minimum count.
+- Verify frontend updates.
+- Verify backend validation.
+- Verify separate counts for Product, Food and Service stores.
+
+E. FSSAI Review
+
+Test:
+
+- View submitted FSSAI information.
+- View uploaded documents.
+- Approve.
+- Reject with reason.
+- Verify seller sees updated status.
+- Confirm optional FSSAI behavior remains correct.
+
+F. Revenue Model, Commission and Subscription
+
+Test:
+
+- Configure all three revenue models.
+- Configure commission rates.
+- Verify commission is not editable by sellers.
+- Create subscription plans.
+- Link one plan to multiple categories.
+- Configure plan duration in months.
+- Assign subscriptions.
+- Extend subscriptions.
+- Cancel subscriptions.
+- Record manual payments.
+- Configure grace period.
+- Verify expiry behavior.
+- Verify automatic renewal configuration.
+
+G. Razorpay Integration
+
+Initially use the simulated gateway.
+
+Verify:
+
+- Razorpay plan creation logic.
+- Plan-to-subscription mapping.
+- Duplicate plan prevention.
+- API error handling.
+- Subscription renewal behavior.
+- Payment callback validation.
+- Payment records.
+
+Once I configure the Razorpay test credentials in ".env", perform actual Razorpay test-mode checks.
+
+Do not use live credentials or initiate real customer charges.
+
+H. Orders, Bookings and Refunds
+
+Test:
+
+- View customer orders.
+- View separate store orders.
+- View payment transaction.
+- View bookings.
+- Cancel bookings with a required reason.
+- View cancellation history.
+- View refunds.
+- Verify commission and wallet effects.
+
+I. Settlements and Reports
+
+Test:
+
+- View store-wise wallet balances.
+- View wallet transactions.
+- View settlements.
+- View payout history.
+- Verify weekly settlement logic.
+- Verify ₹500 minimum payout.
+- Verify CSV exports.
+- Check report calculations against database records.
+
+Reports should include bookings, refunds, settlements, category sales and other implemented agreed reports.
+
+J. Support Tickets
+
+Test:
+
+- View customer tickets.
+- View seller tickets.
+- Reply to tickets.
+- Update status.
+- Verify responses appear in the correct customer/seller panel.
+
+K. Settings
+
+Test:
+
+- Logo upload and display.
+- Favicon upload and display.
+- Ensure currency remains INR.
+- Ensure timezone remains IST.
+- Verify settings are saved and reflected correctly.
+
+6. Cross-Panel Integration Testing
+
+This is one of the most important parts of the task.
+
+Test complete workflows across all three panels.
+
+Workflow 1: Seller Registration to Store Publishing
+
+1. Seller registers.
+2. Seller completes KYC.
+3. Admin reviews and approves KYC.
+4. Seller creates a store.
+5. Seller selects business type.
+6. Correct categories appear.
+7. Seller selects categories and subcategories.
+8. Seller adds listings.
+9. Minimum listing requirement is reached.
+10. Seller satisfies revenue/subscription requirements.
+11. Seller publishes the store.
+12. Customer can see the published store.
+
+Workflow 2: Multi-Store Customer Order
+
+1. Seller A owns Store A.
+2. Seller B owns Store B.
+3. Customer adds items from both stores.
+4. Customer places one order and pays once.
+5. System creates separate store orders.
+6. Both sellers see only their respective orders.
+7. Admin sees the complete transaction and associated store orders.
+8. Delivery/completion updates the correct store records.
+9. Commission is calculated correctly.
+10. Store-wise wallet and settlement records are updated.
+
+Workflow 3: COD Order
+
+1. Customer places a COD order.
+2. Correct store order is created.
+3. Store delivery person collects cash after delivery.
+4. Correct commission is deducted from that store's wallet.
+5. Other stores' wallets remain unchanged.
+
+Workflow 4: Subscription Expiry
+
+1. Subscription approaches expiry.
+2. Seller receives reminder 7 days before expiry.
+3. Automatic renewal is attempted if enabled and authorized.
+4. Manual renewal remains available.
+5. Grace period starts after expiry.
+6. Store is unpublished after the grace period if not renewed.
+7. Customer cannot access the unpublished store.
+8. Seller and admin can still manage existing orders and bookings.
+
+Workflow 5: Category Management
+
+1. Admin creates a category and subcategory.
+2. Seller sees the correct category for the selected business type.
+3. Seller selects the category and adds listings.
+4. Seller attempts to remove the category while listings remain.
+5. System blocks the removal.
+6. Seller moves or removes the listings.
+7. Category can then be removed.
+
+Workflow 6: FSSAI Review
+
+1. Food seller optionally submits FSSAI details.
+2. Admin reviews the information.
+3. Admin approves or rejects.
+4. Seller sees the updated status.
+5. Store publishing is not blocked solely because FSSAI verification is pending or absent.
+
+Workflow 7: Booking and Commission
+
+1. Customer books a service.
+2. Seller sees the booking.
+3. Admin sees the booking.
+4. Booking is completed.
+5. Commission becomes eligible only after completion.
+6. Correct store wallet and financial records are updated.
+
+7. API, Security and Validation Audit
+
+Inspect all affected APIs and verify:
+
+- Authentication.
+- Authorization.
+- Seller can access only their own stores.
+- Seller can access only their own orders and wallet information.
+- One seller cannot access another seller's financial records.
+- Admin-only actions cannot be executed by sellers.
+- Commission cannot be modified by sellers.
+- Category/business-type validation is enforced on the backend.
+- Publishing conditions are enforced on the backend.
+- Payment callbacks are verified.
+- Duplicate callbacks do not create duplicate financial records.
+- Invalid IDs and unauthorized requests are rejected.
+- Validation errors are clear.
+- Sensitive credentials are not exposed in API responses.
+- File uploads validate type and size.
+- Private documents cannot be accessed by unauthorized users.
+- No sensitive information is exposed in logs or error messages.
+
+Also inspect:
+
+- N+1 query problems.
+- Slow or unnecessary database queries.
+- Duplicate API requests.
+- Incorrect transaction boundaries.
+- Missing exception handling.
+- Incorrect status transitions.
+- Broken frontend/backend integrations.
+
+Do not introduce advanced infrastructure or unnecessary optimization packages. Fix actual problems using the existing architecture.
+
+8. UI and Functional Audit
+
+For every changed screen, verify:
+
+- Page loads successfully.
+- Data displays correctly.
+- Forms save correctly.
+- Edit functionality works.
+- Delete functionality works where allowed.
+- Buttons perform the correct action.
+- Loading states are handled.
+- Empty states are handled.
+- Validation messages are understandable.
+- API errors are displayed correctly.
+- Responsive layouts work.
+- Navigation links work.
+- No broken images or missing assets.
+- No JavaScript or browser-console errors.
+- No broken routes.
+- No unintended UI regressions.
+
+Check both desktop and mobile layouts where applicable.
+
+9. Automated and Manual Testing
+
+Use the testing tools already available in the project.
+
+Where appropriate:
+
+- Run existing automated tests.
+- Add focused tests for important business logic.
+- Test API endpoints.
+- Test model relationships.
+- Test financial calculations.
+- Test payment and subscription state transitions.
+- Test role-based access.
+- Test important cross-panel workflows manually.
+
+Do not install a new testing framework or package without first explaining why it is needed.
+
+Do not report a test as passed simply because a command completed successfully. Verify the actual result.
+
+10. Bug Fixing Rules
+
+For every issue discovered:
+
+1. Identify the root cause.
+2. Explain the affected module.
+3. Fix the issue using the existing architecture.
+4. Avoid unrelated code changes.
+5. Check whether the fix affects another panel or workflow.
+6. Retest the original issue.
+7. Retest related workflows to detect regressions.
+
+Do not hide errors or bypass validation just to make a test pass.
+
+If an issue requires a business decision, stop and ask me instead of changing the approved requirements.
+
+11. Final Testing Report
+
+After testing and fixing issues, provide a detailed report using these statuses:
+
+- Passed: Tested successfully.
+- Failed: Tested and still not working.
+- Fixed and Retested: Issue was found, corrected and successfully retested.
+- Pending: Requires further work or information.
+- Not Tested: Could not be tested, with the reason.
+
+Use this report structure:
+
+Module| Test Scenario| Status| Issue Found| Fix Applied| Retest Result
+Customer| Mult
