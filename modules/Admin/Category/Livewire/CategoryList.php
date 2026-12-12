@@ -52,6 +52,8 @@ class CategoryList extends DataTable
                 Column::text('image_path', 'Image path')->exportOnly(),
             ])
             ->filters([
+                // Point 99: Marketplace Categories and Subcategories are this list, by level.
+                Filter::select('level', 'Level', ['root' => 'Marketplace categories', 'sub' => 'Subcategories'])->custom(),
                 Filter::select('parent_id', 'Parent category', $catalog->rootCategoryOptions()),
                 Filter::select('business_type', 'Business type', $catalog->businessTypeOptions()),
                 Filter::boolean('is_active', 'Active'),
@@ -176,5 +178,12 @@ class CategoryList extends DataTable
     private function truthy(mixed $value): bool
     {
         return in_array(strtolower(trim((string) $value)), ['1', 'yes', 'true'], true);
+    }
+
+    protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
+    {
+        if ($key === 'level') {
+            $value === 'sub' ? $query->whereNotNull('parent_id') : $query->whereNull('parent_id');
+        }
     }
 }

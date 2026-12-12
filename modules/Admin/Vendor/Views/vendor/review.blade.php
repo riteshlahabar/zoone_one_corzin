@@ -38,7 +38,10 @@
             @include('admin::seller.kyc-cards')
 
             <div class="card mt-3">
-                <div class="card-header pb-0"><h5 class="mb-0">Stores</h5></div>
+                <div class="card-header pb-0 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Stores</h5>
+                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.vendor.listings', ['id' => $account->id]) }}" wire:navigate>Vendor Listings</a>
+                </div>
                 <div class="card-body table-responsive">
                     <table class="table align-middle mb-0">
                         <thead class="table-light"><tr><th>Store</th><th>Business type</th><th>Categories</th><th>Status</th><th>Publish</th><th class="text-end"></th></tr></thead>

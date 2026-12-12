@@ -10,7 +10,6 @@ use Modules\Admin\Auth\Livewire\LoginForm;
 use Modules\Admin\Banner\Livewire\HomeBannerForm;
 use Modules\Admin\Banner\Livewire\HomeBannerList;
 use Modules\Admin\BookingQuestion\Livewire\BookingQuestions;
-use Modules\Admin\Catalogue\Livewire\CatalogueList;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Category\Livewire\CategoryList;
 use Modules\Admin\Cms\Livewire\CmsPageForm;
@@ -63,6 +62,7 @@ use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
 use Modules\Admin\Vendor\Livewire\VendorCreateForm;
 use Modules\Admin\Vendor\Livewire\VendorList;
+use Modules\Admin\Vendor\Livewire\VendorListings;
 use Modules\Admin\Vendor\Livewire\VendorReview;
 use Modules\Admin\Wallet\Livewire\AdjustmentForm;
 use Modules\Admin\Wallet\Livewire\BankAccountList;
@@ -106,15 +106,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('/', VendorList::class)->name('index');
             Route::get('create', VendorCreateForm::class)->name('create');
             Route::get('{id}', VendorReview::class)->whereNumber('id')->name('review');
+            // Points 69, 99: Vendor Details → Vendor Listings.
+            Route::get('{id}/listings', VendorListings::class)->whereNumber('id')->name('listings');
             Route::get('{account}/documents/{document}', [SellerDocumentController::class, 'forAccount'])
                 ->whereNumber(['account', 'document'])->name('document');
-        });
-
-        // Catalogue Management (point 69): every vendor's listings by business type, read-only.
-        Route::prefix('catalogue')->name('catalogue.')->group(function (): void {
-            Route::get('products', CatalogueList::class)->defaults('type', 'product')->name('product');
-            Route::get('food-items', CatalogueList::class)->defaults('type', 'food')->name('food');
-            Route::get('services', CatalogueList::class)->defaults('type', 'service')->name('service');
         });
 
         // Menu 3 — sellers

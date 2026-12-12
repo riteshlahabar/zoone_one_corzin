@@ -51,9 +51,9 @@
                 ['Active stores', $vendors['activeStores'], 'fa-shop', 'success', 'admin.seller.index'],
             ],
             'Catalogue' => [
-                ['Physical products', $catalogue['products'], 'fa-box', 'primary', 'admin.catalogue.product'],
-                ['Food items', $catalogue['food'], 'fa-utensils', 'warning', 'admin.catalogue.food'],
-                ['Services', $catalogue['services'], 'fa-screwdriver-wrench', 'info', 'admin.catalogue.service'],
+                ['Physical products', $catalogue['products'], 'fa-box', 'primary', 'admin.vendor.index'],
+                ['Food items', $catalogue['food'], 'fa-utensils', 'warning', 'admin.vendor.index'],
+                ['Services', $catalogue['services'], 'fa-screwdriver-wrench', 'info', 'admin.vendor.index'],
                 ['Active listings', $catalogue['active'], 'fa-circle-check', 'success', null],
                 ['Inactive listings', $catalogue['inactive'], 'fa-circle-pause', 'danger', null],
             ],

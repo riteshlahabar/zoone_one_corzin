@@ -58,7 +58,7 @@
                         <li class="sidebar-list">
                             <a class="sidebar-link sidebar-title {{ $hasChildren ? '' : 'link-nav' }} {{ $isActive ? 'active' : '' }}"
                                 @if ($isActive) data-zo-active @endif
-                                href="{{ $hasChildren ? 'javascript:void(0)' : route($item['route']) }}">
+                                href="{{ $hasChildren ? 'javascript:void(0)' : route($item['route'], $item['params'] ?? []) }}">
                                 <svg class="stroke-icon">
                                     <use href="{{ asset('assets/svg/icon-sprite.svg#stroke-' . $item['icon']) }}">
                                     </use>

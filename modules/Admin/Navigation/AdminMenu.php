@@ -41,7 +41,7 @@ final class AdminMenu
                 'badge' => $pendingSellers,
                 'badgeColour' => 'warning',
                 'children' => [
-                    ['label' => 'All Vendors', 'route' => 'admin.vendor.index', 'active' => ['admin.vendor.index', 'admin.vendor.review']],
+                    ['label' => 'All Vendors', 'route' => 'admin.vendor.index', 'active' => ['admin.vendor.index', 'admin.vendor.review', 'admin.vendor.listings']],
                     ['label' => 'Add Vendor', 'route' => 'admin.vendor.create', 'active' => 'admin.vendor.create'],
                     [
                         'label' => 'Pending Approvals',
@@ -65,36 +65,28 @@ final class AdminMenu
                 ],
             ],
 
+            // Point 99: only categories, subcategories and dynamic attributes here.
+            // Listings are monitored under Vendor Details → Vendor Listings.
             ['heading' => 'Marketplace Management'],
             [
-                'label' => 'Categories',
+                'label' => 'Marketplace Categories',
                 'route' => 'admin.category.index',
+                'params' => ['f' => ['level' => 'root']],
                 'icon' => 'file',
                 'active' => 'admin.category.*',
+            ],
+            [
+                'label' => 'Subcategories',
+                'route' => 'admin.category.index',
+                'params' => ['f' => ['level' => 'sub']],
+                'icon' => 'layout',
+                'active' => 'admin.category.index',
             ],
             [
                 'label' => 'Dynamic Attributes',
                 'route' => 'admin.attribute.index',
                 'icon' => 'form',
                 'active' => 'admin.attribute.*',
-            ],
-            [
-                'label' => 'Booking questions',
-                'route' => 'admin.booking-question.index',
-                'icon' => 'knowledgebase',
-                'active' => 'admin.booking-question.*',
-            ],
-
-            ['heading' => 'Catalogue Management'],
-            [
-                'label' => 'Catalogue',
-                'icon' => 'ecommerce',
-                'active' => 'admin.catalogue.*',
-                'children' => [
-                    ['label' => 'Products', 'route' => 'admin.catalogue.product', 'active' => 'admin.catalogue.product'],
-                    ['label' => 'Food Items', 'route' => 'admin.catalogue.food', 'active' => 'admin.catalogue.food'],
-                    ['label' => 'Services', 'route' => 'admin.catalogue.service', 'active' => 'admin.catalogue.service'],
-                ],
             ],
 
             ['heading' => 'Subscription Management'],
@@ -212,6 +204,12 @@ final class AdminMenu
             ...$this->reportItems(),
 
             ['heading' => 'Settings'],
+            [
+                'label' => 'Booking Questions',
+                'route' => 'admin.booking-question.index',
+                'icon' => 'knowledgebase',
+                'active' => 'admin.booking-question.*',
+            ],
             [
                 'label' => 'General Settings',
                 'route' => 'admin.setting.index',

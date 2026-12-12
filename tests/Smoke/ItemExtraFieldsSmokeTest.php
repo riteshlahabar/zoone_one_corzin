@@ -20,8 +20,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Testing\File;
 use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
-use Modules\Admin\Catalogue\Livewire\CatalogueList;
 use Modules\Admin\Seller\Livewire\SellerListingDetail;
+use Modules\Admin\Vendor\Livewire\VendorListings;
 use Modules\Customer\Catalog\Livewire\ItemListing;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
@@ -306,21 +306,22 @@ final class ItemExtraFieldsSmokeTest extends TestCase
         return UploadedFile::fake()->createWithContent('my-catalog.csv', $csv);
     }
 
-    /** Point 69: Products, Food Items and Services are separate read-only views of every vendor's listings. */
-    public function test_admin_catalogue_lists_each_business_type_apart(): void
+    /** Points 69, 99: Vendor Details → Vendor Listings, filtered by Products, Food items or Services. */
+    public function test_vendor_listings_filter_each_business_type_apart(): void
     {
         $this->makePublishedItem('Rice bag');
+        $accountId = (int) $this->store->seller_account_id;
+        $list = fn (string $type) => Livewire::actingAs($this->marketplaceAdmin)
+            ->test(VendorListings::class, ['id' => $accountId])
+            ->set('filters.business_type', $type);
 
-        Livewire::actingAs($this->marketplaceAdmin)->test(CatalogueList::class, ['type' => 'product'])
-            ->assertSee('Rice bag');
-        Livewire::actingAs($this->marketplaceAdmin)->test(CatalogueList::class, ['type' => 'food'])
-            ->assertDontSee('Rice bag');
+        $list('product')->assertSee('Rice bag');
+        $list('food')->assertDontSee('Rice bag');
 
         $this->marketplaceCategory->forceFill(['business_type' => BusinessType::Food->value])->save();
 
-        Livewire::actingAs($this->marketplaceAdmin)->test(CatalogueList::class, ['type' => 'food'])
-            ->assertSee('Rice bag');
-        $this->actingAs($this->owner)->get(route('admin.catalogue.food'))->assertForbidden();
+        $list('food')->assertSee('Rice bag');
+        $this->actingAs($this->owner)->get(route('admin.vendor.listings', ['id' => $accountId]))->assertForbidden();
     }
 
     /** Point 69, answer 11: admin deactivates a listing with a reason; it stops selling and the vendor sees why. */

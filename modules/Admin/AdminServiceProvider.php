@@ -12,7 +12,6 @@ use Modules\Admin\Attribute\Livewire\AttributeList;
 use Modules\Admin\Auth\Livewire\LoginForm;
 use Modules\Admin\Banner\Livewire\HomeBannerForm;
 use Modules\Admin\Banner\Livewire\HomeBannerList;
-use Modules\Admin\Catalogue\Livewire\CatalogueList;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Category\Livewire\CategoryList;
 use Modules\Admin\Cms\Livewire\CmsPageForm;
@@ -61,6 +60,7 @@ use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
 use Modules\Admin\Vendor\Livewire\VendorCreateForm;
 use Modules\Admin\Vendor\Livewire\VendorList;
+use Modules\Admin\Vendor\Livewire\VendorListings;
 use Modules\Admin\Vendor\Livewire\VendorReview;
 
 /**
@@ -84,7 +84,7 @@ class AdminServiceProvider extends ServiceProvider
         'admin.seller-zone-form' => SellerZoneForm::class,
         'admin.seller-category-form' => SellerCategoryForm::class,
         'admin.seller-listings' => SellerListings::class,
-        'admin.catalogue-list' => CatalogueList::class,
+        'admin.vendor-listings' => VendorListings::class,
         'admin.vendor-list' => VendorList::class,
         'admin.vendor-review' => VendorReview::class,
         'admin.vendor-create-form' => VendorCreateForm::class,
