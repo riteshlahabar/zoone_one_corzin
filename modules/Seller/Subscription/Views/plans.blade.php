@@ -36,6 +36,10 @@
                                     <p class="mb-0 f-12">Renew manually before it ends. Automatic renewal needs online payment.</p>
                                 @endif
                             </div>
+                        @elseif ($commissionOnly)
+                            <p class="mb-1 f-light text-uppercase f-12 f-w-600">Subscription</p>
+                            <h3 class="mb-1" data-commission-only>No subscription for this store</h3>
+                            <p class="mb-0">ZooneOne set this store to Commission only: you pay commission on completed sales, and no plan is needed.</p>
                         @elseif ($mayPublish)
                             <p class="mb-1 f-light text-uppercase f-12 f-w-600">Subscription</p>
                             <h3 class="mb-1">No plan needed yet</h3>

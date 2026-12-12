@@ -18,19 +18,26 @@
                         <button type="submit" class="btn btn-primary btn-sm mt-2">Save revenue model</button>
                     </form>
                     <hr>
-                    <p class="f-light f-12 mb-1">Commission this store pays now</p>
-                    <ul class="mb-0">
-                        @forelse ($rates as $r)
-                            <li>{{ $r['category'] }}: {{ $r['label'] }}</li>
-                        @empty
-                            <li>Not set</li>
-                        @endforelse
-                    </ul>
-                    <a href="{{ route('admin.seller.commission', ['id' => $store->id]) }}" class="f-12" wire:navigate>Set a store commission override</a>
+                    {{-- Point 71: commission fields only where the model charges commission. --}}
+                    @if (($store->revenue_model ?? \App\Enums\RevenueModel::SubscriptionCommission)->chargesCommission())
+                        <p class="f-light f-12 mb-1">Commission this store pays now</p>
+                        <ul class="mb-0">
+                            @forelse ($rates as $r)
+                                <li>{{ $r['category'] }}: {{ $r['label'] }}</li>
+                            @empty
+                                <li>Not set</li>
+                            @endforelse
+                        </ul>
+                        <a href="{{ route('admin.seller.commission', ['id' => $store->id]) }}" class="f-12" wire:navigate>Set a store commission override</a>
+                    @else
+                        <p class="mb-0" data-no-commission>Subscription only: this store pays 0% commission.</p>
+                    @endif
+                    <p class="f-light f-12 mt-2 mb-0">A change applies to new orders and bookings from now on; past subscriptions, commissions and orders are kept as they were.</p>
                 </div>
             </div>
         </div>
         <div class="col-xl-6">
+            @if (($store->revenue_model ?? \App\Enums\RevenueModel::SubscriptionCommission)->needsSubscription())
             <div class="card">
                 <div class="card-header pb-0"><h5 class="mb-0">Assign subscription</h5></div>
                 <div class="card-body">
@@ -54,6 +61,9 @@
                     </form>
                 </div>
             </div>
+            @else
+                <div class="card" data-no-subscription><div class="card-body">Commission only: this store has no subscription plan, expiry or renewal.</div></div>
+            @endif
             <div class="card">
                 <div class="card-header pb-0"><h5 class="mb-0">Subscription history</h5></div>
                 <div class="card-body table-responsive">

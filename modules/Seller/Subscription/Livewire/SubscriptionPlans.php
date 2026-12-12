@@ -6,6 +6,7 @@ namespace Modules\Seller\Subscription\Livewire;
 
 use App\Actions\Subscription\AutoRenewAction;
 use App\Actions\Subscription\RequestSubscriptionAction;
+use App\Enums\RevenueModel;
 use App\Enums\SubscriptionStatus;
 use App\Exceptions\SubscriptionBlockedException;
 use App\Models\Seller;
@@ -165,7 +166,9 @@ final class SubscriptionPlans extends Component
         return view('seller-subscription::plans', [
             'running' => $repo->runningFor($storeId),
             'pending' => $repo->pendingFor($storeId),
-            'plans' => $repo->activePlans($this->storeCategoryId(), false),
+            // Point 71: a Commission-only store is offered no plans.
+            'commissionOnly' => $this->store()->revenue_model === RevenueModel::CommissionOnly,
+            'plans' => $this->store()->revenue_model === RevenueModel::CommissionOnly ? collect() : $repo->activePlans($this->storeCategoryId(), false),
             'history' => $repo->historyFor($storeId),
             'mayPublish' => app(SubscriptionGate::class)->allowsPublishing($storeId),
             'selectedPlan' => $this->selectedPlanId === null ? null : $repo->findActivePlan($this->selectedPlanId, $this->storeCategoryId(), false),

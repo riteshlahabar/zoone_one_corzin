@@ -73,6 +73,13 @@ class StoreRevenueForm extends Component
             ['planId.*' => 'Choose a plan.', 'paymentReference.max' => 'Keep the reference under 100 characters.', 'note.max' => 'Keep the note under 500 characters.'],
         );
 
+        // Point 71: a Commission-only store has no subscription records.
+        if (! ($this->store()->revenue_model ?? RevenueModel::SubscriptionCommission)->needsSubscription()) {
+            $this->addError('planId', 'This store is Commission only, so it has no subscription.');
+
+            return;
+        }
+
         try {
             $s = app(ManageStoreSubscriptionAction::class)->assign(
                 $this->store(),

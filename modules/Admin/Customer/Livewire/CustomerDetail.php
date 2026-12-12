@@ -9,6 +9,7 @@ use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
+use App\Models\Booking;
 use App\Models\User;
 use App\Repositories\Contracts\CustomerRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
@@ -82,6 +83,9 @@ class CustomerDetail extends DataTable
             'customer' => $customer,
             'config' => $config,
             'rows' => $this->rows($config),
+            // Point 83: the customer's service bookings beside the orders.
+            'bookings' => Booking::query()->with('seller:id,store_name')
+                ->where('customer_id', $customer->id)->latest('id')->limit(25)->get(),
         ])->layoutData([
             'pageTitle' => $customer->name,
             'breadcrumbs' => [

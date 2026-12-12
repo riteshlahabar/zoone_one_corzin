@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Subscription;
 
+use App\Enums\RevenueModel;
 use App\Enums\SubscriptionStatus;
 use App\Exceptions\SubscriptionBlockedException;
 use App\Models\Seller;
@@ -36,6 +37,12 @@ final class RequestSubscriptionAction
     {
         if (! $plan->is_active) {
             throw new SubscriptionBlockedException('That plan is no longer offered. Pick another one.');
+        }
+
+        // Point 71: a Commission-only store never gets a subscription record.
+        $model = Seller::query()->whereKey($seller->id)->first(['id', 'revenue_model'])?->revenue_model;
+        if ($model === RevenueModel::CommissionOnly) {
+            throw new SubscriptionBlockedException('This store is Commission only, so no subscription is needed.');
         }
 
         // Requirement 6.5 / answer 3: the plan must be offered to the store's main category.

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Report\Livewire;
 
+use App\Enums\BusinessType;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
+use App\Models\Order;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ReportRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
@@ -26,9 +28,34 @@ class CommissionReport extends DataTable
 {
     use ReadsReportWindow;
 
+    /**
+     * Point 79: earned commission (delivered orders) by default; estimated
+     * (placed, not yet delivered) and not earned (cancelled / rejected /
+     * refunded — no commission kept) can be listed apart.
+     */
     protected function tableQuery(): Builder
     {
-        return app(ReportRepositoryContract::class)->deliveredOrderQuery($this->from(), $this->to(), $this->verticalId());
+        $stage = (string) ($this->filters['stage'] ?? 'earned');
+
+        if ($stage === 'earned') {
+            return app(ReportRepositoryContract::class)->deliveredOrderQuery($this->from(), $this->to(), $this->verticalId());
+        }
+
+        $statuses = $stage === 'estimated'
+            ? ['placed', 'accepted', 'preparing', 'ready', 'dispatched']
+            : ['cancelled', 'rejected', 'refunded'];
+
+        return Order::query()
+            ->whereIn('status', $statuses)
+            ->when($this->from(), fn (Builder $q, $d) => $q->where('placed_at', '>=', $d))
+            ->when($this->to(), fn (Builder $q, $d) => $q->where('placed_at', '<=', $d))
+            ->when($this->verticalId(), fn (Builder $q, $t) => $q->whereHas('seller', fn (Builder $s) => $s->ofBusinessType(BusinessType::from($t))))
+            ->with(['seller:id,seller_account_id,is_published,store_name,category_id', 'seller.category:id,name,parent_id,business_type']);
+    }
+
+    protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
+    {
+        // 'stage' chooses the base query above; 'delivered' is the window.
     }
 
     protected function tableConfig(): TableConfig
@@ -41,12 +68,14 @@ class CommissionReport extends DataTable
                 Column::dateTime('delivered_at', 'Delivered')->sortable(),
                 Column::money('grand_total_paise', 'Order value')->sortable(),
                 Column::money('commission_total_paise', 'Commission')->sortable(),
+                Column::badge('status', 'Commission status'),
                 Column::money('seller_payout_paise', 'Owed to store')->sortable(),
             ])
             ->filters([
                 Filter::dateRange('delivered', 'Delivered between')->custom(),
                 Filter::select('business_type', 'Business type', app(CatalogRepositoryContract::class)->businessTypeOptions())->custom(),
                 Filter::select('seller_id', 'Store', app(SellerRepositoryContract::class)->sellerOptions()),
+                Filter::select('stage', 'Commission', ['earned' => 'Earned (delivered)', 'estimated' => 'Estimated (not delivered yet)', 'void' => 'Not earned (cancelled / refunded)'])->custom()->placeholder('Earned (delivered)'),
             ])
             ->defaultSort('delivered_at', 'desc')
             ->perPage(25)

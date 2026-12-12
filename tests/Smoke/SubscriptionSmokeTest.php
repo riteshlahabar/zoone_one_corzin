@@ -261,6 +261,14 @@ final class SubscriptionSmokeTest extends TestCase
         $this->store->forceFill(['revenue_model' => 'commission_only'])->save();
         $this->assertTrue($gate()->allowsPublishing((int) $this->store->id), 'Commission only needs no plan');
 
+        // Point 71: no subscription record for a Commission-only store.
+        try {
+            app(RequestSubscriptionAction::class)->handle($this->store->refresh(), $this->plan('Any plan'), 'UTR123456', $this->owner);
+            $this->fail('A Commission-only store cannot request a plan.');
+        } catch (SubscriptionBlockedException) {
+            $this->assertSame(0, SellerSubscription::query()->where('seller_id', $this->store->id)->count());
+        }
+
         $this->store->forceFill(['revenue_model' => 'subscription_only'])->save();
         $this->assertFalse($gate()->allowsPublishing((int) $this->store->id));
         $rate = app(SellerRepositoryContract::class)->commissionWithSource($this->store->refresh());
