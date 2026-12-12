@@ -12,6 +12,8 @@ use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
+use App\Models\Payment;
+use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,6 +41,7 @@ class OrderList extends DataTable
         return TableConfig::make('Orders')
             ->columns([
                 Column::text('order_number', 'Order')->sortable()->searchable(),
+                Column::text('checkout_reference', 'Checkout')->searchable(),
                 Column::text('seller.store_name', 'Store')->searchable(),
                 Column::text('customer.name', 'Customer')->searchable(),
                 Column::text('customer.phone', 'Phone')->searchable(),
@@ -55,6 +58,12 @@ class OrderList extends DataTable
                 Filter::select('business_type', 'Orders', ['product' => 'Product orders', 'food' => 'Food orders'])->custom(),
                 Filter::select('seller_id', 'Store', app(SellerRepositoryContract::class)->sellerOptions()),
                 Filter::select('delivery_type', 'Fulfilment', $this->fulfilmentOptions()),
+                // Point 80: payment status and marketplace category.
+                Filter::select('payment', 'Payment', [
+                    'online_paid' => 'Paid online', 'online_unpaid' => 'Online — not paid', 'cod_due' => 'COD — to collect',
+                    'cod_collected' => 'COD — collected', 'refunded' => 'Refunded',
+                ])->custom(),
+                Filter::select('category', 'Category', app(CatalogRepositoryContract::class)->rootCategoryOptions())->custom(),
                 Filter::dateRange('placed_at', 'Placed'),
             ])
             ->rowActions([RowAction::view('Open')])
@@ -69,6 +78,27 @@ class OrderList extends DataTable
 
     protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
     {
+        if ($key === 'payment') {
+            $online = fn (Builder $p) => $p->where('gateway', '!=', Payment::COD);
+            $cod = fn (Builder $p) => $p->where('gateway', Payment::COD);
+            match ((string) $value) {
+                'online_paid' => $query->whereHas('payments', fn (Builder $p) => $online($p)->where('status', 'paid')),
+                'online_unpaid' => $query->where('status', OrderStatus::PendingPayment->value),
+                'cod_due' => $query->whereHas('payments', fn (Builder $p) => $cod($p)->where('status', 'created')),
+                'cod_collected' => $query->whereHas('payments', fn (Builder $p) => $cod($p)->where('status', 'paid')),
+                'refunded' => $query->whereHas('payments', fn (Builder $p) => $p->where('status', 'refunded')),
+                default => null,
+            };
+
+            return;
+        }
+
+        if ($key === 'category' && (int) $value > 0) {
+            $query->whereHas('lines.item.category', fn (Builder $c) => $c->where(fn (Builder $q) => $q->where('categories.parent_id', (int) $value)->orWhere('categories.id', (int) $value)));
+
+            return;
+        }
+
         $type = BusinessType::tryFrom((string) $value);
 
         if ($key === 'business_type' && in_array($type, [BusinessType::Product, BusinessType::Food], true)) {

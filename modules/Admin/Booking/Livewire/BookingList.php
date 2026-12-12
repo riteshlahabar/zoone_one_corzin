@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Admin\Booking\Livewire;
+
+use App\Enums\BookingStatus;
+use App\Livewire\Crud\Config\Column;
+use App\Livewire\Crud\Config\Filter;
+use App\Livewire\Crud\Config\RowAction;
+use App\Livewire\Crud\Config\TableConfig;
+use App\Livewire\Crud\DataTable;
+use App\Models\Booking;
+use App\Repositories\Contracts\CatalogRepositoryContract;
+use App\Repositories\Contracts\SellerRepositoryContract;
+use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Layout;
+
+/**
+ * Point 80 / requirement 13.1: admin monitors every service booking —
+ * status, store, category, payment — and exports them as CSV.
+ */
+#[Layout('cuba.layouts.master')]
+class BookingList extends DataTable
+{
+    protected function tableQuery(): Builder
+    {
+        return Booking::query()->with(['seller:id,seller_account_id,is_published,store_name', 'customer:id,name,phone']);
+    }
+
+    protected function tableConfig(): TableConfig
+    {
+        return TableConfig::make('Service bookings')
+            ->columns([
+                Column::text('reference', 'Booking')->sortable()->searchable(),
+                Column::text('service_name', 'Service')->searchable(),
+                Column::text('seller.store_name', 'Provider')->searchable(),
+                Column::text('customer.name', 'Customer')->searchable(),
+                Column::dateTime('starts_at', 'Scheduled')->sortable(),
+                Column::money('total_paise', 'Total')->sortable(),
+                Column::money('commission_paise', 'Commission')->sortable(),
+                Column::text('payment_method', 'Payment'),
+                Column::badge('status', 'Status')->sortable(),
+            ])
+            ->filters([
+                Filter::select('status', 'Status', BookingStatus::options()),
+                Filter::select('seller_id', 'Provider', app(SellerRepositoryContract::class)->sellerOptions()),
+                Filter::select('payment_method', 'Payment', [Booking::PAY_ONLINE => 'Online', Booking::PAY_AFTER_SERVICE => 'After service']),
+                Filter::select('category', 'Category', app(CatalogRepositoryContract::class)->rootCategoryOptions())->custom(),
+                Filter::dateRange('starts_at', 'Scheduled'),
+            ])
+            ->rowActions([RowAction::view('Open')])
+            ->defaultSort('id', 'desc')
+            ->searchPlaceholder('Reference, service, provider or customer…')
+            ->emptyMessage('No bookings yet.')
+            ->exportAs('bookings');
+    }
+
+    protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
+    {
+        if ($key === 'category' && (int) $value > 0) {
+            $query->whereHas('service.category', fn (Builder $c) => $c->where(fn (Builder $q) => $q
+                ->where('categories.parent_id', (int) $value)->orWhere('categories.id', (int) $value)));
+        }
+    }
+
+    protected function handleRowAction(string $key, int $id): void
+    {
+        if ($key === 'view') {
+            $this->redirectRoute('admin.booking.show', ['id' => $id], navigate: true);
+        }
+    }
+}

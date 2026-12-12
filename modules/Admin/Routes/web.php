@@ -9,6 +9,8 @@ use Modules\Admin\Auth\Http\Controllers\LogoutController;
 use Modules\Admin\Auth\Livewire\LoginForm;
 use Modules\Admin\Banner\Livewire\HomeBannerForm;
 use Modules\Admin\Banner\Livewire\HomeBannerList;
+use Modules\Admin\Booking\Livewire\BookingDetail;
+use Modules\Admin\Booking\Livewire\BookingList;
 use Modules\Admin\BookingQuestion\Livewire\BookingQuestions;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Category\Livewire\CategoryList;
@@ -197,6 +199,12 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('sellers', SellerReport::class)->name('sellers');
             Route::get('customers', CustomerReport::class)->name('customers');
             Route::get('products', ProductReport::class)->name('products');
+        });
+
+        // Point 80 / requirement 13: service bookings — view and cancel with a reason.
+        Route::prefix('bookings')->name('booking.')->group(function (): void {
+            Route::get('/', BookingList::class)->name('index');
+            Route::get('{id}', BookingDetail::class)->whereNumber('id')->name('show');
         });
 
         // Subscription plans sellers buy beside commission, and the stores'

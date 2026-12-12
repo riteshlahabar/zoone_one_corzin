@@ -120,11 +120,12 @@ final class AdminMenu
             [
                 'label' => 'Orders',
                 'icon' => 'ecommerce',
-                'active' => 'admin.order.*',
+                'active' => ['admin.order.*', 'admin.booking.*'],
                 'children' => [
                     ['label' => 'All Orders', 'route' => 'admin.order.index', 'active' => ['admin.order.index', 'admin.order.show']],
                     ['label' => 'Product Orders', 'route' => 'admin.order.index', 'params' => ['f' => ['business_type' => 'product']]],
                     ['label' => 'Food Orders', 'route' => 'admin.order.index', 'params' => ['f' => ['business_type' => 'food']]],
+                    ['label' => 'Service Bookings', 'route' => 'admin.booking.index', 'active' => ['admin.booking.index', 'admin.booking.show']],
                 ],
             ],
 

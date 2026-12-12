@@ -12,6 +12,8 @@ use Modules\Admin\Attribute\Livewire\AttributeList;
 use Modules\Admin\Auth\Livewire\LoginForm;
 use Modules\Admin\Banner\Livewire\HomeBannerForm;
 use Modules\Admin\Banner\Livewire\HomeBannerList;
+use Modules\Admin\Booking\Livewire\BookingDetail;
+use Modules\Admin\Booking\Livewire\BookingList;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Category\Livewire\CategoryList;
 use Modules\Admin\Cms\Livewire\CmsPageForm;
@@ -112,6 +114,8 @@ class AdminServiceProvider extends ServiceProvider
         'admin.seller-subscription-list' => SellerSubscriptionList::class,
         'admin.seller-subscription-review' => SellerSubscriptionReview::class,
         'admin.store-revenue-form' => StoreRevenueForm::class,
+        'admin.booking-list' => BookingList::class,
+        'admin.booking-detail' => BookingDetail::class,
         'admin.system-settings' => SystemSettings::class,
         'admin.mail-settings-form' => MailSettingsForm::class,
         'admin.review-settings-form' => ReviewSettingsForm::class,
