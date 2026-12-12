@@ -3772,6 +3772,215 @@ Work goes in batches of about 10 points; each batch is proposed, questions answe
 | 59 | 50 | Converting an existing listing to another business type (product ↔ service): not allowed? | — |
 | 60 | — | Also open: #19 fix lost error messages on list actions? #20 add one focused test file? | — |
 
+#### Answers to #42–#60 (owner, 12-12-2026)
+
+42. Price conversion
+
+Approved. Convert monetary columns from whole paise to DECIMAL(12,2) rupees.
+
+Rename columns appropriately, such as:
+
+- price_paise → selling_price
+- compare_at_price_paise → original_price
+
+Perform this conversion as a separate step immediately after Batch 2 features.
+
+Take a database backup, preserve existing monetary values, update all dependent calculations and verify historical financial records. Payment gateways must continue receiving paise where required. Do not use FLOAT or DOUBLE.
+
+43. Listing deletion
+
+Approved for Products, Food and Services.
+
+- Allow permanent deletion only if the listing has never been ordered or booked.
+- Otherwise, allow deactivation only.
+- Remove deleted listings from carts.
+- Safely remove associated images after checking dependencies.
+- Preserve historical orders, bookings and financial records.
+
+44. Optional fields
+
+Do not add any additional optional fields from Point 27 now. Keep existing fields unchanged until further discussion.
+
+45. Multiple stores
+
+Approved.
+
+- One seller account can manage multiple stores.
+- Create a stores table with name, address, contact, logo, cover image and active/inactive status.
+- Each store can have multiple permitted marketplace categories.
+- Convert each existing seller's business into their first store, preserving existing business information.
+- Associate listings, cart items, orders and bookings with the appropriate store.
+- Do not restrict the cart itself to a single store.
+
+46. Seller-account-level management
+
+Keep subscription, KYC, bank details, existing wallet, payouts and settlements at seller-account level, not store level.
+
+Support store-wise sales and earnings reporting. Do not introduce new wallet functionality.
+
+47. Category approval
+
+No separate Admin approval is required when sellers select existing marketplace categories.
+
+Admin exclusively manages marketplace categories and can add or remove permitted categories for stores.
+
+Check dependent listings before removing categories. Do not automatically delete dependent records.
+
+48. New store approval
+
+No additional documents, separate KYC or Admin approval are required when an existing seller creates another store.
+
+Existing seller verification applies to all stores.
+
+Admin can deactivate an individual store without affecting the seller's other stores.
+
+49. Business types and categories
+
+Approved.
+
+Maintain only two category levels:
+
+- Marketplace category.
+- Subcategory.
+
+Assign Product, Food or Service business type to the marketplace category. Subcategories inherit their parent's business type.
+
+Remove the old super-category structure after safely migrating existing data and checking dependencies.
+
+50. Store switcher
+
+Approved.
+
+- Display a store switcher in the Seller Panel header only when the seller has multiple stores.
+- Display relevant menus according to the selected store's permitted business types.
+- If a store supports multiple business types, display all applicable menus.
+- Scope listings, orders and bookings to the selected store.
+- Enforce store ownership through backend authorization.
+
+51. Food management
+
+Approved.
+
+- Reuse the existing product table for food items.
+- Use available/unavailable instead of compulsory stock quantity.
+- Support portion sizes as variations with separate prices.
+- Reuse the existing Veg/Non-veg/Egg field where applicable.
+- Add one preparation time column.
+- Do not require SKU or inventory for food items.
+
+52. Advanced food features
+
+Do not implement food add-ons, toppings, takeaway, dine-in or table booking now. Discuss these separately later.
+
+53. Services and service packages
+
+Reuse the existing services table and booking functionality.
+
+Keep existing service packages. Do not create duplicate modules or introduce additional package functionality without approval.
+
+54. Service pricing
+
+Approved. Support:
+
+- Fixed price.
+- Starting from price.
+- Request quotation.
+
+For quotation-based services, the seller sends a quotation and the customer accepts or rejects it.
+
+Add one pricing type column if necessary. Display only applicable pricing fields.
+
+55. Service location
+
+Approved. Support:
+
+- Seller shop.
+- Customer location.
+- Both seller shop and customer location.
+- Online.
+
+Keep existing coverage areas where applicable. Display customer address fields only when required.
+
+56. Service bookings
+
+Approved.
+
+- Seller can accept, reject or propose an alternative appointment time or revised price.
+- Customer must confirm the revised proposal.
+- Keep existing slot booking functionality.
+- Add the proposed status and two columns only if necessary.
+- Preserve existing booking history.
+
+57. Multi-store cart — Important change
+
+Do not retain the single-store cart restriction.
+
+Implement a multi-store cart system:
+
+- Customers can add products and food from multiple stores to one common cart.
+- Group cart items store-wise.
+- Allow products and food from the same store in the same cart.
+- Provide a common checkout.
+- Generate separate orders for each store.
+- Calculate applicable delivery charges store-wise.
+- Sellers can manage only their own store's orders.
+- Maintain store-wise commission and settlement calculations.
+- Keep services separate through service bookings.
+
+Retain existing cancellation, refund and settlement rules wherever compatible.
+
+Discuss any additional payment, delivery, cancellation, refund or settlement changes before implementing them.
+
+58. Dynamic listing forms
+
+Approved. Maintain three reusable forms:
+
+- Product.
+- Food.
+- Service.
+
+Select the applicable form according to the subcategory's inherited business type.
+
+Display only relevant fields. Backend validation must reject irrelevant fields.
+
+Do not force SKU, statutory MRP or stock on food and services. Original price and selling price should remain available wherever applicable.
+
+Do not create separate forms for every subcategory.
+
+59. Changing listing business type
+
+Block conversion between Product, Food and Service.
+
+Allow subcategory changes within the same business type.
+
+For a different business type, create a new listing. Preserve existing orders, bookings and financial records.
+
+60. Error messages and testing
+
+Approved.
+
+- Fix missing success, error and validation messages on listing actions.
+- One focused automated test file is approved.
+- Do not create unnecessary test files, seeders or factories.
+- Perform actual HTTP/API and targeted browser testing.
+- Verify database changes, authorization and business workflows.
+- Clearly report completed, deferred and untested functionality.
+
+General implementation instructions
+
+- Products, Food and Services are managed exclusively through the Seller Panel.
+- Admin can only view listings through Vendor Details.
+- Follow all previously approved requirements.
+- Reuse existing functionality.
+- Avoid unnecessary columns, tables, files, packages and abstraction layers.
+- Preserve existing business data.
+- Check dependencies before removing obsolete functionality.
+- Ask before introducing additional business decisions.
+- Minimize token consumption.
+- Do not implement unrelated future requirements prematurely.
+
+The subscription validation and listing activation workflow will be discussed separately. Do not redesign that functionality until further instructions are provided.
+
 #### Found while implementing (not yet fixed)
 
 | # | Item | Current implementation | Decision |
