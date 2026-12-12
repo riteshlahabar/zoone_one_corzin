@@ -5385,3 +5385,19 @@ Include:
 - Retest result
 
 Final instruction: Do not silently skip any approved requirement. If something cannot be implemented because of an existing architectural limitation or missing information, explain it and wait for my decision rather than making an unapproved assumption.
+
+### Consolidated requirements — inspection result and plan (12-12-2026)
+
+**Already in place, reused:** Razorpay client (Laravel Http, no package), `payments` per order, `seller_subscriptions` with gateway fields, store-wise wallet (`seller_ledger_entries`, earnings released on delivery), settlements (`payouts`, `payout_lines`), withdrawals, refunds (`refund_requests`), bookings, store-wise orders per checkout, commission per line, minimum-listing publish gate, account KYC, CSV export in admin lists.
+
+**Gaps:** online payment at checkout/booking, one transaction for a multi-store cart, store revenue model, plans in months + category-linked, auto-renew with consent, 7-day reminder, grace period + auto-unpublish, manual subscription payment by admin, commission and wallet for completed bookings, FSSAI per food store with admin review, seller editing own store categories, admin bookings list + cancel with reason, support tickets, favicon, weekly settlement with ₹500 minimum, reports (bookings, refunds, settlements, category sales), legacy pending store auto-approval, read-only combined seller total.
+
+**Proposed database changes (awaiting approval):**
+1. `orders.checkout_reference` — links the store orders of one customer transaction; the per-order `payments` rows share the Razorpay order id. `payments.booking_id` (nullable) for booking payments.
+2. `sellers.revenue_model` — subscription_only / commission_only / subscription_commission.
+3. `subscription_plans.duration_months`, `subscription_plans.category_id`.
+4. `seller_subscriptions.auto_renew`, `auto_renew_consented_at`, `gateway_subscription_id`, `reminder_sent_at`; manual payments use `gateway = manual` + `payment_reference`.
+5. `business_settings.subscription_grace_days` (default 3), `business_settings.favicon_path`.
+6. `seller_documents.seller_id` (nullable) — FSSAI document of one food store, reviewed with the existing verify/reject flow.
+7. `bookings` commission columns (`commission_slab_id`, `commission_rate_bps`, `commission`, `seller_payout`); `seller_ledger_entries.booking_id`, `payout_lines.booking_id` (nullable).
+8. New tables `support_tickets`, `support_ticket_messages`.
