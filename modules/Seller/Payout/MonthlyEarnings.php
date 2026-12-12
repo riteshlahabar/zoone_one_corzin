@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Payout;
 
+use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Support\EarningsTotals;
 use App\Support\IstDate;
@@ -26,24 +27,25 @@ final class MonthlyEarnings
     /** How many months the summary screen shows. */
     public const MONTHS_SHOWN = 6;
 
-    public function __construct(private readonly OrderRepositoryContract $orders) {}
+    public function __construct(
+        private readonly OrderRepositoryContract $orders,
+        private readonly BookingRepositoryContract $bookings,
+    ) {}
 
     /** One month's earnings. 0 is the month in progress, 1 the one before it. */
     public function month(int $sellerId, int $monthsAgo = 0): EarningsTotals
     {
         $start = $this->startOfMonth($monthsAgo);
 
-        return $this->orders->earningsTotals(
-            $sellerId,
-            $start,
-            $start->endOfMonth(),
-        );
+        return $this->orders->earningsTotals($sellerId, $start, $start->endOfMonth())
+            ->plus($this->bookings->earningsTotals($sellerId, $start, $start->endOfMonth()));
     }
 
     /** Everything the store has ever delivered, with no window at all. */
     public function lifetime(int $sellerId): EarningsTotals
     {
-        return $this->orders->earningsTotals($sellerId);
+        return $this->orders->earningsTotals($sellerId)
+            ->plus($this->bookings->earningsTotals($sellerId));
     }
 
     /** "December 2026", in IST. */

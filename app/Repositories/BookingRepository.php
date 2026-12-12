@@ -9,6 +9,7 @@ use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\BookingEvent;
 use App\Repositories\Contracts\BookingRepositoryContract;
+use App\Support\EarningsTotals;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -16,6 +17,25 @@ use Illuminate\Support\Collection;
 final class BookingRepository implements BookingRepositoryContract
 {
     private const WITH = ['seller', 'service.category', 'package', 'events'];
+
+    public function earningsTotals(int $sellerId, ?\DateTimeInterface $from = null, ?\DateTimeInterface $to = null): EarningsTotals
+    {
+        $row = Booking::query()
+            ->where('seller_id', $sellerId)
+            ->where('status', BookingStatus::Completed->value)
+            ->when($from !== null, fn (Builder $q) => $q->where('completed_at', '>=', $from))
+            ->when($to !== null, fn (Builder $q) => $q->where('completed_at', '<=', $to))
+            ->selectRaw(
+                'count(*) as bookings_count, '
+                .'round(coalesce(sum(price - discount), 0) * 100) as gross_paise, '
+                .'round(coalesce(sum(commission), 0) * 100) as commission_paise, '
+                .'round(coalesce(sum(visit_fee), 0) * 100) as delivery_paise, '
+                .'round(coalesce(sum(seller_payout), 0) * 100) as net_paise'
+            )
+            ->first();
+
+        return EarningsTotals::fromBookingAggregate($row);
+    }
 
     public function findForCustomer(int $bookingId, int $customerId): ?Booking
     {

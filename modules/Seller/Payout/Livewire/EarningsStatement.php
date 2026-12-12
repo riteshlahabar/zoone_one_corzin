@@ -58,7 +58,7 @@ final class EarningsStatement extends DataTable
             ->rowActions([RowAction::view('View order')])
             ->defaultSort('delivered_at', 'desc')
             ->searchPlaceholder('Order number or customer…')
-            ->emptyMessage('No delivered orders yet, so there is nothing to settle.')
+            ->emptyMessage('No delivered orders yet. Completed service bookings are in the Summary and the Wallet.')
             ->exportAs('earnings-statement');
     }
 

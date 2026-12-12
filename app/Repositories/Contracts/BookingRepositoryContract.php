@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories\Contracts;
 
 use App\Models\Booking;
+use App\Support\EarningsTotals;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -40,6 +41,13 @@ interface BookingRepositoryContract
 
     /** @return array<string, int> keyed by tab */
     public function sellerCounts(int $sellerId): array;
+
+    /**
+     * What one store's completed bookings earned, by completed_at (IST
+     * wall-clock, like delivered_at). Read from the snapshot columns written
+     * on completion, never recomputed.
+     */
+    public function earningsTotals(int $sellerId, ?\DateTimeInterface $from = null, ?\DateTimeInterface $to = null): EarningsTotals;
 
     /**
      * Slot-holding bookings for one provider that overlap [from, to), as

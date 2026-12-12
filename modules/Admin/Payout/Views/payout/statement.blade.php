@@ -4,9 +4,12 @@
 <div>
     {{-- Marking a transfer paid happens over a Livewire update, and the layout's
          banner is only rendered on a full page load — so the outcome is
-         reported inside the component. --}}
+         reported inside the component. A full page load already shows it in
+         the layout, so it is not repeated there. --}}
     <div class="container-fluid">
-        @include('cuba.layouts.flash')
+        @if (request()->hasHeader('X-Livewire'))
+            @include('cuba.layouts.flash')
+        @endif
 
         <div class="row">
             <div class="col-xl-8">

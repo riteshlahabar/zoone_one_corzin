@@ -31,12 +31,14 @@ use App\Payment\Contracts\PaymentGateway;
 use App\Payment\Data\GatewayCallback;
 use App\Payment\Gateways\SimulatedGateway;
 use App\Repositories\Contracts\BookingRepositoryContract;
+use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Admin\BookingQuestion\Livewire\BookingQuestions;
+use Modules\Seller\Payout\MonthlyEarnings;
 use Tests\Smoke\Booking\Concerns\BuildsAServiceProvider;
 use Tests\TestCase;
 
@@ -234,6 +236,13 @@ final class BookingDomainSmokeTest extends TestCase
         $entry = SellerLedgerEntry::query()->where('booking_id', $booking->id)->sole();
         $this->assertSame('credit', $entry->direction->value);
         $this->assertSame((int) $booking->seller_payout_paise, (int) $entry->amount_paise);
+
+        // The store's Earnings summary counts the completed booking too, and the
+        // manual settlement run offers the store.
+        $lifetime = app(MonthlyEarnings::class)->lifetime((int) $this->store->id);
+        $this->assertSame(1, $lifetime->bookings);
+        $this->assertSame((int) $booking->seller_payout_paise, $lifetime->net->toPaise());
+        $this->assertArrayHasKey((int) $this->store->id, app(PayoutRepositoryContract::class)->settleableStoreOptions());
     }
 
     /** Answer 6 applied to bookings: paid in cash, the commission is taken from the store wallet. */

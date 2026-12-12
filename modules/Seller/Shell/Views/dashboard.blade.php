@@ -88,7 +88,7 @@
             @include('seller-shell::partials.stat-tile', [
                 'label' => 'Earned this month',
                 'value' => $month->net->format(),
-                'sub' => $month->orders.' '.Str::plural('order', $month->orders).' delivered · '.IstDate::now()->format('F Y'),
+                'sub' => $month->countLabel(' · '.IstDate::now()->format('F Y')),
                 'icon' => 'fa-wallet',
                 'tone' => 'success',
                 'href' => route('seller.payout.index'),

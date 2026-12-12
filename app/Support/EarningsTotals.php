@@ -25,6 +25,9 @@ final class EarningsTotals
         public readonly Money $commission,
         public readonly Money $delivery,
         public readonly Money $net,
+        // Completed service bookings in the same window (requirement 9.3);
+        // their visit fee is carried in $delivery, as the store keeps it too.
+        public readonly int $bookings = 0,
     ) {}
 
     public static function empty(): self
@@ -51,8 +54,50 @@ final class EarningsTotals
         );
     }
 
+    /** A booking aggregate row from BookingRepository::earningsTotals(). */
+    public static function fromBookingAggregate(?object $row): self
+    {
+        if ($row === null) {
+            return self::empty();
+        }
+
+        return new self(
+            orders: 0,
+            gross: Money::fromPaise((int) ($row->gross_paise ?? 0)),
+            commission: Money::fromPaise((int) ($row->commission_paise ?? 0)),
+            delivery: Money::fromPaise((int) ($row->delivery_paise ?? 0)),
+            net: Money::fromPaise((int) ($row->net_paise ?? 0)),
+            bookings: (int) ($row->bookings_count ?? 0),
+        );
+    }
+
+    /** Orders and bookings of the same window, added together. */
+    public function plus(self $other): self
+    {
+        return new self(
+            orders: $this->orders + $other->orders,
+            gross: $this->gross->add($other->gross),
+            commission: $this->commission->add($other->commission),
+            delivery: $this->delivery->add($other->delivery),
+            net: $this->net->add($other->net),
+            bookings: $this->bookings + $other->bookings,
+        );
+    }
+
+    /** "3 orders delivered · 1 booking completed", leaving out a zero side. */
+    public function countLabel(string $suffix = ''): string
+    {
+        $parts = [$this->orders.' '.str('order')->plural($this->orders).' delivered'];
+
+        if ($this->bookings > 0) {
+            $parts[] = $this->bookings.' '.str('booking')->plural($this->bookings).' completed';
+        }
+
+        return implode(' · ', $parts).$suffix;
+    }
+
     public function isEmpty(): bool
     {
-        return $this->orders === 0;
+        return $this->orders === 0 && $this->bookings === 0;
     }
 }

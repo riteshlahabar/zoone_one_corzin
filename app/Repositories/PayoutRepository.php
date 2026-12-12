@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\BookingStatus;
+use App\Models\Booking;
 use App\Models\Payout;
 use App\Models\PayoutLine;
 use App\Models\Seller;
@@ -47,10 +49,16 @@ final class PayoutRepository implements PayoutRepositoryContract
     public function settleableStoreOptions(): array
     {
         return Seller::query()
-            ->whereHas('orders', fn (Builder $q) => $q
-                ->payoutEligible()
-                ->whereDoesntHave('payoutLine')
-                ->clearOfReturnWindow((new RefundWindow)->deliveredBefore()))
+            ->where(fn (Builder $store) => $store
+                ->whereHas('orders', fn (Builder $q) => $q
+                    ->payoutEligible()
+                    ->whereDoesntHave('payoutLine')
+                    ->clearOfReturnWindow((new RefundWindow)->deliveredBefore()))
+                // Completed service bookings are settled too (requirement 9.3).
+                ->orWhereIn('id', Booking::query()
+                    ->where('status', BookingStatus::Completed->value)
+                    ->whereNotIn('id', PayoutLine::query()->whereNotNull('booking_id')->select('booking_id'))
+                    ->select('seller_id')))
             ->orderBy('store_name')
             ->pluck('store_name', 'id')
             ->all();

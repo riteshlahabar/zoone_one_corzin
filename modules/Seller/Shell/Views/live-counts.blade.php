@@ -34,7 +34,7 @@
         @include('seller-shell::partials.stat-tile', [
             'label' => "Today's earnings",
             'value' => $today->net->format(),
-            'sub' => $today->orders.' '.Str::plural('order', $today->orders).' delivered today',
+            'sub' => $today->countLabel(' today'),
             'icon' => 'fa-indian-rupee-sign',
             'tone' => 'success',
             'href' => route('seller.payout.index'),

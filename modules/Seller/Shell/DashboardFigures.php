@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Shell;
 
+use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Support\EarningsTotals;
@@ -34,6 +35,7 @@ final class DashboardFigures
     public function __construct(
         private readonly OrderRepositoryContract $orders,
         private readonly ItemRepositoryContract $items,
+        private readonly BookingRepositoryContract $bookings,
     ) {}
 
     /**
@@ -50,7 +52,8 @@ final class DashboardFigures
             'waiting' => $this->orders->awaitingSellerCount($sellerId),
             'inProgress' => $this->orders->liveCountForSeller($sellerId),
             'todayOrders' => $this->orders->placedCountForSeller($sellerId, $start, $end),
-            'today' => $this->orders->earningsTotals($sellerId, $start, $end),
+            'today' => $this->orders->earningsTotals($sellerId, $start, $end)
+                ->plus($this->bookings->earningsTotals($sellerId, $start, $end)),
         ];
     }
 
@@ -59,7 +62,8 @@ final class DashboardFigures
     {
         $start = IstDate::today()->startOfMonth();
 
-        return $this->orders->earningsTotals($sellerId, $start, $start->endOfMonth());
+        return $this->orders->earningsTotals($sellerId, $start, $start->endOfMonth())
+            ->plus($this->bookings->earningsTotals($sellerId, $start, $start->endOfMonth()));
     }
 
     /** @return array{onSale: int, catalogSize: int} */
