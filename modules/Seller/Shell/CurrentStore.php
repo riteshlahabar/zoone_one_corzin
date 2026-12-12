@@ -5,33 +5,42 @@ declare(strict_types=1);
 namespace Modules\Seller\Shell;
 
 use App\Models\Seller;
+use App\Models\SellerAccount;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * The one place any seller screen is allowed to get hold of a seller record.
+ * The one place any seller screen is allowed to get hold of a store record.
  *
- * It is always the signed-in account's own store, read back off the session,
- * never a store named in a URL. That is deliberate — it leaves no identifier
- * for a seller to tamper with, so the IDOR rule in docs/rules/security.md is
- * satisfied here once rather than per screen.
+ * One seller account may run several stores (Option A). The store a screen
+ * works on is the one the seller picked in Store Management, remembered in
+ * the session; it is re-checked against the signed-in account on every read,
+ * so a tampered session or a store moved to another account resolves to
+ * nothing of someone else's. Without a pick, the account's first store.
  *
- * It lives in Shell/ rather than Store/ because every sub-module needs it:
- * Order and Catalog scope each of their queries by the id it hands back.
- *
- * Nothing in this class accepts an id. If a future screen needs one, it does
- * not belong here.
+ * Nothing in this class trusts an id from a request. The only way to change
+ * the pick is select(), which checks ownership itself.
  */
 final class CurrentStore
 {
+    private const SESSION_KEY = 'seller.store_id';
+
+    public function account(): ?SellerAccount
+    {
+        $user = Auth::user();
+
+        return $user === null ? null : SellerAccount::query()->where('user_id', $user->getAuthIdentifier())->first();
+    }
+
     public function get(): ?Seller
     {
-        return Auth::user()?->seller()->first();
+        return $this->query()?->first();
     }
 
     /** The same store with its marketplace category loaded. */
     public function withVertical(): ?Seller
     {
-        return Auth::user()?->seller()->with('category.parent')->first();
+        return $this->query()?->with('category.parent')->first();
     }
 
     /**
@@ -42,9 +51,41 @@ final class CurrentStore
     public function orFail(): Seller
     {
         $store = $this->get();
-
         abort_if($store === null, 404);
 
         return $store;
+    }
+
+    /** Switch to one of the account's own stores; false when it is not theirs. */
+    public function select(int $storeId): bool
+    {
+        $account = $this->account();
+
+        if ($account === null || ! $account->stores()->whereKey($storeId)->exists()) {
+            return false;
+        }
+
+        session()->put(self::SESSION_KEY, $storeId);
+
+        return true;
+    }
+
+    /** @return Builder<Seller>|null */
+    private function query(): ?Builder
+    {
+        $account = $this->account();
+
+        if ($account === null) {
+            return null;
+        }
+
+        $picked = (int) session(self::SESSION_KEY, 0);
+        $stores = Seller::query()->where('seller_account_id', $account->id);
+
+        if ($picked > 0 && (clone $stores)->whereKey($picked)->exists()) {
+            return $stores->whereKey($picked);
+        }
+
+        return $stores->orderBy('id');
     }
 }

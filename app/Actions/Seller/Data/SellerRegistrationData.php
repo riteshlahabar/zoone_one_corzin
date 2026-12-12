@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Seller\Data;
 
-use App\Enums\BusinessType;
-
 /**
  * What someone opening a store may state about themselves and it.
  *
@@ -29,15 +27,6 @@ final readonly class SellerRegistrationData
         public string $email,
         public string $phone,
         public string $password,
-        public ?BusinessType $businessType,
-        public ?int $categoryId,
-        public string $storeName,
-        public string $addressLine,
-        public string $pincode,
-        public ?string $addressLine2 = null,
-        public ?string $landmark = null,
-        public string $city = '',
-        public string $state = '',
     ) {}
 
     /** @param  array<string, mixed>  $input */
@@ -51,15 +40,6 @@ final readonly class SellerRegistrationData
             email: mb_strtolower(trim((string) $input['email'])),
             phone: trim((string) $input['phone']),
             password: (string) $input['password'],
-            businessType: BusinessType::tryFrom((string) ($input['business_type'] ?? '')),
-            categoryId: empty($input['category_id']) ? null : (int) $input['category_id'],
-            storeName: trim((string) $input['store_name']),
-            addressLine: trim((string) $input['address_line']),
-            pincode: trim((string) $input['pincode']),
-            addressLine2: trim((string) ($input['address_line_2'] ?? '')) ?: null,
-            landmark: trim((string) ($input['landmark'] ?? '')) ?: null,
-            city: trim((string) ($input['city'] ?? '')),
-            state: trim((string) ($input['state'] ?? '')),
         );
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Wallet;
 
 use App\Models\Seller;
+use App\Models\SellerAccount;
 use App\Models\SellerBankAccount;
 
 /**
@@ -17,9 +18,10 @@ use App\Models\SellerBankAccount;
 final class SaveBankAccountAction
 {
     /** @param  array{account_holder: string, account_number: string, ifsc: string, bank_name: string, branch?: ?string, upi_id: ?string}  $details */
-    public function handle(Seller $seller, array $details): SellerBankAccount
+    /** @param  Seller|SellerAccount  $seller  one bank account per seller account */
+    public function handle(Seller|SellerAccount $seller, array $details): SellerBankAccount
     {
-        $account = SellerBankAccount::query()->firstOrNew(['seller_account_id' => $seller->seller_account_id]);
+        $account = SellerBankAccount::query()->firstOrNew(['seller_account_id' => $seller instanceof SellerAccount ? $seller->id : $seller->seller_account_id]);
 
         $account->fill([
             'account_holder' => trim($details['account_holder']),

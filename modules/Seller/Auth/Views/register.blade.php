@@ -1,6 +1,7 @@
-{{-- Vendor registration, client design. Required fields carry the red
-     asterisk; every field reports its own message inline. After the details
-     pass, the verification box opens and the same form submits the code. --}}
+{{-- Vendor registration, client design (multiple stores, requirement 2): one
+     seller account — name, mobile, email, password. No business type, category
+     or store here: stores are added in the Seller Panel after KYC approval.
+     After the details pass, the verification box opens for the code. --}}
 <section class="card">
     @include('seller-auth::partials.card-top', ['active' => 'register'])
 
@@ -14,73 +15,7 @@
             @include('seller-auth::partials.input', ['name' => 'phone', 'id' => 'mobile', 'label' => 'Mobile number', 'type' => 'tel', 'placeholder' => '98765 43210', 'autocomplete' => 'tel-national'])
         </div>
 
-        @include('seller-auth::partials.input', ['name' => 'email', 'id' => 'email', 'label' => 'Business email address', 'type' => 'email', 'placeholder' => 'you@business.com', 'autocomplete' => 'email'])
-
-        <div class="field">
-            <label>What do you want to list? <span class="req">*</span></label>
-            <div class="choices @error('businessType') is-invalid @enderror" data-field="businessType" tabindex="-1">
-                @foreach ($verticals as $value => $label)
-                    <label class="choice">
-                        <input type="radio" name="businessType" value="{{ $value }}" wire:model.live="businessType">
-                        {{ $label }}
-                    </label>
-                @endforeach
-            </div>
-            @error('businessType')<div class="err">{{ $message }}</div>@enderror
-        </div>
-
-        @include('seller-auth::partials.input', ['name' => 'storeName', 'id' => 'business', 'label' => 'Business name', 'placeholder' => 'Enter your business / brand name', 'autocomplete' => 'organization'])
-        @include('seller-auth::partials.input', ['name' => 'addressLine', 'id' => 'address', 'label' => 'Address line 1', 'placeholder' => 'Shop number, building, street', 'autocomplete' => 'address-line1'])
-
-        <div class="two">
-            <div class="field">
-                <label for="address2">Address line 2</label>
-                <input id="address2" data-field="addressLine2" class="@error('addressLine2') is-invalid @enderror"
-                    wire:model="addressLine2" placeholder="Area, locality (optional)" autocomplete="address-line2">
-                @error('addressLine2')<div class="err">{{ $message }}</div>@enderror
-            </div>
-            <div class="field">
-                <label for="landmark">Landmark</label>
-                <input id="landmark" data-field="landmark" class="@error('landmark') is-invalid @enderror"
-                    wire:model="landmark" placeholder="Near … (optional)">
-                @error('landmark')<div class="err">{{ $message }}</div>@enderror
-            </div>
-        </div>
-
-        <div class="two">
-            <div class="field">
-                <label for="pincode">Pincode <span class="req">*</span></label>
-                <input id="pincode" data-field="pincode" class="@error('pincode') is-invalid @enderror" inputmode="numeric"
-                    maxlength="6" required wire:model.live.debounce.400ms="pincode" placeholder="e.g. 411001" autocomplete="postal-code">
-                @error('pincode')<div class="err">{{ $message }}</div>@enderror
-                @if ($resolvedPlace !== '')<div class="hint">{{ $resolvedPlace }}</div>@endif
-            </div>
-            @include('seller-auth::partials.input', ['name' => 'city', 'id' => 'city', 'label' => 'City', 'placeholder' => 'City or district', 'autocomplete' => 'address-level2'])
-        </div>
-
-        <div class="field">
-            <label for="state">State <span class="req">*</span></label>
-            <select id="state" data-field="state" class="@error('state') is-invalid @enderror" wire:model="state" autocomplete="address-level1">
-                <option value="">Select state / union territory</option>
-                @foreach ($states as $stateName)
-                    <option value="{{ $stateName }}">{{ $stateName }}</option>
-                @endforeach
-            </select>
-            @error('state')<div class="err">{{ $message }}</div>@enderror
-        </div>
-
-        <div class="two">
-            <div class="field">
-                <label for="category">Business category @if ($categoryOptions->isNotEmpty())<span class="req">*</span>@endif</label>
-                <select id="category" data-field="categoryId" class="@error('categoryId') is-invalid @enderror" wire:model="categoryId">
-                    <option value="">{{ $categoryOptions->isEmpty() ? 'No categories yet' : 'Select category' }}</option>
-                    @foreach ($categoryOptions as $id => $name)
-                        <option value="{{ $id }}">{{ $name }}</option>
-                    @endforeach
-                </select>
-                @error('categoryId')<div class="err">{{ $message }}</div>@enderror
-            </div>
-        </div>
+        @include('seller-auth::partials.input', ['name' => 'email', 'id' => 'email', 'label' => 'Email address', 'type' => 'email', 'placeholder' => 'you@business.com', 'autocomplete' => 'email'])
 
         <div class="field">
             <label for="regPassword">Create password <span class="req">*</span></label>
@@ -112,6 +47,6 @@
             <button class="primary" type="submit" wire:loading.attr="disabled">Create Vendor Account &nbsp; →</button>
         @endif
 
-        <div class="footnote">You can add more businesses and branches after creating your owner account. Each business may require separate verification and approval.</div>
+        <div class="footnote">After signing up, complete your KYC once. When it is approved you can add one or more stores — products, food or services — from the Seller Panel.</div>
     </form>
 </section>

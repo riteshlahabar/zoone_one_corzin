@@ -6,6 +6,7 @@ namespace Modules\Seller\Auth\Livewire;
 
 use App\Enums\SellerStatus;
 use App\Models\Seller;
+use App\Models\SellerAccount;
 use Modules\Seller\Account\KycPaperState;
 
 /**
@@ -27,7 +28,7 @@ final class ApprovalSteps
      * @param  list<array{type: mixed, state: KycPaperState}>  $requirements
      * @return list<array{label: string, hint: string, state: string}>
      */
-    public function for(Seller $seller, array $requirements): array
+    public function for(Seller|SellerAccount $seller, array $requirements): array
     {
         $uploaded = collect($requirements)->every(fn (array $row): bool => $row['state'] !== KycPaperState::Missing);
         $blocked = ! in_array($seller->status, [SellerStatus::Pending, SellerStatus::Approved], true);

@@ -26,10 +26,11 @@ final class KycDocumentController
 {
     public function __invoke(int $document): StreamedResponse
     {
-        $store = app(CurrentStore::class)->orFail();
+        $account = app(CurrentStore::class)->account();
+        abort_if($account === null, 404);
 
         $record = SellerDocument::query()
-            ->where('seller_account_id', $store->seller_account_id)
+            ->where('seller_account_id', $account->id)
             ->findOrFail($document);
 
         abort_unless(Storage::disk('local')->exists($record->path), 404);

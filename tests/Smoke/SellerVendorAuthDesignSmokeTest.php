@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
-use App\Enums\BusinessType;
-use App\Models\Category;
-use App\Models\Seller;
+use App\Models\SellerAccount;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
@@ -55,7 +53,7 @@ final class SellerVendorAuthDesignSmokeTest extends TestCase
             ->assertSee('Enter verification code')
             ->assertNoRedirect();
 
-        $this->assertSame(0, Seller::query()->count());
+        $this->assertSame(0, SellerAccount::query()->count());
     }
 
     public function test_a_wrong_code_is_refused_on_its_field(): void
@@ -66,42 +64,14 @@ final class SellerVendorAuthDesignSmokeTest extends TestCase
             ->assertSee('That verification code is not correct.')
             ->assertDispatched('crud-focus-invalid', field: 'otp');
 
-        $this->assertSame(0, Seller::query()->count());
+        $this->assertSame(0, SellerAccount::query()->count());
     }
 
-    public function test_the_right_code_creates_the_store(): void
+    public function test_the_right_code_creates_the_account(): void
     {
         $this->fillTheForm()->call('submit')->assertHasNoErrors()->assertRedirect(route('seller.status'));
 
-        $this->assertSame(1, Seller::query()->count());
-    }
-
-    public function test_a_business_category_is_required_when_the_type_has_some_and_is_saved(): void
-    {
-        $category = Category::query()->create([
-            'business_type' => $this->vertical->value, 'name' => 'Grocery', 'slug' => 'grocery',
-            'sort_order' => 0, 'is_active' => true,
-        ]);
-
-        $this->fillTheForm(['categoryId' => null])->call('submit')
-            ->assertHasErrors(['categoryId' => 'required'])
-            ->assertSee('Choose your business category.');
-
-        $this->fillTheForm(['categoryId' => $category->id])->call('submit')->assertHasNoErrors();
-
-        $this->assertSame((int) $category->id, (int) Seller::query()->firstOrFail()->category_id);
-    }
-
-    public function test_a_category_of_another_business_type_is_refused(): void
-    {
-        $other = Category::query()->create([
-            'business_type' => BusinessType::Service->value,
-            'name' => 'Cleaning', 'slug' => 'cleaning', 'sort_order' => 0, 'is_active' => true,
-        ]);
-
-        $this->fillTheForm(['categoryId' => $other->id])->call('submit')->assertHasErrors('categoryId');
-
-        $this->assertSame(0, Seller::query()->count());
+        $this->assertSame(1, SellerAccount::query()->count());
     }
 
     public function test_a_mobile_number_already_used_by_a_vendor_is_refused(): void

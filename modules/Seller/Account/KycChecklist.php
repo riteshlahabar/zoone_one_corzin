@@ -6,6 +6,7 @@ namespace Modules\Seller\Account;
 
 use App\Enums\SellerDocumentType;
 use App\Models\Seller;
+use App\Models\SellerAccount;
 use App\Models\SellerDocument;
 use App\Support\KycRequirement;
 use Illuminate\Support\Collection;
@@ -28,7 +29,7 @@ final class KycChecklist
     /**
      * @return list<array{type: SellerDocumentType, document: ?SellerDocument}>
      */
-    public function for(Seller $seller): array
+    public function for(Seller|SellerAccount $seller): array
     {
         $uploads = $this->uploads($seller);
 
@@ -49,7 +50,7 @@ final class KycChecklist
      *
      * @return list<array{type: SellerDocumentType, state: KycPaperState}>
      */
-    public function requiredStates(Seller $seller): array
+    public function requiredStates(Seller|SellerAccount $seller): array
     {
         $unmet = [];
 
@@ -71,7 +72,7 @@ final class KycChecklist
     }
 
     /** @return Collection<string, SellerDocument> keyed by type value */
-    private function uploads(Seller $seller): Collection
+    private function uploads(Seller|SellerAccount $seller): Collection
     {
         return $seller->documents()
             ->orderBy('id')

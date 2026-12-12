@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Modules\Seller\Auth\Livewire\Concerns;
 
 use App\Enums\UserRole;
-use App\Support\IndianStates;
-use App\Support\Pincode;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -18,8 +16,7 @@ trait ValidatesRegistration
 {
     /** On-screen order, for the scroll-to-first-invalid rule. */
     private const FIELD_ORDER = [
-        'ownerName', 'phone', 'email', 'businessType', 'storeName',
-        'addressLine', 'addressLine2', 'landmark', 'city', 'state', 'pincode', 'categoryId', 'password', 'acceptTerms', 'otp',
+        'ownerName', 'phone', 'email', 'password', 'acceptTerms', 'otp',
     ];
 
     /**
@@ -52,25 +49,12 @@ trait ValidatesRegistration
     {
         return [
             'ownerName' => ['required', 'string', 'max:150'],
-            // Required: it is the store's public contact number, a login id,
-            // and sellers.phone is NOT NULL. Unique among seller accounts so a
-            // mobile sign-in resolves to exactly one store owner.
+            // Required: a login id, and every new store's default contact
+            // number. Unique among seller accounts so a mobile sign-in
+            // resolves to exactly one seller.
             'phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/',
                 Rule::unique('users', 'phone')->where('role', UserRole::Seller->value)],
             'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')],
-            // Only a type with a live marketplace category: the store needs one (decision #49).
-            'businessType' => ['required', Rule::in(array_keys($this->verticals()))],
-            'storeName' => ['required', 'string', 'max:150'],
-            'addressLine' => ['required', 'string', 'max:255'],
-            'addressLine2' => ['nullable', 'string', 'max:255'],
-            'landmark' => ['nullable', 'string', 'max:150'],
-            'city' => ['required', 'string', 'max:80'],
-            'state' => ['required', 'string', Rule::in(IndianStates::ALL)],
-            'pincode' => ['required', 'string', Pincode::RULE, Rule::exists('pincodes', 'pincode')],
-            'categoryId' => [
-                $this->categories()->isNotEmpty() ? 'required' : 'nullable', 'integer',
-                Rule::in($this->categories()->keys()->all()),
-            ],
             'password' => ['required', 'string', 'min:8'],
             'acceptTerms' => ['accepted'],
         ];
@@ -89,24 +73,6 @@ trait ValidatesRegistration
             'email.email' => 'That does not look like a valid email address.',
             'email.unique' => 'An account already uses that email address. Sign in instead.',
             'email.max' => 'An email address cannot exceed 150 characters.',
-            'businessType.required' => 'Choose what you want to list: Products, Food or Services.',
-            'businessType.in' => 'Choose Products, Food or Services.',
-            'storeName.required' => 'Enter your business or brand name.',
-            'storeName.max' => 'A business name cannot exceed 150 characters.',
-            'addressLine.required' => 'Enter address line 1: shop number, building and street.',
-            'addressLine.max' => 'An address cannot exceed 255 characters.',
-            'pincode.required' => 'Enter the 6-digit pincode of the business.',
-            'addressLine2.max' => 'Address line 2 cannot exceed 255 characters.',
-            'landmark.max' => 'A landmark cannot exceed 150 characters.',
-            'city.required' => 'Enter the city or district of the business.',
-            'city.max' => 'A city name cannot exceed 80 characters.',
-            'state.required' => 'Choose the state or union territory.',
-            'state.in' => 'Choose a state or union territory from the list.',
-            'pincode.regex' => Pincode::MESSAGE,
-            'pincode.exists' => 'We do not recognise that pincode. Check the 6 digits and try again.',
-            'categoryId.required' => 'Choose your business category.',
-            'categoryId.integer' => 'Choose your business category from the list.',
-            'categoryId.in' => 'Choose a business category from the list.',
             'password.required' => 'Create a password.',
             'password.min' => 'A password needs at least 8 characters.',
             'acceptTerms.accepted' => 'Agree to the Partner Terms and Privacy Policy to continue.',

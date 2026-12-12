@@ -139,8 +139,8 @@ final class SellerInactivitySmokeTest extends TestCase
 
         $this->actingAs($this->owner);
 
-        $this->get(route('seller.item.index'))->assertRedirect(route('seller.status'));
-        $this->get(route('seller.status'))
+        $this->get(route('seller.item.index'))->assertRedirect(route('seller.stores.index'));
+        $this->get(route('seller.stores.index'))
             ->assertOk()
             ->assertSee('Inactive')
             ->assertSee('was not used for a month', false);

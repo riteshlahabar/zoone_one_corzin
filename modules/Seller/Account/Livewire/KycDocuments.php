@@ -6,7 +6,7 @@ namespace Modules\Seller\Account\Livewire;
 
 use App\Actions\Seller\StoreSellerDocumentAction;
 use App\Enums\SellerDocumentType;
-use App\Models\Seller;
+use App\Models\SellerAccount;
 use App\Models\SellerDocument;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
@@ -47,7 +47,7 @@ final class KycDocuments extends Component
     public function render(): View
     {
         return view('seller-account::kyc', [
-            'rows' => app(KycChecklist::class)->for($this->store()),
+            'rows' => app(KycChecklist::class)->for($this->account()),
             'uploadingType' => SellerDocumentType::tryFrom((string) $this->uploadType),
             'maxKilobytes' => StoreSellerDocumentAction::MAX_KILOBYTES,
         ])->layoutData([
@@ -103,7 +103,7 @@ final class KycDocuments extends Component
         $type = SellerDocumentType::from((string) $this->uploadType);
 
         try {
-            app(StoreSellerDocumentAction::class)->handle($this->store(), $type, $this->upload);
+            app(StoreSellerDocumentAction::class)->handle($this->account(), $type, $this->upload);
         } catch (RuntimeException $e) {
             session()->flash('error', $e->getMessage());
             $this->reloadScreen();
@@ -155,15 +155,18 @@ final class KycDocuments extends Component
     private function currentDocument(SellerDocumentType $type): ?SellerDocument
     {
         return SellerDocument::query()
-            ->where('seller_account_id', $this->store()->seller_account_id)
+            ->where('seller_account_id', $this->account()->id)
             ->where('type', $type->value)
             ->latest('id')
             ->first();
     }
 
-    /** Always the signed-in account's own store, never one named in a URL. */
-    private function store(): Seller
+    /** Always the signed-in seller's own account, never one named in a URL. KYC is common to all stores. */
+    private function account(): SellerAccount
     {
-        return app(CurrentStore::class)->orFail();
+        $account = app(CurrentStore::class)->account();
+        abort_if($account === null, 404);
+
+        return $account;
     }
 }

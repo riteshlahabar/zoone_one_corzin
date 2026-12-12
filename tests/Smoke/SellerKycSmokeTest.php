@@ -57,6 +57,7 @@ final class SellerKycSmokeTest extends TestCase
 
         $this->get(route('seller.kyc'))->assertOk();
         $this->get(route('seller.account'))->assertOk();
+        // Its papers are not all verified yet, so the account status screen says what is missing.
         $this->get(route('seller.item.index'))->assertRedirect(route('seller.status'));
     }
 
@@ -100,7 +101,7 @@ final class SellerKycSmokeTest extends TestCase
             $document = SellerDocument::query()->where('type', $type->value)->sole();
             $this->assertSame($this->store->seller_account_id, $document->seller_account_id);
             $this->assertSame("my {$type->value}.pdf", $document->original_name);
-            $this->assertStringStartsWith("seller-documents/{$this->store->id}/", $document->path);
+            $this->assertStringStartsWith("seller-documents/account-{$this->store->seller_account_id}/", $document->path);
             $this->assertStringNotContainsString('my ', $document->path);
             Storage::disk('local')->assertExists($document->path);
         }

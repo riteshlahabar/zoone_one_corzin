@@ -4,54 +4,42 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Auth\Livewire;
 
-use App\Models\Seller;
-use App\Support\KycRequirement;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Modules\Seller\Account\AccountKycStatus;
 use Modules\Seller\Account\KycChecklist;
+use Modules\Seller\Shell\CurrentStore;
 
 /**
- * Where a store that may not trade yet is sent. Read-only: it reports the
- * decision, the reason an admin gave and where each compulsory KYC paper
- * stands (missing, awaiting verification, verified), so a seller knows what
- * is holding approval up.
+ * Account status (multiple stores, requirement 3): where the seller account's
+ * common KYC stands, with the message and button for it — Complete KYC,
+ * under review, Update KYC with the reason, or Add Store once approved.
+ * Read-only; the decisions are ZooneOne's.
  */
 #[Layout('cuba.layouts.master')]
 final class ApprovalStatus extends Component
 {
-    /** An approved store has no business here. */
-    public function mount(): mixed
-    {
-        $seller = $this->seller();
-
-        return $seller !== null && app(KycRequirement::class)->allowsTrading($seller)
-            ? $this->redirectRoute('seller.dashboard', navigate: true)
-            : null;
-    }
-
     public function render(): View
     {
-        $seller = $this->seller();
-        // KYC is compulsory, so the page leads with what approval waits on.
-        $requirements = $seller === null ? [] : app(KycChecklist::class)->requiredStates($seller);
+        $account = app(CurrentStore::class)->account();
+        abort_if($account === null, 404);
+
+        $status = app(AccountKycStatus::class);
+        $state = $status->of($account);
 
         return view('seller-auth::approval-status', [
-            'seller' => $seller,
-            'documents' => $seller?->documents()->latest()->get() ?? collect(),
-            'canTrade' => $seller !== null && app(KycRequirement::class)->allowsTrading($seller),
-            'requirements' => $requirements,
-            'steps' => $seller === null ? [] : app(ApprovalSteps::class)->for($seller, $requirements),
+            'account' => $account,
+            'state' => $state,
+            'message' => $status->message($state),
+            'action' => $status->action($state),
+            'requirements' => $requirements = app(KycChecklist::class)->requiredStates($account),
+            'steps' => app(ApprovalSteps::class)->for($account, $requirements),
+            'documents' => $account->documents()->latest()->get(),
+            'storeCount' => $account->stores()->count(),
         ])->layoutData([
-            'pageTitle' => 'Approval status',
-            'breadcrumbs' => [['label' => 'Account'], ['label' => 'Approval status']],
+            'pageTitle' => 'Account status',
+            'breadcrumbs' => [['label' => 'Account'], ['label' => 'Account status']],
         ]);
-    }
-
-    /** The signed-in account's own store, never one named in the URL. */
-    private function seller(): ?Seller
-    {
-        return Auth::user()?->seller;
     }
 }

@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use App\Enums\BusinessType;
+use App\Enums\ItemKind;
+use App\Enums\ItemStatus;
+use App\Models\Item;
+use App\Models\Seller;
+use App\Repositories\Contracts\BusinessSettingRepositoryContract;
+
+/**
+ * Requirements 10–11: how many eligible listings a store has against the
+ * admin's minimum to publish it. One common minimum for every business type.
+ *
+ * Counted: the store's own complete listings of its business type — products
+ * and food items, or services — one per listing (a product with variations
+ * counts once). Not counted: deleted rows (deletion is permanent), incomplete
+ * drafts, listings ZooneOne withdrew, and anything of another store.
+ * Unavailable or out-of-stock listings do count (answer 3).
+ */
+final class StoreListingCount
+{
+    public function __construct(private readonly BusinessSettingRepositoryContract $settings) {}
+
+    public function required(): int
+    {
+        return max(0, (int) $this->settings->current()->min_listings_to_publish);
+    }
+
+    public function current(Seller $store): int
+    {
+        $kind = ($store->businessType() ?? BusinessType::Product)->itemKind();
+
+        return Item::query()
+            ->where('seller_id', $store->id)
+            ->whereNull('parent_item_id')
+            ->where('kind', $kind->value)
+            ->where('status', ItemStatus::Published->value)
+            ->where('is_stock_blocked', false)
+            ->count();
+    }
+
+    public function remaining(Seller $store): int
+    {
+        return max(0, $this->required() - $this->current($store));
+    }
+
+    /** "products", "food items" or "services", for the messages. */
+    public function noun(Seller $store, int $count = 2): string
+    {
+        return match ($store->businessType()) {
+            BusinessType::Food => $count === 1 ? 'food item' : 'food items',
+            BusinessType::Service => $count === 1 ? 'service' : 'services',
+            default => $count === 1 ? 'product' : 'products',
+        };
+    }
+
+    public function kindOf(Seller $store): ItemKind
+    {
+        return ($store->businessType() ?? BusinessType::Product)->itemKind();
+    }
+}

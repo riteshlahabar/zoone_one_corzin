@@ -7,25 +7,38 @@ namespace Modules\Seller\Http\Middleware;
 use App\Support\KycRequirement;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Modules\Seller\Shell\CurrentStore;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Guards every trading screen. Only SellerStatus::Approved may trade, so a
- * pending, rejected or suspended store is sent to its status page instead of
- * being shown a catalog it cannot sell from.
- *
- * Runs after EnsureSellerRole, which has already proved the account is a seller.
+ * The door to the store screens (orders, listings, settings). The seller
+ * account must be KYC-approved and the seller must have a store that may run;
+ * otherwise the account status screen, or Store Management to add the first
+ * store, explains what is missing. Checked on every request, so a direct URL
+ * cannot skip it.
  */
 final class EnsureSellerApproved
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $seller = Auth::user()?->seller;
+        $current = app(CurrentStore::class);
+        $account = $current->account();
 
-        // KYC is compulsory: approved but not yet verified still means "not yet".
-        if ($seller === null || ! app(KycRequirement::class)->allowsTrading($seller)) {
+        // Account-level: KYC approval and the common papers still verified.
+        if ($account === null || ! $account->isApproved() || ! app(KycRequirement::class)->isMet($account)) {
             return redirect()->route('seller.status');
+        }
+
+        $seller = $current->get();
+
+        if ($seller === null) {
+            return redirect()->route('seller.stores.index')
+                ->with('warning', 'Create your first store to start selling.');
+        }
+
+        if (! app(KycRequirement::class)->allowsTrading($seller)) {
+            return redirect()->route('seller.stores.index')
+                ->with('warning', '"'.$seller->store_name.'" cannot be managed right now: '.$seller->status->label().'.');
         }
 
         return $next($request);

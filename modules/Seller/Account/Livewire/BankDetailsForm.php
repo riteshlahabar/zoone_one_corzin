@@ -8,8 +8,8 @@ use App\Actions\Wallet\SaveBankAccountAction;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
+use App\Models\SellerAccount;
 use App\Models\SellerBankAccount;
-use App\Repositories\Contracts\SellerBankAccountRepositoryContract;
 use Illuminate\Contracts\View\View;
 use Modules\Seller\Shell\CurrentStore;
 
@@ -18,7 +18,7 @@ use Modules\Seller\Shell\CurrentStore;
  * enters the account its payouts are transferred to. /seller/wallet/bank
  * redirects here, so there is a single source of truth.
  *
- * The store's own row only: no id anywhere, the store comes from CurrentStore.
+ * The seller account's own row only: no id anywhere, the account comes from CurrentStore.
  * The account number is never sent back to the browser: the box starts empty,
  * the saved one is shown masked, and leaving it blank keeps it. Any change to
  * a verified account clears the verification (SaveBankAccountAction).
@@ -118,7 +118,7 @@ final class BankDetailsForm extends ResourceForm
         $account = $this->account();
         $number = trim((string) $this->form['account_number']);
 
-        $saved = app(SaveBankAccountAction::class)->handle(app(CurrentStore::class)->orFail(), [
+        $saved = app(SaveBankAccountAction::class)->handle($this->sellerAccount(), [
             'account_holder' => (string) $this->form['account_holder'],
             // Blank keeps the saved number; the rules made it required on first save.
             'account_number' => $number !== '' ? $number : (string) $account?->account_number,
@@ -149,9 +149,17 @@ final class BankDetailsForm extends ResourceForm
         }
     }
 
+    /** The account's one bank account, shared by all its stores. */
     private function account(): ?SellerBankAccount
     {
-        return app(SellerBankAccountRepositoryContract::class)
-            ->findForSeller((int) app(CurrentStore::class)->orFail()->id);
+        return SellerBankAccount::query()->where('seller_account_id', $this->sellerAccount()->id)->first();
+    }
+
+    private function sellerAccount(): SellerAccount
+    {
+        $account = app(CurrentStore::class)->account();
+        abort_if($account === null, 404);
+
+        return $account;
     }
 }

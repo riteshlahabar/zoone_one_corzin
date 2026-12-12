@@ -83,12 +83,8 @@ trait OpensAStore
      */
     private function fillTheForm(array $overrides = [])
     {
+        // Multiple stores: registration opens the seller account only.
         $fields = array_merge([
-            'storeName' => 'Sharma Dairy',
-            'businessType' => $this->vertical->value,
-            'categoryId' => $this->registrationCategory->id,
-            'addressLine' => '12 Shivaji Road',
-            'pincode' => '411001',
             'ownerName' => 'Anil Sharma',
             'email' => 'anil@example.com',
             'phone' => (string) (9876543210 + $this->registrations++),

@@ -7,7 +7,7 @@ namespace Modules\Seller\Http\Middleware;
 use App\Actions\Seller\TouchSellerActivityAction;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Modules\Seller\Shell\CurrentStore;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -28,7 +28,7 @@ final class TouchSellerActivity
 
     public function handle(Request $request, Closure $next): Response
     {
-        $seller = Auth::user()?->seller;
+        $seller = app(CurrentStore::class)->get();
 
         if ($seller !== null) {
             $this->touch->handle($seller);

@@ -1,0 +1,77 @@
+{{-- Store Management → All Stores (requirements 4, 7). Figures come from the database. --}}
+<div class="container-fluid">
+    @unless ($mayCreate)
+        <div class="alert alert-light-{{ $state === 'under_review' ? 'info' : 'warning' }} d-flex flex-wrap align-items-center gap-3" role="status" data-kyc-message>
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            <span class="flex-grow-1">{{ $message }}</span>
+            @if ($action && $action[1] !== 'seller.stores.create')
+                <a class="btn btn-primary btn-sm" href="{{ route($action[1]) }}">{{ $action[0] }}</a>
+            @endif
+        </div>
+    @endunless
+
+    <div class="card">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h4 class="mb-0">All stores</h4>
+                <p class="f-light mb-0">One login for every store. Commission is set by ZooneOne.</p>
+            </div>
+            @if ($mayCreate)
+                <a class="btn btn-primary" href="{{ route('seller.stores.create') }}"><i class="fa-solid fa-plus me-1"></i> Add Store</a>
+            @else
+                <button type="button" class="btn btn-primary" disabled title="{{ $message }}"><i class="fa-solid fa-plus me-1"></i> Add Store</button>
+            @endif
+        </div>
+        <div class="card-body table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Store</th><th>Business type</th><th>Categories</th><th class="text-end">Listings</th>
+                        <th>Commission</th><th>Status</th><th>Publish</th><th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($rows as $row)
+                        @php($store = $row['store'])
+                        <tr wire:key="store-{{ $store->id }}">
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    @if ($store->logoUrl())
+                                        <img src="{{ $store->logoUrl() }}" alt="" width="36" height="36" class="rounded object-fit-cover">
+                                    @else
+                                        <span class="rounded bg-light d-inline-grid" style="width:36px;height:36px;place-items:center"><i class="fa-solid fa-store f-light"></i></span>
+                                    @endif
+                                    <span class="f-w-600">{{ $store->store_name }}</span>
+                                </div>
+                            </td>
+                            <td>{{ $row['type']?->label() ?? '—' }}</td>
+                            <td>{{ implode(', ', $row['categories']) ?: '—' }}</td>
+                            <td class="text-end">{{ $row['listings'] }}</td>
+                            <td>{{ $row['commission'] }}</td>
+                            <td>
+                                <span class="badge badge-light-{{ $store->status->colour() }}">{{ $store->status->label() }}</span>
+                                {{-- Why ZooneOne stopped it (point 63): the seller sees the reason. --}}
+                                @if (! $store->status->canTrade())
+                                    <div class="f-12 f-light mt-1" style="max-width:240px">{{ $store->status->sellerNotice() }}@if (filled($store->status_reason)) <br><b>Reason:</b> {{ $store->status_reason }}@endif</div>
+                                @endif
+                            </td>
+                            <td>
+                                <span class="badge badge-light-{{ $store->is_published ? 'success' : 'secondary' }}">{{ $store->is_published ? 'Published' : 'Unpublished' }}</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-xs btn-outline-info" href="{{ route('seller.stores.show', ['id' => $store->id]) }}" title="View">View</a>
+                                <button type="button" class="btn btn-xs btn-outline-primary" wire:click="openStore({{ $store->id }}, 'edit')">Edit</button>
+                                <button type="button" class="btn btn-xs btn-outline-secondary" wire:click="openStore({{ $store->id }}, 'listings')">Manage Listings</button>
+                                <a class="btn btn-xs btn-{{ $store->is_published ? 'outline-warning' : 'success' }}" href="{{ route('seller.stores.show', ['id' => $store->id]) }}#publish">
+                                    {{ $store->is_published ? 'Unpublish' : 'Publish' }}
+                                </a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="8" class="text-center py-4 f-light">You have no stores yet.{{ $mayCreate ? ' Add your first store to start selling.' : '' }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

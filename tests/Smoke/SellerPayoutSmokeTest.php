@@ -216,7 +216,7 @@ final class SellerPayoutSmokeTest extends TestCase
 
         $this->actingAs($this->owner)
             ->get(route('seller.payout.index'))
-            ->assertRedirect(route('seller.status'));
+            ->assertRedirect(route('seller.stores.index'));
     }
 
     /** Read-only: looking at the summary cannot change what it reports. */

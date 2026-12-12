@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Seller\Store\Livewire\Concerns;
+
+use App\Enums\BusinessType;
+use App\Models\Category;
+use App\Models\Seller;
+use App\Models\SellerAccount;
+use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Support\StoreListingCount;
+use Modules\Seller\Shell\CurrentStore;
+
+/**
+ * Store Management screens: only the signed-in account's own stores, and the
+ * figures each row and page shows — read from the database, never typed in
+ * (requirement 7). Every action re-resolves the store through the account,
+ * so an id from the browser never reaches another seller's store.
+ */
+trait ManagesOwnStores
+{
+    private function sellerAccount(): SellerAccount
+    {
+        $account = app(CurrentStore::class)->account();
+        abort_if($account === null, 404);
+
+        return $account;
+    }
+
+    private function ownStore(int $id): Seller
+    {
+        $store = $this->sellerAccount()->stores()->with(['category', 'extraCategories'])->whereKey($id)->first();
+        abort_if($store === null, 404);
+
+        return $store;
+    }
+
+    /** Switch the panel to this store, then open one of its screens (Edit, Manage Listings, Add listing). */
+    public function openStore(int $id, string $screen): void
+    {
+        $store = $this->ownStore($id);
+        app(CurrentStore::class)->select((int) $store->id);
+        $service = $store->businessType() === BusinessType::Service;
+
+        $route = match ($screen) {
+            'edit' => 'seller.store.profile',
+            'subscription' => 'seller.subscription.index',
+            'add-listing' => $service ? 'seller.service.create' : 'seller.item.create',
+            default => $service ? 'seller.service.index' : 'seller.item.index',
+        };
+
+        $this->redirectRoute($route, navigate: false);
+    }
+
+    /** @return array<string, mixed> What a row and the store page show. */
+    private function storeFacts(Seller $store): array
+    {
+        $count = app(StoreListingCount::class);
+        $slab = app(SellerRepositoryContract::class)->effectiveCommissionSlab($store);
+        $categories = collect([$store->category, ...$store->extraCategories])->filter()
+            ->map(fn (Category $c): string => $c->name)->unique()->values()->all();
+
+        return [
+            'type' => $store->businessType(),
+            'categories' => $categories,
+            'listings' => $count->current($store),
+            'required' => $count->required(),
+            'remaining' => $count->remaining($store),
+            'noun' => $count->noun($store),
+            // Read-only for sellers: set by ZooneOne (requirement 13).
+            'commission' => $slab === null ? 'Not set' : $slab->ratePercent().($slab->flatFee()->isZero() ? '' : ' + '.$slab->flatFee()->format()),
+        ];
+    }
+}

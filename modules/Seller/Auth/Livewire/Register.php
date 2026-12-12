@@ -6,15 +6,10 @@ namespace Modules\Seller\Auth\Livewire;
 
 use App\Actions\Seller\Data\SellerRegistrationData;
 use App\Actions\Seller\RegisterSellerAction;
-use App\Enums\BusinessType;
 use App\Exceptions\RegistrationBlockedException;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
-use App\Repositories\Contracts\CatalogRepositoryContract;
-use App\Repositories\Contracts\PincodeRepositoryContract;
-use App\Support\IndianStates;
 use App\Support\Pincode;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -44,24 +39,6 @@ final class Register extends Component
 
     public string $email = '';
 
-    public ?string $businessType = null;
-
-    public string $storeName = '';
-
-    public string $addressLine = '';
-
-    public string $addressLine2 = '';
-
-    public string $landmark = '';
-
-    public string $city = '';
-
-    public string $state = '';
-
-    public string $pincode = '';
-
-    public ?int $categoryId = null;
-
     public string $password = '';
 
     public bool $acceptTerms = false;
@@ -72,13 +49,6 @@ final class Register extends Component
     public string $otp = '';
 
     /** Filled from the centroid once the pincode is six valid digits. */
-    public string $resolvedPlace = '';
-
-    public function mount(): void
-    {
-        $this->businessType = array_key_first($this->verticals());
-    }
-
     public function render(): View
     {
         // Admin → Business settings can close self-signup; checked on every
@@ -87,38 +57,10 @@ final class Register extends Component
             return view('seller-auth::register-closed');
         }
 
-        return view('seller-auth::register', [
-            'states' => IndianStates::ALL,
-            'verticals' => $this->verticals(),
-            'categoryOptions' => $this->categories(),
-        ]);
+        return view('seller-auth::register');
     }
 
     /** A new business type has its own categories; the old pick no longer applies. */
-    public function updatedBusinessType(): void
-    {
-        $this->categoryId = null;
-    }
-
-    /** Echo back where the pincode places the store, before submitting. */
-    public function updatedPincode(): void
-    {
-        $this->resolvedPlace = '';
-
-        if (! Pincode::isValid($this->pincode)) {
-            return;
-        }
-
-        $centroid = app(PincodeRepositoryContract::class)->centroid(Pincode::normalise($this->pincode));
-
-        if ($centroid !== null) {
-            $this->resolvedPlace = "{$centroid->city}, {$centroid->state}";
-            // A convenience, not a lock: the owner may still correct either.
-            $this->city = $this->city !== '' ? $this->city : (string) $centroid->city;
-            $this->state = $this->state !== '' ? $this->state : (string) (IndianStates::canonical((string) $centroid->state) ?? '');
-        }
-    }
-
     /** Back from the verification box to edit the details. */
     public function backToDetails(): void
     {
@@ -157,60 +99,32 @@ final class Register extends Component
         $this->ensureNotThrottled();
 
         try {
-            $seller = app(RegisterSellerAction::class)->handle(SellerRegistrationData::fromArray([
+            $account = app(RegisterSellerAction::class)->handle(SellerRegistrationData::fromArray([
                 'owner_name' => $this->ownerName,
                 'email' => $this->email,
                 'phone' => $this->phone,
                 'password' => $this->password,
-                'business_type' => $this->businessType,
-                'category_id' => $this->categoryId,
-                'store_name' => $this->storeName,
-                'address_line' => $this->addressLine,
-                'address_line_2' => $this->addressLine2,
-                'landmark' => $this->landmark,
-                'city' => $this->city,
-                'state' => $this->state,
-                'pincode' => $this->pincode,
             ]));
         } catch (RegistrationBlockedException $e) {
-            // The refusal lands on the field it is about, and the details
-            // form is shown again so it can be fixed.
-            $field = str_contains(strtolower($e->getMessage()), 'pincode') || str_contains($e->getMessage(), 'on the map') ? 'pincode'
-                : (str_contains($e->getMessage(), 'business category') ? 'categoryId' : 'businessType');
             $this->otpSent = false;
-            $this->addError($field, $e->getMessage());
-            $this->dispatch('crud-focus-invalid', field: $field);
+            $this->addError('email', $e->getMessage());
 
             return null;
         }
 
-        // Counted on success alone: "how many stores may one connection open".
+        // Counted on success alone: "how many accounts may one connection open".
         RateLimiter::hit($this->throttleKey(), decaySeconds: 3600);
 
-        Auth::login($seller->owner);
+        Auth::login($account->owner);
         session()->regenerate();
 
-        // Not the dashboard: EnsureSellerApproved would bounce a pending store.
+        // The account status screen: it says what to do next (KYC first).
         return $this->redirectRoute('seller.status', navigate: false);
     }
 
     private function signupOpen(): bool
     {
         return app(BusinessSettingRepositoryContract::class)->current()->seller_signup_enabled;
-    }
-
-    /** @return array<string, string> The business types that have an active marketplace category. */
-    private function verticals(): array
-    {
-        return app(CatalogRepositoryContract::class)->activeBusinessTypes()->pluck('name', 'slug')->all();
-    }
-
-    /** @return Collection<int, string> id => name of the chosen super-category's categories. */
-    private function categories(): Collection
-    {
-        return BusinessType::tryFrom((string) $this->businessType) === null
-            ? collect()
-            : collect(app(CatalogRepositoryContract::class)->activeCategoryOptions(BusinessType::from((string) $this->businessType)));
     }
 
     /**
@@ -228,7 +142,7 @@ final class Register extends Component
         $this->dispatch('crud-focus-invalid', field: 'email');
 
         throw ValidationException::withMessages([
-            'email' => "Several stores have already been registered from here. Try again in {$minutes} minutes.",
+            'email' => "Several accounts have already been registered from here. Try again in {$minutes} minutes.",
         ]);
     }
 

@@ -7,8 +7,8 @@ namespace Modules\Seller\Http\Middleware;
 use App\Support\KycRequirement;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
+use Modules\Seller\Shell\CurrentStore;
 use Modules\Seller\Shell\SellerMenu;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -23,7 +23,7 @@ final class ShareSellerMenu
 
     public function handle(Request $request, Closure $next): Response
     {
-        $seller = Auth::user()?->seller;
+        $seller = app(CurrentStore::class)->get();
 
         View::share([
             'panelMenu' => $this->menu->for($seller, $seller !== null && app(KycRequirement::class)->allowsTrading($seller)),

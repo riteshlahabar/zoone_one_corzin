@@ -40,6 +40,7 @@ final class SellerKycRequirementSmokeTest extends TestCase
         // Back to a fresh applicant: pending, no papers.
         $this->store->documents()->delete();
         $this->store->forceFill(['status' => SellerStatus::Pending->value])->save();
+        $this->store->account->forceFill(['status' => SellerStatus::Pending->value])->save();
     }
 
     /** The required set: both sides of Aadhaar, both sides of PAN, and bank proof. */
@@ -114,11 +115,10 @@ final class SellerKycRequirementSmokeTest extends TestCase
         $this->paper(SellerDocumentType::AadhaarFront, verified: false);
 
         Livewire::actingAs($this->owner)->test(ApprovalStatus::class)
-            ->assertSee('KYC is compulsory')
-            ->assertSee('Your store cannot start selling yet.')
+            ->assertSee('Complete your KYC verification to create your first store and start selling on our marketplace.')
             ->assertSee('Not uploaded')
             ->assertSee('Uploaded — awaiting verification')
-            ->assertSee('Upload KYC documents');
+            ->assertSee('Complete KYC');
     }
 
     public function test_all_required_verified_leaves_only_the_final_review(): void
@@ -127,9 +127,8 @@ final class SellerKycRequirementSmokeTest extends TestCase
 
         Livewire::actingAs($this->owner)->test(ApprovalStatus::class)
             ->assertSee('All required papers are verified.')
-            ->assertSee('waiting on the final review')
-            ->assertDontSee('Your store cannot start selling yet.')
-            ->assertDontSee('Upload KYC documents');
+            ->assertSee('Your KYC documents are under review. You can create your store once your verification is approved.')
+            ->assertDontSee('Complete KYC');
     }
 
     private function paper(SellerDocumentType $type, bool $verified): void

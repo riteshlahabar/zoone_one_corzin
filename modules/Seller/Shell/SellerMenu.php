@@ -46,7 +46,8 @@ final class SellerMenu
         $waiting = $this->waitingBadge($seller);
 
         return [
-            ['heading' => 'Store'],
+            ...$this->storeManagement(),
+            ['heading' => 'Store: '.$seller->store_name],
             [
                 'label' => 'Dashboard',
                 'route' => 'seller.dashboard',
@@ -130,12 +131,30 @@ final class SellerMenu
     }
 
     /** What a pending, rejected or suspended store sees: only what it may do. */
+    /** Store Management (requirement 4): one group, two entries; View / Edit / Publish live on the list. */
+    private function storeManagement(): array
+    {
+        return [
+            ['heading' => 'Store Management'],
+            [
+                'label' => 'Store Management',
+                'icon' => 'project',
+                'active' => 'seller.stores.*',
+                'children' => [
+                    ['label' => 'All Stores', 'route' => 'seller.stores.index', 'active' => ['seller.stores.index', 'seller.stores.show']],
+                    ['label' => 'Add Store', 'route' => 'seller.stores.create', 'active' => 'seller.stores.create'],
+                ],
+            ],
+        ];
+    }
+
     private function restrictedMenu(): array
     {
         return [
+            ...$this->storeManagement(),
             ['heading' => 'Account'],
             [
-                'label' => 'Approval status',
+                'label' => 'Account status',
                 'route' => 'seller.status',
                 'icon' => 'activity',
                 'active' => 'seller.status',

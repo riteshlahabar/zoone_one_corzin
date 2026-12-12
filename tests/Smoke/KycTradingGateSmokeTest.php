@@ -66,8 +66,7 @@ final class KycTradingGateSmokeTest extends TestCase
         $this->actingAs($this->owner)
             ->get(route('seller.status'))
             ->assertOk()
-            ->assertSeeText('KYC is compulsory')
-            ->assertSeeText('Your store cannot start selling yet.');
+            ->assertSeeText('Complete your KYC verification to create your first store and start selling on our marketplace.');
 
         $this->actingAs($this->owner)->get(route('seller.kyc'))->assertOk();
     }

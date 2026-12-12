@@ -104,8 +104,9 @@ final class SellerPanelSmokeTest extends TestCase
             route('seller.payout.statements'),
         ];
 
+        // The account is approved; this store is not: Store Management says why.
         foreach ($routes as $url) {
-            $this->get($url)->assertRedirect(route('seller.status'));
+            $this->get($url)->assertRedirect(route('seller.stores.index'));
         }
     }
 

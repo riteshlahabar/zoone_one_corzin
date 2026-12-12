@@ -7,6 +7,7 @@ namespace App\Actions\Seller;
 use App\Enums\SellerDocumentType;
 use App\Exceptions\DocumentLockedException;
 use App\Models\Seller;
+use App\Models\SellerAccount;
 use App\Models\SellerDocument;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -42,9 +43,11 @@ final class StoreSellerDocumentAction
 
     public const MAX_KILOBYTES = 4096;
 
-    public function handle(Seller $seller, SellerDocumentType $type, UploadedFile $file): SellerDocument
+    /** @param  Seller|SellerAccount  $seller  KYC is the seller account's; a store stands for its account. */
+    public function handle(Seller|SellerAccount $seller, SellerDocumentType $type, UploadedFile $file): SellerDocument
     {
-        $existing = $this->existing($seller, $type);
+        $accountId = $seller instanceof SellerAccount ? (int) $seller->id : (int) $seller->seller_account_id;
+        $existing = $this->existing($accountId, $type);
 
         if ($existing?->isVerified() === true) {
             throw DocumentLockedException::verified($type);
@@ -52,15 +55,15 @@ final class StoreSellerDocumentAction
 
         $this->guardFile($file);
 
-        $path = $file->store("seller-documents/{$seller->getKey()}", 'local');
+        $path = $file->store("seller-documents/account-{$accountId}", 'local');
 
         if ($path === false) {
             throw new RuntimeException('The document could not be stored. Please try again.');
         }
 
-        return DB::transaction(function () use ($seller, $type, $file, $path, $existing): SellerDocument {
+        return DB::transaction(function () use ($accountId, $type, $file, $path, $existing): SellerDocument {
             $document = SellerDocument::query()->create([
-                'seller_account_id' => $seller->seller_account_id,
+                'seller_account_id' => $accountId,
                 'type' => $type->value,
                 // Kept for display only, and basename-ed so a crafted name
                 // like "../../x" cannot read as a path anywhere downstream.
@@ -79,10 +82,10 @@ final class StoreSellerDocumentAction
     }
 
     /** The paper this type currently holds, if any. */
-    private function existing(Seller $seller, SellerDocumentType $type): ?SellerDocument
+    private function existing(int $accountId, SellerDocumentType $type): ?SellerDocument
     {
         return SellerDocument::query()
-            ->where('seller_account_id', $seller->seller_account_id)
+            ->where('seller_account_id', $accountId)
             ->where('type', $type->value)
             ->latest('id')
             ->first();

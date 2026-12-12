@@ -35,9 +35,12 @@ use Modules\Seller\Payout\Livewire\EarningsStatement;
 use Modules\Seller\Payout\Livewire\EarningsSummary;
 use Modules\Seller\Shell\Livewire\Dashboard;
 use Modules\Seller\Store\Livewire\SalesCoverage;
+use Modules\Seller\Store\Livewire\StoreCreateForm;
+use Modules\Seller\Store\Livewire\StoreList;
 use Modules\Seller\Store\Livewire\StoreProfileForm;
 use Modules\Seller\Store\Livewire\StoreStorefrontForm;
 use Modules\Seller\Store\Livewire\StoreTimingsForm;
+use Modules\Seller\Store\Livewire\StoreView;
 use Modules\Seller\Store\Livewire\StoreZoneForm;
 use Modules\Seller\Subscription\Livewire\SubscriptionPlans;
 use Modules\Seller\Wallet\Livewire\WalletLedger;
@@ -112,6 +115,15 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
         ->name('kyc.document');
 
     Route::get('account', AccountProfileForm::class)->name('account');
+
+    // Store Management (multiple stores): open at every account status, so the
+    // KYC message and the disabled Add Store are what a not-yet-approved
+    // seller sees. Every screen resolves stores through the signed-in account.
+    Route::prefix('stores')->name('stores.')->group(function (): void {
+        Route::get('/', StoreList::class)->name('index');
+        Route::get('create', StoreCreateForm::class)->name('create');
+        Route::get('{id}', StoreView::class)->whereNumber('id')->name('show');
+    });
 
     Route::middleware('seller.approved')->group(function (): void {
         Route::get('/', Dashboard::class)->name('dashboard');
