@@ -4978,3 +4978,410 @@ The owner asked to proceed; the recommended answers to questions 1–7 and 10–
 - **Points 76–78:** `commission_slabs.category_id` (migration `2026_12_17_100001`). Order: store override → marketplace category commission → business-type default → platform default. Worked out per order line by the line's marketplace category. Admin store commission screen and seller store page show rate and source per category. Commission list filter "Category commission".
 - **Point 98:** listings may be filed under subcategories of the store's main category or its further categories (`seller_categories`).
 - Tests: 1062 smoke tests; browser-checked on MariaDB (Clothing 7% category slab shown for store 6).
+
+
+## Consolidated confirmed requirements (pasted 12-12-2026, recorded as it is)
+
+Multivendor Marketplace — Consolidated Confirmed Requirements
+
+I have reviewed and confirmed the following requirements for the existing multivendor marketplace project.
+
+Treat these as the approved business requirements. Do not change them based on assumptions. If any requirement conflicts with the existing code or database architecture, explain the conflict and propose a solution before making changes.
+
+Important: This project is separate from Florex.
+
+1. General Project Requirements
+
+1. The marketplace supports multiple sellers.
+2. One seller account can own multiple stores.
+3. A seller can own stores with different business types.
+4. Supported business types:
+   - Product
+   - Food
+   - Service
+5. Customers can add products from multiple stores to one cart and place a multi-store order.
+6. Create separate store orders linked to the same customer transaction.
+7. Support decimal pricing.
+8. Reuse existing functionality wherever possible.
+9. Avoid unnecessary database tables, columns, abstractions and duplicate functionality.
+10. Preserve existing data, IDs and relationships.
+11. Never use destructive migrations or "migrate:fresh" on the existing database.
+
+2. Seller Account and Store Management
+
+1. Seller registration must not ask for business type or category.
+
+2. Registration must not automatically create a store.
+
+3. One seller account can manage multiple stores.
+
+4. The seller must have approved common KYC before creating a store.
+
+5. Common KYC belongs to the seller account, not individual stores.
+
+6. Reuse the existing Seller Panel KYC functionality.
+
+7. Keep common seller information, such as GSTIN/business IDs and bank details, at seller-account level.
+
+8. A seller can have multiple stores with different business types.
+
+9. Seller Panel sidebar should contain:
+   
+   Store Management
+   
+   - All Stores
+   - Add Store
+
+10. Store viewing, editing, listing management and publishing actions should be accessible through All Stores. Avoid unnecessary separate sidebar entries.
+
+11. Newly created stores must be unpublished by default.
+
+3. Business Type, Category and Subcategory Selection
+
+1. The seller selects a business type while creating a store.
+2. After selecting the business type, display only categories belonging to that business type.
+3. When the seller selects a category, display its corresponding subcategories.
+4. Allow sellers to select multiple existing categories for the same store.
+5. Display the respective subcategories under each selected category.
+6. Admin alone creates and manages marketplace categories and subcategories.
+7. Sellers can directly add or remove existing categories from their stores, provided they belong to the selected business type.
+8. Sellers cannot create new marketplace categories or subcategories.
+9. Category changes must not incorrectly invalidate existing listings or order history.
+
+Example:
+
+If the seller selects Food, show only Food categories. If the seller selects Vegetables, show the subcategories belonging to Vegetables. If the seller also selects Fruits, show the subcategories belonging to Fruits.
+
+Do not display unrelated Product or Service categories.
+
+4. Store Publishing Requirements
+
+1. Newly created stores remain unpublished until publishing requirements are met.
+2. Admin can configure the minimum number of eligible listings required to publish a store.
+3. Check the minimum independently for each store.
+4. The count must be appropriate to the store's business type:
+   - Product store: products
+   - Food store: food items
+   - Service store: services
+5. Admin can configure the required count, for example 5, 10 or 20.
+6. Disable the Publish button until the minimum count is reached.
+7. Display a dynamic message explaining how many more listings are needed.
+8. Provide an appropriate action to add the required listing.
+9. Once the minimum is reached, display that the store is ready to publish.
+10. Enforce all publishing conditions on the backend/API as well as the frontend.
+11. Publishing must check:
+    - Seller KYC approval
+    - Minimum eligible listing count
+    - Admin restrictions or approval requirements already applicable
+    - Store revenue model
+    - Applicable subscription and payment status
+12. Pending or failed payments must not allow publishing.
+13. Unpublished stores and their listings must not be visible or accessible to customers through the website, APIs or old URLs.
+14. Preserve existing orders, bookings and history when a store becomes unpublished.
+15. Commission information must be visible in All Stores and Store View.
+16. Sellers must not be able to modify commission through the frontend or API.
+
+Suggested messages:
+
+Before the minimum is reached:
+
+"Add N more products/food items/services to unlock publishing and make your store available to customers."
+
+After the minimum is reached:
+
+"Your store meets the minimum listing requirements and is ready to publish."
+
+5. KYC and Regulatory Documents
+
+1. Common KYC is maintained at seller-account level.
+
+2. Reuse existing KYC functionality.
+
+3. If KYC is incomplete, show:
+   
+   "Complete your KYC verification to create your first store and start selling on our marketplace."
+   
+   Provide a Complete KYC action.
+
+4. If KYC is under review, show:
+   
+   "Your KYC documents are under review. You can create your store once your verification is approved."
+
+5. If KYC is rejected, show:
+   
+   "Your KYC verification requires attention. Please review the rejection reason and resubmit the required documents."
+   
+   Provide an Update KYC action.
+
+6. Food-store FSSAI submission is optional in the marketplace workflow.
+
+7. If the seller submits FSSAI details, the admin can review and approve or reject them.
+
+8. FSSAI approval must not be a mandatory marketplace publishing condition.
+
+9. Applicable legal licensing requirements remain the seller's responsibility.
+
+6. Subscription and Revenue Models
+
+1. Subscription is configured per store, not per seller account.
+
+2. Admin must support these three revenue models:
+   
+   A. Subscription only
+   
+   - Seller pays a subscription.
+   - Commission is 0%.
+   
+   B. Commission only
+   
+   - No subscription.
+   - Commission is charged on eligible transactions.
+   
+   C. Subscription + Commission
+   
+   - Seller pays a subscription.
+   - Commission is also charged.
+
+3. Different stores belonging to the same seller can use different revenue models.
+
+4. Subscription plans use months as their duration.
+
+5. Subscription plans are category-linked.
+
+6. One applicable subscription is purchased per store, not a separate subscription for every category.
+
+7. Admin can assign, extend and cancel subscriptions.
+
+8. Admin can record manual subscription payments.
+
+9. Support both automatic and manual subscription renewal.
+
+10. Sellers should be able to enable or disable automatic renewal.
+
+11. Automatic renewal must use an authorized recurring payment arrangement through Razorpay.
+
+12. Obtain the seller's consent before enabling automatic renewal.
+
+13. Send a subscription expiry reminder 7 days before expiry.
+
+14. Grace period after expiry is 3 days by default.
+
+15. Admin should be able to configure the grace period.
+
+16. After the grace period, automatically unpublish the store.
+
+17. Existing orders and bookings must remain manageable and completable after unpublishing.
+
+7. Payments and Multi-Store Orders
+
+1. Razorpay online payment is required at the time of placing an order or booking.
+2. Cash on Delivery is also supported. COD payment is collected after delivery.
+3. For a multi-store cart, use one customer payment transaction and create separate store orders linked to that transaction.
+4. Maintain the correct store-wise amounts, commissions, order records and settlement records.
+5. ZooneOne (the marketplace platform) collects customer payments and subsequently pays sellers.
+6. Keep the payment and settlement records traceable.
+7. Support appropriate store-wise cancellations and refunds without incorrectly affecting other stores' orders.
+8. Do not hardcode Razorpay credentials. Use secure environment/configuration variables. I will provide test credentials through the appropriate secure configuration.
+
+8. Commission Calculation
+
+1. Commission is calculated on the item price after discounts.
+2. Exclude GST from the commission calculation.
+3. Exclude delivery charges from the commission calculation.
+4. Commission is earned only after:
+   - Product/food order is delivered.
+   - Service or booking is completed.
+5. Commission must not be considered earned merely because an order is placed.
+6. Commission rates are controlled by admin.
+7. Sellers cannot change commission rates.
+
+Commission calculation base:
+
+Discounted item subtotal excluding GST and delivery charges.
+
+9. Seller Wallets and Settlements
+
+1. Maintain separate wallet balances for each store.
+2. Maintain separate wallet transactions for each store.
+3. Maintain separate settlements and payouts for each store.
+4. A seller can use one common bank account at seller-account level.
+5. A combined seller dashboard may show a read-only total across stores, but it must not combine the underlying store wallets.
+6. A combined customer wallet is not required now. Defer it for later.
+7. Settlements should happen weekly.
+8. Minimum payout amount is ₹500.
+9. Preserve proper transaction and settlement history.
+
+10. Support Tickets
+
+1. Customers can raise support tickets.
+2. Sellers can raise support tickets.
+3. Keep the ticket system simple.
+4. Admin handles the tickets.
+5. Avoid unnecessary advanced ticketing features.
+
+11. General Settings and Admin
+
+1. Currency is INR.
+2. Timezone is IST.
+3. Currency and timezone should remain fixed.
+4. Only favicon and logo should be editable in branding settings.
+5. One admin account is sufficient for now.
+6. Do not build sub-admin accounts or an advanced permission system at this stage.
+7. Admin manages categories and subcategories.
+8. Admin manages store revenue models, commission and subscription plans.
+9. Admin can review submitted FSSAI details.
+10. Admin can manage store subscriptions, including manual payment records.
+
+12. Exports and Reports
+
+1. CSV export only.
+2. Do not add a new package just for Excel or PDF exports.
+3. Admin reports should cover:
+   - Bookings
+   - Refunds
+   - Settlements
+   - Category sales
+   - Other agreed marketplace reports
+4. Reports should support CSV export.
+
+13. Booking Management
+
+1. Admin can view bookings.
+2. Admin can cancel bookings.
+3. Cancellation reason is required.
+4. Do not add booking reassignment functionality unless separately approved.
+
+14. Existing Pending Stores
+
+For legacy stores, an existing pending store should be approved automatically when its associated seller account is approved, according to the agreed legacy-store approval workflow.
+
+However, do not automatically approve KYC merely because a store is approved. Keep seller KYC approval as a separate status.
+
+15. Architecture Decision — Inspect Before Implementing
+
+The preferred direction discussed is Option A, subject to verification against the actual code and database.
+
+Preferred approach:
+
+1. Reuse the existing seller/store structure if technically feasible.
+2. Introduce only the necessary seller-account-level structure for information shared across multiple stores.
+3. Preserve existing IDs and relationships wherever possible.
+4. Avoid migrating every dependent table to a completely new stores architecture unless there is a strong technical reason.
+5. Do not start implementation until you have inspected the existing architecture.
+6. If Option A creates significant problems, explain them and propose an alternative before implementation.
+
+Before changing anything, inspect:
+
+- Database tables and columns
+- Existing models and relationships
+- Controllers and services
+- Routes and APIs
+- Seller Panel workflows
+- Admin Panel workflows
+- Customer App and Website workflows
+- Existing order, cart, booking, payment, wallet and settlement logic
+- Existing category and listing structure
+- Existing KYC functionality
+
+Prepare a clear list of affected files, tables, relationships and migration requirements.
+
+Do not make destructive database changes. Provide safe migration and rollback plans.
+
+16. Implementation and Testing Requirements
+
+After the requirements and architecture are verified, implement the changes in a controlled manner.
+
+Once all implementation is complete, perform comprehensive end-to-end testing across all three areas:
+
+Customer App and Website
+
+- Registration and login
+- Store discovery and visibility
+- Category and subcategory browsing
+- Product/food/service listing visibility
+- Multi-store cart
+- Order and booking placement
+- Razorpay payments
+- COD
+- Order history
+- Cancellation and refund flows
+- Support tickets
+
+Seller Panel
+
+- Seller registration and login
+- KYC submission and approval status
+- Multiple store creation and management
+- Different business types for different stores
+- Category and subcategory selection
+- Product, food and service management
+- Minimum listing requirements
+- Store publishing and unpublishing
+- FSSAI submission and admin review
+- Subscription purchase, expiry and renewal
+- Automatic and manual renewal
+- Store-wise wallet balances
+- Settlements and payout history
+- Support tickets
+
+Admin Panel
+
+- Seller and KYC management
+- Store management
+- Category and subcategory management
+- Minimum listing configuration
+- Store publishing controls
+- FSSAI review
+- Revenue model configuration
+- Commission configuration
+- Subscription plan management
+- Manual subscription payment records
+- Orders and bookings
+- Cancellation and refunds
+- Store-wise settlements
+- Support tickets
+- Reports and CSV exports
+
+Cross-Panel Integration
+
+Verify that actions in one panel correctly update the other panels.
+
+Examples:
+
+- Admin approves seller KYC → seller can create a store.
+- Seller creates a store → admin can view it.
+- Seller adds categories → customer browsing reflects the correct categories.
+- Seller publishes a store → customer can access it.
+- Admin unpublishes a store → customer cannot access it.
+- Customer places a multi-store order → correct separate store orders appear in Seller Panel and Admin Panel.
+- Customer payment succeeds → correct payment and store-wise records are created.
+- Delivery or booking completion → commission becomes eligible.
+- Subscription expires → store is unpublished after the configured grace period.
+- Refund or cancellation → all affected financial records are updated correctly.
+
+Testing Report
+
+Do not consider a feature complete just because its page, screen or button works.
+
+Test actual database changes, API responses, authorization, validation, payment status, cross-panel synchronization and error handling.
+
+Fix discovered failures and retest them.
+
+Provide a final report containing:
+
+Status| Meaning
+Passed| Tested successfully
+Failed| Tested and not working correctly
+Pending| Requires further work or information
+Not Tested| Not tested yet
+
+Include:
+
+- Feature/module
+- Test scenario
+- Result
+- Issue found, if any
+- Fix applied
+- Retest result
+
+Final instruction: Do not silently skip any approved requirement. If something cannot be implemented because of an existing architectural limitation or missing information, explain it and wait for my decision rather than making an unapproved assumption.
