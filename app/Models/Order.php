@@ -30,7 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * may post a status.
  */
 #[Fillable([
-    'order_number', 'customer_id', 'seller_id', 'delivery_type',
+    'order_number', 'checkout_reference', 'customer_id', 'seller_id', 'delivery_type',
     'items_total_paise', 'delivery_fee_paise', 'grand_total_paise',
     'commission_total_paise', 'seller_payout_paise',
     'gst_total_paise', 'gst_supply', 'seller_gstin',

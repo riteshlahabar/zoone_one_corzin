@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Modules\Customer\Http\Controllers\BrandLogoController;
-use Modules\Customer\Http\Controllers\StoreShopPhotoController;
 use Modules\Customer\Http\Controllers\LogoutController;
 use Modules\Customer\Http\Controllers\OrderInvoiceController;
+use Modules\Customer\Http\Controllers\StoreShopPhotoController;
 
 /*
  * The customer storefront. Mounted at the site root and named customer.* by
@@ -134,6 +134,10 @@ Route::middleware('customer')->group(function (): void {
      */
     Route::livewire('cart', 'customer.cart.cart-page')->name('cart');
     Route::livewire('checkout', 'customer.checkout.checkout-page')->name('checkout');
+    // Requirements 7.1, 7.3: one online payment for a checkout's orders or a booking.
+    Route::livewire('pay/{reference}', 'customer.checkout.pay-page')
+        ->where('reference', '[A-Za-z0-9\-]{6,32}')
+        ->name('pay');
 
     /*
      * Orders. One list and the per-order screens. Every `{id}` below must be

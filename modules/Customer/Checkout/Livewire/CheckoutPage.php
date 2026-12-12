@@ -10,10 +10,12 @@ use App\Enums\DeliveryType;
 use App\Exceptions\CheckoutBlockedException;
 use App\Models\Address;
 use App\Models\Cart;
+use App\Payment\OnlinePayments;
 use App\Repositories\Contracts\AddressRepositoryContract;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -43,6 +45,9 @@ final class CheckoutPage extends Component
     /** The last refusal, shown as the domain wrote it. */
     public ?string $blocked = null;
 
+    /** Requirement 7.1–7.2: 'online' or 'cod'. */
+    public string $paymentMethod = 'cod';
+
     public function mount(): void
     {
         $this->rememberFulfilments();
@@ -51,6 +56,10 @@ final class CheckoutPage extends Component
             ->defaultForCustomer($this->customerId());
 
         $this->addressId = $default === null ? null : (int) $default->id;
+
+        if (app(OnlinePayments::class)->available()) {
+            $this->paymentMethod = 'online';
+        }
     }
 
     public function render(): View
@@ -63,6 +72,8 @@ final class CheckoutPage extends Component
             'checkout' => $this->checkoutStores(),
             'addresses' => $this->matchingAddresses($addresses),
             'addressCount' => $addresses->count(),
+            'onlineAvailable' => app(OnlinePayments::class)->available(),
+            'simulated' => app(OnlinePayments::class)->isSimulated(),
         ]);
     }
 
@@ -92,14 +103,19 @@ final class CheckoutPage extends Component
         }
 
         $current = null;
+        $online = $this->paymentMethod === PlaceOrderData::ONLINE && app(OnlinePayments::class)->available();
+        // Requirement 7.3: every store order of this checkout shares one reference.
+        $reference = strtoupper(Str::random(12));
 
         try {
-            $orders = DB::transaction(function () use ($baskets, $address, &$current): array {
+            $orders = DB::transaction(function () use ($baskets, $address, &$current, $online, $reference): array {
                 $orders = [];
 
                 foreach ($baskets as $cart) {
                     $current = $cart;
-                    $orders[] = app(PlaceOrderAction::class)->handle($this->orderData($cart, $address));
+                    $orders[] = app(PlaceOrderAction::class)->handle(
+                        $this->orderData($cart, $address)->paidBy($online ? PlaceOrderData::ONLINE : PlaceOrderData::COD, $reference),
+                    );
                 }
 
                 return $orders;
@@ -112,6 +128,13 @@ final class CheckoutPage extends Component
                 ? $store.': '.$e->getMessage()
                 : $e->getMessage();
             $this->basketsCache = null;
+
+            return;
+        }
+
+        if ($online) {
+            // One payment for every store order; the orders reach the stores once paid.
+            $this->redirectRoute('customer.pay', ['reference' => $reference], navigate: false);
 
             return;
         }

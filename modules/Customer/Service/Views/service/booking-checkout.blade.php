@@ -88,13 +88,20 @@
                     <div class="row"><span>Coupon {{ $coupon->coupon->code }}</span><b>&minus; {{ $coupon->discount->format() }}</b></div>
                 @endif
                 <div class="rule"></div>
-                <div class="total"><span>Amount to pay after service</span><strong>{{ $money($total) }}</strong></div>
+                <div class="total"><span>{{ $payOnline && $canPayOnline ? 'Amount to pay now' : 'Amount to pay after service' }}</span><strong>{{ $money($total) }}</strong></div>
+                {{-- Requirement 7.1: pay online when booking, or pay the provider after the service. --}}
+                @if ($canPayOnline)
+                    <div class="paychoice" data-booking-payment>
+                        <label class="row" style="cursor:pointer"><span><input type="radio" wire:model.live="payOnline" value="1" data-pay="online"> Pay online now{{ $simulated ? ' (test mode)' : '' }}</span></label>
+                        <label class="row" style="cursor:pointer"><span><input type="radio" wire:model.live="payOnline" value="0" data-pay="cash"> Pay after the service</span></label>
+                    </div>
+                @endif
                 @if ($service->isQuotationOnly())
                     <div class="note">The provider sends you a quotation. You accept it before the booking is confirmed.</div>
                 @endif
                 <div class="fine">If the provider finds extra work, they will agree it with you before doing it.</div>
                 <button type="button" class="confirm" wire:click="confirm" wire:loading.attr="disabled">Confirm booking &rarr;</button>
-                <div class="secure">&#128274; &nbsp; Nothing is charged now</div>
+                <div class="secure">&#128274; &nbsp; {{ $payOnline && $canPayOnline ? 'You pay securely on the next step' : 'Nothing is charged now' }}</div>
             </div>
             <div class="panel">
                 <h2 style="margin-bottom:13px">Your booking includes</h2>

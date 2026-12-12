@@ -33,6 +33,7 @@
     #checkout .ckadd { height: 46px; padding: 0 16px; font-size: 13px; white-space: nowrap }
     #checkout .address, #checkout .payment { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; margin: 10px 0; cursor: pointer }
     #checkout .payment { align-items: center; border-radius: 14px }
+    #checkout .paychoice { margin: 12px 0 }
     #checkout .address:hover, #checkout .payment:hover { border-color: rgba(64, 33, 143, .3) }
     #checkout .address.selected, #checkout .payment.chosen { border: 1.5px solid var(--purple2); background: linear-gradient(110deg, var(--purple-soft), var(--white)); box-shadow: 0 5px 16px rgba(64, 33, 143, .06) }
     #checkout .radio { width: 17px; height: 17px; border: 2px solid rgba(17, 27, 80, .22); border-radius: 50%; margin-top: 2px; flex: none }

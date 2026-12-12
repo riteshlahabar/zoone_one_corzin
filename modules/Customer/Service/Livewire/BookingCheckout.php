@@ -6,8 +6,11 @@ namespace Modules\Customer\Service\Livewire;
 
 use App\Actions\Booking\Data\PlaceBookingData;
 use App\Actions\Booking\PlaceBookingAction;
+use App\Enums\BookingStatus;
 use App\Enums\ServiceLocation;
 use App\Exceptions\BookingBlockedException;
+use App\Models\Item;
+use App\Payment\OnlinePayments;
 use App\Repositories\Contracts\AddressRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\SellerBookingRuleRepositoryContract;
@@ -32,6 +35,9 @@ final class BookingCheckout extends Component
     use Concerns\ResolvesPublicService;
 
     public int $serviceId;
+
+    /** Requirement 7.1: pay online when booking. */
+    public bool $payOnline = false;
 
     public function mount(int $id, BookingDraft $draft): mixed
     {
@@ -68,6 +74,7 @@ final class BookingCheckout extends Component
                 answers: array_map('strval', (array) ($saved['answers'] ?? [])),
                 notes: $notes === '' ? null : $notes,
                 couponCode: $this->appliedCode(),
+                payOnline: $this->payOnline && $this->canPayOnline($service),
             ));
         } catch (BookingBlockedException $e) {
             $this->showBlocked($e);
@@ -76,6 +83,10 @@ final class BookingCheckout extends Component
         }
 
         $draft->forget($service->id);
+
+        if ($booking->status === BookingStatus::PendingPayment) {
+            return $this->redirectRoute('customer.pay', ['reference' => $booking->reference], navigate: false);
+        }
 
         return $this->redirectRoute('customer.booking.confirmation', ['id' => $booking->id], navigate: true);
     }
@@ -108,7 +119,15 @@ final class BookingCheckout extends Component
             'coupon' => $coupon,
             'offers' => $this->couponOffers($service),
             'rating' => $reviews->ratingForSeller((int) $service->seller_id),
+            'canPayOnline' => $this->canPayOnline($service),
+            'simulated' => app(OnlinePayments::class)->isSimulated(),
             'rules' => app(SellerBookingRuleRepositoryContract::class)->forSeller((int) $service->seller_id),
         ])->title('Review your booking | ZOONE ONE');
+    }
+
+    /** A quotation price is not known yet, so it cannot be paid in advance. */
+    private function canPayOnline(Item $service): bool
+    {
+        return ! $service->isQuotationOnly() && app(OnlinePayments::class)->available();
     }
 }

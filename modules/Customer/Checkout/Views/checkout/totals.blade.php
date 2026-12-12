@@ -29,11 +29,29 @@
         <strong>{{ $checkout['payable']->format() }}</strong>
     </div>
 
+    {{-- Requirements 7.1–7.2: pay online now, or cash on delivery. --}}
+    <div class="paychoice" data-payment-choice>
+        @if ($onlineAvailable)
+            <button type="button" class="payment {{ $paymentMethod === 'online' ? 'chosen' : '' }}" wire:click="$set('paymentMethod', 'online')" data-pay="online">
+                <span class="radio"></span>
+                <span><strong>Pay online{{ $simulated ? ' (test mode)' : '' }}</strong><small>UPI, cards, net banking — one payment for every store</small></span>
+            </button>
+        @endif
+        <button type="button" class="payment {{ $paymentMethod === 'cod' ? 'chosen' : '' }}" wire:click="$set('paymentMethod', 'cod')" data-pay="cod">
+            <span class="radio"></span>
+            <span><strong>Cash on Delivery</strong><small>Pay each store when the order arrives or at pickup</small></span>
+        </button>
+    </div>
+
     <button type="button" class="place" wire:click="placeOrder" wire:loading.attr="disabled"
         @disabled(! $checkout['ready'])>
         <span wire:loading.remove wire:target="placeOrder">
-            {{ count($checkout['stores']) > 1 ? 'Place '.count($checkout['stores']).' orders' : 'Place order' }}
-            &middot; {{ $checkout['payable']->format() }}
+            @if ($paymentMethod === 'online')
+                Continue to payment &middot; {{ $checkout['payable']->format() }}
+            @else
+                {{ count($checkout['stores']) > 1 ? 'Place '.count($checkout['stores']).' orders' : 'Place order' }}
+                &middot; {{ $checkout['payable']->format() }}
+            @endif
         </span>
         <span wire:loading wire:target="placeOrder">Placing your order&hellip;</span>
     </button>
@@ -44,7 +62,11 @@
 
     <div class="secure">
         <span>&#9635; Secure checkout</span><br>
-        Nothing is charged online — you pay each store on delivery or pickup.
+        @if ($paymentMethod === 'online')
+            One payment to ZOONE ONE covers every store; each store gets its own order.
+        @else
+            Nothing is charged online — you pay each store on delivery or pickup.
+        @endif
     </div>
 </div>
 
