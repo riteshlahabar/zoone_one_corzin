@@ -3981,6 +3981,21 @@ General implementation instructions
 
 The subscription validation and listing activation workflow will be discussed separately. Do not redesign that functionality until further instructions are provided.
 
+#### Questions before steps C–E (asked 12-12-2026)
+
+| # | Point | Question (recommendation) | Decision |
+|---|-------|---------------------------|----------|
+| 61 | 49 | Default commission: today each super category points to a default commission slab (used when a store has no own slab), and shared slabs can be limited to a super category. After removing super categories: (A) one marketplace-wide default slab; (B) shared slabs limited by business type, with a default per business type; (C) a default slab per marketplace category (1 new column on categories). Recommended: B (the existing `super_category_id` on slabs becomes `business_type`) | — |
+| 62 | 49 | Super-category minimum order: copy it onto each store that has no minimum of its own (behaviour unchanged), then drop it? Recommended: yes | — |
+| 63 | 49 | Unused super-category settings (icon, colour, image, display mode, delivery type, prescription, subscription flag, handler): drop them. Customer filters that use super categories (store directory tabs, offers, nearby places, admin reports) filter by business type (Product / Food / Service) instead. OK? | — |
+| 64 | 49 | Existing categories under the "Both" super category: which business type? Recommended: Product (admin can change it while no listings depend on it) | — |
+| 65 | 45 | Besides name, address, contact, logo, cover and active: these are on the seller today and differ by location — slug, description, city/pincode/map location, opening hours and holidays, delivery area (pincodes/radius), delivery or pickup, delivery fee, minimum order, preparation time, open/closed switch, return policy. Move them to the store too? Recommended: yes. GSTIN, KYC, bank, subscription, wallet stay on the account | — |
+| 66 | 45 | Reviews, ratings, favourites and store coupons move to the store (each store has its own)? Recommended: yes | — |
+| 67 | 57 | One checkout for several stores: with pay-on-delivery each store's order is placed as now. With online payment, one payment must cover several orders — needs one link (e.g. `orders.payment_id` instead of one order per payment). Options: (A) one online payment for the whole checkout; (B) online payment only when the cart has one store; (C) pay-on-delivery only for multi-store carts. Recommended: A | — |
+| 68 | 57 | Coupons in a multi-store cart: a store coupon applies only to that store's group; one coupon per store. OK? | — |
+| 69 | 57 | Minimum order: checked per store group (a store below its minimum blocks checkout and says which store). OK? | — |
+| 70 | 34 | Store slug/URL: existing store URLs stay as they are (first store keeps the seller's slug). OK? | — |
+
 #### Found while implementing (not yet fixed)
 
 | # | Item | Current implementation | Decision |
