@@ -3696,34 +3696,28 @@ Module, files modified, testing methods, actual results, passed, failed, issues 
 Questions waiting for the owner's decision before implementation.
 Update the **Decision** column when answered and move the row to *Decided*.
 
+### Implementation batches
+
+Work goes in batches of about 10 points; each batch is proposed, questions answered, then implemented and verified.
+
+- **Batch 1 — points 1–8** (approved 12-12-2026). Points 9–10 stay **pending** until the multiple-store / multiple-category work (points 33–36, 98); they are not complete.
+
 ### Open
 
 #### Banners (rule 6) — table `home_banners`, module `modules/Admin/Banner`
 
 | # | Item | Current implementation | Decision |
 |---|------|------------------------|----------|
-| 1 | `title` | Optional, max 80 chars, used only as the image alt text | — |
-| 2 | Redirection | `link_type` + `link_target_id` / `link_url`: link to a category, store, product or external URL | — |
-| 3 | Display order | `sort_order` | — |
-| 4 | Active / inactive | `is_active` | — |
-| 5 | Scheduling | `starts_at` / `ends_at` (rule 6 says not to add this unless approved) | — |
-| 6 | Admin CSV import of banners | `HomeBannerImportRules`, used by `HomeBannerList` | — |
-| 7 | Separate mobile and desktop images | Not implemented — one image per banner | — |
 
 #### Admin product functions (rule 8) — module `modules/Admin/Catalog`
 
 | # | Item | Current implementation | Decision |
 |---|------|------------------------|----------|
-| 8 | Admin CSV product import | `ImportsItems` creates/updates products for any seller, matched by store and category **slug** (since rules 9–12 the slug must be a subcategory of that store's category). Conflicts with "products created through the Seller Panel only" | — |
-| 9a | Approve / reject products | `ItemModeration` screen | — |
-| 9b | Bulk reprice by percentage | `DecidesItemsInBulk::applyBulkPrice` | — |
-| 9c | Bulk withdraw | `DecidesItemsInBulk` | — |
 
 #### Homepage (rule 7) — `modules/Customer/Home`
 
 | # | Item | Current implementation | Decision |
 |---|------|------------------------|----------|
-| 10 | Approved homepage sections | Hero banners, categories, quick links, nearby, products, services, stores, seller banner. All are built from existing data; banners are the only admin-managed content | — |
 
 #### Slug columns (rule 3 / 4)
 
@@ -3773,6 +3767,16 @@ Update the **Decision** column when answered and move the row to *Decided*.
 
 | # | Item | Decision (12-12-2026) |
 |---|------|-----------------------|
+| 1 | Banner `title` | Remove (12-12-2026) |
+| 2 | Banner redirection | Keep |
+| 3 | Banner display order | Keep |
+| 4 | Banner active / inactive | Keep |
+| 5 | Banner start/end scheduling | Remove |
+| 6 | Banner CSV import | Remove |
+| 7 | Separate mobile banner image | Add (desktop + mobile image) |
+| 8 | Admin CSV product import | Remove. Products, food items and services are managed only in the Seller Panel (seller keeps its own CSV import and bulk repricing) |
+| 9 | Admin approve/reject, bulk reprice, bulk withdraw | Remove all admin listing management (no add/edit/delete/active/bulk/import/pricing/inventory/availability, no approval workflow). Admin only views listings via Vendor Management → All Vendors → Vendor Details → Vendor Listings. Admin restrictions on inappropriate listings: to be discussed separately |
+| 10 | Homepage sections | Keep all existing sections unchanged |
 | 12 | Product / Services / Both type step at registration | Keep it — **superseded by points 35 and 98** (Product / Food / Service per category); correction pending approval |
 | 13 | One marketplace category per seller | Approved: `sellers.category_id` replaces the `category_seller` pivot — **superseded by points 33–34 and 98** (multiple stores, multiple categories per store); correction pending approval |
 | 14 | Subcategories | Approved: two levels in the existing `categories` table, admin subcategory CRUD, names unique per parent |
