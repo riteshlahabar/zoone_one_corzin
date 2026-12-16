@@ -90,10 +90,11 @@ class PayoutLine extends Model
     {
         return [
             'order_id' => (int) $order->id,
-            // Seller-funded coupons: the sale is what the customer paid for the goods.
-            'gross_paise' => (int) $order->items_total_paise - (int) $order->discount_paise,
-            'commission_paise' => (int) $order->commission_total_paise,
-            'net_paise' => (int) $order->seller_payout_paise,
+            // What the customer paid for the goods (after a seller coupon) and
+            // kept: a refunded product is in none of the three.
+            'gross_paise' => $order->netSale()->toPaise(),
+            'commission_paise' => $order->netCommission()->toPaise(),
+            'net_paise' => $order->netPayout()->toPaise(),
         ];
     }
 }

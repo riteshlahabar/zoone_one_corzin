@@ -10,9 +10,10 @@ use App\Enums\Concerns\HasOptions;
  * Where one payment attempt sits. An order may hold several of these: a failed
  * attempt is kept and a retry is a new row, so Failed is terminal here.
  *
- * There is no Authorized case and no partial refund. v1 captures at the
- * gateway in one step, and a refund is owed only when the whole order dies —
- * so the refunded amount is always the payment's own amount.
+ * There is no Authorized case: v1 captures at the gateway in one step. A
+ * payment is Refunded when its whole order is; one refunded for some returned
+ * products stays Paid, with the refund id and refunded_at on the row and the
+ * amount on the approved refund request.
  */
 enum PaymentStatus: string
 {

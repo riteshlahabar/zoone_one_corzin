@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Repositories\Contracts;
 
 use App\Models\RefundRequest;
+use App\Support\Money;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -23,6 +25,14 @@ interface RefundRequestRepositoryContract
     public function findForAdmin(int $id): ?RefundRequest;
 
     public function findForSeller(int $id, int $sellerId): ?RefundRequest;
+
+    /**
+     * Money sent back through the gateway in a window: cancelled orders and
+     * bookings whole, returned products for what was paid for them.
+     *
+     * @return array{amount: Money, count: int}
+     */
+    public function onlineRefunds(?DateTimeInterface $from, ?DateTimeInterface $to): array;
 
     /** Requests waiting on an admin decision — the sidebar badge. */
     public function pendingCount(): int;

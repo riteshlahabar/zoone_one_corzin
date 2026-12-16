@@ -19,6 +19,8 @@ use InvalidArgumentException;
  */
 final class ResolveRefundRequestAction
 {
+    public function __construct(private readonly RefundRequestLock $lock) {}
+
     /** @throws RefundBlockedException */
     public function handle(RefundRequest $request, User $admin, string $note): RefundRequest
     {
@@ -28,7 +30,7 @@ final class ResolveRefundRequestAction
             throw new InvalidArgumentException('A resolution needs a note for the customer.');
         }
 
-        return DB::transaction(function () use ($request, $admin, $note): RefundRequest {
+        return $this->lock->run($request, fn (): RefundRequest => DB::transaction(function () use ($request, $admin, $note): RefundRequest {
             $locked = RefundRequest::query()->lockForUpdate()->findOrFail($request->getKey());
 
             if (! $locked->isPending()) {
@@ -47,6 +49,6 @@ final class ResolveRefundRequestAction
             ])->save();
 
             return $locked->refresh();
-        });
+        }));
     }
 }

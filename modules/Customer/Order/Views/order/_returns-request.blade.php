@@ -23,7 +23,10 @@
 @endif
 
 @if ($refundRequest->approvedAmount())
-    <div class="policy"><strong>{{ $refundRequest->approvedAmount()->format() }} refunded</strong></div>
+    <div class="policy">
+        <strong>{{ $refundRequest->approvedAmount()->format() }} refunded</strong>
+        @if ($order->partRefund()) <p>For the products above. The rest of your order is not affected.</p> @endif
+    </div>
 @endif
 @if ($refundRequest->decision_note)
     <div class="policy">

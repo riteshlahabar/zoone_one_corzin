@@ -28,7 +28,7 @@ final class RefundBookingPaymentAction
             throw PaymentFailedException::wrongGateway((string) $payment->gateway, $this->gateway->key());
         }
 
-        $refund = $this->gateway->refund($payment);
+        $refund = $this->gateway->refund($payment, (int) $payment->amount_paise);
 
         return $this->applyPaymentStatus($payment, PaymentStatus::Refunded, [
             'gateway_refund_id' => $refund->gatewayRefundId,

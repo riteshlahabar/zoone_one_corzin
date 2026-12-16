@@ -12,7 +12,7 @@ use App\Exceptions\PaymentFailedException;
 use App\Exceptions\RefundBlockedException;
 use App\Models\RefundRequest;
 use App\Repositories\Contracts\RefundRequestRepositoryContract;
-use App\Support\Money;
+use App\Support\Refund\RefundQuote;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -21,11 +21,10 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * One refund request and the admin decision: approve (in full or in part, in
- * rupees typed, paise stored; pre-filled with the customer's requested amount),
- * reject with a reason, or — replacement / missing item only — resolve with no
- * refund and no money movement. The rules — amount
- * range, already settled, online-payment-refunds-whole — are the Actions'.
+ * One refund request and the admin decision: approve (what was paid for the
+ * requested products goes back; the amount is shown, never typed), reject with
+ * a reason, or — replacement / missing item only — resolve with no refund and
+ * no money movement. The rules are the Actions'.
  */
 #[Layout('cuba.layouts.master')]
 class RefundRequestReview extends Component
@@ -35,8 +34,6 @@ class RefundRequestReview extends Component
 
     /** approve | reject, or '' when no form is open. */
     public string $mode = '';
-
-    public string $amountRupees = '';
 
     public string $decisionNote = '';
 
@@ -57,31 +54,23 @@ class RefundRequestReview extends Component
         }
 
         $this->mode = in_array($mode, $modes, true) ? $mode : '';
-        $this->amountRupees = $this->suggestedAmount($request)->toRupees();
+
         $this->decisionNote = '';
         $this->resetValidation();
     }
 
     public function approve(): void
     {
-        $this->check([
-            'amountRupees' => ['required', 'regex:/^\d{1,9}(\.\d{1,2})?$/'],
-            'decisionNote' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $this->check(['decisionNote' => ['nullable', 'string', 'max:1000']]);
 
         $request = $this->requestOrFail();
-        $amount = Money::fromRupees($this->amountRupees);
+        $quote = RefundQuote::for($request->order, $request);
 
-        if ($amount->toPaise() <= 0 || $amount->toPaise() > (int) $request->order->grand_total_paise) {
-            $this->addError('amountRupees', 'Enter an amount above ₹0 and no more than '.$request->order->grandTotal()->format().'.');
-            $this->dispatch('crud-focus-invalid', field: 'amountRupees');
-
-            return;
-        }
-
-        $this->decide(fn () => app(ApproveRefundRequestAction::class)->handle(
-            $request, $amount, Auth::user(), $this->decisionNote,
-        ), 'Approved. The order is now Refunded.');
+        $this->decide(
+            fn () => app(ApproveRefundRequestAction::class)->handle($request, Auth::user(), $this->decisionNote),
+            'Approved: '.$quote->amount->format().' refunded for '.$quote->products().'. '
+                .($quote->wholeOrder ? 'The order is now Refunded.' : 'The rest of the order stays Delivered.'),
+        );
     }
 
     public function reject(): void
@@ -113,7 +102,8 @@ class RefundRequestReview extends Component
 
         return view('admin::refund.show', [
             'request' => $request,
-            'onlyAmount' => app(ApproveRefundRequestAction::class)->onlyAmountFor($request->order),
+            'quote' => RefundQuote::for($request->order, $request),
+            'online' => $request->order->capturedPayment()->exists(),
         ])->layoutData([
             'pageTitle' => 'Refund request',
             'breadcrumbs' => [
@@ -128,8 +118,7 @@ class RefundRequestReview extends Component
     {
         try {
             $this->validate($rules, [
-                'amountRupees.required' => 'Enter the amount to refund.',
-                'amountRupees.regex' => 'Enter rupees, with at most two decimals (e.g. 249.50).',
+
                 'decisionNote.required' => $noteRequired,
                 'decisionNote.min' => 'The reason needs at least 5 characters.',
                 'decisionNote.max' => 'Keep the note under 1000 characters.',
@@ -154,8 +143,8 @@ class RefundRequestReview extends Component
         } catch (RefundBlockedException|OrderTransitionDeniedException|PaymentFailedException $e) {
             // Still undecided: keep the form open, with the reason under the amount.
             if ($this->mode === 'approve' && $this->requestOrFail()->isPending()) {
-                $this->addError('amountRupees', $e->getMessage());
-                $this->dispatch('crud-focus-invalid', field: 'amountRupees');
+                $this->addError('refund', $e->getMessage());
+                $this->dispatch('crud-focus-invalid', field: 'refund');
 
                 return;
             }
@@ -164,24 +153,6 @@ class RefundRequestReview extends Component
         }
 
         $this->redirectRoute('admin.refund.show', ['id' => $this->requestId], navigate: true);
-    }
-
-    /**
-     * An order paid online has one possible amount. Otherwise the customer's
-     * requested amount, capped at the order total; the total when no lines were chosen.
-     */
-    private function suggestedAmount(RefundRequest $request): Money
-    {
-        $onlyAmount = app(ApproveRefundRequestAction::class)->onlyAmountFor($request->order);
-
-        if ($onlyAmount !== null) {
-            return $onlyAmount;
-        }
-
-        $total = $request->order->grandTotal();
-        $requested = $request->requestedAmount();
-
-        return $requested === null || $requested->greaterThan($total) ? $total : $requested;
     }
 
     private function requestOrFail(): RefundRequest

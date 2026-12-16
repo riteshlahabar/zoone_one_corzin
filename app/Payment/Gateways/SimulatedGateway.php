@@ -48,9 +48,9 @@ final class SimulatedGateway implements PaymentGateway
             && self::signatureIsValid($callback->gatewayOrderId, $callback->gatewayPaymentId, (string) $callback->signature);
     }
 
-    public function refund(Payment $payment): GatewayRefund
+    public function refund(Payment $payment, int $amountPaise): GatewayRefund
     {
-        return new GatewayRefund(gatewayRefundId: 'sim_rfnd_'.bin2hex(random_bytes(7)), amountPaise: (int) $payment->amount_paise);
+        return new GatewayRefund(gatewayRefundId: 'sim_rfnd_'.bin2hex(random_bytes(7)), amountPaise: $amountPaise);
     }
 
     public function holdSellerShare(Payment $payment, int $amountPaise, CarbonInterface $releaseAt): ?string

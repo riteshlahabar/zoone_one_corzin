@@ -29,8 +29,9 @@ use Tests\TestCase;
 
 /**
  * Refund / return requests: the customer raises one inside the window, the
- * seller sees only their own, the admin approves (part refund allowed) or
- * rejects, and approval lands the order at Refunded.
+ * seller sees only their own, the admin approves or rejects, and approving
+ * the whole order lands it at Refunded. Product by product refunds are
+ * ProductRefundSmokeTest's.
  *
  *   php artisan test --testsuite=Smoke
  */
@@ -136,7 +137,7 @@ final class RefundRequestSmokeTest extends TestCase
         app(RequestRefundAction::class)->handle($order->refresh(), $this->customer, RefundRequestType::RefundOnly, RefundReason::Other, $this->allLines($order->refresh()), 'Second request');
     }
 
-    public function test_admin_approves_a_part_refund_and_the_order_is_refunded(): void
+    public function test_admin_approves_the_whole_order_and_cannot_type_an_amount(): void
     {
         $request = $this->requestOn($this->deliveredOrder());
         $total = (int) $request->order->grand_total_paise;
@@ -147,16 +148,14 @@ final class RefundRequestSmokeTest extends TestCase
 
         Livewire::test(RefundRequestReview::class, ['id' => $request->id])
             ->call('openMode', 'approve')
-            ->set('amountRupees', Money::fromPaise($total + 100)->toRupees())
-            ->call('approve')
-            ->assertHasErrors('amountRupees')
-            ->set('amountRupees', '50.25')
+            ->assertSee(Money::fromPaise($total)->format())
+            ->assertDontSeeHtml('type="text"')
             ->call('approve')
             ->assertHasNoErrors();
 
         $request->refresh();
         $this->assertSame(RefundRequestStatus::Approved, $request->status);
-        $this->assertSame(5025, $request->approved_paise);
+        $this->assertSame($total, $request->approved_paise);
         $this->assertSame(OrderStatus::Refunded, $request->order->refresh()->status);
         $this->assertSame($this->marketplaceAdmin->id, (int) $request->order->status_changed_by);
     }
@@ -178,7 +177,7 @@ final class RefundRequestSmokeTest extends TestCase
         $this->assertSame(OrderStatus::Delivered, $request->order->refresh()->status);
 
         $this->expectException(RefundBlockedException::class);
-        app(ApproveRefundRequestAction::class)->handle($request, Money::fromPaise(100), $this->marketplaceAdmin);
+        app(ApproveRefundRequestAction::class)->handle($request, $this->marketplaceAdmin);
     }
 
     public function test_the_seller_sees_only_their_own_requests(): void
@@ -241,8 +240,8 @@ final class RefundRequestSmokeTest extends TestCase
         return $request->load('order');
     }
 
-    /** The gateway sends back whole payments only, so the screen says so before anyone submits. */
-    public function test_an_online_order_states_the_full_refund_rule_and_keeps_the_form_open(): void
+    /** An order paid through another gateway than today's: the reason is shown and the form stays open. */
+    public function test_an_online_order_states_the_refund_and_keeps_the_form_open_when_refused(): void
     {
         $order = $this->deliveredOrder();
         $payment = Payment::query()->create([
@@ -253,15 +252,12 @@ final class RefundRequestSmokeTest extends TestCase
         $full = $order->grandTotal();
 
         Livewire::actingAs($this->marketplaceAdmin)->test(RefundRequestReview::class, ['id' => $request->id])
-            ->assertSee('only a full refund of '.$full->format())
-            ->assertDontSee('A part refund is allowed')
+            ->assertSee('Approving refunds '.$full->format())
+            ->assertSee('It goes back to the customer')
             ->call('openMode', 'approve')
-            ->assertSet('amountRupees', $full->toRupees())
-            ->assertSee('the refund must be the full '.$full->format())
-            ->set('amountRupees', '50.25')
             ->call('approve')
-            ->assertHasErrors('amountRupees')
-            ->assertSee('an online payment can only be refunded in full')
+            ->assertHasErrors('refund')
+            ->assertSee('held by razorpay')
             ->assertSet('mode', 'approve')
             ->assertNoRedirect();
 
@@ -269,12 +265,12 @@ final class RefundRequestSmokeTest extends TestCase
         $this->assertSame(OrderStatus::Delivered, $order->refresh()->status);
     }
 
-    public function test_a_cash_order_says_a_part_refund_is_allowed(): void
+    public function test_a_cash_order_says_the_money_is_handed_back(): void
     {
         $request = $this->requestOn($this->deliveredOrder());
 
         Livewire::actingAs($this->marketplaceAdmin)->test(RefundRequestReview::class, ['id' => $request->id])
-            ->assertSee('A part refund is allowed, up to '.$request->order->grandTotal()->format())
-            ->assertDontSee('only a full refund');
+            ->assertSee('you hand the money back yourself')
+            ->assertSee('That is the whole order, so it becomes Refunded.');
     }
 }

@@ -29,7 +29,7 @@ use Tests\TestCase;
 /**
  * The Returns & Refunds page (/orders/{id}/returns): item selection with
  * quantities, request type, live summary, the stored lines and requested
- * amount, and the admin's approve pre-fill / resolve-without-refund.
+ * amount, and the admin's approve / resolve-without-refund.
  *
  *   php artisan test --testsuite=Smoke --filter=ReturnsRefundsPageSmokeTest
  */
@@ -193,7 +193,7 @@ final class ReturnsRefundsPageSmokeTest extends TestCase
         app(ResolveRefundRequestAction::class)->handle($refundOnly, $this->marketplaceAdmin, 'Not allowed here.');
     }
 
-    public function test_admin_approve_prefills_the_requested_amount_and_seller_sees_it(): void
+    public function test_admin_approves_the_requested_product_and_seller_sees_it(): void
     {
         $order = $this->deliveredOrder();
         $request = $this->raise($order, RefundRequestType::RefundOnly, [$order->lines()->orderBy('id')->value('id') => 1]);
@@ -204,12 +204,12 @@ final class ReturnsRefundsPageSmokeTest extends TestCase
             ->assertSee('Basmati rice')
             ->assertDontSee('Resolve without refund')
             ->call('openMode', 'approve')
-            ->assertSet('amountRupees', Money::fromPaise(20000)->toRupees())
+            ->assertSee(Money::fromPaise(20000)->format())
             ->call('approve')
             ->assertHasNoErrors();
 
         $this->assertSame(20000, $request->refresh()->approved_paise);
-        $this->assertSame(OrderStatus::Refunded, $order->refresh()->status);
+        $this->assertSame(OrderStatus::Delivered, $order->refresh()->status);
 
         $this->actingAs($this->owner);
         Livewire::test(RefundRequests::class)

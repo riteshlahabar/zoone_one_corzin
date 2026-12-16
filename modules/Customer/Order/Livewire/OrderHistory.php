@@ -58,6 +58,7 @@ final class OrderHistory extends Component
                 Column::number('lines_count', 'Items'),
                 Column::badge('status', 'Status')->sortable(),
                 Column::money('grand_total_paise', 'Total paid')->sortable(),
+                Column::money('refunded_paise', 'Refunded'),
             ])
             ->defaultSort('placed_at', 'desc')
             ->perPage($this->perPage)

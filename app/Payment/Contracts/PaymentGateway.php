@@ -52,12 +52,17 @@ interface PaymentGateway
     public function verify(Payment $payment, GatewayCallback $callback): bool;
 
     /**
-     * Send the whole amount back. v1 has no partial refund, so there is no
-     * amount argument: it is always the payment's own.
+     * Send part or all of a payment back. The caller decides the amount (what
+     * was paid for the returned products) and never asks for more than the
+     * payment holds.
+     *
+     * A payment row is refunded once, so a repeated call for the same row must
+     * not move money twice: a driver that talks to a provider passes it an
+     * idempotency key made from the row.
      *
      * @throws GatewayRefusedException
      */
-    public function refund(Payment $payment): GatewayRefund;
+    public function refund(Payment $payment, int $amountPaise): GatewayRefund;
 
     /**
      * Move the store's share of a captured payment to the store, held by the

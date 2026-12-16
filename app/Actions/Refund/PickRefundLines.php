@@ -6,7 +6,7 @@ namespace App\Actions\Refund;
 
 use App\Exceptions\RefundBlockedException;
 use App\Models\Order;
-use App\Models\OrderLine;
+use App\Support\Refund\RefundedLine;
 
 /**
  * Turns the customer's item choice (order line id => quantity) into the rows
@@ -14,7 +14,7 @@ use App\Models\OrderLine;
  * never from anything the client sent.
  *
  * Every id must be a line of this order and every quantity 1..ordered qty.
- * Amounts are what was paid (after the line's coupon share), integer paise.
+ * The price of each is RefundedLine's rule: what was paid for it.
  */
 final class PickRefundLines
 {
@@ -44,23 +44,10 @@ final class PickRefundLines
             $picked[] = [
                 'order_line_id' => (int) $line->id,
                 'qty' => $qty,
-                'amount_paise' => self::amountPaise($line, $qty),
+                'amount_paise' => RefundedLine::of($line, $qty)->amountPaise,
             ];
         }
 
         return $picked;
-    }
-
-    /**
-     * The one pricing rule, also read by the page's live refund summary: what
-     * the customer actually paid for the line (line total less its coupon
-     * share), prorated by quantity and rounded down to whole paise.
-     */
-    public static function amountPaise(OrderLine $line, int $qty): int
-    {
-        $ordered = max(1, (int) $line->quantity);
-        $paid = max(0, (int) $line->line_total_paise - (int) $line->discount_paise);
-
-        return $qty >= $ordered ? $paid : intdiv($paid * $qty, $ordered);
     }
 }

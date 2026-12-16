@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Enums\LedgerDirection;
+use App\Enums\LedgerEntryType;
 use App\Enums\LedgerHoldStatus;
 use App\Enums\RefundRequestStatus;
 use App\Models\SellerLedgerEntry;
@@ -45,11 +46,20 @@ final class SellerLedgerRepository implements SellerLedgerRepositoryContract
 
     public function onHold(int $sellerId): Money
     {
-        return Money::fromDecimal(SellerLedgerEntry::query()
+        $held = fn (): Builder => SellerLedgerEntry::query()
             ->where('seller_id', $sellerId)
             ->where('direction', LedgerDirection::Credit->value)
-            ->where('hold_status', LedgerHoldStatus::OnHold->value)
-            ->sum('amount') ?? 0);
+            ->where('hold_status', LedgerHoldStatus::OnHold->value);
+
+        // Products of those same orders already refunded are no longer held.
+        $refunded = SellerLedgerEntry::query()
+            ->where('seller_id', $sellerId)
+            ->where('type', LedgerEntryType::Refund->value)
+            ->where('direction', LedgerDirection::Debit->value)
+            ->whereIn('order_id', $held()->whereNotNull('order_id')->select('order_id'));
+
+        return Money::fromDecimal($held()->sum('amount') ?? 0)
+            ->subtract(Money::fromDecimal($refunded->sum('amount') ?? 0));
     }
 
     public function releasableQuery(DateTimeInterface $now): Builder

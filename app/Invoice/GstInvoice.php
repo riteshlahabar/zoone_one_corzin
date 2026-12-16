@@ -33,7 +33,7 @@ final class GstInvoice
     {
         abort_unless($this->isAvailable($order), 404);
 
-        $order->loadMissing(['lines', 'seller', 'customer']);
+        $order->loadMissing(['lines', 'seller', 'customer', 'refundRequest.lines']);
         $registered = trim((string) $order->seller_gstin) !== '';
         $taxable = (int) $order->lines->sum('taxable_paise');
         $gst = (int) $order->lines->sum('gst_paise');
@@ -47,6 +47,7 @@ final class GstInvoice
             'gstPaise' => $gst,
             'cgstPaise' => $cgst,
             'sgstPaise' => $sgst,
+            'refund' => $order->refundGiven(),
         ])->setPaper('a4')->download('invoice-'.$order->order_number.'.pdf');
     }
 }

@@ -86,13 +86,17 @@
                         <p class="f-light mb-0">Decided — nothing more to do.</p>
                     @elseif ($mode === '')
                         <p class="f-light mb-3">
-                            Approving marks the order Refunded.
-                            @if ($onlyAmount)
-                                This order was paid online, so only a full refund of {{ $onlyAmount->format() }} is
-                                possible. A part refund is not available for online payments.
+                            Approving refunds {{ $quote->amount->format() }}, what the customer paid for
+                            {{ $quote->products() }}.
+                            @if ($quote->wholeOrder)
+                                That is the whole order, so it becomes Refunded.
+                            @else
+                                The other products are not affected and the order stays Delivered.
+                            @endif
+                            @if ($online)
+                                It goes back to the customer’s online payment.
                             @else
                                 This is a cash order: the refund is recorded here and you hand the money back yourself.
-                                A part refund is allowed, up to {{ $order->grandTotal()->format() }}.
                             @endif
                         </p>
                         <div class="d-grid gap-2">
@@ -116,18 +120,29 @@
                     @else
                         <form wire:submit="{{ $mode }}" novalidate>
                             @if ($mode === 'approve')
-                                <div class="mb-3" data-crud-field="amountRupees">
-                                    <label class="form-label" for="amountRupees">Refund amount (₹) <span class="text-danger">*</span></label>
-                                    <input id="amountRupees" type="text" inputmode="decimal" class="form-control @error('amountRupees') is-invalid @enderror" wire:model="amountRupees">
-                                    <small class="f-light">
-                                        @if ($request->requestedAmount()) Customer asked for {{ $request->requestedAmount()->format() }}. @endif
-                                        @if ($onlyAmount)
-                                            Paid online: the refund must be the full {{ $onlyAmount->format() }}.
-                                        @else
-                                            At most {{ $order->grandTotal()->format() }}.
-                                        @endif
+                                <div class="mb-3" data-crud-field="refund">
+                                    @foreach ($quote->lines as $refunded)
+                                        <div class="d-flex justify-content-between">
+                                            <span class="f-light">{{ $refunded->name }} &times; {{ $refunded->qty }}</span>
+                                            <span>{{ $refunded->amount()->format() }}</span>
+                                        </div>
+                                    @endforeach
+                                    @unless ($quote->deliveryFee->isZero())
+                                        <div class="d-flex justify-content-between">
+                                            <span class="f-light">Delivery</span>
+                                            <span>{{ $quote->deliveryFee->format() }}</span>
+                                        </div>
+                                    @endunless
+                                    <hr class="my-2">
+                                    <div class="d-flex justify-content-between f-w-600">
+                                        <span>Refund to customer</span>
+                                        <span>{{ $quote->amount->format() }}</span>
+                                    </div>
+                                    <small class="f-light d-block">
+                                        Price paid, GST included, less any coupon. It cannot be changed.
+                                        From the store {{ $quote->storeShare->format() }}, commission {{ $quote->commission->format() }}.
                                     </small>
-                                    @error('amountRupees') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+                                    @error('refund') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                                 </div>
                             @endif
                             <div class="mb-3" data-crud-field="decisionNote">

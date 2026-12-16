@@ -53,13 +53,6 @@ final class RazorpayClient
     }
 
     /**
-     * Refund a captured payment in full.
-     *
-     * @return array{id: string, amount: int}
-     *
-     * @throws GatewayRefusedException
-     */
-    /**
      * Answer 7: before an unpaid order is cancelled, ask Razorpay whether a
      * payment was captured against it, so a lost callback never cancels a
      * successful payment.
@@ -111,13 +104,21 @@ final class RazorpayClient
         $this->send('creatingOrder', fn (PendingRequest $http) => $http->post('/subscriptions/'.$subscriptionId.'/cancel', ['cancel_at_cycle_end' => 1]));
     }
 
-    public function refund(string $paymentId, int $amountPaise): array
+    /**
+     * Refund a captured payment, in part or in full. The same idempotency key
+     * (at least 10 characters) always answers with the same refund.
+     *
+     * @return array{id: string, amount: int}
+     *
+     * @throws GatewayRefusedException
+     */
+    public function refund(string $paymentId, int $amountPaise, string $idempotencyKey): array
     {
         if (preg_match('/^pay_[A-Za-z0-9]+$/', $paymentId) !== 1) {
             throw GatewayRefusedException::refunding('razorpay', 'that is not a Razorpay payment id');
         }
 
-        $response = $this->send('refunding', fn (PendingRequest $http) => $http->post(
+        $response = $this->send('refunding', fn (PendingRequest $http) => $http->withHeaders(['X-Refund-Idempotency' => $idempotencyKey])->post(
             '/payments/'.$paymentId.'/refund',
             ['amount' => $amountPaise],
         ));

@@ -111,6 +111,36 @@
         <tr class="grand"><td>Total paid</td><td class="r">{{ $rs((int) $order->grand_total_paise) }}</td></tr>
     </table>
 
+    {{-- Products refunded after this invoice was issued; the figures above stay as sold. --}}
+    @if ($refund ?? null)
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>Refunded {{ IstDate::date($order->refundRequest->decided_at) }}</th><th class="r">Qty</th>
+                    @if ($registered)<th class="r">GST in it</th>@endif
+                    <th class="r">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($refund->lines as $refunded)
+                    <tr>
+                        <td>{{ $refunded->name }}</td>
+                        <td class="r">{{ $refunded->qty }}</td>
+                        @if ($registered)<td class="r">{{ $rs($refunded->gstPaise) }}</td>@endif
+                        <td class="r">- {{ $rs($refunded->amountPaise) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+        <table class="totals">
+            @unless ($refund->deliveryFee->isZero())
+                <tr><td>Delivery refunded</td><td class="r">- {{ $rs($refund->deliveryFee->toPaise()) }}</td></tr>
+            @endunless
+            <tr><td>Total refunded</td><td class="r">- {{ $rs($order->refundedAmount()->toPaise()) }}</td></tr>
+            <tr class="grand"><td>Paid after refund</td><td class="r">{{ $rs((int) $order->grand_total_paise - $order->refundedAmount()->toPaise()) }}</td></tr>
+        </table>
+    @endif
+
     <div class="foot">
         Prices include GST where applicable.
         @if ($hasDiscount) The store's discount is given on this invoice, so taxable value and GST are on the discounted amount. @endif This is a computer-generated invoice and needs no signature.

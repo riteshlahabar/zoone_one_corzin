@@ -32,19 +32,30 @@ final class RefundBlockedException extends RuntimeException
         return new self('This request has already been decided.');
     }
 
-    public static function amountOutOfRange(): self
+    public static function nothingToRefund(): self
     {
-        return new self('The refund must be more than ₹0 and no more than the order total.');
+        return new self('Nothing was paid for the chosen products, so there is nothing to refund.');
+    }
+
+    public static function beingProcessed(): self
+    {
+        return new self('This request is being processed right now. Wait a moment and reload the page.');
+    }
+
+    /** The gateway's own words, for the admin. Nothing is recorded, and a retry cannot refund twice. */
+    public static function gatewayRefused(string $reason): self
+    {
+        return new self("The online refund did not go through, so the request is still waiting. You can approve it again. ({$reason})");
+    }
+
+    public static function orderNotDelivered(): self
+    {
+        return new self('Only products of a delivered order can be refunded here.');
     }
 
     public static function alreadySettled(): self
     {
         return new self('This order is already settled to the store, so it cannot be refunded here.');
-    }
-
-    public static function partialOnlinePayment(): self
-    {
-        return new self('This order was paid online, and an online payment can only be refunded in full.');
     }
 
     public static function noItemsSelected(): self

@@ -47,6 +47,7 @@ class OrderList extends DataTable
                 Column::text('customer.phone', 'Phone')->searchable(),
                 Column::number('lines_count', 'Items'),
                 Column::money('grand_total_paise', 'Customer paid')->sortable(),
+                Column::money('refunded_paise', 'Refunded')->sortable(),
                 Column::money('shown_commission_paise', 'Commission')->sortable(),
                 Column::badge('status', 'Stage')->sortable(),
                 Column::text('delivery_type', 'Fulfilment'),
@@ -88,7 +89,8 @@ class OrderList extends DataTable
                 'online_unpaid' => $query->where('status', OrderStatus::PendingPayment->value),
                 'cod_due' => $query->whereHas('payments', fn (Builder $p) => $cod($p)->where('status', 'created')),
                 'cod_collected' => $query->whereHas('payments', fn (Builder $p) => $cod($p)->where('status', 'paid')),
-                'refunded' => $query->whereHas('payments', fn (Builder $p) => $p->where('status', 'refunded')),
+                // Whole, or for some returned products.
+                'refunded' => $query->whereHas('payments', fn (Builder $p) => $p->whereNotNull('refunded_at')),
                 default => null,
             };
 

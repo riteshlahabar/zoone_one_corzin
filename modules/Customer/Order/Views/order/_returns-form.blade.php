@@ -1,6 +1,6 @@
 {{-- The request form. Expects: $order, $requestTypes, $reasons --}}
 <h2>Start a return or refund request</h2>
-<p class="sub">Select the item(s) you want us to review and share the reason.</p>
+<p class="sub">Select the item(s) you want us to review and share the reason. Each order takes one request, so include every item that has a problem.</p>
 
 @include('customer::order._returns-orderhead')
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Order\Livewire;
 
-use App\Actions\Refund\PickRefundLines;
 use App\Actions\Refund\RequestRefundAction;
 use App\Enums\OrderStatus;
 use App\Enums\RefundReason;
@@ -12,6 +11,7 @@ use App\Enums\RefundRequestType;
 use App\Exceptions\RefundBlockedException;
 use App\Livewire\Concerns\WithGuardedUploads;
 use App\Models\Order;
+use App\Support\Refund\RefundQuote;
 use App\Support\RefundWindow;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -106,16 +106,18 @@ final class OrderReturns extends Component
         ]);
         $window = app(RefundWindow::class);
 
+        $refundRequest = $order->refundRequest;
+
         return view('customer::order.returns', [
             'order' => $order,
-            'refundRequest' => $order->refundRequest,
+            'refundRequest' => $refundRequest,
             'eligible' => $this->canRequest($order),
             'blockedReason' => $this->blockedReason($order, $window),
             'windowDays' => $window->days(),
             'closesAt' => $window->closesAt($order),
             'requestTypes' => RefundRequestType::cases(),
             'reasons' => RefundReason::cases(),
-            'summary' => $this->summary($order),
+            'quote' => $refundRequest === null ? $this->summary($order) : RefundQuote::for($order, $refundRequest),
         ]);
     }
 
@@ -133,21 +135,19 @@ final class OrderReturns extends Component
         return "The return window for this order closed {$window->days()} ".($window->days() === 1 ? 'day' : 'days').' after delivery.';
     }
 
-    /** @return array{count: int, paise: int} the ticked lines, priced as the Action will */
-    private function summary(Order $order): array
+    /** What the ticked lines would refund, priced as the Action will. Null while nothing is ticked. */
+    private function summary(Order $order): ?RefundQuote
     {
-        $count = 0;
-        $paise = 0;
+        $picked = [];
 
         foreach ($order->lines as $line) {
             $qty = filter_var($this->quantities[$line->id] ?? 0, FILTER_VALIDATE_INT);
 
             if (! empty($this->include[$line->id]) && $qty !== false && $qty >= 1 && $qty <= (int) $line->quantity) {
-                $count++;
-                $paise += PickRefundLines::amountPaise($line, $qty);
+                $picked[(int) $line->id] = $qty;
             }
         }
 
-        return ['count' => $count, 'paise' => $paise];
+        return $picked === [] ? null : RefundQuote::forQuantities($order, $picked);
     }
 }

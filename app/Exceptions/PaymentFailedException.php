@@ -43,6 +43,19 @@ final class PaymentFailedException extends RuntimeException
         return new self("A {$status->label()} payment cannot be refunded.");
     }
 
+    public static function alreadyRefunded(): self
+    {
+        return new self('This payment has already been refunded.');
+    }
+
+    public static function refundTooLarge(int $askedPaise, int $paidPaise): self
+    {
+        return new self(
+            'A refund of '.Money::fromPaise($askedPaise)->format()
+            .' is not possible on a payment of '.Money::fromPaise($paidPaise)->format().'.'
+        );
+    }
+
     public static function refundNotOwed(OrderStatus $status): self
     {
         return new self("A {$status->label()} order is not owed a refund.");

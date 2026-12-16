@@ -24,6 +24,7 @@ use App\Models\SellerSubscription;
 use App\Repositories\Contracts\DashboardRepositoryContract;
 use App\Support\Money;
 use DateTimeInterface;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -33,8 +34,9 @@ use Illuminate\Support\Collection;
  * Gross sales are what customers paid for delivered orders and completed
  * bookings; commission is what those same orders and bookings were charged, and
  * platform revenue is only commission plus subscription fees, never the whole
- * order amount. A refunded or cancelled order or booking is in none of them:
- * "earned" is App\Models\Concerns\EarnsCommission's rule.
+ * order amount. A refunded or cancelled order or booking is in none of them,
+ * nor is a refunded product of a delivered order (NetOfRefunds): "earned" is
+ * App\Models\Concerns\EarnsCommission's rule.
  *
  * "Active" stores and listings are what a customer can open right now
  * (Seller::trading(), Item::sellable()), so a suspended vendor has none.
@@ -128,11 +130,11 @@ final class DashboardRepository implements DashboardRepositoryContract
     {
         $delivered = Order::query()->earned($from, $to);
         $bookings = Booking::query()->earned($from, $to);
-        $commission = $this->sum(clone $delivered, 'commission_total')->add($this->sum(clone $bookings, 'commission'));
+        $commission = $this->sum(clone $delivered, NetOfRefunds::column(NetOfRefunds::COMMISSION_TOTAL))->add($this->sum(clone $bookings, 'commission'));
         $subscriptions = $this->subscriptionStats($from, $to)['revenue'];
 
         return [
-            'gross' => $this->sum(clone $delivered, 'grand_total')->add($this->sum(clone $bookings, 'total')),
+            'gross' => $this->sum(clone $delivered, NetOfRefunds::column(NetOfRefunds::GRAND_TOTAL))->add($this->sum(clone $bookings, 'total')),
             'commission' => $commission,
             'subscriptions' => $subscriptions,
             'platform' => $commission->add($subscriptions),
@@ -145,7 +147,7 @@ final class DashboardRepository implements DashboardRepositoryContract
     }
 
     /** A DECIMAL(12,2) column summed in SQL and read back exactly as Money. */
-    private function sum(Builder $query, string $column): Money
+    private function sum(Builder $query, string|Expression $column): Money
     {
         return Money::fromDecimal((string) ($query->sum($column) ?? '0'));
     }

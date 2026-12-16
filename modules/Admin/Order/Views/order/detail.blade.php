@@ -93,10 +93,20 @@
                         <span class="f-light">ZooneOne commission</span>
                         <span>{{ $order->earnsCommission() ? $order->commissionTotal()->format() : '—' }}</span>
                     </div>
+                    @if ($part = $order->partRefund())
+                        <div class="d-flex justify-content-between text-danger">
+                            <span>Refunded products</span>
+                            <span>&minus; {{ $part->amount->format() }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-danger">
+                            <span>Commission given back</span>
+                            <span>{{ $part->commission->format() }}</span>
+                        </div>
+                    @endif
                     <hr class="my-2">
                     <div class="d-flex justify-content-between f-w-600">
-                        <span>Store payout</span>
-                        <span>{{ $order->earnsCommission() ? $order->sellerPayout()->format() : '—' }}</span>
+                        <span>Store payout{{ $part ? ' after refund' : '' }}</span>
+                        <span>{{ $order->earnsCommission() ? $order->netPayout()->format() : '—' }}</span>
                     </div>
                     <p class="f-light f-12 mb-0 mt-3">
                         @if ($order->payoutLine !== null)

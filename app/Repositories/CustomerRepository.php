@@ -23,7 +23,7 @@ final class CustomerRepository implements CustomerRepositoryContract
             // with every earnings and settlement figure in the application.
             ->withSum(
                 ['orders as delivered_total_rupees' => fn (Builder $q) => $q->payoutEligible()],
-                'grand_total',
+                NetOfRefunds::column(NetOfRefunds::GRAND_TOTAL),
             );
     }
 

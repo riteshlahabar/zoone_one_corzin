@@ -15,7 +15,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
-/** Every select list below is a fixed string; the dates and the stage are bound values. */
+/**
+ * Every select list below is a fixed string; the dates and the stage are bound
+ * values. Refunded products of a delivered order are left out (NetOfRefunds).
+ */
 final class CommissionLedgerRepository implements CommissionLedgerRepositoryContract
 {
     private const NOTHING = 'NULL as commission_paise, NULL as seller_payout_paise';
@@ -33,8 +36,8 @@ final class CommissionLedgerRepository implements CommissionLedgerRepositoryCont
         $orders = $this->staged(Order::query(), $stage, 'placed_at', $from, $to, $businessType)
             ->selectRaw("id * 2 as id, 'Order' as kind, order_number as reference, seller_id, ? as stage", [$stage->value])
             ->selectRaw($earned ? 'delivered_at as dated_at' : 'placed_at as dated_at')
-            ->selectRaw('ROUND(grand_total * 100) as grand_total_paise')
-            ->selectRaw($void ? self::NOTHING : 'ROUND(commission_total * 100) as commission_paise, ROUND(seller_payout * 100) as seller_payout_paise');
+            ->selectRaw('ROUND('.NetOfRefunds::GRAND_TOTAL.' * 100) as grand_total_paise')
+            ->selectRaw($void ? self::NOTHING : 'ROUND('.NetOfRefunds::COMMISSION_TOTAL.' * 100) as commission_paise, ROUND('.NetOfRefunds::SELLER_PAYOUT.' * 100) as seller_payout_paise');
 
         $bookings = $this->staged(Booking::query(), $stage, 'created_at', $from, $to, $businessType)
             ->selectRaw("id * 2 + 1 as id, 'Booking' as kind, reference, seller_id, ? as stage", [$stage->value])
@@ -48,7 +51,7 @@ final class CommissionLedgerRepository implements CommissionLedgerRepositoryCont
     public function earnedPerStore(?DateTimeInterface $from = null, ?DateTimeInterface $to = null): QueryBuilder
     {
         $orders = Order::query()->earned($from, $to)->toBase()
-            ->selectRaw('seller_id, 1 as delivered, 0 as booked, grand_total as gmv, commission_total as commission, seller_payout as payout');
+            ->selectRaw('seller_id, 1 as delivered, 0 as booked, '.NetOfRefunds::GRAND_TOTAL.' as gmv, '.NetOfRefunds::COMMISSION_TOTAL.' as commission, '.NetOfRefunds::SELLER_PAYOUT.' as payout');
         $bookings = Booking::query()->earned($from, $to)->toBase()
             ->selectRaw('seller_id, 0 as delivered, 1 as booked, total as gmv, commission, seller_payout as payout');
 
@@ -67,7 +70,7 @@ final class CommissionLedgerRepository implements CommissionLedgerRepositoryCont
             ->join('categories as sub', 'sub.id', '=', 'items.category_id')
             ->toBase()
             ->selectRaw('COALESCE(sub.parent_id, sub.id) as root_id, orders.id as order_id, NULL as booking_id')
-            ->selectRaw('order_lines.quantity as units, order_lines.line_total - order_lines.discount as sales, order_lines.commission as commission');
+            ->selectRaw(NetOfRefunds::LINE_UNITS.' as units, '.NetOfRefunds::LINE_PAID.' as sales, '.NetOfRefunds::LINE_COMMISSION.' as commission');
         $bookings = Booking::query()->earned($from, $to)
             ->join('items', 'items.id', '=', 'bookings.service_item_id')
             ->join('categories as sub', 'sub.id', '=', 'items.category_id')

@@ -61,7 +61,7 @@ final class RefundLedgerSmokeTest extends TestCase
         Livewire::actingAs($this->marketplaceAdmin)
             ->test(RefundRequestReview::class, ['id' => $request->id])
             ->call('openMode', 'approve')
-            ->set('amountRupees', Money::fromPaise((int) $order->grand_total_paise)->toRupees())
+            ->assertSee(Money::fromPaise((int) $order->grand_total_paise)->format())
             ->call('approve')
             ->assertHasNoErrors();
 

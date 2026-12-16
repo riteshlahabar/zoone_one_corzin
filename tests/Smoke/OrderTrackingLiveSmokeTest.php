@@ -20,7 +20,6 @@ use App\Models\Item;
 use App\Models\Order;
 use App\Models\OrderStatusEvent;
 use App\Support\IstDate;
-use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -126,7 +125,7 @@ final class OrderTrackingLiveSmokeTest extends TestCase
             )
             ->load('order');
 
-        app(ApproveRefundRequestAction::class)->handle($request, Money::fromPaise(100), $this->marketplaceAdmin);
+        app(ApproveRefundRequestAction::class)->handle($request, $this->marketplaceAdmin);
 
         $this->assertSame(1, $order->statusEvents()->where('to_status', 'refunded')->count());
         $this->assertSame(7, $order->statusEvents()->count());

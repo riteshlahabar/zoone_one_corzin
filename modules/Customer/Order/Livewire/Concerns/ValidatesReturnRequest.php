@@ -79,7 +79,8 @@ trait ValidatesReturnRequest
         $picked = [];
 
         foreach (array_keys($selected) as $lineId) {
-            $picked[$lineId] = (int) $this->quantities[$lineId];
+            // A line id that was never on this page has no quantity: the Action refuses it.
+            $picked[$lineId] = (int) ($this->quantities[$lineId] ?? 0);
         }
 
         return $picked;

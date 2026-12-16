@@ -9,10 +9,8 @@ use App\Enums\Concerns\HasOptions;
 /**
  * Why a row is on a store's wallet ledger.
  *
- * Refund has no automatic writer in v1: only a rejected or cancelled order can
- * be refunded, and those never reach the ledger (it posts on delivery). It is
- * kept because the ledger's type list is part of the requirement, and an
- * admin adjustment for a returned order is filed under it.
+ * Refund is written by RecordOrderRefundAction when a delivered order, or some
+ * of its products, is refunded; an admin may also file an adjustment under it.
  */
 enum LedgerEntryType: string
 {

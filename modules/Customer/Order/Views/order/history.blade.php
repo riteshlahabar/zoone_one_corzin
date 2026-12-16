@@ -129,7 +129,12 @@
                         </div>
 
                         <div class="orderfoot">
-                            <div class="delivery">Status: <b>{{ $order->status->label() }}</b></div>
+                            <div class="delivery">
+                                Status: <b>{{ $order->status->label() }}</b>
+                                @if ((int) $order->refunded_paise > 0)
+                                    &middot; {{ \App\Support\Money::fromPaise((int) $order->refunded_paise) }} refunded
+                                @endif
+                            </div>
                             <div class="actions">
                                 <a class="btn light" href="{{ route('customer.order', ['id' => $order->id]) }}">View details</a>
                                 @if ($order->canBePaidNow())

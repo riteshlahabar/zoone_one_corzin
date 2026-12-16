@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Report\Livewire;
 
-use App\Enums\PaymentStatus;
 use App\Enums\RefundRequestStatus;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
-use App\Models\Payment;
 use App\Models\RefundRequest;
+use App\Repositories\Contracts\RefundRequestRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
@@ -67,15 +66,15 @@ class RefundReport extends DataTable
     public function render(): View
     {
         $config = $this->tableConfig();
-        $refunded = $this->window(Payment::query()->where('status', PaymentStatus::Refunded->value), 'refunded_at');
+        $online = app(RefundRequestRepositoryContract::class)->onlineRefunds($this->from(), $this->to());
 
         return view('admin::report.page', [
             'active' => 'refunds', 'config' => $config, 'rows' => $this->rows($config), 'windowLabel' => $this->windowLabel(),
             'kpis' => [
                 ['label' => 'Refund requests', 'value' => (string) $this->window(RefundRequest::query())->count(), 'icon' => 'fa-rotate-left', 'tone' => 'primary'],
                 ['label' => 'Approved amount', 'value' => Money::fromDecimal((string) $this->window(RefundRequest::query())->sum('approved_amount'))->format(), 'icon' => 'fa-check', 'tone' => 'success'],
-                ['label' => 'Refunded online', 'value' => Money::fromDecimal((string) (clone $refunded)->sum('amount'))->format(), 'icon' => 'fa-credit-card', 'tone' => 'warning', 'hint' => 'Cancelled orders and bookings paid online'],
-                ['label' => 'Online refunds', 'value' => (string) (clone $refunded)->count(), 'icon' => 'fa-list', 'tone' => 'info'],
+                ['label' => 'Refunded online', 'value' => $online['amount']->format(), 'icon' => 'fa-credit-card', 'tone' => 'warning', 'hint' => 'Cancelled orders and bookings, and returned products'],
+                ['label' => 'Online refunds', 'value' => (string) $online['count'], 'icon' => 'fa-list', 'tone' => 'info'],
             ],
         ])->layoutData(['pageTitle' => 'Refunds report', 'breadcrumbs' => [['label' => 'Reports', 'route' => 'admin.report.overview'], ['label' => 'Refunds']]]);
     }

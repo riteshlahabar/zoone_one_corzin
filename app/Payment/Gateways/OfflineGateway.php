@@ -61,11 +61,11 @@ final class OfflineGateway implements PaymentGateway
             && hash_equals((string) $payment->gateway_order_id, $callback->gatewayOrderId);
     }
 
-    public function refund(Payment $payment): GatewayRefund
+    public function refund(Payment $payment, int $amountPaise): GatewayRefund
     {
         return new GatewayRefund(
             gatewayRefundId: $this->reference('OFR'),
-            amountPaise: (int) $payment->amount_paise,
+            amountPaise: $amountPaise,
         );
     }
 
