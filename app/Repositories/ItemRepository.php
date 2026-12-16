@@ -7,15 +7,17 @@ namespace App\Repositories;
 use App\Enums\ItemStatus;
 use App\Models\Category;
 use App\Models\Item;
+use App\Repositories\Concerns\ListsPublicItems;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Support\Money;
-use App\Support\Pincode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 final class ItemRepository implements ItemRepositoryContract
 {
+    use ListsPublicItems;
+
     /**
      * "Which stores reach this pincode" has one owner, and this asks it rather
      * than reimplementing the zone maths — there must be exactly one answer,
@@ -124,23 +126,6 @@ final class ItemRepository implements ItemRepositoryContract
     }
 
     /**
-     * Narrow a public query to stores that reach one pincode.
-     *
-     * A no-op when no pincode is set, which is the whole point: a visitor who
-     * has not chosen a location still sees the catalog. An unknown pincode is
-     * the serving-store repository's business, not this one's — it falls back
-     * to an exact store-pincode match, so the two screens never disagree.
-     */
-    private function servedBy(Builder $query, ?string $servesPincode): void
-    {
-        if (! Pincode::isValid((string) $servesPincode)) {
-            return;
-        }
-
-        $query->whereIn('seller_id', $this->servingStores->idsServingPincode((string) $servesPincode));
-    }
-
-    /**
      * One store's public shelf, for the store profile's paginated grid. Built
      * on publiclyListed(), so a store that stops trading empties its own shelf
      * without this method restating the rule.
@@ -159,22 +144,6 @@ final class ItemRepository implements ItemRepositoryContract
             ->orderBy($shelf('name'))
             ->orderBy('name')
             ->orderBy('id');
-    }
-
-    /**
-     * The one definition of "a customer may see this": the item is on sale and
-     * its store is approved. Written once so no storefront query can forget
-     * half of it.
-     */
-    private function publiclyListed(): Builder
-    {
-        return Item::query()
-            ->sellable()
-            // Loaded for the "From ₹X" price on cards and the option picker.
-            ->with('variants')
-            ->whereHas('seller', function (Builder $seller): void {
-                $seller->trading();
-            });
     }
 
     public function findForSeller(int $id, int $sellerId): ?Item

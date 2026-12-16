@@ -35,21 +35,22 @@
             --}}
             @livewire('customer.shell.location-picker')
 
-            {{-- Design placeholder: there is no search screen in this phase. --}}
-            <div class="search">
+            {{-- A plain GET form: the term stays in the URL. Values come from SearchBoxComposer. --}}
+            <form class="search" method="get" action="{{ route('customer.search') }}" role="search">
                 <span aria-hidden="true">&#8981;</span>
                 <label class="sr-only" for="searchInput">Search</label>
-                <input id="searchInput" type="search"
-                    placeholder="Search products, services, stores &amp; places...">
+                <input id="searchInput" type="search" name="q" value="{{ $searchBox->term }}"
+                    maxlength="{{ $searchBox::MAX_LENGTH }}"
+                    placeholder="Search products, food, services &amp; stores...">
                 <label class="sr-only" for="searchType">Search in</label>
-                <select id="searchType">
-                    <option>All</option>
-                    <option>Products</option>
-                    <option>Stores</option>
+                <select id="searchType" name="in">
+                    <option value="">All</option>
+                    @foreach ($searchBox::GROUPS as $key => $label)
+                        <option value="{{ $key }}" @selected($searchBox->group === $key)>{{ $label }}</option>
+                    @endforeach
                 </select>
-                <button type="button" class="btn primary" style="padding:9px 13px"
-                    onclick="notify('Search is not connected yet.')">Search</button>
-            </div>
+                <button type="submit" class="btn primary" style="padding:9px 13px">Search</button>
+            </form>
 
             {{--
                 Icons are inline SVG, not glyphs. The design's placeholders were

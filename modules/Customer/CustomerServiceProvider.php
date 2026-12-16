@@ -15,6 +15,7 @@ use Livewire\Livewire;
 use Modules\Customer\Home\Composers\HeroBannerComposer;
 use Modules\Customer\Http\Middleware\EnsureCustomer;
 use Modules\Customer\Http\Middleware\ShowMaintenancePage;
+use Modules\Customer\Search\Composers\SearchBoxComposer;
 use Modules\Customer\Shell\Composers\StorefrontChromeComposer;
 
 /**
@@ -53,6 +54,9 @@ final class CustomerServiceProvider extends ServiceProvider
         'customer.catalog.category-directory' => 'Modules\Customer\Catalog\Livewire\CategoryDirectory',
         'customer.catalog.item-listing' => 'Modules\Customer\Catalog\Livewire\ItemListing',
         'customer.catalog.item-detail' => 'Modules\Customer\Catalog\Livewire\ItemDetail',
+
+        // Search — the header's search box lands here
+        'customer.search.search-results' => 'Modules\Customer\Search\Livewire\SearchResults',
 
         // Cart and checkout
         'customer.cart.cart-page' => 'Modules\Customer\Cart\Livewire\CartPage',
@@ -128,6 +132,7 @@ final class CustomerServiceProvider extends ServiceProvider
             ['customer::layouts.partials.header', 'customer::layouts.partials.footer', 'customer::home._seller-banner'],
             StorefrontChromeComposer::class,
         );
+        View::composer('customer::layouts.partials.header', SearchBoxComposer::class);
         View::composer('customer::home._hero', HeroBannerComposer::class);
     }
 
