@@ -4,14 +4,23 @@ declare(strict_types=1);
 
 namespace App\Repositories\Contracts;
 
+use App\Models\SellerAccount;
 use App\Support\Money;
 use DateTimeInterface;
+use Illuminate\Support\Collection;
 
 /** The admin dashboard's figures (point 60), all read from the database. */
 interface DashboardRepositoryContract
 {
     /** @return array<string, int> */
     public function vendorStats(): array;
+
+    /**
+     * The newest vendors still waiting for approval, with or without a store.
+     *
+     * @return Collection<int, SellerAccount>
+     */
+    public function newestPendingVendors(int $limit): Collection;
 
     /** @return array<string, int> */
     public function catalogueStats(): array;

@@ -19,11 +19,13 @@ use App\Models\Order;
 use App\Models\Payout;
 use App\Models\RefundRequest;
 use App\Models\Seller;
+use App\Models\SellerAccount;
 use App\Models\SellerSubscription;
 use App\Repositories\Contracts\DashboardRepositoryContract;
 use App\Support\Money;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * Point 60: every figure is a query, nothing is cached or typed in.
@@ -31,23 +33,36 @@ use Illuminate\Database\Eloquent\Builder;
  * Gross sales are what customers paid for delivered orders and completed
  * bookings; platform revenue is only commission plus subscription fees, never
  * the whole order amount. A "store" is a seller row and a "vendor" is the
- * account behind it, so the two counts differ once one account runs several
- * stores.
+ * seller account behind it, counted by the account's own status: a newly
+ * registered vendor has no store yet, and one account may run several.
  */
 final class DashboardRepository implements DashboardRepositoryContract
 {
     public function vendorStats(): array
     {
-        $byStatus = Seller::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $stores = Seller::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $accounts = SellerAccount::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
         return [
-            'vendors' => (int) Seller::query()->distinct()->count('user_id'),
-            'activeVendors' => (int) Seller::query()->where('status', SellerStatus::Approved->value)->distinct()->count('user_id'),
-            'pendingVendors' => (int) Seller::query()->where('status', SellerStatus::Pending->value)->distinct()->count('user_id'),
-            'suspendedVendors' => (int) Seller::query()->where('status', SellerStatus::Suspended->value)->distinct()->count('user_id'),
-            'stores' => (int) $byStatus->sum(),
-            'activeStores' => (int) ($byStatus[SellerStatus::Approved->value] ?? 0),
+            'vendors' => (int) $accounts->sum(),
+            'activeVendors' => (int) ($accounts[SellerStatus::Approved->value] ?? 0),
+            'pendingVendors' => (int) ($accounts[SellerStatus::Pending->value] ?? 0),
+            'suspendedVendors' => (int) ($accounts[SellerStatus::Suspended->value] ?? 0),
+            'stores' => (int) $stores->sum(),
+            'activeStores' => (int) ($stores[SellerStatus::Approved->value] ?? 0),
         ];
+    }
+
+    public function newestPendingVendors(int $limit): Collection
+    {
+        return SellerAccount::query()
+            ->awaitingApproval()
+            ->with('owner:id,name,email,phone')
+            ->withCount(['documents', 'documents as unverified_documents_count' => fn (Builder $q) => $q->whereNull('verified_at')])
+            ->latest('created_at')
+            ->latest('id')
+            ->limit($limit)
+            ->get();
     }
 
     public function catalogueStats(): array

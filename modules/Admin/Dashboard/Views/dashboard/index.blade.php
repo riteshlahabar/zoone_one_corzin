@@ -43,10 +43,10 @@
     @php
         $groups = [
             'Vendors and stores' => [
-                ['Total vendors', $vendors['vendors'], 'fa-users', 'primary', 'admin.seller.index'],
-                ['Active vendors', $vendors['activeVendors'], 'fa-user-check', 'success', 'admin.seller.index'],
-                ['Pending approvals', $vendors['pendingVendors'], 'fa-user-clock', 'warning', 'admin.seller.index'],
-                ['Suspended vendors', $vendors['suspendedVendors'], 'fa-user-slash', 'danger', 'admin.seller.index'],
+                ['Total vendors', $vendors['vendors'], 'fa-users', 'primary', 'admin.vendor.index'],
+                ['Active vendors', $vendors['activeVendors'], 'fa-user-check', 'success', 'admin.vendor.index', ['f' => ['status' => SellerStatus::Approved->value]]],
+                ['Pending approvals', $vendors['pendingVendors'], 'fa-user-clock', 'warning', 'admin.vendor.index', ['f' => ['status' => SellerStatus::Pending->value]]],
+                ['Suspended vendors', $vendors['suspendedVendors'], 'fa-user-slash', 'danger', 'admin.vendor.index', ['f' => ['status' => SellerStatus::Suspended->value]]],
                 ['Total stores', $vendors['stores'], 'fa-store', 'info', 'admin.seller.index'],
                 ['Active stores', $vendors['activeStores'], 'fa-shop', 'success', 'admin.seller.index'],
             ],
@@ -89,9 +89,13 @@
             <p class="f-light f-12 mb-2">Gross sales are what customers paid; platform revenue is only commission plus subscription fees.</p>
         @endif
         <div class="row g-3">
-            @foreach ($tiles as [$label, $value, $icon, $tone, $route])
+            @foreach ($tiles as $tile)
+                @php
+                    [$label, $value, $icon, $tone, $route] = $tile;
+                    $params = $tile[5] ?? [];
+                @endphp
                 <div class="col-xl-3 col-md-6">
-                    @if ($route && Route::has($route))<a href="{{ route($route) }}" class="text-decoration-none" wire:navigate>@endif
+                    @if ($route && Route::has($route))<a href="{{ route($route, $params) }}" class="text-decoration-none" wire:navigate>@endif
                         <div class="card h-100 statcard statcard-{{ $tone }} mb-0">
                             <div class="card-body d-flex align-items-center gap-3">
                                 <div class="staticon"><i class="fa-solid {{ $icon }}" aria-hidden="true"></i></div>
@@ -111,40 +115,36 @@
         <div class="col-12">
             <div class="card">
                 <div class="card-header pb-0 d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">Newly registered sellers</h5>
-                    <a href="{{ route('admin.seller.index') }}" class="btn btn-outline-primary btn-sm" wire:navigate>All sellers</a>
+                    <h5 class="mb-0">Newly registered vendors</h5>
+                    <a href="{{ route('admin.vendor.index', ['f' => ['status' => SellerStatus::Pending->value]]) }}" class="btn btn-outline-primary btn-sm" wire:navigate>Pending approvals</a>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th scope="col">Store</th>
-                                    <th scope="col">Owner</th>
-                                    <th scope="col">Category</th>
-                                    <th scope="col">City</th>
-                                    <th scope="col">Status</th>
+                                    <th scope="col">Vendor</th>
+                                    <th scope="col">Mobile</th>
+                                    <th scope="col">Email</th>
+                                    <th scope="col">KYC</th>
                                     <th scope="col">Registered</th>
                                     <th scope="col" class="text-end">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @forelse ($newSellers as $seller)
-                                    <tr wire:key="new-seller-{{ $seller->id }}">
-                                        <td class="f-w-600">{{ $seller->store_name }}</td>
-                                        <td>{{ $seller->owner?->name ?? '—' }}</td>
-                                        <td>{{ $seller->category?->name ?? '—' }}</td>
-                                        <td>{{ $seller->city }}</td>
-                                        <td><span class="badge badge-light-{{ $seller->status->colour() }}">{{ $seller->status->label() }}</span></td>
-                                        <td>{{ \App\Support\IstDate::dateTime($seller->created_at) }}</td>
+                                @forelse ($newVendors as $vendor)
+                                    <tr wire:key="new-vendor-{{ $vendor->id }}">
+                                        <td class="f-w-600">{{ $vendor->owner?->name ?? '—' }}</td>
+                                        <td>{{ $vendor->owner?->phone ?? '—' }}</td>
+                                        <td>{{ $vendor->owner?->email ?? '—' }}</td>
+                                        <td>@include('admin::vendor.kyc-cell', ['row' => $vendor])</td>
+                                        <td>{{ \App\Support\IstDate::dateTime($vendor->created_at) }}</td>
                                         <td class="text-end">
-                                            <a href="{{ route('admin.seller.review', ['id' => $seller->id]) }}" class="btn btn-primary btn-xs" wire:navigate>
-                                                {{ $seller->status === $pendingStatus ? 'Review' : 'Open' }}
-                                            </a>
+                                            <a href="{{ route('admin.vendor.review', ['id' => $vendor->id]) }}" class="btn btn-primary btn-xs" wire:navigate>Review</a>
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="7" class="text-center py-4 f-light">No sellers have registered yet.</td></tr>
+                                    <tr><td colspan="6" class="text-center py-4 f-light">No new vendors are waiting for approval.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>

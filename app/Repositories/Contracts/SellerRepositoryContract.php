@@ -85,11 +85,4 @@ interface SellerRepositoryContract
 
     /** @return list<array{category: string, slab: ?CommissionSlab, source: string, label: string}> */
     public function commissionByCategory(Seller $seller): array;
-
-    /**
-     * The most recently registered stores, any status, for the admin dashboard.
-     *
-     * @return Collection<int, Seller>
-     */
-    public function latestRegistered(int $limit = 5): Collection;
 }

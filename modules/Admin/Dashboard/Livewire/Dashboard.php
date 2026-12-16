@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Dashboard\Livewire;
 
-use App\Enums\SellerStatus;
 use App\Repositories\Contracts\DashboardRepositoryContract;
-use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -79,8 +77,7 @@ class Dashboard extends Component
             'orders' => $dashboard->orderStats($from, $to),
             'subscriptions' => $dashboard->subscriptionStats($from, $to),
             'finance' => $dashboard->financeStats($from, $to),
-            'newSellers' => app(SellerRepositoryContract::class)->latestRegistered(5),
-            'pendingStatus' => SellerStatus::Pending,
+            'newVendors' => $dashboard->newestPendingVendors(5),
         ]);
     }
 
