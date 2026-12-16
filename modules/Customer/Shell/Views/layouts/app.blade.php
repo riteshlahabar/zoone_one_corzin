@@ -41,6 +41,7 @@
     @php($versioned = fn (string $path) => asset($path).'?v='.(@filemtime(public_path($path)) ?: '0'))
     <link rel="stylesheet" href="{{ $versioned('assets/customer/tokens.css') }}">
     <link rel="stylesheet" href="{{ $versioned('assets/customer/chrome.css') }}">
+    <link rel="stylesheet" href="{{ $versioned('assets/css/zooneone-viewer.css') }}">
 
     @stack('styles')
 
@@ -62,6 +63,8 @@
     <script src="{{ $versioned('assets/customer/chrome.js') }}"></script>
     {{-- Makes a large photo smaller before it is sent (customer returns). --}}
     <script src="{{ $versioned('assets/js/zooneone-picture-shrink.js') }}"></script>
+    {{-- Pictures open in one popup on the page (links with data-viewer). --}}
+    <x-viewer.scripts />
 
     @livewireScripts
 

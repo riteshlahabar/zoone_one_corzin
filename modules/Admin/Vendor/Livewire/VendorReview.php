@@ -64,7 +64,6 @@ class VendorReview extends Component
             'kycAccountId' => $account->id,
             'kycUnmet' => app(KycRequirement::class)->unmet($account),
             'kycCards' => $this->kycCards($account),
-            'viewing' => $this->viewingDocumentId === null ? null : $account->documents->firstWhere('id', $this->viewingDocumentId),
             'history' => app(SellerAccountEventRepositoryContract::class)->accountHistoryQuery($account->id)->latest('id')->limit(15)->get(),
         ])->layoutData([
             'pageTitle' => $account->owner->name,

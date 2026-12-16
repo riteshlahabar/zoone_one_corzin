@@ -9,12 +9,12 @@
 <div class="w-100">
     <div class="d-flex align-items-center gap-3 mb-2">
         @if ($newUrl)
-            <img src="{{ $newUrl }}" alt="New image preview" class="rounded border"
-                style="width:80px;height:80px;object-fit:cover">
+            <x-viewer.thumb :src="$newUrl" title="New image" alt="New image preview" class="rounded border"
+                style="width:80px;height:80px;object-fit:cover" />
             <span class="f-12">New image — saved when you save the form.</span>
         @elseif ($savedUrl)
-            <img src="{{ $savedUrl }}" alt="Current image" class="rounded border"
-                style="width:80px;height:80px;object-fit:cover">
+            <x-viewer.thumb :src="$savedUrl" title="Current image" class="rounded border"
+                style="width:80px;height:80px;object-fit:cover" />
             <button type="button" class="btn btn-sm btn-outline-danger" wire:click="$set('removeImage', true)">Remove image</button>
         @elseif ($removeImage)
             <span class="f-12">Image will be removed when you save.</span>

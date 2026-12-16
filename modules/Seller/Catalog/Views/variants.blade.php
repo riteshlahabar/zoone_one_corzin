@@ -68,7 +68,7 @@
                             @if ($variable)
                                 <td>
                                     @if ($url = \App\Support\ItemPhotoUrl::for($row->image_path))
-                                        <img src="{{ $url }}" alt="" width="40" height="40" class="rounded object-fit-cover">
+                                        <x-viewer.thumb :src="$url" :title="$row->unit_label" group="variations" width="40" height="40" class="rounded object-fit-cover" />
                                     @else
                                         <span class="f-light f-12">Main image</span>
                                     @endif
@@ -154,9 +154,9 @@
                             <label class="form-label" for="variant-image">Variation image</label>
                             <div class="d-flex align-items-center gap-3">
                                 @if ($image instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile && $image->isPreviewable() && ! $errors->has('image'))
-                                    <img src="{{ $image->temporaryUrl() }}" alt="New image" width="64" height="64" class="rounded object-fit-cover">
+                                    <x-viewer.thumb :src="$image->temporaryUrl()" title="New image" width="64" height="64" class="rounded object-fit-cover" />
                                 @elseif ($currentImage && ! $removeImage)
-                                    <img src="{{ $currentImage }}" alt="Current image" width="64" height="64" class="rounded object-fit-cover">
+                                    <x-viewer.thumb :src="$currentImage" title="Current image" width="64" height="64" class="rounded object-fit-cover" />
                                     <button type="button" class="btn btn-sm btn-outline-danger" wire:click="$set('removeImage', true)">Remove</button>
                                 @elseif ($currentImage && $removeImage)
                                     <span class="f-light f-12">Image will be removed.</span>

@@ -16,12 +16,13 @@
 
                 @if ($editing !== null)
                     <div class="filechosen mt-0 mb-3">
-                        <span class="docicon tone-{{ $editing->isImage() ? $type->colour() : 'danger' }}">
+                        <a class="docicon tone-{{ $editing->isImage() ? $type->colour() : 'danger' }}" href="{{ route('seller.kyc.document', ['document' => $editing->id]) }}"
+                            aria-label="View {{ $type->label() }}" data-viewer="{{ $type->label() }}" data-viewer-type="{{ $editing->isImage() ? 'image' : 'pdf' }}" data-viewer-note="{{ $editing->original_name }}">
                             <i class="fa-solid {{ $editing->isImage() ? $type->icon() : 'fa-file-pdf' }}" aria-hidden="true"></i>
                             @if ($editing->isImage())
                                 <img src="{{ route('seller.kyc.document', ['document' => $editing->id]) }}" alt="" onerror="this.remove()">
                             @endif
-                        </span>
+                        </a>
                         <span class="docbody">
                             <span class="docname">Current file: {{ $editing->original_name }}</span>
                             <span class="dochint">{{ $editing->sizeForHumans() }} · {{ $editing->statusLabel() }}</span>

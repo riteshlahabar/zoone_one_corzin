@@ -62,7 +62,7 @@
                     <p style="white-space:pre-line">{{ $request->note ?: 'No note.' }}</p>
 
                     @if ($request->photo_path)
-                        <a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener"
+                        <a class="btn btn-outline-primary btn-sm" data-viewer="Customer’s photo — request #{{ $request->id }}"
                            href="{{ route('admin.refund.photo', ['id' => $request->id]) }}">
                             <i class="fa-solid fa-image me-1"></i> View photo
                         </a>

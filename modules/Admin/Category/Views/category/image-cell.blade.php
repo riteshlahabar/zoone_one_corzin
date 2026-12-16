@@ -2,8 +2,8 @@
      paths render (CategoryImageUrl); anything else shows a dash. --}}
 @php($thumb = \App\Support\CategoryImageUrl::for($row->image_path))
 @if ($thumb)
-    <img src="{{ $thumb }}" alt="{{ $row->name }}" class="rounded border" loading="lazy"
-        style="width:40px;height:40px;object-fit:cover">
+    <x-viewer.thumb :src="$thumb" :title="$row->name" class="rounded border" loading="lazy"
+        style="width:40px;height:40px;object-fit:cover" />
 @else
     <span class="f-light">—</span>
 @endif

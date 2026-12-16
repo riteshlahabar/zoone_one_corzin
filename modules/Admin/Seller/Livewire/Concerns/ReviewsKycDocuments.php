@@ -13,7 +13,7 @@ use App\Models\SellerDocument;
 use App\Support\KycRequirement;
 
 /**
- * Open, verify, unverify or reject one KYC paper from the seller review screen.
+ * Verify, unverify or reject one KYC paper from the seller review screen.
  * Every lookup is scoped to the seller under review, so a document id from
  * another store is "not on this seller", never a change.
  *
@@ -25,21 +25,6 @@ trait ReviewsKycDocuments
     public ?int $rejectingDocumentId = null;
 
     public string $documentReason = '';
-
-    /** The document shown in the viewer modal. */
-    public ?int $viewingDocumentId = null;
-
-    public function openDocument(int $documentId): void
-    {
-        $this->cancelRejectDocument();
-        $this->viewingDocumentId = $this->documentOfThisSeller($documentId)?->id;
-    }
-
-    public function closeDocument(): void
-    {
-        $this->viewingDocumentId = null;
-        $this->cancelRejectDocument();
-    }
 
     public function verifyDocument(int $documentId): void
     {

@@ -1,5 +1,5 @@
 {{-- KYC documents as a card grid, one card per SellerDocumentType.
-     Expects: $seller, $kycCards (from ReviewsKycDocuments::kycCards), $viewing. --}}
+     Expects: $seller, $kycCards (from ReviewsKycDocuments::kycCards). --}}
 <div class="card" data-kyc-cards>
     <div class="card-header pb-0">
         <h5 class="mb-0">KYC documents</h5>
@@ -21,7 +21,3 @@
         </div>
     </div>
 </div>
-
-@if ($viewing)
-    @include('admin::seller.kyc-viewer-modal', ['document' => $viewing])
-@endif

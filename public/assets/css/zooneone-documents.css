@@ -38,6 +38,10 @@
     background: var(--tone);
 }
 
+a.docicon { cursor: zoom-in; }
+a.docicon:is(:hover, :focus) { color: #fff; }
+a.docicon:focus-visible { outline: 3px solid rgba(115, 102, 255, .6); outline-offset: 2px; }
+
 .docicon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--white, #fff); }
 .docrow:has(.docicon img) .docicon { box-shadow: 0 0 0 1px var(--panel-line); }
 .docrow.is-missing .docicon { color: var(--tone-text); background: var(--tone-soft); }
@@ -120,4 +124,5 @@ body.dark-only .filedrop-text strong { color: #b3aaff; }
 
 .filechosen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; padding: 12px; border: 1px solid var(--panel-line); border-radius: 12px; }
 .filechosen img { width: 120px; height: 88px; object-fit: contain; border-radius: 8px; background: rgba(115, 102, 255, .07); }
+.filechosen .docicon img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
 .filechosen .docbody { flex: 1 1 140px; }

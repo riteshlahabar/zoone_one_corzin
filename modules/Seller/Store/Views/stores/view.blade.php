@@ -84,7 +84,8 @@
                         @if ($fssaiDoc)
                             @php($fssaiUrl = route('seller.kyc.document', ['document' => $fssaiDoc->id]))
                             <x-panel.document-row class="is-compact" :type="$fssaiDoc->type" :document="$fssaiDoc" :url="$fssaiUrl" data-fssai-status>
-                                <x-panel.action-button kind="view" :subject="$fssaiDoc->type->label()" :href="$fssaiUrl" target="_blank" />
+                                <x-panel.action-button kind="view" :subject="$fssaiDoc->type->label()" :href="$fssaiUrl"
+                                    :data-viewer="$fssaiDoc->type->label()" :data-viewer-type="$fssaiDoc->isImage() ? 'image' : 'pdf'" :data-viewer-note="$fssaiDoc->original_name" />
                             </x-panel.document-row>
                         @endif
                         <p class="mb-3">Number: <strong>{{ $store->fssai ?: 'not given' }}</strong></p>

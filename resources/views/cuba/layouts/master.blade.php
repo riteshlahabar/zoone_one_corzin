@@ -7,6 +7,7 @@
     {{-- The shared panel look: stat cards, tables, badges, buttons. Both panels, never the guest screens. --}}
     <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-panel.css') }}?v={{ filemtime(public_path('assets/css/zooneone-panel.css')) }}">
     <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-documents.css') }}?v={{ filemtime(public_path('assets/css/zooneone-documents.css')) }}">
+    <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-viewer.css') }}?v={{ filemtime(public_path('assets/css/zooneone-viewer.css')) }}">
     @stack('styles')
 </head>
 
@@ -60,6 +61,8 @@
     </div>
 
     @include('cuba.layouts.scripts')
+    {{-- Pictures and PDFs open in one popup on the page (links with data-viewer). --}}
+    <x-viewer.scripts />
     @stack('scripts')
 </body>
 

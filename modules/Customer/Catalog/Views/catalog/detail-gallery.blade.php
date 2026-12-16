@@ -28,9 +28,14 @@
     @endif
 
     <div class="main-photo">
-        <img src="{{ $shots[0] }}" :src="shots[active]" alt="{{ $item->name }}">
-        @if ($photos !== [])
-            <span class="zoom-note">Hover to explore image</span>
+        @if ($photos === [])
+            <img src="{{ $shots[0] }}" alt="{{ $item->name }}">
+        @else
+            {{-- Opens the shared popup with every photo. --}}
+            <a class="photo-link" href="{{ $shots[0] }}" :href="shots[active]" aria-label="View {{ $item->name }} larger"
+                data-viewer="{{ $item->name }}" data-viewer-items="{{ json_encode($shots) }}">
+                <img src="{{ $shots[0] }}" :src="shots[active]" alt="{{ $item->name }}"></a>
+            <span class="zoom-note">Tap to view larger</span>
         @endif
     </div>
 </div>

@@ -62,9 +62,6 @@ class SellerReview extends Component
             'commissionSource' => $commission['slab'] === null ? 'Not set' : $commission['source'],
             'kycUnmet' => app(KycRequirement::class)->unmet($seller),
             'kycCards' => $this->kycCards($seller),
-            'viewing' => $this->viewingDocumentId === null
-                ? null
-                : $seller->documents->firstWhere('id', $this->viewingDocumentId),
         ]);
     }
 
