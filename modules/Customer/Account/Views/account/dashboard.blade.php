@@ -104,7 +104,7 @@
                                     </div>
                                     <div class="order-right">
                                         <span class="price">{{ $order->grandTotal()->format() }}</span>
-                                        <span class="pill tone-{{ $tone }}">{{ $order->status->label() }}</span>
+                                        <span class="pill tone-{{ $tone }}">{{ $order->statusLabel() }}</span>
                                         @if (Route::has('customer.order'))
                                             <a class="textlink"
                                                 href="{{ route('customer.order', $order->id) }}">Details

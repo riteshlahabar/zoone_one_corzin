@@ -6,6 +6,7 @@ namespace App\Models\Concerns;
 
 use App\Enums\FoodType;
 use App\Models\Item;
+use App\Support\LikePattern;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -73,7 +74,7 @@ trait HasItemExtras
             return;
         }
 
-        $like = '%'.addcslashes(mb_strtolower($term), '%_\\').'%';
+        $like = LikePattern::contains(mb_strtolower($term));
 
         $query->where('name', 'like', $like);
     }

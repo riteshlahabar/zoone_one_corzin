@@ -14,6 +14,7 @@ use App\Models\Review;
 use App\Models\Seller;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Support\IstDate;
+use App\Support\LikePattern;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -58,7 +59,7 @@ final class ServiceRepository implements ServiceRepositoryContract
         $search = trim((string) ($filters['search'] ?? ''));
 
         if ($search !== '') {
-            $like = '%'.addcslashes($search, '%_\\').'%';
+            $like = LikePattern::contains($search);
             $query->where(fn (Builder $q) => $q->where('sellers.store_name', 'like', $like)
                 ->orWhereHas('items', function (Builder $item) use ($categoryIds, $like): void {
                     $this->bookableService($item, $categoryIds);

@@ -6,6 +6,7 @@ namespace App\Livewire\Crud\Config;
 
 use App\Livewire\Crud\Config\Concerns\HasSearchableOptions;
 use App\Support\IstDate;
+use App\Support\LikePattern;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -101,7 +102,7 @@ final class Filter
 
         match ($this->type) {
             FilterType::Select => $query->where($column, $value),
-            FilterType::Text => $query->where($column, 'like', '%'.$value.'%'),
+            FilterType::Text => $query->where($column, 'like', LikePattern::contains((string) $value)),
             FilterType::DateRange => $this->applyDateRange($query, $column, $value),
         };
     }

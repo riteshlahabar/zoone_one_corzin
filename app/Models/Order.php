@@ -217,6 +217,12 @@ class Order extends Model
         return $this->delivery_type !== DeliveryType::Pickup;
     }
 
+    /** The status in words that suit how this order is received. */
+    public function statusLabel(): string
+    {
+        return $this->status->label($this->delivery_type);
+    }
+
     /** Single line for a list cell or a label. Null until the address is set. */
     public function deliveryAddress(): ?string
     {

@@ -7,7 +7,7 @@
     </div>
     <div class="card-body">
         @if ($stepTargets === [] && ! $mayCancel && ! $mayRefund)
-            <p class="f-light mb-0">Nothing left to do on a {{ strtolower($order->status->label()) }} order.</p>
+            <p class="f-light mb-0">Nothing left to do on a {{ strtolower($order->statusLabel()) }} order.</p>
         @elseif ($panel === '')
             <div class="d-grid gap-2">
                 @if ($stepTargets !== [])
@@ -35,7 +35,7 @@
                         <select id="targetStatus" class="form-select @error('targetStatus') is-invalid @enderror" wire:model="targetStatus">
                             <option value="">Choose…</option>
                             @foreach ($stepTargets as $target)
-                                <option value="{{ $target->value }}">{{ $target->label() }}</option>
+                                <option value="{{ $target->value }}">{{ $target->label($order->delivery_type) }}</option>
                             @endforeach
                         </select>
                         @error('targetStatus') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror

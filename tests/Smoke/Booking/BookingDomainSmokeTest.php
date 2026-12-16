@@ -109,7 +109,7 @@ final class BookingDomainSmokeTest extends TestCase
         $booking = $this->place($this->tomorrowAt('09:00'));
 
         $booking = app(ConfirmBookingAction::class)->handle($booking);
-        $booking = app(StartBookingAction::class)->handle($booking);
+        $booking = app(StartBookingAction::class)->handle($this->onItsDay($booking));
         $booking = app(CompleteBookingAction::class)->handle($booking);
 
         $this->assertSame(BookingStatus::Completed, $booking->status);
@@ -229,7 +229,7 @@ final class BookingDomainSmokeTest extends TestCase
         $this->assertSame(BookingStatus::AwaitingProvider, $booking->status);
 
         $booking = app(ConfirmBookingAction::class)->handle($booking);
-        $booking = app(StartBookingAction::class)->handle($booking);
+        $booking = app(StartBookingAction::class)->handle($this->onItsDay($booking));
         $this->assertSame(0, SellerLedgerEntry::query()->where('booking_id', $booking->id)->count(), 'not earned before completion');
         app(CompleteBookingAction::class)->handle($booking);
 
@@ -250,7 +250,7 @@ final class BookingDomainSmokeTest extends TestCase
     {
         $booking = $this->place($this->tomorrowAt('09:00'));
         $booking = app(ConfirmBookingAction::class)->handle($booking);
-        $booking = app(StartBookingAction::class)->handle($booking);
+        $booking = app(StartBookingAction::class)->handle($this->onItsDay($booking));
         app(CompleteBookingAction::class)->handle($booking);
 
         $entry = SellerLedgerEntry::query()->where('booking_id', $booking->id)->sole();

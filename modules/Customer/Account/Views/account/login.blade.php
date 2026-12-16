@@ -48,7 +48,7 @@
             </div>
 
             @if ($mode === 'register')
-                <form wire:submit="register">
+                <form wire:submit="register" novalidate>
                     <div class="field" data-field="name">
                         <label for="reg-name">Your name<span class="req">*</span></label>
                         <input id="reg-name" type="text" wire:model="name" autocomplete="name"
@@ -109,7 +109,7 @@
                     </p>
                 </form>
             @else
-                <form wire:submit="signIn">
+                <form wire:submit="signIn" novalidate>
                     <div class="field" data-field="email">
                         <label for="login-email">Email address<span class="req">*</span></label>
                         <input id="login-email" type="email" wire:model="email" autocomplete="email"

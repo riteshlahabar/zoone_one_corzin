@@ -11,6 +11,7 @@ use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
 use App\Models\Booking;
+use App\Models\Order;
 use App\Models\User;
 use App\Repositories\Contracts\CustomerRepositoryContract;
 use App\Repositories\Contracts\CustomerReturnRepositoryContract;
@@ -64,7 +65,7 @@ class CustomerDetail extends DataTable
             ->columns([
                 Column::text('order_number', 'Order')->sortable()->searchable(),
                 Column::text('seller.store_name', 'Store')->searchable(),
-                Column::badge('status', 'Stage')->sortable(),
+                Column::badge('status', 'Stage')->wordedBy(fn (Order $order): string => $order->statusLabel())->sortable(),
                 Column::text('delivery_type', 'Fulfilment'),
                 Column::money('grand_total_paise', 'Paid')->sortable(),
                 Column::dateTime('placed_at', 'Placed')->sortable(),

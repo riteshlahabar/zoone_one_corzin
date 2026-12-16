@@ -13,7 +13,7 @@
 <section class="panel">
     <div class="cardhead">
         <h2>Payment summary</h2>
-        <span class="state {{ $tone }}">{{ $order->status->label() }}</span>
+        <span class="state {{ $tone }}">{{ $order->statusLabel() }}</span>
     </div>
 
     <div class="sumrow"><span>Items total</span><b>{{ $order->itemsTotal() }}</b></div>

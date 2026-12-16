@@ -34,7 +34,7 @@
                     @else
                         @foreach ($orders as $order)
                             <div class="sumline" data-pay-order>
-                                <span>{{ $order->seller->store_name }} · {{ $order->order_number }} · {{ $order->status->label() }}</span>
+                                <span>{{ $order->seller->store_name }} · {{ $order->order_number }} · {{ $order->statusLabel() }}</span>
                                 <strong>{{ $order->grandTotal()->format() }}</strong>
                             </div>
                         @endforeach

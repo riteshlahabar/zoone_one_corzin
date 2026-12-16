@@ -7,5 +7,5 @@
             @if ($order->delivered_at) &middot; Delivered on {{ \App\Support\IstDate::date($order->delivered_at) }} @endif
         </div>
     </div>
-    <span class="status">{{ $order->status->label() }}</span>
+    <span class="status">{{ $order->statusLabel() }}</span>
 </div>

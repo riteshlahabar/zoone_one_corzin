@@ -34,6 +34,9 @@
 
                 <div class="prodinfo">
                     <strong>{{ $line->item->name }}</strong>
+                    @if (filled($line->item->unit_label))
+                        <span data-line-option>{{ $line->item->unit_label }}</span>
+                    @endif
                     <span>
                         Qty {{ $line->quantity }} &middot; {{ $line->unitPrice->format() }} each
                         @if (! $line->isAvailable())

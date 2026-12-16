@@ -29,7 +29,7 @@
                         </p>
                     </div>
                     <span class="badge badge-light-{{ $order->status->colour() }} f-14">
-                        {{ $order->status->label() }}
+                        {{ $order->statusLabel() }}
                     </span>
                 </div>
 
@@ -129,7 +129,7 @@
                         @if ($moves === [])
                             Nothing left for you to do on this order.
                         @else
-                            Allowed from {{ $order->status->label() }}.
+                            Allowed from {{ $order->statusLabel() }}.
                         @endif
                     </p>
                 </div>

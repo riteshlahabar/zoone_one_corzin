@@ -169,7 +169,7 @@ trait BuildsStorefrontCards
                 'photo' => $store->coverUrl() ?? self::placeholder(),
                 'url' => route('customer.store', ['id' => (int) $store->id]),
                 'rating' => $topRated
-                    ? number_format((float) $store->reviews_avg, 1).' ('.(int) $store->reviews_total.' reviews)'
+                    ? number_format((float) $store->reviews_avg, 1).' ('.(int) $store->reviews_total.' '.Str::plural('review', (int) $store->reviews_total).')'
                     : null,
             ];
         }

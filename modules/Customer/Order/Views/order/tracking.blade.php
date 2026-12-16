@@ -53,7 +53,7 @@
                                 &middot; {{ $order->lines->count() }} {{ Str::plural('item', $order->lines->count()) }}
                             </small>
                         </div>
-                        <span class="state {{ $tone }}">{{ $order->status->label() }}</span>
+                        <span class="state {{ $tone }}">{{ $order->statusLabel() }}</span>
                     </div>
 
                     <div class="cardhead trackinghead">

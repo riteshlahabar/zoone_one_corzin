@@ -23,7 +23,7 @@
                         </p>
                     </div>
                     <span class="badge badge-light-{{ $order->status->colour() }} f-14">
-                        {{ $order->status->label() }}
+                        {{ $order->statusLabel() }}
                     </span>
                 </div>
 

@@ -6,6 +6,7 @@ namespace App\Livewire\Crud\Config;
 
 use App\Support\IstDate;
 use App\Support\Money;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -37,6 +38,9 @@ final class Column
 
     /** At most two lines on screen, the whole text on hover. */
     public bool $clamped = false;
+
+    /** Set by wordedBy(): the row's own words for this cell. */
+    private ?Closure $words = null;
 
     /** Blade view for ColumnFormat::View. */
     public ?string $view = null;
@@ -170,6 +174,14 @@ final class Column
         return $this;
     }
 
+    /** Words that depend on more of the row than this one value, on screen and in the export. */
+    public function wordedBy(Closure $words): self
+    {
+        $this->words = $words;
+
+        return $this;
+    }
+
     public function notExportable(): self
     {
         $this->exportable = false;
@@ -205,6 +217,10 @@ final class Column
 
         if ($value === null || $value === '') {
             return '—';
+        }
+
+        if ($this->words !== null) {
+            return (string) ($this->words)($row);
         }
 
         return match ($this->format) {

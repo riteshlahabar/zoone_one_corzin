@@ -12,6 +12,7 @@ use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
+use App\Models\Order;
 use App\Models\Payment;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
@@ -49,7 +50,7 @@ class OrderList extends DataTable
                 Column::money('grand_total_paise', 'Customer paid')->sortable(),
                 Column::money('refunded_paise', 'Refunded')->under('grand_total_paise', 'Refunded')->sortable(),
                 Column::money('shown_commission_paise', 'Commission')->under('grand_total_paise', 'Commission')->sortable(),
-                Column::badge('status', 'Stage')->sortable(),
+                Column::badge('status', 'Stage')->wordedBy(fn (Order $order): string => $order->statusLabel())->sortable(),
                 Column::text('delivery_type', 'Fulfilment')->under('status'),
                 Column::dateTime('placed_at', 'Placed')->sortable(),
             ])

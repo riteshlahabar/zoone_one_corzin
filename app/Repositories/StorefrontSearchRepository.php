@@ -11,6 +11,7 @@ use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Repositories\Contracts\StorefrontSearchRepositoryContract;
+use App\Support\LikePattern;
 use Illuminate\Database\Eloquent\Builder;
 
 final class StorefrontSearchRepository implements StorefrontSearchRepositoryContract
@@ -71,6 +72,6 @@ final class StorefrontSearchRepository implements StorefrontSearchRepositoryCont
     /** Always passed as a binding; the wildcards a shopper may type are escaped. */
     private function like(string $term): string
     {
-        return '%'.addcslashes($term, '%_\\').'%';
+        return LikePattern::contains($term);
     }
 }

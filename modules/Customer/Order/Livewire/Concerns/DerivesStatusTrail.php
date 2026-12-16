@@ -63,7 +63,7 @@ trait DerivesStatusTrail
             };
 
             $time = $state === 'done' ? $this->pathTime($order, $status, $firstEvent) : null;
-            $trail[] = $this->entry($status, $state, $time, null, $index);
+            $trail[] = $this->entry($order, $status, $state, $time, null, $index);
         }
 
         return [...$trail, ...$this->stopEntries($order)];
@@ -141,24 +141,24 @@ trait DerivesStatusTrail
         $stops = $order->statusEvents
             ->filter(fn (OrderStatusEvent $event): bool => $this->isStopped($event->to_status))
             ->map(fn (OrderStatusEvent $event): array => $this->entry(
-                $event->to_status, 'stopped', $event->created_at, $event->reason, 0,
+                $order, $event->to_status, 'stopped', $event->created_at, $event->reason, 0,
             ))
             ->values()
             ->all();
 
         if ($stops === [] && $this->isStopped($order->status)) {
-            $stops[] = $this->entry($order->status, 'stopped', $order->status_changed_at, $order->status_reason, 0);
+            $stops[] = $this->entry($order, $order->status, 'stopped', $order->status_changed_at, $order->status_reason, 0);
         }
 
         return $stops;
     }
 
     /** @return array{status: OrderStatus, label: string, time: string, reason: ?string, state: string, step: string} */
-    private function entry(OrderStatus $status, string $state, ?DateTimeInterface $time, ?string $reason, int $index): array
+    private function entry(Order $order, OrderStatus $status, string $state, ?DateTimeInterface $time, ?string $reason, int $index): array
     {
         return [
             'status' => $status,
-            'label' => $status->label(),
+            'label' => $status->label($order->delivery_type),
             'time' => IstDate::dateTime($time),
             'reason' => filled($reason) ? $reason : null,
             'state' => $state,

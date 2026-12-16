@@ -73,7 +73,7 @@ final class BookingPaymentWordingSmokeTest extends TestCase
         $booking = app(ConfirmBookingAction::class)->handle($booking);
         $this->providerPage($booking)->assertSee($later)->assertDontSee($decline);
 
-        $booking = app(StartBookingAction::class)->handle($booking);
+        $booking = app(StartBookingAction::class)->handle($this->onItsDay($booking));
         $this->providerPage($booking)->assertSee($later)->assertDontSee($decline);
 
         $booking = app(CompleteBookingAction::class)->handle($booking);
@@ -87,7 +87,7 @@ final class BookingPaymentWordingSmokeTest extends TestCase
 
     public function test_a_finished_pay_after_service_booking_does_not_ask_to_decline(): void
     {
-        $booking = app(CompleteBookingAction::class)->handle(app(StartBookingAction::class)->handle($this->confirmedBooking()));
+        $booking = app(CompleteBookingAction::class)->handle(app(StartBookingAction::class)->handle($this->onItsDay($this->confirmedBooking())));
 
         $this->providerPage($booking)->assertDontSee('Decline with a reason')
             ->assertSee('commission was taken from your wallet');

@@ -42,7 +42,7 @@
                                 </div>
                             </div>
 
-                            <form wire:submit="save">
+                            <form wire:submit="save" novalidate>
                                 <div class="formgrid">
                                     <div class="field" data-field="name">
                                         <label for="pf-name">Your name<span class="req">*</span></label>

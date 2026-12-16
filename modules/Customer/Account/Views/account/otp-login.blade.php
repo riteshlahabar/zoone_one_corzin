@@ -40,7 +40,7 @@
             @endif
 
             @if ($step === 'code')
-                <form wire:submit="verify">
+                <form wire:submit="verify" novalidate>
                     <div class="field" data-field="code">
                         <label for="otp-code">Six-digit code<span class="req">*</span></label>
                         <input id="otp-code" class="otp-code" type="text" inputmode="numeric"
@@ -79,7 +79,7 @@
                     </p>
                 </form>
             @else
-                <form wire:submit="sendCode">
+                <form wire:submit="sendCode" novalidate>
                     <div class="field" data-field="email">
                         <label for="otp-email">Email address<span class="req">*</span></label>
                         <input id="otp-email" type="email" wire:model="email" autocomplete="email"

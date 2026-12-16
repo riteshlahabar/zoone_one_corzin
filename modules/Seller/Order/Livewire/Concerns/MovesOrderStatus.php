@@ -10,6 +10,7 @@ use App\Actions\Order\DispatchOrderAction;
 use App\Actions\Order\MarkOrderReadyAction;
 use App\Actions\Order\RejectOrderAction;
 use App\Actions\Order\StartPreparingOrderAction;
+use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\User;
@@ -67,14 +68,14 @@ trait MovesOrderStatus
     }
 
     /** What a move is called on a button, in the seller's own terms. */
-    private function moveLabel(OrderStatus $target): string
+    private function moveLabel(OrderStatus $target, Order $order): string
     {
         return match ($target) {
             OrderStatus::Accepted => 'Accept order',
             OrderStatus::Rejected => 'Reject with a reason',
             OrderStatus::Preparing => 'Start preparing',
             OrderStatus::Ready => 'Mark ready',
-            OrderStatus::Dispatched => 'Out for delivery',
+            OrderStatus::Dispatched => $order->delivery_type === DeliveryType::Pickup ? 'Hand over to customer' : 'Out for delivery',
             OrderStatus::Delivered => 'Mark delivered',
             default => $target->label(),
         };
@@ -88,7 +89,9 @@ trait MovesOrderStatus
             OrderStatus::Rejected => "Order {$order->order_number} was rejected and the customer told why.",
             OrderStatus::Preparing => "Order {$order->order_number} is being prepared.",
             OrderStatus::Ready => "Order {$order->order_number} is packed and ready.",
-            OrderStatus::Dispatched => "Order {$order->order_number} is out for delivery.",
+            OrderStatus::Dispatched => $order->delivery_type === DeliveryType::Pickup
+                ? "Order {$order->order_number} was handed over to the customer."
+                : "Order {$order->order_number} is out for delivery.",
             OrderStatus::Delivered => "Order {$order->order_number} is delivered. It now counts towards your payout.",
             default => "Order {$order->order_number} updated.",
         };

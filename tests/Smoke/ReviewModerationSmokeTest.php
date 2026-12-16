@@ -7,6 +7,7 @@ namespace Tests\Smoke;
 use App\Actions\Engagement\SubmitReviewAction;
 use App\Actions\Engagement\UpdateReviewAction;
 use App\Actions\Review\HideReviewAction;
+use App\Actions\Review\SaveReviewSettingsAction;
 use App\Enums\ReviewHideReason;
 use App\Enums\ReviewStatus;
 use App\Enums\UserRole;
@@ -143,6 +144,14 @@ final class ReviewModerationSmokeTest extends TestCase
 
         $this->publishedReviews([4]);
         $this->get('/')->assertOk()->assertSee('Top-rated local stores')->assertSee('4.3 (3 reviews)');
+    }
+
+    public function test_one_review_is_not_called_reviews(): void
+    {
+        app(SaveReviewSettingsAction::class)->handle(4.0, 1, 6);
+        $this->publishedReviews([5]);
+
+        $this->get('/')->assertOk()->assertSee('5.0 (1 review)')->assertDontSee('1 reviews');
     }
 
     public function test_a_store_below_the_minimum_average_is_not_top_rated(): void

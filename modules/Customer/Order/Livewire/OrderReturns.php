@@ -133,7 +133,7 @@ final class OrderReturns extends Component
     private function blockedReason(Order $order, RefundWindow $window): string
     {
         if ($order->status !== OrderStatus::Delivered) {
-            return 'Returns and refunds open once this order is delivered. It is '.mb_strtolower($order->status->label()).' right now.';
+            return 'Returns and refunds open once this order is delivered. It is '.mb_strtolower($order->statusLabel()).' right now.';
         }
 
         return "The return window for this order closed {$window->days()} ".($window->days() === 1 ? 'day' : 'days').' after delivery.';

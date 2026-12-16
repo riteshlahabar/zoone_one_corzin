@@ -121,7 +121,7 @@ final class OrderDetail extends Component
         $labels = [];
 
         foreach ($this->availableMoves($order) as $status) {
-            $labels[$status->value] = $this->moveLabel($status);
+            $labels[$status->value] = $this->moveLabel($status, $order);
         }
 
         return $labels;

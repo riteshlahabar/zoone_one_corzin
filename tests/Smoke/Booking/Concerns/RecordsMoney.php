@@ -41,7 +41,7 @@ trait RecordsMoney
     private function completedBooking(string $time = '09:00'): Booking
     {
         return app(CompleteBookingAction::class)->handle(
-            app(StartBookingAction::class)->handle($this->pricedBooking($time)),
+            app(StartBookingAction::class)->handle($this->onItsDay($this->pricedBooking($time))),
         );
     }
 

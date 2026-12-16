@@ -10,6 +10,7 @@ use App\Models\Coupon;
 use App\Models\Seller;
 use App\Repositories\Concerns\FiltersLiveCoupons;
 use App\Repositories\Contracts\OfferRepositoryContract;
+use App\Support\LikePattern;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -71,7 +72,7 @@ final class OfferRepository implements OfferRepositoryContract
         $vertical = BusinessType::tryFrom((string) ($filters['business_type'] ?? ''));
 
         if ($search !== '') {
-            $like = '%'.addcslashes($search, '%_\\').'%';
+            $like = LikePattern::contains($search);
             $query->where(fn (Builder $q) => $q
                 ->where('title', 'like', $like)
                 ->orWhereHas('seller', fn (Builder $s) => $s->where('store_name', 'like', $like)));
