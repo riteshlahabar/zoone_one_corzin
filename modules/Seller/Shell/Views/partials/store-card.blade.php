@@ -15,7 +15,7 @@
         <div class="d-flex gap-3">
             <i class="fa-solid fa-truck-fast font-primary mt-1" aria-hidden="true"></i>
             <div>
-                <p class="mb-0 f-w-600">{{ $seller->delivery_type->label() }}</p>
+                <p class="mb-0 f-w-600">{{ \App\Support\SellerItemKinds::allows($seller, \App\Enums\ItemKind::Product) ? $seller->delivery_type->label() : 'Bookings' }}</p>
                 <span class="f-12 f-light">
                     Selling to {{ app(\App\Support\CoverageSummary::class)->for($seller) }}
                 </span>

@@ -84,8 +84,8 @@ final class StoreCreateForm extends ResourceForm
                 Field::text('store_name', 'Store name')->required()->width(4),
                 Field::text('phone', 'Store phone')->required()->width(4)->hint('Prefilled from your account; change it if this store has its own.'),
                 Field::email('email', 'Store email')->width(4),
-                Field::select('delivery_type', 'Orders are', collect([DeliveryType::Seller, DeliveryType::Pickup, DeliveryType::Both])
-                    ->mapWithKeys(fn (DeliveryType $d): array => [$d->value => $d->label()])->all())->required()->width(4),
+                // A service is booked, not delivered: where it happens is set on each service.
+                ...($type === BusinessType::Service ? [] : [Field::select('delivery_type', 'How customers get their order', DeliveryType::options())->required()->width(4)]),
                 ...($type === BusinessType::Food ? [Field::text('fssai', 'FSSAI licence')->width(4)->hint('Optional, 14 digits. Required by law if you sell food.')] : []),
             ], null, 'fa-solid fa-store')
             ->section('Address', [
@@ -113,7 +113,7 @@ final class StoreCreateForm extends ResourceForm
             'form.store_name' => ['required', 'string', 'max:150'],
             'form.phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/'],
             'form.email' => ['nullable', 'email', 'max:150'],
-            'form.delivery_type' => ['required', Rule::in([DeliveryType::Seller->value, DeliveryType::Pickup->value, DeliveryType::Both->value])],
+            'form.delivery_type' => $type === BusinessType::Service ? ['exclude'] : ['required', Rule::in(DeliveryType::values())],
             'form.fssai' => $type === BusinessType::Food ? ['nullable', 'regex:/^[0-9]{14}$/'] : ['prohibited'],
             'form.address_line' => ['required', 'string', 'max:255'],
             'form.address_line_2' => ['nullable', 'string', 'max:255'],
@@ -137,6 +137,8 @@ final class StoreCreateForm extends ResourceForm
             'form.phone.required' => 'Enter the store\'s phone number.',
             'form.phone.regex' => 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9.',
             'form.email.email' => 'That does not look like a valid email address.',
+            'form.delivery_type.required' => 'Choose how customers get their order: delivery, pickup or both.',
+            'form.delivery_type.in' => 'Choose delivery, pickup or both from the list.',
             'form.fssai.regex' => 'An FSSAI licence number is 14 digits.',
             'form.fssai.prohibited' => 'An FSSAI licence is for food stores only.',
             'form.address_line.required' => 'Enter address line 1: shop number, building and street.',
@@ -145,7 +147,7 @@ final class StoreCreateForm extends ResourceForm
             'form.state.in' => 'Choose a state or union territory from the list.',
             'form.pincode.required' => 'Enter the 6-digit pincode.',
             'form.pincode.regex' => Pincode::MESSAGE,
-            'form.pincode.exists' => 'We do not recognise that pincode. Check the 6 digits and try again.',
+            'form.pincode.exists' => 'That pincode is not in our list yet. Check the 6 digits; if they are right, ask ZooneOne to add it.',
         ];
     }
 
