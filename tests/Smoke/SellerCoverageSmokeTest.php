@@ -126,6 +126,9 @@ final class SellerCoverageSmokeTest extends TestCase
         Livewire::test(LocationPicker::class)
             ->set('pincode', '411099')->call('apply')
             ->assertHasErrors('pincode')
+            ->assertSee('Pincode 411099 is not in our list yet')
+            ->assertDontSee('Enter a valid 6-digit pincode.')
+            ->set('pincode', '4110')->call('apply')
             ->assertSee('Enter a valid 6-digit pincode.');
 
         $this->assertNull(session(CustomerLocation::SESSION_KEY));

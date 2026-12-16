@@ -26,6 +26,6 @@ final class CoverageRejectedException extends RuntimeException
 
     public static function unknownPincode(string $pincode): self
     {
-        return new self('pincodes', "{$pincode} is not a pincode we know. Choose one from the suggestions.");
+        return new self('pincodes', "Pincode {$pincode} is not in our list yet. Choose one from the suggestions, or pick its city, its state or All India.");
     }
 }

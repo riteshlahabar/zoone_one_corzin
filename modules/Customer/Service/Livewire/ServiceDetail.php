@@ -8,6 +8,7 @@ use App\Actions\Booking\SendEnquiryAction;
 use App\Booking\SlotCalendar;
 use App\Exceptions\BookingBlockedException;
 use App\Repositories\Contracts\EnquiryRepositoryContract;
+use App\Repositories\Contracts\PincodeRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Serviceability\ServiceabilityChecker;
@@ -129,6 +130,12 @@ final class ServiceDetail extends Component
     {
         $this->validateFieldAndFocus('pincode');
         $this->pincodeServed = app(ServiceabilityChecker::class)->coversPincode($this->service()->seller, $this->pincode);
+
+        // "Does not visit" would be a guess for a pincode whose state and city we do not hold.
+        if (! $this->pincodeServed && app(PincodeRepositoryContract::class)->centroid($this->pincode) === null) {
+            $this->pincodeServed = null;
+            $this->addError('pincode', Pincode::unknownMessage($this->pincode));
+        }
     }
 
     public function bookNow(SlotCalendar $calendar, BookingDraft $draft): mixed

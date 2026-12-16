@@ -87,8 +87,14 @@ final class SalesCoverage extends Component
     {
         $pincode = Pincode::normalise($pincode);
 
+        if (! Pincode::isValid($pincode)) {
+            $this->fail('pincodes', Pincode::MESSAGE);
+
+            return;
+        }
+
         if (app(PincodeRepositoryContract::class)->centroid($pincode) === null) {
-            $this->fail('pincodes', 'Enter a valid 6-digit pincode from the suggestions.');
+            $this->fail('pincodes', CoverageRejectedException::unknownPincode($pincode)->getMessage());
 
             return;
         }

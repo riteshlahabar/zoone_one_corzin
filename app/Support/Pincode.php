@@ -22,8 +22,14 @@ final class Pincode
 
     public const MESSAGE = 'Enter a valid 6-digit Indian pincode, for example 411001.';
 
-    /** The storefront's message for a malformed pincode or one not in the master. */
+    /** The storefront's message for a malformed pincode. */
     public const CUSTOMER_MESSAGE = 'Enter a valid 6-digit pincode.';
+
+    /** Well formed, but not in the imported pincode list: the number may well be real. */
+    public static function unknownMessage(string $pincode): string
+    {
+        return "Pincode {$pincode} is not in our list yet, so we cannot tell who delivers there. Check the number or try a nearby pincode.";
+    }
 
     public static function isValid(string $pincode): bool
     {

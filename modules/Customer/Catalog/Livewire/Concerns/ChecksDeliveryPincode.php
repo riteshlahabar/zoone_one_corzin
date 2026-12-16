@@ -6,7 +6,9 @@ namespace Modules\Customer\Catalog\Livewire\Concerns;
 
 use App\Models\Address;
 use App\Models\Seller;
+use App\Repositories\Contracts\PincodeRepositoryContract;
 use App\Serviceability\ServiceabilityChecker;
+use App\Support\Pincode;
 
 /**
  * The "check delivery availability" box on the item detail screen.
@@ -30,6 +32,13 @@ trait ChecksDeliveryPincode
             $seller,
             new Address(['pincode' => $this->pincode]),
         );
+
+        // "Does not deliver" would be a guess: without the pincode's city and
+        // state, a store covering that state cannot be matched.
+        if (! $this->deliverable && app(PincodeRepositoryContract::class)->centroid($this->pincode) === null) {
+            $this->deliverable = null;
+            $this->addError('pincode', Pincode::unknownMessage($this->pincode));
+        }
     }
 
     /** Re-typing the PIN clears the previous verdict rather than contradicting it. */
