@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Admin\Booking\Livewire;
 
 use App\Actions\Booking\AdminCancelBookingAction;
+use App\Booking\BookingPaymentPosition;
 use App\Enums\BookingActor;
 use App\Enums\BookingStatus;
 use App\Exceptions\BookingBlockedException;
@@ -16,7 +17,6 @@ use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
-use Throwable;
 
 /** Requirements 13.1–13.4: view a booking; cancel it with a required reason. No reassignment. */
 #[Layout('cuba.layouts.master')]
@@ -41,15 +41,16 @@ class BookingDetail extends Component
         );
 
         try {
-            app(AdminCancelBookingAction::class)->handle($this->booking(), $this->reason);
-            session()->flash('success', 'The booking was cancelled. The customer and provider see the reason.');
+            $payment = BookingPaymentPosition::of(app(AdminCancelBookingAction::class)->handle($this->booking(), $this->reason));
+            session()->flash(
+                $payment->refundIsOwed() ? 'error' : 'success',
+                'The booking was cancelled. The customer and provider see the reason. '.$payment->afterCancellingForStaff()
+                    .($payment->refundIsOwed() ? ' Check the payment below.' : ''),
+            );
         } catch (BookingTransitionDeniedException|BookingBlockedException $e) {
             $this->addError('reason', $e->getMessage());
 
             return;
-        } catch (Throwable $e) {
-            report($e);
-            session()->flash('error', 'The booking was cancelled, but the refund could not be completed automatically. Check the payment below.');
         }
 
         $this->redirectRoute('admin.booking.show', ['id' => $this->bookingId], navigate: true);
@@ -61,6 +62,7 @@ class BookingDetail extends Component
 
         return view('admin::booking.detail', [
             'booking' => $booking,
+            'payment' => BookingPaymentPosition::of($booking),
             'payments' => Payment::query()->where('booking_id', $booking->id)->orderBy('id')->get(),
             'canCancel' => app(BookingStateMachine::class)->allows($booking->status, BookingStatus::Cancelled, BookingActor::Admin),
         ])->layoutData([

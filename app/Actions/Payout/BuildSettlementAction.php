@@ -5,19 +5,17 @@ declare(strict_types=1);
 namespace App\Actions\Payout;
 
 use App\Actions\Payout\Data\SettlementPeriod;
-use App\Enums\BookingStatus;
 use App\Exceptions\PayoutBlockedException;
 use App\Models\Booking;
 use App\Models\Order;
 use App\Models\Payout;
 use App\Models\PayoutLine;
 use App\Models\Seller;
-use App\Repositories\Contracts\OrderRepositoryContract;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Turn one store's unsettled delivered orders into one settlement.
+ * Turn one store's unsettled delivered orders and completed bookings into one settlement.
  *
  * It computes nothing. Every figure is copied from the snapshot columns the
  * order already carries, so a settlement can never disagree with the store's
@@ -30,26 +28,14 @@ use Illuminate\Support\Facades\DB;
  */
 final class BuildSettlementAction
 {
-    public function __construct(private readonly OrderRepositoryContract $orders) {}
+    public function __construct(private readonly UnsettledSales $sales) {}
 
     /** @throws PayoutBlockedException */
     public function handle(Seller $seller, SettlementPeriod $period): Payout
     {
-        $lines = $this->orders
-            ->unsettledDeliveredQuery((int) $seller->id, $period->from(), $period->to())
-            ->get()
-            ->map(fn (Order $order): array => PayoutLine::attributesFromOrder($order))
+        $lines = $this->sales->in((int) $seller->id, $period)
+            ->map(fn (Order|Booking $sale): array => PayoutLine::attributesFrom($sale))
             ->all();
-
-        // Completed bookings of the period that are not settled yet (requirement 9.3).
-        $lines = [...$lines, ...Booking::query()
-            ->where('seller_id', $seller->id)
-            ->where('status', BookingStatus::Completed->value)
-            ->whereBetween('completed_at', [$period->from(), $period->to()])
-            ->whereNotIn('id', PayoutLine::query()->whereNotNull('booking_id')->select('booking_id'))
-            ->orderBy('completed_at')->get()
-            ->map(fn (Booking $b): array => PayoutLine::attributesFromBooking($b))
-            ->all()];
 
         if ($lines === []) {
             throw PayoutBlockedException::nothingToSettle((string) $seller->store_name);

@@ -31,15 +31,18 @@
                                     <tr><th scope="row" class="f-light">{{ $row['label'] }}</th><td>{{ $row['answer'] }}</td></tr>
                                 @endforeach
                                 @if ($booking->notes)<tr><th scope="row" class="f-light">Customer notes</th><td style="white-space:pre-line">{{ $booking->notes }}</td></tr>@endif
-                                @if ($booking->status_reason)<tr><th scope="row" class="f-light">Reason</th><td>{{ $booking->status_reason }}</td></tr>@endif
+                                @if ($booking->status_reason)<tr><th scope="row" class="f-light">{{ $booking->statusReasonLabel() }}</th><td>{{ $booking->status_reason }}</td></tr>@endif
                             </tbody>
                             <tfoot>
-                                <tr><td class="text-end f-light">Package</td><td class="text-end">{{ $booking->price()->format() }}</td></tr>
+                                <tr><td class="text-end f-light">Package</td><td class="text-end">{{ $booking->price_label }}</td></tr>
                                 <tr><td class="text-end f-light">Visit fee</td><td class="text-end">{{ $booking->visitFee()->format() }}</td></tr>
                                 @unless ($booking->discount()->isZero())
                                     <tr><td class="text-end f-light">Your coupon {{ $booking->coupon_code }}</td><td class="text-end">&minus; {{ $booking->discount()->format() }}</td></tr>
                                 @endunless
-                                <tr><td class="text-end f-w-600">Collect after service</td><td class="text-end f-w-600">{{ $booking->total()->format() }}</td></tr>
+                                <tr><td class="text-end f-w-600">{{ $payment->isDueAfterService() ? 'Collect after service' : 'Total' }}</td><td class="text-end f-w-600">{{ $booking->total_label }}</td></tr>
+                                @unless ($payment->isDueAfterService())
+                                    <tr><td colspan="2" class="text-end f-light" data-payment-position>{{ $payment->isStopped() ? $payment->afterCancellingForStaff() : $booking->paymentMethodLabel().': '.mb_strtolower($payment->label()) }}</td></tr>
+                                @endunless
                             </tfoot>
                         </table>
                     </div>
@@ -126,6 +129,7 @@
                             <textarea id="decline-reason" rows="3" class="form-control @error('reason') is-invalid @enderror" wire:model="reason" placeholder="The customer is shown exactly this text."></textarea>
                             @error('reason')<div class="d-block invalid-feedback">{{ $message }}</div>@enderror
                         </div>
+                        <p class="f-light f-12 mt-2 mb-0">{{ $payment->beforeCancellingForStaff() }}</p>
                         <div class="d-flex gap-2 mt-3">
                             <button type="button" class="btn btn-danger" wire:click="move({{ Js::from(BookingStatus::Declined->value) }})">Confirm decline</button>
                             <button type="button" class="btn btn-light" wire:click="cancelDecline">Cancel</button>
@@ -153,6 +157,7 @@
                                 <textarea id="cancelReason" rows="3" maxlength="500" class="form-control @error('cancelReason') is-invalid @enderror" wire:model="cancelReason" placeholder="5 to 500 characters. The customer is shown exactly this text."></textarea>
                                 @error('cancelReason')<div class="d-block invalid-feedback">{{ $message }}</div>@enderror
                             </div>
+                            <p class="f-light f-12 mt-2 mb-0">{{ $payment->beforeCancellingForStaff() }}</p>
                             <div class="d-flex gap-2 mt-3">
                                 <button type="button" class="btn btn-danger" wire:click="cancelBooking" wire:loading.attr="disabled">Confirm cancellation</button>
                                 <button type="button" class="btn btn-light" wire:click="stopCancel">Keep booking</button>

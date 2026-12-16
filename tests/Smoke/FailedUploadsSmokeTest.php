@@ -16,10 +16,12 @@ use Livewire\Component;
 use Livewire\Features\SupportFileUploads\WithFileUploads;
 use Livewire\Livewire;
 use Modules\Admin\Banner\Livewire\HomeBannerForm;
+use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Setting\Livewire\BusinessSettingsForm;
 use Modules\Seller\Account\Livewire\KycDocuments;
 use Modules\Seller\Catalog\Livewire\ItemForm;
 use Modules\Seller\Catalog\Livewire\ItemList;
+use Modules\Seller\Catalog\Livewire\ItemVariants;
 use Modules\Seller\Marketing\Livewire\CouponForm;
 use Modules\Seller\Store\Livewire\StoreStorefrontForm;
 use Modules\Seller\Store\Livewire\StoreView;
@@ -202,8 +204,41 @@ final class FailedUploadsSmokeTest extends TestCase
             }
         }
 
-        sort($bare);
-        // The category forms are still to be moved over.
-        $this->assertSame(['HandlesCategoryImage.php', 'WithGuardedUploads.php'], $bare);
+        $this->assertSame(['WithGuardedUploads.php'], $bare);
+    }
+
+    public function test_a_category_image_that_failed_blocks_saving_until_it_is_removed(): void
+    {
+        Livewire::actingAs($this->marketplaceAdmin)->test(CategoryForm::class, ['id' => $this->marketplaceCategory->id])
+            ->set('form.name', 'Renamed Category')
+            ->set('image', $this->tooBig())
+            ->assertHasErrors('image')->assertSee($this->message('1 MB'))->assertSeeHtml('data-clear-upload')
+            ->call('submit')->assertHasErrors('image')->assertNoRedirect()
+            ->call('clearFailedUpload', 'image')->assertHasNoErrors()
+            ->call('submit')->assertHasNoErrors()->assertRedirect();
+        $this->assertSame('Renamed Category', $this->marketplaceCategory->refresh()->name);
+    }
+
+    /** A file the browser can pick but no one can preview must not break the page. */
+    public function test_a_file_that_is_not_an_image_shows_the_fields_message(): void
+    {
+        $this->item->forceFill(['product_type' => 'variable'])->save();
+        $pdf = UploadedFile::fake()->create('scan.pdf', 20, 'application/pdf');
+        $words = 'The variation image must be a JPG, PNG or WEBP image.';
+
+        Livewire::actingAs($this->owner)->test(ItemVariants::class, ['itemId' => $this->item->id])
+            ->call('add')
+            ->set('image', $pdf)->assertHasErrors('image')->assertSee($words)->assertSeeHtml('data-clear-upload')
+            ->call('save')->assertHasErrors('image')
+            ->call('clearFailedUpload', 'image')->assertHasNoErrors('image')->assertSet('image', null)
+            ->set('image', UploadedFile::fake()->image('ok.jpg', 60, 60))->assertHasNoErrors('image')->assertSeeHtml('alt="New image"');
+    }
+
+    /** Put straight into the tiles, past the picker that checks each file. */
+    public function test_a_photo_tile_without_a_preview_does_not_break_the_item_form(): void
+    {
+        Livewire::actingAs($this->owner)->test(ItemForm::class, ['id' => $this->item->id])
+            ->set('newPhotos.n9', UploadedFile::fake()->create('scan.pdf', 20, 'application/pdf'))
+            ->set('photoOrder', ['n9'])->assertOk()->assertSee('scan.pdf');
     }
 }

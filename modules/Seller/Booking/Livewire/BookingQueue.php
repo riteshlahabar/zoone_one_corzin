@@ -59,7 +59,7 @@ final class BookingQueue extends DataTable
                 Column::text('package_name', 'Package'),
                 Column::dateTime('starts_at', 'Starts')->sortable(),
                 Column::badge('location', 'Where'),
-                Column::money('total_paise', 'Total')->sortable(),
+                Column::text('total_label', 'Total')->sortable('total_paise')->alignEnd(),
                 Column::badge('status', 'Status'),
             ])
             ->filters([Filter::select('stage', 'Stage', self::STAGES)->custom()])

@@ -63,7 +63,12 @@ class PayoutLine extends Model
         return Money::fromPaise((int) $this->net_paise);
     }
 
-    /** @return array<string, int> The snapshot an order contributes. */
+    /** @return array<string, int|null> The snapshot one sale contributes. */
+    public static function attributesFrom(Order|Booking $sale): array
+    {
+        return $sale instanceof Booking ? self::attributesFromBooking($sale) : self::attributesFromOrder($sale);
+    }
+
     /** A completed booking (requirement 8.4): settled like an order, store by store. */
     public static function attributesFromBooking(Booking $booking): array
     {

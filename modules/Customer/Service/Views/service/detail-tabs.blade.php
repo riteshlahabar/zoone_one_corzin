@@ -37,7 +37,7 @@
                 <p>{{ $review->body }}</p>
             </div>
         @empty
-            <p>No reviews yet. Be the first to book and review this provider.</p>
+            <p>No reviews yet.</p>
         @endforelse
     </div>
 @endif

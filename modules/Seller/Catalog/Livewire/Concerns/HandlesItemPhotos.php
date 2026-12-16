@@ -11,6 +11,7 @@ use App\Models\Item;
 use App\Support\ItemPhotoUrl;
 use Illuminate\Http\UploadedFile;
 use Livewire\Attributes\Locked;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
  * The Photos section of the seller item form: pick several files, see
@@ -183,7 +184,7 @@ trait HandlesItemPhotos
         foreach ($this->photoOrder as $token) {
             if (($this->newPhotos[$token] ?? null) instanceof UploadedFile) {
                 $file = $this->newPhotos[$token];
-                $tiles[] = ['token' => $token, 'url' => method_exists($file, 'temporaryUrl') ? $file->temporaryUrl() : null,
+                $tiles[] = ['token' => $token, 'url' => $file instanceof TemporaryUploadedFile && $file->isPreviewable() ? $file->temporaryUrl() : null,
                     'name' => $file->getClientOriginalName()];
             } elseif (isset($this->storedPhotos[$token])) {
                 $tiles[] = ['token' => $token, 'url' => ItemPhotoUrl::for($this->storedPhotos[$token]), 'name' => 'Saved photo'];

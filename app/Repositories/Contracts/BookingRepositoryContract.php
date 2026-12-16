@@ -50,7 +50,13 @@ interface BookingRepositoryContract
     public function earningsTotals(int $sellerId, ?\DateTimeInterface $from = null, ?\DateTimeInterface $to = null): EarningsTotals;
 
     /**
-     * Every booking for the admin's report. shown_commission_paise and
+     * Completed bookings of the window no settlement has claimed, oldest first
+     * (requirement 9.3) — the bookings half of OrderRepository::unsettledDeliveredQuery().
+     */
+    public function unsettledCompletedQuery(int $sellerId, \DateTimeInterface $from, \DateTimeInterface $to): Builder;
+
+    /**
+     * Every booking for the admin's list and report. shown_commission_paise and
      * shown_payout_paise are empty on one that is cancelled, declined or not yet
      * paid for online (point 79).
      */

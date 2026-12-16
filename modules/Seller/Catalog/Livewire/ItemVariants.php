@@ -104,6 +104,12 @@ final class ItemVariants extends Component
     public function updatedImage(): void
     {
         $this->removeImage = false;
+        $product = $this->productOrFail();
+
+        // Said as soon as the file is picked; save() checks it again.
+        if ($product->isVariable()) {
+            $this->validateOnly('image', $this->rules($product), $this->messages($product));
+        }
     }
 
     public function cancel(): void

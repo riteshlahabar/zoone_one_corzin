@@ -54,7 +54,7 @@ class BookingReport extends DataTable
                 Column::dateTime('starts_at', 'Scheduled')->sortable(),
                 Column::badge('status', 'Status')->sortable(),
                 Column::text('payment_method', 'Payment'),
-                Column::money('total_paise', 'Total')->sortable(),
+                Column::text('total_label', 'Total')->sortable('total_paise')->alignEnd(),
                 Column::badge('commission_stage', 'Commission status'),
                 Column::money('shown_commission_paise', 'Commission')->sortable(),
                 Column::money('shown_payout_paise', 'Provider earns')->sortable(),

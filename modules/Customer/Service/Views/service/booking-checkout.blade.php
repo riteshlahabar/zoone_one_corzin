@@ -92,7 +92,7 @@
                     <div class="row"><span>Coupon {{ $coupon->coupon->code }}</span><b>&minus; {{ $coupon->discount->format() }}</b></div>
                 @endif
                 <div class="rule"></div>
-                <div class="total"><span>{{ $payOnline && $canPayOnline ? 'Amount to pay now' : 'Amount to pay after service' }}</span><strong>{{ $money($total) }}</strong></div>
+                <div class="total"><span>{{ $payOnline && $canPayOnline ? 'Amount to pay now' : 'Amount to pay after service' }}</span><strong>{{ $service->isQuotationOnly() ? \App\Models\Booking::PRICE_ON_QUOTATION : $money($total) }}</strong></div>
                 @if ($service->isQuotationOnly())
                     <div class="note">The provider sends you a quotation. You accept it before the booking is confirmed.</div>
                 @endif
