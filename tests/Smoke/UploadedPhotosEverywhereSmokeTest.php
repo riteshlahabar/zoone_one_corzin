@@ -115,7 +115,7 @@ final class UploadedPhotosEverywhereSmokeTest extends TestCase
     {
         Livewire::actingAs($this->owner)->test(ItemList::class)
             ->assertSee('Image')
-            ->assertSeeHtml('<img src="'.$this->url('product').'" alt="Coffee beans" width="40" height="40"');
+            ->assertSeeHtml('<img src="'.$this->url('product').'" alt="Coffee beans"');
 
         $this->product->update(['image_path' => 'javascript:alert(1)']);
 

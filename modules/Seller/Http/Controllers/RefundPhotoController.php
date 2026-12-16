@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Seller\Http\Controllers;
 
 use App\Repositories\Contracts\RefundRequestRepositoryContract;
-use Illuminate\Support\Facades\Storage;
+use App\Support\PrivateFile;
 use Modules\Seller\Shell\CurrentStore;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -17,8 +17,7 @@ final class RefundPhotoController
         $request = $requests->findForSeller($id, (int) $store->orFail()->id);
 
         abort_if($request === null || $request->photo_path === null, 404);
-        abort_unless(Storage::disk('local')->exists($request->photo_path), 404);
 
-        return Storage::disk('local')->response($request->photo_path, 'refund-'.$request->id.'.'.pathinfo($request->photo_path, PATHINFO_EXTENSION));
+        return PrivateFile::response($request->photo_path, 'refund-'.$request->id.'.'.pathinfo($request->photo_path, PATHINFO_EXTENSION));
     }
 }

@@ -1,23 +1,29 @@
 {{-- One KYC document card. Expects: $seller, $type (SellerDocumentType), $document (?SellerDocument),
      $required (bool, per KycRequirement for this store). --}}
 @php
+    // The popup's attributes; the bag prints them as they are, so each value is escaped here.
+    $viewer = new \Illuminate\View\ComponentAttributeBag($document === null ? [] : array_map('e', [
+        'data-viewer' => $type->label(),
+        'data-viewer-group' => 'kyc',
+        'data-viewer-type' => $document->isImage() ? 'image' : 'pdf',
+        'data-viewer-note' => $document->original_name.' · '.$document->sizeForHumans(),
+    ]));
     $url = $document ? (isset($kycAccountId) ? route('admin.vendor.document', ['account' => $kycAccountId, 'document' => $document->id]) : route('admin.seller.document', ['seller' => $seller->id, 'document' => $document->id])) : null;
 @endphp
-<div class="card h-100 mb-0 border shadow-none" data-kyc-card="{{ $type->value }}">
+<div class="card h-100 mb-0 border shadow-none" data-kyc-card="{{ $type->value }}" data-viewer-scope>
     <div class="d-flex align-items-center justify-content-center bg-light rounded-top overflow-hidden"
         style="height: 150px;">
         @if ($document === null)
             <i class="fa-regular fa-file f-36 f-light" aria-hidden="true"></i>
         @elseif ($document->isImage())
-            <img src="{{ $url }}" alt="{{ $type->label() }} preview" loading="lazy"
-                class="w-100 h-100" style="object-fit: cover; cursor: zoom-in;"
-                wire:click="openDocument({{ $document->id }})">
+            <a href="{{ $url }}" class="zv-thumb w-100 h-100" aria-label="View {{ $type->label() }}" {{ $viewer }}>
+                <img src="{{ $url }}" alt="{{ $type->label() }} preview" loading="lazy"
+                    class="w-100 h-100" style="object-fit: cover;"></a>
         @else
-            <button type="button" class="btn btn-link text-danger" wire:click="openDocument({{ $document->id }})"
-                aria-label="Open {{ $type->label() }}">
+            <a href="{{ $url }}" class="btn btn-link text-danger text-decoration-none flex-column" aria-label="View {{ $type->label() }}" {{ $viewer }}>
                 <i class="fa-solid fa-file-pdf" style="font-size: 3rem;" aria-hidden="true"></i>
                 <span class="d-block f-12 mt-1">PDF</span>
-            </button>
+            </a>
         @endif
     </div>
 
@@ -43,13 +49,11 @@
 
     @if ($document)
         <div class="card-footer p-3 d-flex flex-wrap gap-2 align-items-center">
-            <button type="button" class="btn btn-sm btn-outline-info" wire:click="openDocument({{ $document->id }})"
-                data-kyc-open>
-                Open
-            </button>
+            <a href="{{ $url }}" class="btn btn-sm btn-outline-info" aria-label="View {{ $type->label() }}"
+                {{ $viewer }} data-kyc-open>View</a>
             @unless ($document->isVerified())
                 <button type="button" class="btn btn-sm btn-primary" wire:click="verifyDocument({{ $document->id }})"
-                    data-kyc-verify>
+                    data-kyc-verify data-viewer-action="verify">
                     Verify
                 </button>
             @endunless
@@ -60,12 +64,12 @@
                 </button>
             @elseif (! $document->isRejected())
                 <button type="button" class="btn btn-xs btn-link text-danger p-0 ms-auto"
-                    wire:click="askRejectDocument({{ $document->id }})" data-kyc-reject>
+                    wire:click="askRejectDocument({{ $document->id }})" data-kyc-reject data-viewer-action="reject">
                     Reject
                 </button>
             @endif
 
-            @if ($rejectingDocumentId === $document->id && $viewingDocumentId === null)
+            @if ($rejectingDocumentId === $document->id)
                 @include('admin::seller.kyc-reject-form')
             @endif
         </div>

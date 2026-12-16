@@ -45,7 +45,14 @@
         <div class="detail-layout">
             <div>
                 <div class="gallery">
-                    <div class="gallery-main"><img :src="photo" alt="{{ $service->name }}"></div>
+                    <div class="gallery-main">
+                        @if ($photos->first() === $placeholder)
+                            <img src="{{ $placeholder }}" alt="{{ $service->name }}">
+                        @else
+                            <a href="{{ $photos->first() }}" :href="photo" style="display:block;height:100%;cursor:zoom-in" aria-label="View {{ $service->name }} larger"
+                                data-viewer="{{ $service->name }}" data-viewer-items="{{ $photos->toJson() }}"><img src="{{ $photos->first() }}" :src="photo" alt="{{ $service->name }}"></a>
+                        @endif
+                    </div>
                     @if ($photos->count() > 1)
                         <div class="thumbs">
                             @foreach ($photos as $photo)

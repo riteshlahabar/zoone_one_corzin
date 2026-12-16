@@ -75,8 +75,8 @@
             {{-- Preview before submitting (rule 5); a new pick replaces it, Remove clears it. --}}
             @if ($photo instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile && $photo->isPreviewable() && ! $errors->has('photo'))
                 <div wire:loading.remove wire:target="photo" style="margin-top:8px;display:flex;align-items:center;gap:10px">
-                    <img src="{{ $photo->temporaryUrl() }}" alt="Selected photo preview"
-                        style="width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line, #ddd)">
+                    <x-viewer.thumb :src="$photo->temporaryUrl()" title="Selected photo" alt="Selected photo preview"
+                        style="width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line, #ddd)" />
                     <button type="button" class="secondary" wire:click="$set('photo', null)">Remove</button>
                 </div>
             @endif

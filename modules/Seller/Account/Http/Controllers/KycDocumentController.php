@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Seller\Account\Http\Controllers;
 
 use App\Models\SellerDocument;
-use Illuminate\Support\Facades\Storage;
+use App\Support\PrivateFile;
 use Modules\Seller\Shell\CurrentStore;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -33,8 +33,6 @@ final class KycDocumentController
             ->where('seller_account_id', $account->id)
             ->findOrFail($document);
 
-        abort_unless(Storage::disk('local')->exists($record->path), 404);
-
-        return Storage::disk('local')->response($record->path, $record->original_name);
+        return PrivateFile::response($record->path, $record->original_name);
     }
 }

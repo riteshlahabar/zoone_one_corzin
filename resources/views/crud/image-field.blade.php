@@ -22,10 +22,10 @@
 <div class="w-100">
     <div class="d-flex align-items-center gap-3 mb-2 flex-wrap">
         @if ($newUrl)
-            <img src="{{ $newUrl }}" alt="New {{ strtolower($field->label) }} preview" class="rounded border" style="{{ $shape }};object-fit:cover">
+            <x-viewer.thumb :src="$newUrl" :title="'New '.strtolower($field->label)" class="rounded border" style="{{ $shape }};object-fit:cover" />
             <span class="f-12">New image — saved when you save the form.</span>
         @elseif ($savedUrl)
-            <img src="{{ $savedUrl }}" alt="Current {{ strtolower($field->label) }}" class="rounded border" style="{{ $shape }};object-fit:cover">
+            <x-viewer.thumb :src="$savedUrl" :title="'Current '.strtolower($field->label)" class="rounded border" style="{{ $shape }};object-fit:cover" />
             @if ($removeFlag !== null)
                 <button type="button" class="btn btn-sm btn-outline-danger" wire:click="$set('{{ $removeFlag }}', true)">Remove</button>
             @endif

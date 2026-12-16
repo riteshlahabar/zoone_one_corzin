@@ -5,12 +5,14 @@
     $openUpload = "openUpload('{$type->value}')";
 @endphp
 <x-panel.document-row :type="$type" :document="$document" :url="$url" :hint="$type->hint()"
-    :required="$type->isRequired()" wire:key="kyc-{{ $type->value }}" data-kyc-row="{{ $type->value }}">
+    :required="$type->isRequired()" group="kyc" wire:key="kyc-{{ $type->value }}" data-kyc-row="{{ $type->value }}">
     @if ($document === null)
         <x-panel.action-button kind="add" :subject="$type->label()" :loading="$openUpload"
             data-kyc-action="add" wire:click="{{ $openUpload }}" />
     @else
-        <x-panel.action-button kind="view" :subject="$type->label()" :href="$url" target="_blank" data-kyc-action="view" />
+        <x-panel.action-button kind="view" :subject="$type->label()" :href="$url" data-kyc-action="view"
+            :data-viewer="$type->label()" :data-viewer-type="$document->isImage() ? 'image' : 'pdf'"
+            :data-viewer-note="$document->original_name" data-viewer-group="kyc" />
         <x-panel.action-button kind="edit" :subject="$type->label()" :loading="$openUpload"
             data-kyc-action="edit" wire:click="{{ $openUpload }}" />
         <x-panel.action-button kind="delete" :subject="$type->label()" :loading="'rowAction(\'delete\', '.$document->id.')'"

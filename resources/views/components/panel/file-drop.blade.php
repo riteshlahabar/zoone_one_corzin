@@ -43,7 +43,7 @@
     @if ($chosen)
         <div class="filechosen" x-show="! sending">
             @if ($chosen->isPreviewable())
-                <img src="{{ $chosen->temporaryUrl() }}" alt="Selected document preview">
+                <x-viewer.thumb :src="$chosen->temporaryUrl()" :title="$chosen->getClientOriginalName()" alt="Selected document preview" />
             @else
                 <span class="docicon tone-danger"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i></span>
             @endif

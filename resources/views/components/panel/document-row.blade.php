@@ -4,10 +4,12 @@
 
      type: SellerDocumentType, for the name, icon and colour. document: the upload,
      or null when there is none. url: the authorised route that streams the file;
-     the only address a thumbnail ever uses, so a private file stays private. --}}
-@props(['type', 'document' => null, 'url' => null, 'required' => false, 'hint' => null])
+     the only address a thumbnail ever uses, so a private file stays private. The
+     thumbnail opens in the viewer popup. group: see x-viewer.thumb. --}}
+@props(['type', 'document' => null, 'url' => null, 'group' => null, 'required' => false, 'hint' => null])
 @php
     $isPdf = $document !== null && ! $document->isImage();
+    $iconTag = $document !== null && $url ? 'a' : 'span';
     $tone = match (true) {
         $document === null => 'secondary',
         $document->isVerified() => 'success',
@@ -17,13 +19,13 @@
     $statusIcon = ['secondary' => 'fa-circle-minus', 'success' => 'fa-circle-check', 'danger' => 'fa-circle-xmark', 'warning' => 'fa-clock'][$tone];
 @endphp
 <div {{ $attributes->class(['docrow', 'is-missing' => $document === null]) }}>
-    <span class="docicon tone-{{ $isPdf ? 'danger' : $type->colour() }}">
+    <{{ $iconTag }} class="docicon tone-{{ $isPdf ? 'danger' : $type->colour() }}" @if ($iconTag === 'a') href="{{ $url }}" aria-label="View {{ $type->label() }}" data-viewer="{{ $type->label() }}" data-viewer-type="{{ $isPdf ? 'pdf' : 'image' }}" data-viewer-note="{{ $document->original_name }}" @if ($group) data-viewer-group="{{ $group }}" @endif @endif>
         <i class="fa-solid {{ $isPdf ? 'fa-file-pdf' : $type->icon() }}" aria-hidden="true"></i>
         @if ($document?->isImage() && $url)
             {{-- A photo that cannot be read leaves the icon under it. --}}
             <img src="{{ $url }}" alt="" loading="lazy" onerror="this.remove()">
         @endif
-    </span>
+    </{{ $iconTag }}>
 
     <div class="docbody">
         <div class="docname">

@@ -22,8 +22,9 @@
 .main-photo{position:relative;min-height:480px;border-radius:var(--radius);background:linear-gradient(145deg,var(--surface),var(--orange-soft));display:grid;place-items:center;overflow:hidden}
 .main-photo:before{content:"";position:absolute;width:390px;height:390px;border:1px solid rgba(64,33,143,.07);border-radius:50%;box-shadow:0 0 0 35px rgba(64,33,143,.03),0 0 0 75px rgba(245,130,0,.03)}
 .main-photo img{position:relative;z-index:1;width:88%;height:420px;object-fit:contain;mix-blend-mode:multiply;transition:transform .35s}
+.main-photo .photo-link{display:grid;place-items:center;width:100%;position:relative;z-index:1;cursor:zoom-in}
 .main-photo:hover img{transform:scale(1.045)}
-.zoom-note{position:absolute;z-index:2;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:30px;padding:8px 14px;color:var(--muted);font-size:11px;white-space:nowrap}
+.zoom-note{pointer-events:none;position:absolute;z-index:2;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:30px;padding:8px 14px;color:var(--muted);font-size:11px;white-space:nowrap}
 
 /* --- The buy panel ----------------------------------------------------- */
 .product-info{padding:27px 28px 25px;background:var(--white);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow)}

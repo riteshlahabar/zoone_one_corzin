@@ -53,20 +53,20 @@
                                     <td><span class="badge badge-light-{{ $store->status->colour() }}">{{ $store->status->label() }}</span>
                                         <span class="badge badge-light-{{ $store->is_published ? 'success' : 'secondary' }}">{{ $store->is_published ? 'Published' : 'Unpublished' }}</span>
                                         <div class="crud-under">{{ ($store->revenue_model ?? \App\Enums\RevenueModel::SubscriptionCommission)->label() }}</div></td>
-                                    <td class="f-12" data-fssai-review="{{ $store->id }}">
+                                    <td class="f-12" data-fssai-review="{{ $store->id }}" data-viewer-scope>
                                         {{-- Requirements 5.7, 11.9: review submitted FSSAI details. --}}
                                         @if ($store->businessType() !== \App\Enums\BusinessType::Food)
                                             —
                                         @else
                                             {{ $store->fssai ?: 'No number' }}
                                             @if ($doc = $store->fssaiDocument)
-                                                · <a href="{{ route('admin.vendor.document', ['account' => $account->id, 'document' => $doc->id]) }}" target="_blank">View</a>
+                                                · <a href="{{ route('admin.vendor.document', ['account' => $account->id, 'document' => $doc->id]) }}" aria-label="View FSSAI licence" data-viewer="FSSAI licence — {{ $store->store_name }}" data-viewer-type="{{ $doc->isImage() ? 'image' : 'pdf' }}" data-viewer-note="{{ $doc->original_name }}">View</a>
                                                 · <span class="badge badge-light-{{ $doc->verified_at ? 'success' : ($doc->rejected_at ? 'danger' : 'warning') }}">{{ $doc->verified_at ? 'Verified' : ($doc->rejected_at ? 'Rejected' : 'To review') }}</span>
                                                 @unless ($doc->verified_at)
-                                                    <button type="button" class="btn btn-xs btn-outline-success" wire:click="verifyFssai({{ $doc->id }})">Verify</button>
+                                                    <button type="button" class="btn btn-xs btn-outline-success" wire:click="verifyFssai({{ $doc->id }})" data-viewer-action="verify">Verify</button>
                                                 @endunless
                                                 @unless ($doc->rejected_at)
-                                                    <button type="button" class="btn btn-xs btn-outline-danger" wire:click="$set('fssaiRejectId', {{ $doc->id }})">Reject</button>
+                                                    <button type="button" class="btn btn-xs btn-outline-danger" wire:click="$set('fssaiRejectId', {{ $doc->id }})" data-viewer-action="reject">Reject</button>
                                                 @endunless
                                                 @if ($fssaiRejectId === $doc->id)
                                                     <form wire:submit="rejectFssai" class="mt-1" novalidate>

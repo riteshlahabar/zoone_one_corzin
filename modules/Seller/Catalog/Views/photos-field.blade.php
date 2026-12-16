@@ -31,8 +31,8 @@
                 } dragging = null">
                 <div class="position-relative">
                     @if ($tile['url'])
-                        <img src="{{ $tile['url'] }}" alt="{{ $tile['name'] }}" class="img-fluid rounded"
-                            style="height: 110px; width: 100%; object-fit: cover">
+                        <x-viewer.thumb :src="$tile['url']" :title="$tile['name']" group="item-photos" link-class="w-100" class="img-fluid rounded"
+                            style="height: 110px; width: 100%; object-fit: cover" />
                     @else
                         <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 110px">
                             <i class="fa-solid fa-image f-light"></i></div>

@@ -44,7 +44,7 @@
                             <td>
                                 <div class="d-flex align-items-center gap-2">
                                     @if ($store->logoUrl())
-                                        <img src="{{ $store->logoUrl() }}" alt="" width="36" height="36" class="rounded object-fit-cover flex-shrink-0" loading="lazy">
+                                        <x-viewer.thumb :src="$store->logoUrl()" :title="$store->store_name.' logo'" alt="" link-class="flex-shrink-0" width="36" height="36" class="rounded object-fit-cover" loading="lazy" />
                                     @else
                                         <span class="rounded bg-light d-inline-grid flex-shrink-0" style="width:36px;height:36px;place-items:center"><i class="fa-solid fa-store f-light"></i></span>
                                     @endif

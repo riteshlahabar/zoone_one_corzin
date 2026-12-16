@@ -17,8 +17,8 @@ use Tests\Smoke\Concerns\BuildsASellerStore;
 use Tests\TestCase;
 
 /**
- * Admin KYC cards: one card per document type, Open shows the file in an
- * in-page modal, and the document route streams it inline, admin-only and
+ * Admin KYC cards: one card per document type, View shows the file in the
+ * shared popup on the page, and the document route streams it inline, admin-only and
  * scoped to the seller under review.
  *
  *   php artisan test --testsuite=Smoke
@@ -71,34 +71,32 @@ final class AdminKycCardsSmokeTest extends TestCase
             ->assertSee('Waived: this store was approved before back sides were required.');
     }
 
-    public function test_open_shows_the_modal_and_verify_works_inside_it(): void
+    public function test_view_opens_the_popup_which_offers_the_cards_verify_and_reject(): void
     {
         $document = $this->paper(SellerDocumentType::AadhaarBack);
-        $document->forceFill(['verified_at' => null])->save();
+        $document->forceFill(['verified_at' => null, 'original_name' => 'a"><b>.pdf'])->save();
 
-        Livewire::actingAs($this->admin)->test(SellerReview::class, ['id' => $this->store->id])
-            ->assertDontSee('data-kyc-viewer', false)
-            ->call('openDocument', $document->id)
-            ->assertSet('viewingDocumentId', $document->id)
-            ->assertSee('data-kyc-viewer', false)
-            ->assertSee('<iframe', false)
-            ->assertSee('data-kyc-modal-verify', false)
+        $html = Livewire::actingAs($this->admin)->test(SellerReview::class, ['id' => $this->store->id])
+            ->assertSeeHtml('data-viewer="'.SellerDocumentType::AadhaarBack->label().'" data-viewer-group="kyc" data-viewer-type="pdf"')
+            ->assertSeeHtml('href="'.$this->url((int) $this->store->id, $document->id).'"')
+            ->assertSeeHtml('data-viewer-scope')
+            ->assertSeeHtml('data-viewer-action="verify"')
+            ->assertSeeHtml('data-viewer-action="reject"')
+            ->assertDontSee('a"><b>', false)
             ->call('verifyDocument', $document->id)
-            ->assertDontSee('data-kyc-modal-verify', false)
-            ->call('closeDocument')
-            ->assertSet('viewingDocumentId', null)
-            ->assertDontSee('data-kyc-viewer', false);
+            ->assertDontSeeHtml('data-viewer-action="verify"')
+            ->html();
 
+        $this->assertStringNotContainsString('target="_blank"', $html);
         $this->assertTrue($document->fresh()->isVerified());
     }
 
-    public function test_reject_from_the_modal_needs_a_reason(): void
+    public function test_reject_needs_a_reason(): void
     {
         $document = $this->paper(SellerDocumentType::BankProof);
         $document->forceFill(['verified_at' => null])->save();
 
         Livewire::actingAs($this->admin)->test(SellerReview::class, ['id' => $this->store->id])
-            ->call('openDocument', $document->id)
             ->call('askRejectDocument', $document->id)
             ->call('rejectDocument')
             ->assertHasErrors(['documentReason' => 'required'])
@@ -109,13 +107,12 @@ final class AdminKycCardsSmokeTest extends TestCase
         $this->assertTrue($document->fresh()->isRejected());
     }
 
-    public function test_another_sellers_document_cannot_be_opened_or_verified(): void
+    public function test_another_sellers_document_is_not_listed_or_verified(): void
     {
         $rival = $this->buildRivalDocument();
 
         Livewire::actingAs($this->admin)->test(SellerReview::class, ['id' => $this->store->id])
-            ->call('openDocument', $rival->id)
-            ->assertSet('viewingDocumentId', null)
+            ->assertDontSeeHtml('/documents/'.$rival->id.'"')
             ->call('verifyDocument', $rival->id);
 
         $this->assertNull($rival->fresh()->verified_at);

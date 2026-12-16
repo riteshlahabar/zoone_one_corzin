@@ -1,5 +1,6 @@
 {{-- Reason box for rejecting one KYC paper (ReviewsKycDocuments::rejectDocument). --}}
-<form wire:submit="rejectDocument" novalidate class="w-100 mt-2" data-crud-field="documentReason">
+<form wire:submit="rejectDocument" novalidate class="w-100 mt-2" data-crud-field="documentReason"
+    x-data x-init="$el.querySelector('input').focus()">
     <label class="form-label" for="field-documentReason">
         Reason shown to the seller
         <span class="text-danger" aria-hidden="true">*</span>
