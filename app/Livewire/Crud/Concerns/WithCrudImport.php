@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Livewire\Crud\Concerns;
 
 use App\Livewire\Concerns\WithGuardedUploads;
+use App\Livewire\Crud\Import\ImportRefusal;
 use App\Livewire\Crud\Import\ImportResult;
 use App\Livewire\Crud\Import\ImportSampleWriter;
 use App\Livewire\Crud\ImportHandler;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
+use Livewire\Attributes\Locked;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -32,6 +33,10 @@ trait WithCrudImport
     public array $importErrors = [];
 
     public ?string $importSummary = null;
+
+    /** Why the whole file was refused, shown inside the open import window. */
+    #[Locked]
+    public ?string $importFailure = null;
 
     /** @return array<string, mixed> Rules keyed by the import column name. */
     abstract protected function importRules(): array;
@@ -57,7 +62,7 @@ trait WithCrudImport
 
     public function openImport(): void
     {
-        $this->reset(['importErrors', 'importSummary', 'importFile', 'failedUploads']);
+        $this->reset(['importErrors', 'importSummary', 'importFailure', 'importFile', 'failedUploads']);
         $this->showImport = true;
     }
 
@@ -66,9 +71,16 @@ trait WithCrudImport
         $this->showImport = false;
     }
 
+    /** Another file: the last refusal was not about this one. */
+    public function updatedImportFile(): void
+    {
+        $this->importFailure = null;
+    }
+
     public function import(): void
     {
         $this->notice = null;
+        $this->importFailure = null;
         $this->runImport();
         $this->showFlashOnTable();
     }
@@ -90,9 +102,13 @@ trait WithCrudImport
         try {
             $rows = $handler->parse($this->importFile, $config->importColumns, $config->optionalImportColumns);
             $result = $handler->validateRows($rows, $this->importRules(), $this->importMessages());
-        } catch (RuntimeException $e) {
-            $this->importSummary = null;
-            session()->flash('error', $e->getMessage());
+        } catch (Throwable $e) {
+            // A wrong file is the user's to fix; only a surprise is logged.
+            if (! ImportRefusal::isOurs($e)) {
+                report($e);
+            }
+
+            $this->refuseImport(ImportRefusal::message($e));
 
             return;
         }
@@ -114,7 +130,7 @@ trait WithCrudImport
             $written = DB::transaction(fn (): int => $this->persistImportRows($result->validRows));
         } catch (Throwable $e) {
             report($e);
-            session()->flash('error', 'The import failed and nothing was saved: '.$e->getMessage());
+            $this->refuseImport('The import failed and nothing was saved: '.ImportRefusal::message($e));
 
             return;
         }
@@ -124,6 +140,14 @@ trait WithCrudImport
         $this->resetPage();
 
         session()->flash('success', "{$written} ".str('row')->plural($written).' imported.');
+    }
+
+    /** Said inside the window, which stays open: a notice on the page would sit behind it. */
+    private function refuseImport(string $message): void
+    {
+        $this->reset(['importErrors', 'importSummary']);
+        $this->importFailure = $message;
+        $this->dispatch('import-refused');
     }
 
     /**

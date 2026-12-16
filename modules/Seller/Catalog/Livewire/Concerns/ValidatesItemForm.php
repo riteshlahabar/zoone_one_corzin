@@ -145,12 +145,18 @@ trait ValidatesItemForm
     /** @return list<Field> */
     private function productPageFields(): array
     {
+        $food = $this->foodForm();
+
         return [
             Field::textarea('description', 'Description')->width(6)->rows(6)
-                ->placeholder('Fresh, crisp capsicum picked this morning from farms near Nashik.')
+                ->placeholder($food
+                    ? 'Paneer cubes cooked in a buttery tomato gravy, served with two rotis.'
+                    : 'Fresh, crisp capsicum picked this morning from farms near Nashik.')
                 ->hint('Optional, but items with a description sell better.'),
             Field::textarea('specifications', 'Other specifications')->width(6)->rows(6)
-                ->placeholder("Brand: Farm Fresh\nWeight: 500 g\nOrigin: Nashik")
+                ->placeholder($food
+                    ? "Serves: 1 person\nSpice level: Medium\nContains: Milk, nuts"
+                    : "Brand: Farm Fresh\nWeight: 500 g\nOrigin: Nashik")
                 ->hint('Optional, besides the specifications above. One per line as "Label: Value".'),
             Field::textarea('return_policy', 'Return policy for this item')->width(6)->rows(3)
                 ->placeholder('Not returnable — perishable')

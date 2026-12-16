@@ -1,6 +1,7 @@
 {{-- Import panel, shown by WithCrudImport. Nothing is written unless every row
      passes, so the user always gets the whole file or none of it. --}}
-<div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.5)" role="dialog">
+<div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.5)" role="dialog"
+    x-data x-on:import-refused.window="$el.querySelector('[data-import-failure]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
@@ -9,6 +10,12 @@
             </div>
 
             <div class="modal-body">
+                @if ($importFailure)
+                    <div class="alert alert-danger dark" role="alert" data-import-failure>
+                        <p class="mb-0">{{ $importFailure }}</p>
+                    </div>
+                @endif
+
                 <p class="f-light">
                     Upload a CSV, XLSX or XLS file with these columns, in any order:
                 </p>
@@ -30,6 +37,16 @@
                     @include('crud.clear-failed-upload', ['model' => 'importFile'])
                     <div wire:loading wire:target="importFile" class="form-text">Reading the file…</div>
                 </div>
+
+                @if ($config->hasImportSample())
+                    <div class="mb-3">
+                        <button type="button" class="btn btn-outline-primary btn-sm" wire:click="downloadImportSample"
+                            wire:loading.attr="disabled" wire:target="downloadImportSample" data-import-window-sample>
+                            <i class="fa-solid fa-download" aria-hidden="true"></i> Download sample Excel
+                        </button>
+                        <div class="form-text">Fill in this file with your own rows, then choose it above.</div>
+                    </div>
+                @endif
 
                 @if ($importSummary)
                     <div class="alert alert-warning dark" role="alert">
