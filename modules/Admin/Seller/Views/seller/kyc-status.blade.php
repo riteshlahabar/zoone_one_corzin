@@ -7,5 +7,5 @@
     <span class="badge badge-light-danger" data-kyc-status="rejected">Rejected</span>
     <span class="d-block f-12 text-danger mt-1">{{ $document->rejection_reason }}</span>
 @else
-    <span class="badge badge-light-warning" data-kyc-status="pending">Pending</span>
+    <span class="badge badge-light-warning" data-kyc-status="pending">{{ $document->statusLabel() }}</span>
 @endif

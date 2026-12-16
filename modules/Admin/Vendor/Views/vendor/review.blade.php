@@ -111,9 +111,12 @@
                                 <button type="button" class="btn btn-success" wire:click="askFor('reactivate')">Reactivate with a note</button>
                             @endif
                         </div>
-                        @if ($kycUnmet !== [] && $account->status === \App\Enums\SellerStatus::Pending)
-                            <div class="alert alert-warning dark mt-3 mb-0">
-                                <p class="mb-1 f-w-600">Approval needs every required paper verified:</p>
+                        @php($approvedUnmet = $account->status === \App\Enums\SellerStatus::Approved)
+                        @if ($kycUnmet !== [] && ($approvedUnmet || $account->status === \App\Enums\SellerStatus::Pending))
+                            <div class="alert alert-warning dark mt-3 mb-0" data-kyc-unmet>
+                                <p class="mb-1 f-w-600">{{ $approvedUnmet
+                                    ? 'This approved vendor has required papers that are not verified. Its stores are hidden from customers until they are:'
+                                    : 'Approval needs every required paper verified:' }}</p>
                                 <ul class="mb-0 ps-3">
                                     @foreach ($kycUnmet as $row)
                                         <li>{{ $row['type']->label() }} — {{ $row['rejected'] ? 'rejected, waiting for a new upload' : ($row['uploaded'] ? 'uploaded, verify it' : 'not uploaded yet') }}</li>
@@ -144,6 +147,7 @@
                         <div class="border-bottom py-2">
                             <span class="badge badge-light-{{ $event->event->colour() }}">{{ $event->event->label() }}</span>
                             <span class="f-12 f-light d-block">{{ \App\Support\IstDate::dateTime($event->created_at) }} · {{ $event->actor?->name ?? 'System' }}{{ $event->seller ? ' · '.$event->seller->store_name : '' }}</span>
+                            @if (filled($event->details))<span class="f-12 d-block">{{ $event->details }}</span>@endif
                             @if ($event->reason)<span class="f-12 d-block">{{ $event->reason }}</span>@endif
                         </div>
                     @empty

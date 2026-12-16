@@ -21,6 +21,9 @@ enum SellerEvent: string
     case Reinstated = 'reinstated';
     case Reactivated = 'reactivated';
     case DeactivatedInactive = 'deactivated_inactive';
+    case KycDocumentUploaded = 'kyc_document_uploaded';
+    case KycDocumentReplaced = 'kyc_document_replaced';
+    case KycDocumentDeleted = 'kyc_document_deleted';
     case KycDocumentVerified = 'kyc_document_verified';
     case KycDocumentUnverified = 'kyc_document_unverified';
     case KycDocumentRejected = 'kyc_document_rejected';
@@ -59,6 +62,9 @@ enum SellerEvent: string
             self::Reinstated => 'Reinstated',
             self::Reactivated => 'Reactivated',
             self::DeactivatedInactive => 'Deactivated (inactive)',
+            self::KycDocumentUploaded => 'KYC document added',
+            self::KycDocumentReplaced => 'KYC document edited',
+            self::KycDocumentDeleted => 'KYC document deleted',
             self::KycDocumentVerified => 'KYC document verified',
             self::KycDocumentUnverified => 'KYC document unverified',
             self::KycDocumentRejected => 'KYC document rejected',
@@ -100,7 +106,8 @@ enum SellerEvent: string
             self::Rejected, self::KycDocumentRejected, self::SubscriptionRejected, self::WithdrawalRejected,
             self::SubscriptionCancelled, self::FssaiRejected => 'danger',
             self::Suspended, self::DeactivatedInactive, self::CouponDeactivated,
-            self::KycDocumentUnverified, self::StoreUnpublished, self::ListingWithdrawn => 'warning',
+            self::KycDocumentUnverified, self::KycDocumentReplaced, self::KycDocumentDeleted,
+            self::StoreUnpublished, self::ListingWithdrawn => 'warning',
             default => 'primary',
         };
     }

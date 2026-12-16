@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Account\Livewire;
 
+use App\Actions\Seller\DeleteSellerDocumentAction;
 use App\Actions\Seller\StoreSellerDocumentAction;
 use App\Enums\SellerDocumentType;
 use App\Models\SellerAccount;
-use App\Models\SellerDocument;
+use App\Repositories\Contracts\SellerDocumentRepositoryContract;
+use App\Support\KycRequirement;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -18,20 +21,21 @@ use Modules\Seller\Shell\CurrentStore;
 use RuntimeException;
 
 /**
- * Account → KYC: one "KYC documents" table, one row per paper, each with its
- * own Upload button that opens a small modal for that row's file. Bank
- * details (BankDetailsForm) sit below the table.
+ * Account → KYC: one "KYC documents" table, one row per paper: Add when
+ * it is missing, View, Edit and Delete at any status once it is there. Add and
+ * Edit open a small modal for that row's file. Bank details (BankDetailsForm)
+ * sit below the table.
  *
  * Reachable at every seller status — a pending store is sent here, because
  * these uploads are what a review waits on — so it is outside `seller.approved`.
  *
  * The screen collects a type and a file and hands both to
- * StoreSellerDocumentAction, which owns the disk, the path, replacement and
- * the verified-paper lock; mime and size are declared here only so the seller
- * gets a message against the input, and the Action re-checks them.
+ * StoreSellerDocumentAction, which owns the disk, the path and replacement;
+ * mime and size are declared here only so the seller gets a message against
+ * the input, and the Action re-checks them.
  *
- * No document id in any write, and no withdraw: once uploaded a paper is
- * locked to its row and can only be replaced (or is fully locked once verified).
+ * Add and Edit carry a type, never an id. Delete carries an id, looked up
+ * among this account's own papers, so another seller's id finds nothing.
  */
 #[Layout('cuba.layouts.master')]
 final class KycDocuments extends Component
@@ -46,9 +50,16 @@ final class KycDocuments extends Component
 
     public function render(): View
     {
+        $account = $this->account();
+        $type = SellerDocumentType::tryFrom((string) $this->uploadType);
+        $current = $type === null ? null : $this->documents()->currentKyc((int) $account->id, $type);
+
         return view('seller-account::kyc', [
-            'rows' => app(KycChecklist::class)->for($this->account()),
-            'uploadingType' => SellerDocumentType::tryFrom((string) $this->uploadType),
+            'rows' => app(KycChecklist::class)->for($account),
+            'account' => $account,
+            'kyc' => app(KycRequirement::class),
+            'uploadingType' => $type,
+            'editing' => $current,
             'maxKilobytes' => StoreSellerDocumentAction::MAX_KILOBYTES,
         ])->layoutData([
             'pageTitle' => 'KYC documents',
@@ -56,29 +67,13 @@ final class KycDocuments extends Component
         ]);
     }
 
-    /** Opens the upload modal for one row. A locked (verified) row cannot be opened. */
+    /** Opens the Add / Edit modal for one row, whatever the paper's status. */
     public function openUpload(string $type): void
     {
         $this->resetValidation();
         $this->reset(['upload']);
 
-        $documentType = SellerDocumentType::tryFrom($type);
-
-        if ($documentType === null) {
-            $this->uploadType = null;
-
-            return;
-        }
-
-        if ($this->currentDocument($documentType)?->isVerified() === true) {
-            session()->flash('error', "Your {$documentType->label()} is verified and locked. Contact support if it is wrong.");
-            $this->uploadType = null;
-            $this->reloadScreen();
-
-            return;
-        }
-
-        $this->uploadType = $documentType->value;
+        $this->uploadType = SellerDocumentType::tryFrom($type)?->value;
     }
 
     public function closeUpload(): void
@@ -103,7 +98,7 @@ final class KycDocuments extends Component
         $type = SellerDocumentType::from((string) $this->uploadType);
 
         try {
-            app(StoreSellerDocumentAction::class)->handle($this->account(), $type, $this->upload);
+            app(StoreSellerDocumentAction::class)->handle($this->account(), $type, $this->upload, Auth::user());
         } catch (RuntimeException $e) {
             session()->flash('error', $e->getMessage());
             $this->reloadScreen();
@@ -111,7 +106,26 @@ final class KycDocuments extends Component
             return;
         }
 
-        session()->flash('success', "{$type->label()} uploaded. ZooneOne will check it shortly.");
+        session()->flash('success', "{$type->label()} saved and awaiting check. ZooneOne will check it shortly.");
+
+        $this->reloadScreen();
+    }
+
+    /** The CRUD kit's row-action contract, so the shared confirm modal drives it. */
+    public function rowAction(string $key, int $id): void
+    {
+        if ($key !== 'delete') {
+            return;
+        }
+
+        $account = $this->account();
+        $type = $this->documents()->findKyc((int) $account->id, $id)?->type;
+
+        if ($type !== null && app(DeleteSellerDocumentAction::class)->handle($account, $type, Auth::user())) {
+            session()->flash('success', "{$type->label()} deleted.".($type->isRequired() ? ' It is a required document: add it again.' : ''));
+        } else {
+            session()->flash('error', 'That document is not on your account.');
+        }
 
         $this->reloadScreen();
     }
@@ -152,13 +166,9 @@ final class KycDocuments extends Component
         ];
     }
 
-    private function currentDocument(SellerDocumentType $type): ?SellerDocument
+    private function documents(): SellerDocumentRepositoryContract
     {
-        return SellerDocument::query()
-            ->where('seller_account_id', $this->account()->id)
-            ->where('type', $type->value)
-            ->latest('id')
-            ->first();
+        return app(SellerDocumentRepositoryContract::class);
     }
 
     /** Always the signed-in seller's own account, never one named in a URL. KYC is common to all stores. */

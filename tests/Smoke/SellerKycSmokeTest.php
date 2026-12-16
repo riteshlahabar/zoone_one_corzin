@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Actions\Seller\RejectSellerDocumentAction;
-use App\Actions\Seller\VerifySellerDocumentAction;
 use App\Enums\SellerDocumentType;
 use App\Enums\SellerStatus;
 use App\Models\SellerDocument;
@@ -21,14 +20,16 @@ use Tests\Smoke\Concerns\MakesAnAdmin;
 use Tests\TestCase;
 
 /**
- * Account → KYC: one "KYC documents" table with an Upload button per row,
+ * Account → KYC: one "KYC documents" table with its actions per row,
  * and bank details below it.
  *
  *   1. Only the KYC documents table and bank details render — no other card.
  *   2. Every document type uploads from its own row, privately, under a
  *      generated name; mime and size are refused against the field.
- *   3. A verified paper is locked; an unverified or rejected one may be replaced.
- *   4. Another store's document is neither readable nor deletable.
+ *   3. A rejected paper shows why, and editing it starts it clean.
+ *   4. Another store's document is neither readable nor replaceable.
+ *
+ * Edit and delete at each status, history and trading: SellerKycCrudSmokeTest.
  *
  *   php artisan test --testsuite=Smoke
  */
@@ -107,12 +108,12 @@ final class SellerKycSmokeTest extends TestCase
         }
     }
 
-    public function test_the_upload_button_opens_a_modal_for_that_row(): void
+    public function test_the_add_button_opens_a_modal_for_that_row(): void
     {
         Livewire::actingAs($this->owner)->test(KycDocuments::class)
             ->call('openUpload', SellerDocumentType::PanCardBack->value)
             ->assertSet('uploadType', 'pan_card_back')
-            ->assertSee('Upload PAN card — back')
+            ->assertSee('Add PAN card — back')
             ->call('closeUpload')
             ->assertSet('uploadType', null)
             ->call('openUpload', 'not-a-type')
@@ -171,43 +172,6 @@ final class SellerKycSmokeTest extends TestCase
         $kept = SellerDocument::query()->sole();
         $this->assertSame('back-2.jpg', $kept->original_name);
         $this->assertFalse($kept->isRejected());
-    }
-
-    /** Once an admin has checked a paper, the seller may not swap it. */
-    public function test_a_verified_document_is_locked(): void
-    {
-        $this->upload(SellerDocumentType::PanCardFront, UploadedFile::fake()->create('pan.pdf', 10, 'application/pdf'));
-        $document = SellerDocument::query()->sole();
-        app(VerifySellerDocumentAction::class)->handle($document, true, $this->anAdmin());
-
-        $screen = Livewire::actingAs($this->owner)->test(KycDocuments::class)->assertSee('Locked');
-
-        $screen->call('openUpload', SellerDocumentType::PanCardFront->value)->assertSet('uploadType', null);
-
-        // Refused even when the modal state is forced.
-        $this->upload(SellerDocumentType::PanCardFront, UploadedFile::fake()->create('swap.pdf', 10, 'application/pdf'));
-
-        $this->assertSame('pan.pdf', SellerDocument::query()->sole()->original_name);
-        Storage::disk('local')->assertExists($document->fresh()->path);
-    }
-
-    /** Once uploaded a paper is locked to its row: Replace only, no withdraw control or action. */
-    public function test_an_uploaded_document_can_only_be_replaced(): void
-    {
-        Livewire::actingAs($this->owner)->test(KycDocuments::class)
-            ->assertSeeHtml('data-kyc-action="upload"')
-            ->assertDontSeeHtml('data-kyc-action="replace"');
-
-        $this->upload(SellerDocumentType::BankProof, UploadedFile::fake()->image('passbook.jpg'));
-        $document = SellerDocument::query()->sole();
-
-        Livewire::actingAs($this->owner)->test(KycDocuments::class)
-            ->assertSeeHtml('data-kyc-action="replace"')
-            ->assertSee('Replace')
-            ->assertDontSeeHtml('data-crud-action="withdraw"');
-
-        $this->assertFalse(method_exists(KycDocuments::class, 'rowAction'));
-        Storage::disk('local')->assertExists($document->path);
     }
 
     /** IDOR: a rival's paper is a 404 to view and untouched by an upload. */

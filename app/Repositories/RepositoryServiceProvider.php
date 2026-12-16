@@ -42,6 +42,7 @@ use App\Repositories\Contracts\SellerActivityRepositoryContract;
 use App\Repositories\Contracts\SellerBankAccountRepositoryContract;
 use App\Repositories\Contracts\SellerBookingRuleRepositoryContract;
 use App\Repositories\Contracts\SellerCoverageRepositoryContract;
+use App\Repositories\Contracts\SellerDocumentRepositoryContract;
 use App\Repositories\Contracts\SellerHolidayRepositoryContract;
 use App\Repositories\Contracts\SellerLedgerRepositoryContract;
 use App\Repositories\Contracts\SellerPasswordResetRepositoryContract;
@@ -113,6 +114,7 @@ class RepositoryServiceProvider extends ServiceProvider
         WithdrawalRepositoryContract::class => WithdrawalRepository::class,
         SellerBankAccountRepositoryContract::class => SellerBankAccountRepository::class,
         SellerAccountEventRepositoryContract::class => SellerAccountEventRepository::class,
+        SellerDocumentRepositoryContract::class => SellerDocumentRepository::class,
         HomeBannerRepositoryContract::class => HomeBannerRepository::class,
         BannerLinkTargetRepositoryContract::class => BannerLinkTargetRepository::class,
         UploadPathRepositoryContract::class => UploadPathRepository::class,

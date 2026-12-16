@@ -1,17 +1,28 @@
-{{-- The per-row upload modal, opened by KycDocuments::openUpload(). Drawn by
-     Livewire (not Bootstrap JS) so it survives re-renders. Expects: $type. --}}
+{{-- The per-row Add / Edit modal, opened by KycDocuments::openUpload(). Drawn by
+     Livewire (not Bootstrap JS) so it survives re-renders. Expects: $type,
+     $editing (?SellerDocument, the paper being edited), $account, $kyc. --}}
 <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true"
     aria-labelledby="kyc-upload-title" style="background: rgba(0, 0, 0, .5);" data-kyc-upload-modal
     wire:keydown.escape="closeUpload">
     <div class="modal-dialog modal-dialog-centered" role="document">
         <form class="modal-content" wire:submit="save" novalidate>
             <div class="modal-header">
-                <h5 class="modal-title" id="kyc-upload-title">Upload {{ $type->label() }}</h5>
+                <h5 class="modal-title" id="kyc-upload-title">{{ $editing === null ? 'Add' : 'Edit' }} {{ $type->label() }}</h5>
                 <button type="button" class="btn-close" aria-label="Close" wire:click="closeUpload"></button>
             </div>
 
             <div class="modal-body">
                 <p class="f-light">{{ $type->hint() }}</p>
+
+                @if ($editing !== null)
+                    <p class="mb-2">Current file: {{ $editing->original_name }}</p>
+                    <div class="alert alert-light-warning" role="note">
+                        Saving a new file replaces the current one, and the document goes back to “Awaiting check”.
+                        @if ($kyc->tradingRestsOn($account, $editing))
+                            <strong class="d-block" data-kyc-trading-warning>Your stores will be hidden from customers until the new file is verified.</strong>
+                        @endif
+                    </div>
+                @endif
 
                 @error('uploadType')
                     <div class="alert alert-light-danger" data-crud-field="uploadType" data-crud-error>{{ $message }}</div>
@@ -19,7 +30,7 @@
 
                 <div data-crud-field="upload">
                     <label class="form-label" for="field-upload">
-                        File
+                        {{ $editing === null ? 'File' : 'New file' }}
                         <span class="text-danger" aria-hidden="true">*</span>
                         <span class="visually-hidden">required</span>
                     </label>
@@ -53,8 +64,8 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-light" wire:click="closeUpload">Cancel</button>
                 <button type="submit" class="btn btn-primary" wire:loading.attr="disabled" wire:target="save,upload">
-                    <span wire:loading.remove wire:target="save">Upload</span>
-                    <span wire:loading wire:target="save">Uploading…</span>
+                    <span wire:loading.remove wire:target="save">Save</span>
+                    <span wire:loading wire:target="save">Saving…</span>
                 </button>
             </div>
         </form>

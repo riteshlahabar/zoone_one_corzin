@@ -28,7 +28,7 @@ class VendorList extends DataTable
     protected function tableQuery(): Builder
     {
         return SellerAccount::query()
-            ->with(['owner:id,name,email,phone', 'stores:id,seller_account_id,store_name,category_id', 'stores.category:id,name,business_type'])
+            ->with(['owner:id,name,email,phone', 'stores:id,seller_account_id,store_name,category_id', 'stores.category:id,name,business_type', 'documents:id,seller_account_id,type'])
             ->withCount(['stores', 'documents', 'documents as unverified_documents_count' => fn (Builder $q) => $q->whereNull('verified_at')]);
     }
 

@@ -6420,3 +6420,4 @@ Cannot be fully tested yet: real Razorpay (keys), real email (SMTP), SMS OTP (pr
 
 - 16-12-2026: admin vendor creation (Add Vendor, point 62) is disabled at the owner's request; its menu entry, button and route are commented out, the code is kept. Vendors register at `/seller/register`.
 - 16-12-2026: the admin dashboard's "Newly registered vendors" card lists the 5 newest seller accounts waiting for approval, with or without a store; a vendor leaves it once approved or rejected. The vendor tiles now count seller accounts, so "Pending approvals" matches the Pending Approvals list.
+- 16-12-2026: seller KYC documents are no longer locked: the seller can add, view, edit and delete every document at any status (this replaces the earlier replace-only and verified-lock rules); an edited document returns to "Awaiting check", and every add, edit and delete is in the account history.
