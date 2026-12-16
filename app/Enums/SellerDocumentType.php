@@ -66,6 +66,31 @@ enum SellerDocumentType: string
         };
     }
 
+    /** Font Awesome solid icon, where there is no photo to show. */
+    public function icon(): string
+    {
+        return match ($this) {
+            self::AadhaarFront, self::AadhaarBack => 'fa-id-card',
+            self::PanCardFront, self::PanCardBack => 'fa-address-card',
+            self::BankProof => 'fa-building-columns',
+            self::GstCertificate => 'fa-file-invoice',
+            self::FssaiLicence => 'fa-utensils',
+            self::ShopPhoto => 'fa-store',
+        };
+    }
+
+    /** Panel tone of that icon (zooneone-panel.css). */
+    public function colour(): string
+    {
+        return match ($this) {
+            self::AadhaarFront, self::AadhaarBack => 'primary',
+            self::PanCardFront, self::PanCardBack => 'info',
+            self::BankProof, self::FssaiLicence => 'success',
+            self::GstCertificate => 'warning',
+            self::ShopPhoto => 'pink',
+        };
+    }
+
     /** Approval is held up until every required type is uploaded and verified (KycRequirement). */
     public function isRequired(): bool
     {

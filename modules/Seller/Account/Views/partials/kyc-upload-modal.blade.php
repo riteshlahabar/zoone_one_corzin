@@ -3,7 +3,7 @@
      $editing (?SellerDocument, the paper being edited), $account, $kyc. --}}
 <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true"
     aria-labelledby="kyc-upload-title" style="background: rgba(0, 0, 0, .5);" data-kyc-upload-modal
-    wire:keydown.escape="closeUpload">
+    wire:keydown.escape="closeUpload" x-data x-init="$el.focus()">
     <div class="modal-dialog modal-dialog-centered" role="document">
         <form class="modal-content" wire:submit="save" novalidate>
             <div class="modal-header">
@@ -15,7 +15,18 @@
                 <p class="f-light">{{ $type->hint() }}</p>
 
                 @if ($editing !== null)
-                    <p class="mb-2">Current file: {{ $editing->original_name }}</p>
+                    <div class="filechosen mt-0 mb-3">
+                        <span class="docicon tone-{{ $editing->isImage() ? $type->colour() : 'danger' }}">
+                            <i class="fa-solid {{ $editing->isImage() ? $type->icon() : 'fa-file-pdf' }}" aria-hidden="true"></i>
+                            @if ($editing->isImage())
+                                <img src="{{ route('seller.kyc.document', ['document' => $editing->id]) }}" alt="" onerror="this.remove()">
+                            @endif
+                        </span>
+                        <span class="docbody">
+                            <span class="docname">Current file: {{ $editing->original_name }}</span>
+                            <span class="dochint">{{ $editing->sizeForHumans() }} · {{ $editing->statusLabel() }}</span>
+                        </span>
+                    </div>
                     <div class="alert alert-light-warning" role="note">
                         Saving a new file replaces the current one, and the document goes back to “Awaiting check”.
                         @if ($kyc->tradingRestsOn($account, $editing))
@@ -34,38 +45,15 @@
                         <span class="text-danger" aria-hidden="true">*</span>
                         <span class="visually-hidden">required</span>
                     </label>
-                    <input id="field-upload" type="file" wire:model="upload" accept=".pdf,.jpg,.jpeg,.png"
-                        class="form-control @error('upload') is-invalid @enderror">
-
-                    @error('upload')
-                        <div class="d-block invalid-feedback" data-crud-error>{{ $message }}</div>
-                    @else
-                        <small class="form-text f-light">{{ \App\Pictures\DocumentStore::HINT }}</small>
-                    @enderror
-
-                    @include('crud.clear-failed-upload', ['model' => 'upload'])
-
-                    <div wire:loading wire:target="upload">
-                        <small class="form-text f-light">Reading the file…</small>
-                    </div>
-
-                    {{-- Preview before upload (rule 5); a PDF shows its name only. --}}
-                    @if ($upload instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile && ! $errors->has('upload'))
-                        <div class="mt-2" wire:loading.remove wire:target="upload">
-                            @if ($upload->isPreviewable())
-                                <img src="{{ $upload->temporaryUrl() }}" alt="Selected document preview" class="rounded border"
-                                    style="max-width:220px;max-height:160px;object-fit:contain">
-                            @else
-                                <small class="form-text f-light">Selected: {{ $upload->getClientOriginalName() }}</small>
-                            @endif
-                        </div>
-                    @endif
+                    <x-panel.file-drop id="field-upload" model="upload" :file="$upload" />
                 </div>
             </div>
 
             <div class="modal-footer">
-                <button type="button" class="btn btn-light" wire:click="closeUpload">Cancel</button>
-                <button type="submit" class="btn btn-primary" wire:loading.attr="disabled" wire:target="save,upload">
+                <button type="button" class="btn btn-action btn-light" wire:click="closeUpload">Cancel</button>
+                <button type="submit" class="btn btn-action btn-primary" wire:loading.attr="disabled" wire:target="save,upload">
+                    <i class="fa-solid fa-check" aria-hidden="true" wire:loading.remove wire:target="save"></i>
+                    <span class="spinner-border" aria-hidden="true" wire:loading wire:target="save"></span>
                     <span wire:loading.remove wire:target="save">Save</span>
                     <span wire:loading wire:target="save">Saving…</span>
                 </button>

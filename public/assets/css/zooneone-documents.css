@@ -1,0 +1,123 @@
+/* Uploaded documents in the panels: the list, its status and the upload field.
+   Drawn by x-panel.document-row and x-panel.file-drop; tones and the spacing
+   scale come from zooneone-panel.css. */
+
+/* --- The summary above the list -------------------------------------------- */
+.docsummary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 20px; border-bottom: 1px solid var(--panel-line); }
+.docsummary-count { flex: 1 1 260px; min-width: 0; }
+.docsummary-count strong { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 600; color: var(--panel-head-text); }
+.docsummary .progress { height: 8px; border-radius: 8px; background: var(--panel-head); }
+.docsummary .progress-bar { border-radius: 8px; background-color: #2e7d32; }
+.docsummary-states { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* --- One row per document --------------------------------------------------- */
+.docrow {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 132px 316px;
+    align-items: center;
+    gap: 4px 16px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--panel-line);
+    transition: background-color .15s ease;
+}
+
+.docrow:last-child { border-bottom: 0; }
+.docrow:hover { background-color: rgba(115, 102, 255, .04); }
+
+.docicon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    overflow: hidden;
+    font-size: 22px;
+    color: #fff;
+    background: var(--tone);
+}
+
+.docicon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--white, #fff); }
+.docrow:has(.docicon img) .docicon { box-shadow: 0 0 0 1px var(--panel-line); }
+.docrow.is-missing .docicon { color: var(--tone-text); background: var(--tone-soft); }
+
+.docbody { display: block; min-width: 0; }
+.docname { display: block; font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; color: var(--panel-head-text); }
+.dochint { display: block; font-size: 12px; line-height: 1.5; color: var(--panel-muted); }
+.docfile { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 4px; font-size: 13px; line-height: 1.5; }
+.docfilename { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.docmeta { white-space: nowrap; color: var(--panel-muted); }
+
+.docstatus .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.docactions { display: flex; justify-content: flex-end; gap: 8px; }
+.docactions:empty { display: none; }
+
+.docreason {
+    grid-column: 2 / -1;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 8px 0 0;
+    padding: 8px 12px;
+    border-left: 3px solid var(--tone);
+    border-radius: 0 8px 8px 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--tone-text);
+    background: var(--tone-soft);
+}
+
+/* Inside a half-width card there is room for the name and the status only. */
+.docrow.is-compact { grid-template-columns: 48px minmax(0, 1fr) auto auto; margin-bottom: 16px; padding: 0 0 16px; border-bottom: 1px solid var(--panel-line); }
+.docrow.is-compact:hover { background-color: transparent; }
+
+@media (max-width: 1199.98px) {
+    /* The buttons take the line under the name. */
+    .docrow:not(.is-compact) { grid-template-columns: 48px minmax(0, 1fr) auto; }
+    .docrow:not(.is-compact) .docactions { grid-column: 2 / -1; justify-content: flex-start; order: 2; margin-top: 8px; }
+    .docrow .docreason { order: 1; }
+}
+
+@media (max-width: 575.98px) {
+    .docrow.docrow { grid-template-columns: 48px minmax(0, 1fr); align-items: start; gap: 4px 12px; }
+    .docrow:not(.is-compact) { padding: 16px; }
+    .docrow .docstatus { grid-column: 2; margin-top: 4px; }
+    .docrow.docrow .docactions { grid-column: 1 / -1; margin-top: 12px; }
+    .docactions .btn-action { flex: 1 1 0; }
+    .docrow .docreason { grid-column: 1 / -1; }
+    .docrow .docactions { order: 2; }
+    .docsummary { padding: 16px; }
+}
+
+/* --- The upload field ------------------------------------------------------- */
+.filedrop {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 16px;
+    border: 2px dashed rgba(115, 102, 255, .5);
+    border-radius: 12px;
+    background: rgba(115, 102, 255, .05);
+    transition: border-color .15s ease, background-color .15s ease;
+}
+
+.filedrop:is(:hover, .is-over) { border-color: var(--theme-default); background: rgba(115, 102, 255, .12); }
+.filedrop:has(.filedrop-input:focus-visible) { outline: 3px solid rgba(115, 102, 255, .45); outline-offset: 2px; }
+.filedrop.is-over { border-style: solid; }
+.filedrop.is-invalid { border-color: #d93025; background: rgba(217, 48, 37, .06); }
+.filedrop.is-chosen { padding: 12px 16px; }
+.filedrop-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.filedrop-text { min-width: 0; line-height: 1.5; }
+.filedrop-text strong { font-weight: 600; text-decoration: underline; color: var(--theme-default); }
+.filedrop-text small { display: block; font-size: 12px; }
+body.dark-only .filedrop-text strong { color: #b3aaff; }
+
+.filedrop-progress { margin-top: 12px; font-size: 13px; font-weight: 500; }
+.filedrop-progress .progress { height: 8px; margin-top: 4px; }
+.filedrop-progress .progress-bar { background-color: var(--theme-default); }
+
+.filechosen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; padding: 12px; border: 1px solid var(--panel-line); border-radius: 12px; }
+.filechosen img { width: 120px; height: 88px; object-fit: contain; border-radius: 8px; background: rgba(115, 102, 255, .07); }
+.filechosen .docbody { flex: 1 1 140px; }
