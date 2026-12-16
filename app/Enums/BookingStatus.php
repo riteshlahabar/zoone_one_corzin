@@ -106,6 +106,17 @@ enum BookingStatus: string
         };
     }
 
+    /** Point 79. Null before payment: such a booking was never sent to the provider. */
+    public function commissionStage(): ?CommissionStage
+    {
+        return match ($this) {
+            self::PendingPayment => null,
+            self::AwaitingProvider, self::AwaitingCustomer, self::Confirmed, self::InProgress => CommissionStage::Estimated,
+            self::Completed => CommissionStage::Earned,
+            self::Declined, self::Cancelled => CommissionStage::NotEarned,
+        };
+    }
+
     public function isTerminal(): bool
     {
         return in_array($this, [self::Completed, self::Declined, self::Cancelled], true);

@@ -22,9 +22,7 @@ final class BookingRepository implements BookingRepositoryContract
     {
         $row = Booking::query()
             ->where('seller_id', $sellerId)
-            ->where('status', BookingStatus::Completed->value)
-            ->when($from !== null, fn (Builder $q) => $q->where('completed_at', '>=', $from))
-            ->when($to !== null, fn (Builder $q) => $q->where('completed_at', '<=', $to))
+            ->earned($from, $to)
             // toBase(): on a Booking model "commission_paise" reads the commission
             // column (StoresRupees), not this aggregate, and would answer zero.
             ->toBase()
@@ -38,6 +36,18 @@ final class BookingRepository implements BookingRepositoryContract
             ->first();
 
         return EarningsTotals::fromBookingAggregate($row);
+    }
+
+    public function reportQuery(): Builder
+    {
+        // Nothing is earned on these, nor expected before an online payment arrives.
+        $nothing = array_column([...BookingStatus::stopped(), BookingStatus::PendingPayment], 'value');
+
+        return Booking::query()->select('bookings.*')
+            // The snapshot stays on the row; only what the report shows is emptied.
+            ->selectRaw('CASE WHEN bookings.status IN (?, ?, ?) THEN NULL ELSE bookings.commission END as shown_commission', $nothing)
+            ->selectRaw('CASE WHEN bookings.status IN (?, ?, ?) THEN NULL ELSE bookings.seller_payout END as shown_payout', $nothing)
+            ->with('seller:id,seller_account_id,is_published,store_name');
     }
 
     public function findForCustomer(int $bookingId, int $customerId): ?Booking

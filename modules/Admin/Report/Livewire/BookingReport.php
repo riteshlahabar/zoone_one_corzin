@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Modules\Admin\Report\Livewire;
 
 use App\Enums\BookingStatus;
+use App\Enums\CommissionStage;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
 use App\Models\Booking;
+use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
@@ -17,7 +19,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 use Modules\Admin\Report\Livewire\Concerns\ReadsReportWindow;
 
-/** Requirement 12.3: bookings report, CSV export. */
+/**
+ * Requirement 12.3: bookings report, CSV export. Point 79: commission is earned
+ * on a completed booking, estimated on an open one, and nothing on a cancelled one.
+ */
 #[Layout('cuba.layouts.master')]
 class BookingReport extends DataTable
 {
@@ -30,7 +35,7 @@ class BookingReport extends DataTable
 
     protected function tableQuery(): Builder
     {
-        return $this->window(Booking::query()->with('seller:id,seller_account_id,is_published,store_name'));
+        return $this->window(app(BookingRepositoryContract::class)->reportQuery());
     }
 
     private function window(Builder $q): Builder
@@ -50,8 +55,9 @@ class BookingReport extends DataTable
                 Column::badge('status', 'Status')->sortable(),
                 Column::text('payment_method', 'Payment'),
                 Column::money('total_paise', 'Total')->sortable(),
-                Column::money('commission_paise', 'Commission')->sortable(),
-                Column::money('seller_payout_paise', 'Provider earns')->sortable(),
+                Column::badge('commission_stage', 'Commission status'),
+                Column::money('shown_commission_paise', 'Commission')->sortable(),
+                Column::money('shown_payout_paise', 'Provider earns')->sortable(),
             ])
             ->filters([
                 Filter::dateRange('scheduled', 'Scheduled between')->custom(),
@@ -67,7 +73,7 @@ class BookingReport extends DataTable
     {
         $config = $this->tableConfig();
         $base = fn () => $this->window(Booking::query());
-        $completed = $base()->where('status', BookingStatus::Completed->value);
+        $completed = $base()->inCommissionStage(CommissionStage::Earned);
 
         return view('admin::report.page', [
             'active' => 'bookings', 'config' => $config, 'rows' => $this->rows($config), 'windowLabel' => $this->windowLabel(),

@@ -50,6 +50,13 @@ interface BookingRepositoryContract
     public function earningsTotals(int $sellerId, ?\DateTimeInterface $from = null, ?\DateTimeInterface $to = null): EarningsTotals;
 
     /**
+     * Every booking for the admin's report. shown_commission_paise and
+     * shown_payout_paise are empty on one that is cancelled, declined or not yet
+     * paid for online (point 79).
+     */
+    public function reportQuery(): Builder;
+
+    /**
      * Slot-holding bookings for one provider that overlap [from, to), as
      * starts_at/ends_at pairs — the calendar counts them against capacity.
      */

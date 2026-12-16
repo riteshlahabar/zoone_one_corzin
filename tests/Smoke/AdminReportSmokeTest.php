@@ -178,7 +178,7 @@ final class AdminReportSmokeTest extends TestCase
                 'from' => $lastMonth->startOfMonth()->format(IstDate::INPUT_DATE),
                 'to' => $lastMonth->endOfMonth()->format(IstDate::INPUT_DATE),
             ]])
-            ->assertSee('No store delivered an order in this window.')
+            ->assertSee('No store delivered an order or completed a booking in this window.')
             ->assertDontSee($this->store->store_name);
     }
 

@@ -46,7 +46,8 @@ class SellerReport extends DataTable
                 Column::text('runningSubscription.plan_name', 'Plan'),
                 Column::number('live_items_count', 'Live items')->sortable(),
                 Column::number('items_count', 'All items')->sortable(),
-                Column::number('delivered_count', 'Delivered')->sortable(),
+                Column::number('delivered_count', 'Orders')->sortable(),
+                Column::number('booked_count', 'Bookings')->sortable(),
                 Column::money('gmv_paise', 'GMV')->sortable(),
                 Column::money('commission_paise', 'Commission')->sortable(),
                 Column::date('created_at', 'Joined')->sortable(),
@@ -100,7 +101,7 @@ class SellerReport extends DataTable
                 ['label' => 'On a running plan', 'value' => number_format($totals['onPlan']), 'icon' => 'fa-crown', 'tone' => 'warning',
                     'hint' => max(0, $totals['approved'] - $totals['onPlan']).' approved without one'],
                 ['label' => 'Selling in window', 'value' => number_format($totals['selling']), 'icon' => 'fa-cart-shopping', 'tone' => 'info',
-                    'hint' => 'Delivered at least one order'],
+                    'hint' => 'Delivered an order or completed a booking'],
             ],
         ])->layoutData([
             'pageTitle' => 'Seller report',

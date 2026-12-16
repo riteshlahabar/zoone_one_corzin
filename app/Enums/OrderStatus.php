@@ -74,7 +74,18 @@ enum OrderStatus: string
     /** Payout may only count an order the customer has actually received. */
     public function isPayoutEligible(): bool
     {
-        return $this === self::Delivered;
+        return $this->commissionStage() === CommissionStage::Earned;
+    }
+
+    /** Point 79. Null before payment: such an order was never placed. */
+    public function commissionStage(): ?CommissionStage
+    {
+        return match ($this) {
+            self::PendingPayment => null,
+            self::Placed, self::Accepted, self::Preparing, self::Ready, self::Dispatched => CommissionStage::Estimated,
+            self::Delivered => CommissionStage::Earned,
+            self::Rejected, self::Cancelled, self::Refunded => CommissionStage::NotEarned,
+        };
     }
 
     /**

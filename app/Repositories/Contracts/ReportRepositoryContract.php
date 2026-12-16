@@ -20,22 +20,12 @@ use Illuminate\Support\Collection;
 interface ReportRepositoryContract
 {
     /**
-     * One row per store that delivered something in the window, carrying its
-     * order count, GMV and commission as aggregates — so the breakdown is one
+     * One row per store that delivered an order or completed a booking in the
+     * window, carrying both counts, GMV and commission as aggregates — so the breakdown is one
      * query however many stores it lists, and the kit can sort, paginate and
      * export it like any other table.
      */
     public function storeBreakdownQuery(
-        ?DateTimeInterface $from = null,
-        ?DateTimeInterface $to = null,
-        ?string $businessType = null,
-    ): Builder;
-
-    /**
-     * Delivered orders in the window, one row each, with their store — the
-     * commission report's ledger.
-     */
-    public function deliveredOrderQuery(
         ?DateTimeInterface $from = null,
         ?DateTimeInterface $to = null,
         ?string $businessType = null,

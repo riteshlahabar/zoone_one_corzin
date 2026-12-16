@@ -33,7 +33,8 @@ use Illuminate\Support\Collection;
  * Gross sales are what customers paid for delivered orders and completed
  * bookings; commission is what those same orders and bookings were charged, and
  * platform revenue is only commission plus subscription fees, never the whole
- * order amount. A refunded or cancelled order or booking is in none of them.
+ * order amount. A refunded or cancelled order or booking is in none of them:
+ * "earned" is App\Models\Concerns\EarnsCommission's rule.
  *
  * "Active" stores and listings are what a customer can open right now
  * (Seller::trading(), Item::sellable()), so a suspended vendor has none.
@@ -125,8 +126,8 @@ final class DashboardRepository implements DashboardRepositoryContract
 
     public function financeStats(DateTimeInterface $from, DateTimeInterface $to): array
     {
-        $delivered = Order::query()->where('status', OrderStatus::Delivered->value)->whereBetween('delivered_at', [$from, $to]);
-        $bookings = Booking::query()->where('status', BookingStatus::Completed->value)->whereBetween('completed_at', [$from, $to]);
+        $delivered = Order::query()->earned($from, $to);
+        $bookings = Booking::query()->earned($from, $to);
         $commission = $this->sum(clone $delivered, 'commission_total')->add($this->sum(clone $bookings, 'commission'));
         $subscriptions = $this->subscriptionStats($from, $to)['revenue'];
 
