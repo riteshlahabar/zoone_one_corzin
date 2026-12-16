@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Subscription;
 
+use App\Actions\SubscriptionCoupon\HoldSubscriptionCouponAction;
 use App\Enums\SubscriptionStatus;
 use App\Exceptions\SubscriptionBlockedException;
 use App\Models\SellerSubscription;
@@ -34,8 +35,10 @@ final class StartSubscriptionCheckoutAction
             throw new SubscriptionBlockedException('This plan request cannot be paid online.');
         }
 
+        app(HoldSubscriptionCouponAction::class)->handle($subscription);
+
         if ($subscription->gateway_order_id !== null) {
-            return $subscription;
+            return $subscription->refresh();
         }
 
         try {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Subscription;
 
 use App\Actions\Seller\RecordSellerEventAction;
+use App\Actions\SubscriptionCoupon\RecordSubscriptionCouponUseAction;
 use App\Enums\SellerEvent;
 use App\Enums\SubscriptionStatus;
 use App\Exceptions\SubscriptionBlockedException;
@@ -50,7 +51,15 @@ final class ActivateSubscriptionAction
             app(RecordSellerEventAction::class)->handle((int) $fresh->seller_id, SellerEvent::SubscriptionActivated, $by, $note, [
                 'plan' => $fresh->plan_name,
                 'period' => IstDate::date($fresh->starts_at).' to '.IstDate::date($fresh->ends_at),
+                ...($fresh->coupon_code === null ? [] : [
+                    'plan_coupon' => $fresh->coupon_code,
+                    'discount_paise' => $fresh->coupon_discount_paise,
+                    'paid_paise' => $fresh->price_paise,
+                ]),
             ]);
+
+            // Last, so every transaction locks the store before the coupon.
+            app(RecordSubscriptionCouponUseAction::class)->handle($fresh);
 
             return $fresh;
         });

@@ -17,6 +17,10 @@
                     <div class="row g-3">
                         @foreach ([
                             'Plan' => $subscription->plan_name,
+                            ...($subscription->coupon_code === null ? [] : [
+                                'Plan price' => $subscription->planPrice()->format(),
+                                'Plan coupon' => $subscription->coupon_code . ' (−' . $subscription->couponDiscount()->format() . ')',
+                            ]),
                             'Amount' => $subscription->price()->format(),
                             'Length' => $subscription->duration_months !== null ? \App\Models\SubscriptionPlan::monthsLabel((int) $subscription->duration_months) : $subscription->duration_days . ' ' . Str::plural('day', $subscription->duration_days),
                             'Payment reference' => $subscription->payment_reference ?: '—',
@@ -54,7 +58,9 @@
                                 @foreach ($history as $row)
                                     <tr wire:key="h-{{ $row->id }}" @class(['table-active' => $row->id === $subscription->id])>
                                         <td>{{ $row->plan_name }}</td>
-                                        <td>{{ $row->price()->format() }}</td>
+                                        <td>{{ $row->price()->format() }}
+                                            @if ($row->coupon_code)<div class="crud-under">{{ $row->coupon_code }} −{{ $row->couponDiscount()->format() }}</div>@endif
+                                        </td>
                                         <td><span class="badge badge-light-{{ $row->state->colour() }}">{{ $row->state->label() }}</span></td>
                                         <td>{{ $row->starts_at ? IstDate::date($row->starts_at) : '—' }}</td>
                                         <td>{{ $row->ends_at ? IstDate::date($row->ends_at) : '—' }}</td>

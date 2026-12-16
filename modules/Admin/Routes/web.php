@@ -64,6 +64,9 @@ use Modules\Admin\Setting\Livewire\BusinessSettingsForm;
 use Modules\Admin\Setting\Livewire\MailSettingsForm;
 use Modules\Admin\Setting\Livewire\ReviewSettingsForm;
 use Modules\Admin\Setting\Livewire\SystemSettings;
+use Modules\Admin\Subscription\Livewire\PlanCouponForm;
+use Modules\Admin\Subscription\Livewire\PlanCouponList;
+use Modules\Admin\Subscription\Livewire\PlanCouponUses;
 use Modules\Admin\Subscription\Livewire\SellerSubscriptionList;
 use Modules\Admin\Subscription\Livewire\SellerSubscriptionReview;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
@@ -236,6 +239,11 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('plans', SubscriptionPlanList::class)->name('plan.index');
             Route::get('plans/create', SubscriptionPlanForm::class)->name('plan.create');
             Route::get('plans/{id}/edit', SubscriptionPlanForm::class)->whereNumber('id')->name('plan.edit');
+            // ZooneOne's own discounts for sellers on those plans (not store coupons).
+            Route::get('plan-coupons', PlanCouponList::class)->name('coupon.index');
+            Route::get('plan-coupons/create', PlanCouponForm::class)->name('coupon.create');
+            Route::get('plan-coupons/{id}/edit', PlanCouponForm::class)->whereNumber('id')->name('coupon.edit');
+            Route::get('plan-coupons/{id}/uses', PlanCouponUses::class)->whereNumber('id')->name('coupon.uses');
             Route::get('{id}', SellerSubscriptionReview::class)->whereNumber('id')->name('show');
         });
 

@@ -38,6 +38,8 @@ class SellerSubscriptionList extends DataTable
                 Column::text('seller.store_name', 'Store')->clamp()->searchable(),
                 Column::text('plan_name', 'Plan')->sortable()->searchable(),
                 Column::money('price_paise', 'Amount')->sortable(),
+                Column::text('coupon_code', 'Plan coupon')->under('price_paise')->searchable(),
+                Column::money('coupon_discount_paise', 'Coupon discount')->under('price_paise', 'Off')->sortable(),
                 Column::badge('state', 'Status')->sortable('status'),
                 Column::text('payment_reference', 'Payment ref')->searchable(),
                 Column::dateTime('created_at', 'Requested')->sortable(),

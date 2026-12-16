@@ -54,6 +54,9 @@
                         <div class="zo-subs-pending">
                             <span class="badge badge-light-warning f-12 mb-1">{{ $pending->payment_reference ? 'Awaiting payment check' : 'Payment not completed' }}</span>
                             <p class="mb-0 f-w-600">{{ $pending->plan_name }} · {{ $pending->price()->format() }}</p>
+                            @if ($pending->coupon_code)
+                                <p class="mb-0 f-12">Coupon {{ $pending->coupon_code }} took {{ $pending->couponDiscount()->format() }} off {{ $pending->planPrice()->format() }}</p>
+                            @endif
                             @if ($pending->payment_reference)
                                 <p class="mb-0 f-light f-12">Ref {{ $pending->payment_reference }} · sent {{ IstDate::dateTime($pending->created_at) }}</p>
                             @else
@@ -115,31 +118,38 @@
                         <h5 class="mb-0">Subscribe to {{ $selectedPlan->name }}</h5>
                     </div>
                     <form class="card-body" wire:submit="subscribe" novalidate>
+                        @unless ($selectedPlan->isFree())
+                            @include('seller-subscription::coupon-box')
+                        @endunless
                         @if ($selectedPlan->isFree())
                             <p class="mb-3">This plan is free and starts as soon as you confirm. It can be taken once per store.</p>
+                        @elseif ($due->isZero())
+                            <p class="mb-3">The coupon covers the whole price, so there is nothing to pay. Your plan starts as soon as you confirm.</p>
                         @elseif ($online)
                             <p class="mb-3">
-                                Pay <strong>{{ $selectedPlan->price()->format() }}</strong> securely with Razorpay — UPI, cards,
+                                Pay <strong>{{ $due->format() }}</strong> securely with Razorpay — UPI, cards,
                                 net banking or wallets. Your plan starts the moment the payment succeeds.
                             </p>
                         @else
                             <p class="mb-3">
-                                Pay <strong>{{ $selectedPlan->price()->format() }}</strong> to ZooneOne by UPI or bank transfer,
+                                Pay <strong>{{ $due->format() }}</strong> to ZooneOne by UPI or bank transfer,
                                 then enter the transaction reference below. Your plan starts once ZooneOne confirms the payment.
                             </p>
+                            <div data-crud-field="paymentReference">
                             <label class="form-label" for="paymentReference">
                                 Transaction reference (UTR) <span class="text-danger">*</span>
                             </label>
                             <input id="paymentReference" type="text" maxlength="100" autocomplete="off"
                                 class="form-control @error('paymentReference') is-invalid @enderror"
                                 wire:model="paymentReference" placeholder="e.g. 412345678901">
+                            </div>
                         @endif
                         @error('paymentReference')
                             <div class="invalid-feedback d-block">{{ $message }}</div>
                         @enderror
                         <div class="d-flex gap-2 mt-3">
                             <button type="submit" class="btn btn-primary" wire:loading.attr="disabled">
-                                {{ $selectedPlan->isFree() ? 'Start free plan' : ($online ? 'Pay ' . $selectedPlan->price()->format() . ' now' : 'Send for confirmation') }}
+                                {{ $selectedPlan->isFree() ? 'Start free plan' : ($due->isZero() ? 'Start plan' : ($online ? 'Pay ' . $due->format() . ' now' : 'Send for confirmation')) }}
                             </button>
                             <button type="button" class="btn btn-light" wire:click="cancelChoice">Cancel</button>
                         </div>
@@ -164,7 +174,11 @@
                         @forelse ($history as $row)
                             <tr wire:key="sub-{{ $row->id }}">
                                 <td class="f-w-600">{{ $row->plan_name }}</td>
-                                <td>{{ $row->price()->format() }}</td>
+                                <td>{{ $row->price()->format() }}
+                                    @if ($row->coupon_code)
+                                        <div class="crud-under">{{ $row->planPrice()->format() }} − {{ $row->couponDiscount()->format() }} ({{ $row->coupon_code }})</div>
+                                    @endif
+                                </td>
                                 <td><span class="badge badge-light-{{ $row->state->colour() }}">{{ $row->state->label() }}</span></td>
                                 <td>{{ $row->starts_at ? IstDate::date($row->starts_at) : '—' }}</td>
                                 <td>{{ $row->ends_at ? IstDate::date($row->ends_at) : '—' }}</td>
@@ -200,7 +214,9 @@
     <style>
         .zo-subs-hero h3,.zo-subs-hero p,.zo-subs-hero .f-light{color:#fff!important}
         .zo-subs-pending{background:rgba(255,255,255,.95);border-radius:12px;padding:12px 16px}
-        .zo-subs-pending p{color:#2c323f!important}
+        .zo-subs-pending :is(p,label){color:#2c323f!important}
+        .zo-subs-pending p.text-danger{color:#c62a1f!important}
+        .zo-subs-pending .form-check-input{border:1px solid #6b6f80}
         .zo-plan{border:1px solid rgba(115,102,255,.15);transition:transform .15s ease,box-shadow .15s ease}
         .zo-plan:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(115,102,255,.15)}
         .zo-plan.is-selected{border:2px solid var(--theme-default)}

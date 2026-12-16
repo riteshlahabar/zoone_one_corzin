@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
  */
 interface SubscriptionReportRepositoryContract
 {
-    /** @return array{revenuePaise: int, sold: int, running: int, expiringSoon: int, pending: int} */
+    /** @return array{revenuePaise: int, couponDiscountPaise: int, sold: int, running: int, expiringSoon: int, pending: int} */
     public function totals(?DateTimeInterface $from = null, ?DateTimeInterface $to = null): array;
 
     /** @return Collection<int, object{plan_name: string, sold: int, revenue: int}> per plan, biggest first */

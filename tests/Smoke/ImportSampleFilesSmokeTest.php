@@ -25,6 +25,7 @@ use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Modules\Admin\Category\Livewire\CategoryList;
 use Modules\Admin\Cms\Livewire\CmsPageList;
 use Modules\Admin\Gst\Livewire\GstRateList;
+use Modules\Admin\Subscription\Livewire\PlanCouponList;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
 use Modules\Seller\Catalog\Livewire\ItemList as SellerItemList;
 use Modules\Seller\Catalog\Livewire\ServiceList;
@@ -55,6 +56,7 @@ final class ImportSampleFilesSmokeTest extends TestCase
         CmsPageList::class => ['admin.cms.index', 'admin'],
         GstRateList::class => ['admin.gst.index', 'admin'],
         SubscriptionPlanList::class => ['admin.subscription.plan.index', 'admin'],
+        PlanCouponList::class => ['admin.subscription.coupon.index', 'admin'],
         SellerItemList::class => ['seller.item.index', 'seller'],
         ServiceList::class => ['seller.service.index', 'seller'],
         CouponList::class => ['seller.coupon.index', 'seller'],
@@ -99,9 +101,7 @@ final class ImportSampleFilesSmokeTest extends TestCase
         }
 
         sort($found);
-        $expected = array_keys(self::SCREENS);
-        sort($expected);
-        $this->assertSame($expected, $found);
+        $this->assertSame(collect(self::SCREENS)->keys()->sort()->values()->all(), $found);
     }
 
     public function test_the_button_shows_and_the_sample_header_is_the_importers(): void

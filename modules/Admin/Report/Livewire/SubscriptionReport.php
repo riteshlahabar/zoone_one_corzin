@@ -46,6 +46,8 @@ class SubscriptionReport extends DataTable
                 Column::text('seller.store_name', 'Store')->clamp()->searchable(),
                 Column::text('plan_name', 'Plan')->sortable()->searchable(),
                 Column::money('price_paise', 'Amount')->sortable(),
+                Column::text('coupon_code', 'Plan coupon')->under('price_paise')->searchable(),
+                Column::money('coupon_discount_paise', 'Coupon discount')->under('price_paise', 'Off')->sortable(),
                 Column::badge('state', 'Status')->sortable('status'),
                 Column::dateTime('decided_at', 'Confirmed')->sortable(),
                 Column::date('starts_at', 'Starts')->sortable(),
@@ -77,7 +79,8 @@ class SubscriptionReport extends DataTable
             'windowLabel' => $this->windowLabel(),
             'kpis' => [
                 ['label' => 'Subscription revenue', 'value' => Money::fromPaise($totals['revenuePaise'])->format(), 'icon' => 'fa-sack-dollar', 'tone' => 'warning',
-                    'hint' => $totals['sold'].' '.str('plan')->plural($totals['sold']).' confirmed'],
+                    'hint' => $totals['sold'].' '.str('plan')->plural($totals['sold']).' confirmed'
+                        .($totals['couponDiscountPaise'] > 0 ? ', after '.Money::fromPaise($totals['couponDiscountPaise'])->format().' of plan coupons' : '')],
                 ['label' => 'Running now', 'value' => number_format($totals['running']), 'icon' => 'fa-crown', 'tone' => 'success'],
                 ['label' => 'Ending in 7 days', 'value' => number_format($totals['expiringSoon']), 'icon' => 'fa-hourglass-half', 'tone' => 'danger',
                     'hint' => 'Stores to remind about renewal'],

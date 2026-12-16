@@ -7,6 +7,7 @@ namespace Modules\Seller\Subscription\Livewire\Concerns;
 use App\Actions\Subscription\CancelSubscriptionRequestAction;
 use App\Actions\Subscription\ConfirmSubscriptionPaymentAction;
 use App\Actions\Subscription\StartSubscriptionCheckoutAction;
+use App\Actions\SubscriptionCoupon\HoldSubscriptionCouponAction;
 use App\Exceptions\SubscriptionBlockedException;
 use App\Models\SellerSubscription;
 use App\Payment\OnlinePayments;
@@ -40,7 +41,12 @@ trait PaysOnline
             return;
         }
 
-        $this->openCheckout($pending);
+        try {
+            $this->openCheckout($pending);
+        } catch (SubscriptionBlockedException $e) {
+            session()->flash('error', $e->getMessage());
+            $this->redirectRoute('seller.subscription.index', navigate: true);
+        }
     }
 
     /** Checkout's success handler posts here. Believed only if the signature verifies. */
@@ -96,6 +102,8 @@ trait PaysOnline
                 $owner,
             ),
             'notes' => ['subscription_id' => (string) $subscription->id],
+            // Razorpay closes its window before the coupon stops being held.
+            ...($subscription->coupon_code === null ? [] : ['timeout' => HoldSubscriptionCouponAction::secondsToPay($subscription)]),
         ]);
     }
 

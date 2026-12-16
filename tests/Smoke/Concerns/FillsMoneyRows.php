@@ -53,15 +53,22 @@ trait FillsMoneyRows
     {
         $plan = $this->row('subscription_plans', ['name' => 'Monthly '.$storeId, 'description' => 'One month', 'duration_days' => 30, 'price' => 499]);
 
+        $coupon = $this->row('subscription_coupons', ['code' => 'PLAN'.(1000 + $storeId), 'title' => 'Launch offer', 'type' => 'percent', 'percent_off' => 50]);
+
         foreach ([...SubscriptionStatus::cases(), SubscriptionStatus::Active, SubscriptionStatus::Active] as $index => $status) {
             // The running one, then one that has ended and one that starts later.
             $start = $this->pick([now()->subDay(), now()->subDay(), now()->subDay(), now()->subDay(), now()->subMonths(3), now()->addMonths(2)], $index);
-            $this->row('seller_subscriptions', [
+            $subscription = $this->row('seller_subscriptions', [
                 'seller_id' => $storeId, 'subscription_plan_id' => $plan, 'plan_name' => 'Monthly '.$storeId, 'duration_days' => 30,
                 'status' => $status->value, 'price' => 499, 'payment_reference' => 'UTR445566', 'decision_note' => 'Checked',
                 'gateway' => $this->pick(['razorpay', 'manual', 'offline'], $index),
                 'starts_at' => $start, 'ends_at' => $start->copy()->addMonth(),
+                'subscription_coupon_id' => $coupon, 'coupon_code' => 'PLAN'.(1000 + $storeId), 'coupon_discount' => 499,
             ]);
+
+            if ($status === SubscriptionStatus::Active) {
+                $this->row('subscription_coupon_redemptions', ['subscription_coupon_id' => $coupon, 'seller_subscription_id' => $subscription]);
+            }
         }
     }
 }
