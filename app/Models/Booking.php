@@ -204,6 +204,12 @@ class Booking extends Model
         return $this->payment_method === self::PAY_ONLINE ? 'Online payment' : 'Pay after service';
     }
 
+    /** The same words for a table or export column, `payment_label`. */
+    protected function paymentLabel(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->paymentMethodLabel());
+    }
+
     public function paymentStatusLabel(): string
     {
         return BookingPaymentPosition::of($this)->label();

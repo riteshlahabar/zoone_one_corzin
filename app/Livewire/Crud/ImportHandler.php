@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Crud;
 
 use App\Livewire\Crud\Import\ImportResult;
+use App\Support\FieldLabel;
 use App\Support\IstDate;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;
@@ -97,14 +98,14 @@ final class ImportHandler
 
             foreach ($result->errors as $error) {
                 if (! $headerWritten) {
-                    fputcsv($handle, [...array_keys($error['values']), 'Row', 'Field', 'Why it failed']);
+                    fputcsv($handle, [...array_values(FieldLabel::map(array_keys($error['values']))), 'Row', 'Field', 'Why it failed']);
                     $headerWritten = true;
                 }
 
                 fputcsv($handle, [
                     ...array_values($error['values']),
                     $error['line'],
-                    $error['field'],
+                    FieldLabel::for($error['field']),
                     $error['message'],
                 ]);
             }
@@ -163,8 +164,9 @@ final class ImportHandler
     }
 
     /**
-     * Matches the file's header to the expected columns case-insensitively, so
-     * "Business type" and "business_type" both land on the same key.
+     * Matches the file's header to the expected columns case-insensitively, by
+     * key or by the heading the sample shows: "business_type", "Business type",
+     * "price_rupees" and "Price (₹)" all land on their own key.
      *
      * @param  list<list<string>>  $raw
      * @param  list<string>  $expectedColumns
@@ -177,14 +179,14 @@ final class ImportHandler
         $positions = [];
 
         foreach ([...$expectedColumns, ...$optionalColumns] as $column) {
-            $position = array_search($this->normalise($column), $header, true);
+            $position = $this->positionOf($column, $header);
 
             if ($position === false && in_array($column, $optionalColumns, true)) {
                 continue;
             }
 
             if ($position === false) {
-                throw new RuntimeException("The file is missing a \"{$column}\" column.");
+                throw new RuntimeException('The file is missing a "'.FieldLabel::for($column).'" column.');
             }
 
             $positions[$column] = $position;
@@ -209,8 +211,18 @@ final class ImportHandler
         return $rows;
     }
 
+    /** @param  list<string>  $header */
+    private function positionOf(string $column, array $header): int|false
+    {
+        $position = array_search($this->normalise($column), $header, true);
+
+        return $position === false
+            ? array_search($this->normalise(FieldLabel::for($column)), $header, true)
+            : $position;
+    }
+
     private function normalise(string $value): string
     {
-        return strtolower(preg_replace('/[^a-z0-9]+/i', '_', trim($value)) ?? '');
+        return trim(strtolower(preg_replace('/[^a-z0-9]+/i', '_', $value) ?? ''), '_');
     }
 }

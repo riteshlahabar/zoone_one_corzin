@@ -40,7 +40,7 @@ class BookingList extends DataTable
                 Column::dateTime('starts_at', 'Scheduled')->sortable(),
                 Column::text('total_label', 'Total')->sortable('total_paise')->alignEnd(),
                 Column::money('shown_commission_paise', 'Commission')->under('total_label', 'Commission')->sortable(),
-                Column::text('payment_method', 'Payment')->under('status'),
+                Column::text('payment_label', 'Payment')->under('status'),
                 Column::badge('status', 'Status')->sortable(),
             ])
             ->filters([

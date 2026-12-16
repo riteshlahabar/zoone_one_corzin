@@ -90,7 +90,7 @@
                     <a class="act" href="{{ $place->telLink() }}">Call this place</a>
                 @endif
                 <a class="act" href="{{ route('customer.places', ['type' => $place->type->value]) }}" wire:navigate>
-                    More {{ strtolower($place->type->tabLabel()) }} nearby</a>
+                    More {{ \App\Support\FieldLabel::midSentence($place->type->tabLabel()) }} nearby</a>
             </aside>
         </div>
     @endif

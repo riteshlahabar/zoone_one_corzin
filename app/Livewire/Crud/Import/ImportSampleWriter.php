@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Crud\Import;
 
 use App\Livewire\Crud\Config\TableConfig;
+use App\Support\FieldLabel;
 use LogicException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
@@ -15,8 +16,8 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * The "Download sample" file of an import screen: the exact import header
- * (from TableConfig::importColumns, the list the importer matches against),
+ * The "Download sample" file of an import screen: the import headings in words
+ * (TableConfig::importColumns through FieldLabel, which the importer accepts),
  * the screen's example rows, and a Notes sheet built from the import rules.
  * Every cell is written as plain text, so nothing in it can run as a formula.
  */
@@ -76,7 +77,7 @@ final class ImportSampleWriter
     private function writeData(Worksheet $sheet, TableConfig $config, array $rules): void
     {
         $sheet->setTitle('Import');
-        $this->writeRow($sheet, 1, $config->importColumns);
+        $this->writeRow($sheet, 1, array_values(FieldLabel::map($config->importColumns)));
 
         foreach ($this->rows($config) as $index => $row) {
             $this->writeRow($sheet, $index + 2, $row);
@@ -108,7 +109,7 @@ final class ImportSampleWriter
             $columnRules = $rules[$column] ?? [];
 
             $this->writeRow($sheet, $index + 4, [
-                $column,
+                FieldLabel::for($column),
                 $this->describer->presence($columnRules),
                 $this->describer->format($column, $columnRules),
                 $config->importNotes[$column] ?? '',

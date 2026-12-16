@@ -74,7 +74,9 @@ final class ManageBooking extends Component
     {
         return [
             'newDate.required' => 'Choose a new date.',
+            'newDate.date_format' => 'Choose a valid date from the calendar.',
             'newTime.required' => 'Choose a new time slot.',
+            'newTime.date_format' => 'Choose one of the listed times.',
             'reason.required' => $this->mode === 'cancel' ? 'Choose a reason for cancelling.' : 'Choose a reason for rescheduling.',
             'reason.in' => 'Choose one of the listed reasons.',
             'notes.max' => 'Keep the notes under 500 characters.',

@@ -40,7 +40,7 @@
                         <thead><tr><th>Gateway</th><th>Order and payment id</th><th>Status</th><th class="text-end">Amount</th></tr></thead>
                         <tbody>
                             @forelse ($payments as $p)
-                                <tr><td>{{ $p->gateway }}</td><td class="text-break">{{ $p->gateway_order_id }}<div class="crud-under">Payment {{ $p->gateway_payment_id ?? '—' }}</div></td><td class="text-break">{{ $p->status->label() }}@if ($p->gateway_refund_id)<div class="crud-under">Refund {{ $p->gateway_refund_id }}</div>@endif</td><td class="text-end text-nowrap">{{ Money::fromPaise((int) $p->amount_paise)->format() }}</td></tr>
+                                <tr><td>{{ $p->gatewayLabel() }}</td><td class="text-break">{{ $p->gateway_order_id }}<div class="crud-under">Payment {{ $p->gateway_payment_id ?? '—' }}</div></td><td class="text-break">{{ $p->status->label() }}@if ($p->gateway_refund_id)<div class="crud-under">Refund {{ $p->gateway_refund_id }}</div>@endif</td><td class="text-end text-nowrap">{{ Money::fromPaise((int) $p->amount_paise)->format() }}</td></tr>
                             @empty
                                 <tr><td colspan="4" class="f-light">No online payment for this booking.</td></tr>
                             @endforelse

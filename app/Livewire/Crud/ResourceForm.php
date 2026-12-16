@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Crud;
 
 use App\Livewire\Crud\Config\FormConfig;
+use App\Support\FieldLabel;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -53,7 +54,7 @@ abstract class ResourceForm extends Component
         $attributes = [];
 
         foreach ($this->formConfig()->allFields() as $field) {
-            $attributes["form.{$field->key}"] = strtolower($field->label);
+            $attributes["form.{$field->key}"] = FieldLabel::midSentence($field->label);
         }
 
         return $attributes;
