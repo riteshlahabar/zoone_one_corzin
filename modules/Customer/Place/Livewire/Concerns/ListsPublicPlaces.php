@@ -26,7 +26,7 @@ trait ListsPublicPlaces
     /** @return array{publicPlaces: ?Collection<int, PublicPlace>, unavailable: ?PlacesUnavailable, point: ?array{lat: float, lng: float, label: string}} */
     protected function publicData(?PlaceType $type): array
     {
-        $centroid = app(CustomerLocation::class)->centroid();
+        $centroid = app(CustomerLocation::class)->point();
 
         if ($centroid === null) {
             return ['publicPlaces' => null, 'unavailable' => null, 'point' => null];

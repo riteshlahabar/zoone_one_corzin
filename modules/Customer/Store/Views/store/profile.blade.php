@@ -72,7 +72,7 @@
             {{-- Lane B: favourite this store. Nested so this page owns nothing about favourites. --}}
             <livewire:customer.engagement.favourite-store-button :seller-id="$store->id" :key="'favourite-'.$store->id" />
             <a class="btn primary" target="_blank" rel="noopener noreferrer"
-                href="https://www.google.com/maps/search/?api=1&amp;query={{ urlencode($store->lat.','.$store->lng) }}">
+                href="https://www.google.com/maps/search/?api=1&amp;query={{ urlencode($store->mapQuery()) }}">
                 Directions &#8599;
             </a>
         </div>

@@ -115,7 +115,7 @@ final class StoreCreateForm extends ResourceForm
             'form.landmark' => ['nullable', 'string', 'max:150'],
             'form.city' => ['required', 'string', 'max:80'],
             'form.state' => ['required', 'string', Rule::in(IndianStates::ALL)],
-            'form.pincode' => ['required', 'string', Pincode::RULE, Rule::exists('pincodes', 'pincode')],
+            'form.pincode' => ['required', 'string', Pincode::RULE],
         ];
     }
 
@@ -141,7 +141,6 @@ final class StoreCreateForm extends ResourceForm
             'form.state.in' => 'Choose a state or union territory from the list.',
             'form.pincode.required' => 'Enter the 6-digit pincode.',
             'form.pincode.regex' => Pincode::MESSAGE,
-            'form.pincode.exists' => 'That pincode is not in our list yet. Check the 6 digits; if they are right, ask ZooneOne to add it.',
         ];
     }
 

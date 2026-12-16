@@ -40,9 +40,9 @@ final class OfferAudience
     /** "1.2 km" / "Under 1 km", or null when there is no location or no store pin. */
     public function distanceTo(Seller $seller): ?string
     {
-        $centroid = $this->location->centroid();
+        $centroid = $this->location->point();
 
-        if ($centroid === null || $seller->lat === null || $seller->lng === null) {
+        if ($centroid === null || ! $seller->hasLocation()) {
             return null;
         }
 

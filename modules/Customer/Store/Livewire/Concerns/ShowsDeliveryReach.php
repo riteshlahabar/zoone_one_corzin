@@ -41,7 +41,7 @@ trait ShowsDeliveryReach
             return null;
         }
 
-        $distance = $address->hasCoordinates()
+        $distance = $address->hasCoordinates() && $store->hasLocation()
             ? Haversine::kilometres(
                 (float) $store->lat,
                 (float) $store->lng,

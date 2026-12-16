@@ -57,7 +57,7 @@
             <a class="view" href="{{ route('customer.store', ['id' => $store->id]) }}"
                 wire:navigate>Visit store &#8599;</a>
             <a class="direction" target="_blank" rel="noopener noreferrer"
-                href="https://www.google.com/maps/search/?api=1&amp;query={{ urlencode($store->lat.','.$store->lng) }}">
+                href="https://www.google.com/maps/search/?api=1&amp;query={{ urlencode($store->mapQuery()) }}">
                 Directions
             </a>
         </div>

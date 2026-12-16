@@ -17,13 +17,17 @@ use Illuminate\Support\Collection;
 interface PincodeRepositoryContract
 {
     /**
-     * The centroid for one pincode, or null when it is not in the dataset.
+     * The row for one pincode, or null when it is not in the dataset. It may
+     * have no location: use `located()` to measure from it.
      *
      * Callers must handle null rather than assume: an imported dataset is
      * never complete, and a pincode that is valid by the regex can still be
      * absent. A null means "cannot measure", not "not serviceable".
      */
     public function centroid(string $pincode): ?PincodeCentroid;
+
+    /** The row only when it has a map location to measure from, else null. */
+    public function located(string $pincode): ?PincodeCentroid;
 
     /**
      * Suggestions for the picker — matches a partial pincode or a city name.
@@ -42,6 +46,9 @@ interface PincodeRepositoryContract
 
     /** Every pincode with `sellers_count` (approved stores covering it), for the admin list. */
     public function listQuery(): Builder;
+
+    /** Narrow listQuery() to pincodes with, or without, a map location. */
+    public function onlyLocated(Builder $query, bool $located): void;
 
     /** Narrow listQuery() to pincodes at least one approved store covers. */
     public function onlyWithSellers(Builder $query): void;

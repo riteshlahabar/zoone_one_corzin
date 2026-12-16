@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -25,9 +26,9 @@ class PincodeCentroid extends Model
     protected $keyType = 'string';
 
     /**
-     * Written only by the import command and the seeder, never from a form,
-     * so the whole row is fillable — but lat/lng are cast, so a string from a
-     * CSV cannot end up compared as text against sellers' decimals.
+     * Written by the import command, the seeder and AddSellerPincodeAction,
+     * never straight from a form, so the whole row is fillable — but lat/lng
+     * are cast, so a string from a CSV cannot end up compared as text.
      */
     protected $fillable = ['pincode', 'lat', 'lng', 'city', 'state'];
 
@@ -37,6 +38,18 @@ class PincodeCentroid extends Model
             'lat' => 'float',
             'lng' => 'float',
         ];
+    }
+
+    /** False for a pincode a seller added that the official list has not placed yet. */
+    public function hasLocation(): bool
+    {
+        return $this->lat !== null && $this->lng !== null;
+    }
+
+    /** The admin list's column: whether the pincode is on the map yet. */
+    protected function mapLocation(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->hasLocation() ? 'On the map' : 'No map location yet');
     }
 
     /** "Pimpri, Pune" — what the header picker shows once a pincode is set. */

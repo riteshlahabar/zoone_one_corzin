@@ -40,10 +40,10 @@ final class ServiceabilityChecker
         return $this->servingStores->sellerServesPincode($seller, $pincode);
     }
 
-    /** How far the store is from a point, in kilometres. Display only. */
-    public function distanceKm(Seller $seller, float $lat, float $lng): float
+    /** How far the store is from a point, in kilometres; null when the store has no location. Display only. */
+    public function distanceKm(Seller $seller, float $lat, float $lng): ?float
     {
-        return Haversine::kilometres(
+        return ! $seller->hasLocation() ? null : Haversine::kilometres(
             (float) $seller->lat,
             (float) $seller->lng,
             $lat,

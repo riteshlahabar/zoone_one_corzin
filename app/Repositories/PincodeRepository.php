@@ -33,6 +33,13 @@ final class PincodeRepository implements PincodeRepositoryContract
         return PincodeCentroid::query()->find($pincode);
     }
 
+    public function located(string $pincode): ?PincodeCentroid
+    {
+        $row = $this->centroid($pincode);
+
+        return $row?->hasLocation() ? $row : null;
+    }
+
     /** @return Collection<int, PincodeCentroid> */
     public function suggest(string $term, int $limit = 8): Collection
     {
@@ -65,8 +72,9 @@ final class PincodeRepository implements PincodeRepositoryContract
 
     public function nearest(float $lat, float $lng): ?PincodeCentroid
     {
-        // A bounding box narrows the candidates; the exact order is
-        // then worked out in PHP, so no raw SQL is needed.
+        // A bounding box narrows the candidates (and leaves out pincodes with
+        // no location); the exact order is then worked out in PHP, so no raw
+        // SQL is needed.
         $box = 0.25;
 
         return PincodeCentroid::query()
@@ -97,6 +105,13 @@ final class PincodeRepository implements PincodeRepositoryContract
     public function onlyWithSellers(Builder $query): void
     {
         $query->whereExists($this->approvedSellersCoveringPincodeRow());
+    }
+
+    public function onlyLocated(Builder $query, bool $located): void
+    {
+        $located
+            ? $query->whereNotNull('pincodes.lat')->whereNotNull('pincodes.lng')
+            : $query->where(fn (Builder $q) => $q->whereNull('pincodes.lat')->orWhereNull('pincodes.lng'));
     }
 
     public function states(): array

@@ -16,12 +16,14 @@ final readonly class SalesCoverageData
      * @param  list<string>  $states
      * @param  list<array{state: string, city: string}>  $cities
      * @param  list<string>  $pincodes
+     * @param  array<array-key, array{city: string, state: string}>  $newPlaces  pincode => where it is, for pincodes the list does not hold yet
      */
     public function __construct(
         public bool $allIndia,
         public array $states,
         public array $cities,
         public array $pincodes,
+        public array $newPlaces = [],
     ) {}
 
     /**
@@ -30,8 +32,9 @@ final readonly class SalesCoverageData
      * @param  array<int, mixed>  $states
      * @param  array<int, mixed>  $cityKeys
      * @param  array<int, mixed>  $pincodes
+     * @param  array<array-key, array{city: string, state: string}>  $newPlaces
      */
-    public static function fromInput(bool $allIndia, array $states, array $cityKeys, array $pincodes): self
+    public static function fromInput(bool $allIndia, array $states, array $cityKeys, array $pincodes, array $newPlaces = []): self
     {
         $cities = [];
 
@@ -45,6 +48,7 @@ final readonly class SalesCoverageData
             states: array_values(array_unique(array_map(fn ($s) => trim((string) $s), $states))),
             cities: $cities,
             pincodes: array_values(array_unique(array_map(fn ($p) => trim((string) $p), $pincodes))),
+            newPlaces: $newPlaces,
         );
     }
 }

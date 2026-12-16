@@ -12,6 +12,7 @@ use App\Models\PincodeCentroid;
 use App\Models\Seller;
 use App\Repositories\Contracts\PincodeRepositoryContract;
 use App\Repositories\Contracts\SellerCoverageRepositoryContract;
+use App\Support\IndianStates;
 use App\Support\Pincode;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
@@ -19,6 +20,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Modules\Seller\Shell\CurrentStore;
+use Modules\Seller\Store\Livewire\Concerns\AddsNewPincodes;
 
 /**
  * "Sales coverage" — where the signed-in store sells: all India, states,
@@ -26,12 +28,15 @@ use Modules\Seller\Shell\CurrentStore;
  *
  * Nothing posted names a store: the store is CurrentStore, re-read on every
  * call, so one seller cannot read or write another's coverage (no IDOR).
- * Every pick comes from the pincode master — the screen offers only master
- * rows and SaveSalesCoverageAction re-checks each one before saving.
+ * States and cities come from the pincode master, and SaveSalesCoverageAction
+ * re-checks each one before saving. A single pincode may be new to it: see
+ * AddsNewPincodes.
  */
 #[Layout('cuba.layouts.master')]
 final class SalesCoverage extends Component
 {
+    use AddsNewPincodes;
+
     private const FIELD_ORDER = ['states', 'cities', 'pincodes'];
 
     public bool $allIndia = false;
@@ -93,15 +98,13 @@ final class SalesCoverage extends Component
             return;
         }
 
-        if (app(PincodeRepositoryContract::class)->centroid($pincode) === null) {
+        if (! isset($this->newPlaces[$pincode]) && app(PincodeRepositoryContract::class)->centroid($pincode) === null) {
             $this->fail('pincodes', CoverageRejectedException::unknownPincode($pincode)->getMessage());
 
             return;
         }
 
-        $this->pincodes = array_values(array_unique([...$this->pincodes, $pincode]));
-        $this->pincodeTerm = '';
-        $this->resetErrorBag('pincodes');
+        $this->choosePincode($pincode);
     }
 
     public function removePincode(string $pincode): void
@@ -115,7 +118,7 @@ final class SalesCoverage extends Component
 
         try {
             app(SaveSalesCoverageAction::class)->handle($this->store(), SalesCoverageData::fromInput(
-                $this->allIndia, $this->states, $this->cities, $this->pincodes,
+                $this->allIndia, $this->states, $this->cities, $this->pincodes, $this->newPlaces,
             ));
         } catch (CoverageRejectedException $e) {
             $this->fail($e->field, $e->getMessage());
@@ -134,6 +137,8 @@ final class SalesCoverage extends Component
         $store = $this->store();
 
         return view('seller-store::coverage', [
+            'newPincode' => $this->pincodeToPlace(),
+            'allStates' => IndianStates::options(),
             'shopPincode' => (string) $store->pincode,
             'stateOptions' => $pincodes->states(),
             'citySuggestions' => mb_strlen(trim($this->cityTerm)) >= 2 ? $pincodes->suggestCities($this->cityTerm) : [],
@@ -148,29 +153,48 @@ final class SalesCoverage extends Component
         ]);
     }
 
+    private function choosePincode(string $pincode): void
+    {
+        $this->pincodes = array_values(array_unique([...$this->pincodes, $pincode]));
+        $this->pincodeTerm = '';
+        $this->resetErrorBag('pincodes');
+    }
+
     private function validateAndFocus(): void
     {
+        $this->validateNamingFirstInvalid([
+            'allIndia' => ['boolean'],
+            'states' => ['array', 'max:36'],
+            'states.*' => ['string', Rule::in(app(PincodeRepositoryContract::class)->states())],
+            'cities' => ['array', 'max:300'],
+            'cities.*' => ['string', 'max:170'],
+            'pincodes' => ['array', 'max:500'],
+            'pincodes.*' => ['string', Pincode::RULE],
+        ], [
+            'states.max' => 'Choose at most 36 states — or pick All India.',
+            'states.*.in' => 'Choose states from the list only.',
+            'cities.max' => 'Choose at most 300 cities — or pick their states instead.',
+            'cities.*.max' => 'Choose cities from the suggestions only.',
+            'pincodes.max' => 'Choose at most 500 pincodes — or pick their cities instead.',
+            'pincodes.*.regex' => 'Enter a valid 6-digit pincode.',
+        ], self::FIELD_ORDER);
+    }
+
+    /**
+     * Validate, and on failure scroll to the first invalid field of `$order`.
+     *
+     * @param  array<string, mixed>  $rules
+     * @param  array<string, string>  $messages
+     * @param  list<string>  $order
+     */
+    private function validateNamingFirstInvalid(array $rules, array $messages, array $order): void
+    {
         try {
-            $this->validate([
-                'allIndia' => ['boolean'],
-                'states' => ['array', 'max:36'],
-                'states.*' => ['string', Rule::in(app(PincodeRepositoryContract::class)->states())],
-                'cities' => ['array', 'max:300'],
-                'cities.*' => ['string', 'max:170'],
-                'pincodes' => ['array', 'max:500'],
-                'pincodes.*' => ['string', Pincode::RULE],
-            ], [
-                'states.max' => 'Choose at most 36 states — or pick All India.',
-                'states.*.in' => 'Choose states from the list only.',
-                'cities.max' => 'Choose at most 300 cities — or pick their states instead.',
-                'cities.*.max' => 'Choose cities from the suggestions only.',
-                'pincodes.max' => 'Choose at most 500 pincodes — or pick their cities instead.',
-                'pincodes.*.regex' => 'Enter a valid 6-digit pincode.',
-            ]);
+            $this->validate($rules, $messages);
         } catch (ValidationException $e) {
             $keys = collect($e->validator->errors()->keys());
 
-            foreach (self::FIELD_ORDER as $field) {
+            foreach ($order as $field) {
                 if ($keys->contains(fn (string $key): bool => str_starts_with($key, $field))) {
                     $this->dispatch('crud-focus-invalid', field: $field);
 

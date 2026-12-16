@@ -93,6 +93,9 @@
                                         @endforeach
                                     </div>
                                 @endif
+                                @if ($newPincode !== null)
+                                    @include('seller-store::coverage-new-pincode')
+                                @endif
                                 @if ($message = $errors->first('pincodes') ?: $errors->first('pincodes.*'))
                                     <div class="invalid-feedback d-block">{{ $message }}</div>
                                 @endif

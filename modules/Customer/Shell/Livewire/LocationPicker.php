@@ -6,7 +6,6 @@ namespace Modules\Customer\Shell\Livewire;
 
 use App\Models\PincodeCentroid;
 use App\Repositories\Contracts\PincodeRepositoryContract;
-use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Support\CustomerLocation;
 use App\Support\Pincode;
 use Illuminate\Contracts\View\View;
@@ -114,15 +113,12 @@ final class LocationPicker extends Component
     {
         $this->validateFieldAndFocus('pincode');
 
-        // A pincode the master does not hold has no state or city to match, but
-        // a store selling to all India still reaches it: accepted only then.
-        $reachable = app(PincodeRepositoryContract::class)->centroid($this->pincode) !== null
-            || app(ServingStoreRepositoryContract::class)->idsServingPincode($this->pincode) !== [];
-
-        // Refused rather than trusted even after validation: this is the value
-        // every listing's where clause is built from.
-        if (! $reachable || ! $this->location()->set($this->pincode)) {
-            $this->addError('pincode', Pincode::unknownMessage($this->pincode));
+        // Any valid pincode is accepted, in our list or not: when nobody sells
+        // there, CoverageNotice says so under the header. Refused rather than
+        // trusted even after validation: this is the value every listing's
+        // where clause is built from.
+        if (! $this->location()->set($this->pincode)) {
+            $this->addError('pincode', Pincode::CUSTOMER_MESSAGE);
             $this->dispatch('crud-focus-invalid', field: 'pincode');
 
             return;

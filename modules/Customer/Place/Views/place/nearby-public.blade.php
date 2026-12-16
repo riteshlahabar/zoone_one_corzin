@@ -67,8 +67,8 @@
 
             @if ($point === null)
                 <div class="empty">
-                    <b>Where should we look?</b>
-                    Use your current location or choose a pincode to see {{ \App\Support\FieldLabel::midSentence($what) }} around you.
+                    <b>{{ $locationLabel === null ? 'Where should we look?' : 'Pincode '.$locationLabel.' has no map location yet' }}</b>
+                    Use your current location or choose {{ $locationLabel === null ? 'a' : 'another nearby' }} pincode to see {{ \App\Support\FieldLabel::midSentence($what) }} around you.
                     <div class="empty-actions">
                         <button type="button" class="loc-btn" onclick="window.zoUseMyLocation(this)">Use my current location</button>
                         <button type="button" class="loc-btn ghost"

@@ -6,11 +6,12 @@ namespace Modules\Customer\Shell\Livewire;
 
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Support\CustomerLocation;
+use App\Support\Pincode;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 /**
- * "Sorry, no sellers deliver to {pincode} yet." — under the header on every
+ * "No seller is available for pincode {pincode} yet." — under the header on every
  * storefront screen, when the chosen pincode has no covering seller.
  *
  * One indexed query, and only when a pincode is chosen. "Change pincode"
@@ -26,7 +27,7 @@ final class CoverageNotice extends Component
             && app(ServingStoreRepositoryContract::class)->idsServingPincode($pincode) === [];
 
         return view('customer::shell.coverage-notice', [
-            'pincode' => $uncovered ? $pincode : null,
+            'message' => $uncovered ? Pincode::noSellerMessage((string) $pincode) : null,
         ]);
     }
 }

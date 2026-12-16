@@ -39,11 +39,15 @@ final class ProviderFacts
     public function forSellers(Collection $sellers): array
     {
         $ids = $sellers->pluck('id')->map(fn ($id): int => (int) $id)->all();
-        $centroid = $this->location->centroid();
+        $centroid = $this->location->point();
         $distances = [];
 
         if ($centroid !== null) {
             foreach ($sellers as $seller) {
+                if (! $seller->hasLocation()) {
+                    continue;
+                }
+
                 $km = Haversine::kilometres((float) $seller->lat, (float) $seller->lng, $centroid->lat, $centroid->lng);
                 $distances[(int) $seller->id] = $km < 1 ? 'Under 1 km away' : number_format($km, 1).' km away';
             }

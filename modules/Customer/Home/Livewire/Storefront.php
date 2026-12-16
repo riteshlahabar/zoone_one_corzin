@@ -63,14 +63,14 @@ final class Storefront extends Component
     }
 
     /**
-     * Where the nearby map centres: the chosen pincode's centroid. Display
-     * only — no listing filters on it, so the no-coordinate rule above holds.
+     * Where the nearby map centres: the chosen pincode's centroid, null when
+     * it has none. Display only — no listing filters on it, so the no-coordinate rule above holds.
      *
      * @return array{lat: float, lng: float, label: string}|null
      */
     private function nearbyPoint(): ?array
     {
-        $centroid = app(CustomerLocation::class)->centroid();
+        $centroid = app(CustomerLocation::class)->point();
 
         return $centroid === null ? null : [
             'lat' => round((float) $centroid->lat, 5),

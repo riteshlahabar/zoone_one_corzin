@@ -90,16 +90,26 @@ final class CustomerLocation
     }
 
     /**
-     * The centroid of the chosen pincode, or null when none is chosen or the
-     * pincode is not in the dataset. Null means "cannot measure" — callers
-     * show everything rather than nothing, because an empty storefront is a
-     * worse answer than an unfiltered one.
+     * The row of the chosen pincode, or null when none is chosen or the
+     * pincode is not in the dataset. It names the place; to measure a
+     * distance or centre a map, use `point()`.
      */
     public function centroid(): ?PincodeCentroid
     {
         $pincode = $this->pincode();
 
         return $pincode === null ? null : $this->pincodes->centroid($pincode);
+    }
+
+    /**
+     * The chosen pincode when it has a map location, else null: "cannot
+     * measure", so a screen shows no distance rather than a wrong one.
+     */
+    public function point(): ?PincodeCentroid
+    {
+        $centroid = $this->centroid();
+
+        return $centroid?->hasLocation() ? $centroid : null;
     }
 
     /** "Pimpri, Pune" for the header, or null to show "Select location". */

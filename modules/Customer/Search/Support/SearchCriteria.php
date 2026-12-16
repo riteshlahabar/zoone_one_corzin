@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Search\Support;
 
+use App\Support\Pincode;
 use Illuminate\Http\Request;
 
 /** What the visitor asked for, made safe: one clean, capped term and one known result group. */
@@ -36,6 +37,14 @@ final readonly class SearchCriteria
             is_string($term) ? self::clean($term) : '',
             is_string($group) && isset(self::GROUPS[$group]) ? $group : '',
         );
+    }
+
+    /** The pincode typed in the box ("411001" or "411 001"), or null when it is another word. */
+    public static function pincodeIn(string $term): ?string
+    {
+        $digits = str_replace(' ', '', $term);
+
+        return Pincode::isValid($digits) ? $digits : null;
     }
 
     public static function none(): self

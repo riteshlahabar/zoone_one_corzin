@@ -35,7 +35,6 @@ final class SellerStoreFormsSmokeTest extends TestCase
         parent::setUp();
 
         $this->buildApprovedStore('smoke-forms');
-        // The profile form accepts only pincodes in the master.
         $this->seed(PincodeSeeder::class);
     }
 
