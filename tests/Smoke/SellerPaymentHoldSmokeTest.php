@@ -145,7 +145,7 @@ final class SellerPaymentHoldSmokeTest extends TestCase
         $this->assertSame(OrderStatus::Refunded, $order->refresh()->status);
         $this->assertSame(LedgerHoldStatus::Reversed, $this->earning($order)->hold_status);
         $this->assertSame(1, SellerLedgerEntry::query()
-            ->where('order_id', $order->id)->where('type', LedgerEntryType::Refund->value)->count());
+            ->ofOrders($order->id)->where('type', LedgerEntryType::Refund->value)->count());
 
         $this->travel(3)->days();
         $this->artisan('wallet:release-holds')->expectsOutput('0 held earning(s) released.');

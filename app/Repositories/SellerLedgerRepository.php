@@ -20,13 +20,13 @@ final class SellerLedgerRepository implements SellerLedgerRepositoryContract
     {
         return SellerLedgerEntry::query()
             ->where('seller_id', $sellerId)
-            ->with(['order:id,order_number', 'booking:id,reference']);
+            ->with(['order:id,order_number', 'refundRequest.order:id,order_number', 'booking:id,reference']);
     }
 
     public function query(): Builder
     {
         return SellerLedgerEntry::query()
-            ->with(['seller:id,seller_account_id,is_published,store_name', 'order:id,order_number', 'booking:id,reference', 'createdBy:id,name']);
+            ->with(['seller:id,seller_account_id,is_published,store_name', 'order:id,order_number', 'refundRequest.order:id,order_number', 'booking:id,reference', 'createdBy:id,name']);
     }
 
     public function balance(int $sellerId): Money
@@ -56,7 +56,7 @@ final class SellerLedgerRepository implements SellerLedgerRepositoryContract
             ->where('seller_id', $sellerId)
             ->where('type', LedgerEntryType::Refund->value)
             ->where('direction', LedgerDirection::Debit->value)
-            ->whereIn('order_id', $held()->whereNotNull('order_id')->select('order_id'));
+            ->ofOrders($held()->whereNotNull('order_id')->select('order_id'));
 
         return Money::fromDecimal($held()->sum('amount') ?? 0)
             ->subtract(Money::fromDecimal($refunded->sum('amount') ?? 0));
@@ -67,7 +67,7 @@ final class SellerLedgerRepository implements SellerLedgerRepositoryContract
         return SellerLedgerEntry::query()
             ->where('hold_status', LedgerHoldStatus::OnHold->value)
             ->where('release_at', '<=', $now)
-            ->whereDoesntHave('order.refundRequest', fn (Builder $q) => $q
+            ->whereDoesntHave('order.refundRequests', fn (Builder $q) => $q
                 ->where('status', RefundRequestStatus::Pending->value));
     }
 }

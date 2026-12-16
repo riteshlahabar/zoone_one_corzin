@@ -1,11 +1,10 @@
-{{-- The request already raised on this order: id, status and what it covers. Expects: $order, $refundRequest --}}
+{{-- One request raised on this order: id, status and what it covers. Expects: $order, $refundRequest --}}
+<div wire:key="request-{{ $refundRequest->id }}" style="margin-bottom:22px">
 <h2>Request #{{ $refundRequest->id }} &middot; {{ $refundRequest->status->label() }}</h2>
 <p class="sub">
     {{ $refundRequest->request_type->label() }} &middot; {{ $refundRequest->reason->label() }}
     &middot; raised {{ \App\Support\IstDate::dateTime($refundRequest->created_at) }} IST
 </p>
-
-@include('customer::order._returns-orderhead')
 
 @foreach ($refundRequest->lines as $requestLine)
     <div class="item">
@@ -34,7 +33,4 @@
         <p>{{ $refundRequest->decision_note }}</p>
     </div>
 @endif
-
-<div class="actions">
-    <a class="secondary" href="{{ route('customer.order', ['id' => $order->id]) }}">Back to order</a>
 </div>

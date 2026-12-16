@@ -22,8 +22,9 @@ final class CustomerReturnRepository implements CustomerReturnRepositoryContract
         return Order::query()
             ->select(['id', 'customer_id', 'status', 'delivered_at'])
             ->withExists([
-                'refundRequest as return_accepted' => fn (Builder $q) => $q->whereIn('status', $accepted),
-                'refundRequest as return_open' => fn (Builder $q) => $q->where('status', RefundRequestStatus::Pending->value),
+                // Several requests on one order are still one returned order.
+                'refundRequests as return_accepted' => fn (Builder $q) => $q->whereIn('status', $accepted),
+                'refundRequests as return_open' => fn (Builder $q) => $q->where('status', RefundRequestStatus::Pending->value),
             ])
             ->whereIn('customer_id', RefundRequest::query()
                 ->select('customer_id')

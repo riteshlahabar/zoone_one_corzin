@@ -98,8 +98,9 @@ class Payment extends Model
     }
 
     /**
-     * Captured, and nothing sent back yet. A payment refunded for some returned
-     * products stays Paid with refunded_at set, and is not refunded again.
+     * Captured, and nothing sent back yet. After a refund for some products it
+     * stays Paid with refunded_at set; SendGatewayRefundAction then allows only
+     * what is left of it.
      */
     public function isRefundable(): bool
     {

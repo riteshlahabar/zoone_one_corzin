@@ -112,7 +112,7 @@
                                 <button type="button" class="btn light" wire:click="dismissCancel">Keep my order</button>
                             </div>
                         @endif
-                    @elseif ($refundable || $refundRequest)
+                    @elseif ($refundable || $order->refundRequests->isNotEmpty())
                         @include('customer::order._refund')
                     @else
                         <p class="hint">

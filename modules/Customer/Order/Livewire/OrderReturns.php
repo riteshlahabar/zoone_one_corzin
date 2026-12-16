@@ -11,6 +11,7 @@ use App\Enums\RefundRequestType;
 use App\Exceptions\RefundBlockedException;
 use App\Livewire\Concerns\WithGuardedUploads;
 use App\Models\Order;
+use App\Support\Refund\RefundableProducts;
 use App\Support\Refund\RefundQuote;
 use App\Support\RefundWindow;
 use Illuminate\Contracts\View\View;
@@ -22,9 +23,9 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
  * Returns & Refunds for one of the customer's own delivered orders
- * (zoone_one_returns_refunds.html). Three states: the form (delivered, window
- * open, no request yet), the raised request with its id and status, or a
- * plain message saying why no request can be raised.
+ * (zoone_one_returns_refunds.html): every request raised on the order with its
+ * products and status, the form for the products still open (delivered, window
+ * open, no request waiting), or a plain message saying why there is none.
  *
  * LoadsOwnOrder scopes every lookup to the signed-in customer, so another
  * customer's order id is a 404. RequestRefundAction owns every rule.
@@ -58,9 +59,9 @@ final class OrderReturns extends Component
     {
         $this->loadOwnOrder($id);
 
-        foreach ($this->orderOrFail()->lines as $line) {
-            $this->include[$line->id] = false;
-            $this->quantities[$line->id] = (int) $line->quantity;
+        foreach (RefundableProducts::of($this->orderOrFail()) as $lineId => $qty) {
+            $this->include[$lineId] = false;
+            $this->quantities[$lineId] = $qty;
         }
     }
 
@@ -101,29 +102,32 @@ final class OrderReturns extends Component
     {
         $order = $this->orderOrFail()->load([
             'seller:id,seller_account_id,is_published,store_name,phone,return_policy',
-            'refundRequest.lines.orderLine.item:id,parent_item_id,image_path',
-            'refundRequest.lines.orderLine.item.parent:id,image_path',
+            'refundRequests.lines.orderLine.item:id,parent_item_id,image_path',
+            'refundRequests.lines.orderLine.item.parent:id,image_path',
         ]);
         $window = app(RefundWindow::class);
+        $eligible = $this->canRequest($order);
 
-        $refundRequest = $order->refundRequest;
+        // The side column follows the form, or the latest request when there is no form.
+        $latest = $eligible ? null : $order->refundRequests->last();
 
         return view('customer::order.returns', [
             'order' => $order,
-            'refundRequest' => $refundRequest,
-            'eligible' => $this->canRequest($order),
+            'openQuantities' => RefundableProducts::of($order),
+            'refundRequest' => $latest,
+            'eligible' => $eligible,
             'blockedReason' => $this->blockedReason($order, $window),
             'windowDays' => $window->days(),
             'closesAt' => $window->closesAt($order),
             'requestTypes' => RefundRequestType::cases(),
             'reasons' => RefundReason::cases(),
-            'quote' => $refundRequest === null ? $this->summary($order) : RefundQuote::for($order, $refundRequest),
+            'quote' => $latest === null ? $this->summary($order) : RefundQuote::for($order, $latest),
         ]);
     }
 
     private function canRequest(Order $order): bool
     {
-        return $order->refundRequest === null && app(RefundWindow::class)->isOpen($order);
+        return app(RefundWindow::class)->isOpen($order) && RefundableProducts::of($order) !== [];
     }
 
     private function blockedReason(Order $order, RefundWindow $window): string
@@ -140,14 +144,14 @@ final class OrderReturns extends Component
     {
         $picked = [];
 
-        foreach ($order->lines as $line) {
-            $qty = filter_var($this->quantities[$line->id] ?? 0, FILTER_VALIDATE_INT);
+        foreach (RefundableProducts::of($order) as $lineId => $open) {
+            $qty = filter_var($this->quantities[$lineId] ?? 0, FILTER_VALIDATE_INT);
 
-            if (! empty($this->include[$line->id]) && $qty !== false && $qty >= 1 && $qty <= (int) $line->quantity) {
-                $picked[(int) $line->id] = $qty;
+            if (! empty($this->include[$lineId]) && $qty !== false && $qty >= 1 && $qty <= $open) {
+                $picked[$lineId] = $qty;
             }
         }
 
-        return $picked === [] ? null : RefundQuote::forQuantities($order, $picked);
+        return $picked === [] ? null : RefundQuote::forQuantities($order, $picked, $order->refundedQuantities());
     }
 }

@@ -17,8 +17,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * A customer's refund / return request on one delivered order.
  *
- * status, photo_path and the decision columns are absent from $fillable on
- * purpose: app/Actions/Refund writes them, so nothing can post a decision.
+ * status, photo_path, the gateway refund and the decision columns are absent
+ * from $fillable on purpose: app/Actions/Refund writes them, so nothing can
+ * post a decision.
  */
 #[Fillable(['order_id', 'customer_id', 'seller_id', 'request_type', 'reason', 'note'])]
 class RefundRequest extends Model
@@ -45,6 +46,7 @@ class RefundRequest extends Model
             'reason' => RefundReason::class,
             'approved_amount' => 'decimal:2',
             'decided_at' => 'datetime',
+            'refunded_at' => 'datetime',
         ];
     }
 
@@ -77,6 +79,15 @@ class RefundRequest extends Model
     public function isPending(): bool
     {
         return $this->status === RefundRequestStatus::Pending;
+    }
+
+    /**
+     * The gateway took this refund but the approval was not finished. Only
+     * approving it again may follow, and that sends nothing twice.
+     */
+    public function isSentButNotRecorded(): bool
+    {
+        return $this->isPending() && $this->gateway_refund_id !== null;
     }
 
     public function approvedAmount(): ?Money

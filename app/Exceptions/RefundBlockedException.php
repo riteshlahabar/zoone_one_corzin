@@ -22,9 +22,26 @@ final class RefundBlockedException extends RuntimeException
         return new self("The refund window closed {$days} ".($days === 1 ? 'day' : 'days').' after delivery.');
     }
 
-    public static function alreadyRequested(): self
+    public static function requestOpen(): self
     {
-        return new self('A refund has already been requested for this order.');
+        return new self('A request for this order is still waiting for a decision. You can ask for another product once it is decided.');
+    }
+
+    /** Every product is refunded, settled or was turned down. */
+    public static function nothingLeft(): self
+    {
+        return new self('No product of this order is left to request: each one is already decided.');
+    }
+
+    public static function moreThanPaid(): self
+    {
+        return new self('The refunds on this order would be more than the customer paid, so nothing was refunded.');
+    }
+
+    /** The money is on its way back: the request can only be approved now. */
+    public static function alreadySent(): self
+    {
+        return new self('The online refund for this request was already sent, so it cannot be turned down. Approve it again to finish; nothing is sent twice.');
     }
 
     public static function alreadyDecided(): self
@@ -65,7 +82,7 @@ final class RefundBlockedException extends RuntimeException
 
     public static function invalidItem(): self
     {
-        return new self('One of the chosen items is not on this order, or the quantity is more than was ordered.');
+        return new self('One of the chosen items is not on this order, or the quantity is more than can still be requested.');
     }
 
     public static function notResolvableWithoutRefund(): self

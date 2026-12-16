@@ -90,28 +90,6 @@ final class ProductRefundSmokeTest extends TestCase
         $this->assertSame(0, $this->wallet()->onHold->toPaise());
     }
 
-    /**
-     * One request per order is a database rule today (refund_requests.order_id
-     * is unique), so the second product cannot be asked for afterwards. It is
-     * refused with a message and nothing moves.
-     */
-    public function test_a_second_product_later_is_refused_while_an_order_takes_one_request(): void
-    {
-        $order = $this->deliveredWith([[$this->rice, 1], [$this->dal, 2]], paidWith: 'TWICE');
-        [$first, $second] = $order->lines->all();
-        $this->approve($this->askFor($order, [$first->id => 1]));
-
-        try {
-            $this->askFor($order->refresh(), [$second->id => 1]);
-            $this->fail('An order takes one request.');
-        } catch (RefundBlockedException $e) {
-            $this->assertStringContainsString('already been requested', $e->getMessage());
-        }
-
-        Http::assertSentCount(1);
-        $this->assertSame(20000, $order->refresh()->refundedAmount()->toPaise());
-    }
-
     public function test_a_double_click_and_a_second_admin_refund_once(): void
     {
         $order = $this->deliveredWith([[$this->rice, 1], [$this->dal, 1]], paidWith: 'ONCE');
@@ -141,7 +119,7 @@ final class ProductRefundSmokeTest extends TestCase
 
         Http::assertSentCount(1);
         $this->assertSame('rfnd_ONCE', $order->payments()->sole()->gateway_refund_id);
-        $this->assertSame(1, SellerLedgerEntry::query()->where('order_id', $order->id)->where('type', 'refund')->count());
+        $this->assertSame(1, SellerLedgerEntry::query()->ofOrders($order->id)->where('type', 'refund')->count());
     }
 
     public function test_a_gateway_failure_changes_nothing_and_the_retry_uses_the_same_key(): void
@@ -218,7 +196,7 @@ final class ProductRefundSmokeTest extends TestCase
         Livewire::actingAs($this->customer)->test(OrderReturns::class, ['id' => $order->id])
             ->set("include.{$foreign->id}", true)->set('reason', 'damaged')->set('note', 'Not my product at all.')
             ->call('submit');
-        $this->assertNull($order->refundRequest()->first());
+        $this->assertNull($order->refundRequests()->first());
 
         // Rows changed behind the request's back are checked again at approval.
         $request = $this->askFor($order, [$own->id => 1]);
@@ -246,7 +224,7 @@ final class ProductRefundSmokeTest extends TestCase
         $this->assertSame(40000, $order->refundedAmount()->toPaise());
         $this->assertSame(intdiv((int) $line->commission_paise * 2, 3), $dues - $this->wallet()->dues()->toPaise());
         $this->assertSame(7, (int) $this->rice->refresh()->stock_qty);
-        $this->assertFalse(Cache::lock('refund-request:'.$order->refundRequest->id)->get() === false, 'The lock is released.');
+        $this->assertFalse(Cache::lock('refund-order:'.$order->id)->get() === false, 'The lock is released.');
     }
 
     private function assertRefused(callable $attempt, string $exception): void

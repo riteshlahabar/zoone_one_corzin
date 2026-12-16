@@ -37,6 +37,10 @@ final class ResolveRefundRequestAction
                 throw RefundBlockedException::alreadyDecided();
             }
 
+            if ($locked->isSentButNotRecorded()) {
+                throw RefundBlockedException::alreadySent();
+            }
+
             if (! $locked->request_type->resolvableWithoutRefund()) {
                 throw RefundBlockedException::notResolvableWithoutRefund();
             }

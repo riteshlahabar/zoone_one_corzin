@@ -36,7 +36,11 @@
                     <td class="f-12">
                         {{ $payment->gateway_payment_id ?: $payment->gateway_order_id }}
                         @if ($payment->gateway_refund_id)
-                            <span class="f-light d-block">refund {{ $payment->gateway_refund_id }}</span>
+                            @forelse ($order->approvedRefunds()->whereNotNull('gateway_refund_id') as $productRefund)
+                                <span class="f-light d-block">refund {{ $productRefund->gateway_refund_id }}: {{ $productRefund->approvedAmount()?->format() }}</span>
+                            @empty
+                                <span class="f-light d-block">refund {{ $payment->gateway_refund_id }}</span>
+                            @endforelse
                         @endif
                     </td>
                     <td class="f-12">

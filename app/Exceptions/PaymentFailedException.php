@@ -48,11 +48,12 @@ final class PaymentFailedException extends RuntimeException
         return new self('This payment has already been refunded.');
     }
 
-    public static function refundTooLarge(int $askedPaise, int $paidPaise): self
+    public static function refundTooLarge(int $askedPaise, int $paidPaise, int $sentBackPaise = 0): self
     {
         return new self(
             'A refund of '.Money::fromPaise($askedPaise)->format()
-            .' is not possible on a payment of '.Money::fromPaise($paidPaise)->format().'.'
+            .' is not possible on a payment of '.Money::fromPaise($paidPaise)->format()
+            .($sentBackPaise > 0 ? ', of which '.Money::fromPaise($sentBackPaise)->format().' was already refunded.' : '.')
         );
     }
 

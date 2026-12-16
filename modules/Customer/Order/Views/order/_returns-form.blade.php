@@ -1,27 +1,30 @@
-{{-- The request form. Expects: $order, $requestTypes, $reasons --}}
-<h2>Start a return or refund request</h2>
-<p class="sub">Select the item(s) you want us to review and share the reason. Each order takes one request, so include every item that has a problem.</p>
+{{-- The request form, for the products still open. Expects: $order, $openQuantities, $requestTypes, $reasons --}}
+<h2>{{ $order->refundRequests->isEmpty() ? 'Start a return or refund request' : 'Request another product' }}</h2>
+<p class="sub">Select the item(s) you want us to review and share the reason. Only one request can be open at a time, so include every item that has a problem now.</p>
 
 @include('customer::order._returns-orderhead')
 
 <form wire:submit="submit" novalidate>
     <div data-field="include">
-        <div class="vendor">{{ $order->seller->store_name }} &middot; {{ $order->lines->count() }} {{ Str::plural('item', $order->lines->count()) }}</div>
+        <div class="vendor">{{ $order->seller->store_name }} &middot; {{ count($openQuantities) }} {{ Str::plural('item', count($openQuantities)) }}</div>
 
-        @foreach ($order->lines as $line)
+        @foreach ($order->lines->whereIn('id', array_keys($openQuantities)) as $line)
+            @php $left = $openQuantities[$line->id]; @endphp
             <div class="item" wire:key="line-{{ $line->id }}">
                 @include('customer::order._thumb', ['photo' => \App\Support\ItemPhotoUrl::forItem($line->item), 'name' => $line->item_name])
                 <div>
                     <div class="itemname">{{ $line->item_name }}</div>
-                    <div class="meta">{{ $line->unit_label }} &middot; Qty {{ $line->quantity }} &middot; {{ $line->unitPrice() }} each</div>
+                    <div class="meta">{{ $line->unit_label }} &middot; Qty {{ $line->quantity }} &middot; {{ $line->unitPrice() }} each
+                        @if ($left < $line->quantity) &middot; {{ $left }} can still be requested @endif
+                    </div>
                     <div class="selectline">
                         <label class="selectline" style="margin:0">
                             <input type="checkbox" wire:model.live="include.{{ $line->id }}"> Include this item
                         </label>
-                        @if (! empty($include[$line->id]) && $line->quantity > 1)
+                        @if (! empty($include[$line->id]) && $left > 1)
                             <span data-field="quantities.{{ $line->id }}">
                                 <label for="qty-{{ $line->id }}">Qty<span class="req">*</span></label>
-                                <input id="qty-{{ $line->id }}" class="qty" type="number" min="1" max="{{ $line->quantity }}"
+                                <input id="qty-{{ $line->id }}" class="qty" type="number" min="1" max="{{ $left }}"
                                     wire:model.live.debounce.400ms="quantities.{{ $line->id }}">
                             </span>
                         @endif

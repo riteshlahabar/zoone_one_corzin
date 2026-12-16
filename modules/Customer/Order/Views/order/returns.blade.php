@@ -33,10 +33,20 @@
 
         <div class="layout">
             <section class="panel">
-                @if ($refundRequest)
-                    @include('customer::order._returns-request')
-                @elseif ($eligible)
+                {{-- Newest first; while one waits for a decision the form is closed. --}}
+                @foreach ($order->refundRequests->reverse() as $raised)
+                    @include('customer::order._returns-request', ['refundRequest' => $raised])
+                @endforeach
+                @if ($eligible)
                     @include('customer::order._returns-form')
+                @elseif ($order->refundRequests->isNotEmpty())
+                    @include('customer::order._returns-orderhead')
+                    @if ($order->refundRequests->last()->isPending() && $order->lines->count() > 1)
+                        <p class="hint">You can ask for another product of this order once this request is decided.</p>
+                    @endif
+                    <div class="actions">
+                        <a class="secondary" href="{{ route('customer.order', ['id' => $order->id]) }}">Back to order</a>
+                    </div>
                 @else
                     <h2>Returns are not open for this order</h2>
                     <p class="sub">{{ $blockedReason }}</p>

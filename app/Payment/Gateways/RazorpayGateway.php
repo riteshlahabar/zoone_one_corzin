@@ -59,13 +59,17 @@ final class RazorpayGateway implements PaymentGateway
     }
 
     /**
-     * Several store orders share one Razorpay payment, so the key names our own
-     * payment row too: a retry after a timeout gets the first refund back.
+     * Several store orders share one Razorpay payment, and one order may be
+     * refunded product by product, so the key names our own payment row and the
+     * refund request: a retry after a timeout gets the first refund back, and
+     * two equal refunds stay two. No receipt is sent: Razorpay treats a refund
+     * receipt as a second idempotency key and refuses a reused one.
      */
-    public function refund(Payment $payment, int $amountPaise): GatewayRefund
+    public function refund(Payment $payment, int $amountPaise, ?string $reference = null): GatewayRefund
     {
         $paymentId = (string) $payment->gateway_payment_id;
-        $refund = $this->client->refund($paymentId, $amountPaise, "refund-{$paymentId}-{$payment->id}");
+        $key = "refund-{$paymentId}-{$payment->id}".($reference === null ? '' : "-{$reference}");
+        $refund = $this->client->refund($paymentId, $amountPaise, $key);
 
         return new GatewayRefund(gatewayRefundId: $refund['id'], amountPaise: $refund['amount']);
     }

@@ -31,12 +31,14 @@ use Throwable;
  * was paid for the requested products goes back, worked out by RefundQuote,
  * and no other product, order or store is touched. Nobody types an amount.
  *
- * When the request is the whole order, the order becomes Refunded and its
- * delivery fee goes back too. Otherwise it stays Delivered.
+ * When nothing of the order is left after it, the order becomes Refunded and
+ * its delivery fee goes back too. Otherwise it stays Delivered, and another
+ * product may be requested later.
  *
  * The gateway is called outside the database transaction and under
  * RefundRequestLock. If it refuses, nothing is written and the request can be
- * approved again; the gateway's idempotency key keeps a retry to one refund.
+ * approved again: its own idempotency key keeps a retry to one refund. Once
+ * the gateway has answered, its refund id is kept on the request at once.
  *
  * An order already settled to the store is refused: that payout cannot be
  * unwound here. No stock is restored: returned goods may be damaged, so the
@@ -60,7 +62,7 @@ final class ApproveRefundRequestAction
     public function handle(RefundRequest $request, User $admin, ?string $note = null): RefundRequest
     {
         return $this->lock->run($request, function () use ($request, $admin, $note): RefundRequest {
-            $current = RefundRequest::query()->with(['lines', 'order.lines'])->findOrFail($request->getKey());
+            $current = RefundRequest::query()->with(['lines', 'order.lines', 'order.refundRequests.lines'])->findOrFail($request->getKey());
             $order = $current->order;
 
             $this->assertApprovable($current, $order);
@@ -71,10 +73,18 @@ final class ApproveRefundRequestAction
                 throw RefundBlockedException::nothingToRefund();
             }
 
+            if ($order->refundedAmount()->add($quote->amount)->greaterThan($order->grandTotal())) {
+                throw RefundBlockedException::moreThanPaid();
+            }
+
             $payment = $order->capturedPayment()->first();
-            $sent = $payment === null ? null : $this->sendBack($payment, $quote);
+            $sent = $payment === null ? null : $this->sendBack($current, $payment, $quote);
 
             try {
+                if ($sent !== null) {
+                    $current->forceFill(['gateway_refund_id' => $sent->gatewayRefundId])->save();
+                }
+
                 return DB::transaction(fn (): RefundRequest => $this->record($current, $order, $quote, $payment, $sent, $admin, $note));
             } catch (Throwable $e) {
                 if ($sent !== null) {
@@ -103,10 +113,14 @@ final class ApproveRefundRequestAction
         }
     }
 
-    private function sendBack(Payment $payment, RefundQuote $quote): GatewayRefund
+    private function sendBack(RefundRequest $request, Payment $payment, RefundQuote $quote): GatewayRefund
     {
+        if ($request->isSentButNotRecorded()) {
+            return new GatewayRefund((string) $request->gateway_refund_id, $quote->amount->toPaise());
+        }
+
         try {
-            return $this->send->handle($payment, $quote->amount->toPaise());
+            return $this->send->handle($payment, $quote->amount->toPaise(), 'request-'.$request->getKey());
         } catch (GatewayRefusedException $e) {
             Log::warning('Gateway refused a product refund.', ['payment' => $payment->id, 'error' => $e->getMessage()]);
 
@@ -137,6 +151,7 @@ final class ApproveRefundRequestAction
             'decision_note' => $note === '' ? null : mb_substr($note, 0, 1000),
             'decided_by' => $admin->getKey(),
             'decided_at' => IstDate::now(),
+            'refunded_at' => $sent === null ? null : IstDate::now(),
         ])->save();
 
         $this->alignLines($request, $quote);
@@ -145,10 +160,11 @@ final class ApproveRefundRequestAction
             $this->recordPayment->handle($payment, $sent, $quote->wholeOrder);
         }
 
-        // Refunded reverses the store's whole entry (OrderLedgerObserver).
-        $quote->wholeOrder
-            ? $this->markRefunded->handle($order, OrderActor::System, $admin, 'Refund request approved: '.$quote->amount->format())
-            : $this->reverseEarning->handle($order, $quote);
+        $this->reverseEarning->forRequest($order, $locked, $quote);
+
+        if ($quote->wholeOrder) {
+            $this->markRefunded->handle($order, OrderActor::System, $admin, 'Refund request approved: '.$quote->amount->format());
+        }
 
         return $locked->refresh();
     }

@@ -8,7 +8,6 @@ use App\Exceptions\RefundBlockedException;
 use App\Models\Order;
 use App\Models\OrderLine;
 use App\Models\RefundRequest;
-use App\Models\RefundRequestLine;
 use App\Support\Money;
 
 /**
@@ -16,14 +15,16 @@ use App\Support\Money;
  * never from anything typed: the customer's money, the commission and the
  * store's share of it.
  *
- * Only the requested products count. When they are the whole order, at full
- * quantity, the order's own totals are used, so the delivery fee goes back too.
+ * Only the requested products count. When they are the last of the order, or
+ * all of it at once, the rest of the order's own totals goes back: the
+ * delivery fee returns and the refunds add up to exactly what was paid.
  */
 final readonly class RefundQuote
 {
     /** @param  list<RefundedLine>  $lines */
     private function __construct(
         public array $lines,
+        /** With what was refunded before, nothing of the order is left. */
         public bool $wholeOrder,
         public Money $amount,
         public Money $commission,
@@ -34,19 +35,20 @@ final readonly class RefundQuote
     /** @throws RefundBlockedException a stored line that is not on this order, or too many of it */
     public static function for(Order $order, RefundRequest $request): self
     {
-        // Requests raised before 11-12-2026 name no products: they mean the order.
-        return $request->lines->isEmpty()
-            ? self::forQuantities($order, $order->lines->pluck('quantity', 'id')->all())
-            : self::forQuantities($order, $request->lines
-                ->mapWithKeys(fn (RefundRequestLine $line): array => [(int) $line->order_line_id => (int) $line->qty])->all());
+        return self::forQuantities(
+            $order,
+            RefundableProducts::quantitiesIn($request, $order),
+            $order->refundedQuantities($request),
+        );
     }
 
     /**
      * @param  array<int, int>  $quantities  order line id => quantity
+     * @param  array<int, int>  $already  the same, for what was refunded before
      *
      * @throws RefundBlockedException
      */
-    public static function forQuantities(Order $order, array $quantities): self
+    public static function forQuantities(Order $order, array $quantities, array $already = []): self
     {
         $ordered = $order->lines->keyBy('id');
         $lines = [];
@@ -54,18 +56,22 @@ final readonly class RefundQuote
         foreach ($quantities as $lineId => $qty) {
             /** @var OrderLine|null $line */
             $line = $ordered->get($lineId);
+            $before = $already[$lineId] ?? 0;
 
-            if ($line === null || $qty < 1 || $qty > (int) $line->quantity) {
+            if ($line === null || $qty < 1 || $before + $qty > (int) $line->quantity) {
                 throw RefundBlockedException::invalidItem();
             }
 
-            $lines[] = RefundedLine::of($line, (int) $qty);
+            $lines[] = RefundedLine::of($line, (int) $qty, $before);
         }
 
-        $whole = count($lines) === $ordered->count()
-            && array_filter($lines, fn (RefundedLine $line): bool => ! $line->whole) === [];
+        $nothingLeft = $ordered->every(
+            fn (OrderLine $line): bool => ($already[$line->id] ?? 0) + ($quantities[$line->id] ?? 0) >= (int) $line->quantity,
+        );
 
-        return $whole ? self::whole($order, $lines) : self::part($lines);
+        return $nothingLeft
+            ? self::rest($order, $lines, $already === [] ? null : self::forQuantities($order, $already))
+            : self::part($lines);
     }
 
     public function line(OrderLine $line): ?RefundedLine
@@ -86,9 +92,18 @@ final readonly class RefundQuote
     }
 
     /** @param  list<RefundedLine>  $lines */
-    private static function whole(Order $order, array $lines): self
+    private static function rest(Order $order, array $lines, ?self $before): self
     {
-        return new self($lines, true, $order->grandTotal(), $order->commissionTotal(), $order->sellerPayout(), $order->deliveryFee());
+        $none = Money::zero();
+
+        return new self(
+            $lines,
+            true,
+            $order->grandTotal()->subtract($before->amount ?? $none),
+            $order->commissionTotal()->subtract($before->commission ?? $none),
+            $order->sellerPayout()->subtract($before->storeShare ?? $none),
+            $order->deliveryFee(),
+        );
     }
 
     /** @param  list<RefundedLine>  $lines */

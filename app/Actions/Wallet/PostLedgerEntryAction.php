@@ -13,9 +13,11 @@ use Carbon\CarbonInterface;
 /**
  * The only writer of seller_ledger_entries.
  *
- * Idempotent per source: an order posts each type once, a payout and a
- * withdrawal once each — checked here and enforced by the table's unique
- * keys. A zero amount writes nothing (a 0% commission owes nothing).
+ * Idempotent per source: an order posts each type once, a refund request, a
+ * payout and a withdrawal once each — checked here and enforced by the
+ * table's unique keys. A zero amount writes nothing (a 0% commission owes
+ * nothing). A refund request's entry names the request and not the order, or
+ * an order's second refund would break its one-entry-per-type key.
  */
 final class PostLedgerEntryAction
 {
@@ -32,14 +34,17 @@ final class PostLedgerEntryAction
         ?CarbonInterface $releaseAt = null,
         ?int $holdDays = null,
         ?int $bookingId = null,
+        ?int $refundRequestId = null,
     ): ?SellerLedgerEntry {
         if ($amountPaise <= 0) {
             return null;
         }
 
-        $existing = $bookingId !== null
-            ? SellerLedgerEntry::query()->where('booking_id', $bookingId)->where('type', $type->value)->first()
-            : $this->existing($type, $orderId, $payoutId, $withdrawalId);
+        $existing = match (true) {
+            $bookingId !== null => SellerLedgerEntry::query()->where('booking_id', $bookingId)->where('type', $type->value)->first(),
+            $refundRequestId !== null => SellerLedgerEntry::query()->where('refund_request_id', $refundRequestId)->first(),
+            default => $this->existing($type, $orderId, $payoutId, $withdrawalId),
+        };
 
         if ($existing !== null) {
             return $existing;
@@ -51,6 +56,7 @@ final class PostLedgerEntryAction
             'direction' => $direction->value,
             'amount_paise' => $amountPaise,
             'order_id' => $orderId,
+            'refund_request_id' => $refundRequestId,
             'booking_id' => $bookingId,
             'payout_id' => $payoutId,
             'withdrawal_request_id' => $withdrawalId,

@@ -10,6 +10,9 @@ use App\Enums\LedgerHoldStatus;
 use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -21,7 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Fillable([
     'seller_id', 'type', 'direction', 'amount_paise', 'hold_status', 'release_at', 'hold_days',
-    'order_id', 'booking_id', 'payout_id', 'withdrawal_request_id', 'note', 'created_by',
+    'order_id', 'refund_request_id', 'booking_id', 'payout_id', 'withdrawal_request_id', 'note', 'created_by',
 ])]
 class SellerLedgerEntry extends Model
 {
@@ -63,6 +66,29 @@ class SellerLedgerEntry extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    /** The request a refund entry answers; such an entry reaches its order through it. */
+    public function refundRequest(): BelongsTo
+    {
+        return $this->belongsTo(RefundRequest::class);
+    }
+
+    /** The order this row is about, named on the row or on its refund request. */
+    protected function orderNumber(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->order?->order_number ?? $this->refundRequest?->order?->order_number);
+    }
+
+    /** @param  int|Builder  $orders  an order id, or a query selecting order ids */
+    #[Scope]
+    protected function ofOrders(Builder $query, int|Builder $orders): void
+    {
+        $orders = is_int($orders) ? [$orders] : $orders;
+
+        $query->where(fn (Builder $q) => $q
+            ->whereIn('order_id', $orders)
+            ->orWhereIn('refund_request_id', RefundRequest::query()->select('id')->whereIn('order_id', $orders)));
     }
 
     public function createdBy(): BelongsTo

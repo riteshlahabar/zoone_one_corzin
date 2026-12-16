@@ -34,6 +34,9 @@ interface RefundRequestRepositoryContract
      */
     public function onlineRefunds(?DateTimeInterface $from, ?DateTimeInterface $to): array;
 
+    /** What approved requests of one order already sent back through the gateway. */
+    public function sentBackOnOrder(int $orderId): Money;
+
     /** Requests waiting on an admin decision — the sidebar badge. */
     public function pendingCount(): int;
 }

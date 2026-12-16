@@ -33,6 +33,10 @@ final class RejectRefundRequestAction
                 throw RefundBlockedException::alreadyDecided();
             }
 
+            if ($locked->isSentButNotRecorded()) {
+                throw RefundBlockedException::alreadySent();
+            }
+
             $locked->forceFill([
                 'status' => RefundRequestStatus::Rejected->value,
                 'decision_note' => mb_substr($note, 0, 1000),
