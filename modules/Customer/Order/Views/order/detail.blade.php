@@ -128,6 +128,6 @@
 @push('styles')
     @include('customer::order._styles')
     <style>
-        #order-detail{padding:30px 0 60px;background:linear-gradient(135deg,var(--surface),#F2F4FA 60%,#FFF8EF)}
+        #order-detail{padding:0 0 60px;background:linear-gradient(135deg,var(--surface),#F2F4FA 60%,#FFF8EF)}
     </style>
 @endpush

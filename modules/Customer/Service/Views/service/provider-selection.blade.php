@@ -4,8 +4,8 @@
     design's experience years and skill tags are replaced by facts the
     domain holds: the provider's bookable services in this category.
 --}}
-<main id="providerSelection">
-    <div class="crumb">
+<main id="providerSelection" class="wrap">
+    <div class="breadcrumb">
         <a href="{{ route('customer.home') }}" wire:navigate>Home</a> &nbsp; / &nbsp;
         <a href="{{ route('customer.services') }}" wire:navigate>Services</a> &nbsp; / &nbsp;
         {{ $category->name }} &nbsp; / &nbsp; <b>Choose provider</b>

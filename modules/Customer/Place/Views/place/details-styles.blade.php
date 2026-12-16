@@ -1,7 +1,8 @@
 {{-- Page CSS for /places/{id}, scoped to #placeDetails. Tokens only. --}}
 @push('styles')
     <style>
-        #placeDetails .gallery{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:170px 170px;gap:12px;margin-bottom:24px}
+        #placeDetails{padding-bottom:48px}
+        #placeDetails .gallery{padding:0;display:grid;grid-template-columns:2fr 1fr;grid-template-rows:170px 170px;gap:12px;margin-bottom:24px}
         #placeDetails .gallery img{width:100%;height:100%;object-fit:cover;border-radius:var(--radius-md);background:var(--bg)}
         #placeDetails .gallery .main-img{grid-row:1/3}
         #placeDetails .detail-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:26px;align-items:start}
@@ -29,7 +30,7 @@
         #placeDetails .score small{color:var(--muted);font-size:12px}
         #placeDetails .map-box{height:300px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--purple-soft)}
         #placeDetails .map-box iframe{width:100%;height:100%;border:0}
-        #placeDetails .action-card{position:sticky;top:105px;padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--white);box-shadow:var(--shadow)}
+        #placeDetails .action-card{position:sticky;top:var(--sticky-top);padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--white);box-shadow:var(--shadow)}
         #placeDetails .action-card h3{font-family:var(--font-display);font-size:18px;color:var(--navy);margin:0 0 6px}
         #placeDetails .status{margin:0 0 16px;font-size:12px;font-weight:700;color:var(--muted)}
         #placeDetails .status.open{color:var(--green)}

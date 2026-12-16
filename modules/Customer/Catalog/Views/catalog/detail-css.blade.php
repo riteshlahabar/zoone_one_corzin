@@ -9,7 +9,7 @@
     class rather than re-styling the shared .price primitive.
 --}}
 .detail-hero{
-    padding:26px 0 54px;
+    padding:0 0 54px;
     background:
         radial-gradient(ellipse at 12% 8%, var(--orange-soft) 0, transparent 28%),
         radial-gradient(ellipse at 90% 0%, rgba(64,33,143,.07) 0, transparent 32%),
@@ -18,7 +18,7 @@
 .product-layout{display:grid;grid-template-columns:minmax(0,1.03fr) minmax(420px,.97fr);gap:34px;align-items:start}
 
 /* --- Gallery ----------------------------------------------------------- */
-.gallery{position:sticky;top:150px;padding:16px;background:var(--white);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow)}
+.gallery{position:sticky;top:var(--sticky-top);padding:16px;background:var(--white);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow)}
 .main-photo{position:relative;min-height:480px;border-radius:var(--radius);background:linear-gradient(145deg,var(--surface),var(--orange-soft));display:grid;place-items:center;overflow:hidden}
 .main-photo:before{content:"";position:absolute;width:390px;height:390px;border:1px solid rgba(64,33,143,.07);border-radius:50%;box-shadow:0 0 0 35px rgba(64,33,143,.03),0 0 0 75px rgba(245,130,0,.03)}
 .main-photo img{position:relative;z-index:1;width:88%;height:420px;object-fit:contain;mix-blend-mode:multiply;transition:transform .35s}
@@ -86,7 +86,7 @@
 .seller-box>a{margin-left:auto;color:var(--purple);font-size:11px;font-weight:800;white-space:nowrap}
 
 /* --- Tabs -------------------------------------------------------------- */
-.details-tabs{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin-top:28px;box-shadow:var(--shadow-sm)}
+.details-tabs{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin:28px 0;box-shadow:var(--shadow-sm)}
 .tab-buttons{display:flex;gap:8px;border-bottom:1px solid var(--line);padding-bottom:12px;overflow:auto}
 .tab-btn{border:0;background:none;padding:11px 17px;color:var(--muted);font-weight:800;white-space:nowrap;border-radius:30px}
 .tab-btn.active{background:var(--navy);color:var(--white)}
@@ -133,7 +133,7 @@
     .related-grid{grid-template-columns:repeat(2,1fr)}
 }
 @media(max-width:600px){
-    .detail-hero{padding:18px 0 35px}
+    .detail-hero{padding-bottom:35px}
     .gallery{padding:10px;border-radius:20px}
     .main-photo{min-height:320px}
     .main-photo img{height:290px}

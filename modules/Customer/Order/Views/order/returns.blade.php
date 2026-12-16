@@ -7,8 +7,8 @@
     store return policy the seller wrote.
 --}}
 <div id="order-returns">
-    <main>
-        <div class="crumb">
+    <main class="wrap">
+        <div class="breadcrumb">
             <a href="{{ route('customer.account') }}">My Account</a> &nbsp; / &nbsp;
             <a href="{{ route('customer.orders') }}">My Orders</a> &nbsp; / &nbsp;
             <a href="{{ route('customer.order', ['id' => $order->id]) }}">{{ $order->order_number }}</a> &nbsp; / &nbsp;

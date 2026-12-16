@@ -1,8 +1,12 @@
 {{-- Requirement 10.1: the customer's support tickets. --}}
 @php use App\Support\IstDate; @endphp
 <main id="support">
-    <div class="wrap" style="max-width:900px;padding:24px 16px">
-        <h1 style="margin-bottom:6px">Help &amp; support</h1>
+    <div class="wrap" style="padding-bottom:64px">
+        <div class="breadcrumb">
+            <a href="{{ route('customer.home') }}">Home</a> &nbsp;/&nbsp;
+            <a href="{{ route('customer.account.help') }}">Help &amp; Support</a> &nbsp;/&nbsp; <b>My tickets</b>
+        </div>
+        <h1 style="margin:0 0 6px">Help &amp; support</h1>
         <p class="sub">Raise a ticket and ZooneOne replies here.</p>
         @if (session('success')) <div class="panel" role="status" style="padding:12px;margin:12px 0">{{ session('success') }}</div> @endif
 
@@ -30,13 +34,17 @@
             <div class="panel" style="padding:18px;margin-top:12px">
                 <h2>Raise a ticket</h2>
                 <form wire:submit="open" novalidate>
-                    <label for="subject">Subject</label>
-                    <input id="subject" class="field" style="width:100%" type="text" wire:model="subject">
-                    @error('subject') <p class="field-error">{{ $message }}</p> @enderror
-                    <label for="body" style="display:block;margin-top:8px">What happened?</label>
-                    <textarea id="body" class="field" style="width:100%" rows="4" wire:model="body" placeholder="Order number, what went wrong, what you need"></textarea>
-                    @error('body') <p class="field-error">{{ $message }}</p> @enderror
-                    <button type="submit" class="btn primary" style="margin-top:8px">Raise ticket</button>
+                    <div class="field">
+                        <label for="subject">Subject <span class="req">*</span></label>
+                        <input id="subject" type="text" wire:model="subject">
+                        @error('subject') <p class="field-error">{{ $message }}</p> @enderror
+                    </div>
+                    <div class="field">
+                        <label for="body">What happened? <span class="req">*</span></label>
+                        <textarea id="body" rows="4" wire:model="body" placeholder="Order number, what went wrong, what you need"></textarea>
+                        @error('body') <p class="field-error">{{ $message }}</p> @enderror
+                    </div>
+                    <button type="submit" class="btn primary">Raise ticket</button>
                 </form>
             </div>
             <div class="panel" style="padding:18px;margin-top:12px" data-ticket-list>

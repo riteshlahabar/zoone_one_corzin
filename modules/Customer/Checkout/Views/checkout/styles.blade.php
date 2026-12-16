@@ -73,7 +73,7 @@
     #checkout .blocked a { color: var(--red); text-decoration: underline }
 
     /* --- The price aside -------------------------------------------- */
-    #checkout .summary { position: sticky; top: 20px }
+    #checkout .summary { position: sticky; top:var(--sticky-top) }
     #checkout .summary h2 { font-size: 19px; letter-spacing: -.4px; margin-bottom: 20px }
     #checkout .sumline { display: flex; justify-content: space-between; gap: 14px; font-size: 13px; color: var(--muted); margin: 15px 0 }
     #checkout .sumline strong { font-size: 13px; color: var(--ink) }

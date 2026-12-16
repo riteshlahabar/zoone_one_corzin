@@ -4,8 +4,8 @@
     What it says about money comes from BookingPaymentPosition ($payment).
 --}}
 @php($start = $booking->starts_at->setTimezone(\App\Support\IstDate::TIMEZONE))
-<main id="manageBooking">
-    <div class="crumb">
+<main id="manageBooking" class="wrap">
+    <div class="breadcrumb">
         <a href="{{ route('customer.home') }}" wire:navigate>Home</a> &nbsp; / &nbsp;
         <a href="{{ route('customer.bookings') }}" wire:navigate>My Bookings</a> &nbsp; / &nbsp; <b>Manage booking</b>
     </div>

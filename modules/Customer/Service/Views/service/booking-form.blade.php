@@ -8,8 +8,8 @@
     $atCustomer = $location === \App\Enums\ServiceLocation::AtCustomer->value;
     $chosen = $addresses->firstWhere('id', $addressId);
 @endphp
-<main id="bookingForm">
-    <div class="crumb">
+<main id="bookingForm" class="wrap">
+    <div class="breadcrumb">
         <a href="{{ route('customer.home') }}" wire:navigate>Home</a> &nbsp; / &nbsp;
         <a href="{{ route('customer.services') }}" wire:navigate>Services</a> &nbsp; / &nbsp;
         <a href="{{ route('customer.services.show', ['id' => $service->id]) }}" wire:navigate>{{ $service->name }}</a> &nbsp; / &nbsp;

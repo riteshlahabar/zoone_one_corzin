@@ -3,9 +3,7 @@
 #bookingDetail .righthead{display:flex;align-items:center;gap:18px}
 #bookingDetail .help{font-size:12px;color:#656b7e}
 #bookingDetail .profile{height:37px;width:37px;border-radius:50%;background:#f0edf8;color:var(--purple);display:grid;place-items:center;font-weight:900;font-size:12px}
-#bookingDetail{max-width:1120px;margin:32px auto 70px;padding:0 22px}
-#bookingDetail .crumb{font-size:11px;color:#9296a6;margin-bottom:18px}
-#bookingDetail .crumb b{color:var(--navy)}
+#bookingDetail{padding-bottom:70px}
 #bookingDetail .hero{background:linear-gradient(112deg,#101943,#29206f 64%,#40218f);border-radius:21px;padding:27px 32px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:20px;box-shadow:0 18px 40px #171b4120}
 #bookingDetail .hero h1{font-size:29px;letter-spacing:-.8px;margin:7px 0}
 #bookingDetail .hero p{font-size:11px;line-height:1.6;color:#d9d9e9;margin:0;max-width:570px}
@@ -62,13 +60,12 @@
 #bookingDetail .action-row span{color:var(--muted);font-size:9px}
 #bookingDetail .toast{display:none;margin-top:11px;padding:10px;border-radius:9px;background:#eaf8f1;color:#14714c;font-size:10px;font-weight:750}
 @media(max-width:850px){
-    #bookingDetail .layout{grid-template-columns:1fr}
+    #bookingDetail .layout{grid-template-columns:minmax(0,1fr)}
     #bookingDetail .hero{align-items:flex-start;flex-direction:column}
     #bookingDetail .refbox{width:100%}
 }
 @media(max-width:560px){
     #bookingDetail .righthead .help{display:none}
-    #bookingDetail{padding:0 13px;margin-top:20px}
     #bookingDetail .hero{padding:23px 20px;border-radius:17px}
     #bookingDetail .hero h1{font-size:25px}
     #bookingDetail .toolbar{align-items:flex-start;flex-direction:column}

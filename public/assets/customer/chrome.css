@@ -120,6 +120,9 @@ img{max-width:100%}
 
 /* --- Shared page primitives (one definition, used by every page) -------- */
 section{padding:68px 0}
+/* A column of a two-column page is not a page band: it starts level with the card beside it. */
+.layout>section:not([class]){padding:0}
+.verified{flex-shrink:0;white-space:nowrap}
 .softsection{background:linear-gradient(180deg,var(--surface) 0%,var(--white) 100%)}
 .breadcrumb{font-size:12px;color:var(--muted);padding:22px 0}
 .breadcrumb a:hover{color:var(--purple)}
@@ -159,22 +162,21 @@ section{padding:68px 0}
 @media(max-width:1050px){
     /* The greeting yields to the search box before the icons do. */
     .head-actions .welcome{display:none}
-    .head{gap:14px}
     .locbtn{min-width:155px}
     .head-actions{gap:9px}
     .nav{gap:20px}
     .mega{width:min(790px,calc(100vw - 40px))}
-}
-@media(max-width:760px){
-    .wrap{padding:0 17px}
-    section{padding:48px 0}
-    .announcement .wrap{justify-content:center}
-    .announcement .wrap span:last-child{display:none}
-    /* One row cannot hold logo, location, search and icons at phone width:
+    /* One row cannot hold logo, location, search and icons from here down:
        the search wraps onto its own full-width row below the rest. */
     .head{height:auto;min-height:70px;gap:10px 12px;flex-wrap:wrap;padding:10px 0 12px}
     .head-actions{margin-left:auto}
     .search{order:5;flex:1 1 100%;min-width:0}
+}
+@media(max-width:760px){
+    .wrap{padding:0 17px}
+    section{padding:48px 0}
+    .announcement .wrap{height:auto;min-height:35px;padding-top:6px;padding-bottom:6px;justify-content:center;text-align:center;line-height:1.35}
+    .announcement .wrap span:last-child{display:none}
     .search input{min-width:0}
     .brand-logo{width:178px;min-width:178px;height:49px}
     .footer-brand-logo{width:178px;min-width:178px;height:49px}
@@ -185,9 +187,17 @@ section{padding:68px 0}
     .locicon{width:30px;height:30px}
     .head-actions{gap:6px}
     .head-actions .iconbtn small{display:none}
-    .head-actions .iconbtn{font-size:17px}
+    .head-actions .iconbtn{font-size:17px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;align-content:center}
     .searchrow{padding-bottom:12px}
-    .search{height:43px}
+    .search{height:48px}
+    .search input,.search select,.search .btn{height:40px}
+    /* Nothing a finger presses is under 40px high; round icon buttons keep their shape. */
+    main :is(button:not(.hero-dot),.btn,select,input:not([type=checkbox],[type=radio],[type=file],[type=range])){min-height:40px}
+    main a:is(.back,.btn,.book,.chip,.claim,.continue,.edit,.filter,.secondary,.selectbtn,.smallbtn,.snav,.viewall),
+    main :is(.chips,.subcats,.tags)>a{min-height:40px;display:inline-flex;align-items:center;justify-content:center;align-content:center}
+    main :is(.hero-controls,.slider-arrows,.monthnav) button,main .eg-heart{min-width:40px}
+    main .hero-dot{position:relative}
+    main .hero-dot:after{content:"";position:absolute;inset:-17px -4px}
     .search select{max-width:92px}
     .navline{display:none}
     .navline.open{display:block}

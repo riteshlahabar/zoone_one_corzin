@@ -11,8 +11,8 @@
     $ist = $startsAt->setTimezone(\App\Support\IstDate::TIMEZONE);
     $atCustomer = $location === \App\Enums\ServiceLocation::AtCustomer;
 @endphp
-<main id="bookingCheckout">
-    <div class="crumb">
+<main id="bookingCheckout" class="wrap">
+    <div class="breadcrumb">
         <a href="{{ route('customer.services') }}" wire:navigate>Services</a> &nbsp; / &nbsp;
         <a href="{{ route('customer.services.show', ['id' => $service->id]) }}" wire:navigate>{{ $service->name }}</a> &nbsp; / &nbsp;
         <b>Review &amp; checkout</b>

@@ -7,7 +7,7 @@
            are reused and never restated here. */
         .accountpage {
             background: var(--surface);
-            padding: 10px 0 64px;
+            padding: 0 0 64px;
         }
 
         .accountlayout {
@@ -23,7 +23,7 @@
             border-radius: var(--radius-md);
             padding: 17px 12px;
             position: sticky;
-            top: 16px;
+            top: var(--sticky-top);
         }
 
         .usercard {

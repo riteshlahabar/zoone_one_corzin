@@ -30,7 +30,7 @@
 #serviceDirectory .cat:nth-child(3n) .cat-icon{background:#eaf0ff;color:#29469a}
 #serviceDirectory .cat b{display:block;font-size:12px;color:var(--navy);line-height:1.35}
 #serviceDirectory .content-layout{display:grid;grid-template-columns:245px 1fr;gap:26px;align-items:start}
-#serviceDirectory .filters{border:1px solid var(--line);border-radius:18px;padding:20px;background:#fff;position:sticky;top:100px}
+#serviceDirectory .filters{border:1px solid var(--line);border-radius:18px;padding:20px;background:#fff;position:sticky;top:var(--sticky-top)}
 #serviceDirectory .filter-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--line)}
 #serviceDirectory .filter-head b{color:var(--navy);font-size:16px}
 #serviceDirectory .clear{color:var(--purple);font-size:12px;font-weight:700}
@@ -70,6 +70,7 @@
     #serviceDirectory .category-row{grid-template-columns:repeat(4,1fr)}
     #serviceDirectory .providers{grid-template-columns:repeat(2,1fr)}
     #serviceDirectory .hero-art{right:1%;opacity:.65}
+    #serviceDirectory .hero-art .float{display:none}
 }
 @media(max-width:720px){
     #serviceDirectory .menu{display:grid}
@@ -77,7 +78,9 @@
     #serviceDirectory .hero-art{right:-65px;bottom:-50px;opacity:.22}
     #serviceDirectory .hero-copy{max-width:100%}
     #serviceDirectory .hero p{font-size:14px}
-    #serviceDirectory .searchbar{position:relative;z-index:3}
+    #serviceDirectory .searchbar{position:relative;z-index:3;flex-wrap:wrap}
+    #serviceDirectory .searchbar input{flex:1 1 100%}
+    #serviceDirectory .searchbar button{flex:1}
     #serviceDirectory .section{padding:36px 0}
     #serviceDirectory .section-head{align-items:flex-start;flex-direction:column}
     #serviceDirectory .category-row{grid-template-columns:repeat(4,1fr);gap:9px}

@@ -82,7 +82,7 @@
     .actionslist .btn{flex:1;min-width:120px}
 
     @media (max-width:860px){
-        .layout{grid-template-columns:1fr}
+        .layout{grid-template-columns:minmax(0,1fr)}
         .pagehead{align-items:flex-start;flex-direction:column}
         .headactions{width:100%}
         .headactions .btn{flex:1}

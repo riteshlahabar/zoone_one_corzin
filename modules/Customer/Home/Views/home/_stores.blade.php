@@ -15,13 +15,13 @@
         .store-label{display:flex;justify-content:space-between;gap:8px;color:var(--purple);font-size:10px;font-weight:800;letter-spacing:.45px}
         .store-open{color:var(--green);letter-spacing:0;font-size:12px}
         .store-shut{color:var(--muted);letter-spacing:0;font-size:12px}
-        .store-modern h3{font-family:var(--font-display);font-size:24px;margin:10px 0 6px}
+        .store-modern h3{font-family:var(--font-display);font-size:24px;margin:10px 0 6px;overflow-wrap:anywhere}
         .store-modern p{font-size:13px;line-height:1.55;color:var(--muted);margin:0;min-height:41px}
         .store-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:13px;margin-top:13px}
         .store-bottom small{font-size:11px;color:var(--muted)}
         .store-bottom span{font-size:12px;color:var(--purple);font-weight:800;white-space:nowrap}
         .store-rating{font-weight:700;color:var(--ink,#111b50)!important}.store-rating span{color:#f5a524}
-$1color:var(--muted);font-size:14px;margin:0}
+        .store-empty{color:var(--muted);font-size:14px;margin:0}
         @media(max-width:1050px){.storegrid-modern{grid-template-columns:repeat(2,1fr)}}
         @media(max-width:760px){
             .storegrid-modern{grid-template-columns:1fr 1fr;gap:11px}

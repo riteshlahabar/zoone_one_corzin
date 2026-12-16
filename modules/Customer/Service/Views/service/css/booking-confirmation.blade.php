@@ -3,9 +3,7 @@
 #bookingConfirmation .righthead{display:flex;align-items:center;gap:18px}
 #bookingConfirmation .help{font-size:12px;color:#656b7e}
 #bookingConfirmation .profile{height:37px;width:37px;border-radius:50%;background:#f0edf8;color:var(--purple);display:grid;place-items:center;font-weight:900;font-size:12px}
-#bookingConfirmation{max-width:1120px;margin:32px auto 70px;padding:0 22px}
-#bookingConfirmation .crumb{font-size:11px;color:#9296a6;margin-bottom:18px}
-#bookingConfirmation .crumb b{color:var(--navy)}
+#bookingConfirmation{padding-bottom:70px}
 #bookingConfirmation .success{position:relative;overflow:hidden;background:linear-gradient(112deg,#101943 0%,#29206f 64%,#40218f 100%);border-radius:22px;padding:34px 38px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:25px;box-shadow:0 18px 40px #171b4125}
 #bookingConfirmation .success:before,#bookingConfirmation .success:after{content:"";position:absolute;border:1px solid #ffffff18;border-radius:50%;width:280px;height:280px;right:13%;top:-130px;box-shadow:0 0 0 30px #ffffff08,0 0 0 60px #ffffff06}
 #bookingConfirmation .success:after{width:170px;height:170px;right:18%;top:70px}
@@ -55,13 +53,12 @@
 #bookingConfirmation .support a{color:var(--purple);font-weight:900}
 #bookingConfirmation .toast{display:none;margin-top:12px;padding:10px;border-radius:9px;background:#eaf8f1;color:#14714c;font-size:10px;font-weight:750}
 @media(max-width:850px){
-    #bookingConfirmation .layout{grid-template-columns:1fr}
+    #bookingConfirmation .layout{grid-template-columns:minmax(0,1fr)}
     #bookingConfirmation .success{align-items:flex-start;flex-direction:column}
     #bookingConfirmation .booking-id{min-width:0;width:100%}
 }
 @media(max-width:560px){
     #bookingConfirmation .righthead .help{display:none}
-    #bookingConfirmation{padding:0 13px;margin-top:20px}
     #bookingConfirmation .success{padding:24px 21px;border-radius:17px}
     #bookingConfirmation .success h1{font-size:27px}
     #bookingConfirmation .success p{font-size:11px}
