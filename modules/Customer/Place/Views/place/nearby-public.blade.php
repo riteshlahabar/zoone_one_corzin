@@ -16,7 +16,7 @@
         <aside class="map-panel" x-ref="map">
             @if ($point !== null)
                 <div class="map-label">&#8982; Map preview <span>&bull; {{ $what }} near you</span></div>
-                <iframe title="Map of {{ strtolower($what) }} near you" loading="lazy"
+                <iframe title="Map of {{ \App\Support\FieldLabel::midSentence($what) }} near you" loading="lazy"
                     referrerpolicy="no-referrer-when-downgrade"
                     src="{{ \App\Places\GoogleMapsLinks::searchEmbed($placeType?->label() ?? 'places', $point['lat'], $point['lng']) }}"></iframe>
             @else
@@ -68,7 +68,7 @@
             @if ($point === null)
                 <div class="empty">
                     <b>Where should we look?</b>
-                    Use your current location or choose a pincode to see {{ strtolower($what) }} around you.
+                    Use your current location or choose a pincode to see {{ \App\Support\FieldLabel::midSentence($what) }} around you.
                     <div class="empty-actions">
                         <button type="button" class="loc-btn" onclick="window.zoUseMyLocation(this)">Use my current location</button>
                         <button type="button" class="loc-btn ghost"
@@ -80,10 +80,10 @@
             @elseif ($publicPlaces->isEmpty())
                 <div class="empty">
                     @if ($openNow)
-                        <b>None of the nearest {{ strtolower($what) }} is listed as open now</b>
+                        <b>None of the nearest {{ \App\Support\FieldLabel::midSentence($what) }} is listed as open now</b>
                         Try a wider distance, or turn off &ldquo;Open now&rdquo;.
                     @else
-                        <b>No {{ strtolower($what) }} found within {{ $withinKm }} km</b>
+                        <b>No {{ \App\Support\FieldLabel::midSentence($what) }} found within {{ $withinKm }} km</b>
                         Try a wider distance.
                     @endif
                 </div>
@@ -113,7 +113,7 @@
                     href="{{ \App\Places\GoogleMapsLinks::search($what, $point['lat'], $point['lng']) }}"
                     data-what="{{ $what }}" data-near="{{ $near }}"
                     :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(($wire.search || $el.dataset.what) + $el.dataset.near)">
-                    Search <span x-text="$wire.search ? '“' + $wire.search + '”' : {{ \Illuminate\Support\Js::from(strtolower($what)) }}">{{ strtolower($what) }}</span>
+                    Search <span x-text="$wire.search ? '“' + $wire.search + '”' : {{ \Illuminate\Support\Js::from(\App\Support\FieldLabel::midSentence($what)) }}">{{ \App\Support\FieldLabel::midSentence($what) }}</span>
                     near you in <span translate="no">Google Maps</span> &#8599;</a>
             @endif
         </div>

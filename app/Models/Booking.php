@@ -15,6 +15,7 @@ use App\Support\ServiceDuration;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -199,6 +200,12 @@ class Booking extends Model
     public function paymentMethodLabel(): string
     {
         return $this->payment_method === self::PAY_ONLINE ? 'Online payment' : 'Pay after service';
+    }
+
+    /** The same words for a table or export column, `payment_label`. */
+    protected function paymentLabel(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->paymentMethodLabel());
     }
 
     public function paymentStatusLabel(): string

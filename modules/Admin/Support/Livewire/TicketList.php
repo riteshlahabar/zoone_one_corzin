@@ -28,10 +28,10 @@ class TicketList extends DataTable
             ->columns([
                 Column::text('reference', 'Ticket')->sortable()->searchable(),
                 Column::text('subject', 'Subject')->searchable(),
-                Column::text('raised_as', 'From'),
+                Column::text('raised_as_label', 'From'),
                 Column::text('user.name', 'Name')->searchable(),
                 Column::text('seller.store_name', 'Store'),
-                Column::text('status', 'Status')->sortable(),
+                Column::text('status_text', 'Status')->sortable('status'),
                 Column::dateTime('updated_at', 'Updated')->sortable(),
             ])
             ->filters([

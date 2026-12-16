@@ -38,7 +38,7 @@
                         <thead><tr><th>Gateway</th><th>Order id</th><th>Payment id</th><th>Status</th><th>Amount</th><th>Refund</th></tr></thead>
                         <tbody>
                             @forelse ($payments as $p)
-                                <tr><td>{{ $p->gateway }}</td><td>{{ $p->gateway_order_id }}</td><td>{{ $p->gateway_payment_id ?? '—' }}</td><td>{{ $p->status->label() }}</td><td>{{ Money::fromPaise((int) $p->amount_paise)->format() }}</td><td>{{ $p->gateway_refund_id ?? '—' }}</td></tr>
+                                <tr><td>{{ $p->gatewayLabel() }}</td><td>{{ $p->gateway_order_id }}</td><td>{{ $p->gateway_payment_id ?? '—' }}</td><td>{{ $p->status->label() }}</td><td>{{ Money::fromPaise((int) $p->amount_paise)->format() }}</td><td>{{ $p->gateway_refund_id ?? '—' }}</td></tr>
                             @empty
                                 <tr><td colspan="6" class="f-light">No online payment for this booking.</td></tr>
                             @endforelse

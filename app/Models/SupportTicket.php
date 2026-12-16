@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -50,6 +51,17 @@ class SupportTicket extends Model
     public function statusLabel(): string
     {
         return self::STATUSES[$this->status] ?? ucfirst((string) $this->status);
+    }
+
+    /** Column words for the ticket list and its export. */
+    protected function statusText(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->statusLabel());
+    }
+
+    protected function raisedAsLabel(): Attribute
+    {
+        return Attribute::get(fn (): string => ucfirst((string) $this->raised_as));
     }
 
     public function isClosed(): bool

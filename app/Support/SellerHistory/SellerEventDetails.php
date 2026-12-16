@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Support\SellerHistory;
 
-use Illuminate\Support\Str;
+use App\Enums\DeliveryType;
+use App\Support\FieldLabel;
+use App\Support\Money;
 
 /**
  * Turns an event's meta into one readable line for the history table and its
- * exports: {"is_open": {"old": true, "new": false}} → "Is open: Yes → No".
+ * exports: {"is_open": {"old": true, "new": false}} → "Open: Yes → No".
  */
 final class SellerEventDetails
 {
@@ -18,28 +20,31 @@ final class SellerEventDetails
         $parts = [];
 
         foreach ($meta as $key => $value) {
+            $key = (string) $key;
+
             if ($key === 'backfilled') {
                 $parts[] = 'Backfilled from existing records';
 
                 continue;
             }
 
-            $label = Str::headline((string) $key);
-
-            $parts[] = is_array($value) && array_key_exists('old', $value)
-                ? $label.': '.self::scalar($value['old']).' → '.self::scalar($value['new'] ?? null)
-                : $label.': '.self::scalar($value);
+            $parts[] = FieldLabel::for($key).': '.(is_array($value) && array_key_exists('old', $value)
+                ? self::shown($key, $value['old']).' → '.self::shown($key, $value['new'] ?? null)
+                : self::shown($key, $value));
         }
 
         return implode(' · ', $parts);
     }
 
-    private static function scalar(mixed $value): string
+    private static function shown(string $key, mixed $value): string
     {
         return match (true) {
             $value === null || $value === '' => '—',
             is_bool($value) => $value ? 'Yes' : 'No',
-            is_array($value) => (string) json_encode($value),
+            is_array($value) => implode(', ', array_map(fn (mixed $one): string => self::shown($key, $one), $value)),
+            // A trading-settings change records the stored columns as they are.
+            $key === 'delivery_type' => DeliveryType::tryFrom((string) $value)?->label() ?? (string) $value,
+            str_ends_with($key, '_paise') && is_numeric($value) => Money::fromPaise((int) $value)->format(),
             default => (string) $value,
         };
     }

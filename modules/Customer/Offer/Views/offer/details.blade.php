@@ -35,7 +35,7 @@
 
                 <div class="price-box">
                     <div class="price">{{ $P::label($offer) }}</div>
-                    <div class="old">Min order {{ $P::minOrder($offer) }}</div>
+                    <div class="old" style="text-decoration:none">{{ (int) $offer->min_order_paise > 0 ? 'Min order '.$P::minOrder($offer) : 'No minimum order' }}</div>
                     <div class="save">{{ $P::youSave($offer) }}</div>
                 </div>
 

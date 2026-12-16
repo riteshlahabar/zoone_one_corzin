@@ -35,7 +35,7 @@
                     </div>
                     <ul class="profile-dropdown onhover-show-div">
                         <li>
-                            <span class="d-block f-12 f-light">{{ auth()->user()?->email }}</span>
+                            <span class="d-block f-12 f-light text-break">{{ auth()->user()?->email }}</span>
                         </li>
                         <li>
                             <form method="POST" action="{{ route($logoutRoute ?? 'admin.logout') }}">

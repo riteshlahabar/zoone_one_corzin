@@ -83,7 +83,7 @@ final class CouponList extends DataTable
             ->importNotes([
                 'code' => 'Code customers type: 4 to 20 letters and digits. An existing code updates that coupon.',
                 'starts_at' => 'IST, dd-mm-yyyy HH:mm.',
-                'ends_at' => 'IST, dd-mm-yyyy HH:mm, after starts_at.',
+                'ends_at' => 'IST, dd-mm-yyyy HH:mm, after the start.',
             ]);
     }
 

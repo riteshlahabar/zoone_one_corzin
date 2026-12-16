@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Livewire\Crud\Import;
 
+use App\Support\FieldLabel;
+
 /**
  * Turns one import column's validation rules into plain words for the sample
  * file's Notes sheet. Read from the same importRules() the import validates
@@ -28,11 +30,11 @@ final class ImportRuleDescriber
             }
 
             if ($name === 'required_without') {
-                return 'Required unless '.implode(', ', $args).' is filled';
+                return 'Required unless '.implode(', ', FieldLabel::map($args)).' is filled';
             }
 
             if ($name === 'required_if') {
-                return "Required when {$args[0]} is ".implode(' or ', array_slice($args, 1));
+                return 'Required when '.FieldLabel::for($args[0]).' is '.implode(' or ', array_slice($args, 1));
             }
         }
 
@@ -59,13 +61,12 @@ final class ImportRuleDescriber
                 'min' => $isNumber ? "at least {$args[0]}" : "at least {$args[0]} characters",
                 'max' => $isNumber ? "at most {$args[0]}" : "up to {$args[0]} characters",
                 'between' => "between {$args[0]} and {$args[1]}",
-                'gt' => "greater than {$args[0]}",
-                'gte' => "at least {$args[0]}",
-                'after' => "after {$args[0]}",
+                'gt' => 'greater than '.$this->named($args[0]),
+                'gte' => 'at least '.$this->named($args[0]),
+                'after' => 'after '.$this->named($args[0]),
                 'date_format' => 'Date-time as '.$this->humanDate($args[0]),
                 'alpha_dash' => 'letters, numbers and hyphens only',
-                'exists' => 'Must match an existing '.($args[1] ?? $column).' in '.$args[0]
-                    .' (depends on the data in this account)',
+                'exists' => 'Must match an existing '.FieldLabel::for($args[1] ?? $column).' (depends on the data in this account)',
                 default => null,
             };
 
@@ -75,6 +76,12 @@ final class ImportRuleDescriber
         }
 
         return implode('; ', $parts);
+    }
+
+    /** A limit is a number, or another column of the same file. */
+    private function named(string $limit): string
+    {
+        return is_numeric($limit) ? $limit : FieldLabel::for($limit);
     }
 
     /** @param  list<string>  $values */

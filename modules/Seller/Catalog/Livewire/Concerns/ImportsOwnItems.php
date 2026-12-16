@@ -72,7 +72,7 @@ trait ImportsOwnItems
             'max_per_order' => ['nullable', 'integer', 'min:1', 'max:'.CartLine::MAX_QUANTITY],
             'food_type' => ['nullable', 'string', function (string $attribute, mixed $value, Closure $fail): void {
                 if (FoodType::fromInput((string) $value) === null) {
-                    $fail('food_type must be veg, non_veg, egg or na.');
+                    $fail('The food type must be Veg, Non-veg, Egg or Not applicable.');
                 }
             }],
         ];
@@ -83,20 +83,20 @@ trait ImportsOwnItems
         return [
             'subcategory.required_without' => 'Every product row needs a subcategory: the name of a subcategory of your category (a variant row may leave it blank).',
             'name.required_without' => 'Every product row needs a name (a variant row may leave it blank).',
-            'variant_of.alpha_dash' => 'variant_of must be the slug of one of your products, such as green-capsicum.',
+            'variant_of.alpha_dash' => '"Variant of" must be the slug of one of your products, such as green-capsicum.',
             'slug.alpha_dash' => 'A slug may hold only letters, numbers and hyphens.',
             'unit_label.required' => 'Give the selling unit, such as "1 kg" or "500 ml".',
             'price_rupees.required' => 'Every row needs a price in rupees.',
             'price_rupees.numeric' => 'The price must be a number, such as 249 or 249.50.',
             'price_rupees.max' => 'That price is too high.',
-            'stock_qty.integer' => 'The stock_qty must be a whole number, such as 25.',
-            'stock_qty.min' => 'The stock_qty cannot be negative.',
-            'purchase_rupees.numeric' => 'The purchase_rupees must be a number, such as 180 or 180.50.',
-            'purchase_rupees.min' => 'The purchase_rupees cannot be negative.',
-            'hsn_code.regex' => 'The hsn_code must be 4 to 8 digits, such as 0402.',
-            'max_per_order.integer' => 'The max_per_order must be a whole number, such as 5.',
-            'max_per_order.min' => 'The max_per_order must be at least 1, or blank for no limit.',
-            'max_per_order.max' => 'The max_per_order cannot exceed '.CartLine::MAX_QUANTITY.'.',
+            'stock_qty.integer' => 'The stock quantity must be a whole number, such as 25.',
+            'stock_qty.min' => 'The stock quantity cannot be negative.',
+            'purchase_rupees.numeric' => 'The purchase price must be a number, such as 180 or 180.50.',
+            'purchase_rupees.min' => 'The purchase price cannot be negative.',
+            'hsn_code.regex' => 'The HSN code must be 4 to 8 digits, such as 0402.',
+            'max_per_order.integer' => 'The maximum per order must be a whole number, such as 5.',
+            'max_per_order.min' => 'The maximum per order must be at least 1, or blank for no limit.',
+            'max_per_order.max' => 'The maximum per order cannot exceed '.CartLine::MAX_QUANTITY.'.',
         ];
     }
 
@@ -187,11 +187,11 @@ trait ImportsOwnItems
 
         // A service's packages are added from its own screen, never as variants.
         if ($product === null || $product->parent_item_id !== null || $product->kind !== ItemKind::Product) {
-            throw new RuntimeException("variant_of \"{$slug}\" is not one of your products.");
+            throw new RuntimeException("Variant of \"{$slug}\" is not one of your products.");
         }
 
         if ($product->isVariable()) {
-            throw new RuntimeException("variant_of \"{$slug}\" is a variable product; add its variations on its edit screen.");
+            throw new RuntimeException("Variant of \"{$slug}\" is a variable product; add its variations on its edit screen.");
         }
 
         $existing = app(ItemVariantRepositoryContract::class)->findByLabel($product, (string) $row['unit_label']);
@@ -243,7 +243,7 @@ trait ImportsOwnItems
         'slug' => 'An existing slug updates that product; blank makes one from the name.',
         'variant_of' => 'Slug of one of your products (earlier rows count) to add this row as another size or pack.',
         'hsn_code' => '4 to 8 digits, e.g. 0804 (keep the leading zero).',
-        'food_type' => 'veg | non_veg | egg | na',
+        'food_type' => 'Veg, Non-veg, Egg or Not applicable.',
     ];
 
     private function truthy(mixed $value): bool

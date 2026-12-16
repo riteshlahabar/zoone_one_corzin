@@ -14,6 +14,7 @@ use App\Livewire\Crud\Import\ImportSampleWriter;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
+use App\Support\FieldLabel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -34,18 +35,19 @@ use ReflectionMethod;
 use Symfony\Component\Finder\Finder;
 use Tests\Smoke\Concerns\BuildsASellerStore;
 use Tests\Smoke\Concerns\MakesSubcategories;
+use Tests\Smoke\Concerns\ReadsVisibleText;
 use Tests\TestCase;
 
 /**
  * "Download sample" on every CRUD-kit import screen: the button shows, the
- * xlsx header is exactly the importer's column list, the example rows import
+ * xlsx header is the importer's column list in words, the example rows import
  * back cleanly, and the action is gated like the import itself.
  *
  *   php artisan test --filter=ImportSampleFilesSmokeTest
  */
 final class ImportSampleFilesSmokeTest extends TestCase
 {
-    use BuildsASellerStore, MakesSubcategories, RefreshDatabase;
+    use BuildsASellerStore, MakesSubcategories, ReadsVisibleText, RefreshDatabase;
 
     /** Every import-enabled list: class => [route, who opens it]. */
     private const SCREENS = [
@@ -115,9 +117,13 @@ final class ImportSampleFilesSmokeTest extends TestCase
 
             $config = $this->configOf($screen);
             $sheets = $this->sheetsOf($screen);
-            $this->assertSame($config->importColumns, $sheets['Import'][0], "{$class} header drifted.");
+            $headings = array_values(FieldLabel::map($config->importColumns));
+            $this->assertSame($headings, array_unique($headings), "{$class} has two columns with one heading.");
+            $this->assertSame($headings, $sheets['Import'][0], "{$class} header drifted.");
             $this->assertCount(3, $sheets['Import'], "{$class} needs two example rows.");
-            $this->assertSame($config->importColumns, array_slice(array_column($sheets['Notes'], 0), 3), "{$class} notes.");
+            $this->assertSame($headings, array_slice(array_column($sheets['Notes'], 0), 3), "{$class} notes.");
+            $this->assertSame([], $this->machineText(json_encode($sheets, JSON_UNESCAPED_UNICODE)), "{$class} sample shows machine text.");
+            $this->assertSame([], $this->machineText($this->visibleText($screen->call('openImport')->html())), "{$class} import window.");
         }
     }
 
@@ -129,6 +135,41 @@ final class ImportSampleFilesSmokeTest extends TestCase
         }
 
         $this->assertSame(1, Item::query()->where('seller_id', $this->store->id)->where('slug', 'alphonso-mango')->count());
+    }
+
+    /** A file saved from an older sample has the keys as its header; it still imports. */
+    public function test_a_file_with_the_old_key_headings_still_imports(): void
+    {
+        foreach (self::SCREENS as $class => [, $who]) {
+            $this->storeSells($class);
+            $screen = Livewire::actingAs($this->actor($who))->test($class);
+            $rows = $this->sheetsOf($screen->call('downloadImportSample'))['Import'];
+            $rows[0] = $this->configOf($screen)->importColumns;
+            $this->assertImports($class, $who, 'old.csv', $this->csv($rows));
+        }
+    }
+
+    /** Every refused cell is named by its heading, on the screen and in the report. */
+    public function test_a_refused_file_is_explained_in_words(): void
+    {
+        foreach (self::SCREENS as $class => [, $who]) {
+            $this->storeSells($class);
+
+            foreach (['', '-5', str_repeat('x', 400)] as $cell) {
+                $screen = Livewire::actingAs($this->actor($who))->test($class);
+                $columns = $this->configOf($screen)->importColumns;
+                $screen->call('openImport')
+                    ->set('importFile', UploadedFile::fake()->createWithContent('bad.csv', $this->csv([$columns, ['x', ...array_fill(1, count($columns) - 1, $cell)]])))
+                    ->call('import');
+                $this->assertNotEmpty($screen->get('importErrors'), $class);
+                $this->assertSame([], $this->machineText($this->visibleText($screen->html())), $class);
+                $this->assertSame([], $this->machineText($this->bytesOf($screen->call('downloadImportErrors'))), "{$class} report.");
+            }
+
+            $screen->set('importFile', UploadedFile::fake()->createWithContent('short.csv', "Nothing\nuseful"))->call('import');
+            $this->assertStringContainsString('The file is missing a', $screen->html());
+            $this->assertSame([], $this->machineText($this->visibleText($screen->html())), "{$class} missing column.");
+        }
     }
 
     public function test_the_sample_is_gated_like_the_import(): void
@@ -159,10 +200,15 @@ final class ImportSampleFilesSmokeTest extends TestCase
     {
         $bytes = $this->bytesOf(Livewire::actingAs($this->actor($who))->test($class)->call('downloadImportSample'));
 
+        $this->assertImports($class, $who, 'sample.xlsx', $bytes);
+    }
+
+    private function assertImports(string $class, string $who, string $name, string $bytes): void
+    {
         session()->forget(['success', 'error']);
         $screen = Livewire::actingAs($this->actor($who))->test($class)
             ->call('openImport')
-            ->set('importFile', UploadedFile::fake()->createWithContent('sample.xlsx', $bytes))
+            ->set('importFile', UploadedFile::fake()->createWithContent($name, $bytes))
             ->call('import')
             ->assertHasNoErrors();
 
@@ -170,6 +216,20 @@ final class ImportSampleFilesSmokeTest extends TestCase
         $this->assertNull(session('error'), "{$class}: ".session('error'));
         // The panel closes only once every row is written.
         $this->assertFalse($screen->get('showImport'), "{$class} did not import its sample.");
+    }
+
+    /** @param  list<list<string>>  $rows */
+    private function csv(array $rows): string
+    {
+        $handle = fopen('php://memory', 'r+b');
+
+        foreach ($rows as $row) {
+            fputcsv($handle, $row);
+        }
+
+        rewind($handle);
+
+        return (string) stream_get_contents($handle);
     }
 
     /** A store has one business type: the services screen is opened as a Service store. */

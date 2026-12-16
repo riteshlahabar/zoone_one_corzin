@@ -20,7 +20,7 @@
             @forelse ($order->payments as $payment)
                 <tr>
                     <td>#{{ $payment->id }}</td>
-                    <td>{{ $payment->gateway }}</td>
+                    <td>{{ $payment->gatewayLabel() }}</td>
                     <td class="text-end">{{ $payment->amount()->format() }}</td>
                     <td>
                         <span class="badge badge-light-{{ $payment->status->colour() }}">

@@ -4,7 +4,7 @@
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Import {{ strtolower($config->title) }}</h5>
+                <h5 class="modal-title">Import {{ \App\Support\FieldLabel::midSentence($config->title) }}</h5>
                 <button type="button" class="btn-close" wire:click="closeImport" aria-label="Close"></button>
             </div>
 
@@ -14,7 +14,7 @@
                 </p>
                 <p class="mb-3">
                     @foreach ($config->importColumns as $column)
-                        <code class="me-1">{{ $column }}</code>
+                        <span class="badge badge-light-primary me-1 mb-1">{{ \App\Support\FieldLabel::for($column) }}</span>
                     @endforeach
                 </p>
 
@@ -52,7 +52,7 @@
                                 @foreach (array_slice($importErrors, 0, 50) as $error)
                                     <tr>
                                         <td>{{ $error['line'] }}</td>
-                                        <td><code>{{ $error['field'] }}</code></td>
+                                        <td>{{ \App\Support\FieldLabel::for($error['field']) }}</td>
                                         <td>{{ $error['message'] }}</td>
                                     </tr>
                                 @endforeach

@@ -7,6 +7,9 @@ namespace App\Models;
 use App\Enums\PaymentStatus;
 use App\Models\Concerns\StoresRupees;
 use App\Payment\Gateways\OfflineGateway;
+use App\Payment\Gateways\RazorpayGateway;
+use App\Payment\Gateways\SimulatedGateway;
+use App\Support\FieldLabel;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -59,6 +62,18 @@ class Payment extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    /** How the money came, in words: the stored key is never shown. */
+    public function gatewayLabel(): string
+    {
+        return match ($this->gateway) {
+            self::COD => 'Cash on delivery',
+            RazorpayGateway::KEY => 'Razorpay',
+            OfflineGateway::KEY => 'Offline',
+            SimulatedGateway::KEY => 'Test payment',
+            default => FieldLabel::for((string) $this->gateway),
+        };
     }
 
     public function isOnline(): bool
