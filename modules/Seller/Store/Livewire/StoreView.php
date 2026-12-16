@@ -8,6 +8,7 @@ use App\Actions\Seller\PublishStoreAction;
 use App\Actions\Seller\StoreFssaiAction;
 use App\Actions\Seller\UpdateStoreCategoriesAction;
 use App\Enums\RevenueModel;
+use App\Livewire\Concerns\WithGuardedUploads;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Seller;
@@ -20,7 +21,6 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
-use Livewire\WithFileUploads;
 
 /**
  * Store Management → View (requirements 8, 9, 11, 12, 13): the store's
@@ -34,7 +34,9 @@ use Livewire\WithFileUploads;
 final class StoreView extends Component
 {
     use Concerns\ManagesOwnStores;
-    use WithFileUploads;
+    use WithGuardedUploads;
+
+    private const FSSAI_MAX_KILOBYTES = 4096;
 
     #[Locked]
     public int $storeId;
@@ -83,11 +85,16 @@ final class StoreView extends Component
         }
     }
 
+    protected function uploadLimits(): array
+    {
+        return ['fssaiFile' => self::FSSAI_MAX_KILOBYTES];
+    }
+
     /** Requirements 5.6–5.7: optional FSSAI details for a food store. */
     public function submitFssai(): void
     {
         $this->validate(
-            ['fssaiNumber' => ['nullable', 'regex:/^[0-9]{14}$/'], 'fssaiFile' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:4096']],
+            ['fssaiNumber' => ['nullable', 'regex:/^[0-9]{14}$/'], 'fssaiFile' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:'.self::FSSAI_MAX_KILOBYTES]],
             ['fssaiNumber.regex' => 'An FSSAI licence number is 14 digits.', 'fssaiFile.mimes' => 'Upload a PDF, JPG or PNG file.', 'fssaiFile.max' => 'The file is too large. Upload one under 4 MB.'],
         );
 

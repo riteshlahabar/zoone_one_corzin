@@ -6,6 +6,7 @@ namespace Modules\Seller\Catalog\Livewire\Concerns;
 
 use App\Actions\Catalog\Data\ItemPhotoReplacement;
 use App\Actions\Catalog\SaveItemPhotosAction;
+use App\Livewire\Concerns\WithGuardedUploads;
 use App\Models\Item;
 use App\Support\ItemPhotoUrl;
 use Illuminate\Http\UploadedFile;
@@ -25,6 +26,8 @@ use Livewire\Attributes\Locked;
  */
 trait HandlesItemPhotos
 {
+    use WithGuardedUploads;
+
     private const PHOTO_MIMES = 'jpg,jpeg,png,webp';
 
     private const PHOTO_MAX_KB = 2048;
@@ -64,6 +67,7 @@ trait HandlesItemPhotos
     {
         $this->resetValidation('incomingPhotos');
         $problems = [];
+        $refused = [];
 
         foreach ($this->incomingPhotos as $file) {
             $name = $file instanceof UploadedFile ? $file->getClientOriginalName() : 'That file';
@@ -77,7 +81,7 @@ trait HandlesItemPhotos
             $check = validator(['photo' => $file], ['photo' => $this->photoFileRule()], $this->photoFileMessages($name));
 
             if ($check->fails()) {
-                $problems[] = $check->errors()->first('photo');
+                $problems[] = $refused[] = $check->errors()->first('photo');
 
                 continue;
             }
@@ -91,6 +95,11 @@ trait HandlesItemPhotos
 
         foreach ($problems as $problem) {
             $this->addError('incomingPhotos', $problem);
+        }
+
+        // A refused file holds the save back until it is replaced or removed.
+        if ($refused !== []) {
+            $this->failUpload('incomingPhotos', implode(' ', $refused));
         }
 
         if ($problems !== []) {
@@ -122,6 +131,7 @@ trait HandlesItemPhotos
         $check = validator(['photo' => $file], ['photo' => $this->photoFileRule()], $this->photoFileMessages($name));
 
         if ($check->fails()) {
+            $this->failUpload('replacementPhotos.'.$token, $check->errors()->first('photo'));
             $this->addError('newPhotos.'.$token, $check->errors()->first('photo'));
             $this->dispatch('crud-focus-invalid', field: 'newPhotos.'.$token);
 
@@ -136,7 +146,7 @@ trait HandlesItemPhotos
     {
         $this->photoOrder = array_values(array_diff($this->photoOrder, [$token]));
         unset($this->newPhotos[$token]);
-        $this->resetValidation('newPhotos.'.$token);
+        $this->forgetFailedUpload('replacementPhotos.'.$token);
     }
 
     public function movePhoto(string $token, int $by): void
@@ -181,6 +191,17 @@ trait HandlesItemPhotos
         }
 
         return $tiles;
+    }
+
+    protected function uploadLimits(): array
+    {
+        return ['incomingPhotos' => self::PHOTO_MAX_KB, 'replacementPhotos.*' => self::PHOTO_MAX_KB];
+    }
+
+    /** A tile's Replace input shows its message on the tile. */
+    protected function uploadErrorKey(string $name): string
+    {
+        return str_replace('replacementPhotos.', 'newPhotos.', $name);
     }
 
     /** @return array<string, mixed> */

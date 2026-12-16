@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Modules\Seller\Marketing\Livewire\Concerns;
 
 use App\Actions\Coupon\SaveCouponImageAction;
+use App\Livewire\Concerns\WithGuardedUploads;
 use App\Livewire\Crud\Config\Field;
 use App\Models\Coupon;
+use App\Rules\MinImageSize;
 use App\Support\OfferImagePath;
 use Illuminate\Http\UploadedFile;
 use Livewire\Attributes\Locked;
-use Livewire\WithFileUploads;
 
 /**
  * The optional offer image on CouponForm: upload into form.image, preview,
@@ -20,7 +21,7 @@ use Livewire\WithFileUploads;
  */
 trait HandlesCouponImage
 {
-    use WithFileUploads;
+    use WithGuardedUploads;
 
     /** URL of the saved image on an edited coupon; set on mount only. */
     #[Locked]
@@ -32,7 +33,7 @@ trait HandlesCouponImage
     protected function imageField(): Field
     {
         return Field::view('image', 'Offer image', 'crud.image-field')->fullWidth()
-            ->hint('Optional. Landscape, '.SaveCouponImageAction::RECOMMENDED.' recommended. JPG, PNG or WebP, up to 2 MB.');
+            ->hint('Optional. Landscape, '.SaveCouponImageAction::RECOMMENDED.' recommended, at least '.implode(' × ', SaveCouponImageAction::MIN_SIZE).' px. JPG, PNG or WebP, up to 2 MB.');
     }
 
     protected function loadImage(?Coupon $coupon): void
@@ -55,11 +56,17 @@ trait HandlesCouponImage
         return $image instanceof UploadedFile ? $image : null;
     }
 
-    /** @return array<string, list<string>> */
+    protected function uploadLimits(): array
+    {
+        return ['form.image' => SaveCouponImageAction::MAX_KILOBYTES];
+    }
+
+    /** @return array<string, list<mixed>> */
     protected function imageRules(): array
     {
         return [
-            'form.image' => ['nullable', 'image', 'mimes:'.implode(',', OfferImagePath::EXTENSIONS), 'max:'.SaveCouponImageAction::MAX_KILOBYTES],
+            'form.image' => ['nullable', 'image', 'mimes:'.implode(',', OfferImagePath::EXTENSIONS), 'max:'.SaveCouponImageAction::MAX_KILOBYTES,
+                new MinImageSize(...SaveCouponImageAction::MIN_SIZE, label: 'The offer image')],
         ];
     }
 
@@ -70,7 +77,6 @@ trait HandlesCouponImage
             'form.image.image' => 'The offer image must be a picture: upload a JPG, PNG or WebP image.',
             'form.image.mimes' => 'Upload the offer image as a JPG, PNG or WebP image.',
             'form.image.max' => 'The offer image must be 2 MB or smaller.',
-            'form.image.uploaded' => 'The offer image could not be uploaded. Try a JPG, PNG or WebP up to 2 MB.',
         ];
     }
 

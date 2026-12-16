@@ -6,10 +6,11 @@ namespace Modules\Seller\Store\Livewire;
 
 use App\Actions\Seller\Data\StoreStorefrontData;
 use App\Actions\Seller\UpdateStoreStorefrontAction;
+use App\Livewire\Concerns\WithGuardedUploads;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Models\Seller;
-use Livewire\WithFileUploads;
+use App\Rules\MinImageSize;
 
 /**
  * What customers see of the store: logo, cover image, description and the
@@ -20,7 +21,10 @@ use Livewire\WithFileUploads;
  */
 final class StoreStorefrontForm extends StoreSettingsForm
 {
-    use WithFileUploads;
+    use WithGuardedUploads;
+
+    /** The store page shows the cover across the full page, up to 1224 px wide. */
+    private const COVER_MIN_SIZE = [900, 300];
 
     protected function routeName(): string
     {
@@ -38,7 +42,7 @@ final class StoreStorefrontForm extends StoreSettingsForm
                 Field::view('logo', 'Logo', 'crud.image-field')->width(6)
                     ->hint('Optional. Square works best. JPG, PNG or WebP, up to 1 MB.'),
                 Field::view('cover', 'Cover image', 'crud.image-field')->width(6)
-                    ->hint('Optional. Wide, about 1500 × 500. JPG, PNG or WebP, up to 3 MB.'),
+                    ->hint('Optional. Wide, about 1500 × 500 px, at least '.implode(' × ', self::COVER_MIN_SIZE).' px. JPG, PNG or WebP, up to 3 MB.'),
             ])
             ->section('About your store', [
                 Field::textarea('description', 'Description')
@@ -60,13 +64,18 @@ final class StoreStorefrontForm extends StoreSettingsForm
         ];
     }
 
+    protected function uploadLimits(): array
+    {
+        return ['form.logo' => UpdateStoreStorefrontAction::LOGO_MAX_KILOBYTES, 'form.cover' => UpdateStoreStorefrontAction::COVER_MAX_KILOBYTES];
+    }
+
     protected function rules(): array
     {
         $mimes = 'mimes:'.implode(',', UpdateStoreStorefrontAction::MIMES);
 
         return [
             'form.logo' => ['nullable', 'image', $mimes, 'max:'.UpdateStoreStorefrontAction::LOGO_MAX_KILOBYTES],
-            'form.cover' => ['nullable', 'image', $mimes, 'max:'.UpdateStoreStorefrontAction::COVER_MAX_KILOBYTES],
+            'form.cover' => ['nullable', 'image', $mimes, 'max:'.UpdateStoreStorefrontAction::COVER_MAX_KILOBYTES, new MinImageSize(...self::COVER_MIN_SIZE, label: 'The cover image')],
             'form.description' => ['nullable', 'string', 'max:'.UpdateStoreStorefrontAction::DESCRIPTION_MAX],
             'form.prep_minutes' => ['required', 'integer', 'min:5', 'max:240'],
         ];

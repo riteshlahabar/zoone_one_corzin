@@ -105,6 +105,18 @@ final class StoreStorefrontSmokeTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
+    public function test_a_cover_too_small_for_the_store_page_is_refused_with_both_sizes(): void
+    {
+        Livewire::actingAs($this->owner)->test(StoreStorefrontForm::class)
+            ->set('form.logo', UploadedFile::fake()->image('logo.png', 60, 60))
+            ->set('form.cover', UploadedFile::fake()->image('cover.jpg', 300, 100))
+            ->call('submit')
+            ->assertHasNoErrors('form.logo')
+            ->assertSee('The cover image must be at least 900 × 300 px, or it will look blurred. This picture is 300 × 100 px.');
+
+        $this->assertNull($this->store->fresh()->cover_path);
+    }
+
     public function test_the_customer_pages_show_the_storefront_with_fallbacks(): void
     {
         $profile = route('customer.store', ['id' => $this->store->id]);

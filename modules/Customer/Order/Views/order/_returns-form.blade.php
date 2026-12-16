@@ -78,6 +78,7 @@
                 </div>
             @endif
             @error('photo') <span class="field-error">{{ $message }}</span> @enderror
+            @include('crud.clear-failed-upload', ['model' => 'photo', 'class' => 'secondary'])
         </div>
     </div>
 

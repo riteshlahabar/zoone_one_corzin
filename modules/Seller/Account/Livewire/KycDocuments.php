@@ -6,13 +6,13 @@ namespace Modules\Seller\Account\Livewire;
 
 use App\Actions\Seller\StoreSellerDocumentAction;
 use App\Enums\SellerDocumentType;
+use App\Livewire\Concerns\WithGuardedUploads;
 use App\Models\SellerAccount;
 use App\Models\SellerDocument;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
-use Livewire\Features\SupportFileUploads\WithFileUploads;
 use Modules\Seller\Account\KycChecklist;
 use Modules\Seller\Shell\CurrentStore;
 use RuntimeException;
@@ -36,7 +36,7 @@ use RuntimeException;
 #[Layout('cuba.layouts.master')]
 final class KycDocuments extends Component
 {
-    use WithFileUploads;
+    use WithGuardedUploads;
 
     /** The row whose upload modal is open, or null when it is closed. */
     public ?string $uploadType = null;
@@ -60,7 +60,7 @@ final class KycDocuments extends Component
     public function openUpload(string $type): void
     {
         $this->resetValidation();
-        $this->reset(['upload']);
+        $this->reset(['upload', 'failedUploads']);
 
         $documentType = SellerDocumentType::tryFrom($type);
 
@@ -84,7 +84,7 @@ final class KycDocuments extends Component
     public function closeUpload(): void
     {
         $this->resetValidation();
-        $this->reset(['uploadType', 'upload']);
+        $this->reset(['uploadType', 'upload', 'failedUploads']);
     }
 
     public function save(): void
@@ -123,6 +123,11 @@ final class KycDocuments extends Component
     private function reloadScreen(): void
     {
         $this->redirectRoute('seller.kyc', navigate: true);
+    }
+
+    protected function uploadLimits(): array
+    {
+        return ['upload' => StoreSellerDocumentAction::MAX_KILOBYTES];
     }
 
     /** @return array<string, mixed> */

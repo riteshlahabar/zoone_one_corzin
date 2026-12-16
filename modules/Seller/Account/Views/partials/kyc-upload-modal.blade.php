@@ -32,6 +32,8 @@
                         <small class="form-text f-light">PDF, JPG or PNG, up to 4 MB.</small>
                     @enderror
 
+                    @include('crud.clear-failed-upload', ['model' => 'upload'])
+
                     <div wire:loading wire:target="upload">
                         <small class="form-text f-light">Reading the file…</small>
                     </div>

@@ -21,7 +21,6 @@ use App\Support\ItemSlug;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
-use Livewire\WithFileUploads;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemAttributes;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
@@ -39,7 +38,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\ValidatesServiceForm;
 #[Layout('cuba.layouts.master')]
 final class ServiceForm extends ResourceForm
 {
-    use HandlesItemAttributes, HandlesItemPhotos, WithFileUploads;
+    use HandlesItemAttributes, HandlesItemPhotos;
     use LoadsOwnCatalogItem, PicksSubcategory, ValidatesServiceForm;
 
     public ?int $itemId = null;

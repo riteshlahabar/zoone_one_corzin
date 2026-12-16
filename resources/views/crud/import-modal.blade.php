@@ -27,6 +27,7 @@
                     @error('importFile')
                         <div class="d-block invalid-feedback">{{ $message }}</div>
                     @enderror
+                    @include('crud.clear-failed-upload', ['model' => 'importFile'])
                     <div wire:loading wire:target="importFile" class="form-text">Reading the file…</div>
                 </div>
 

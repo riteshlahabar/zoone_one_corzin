@@ -6,6 +6,7 @@ namespace Modules\Admin\Banner\Livewire;
 
 use App\Actions\Banner\SaveHomeBannerAction;
 use App\Enums\HomeBannerLinkType;
+use App\Rules\MinImageSize;
 use Illuminate\Validation\Rule;
 
 /** Validation for the home banner form, one message per field and rule. */
@@ -13,7 +14,16 @@ final class HomeBannerRules
 {
     public const RECOMMENDED_SIZE = '1200 × 900 px (4:3)';
 
-    public const RECOMMENDED_MOBILE_SIZE = '720 × 1280 px (9:16)';
+    /**
+     * The phone hero frame is landscape: 258 × 223 px at a 360 px screen, 288 × 223
+     * at 390, 328 × 223 at 430 — about 4:3. This is three times the widest.
+     */
+    public const RECOMMENDED_MOBILE_SIZE = '1080 × 810 px (4:3)';
+
+    /** Width × height below which the frame would stretch the picture. */
+    public const MIN_SIZE = [800, 600];
+
+    public const MIN_MOBILE_SIZE = [640, 480];
 
     /** @return array<string, list<mixed>> */
     public static function rules(bool $creating): array
@@ -26,8 +36,8 @@ final class HomeBannerRules
         ];
 
         return [
-            'form.image' => [$creating ? 'required' : 'nullable', ...$image],
-            'form.mobile_image' => ['nullable', ...$image],
+            'form.image' => [$creating ? 'required' : 'nullable', ...$image, new MinImageSize(...self::MIN_SIZE, label: 'The desktop banner')],
+            'form.mobile_image' => ['nullable', ...$image, new MinImageSize(...self::MIN_MOBILE_SIZE, label: 'The mobile banner')],
             'form.link_type' => ['required', Rule::enum(HomeBannerLinkType::class)],
             'form.link_target_id' => [new LinkTargetRule('target', 'form.')],
             'form.link_url' => [new LinkTargetRule('url', 'form.')],
@@ -61,7 +71,6 @@ final class HomeBannerRules
             "form.{$key}.mimes" => "Upload the {$which} banner as a JPG, PNG or WebP image.",
             "form.{$key}.mimetypes" => "Upload the {$which} banner as a JPG, PNG or WebP image.",
             "form.{$key}.max" => "The {$which} banner image must be 2 MB or smaller.",
-            "form.{$key}.uploaded" => 'The image did not upload. It must be 2 MB or smaller.',
         ];
     }
 }

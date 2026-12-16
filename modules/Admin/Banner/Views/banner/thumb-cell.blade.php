@@ -4,6 +4,6 @@
         class="rounded border" style="width:72px;height:54px;object-fit:cover">
     @if ($row->mobileImageUrl())
         <img src="{{ $row->mobileImageUrl() }}" alt="Banner {{ $row->id }} (mobile)" loading="lazy"
-            class="rounded border" style="width:30px;height:54px;object-fit:cover">
+            class="rounded border" style="width:48px;height:36px;object-fit:cover">
     @endif
 </div>

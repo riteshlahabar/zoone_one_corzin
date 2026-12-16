@@ -7,6 +7,7 @@ namespace Modules\Admin\Banner\Livewire;
 use App\Actions\Banner\Data\HomeBannerData;
 use App\Actions\Banner\SaveHomeBannerAction;
 use App\Enums\HomeBannerLinkType;
+use App\Livewire\Concerns\WithGuardedUploads;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
@@ -16,14 +17,13 @@ use App\Repositories\Contracts\HomeBannerRepositoryContract;
 use Illuminate\Http\UploadedFile;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
-use Livewire\WithFileUploads;
 use RuntimeException;
 
 /** Create or edit one home hero banner: desktop + optional mobile image, link, order, on/off. */
 #[Layout('cuba.layouts.master')]
 class HomeBannerForm extends ResourceForm
 {
-    use WithFileUploads;
+    use WithGuardedUploads;
 
     #[Locked]
     public ?int $bannerId = null;
@@ -74,9 +74,9 @@ class HomeBannerForm extends ResourceForm
         $type = HomeBannerLinkType::tryFrom((string) ($this->form['link_type'] ?? '')) ?? HomeBannerLinkType::None;
         $images = [
             Field::view('image', 'Desktop image', 'crud.image-field')->required($this->bannerId === null)->width(6)
-                ->hint('JPG, PNG or WebP, up to 2 MB. Recommended '.HomeBannerRules::RECOMMENDED_SIZE.'; the hero crops to fill its frame.'),
+                ->hint('JPG, PNG or WebP, up to 2 MB. Recommended '.HomeBannerRules::RECOMMENDED_SIZE.', at least '.implode(' × ', HomeBannerRules::MIN_SIZE).' px. The hero crops to fill its frame, so keep the main subject in the middle.'),
             Field::view('mobile_image', 'Mobile image', 'crud.image-field')->width(6)
-                ->hint('Optional. JPG, PNG or WebP, up to 2 MB. Recommended '.HomeBannerRules::RECOMMENDED_MOBILE_SIZE.'; phones show it instead of the desktop image.'),
+                ->hint('Optional. JPG, PNG or WebP, up to 2 MB. Recommended '.HomeBannerRules::RECOMMENDED_MOBILE_SIZE.', at least '.implode(' × ', HomeBannerRules::MIN_MOBILE_SIZE).' px. Phones show it instead of the desktop image; keep the main subject in the middle.'),
         ];
 
         return FormConfig::make($this->bannerId ? 'Edit banner' : 'New banner')
@@ -92,6 +92,11 @@ class HomeBannerForm extends ResourceForm
             ], 'Where a shopper goes on clicking the banner.', 'fa-solid fa-link')
             ->submitLabel($this->bannerId ? 'Save changes' : 'Create banner')
             ->cancelRoute('admin.banner.index');
+    }
+
+    protected function uploadLimits(): array
+    {
+        return ['form.image' => SaveHomeBannerAction::MAX_KILOBYTES, 'form.mobile_image' => SaveHomeBannerAction::MAX_KILOBYTES];
     }
 
     protected function rules(): array
@@ -136,7 +141,7 @@ class HomeBannerForm extends ResourceForm
     {
         return $key === 'mobile_image'
             ? ['model' => 'form.mobile_image', 'saved' => $this->currentMobileImageUrl,
-                'removeFlag' => 'removeImages.mobile_image', 'shape' => 'width:60px;height:107px']
+                'removeFlag' => 'removeImages.mobile_image', 'shape' => 'width:120px;height:90px']
             : ['model' => 'form.image', 'saved' => $this->currentImageUrl, 'removeFlag' => null, 'shape' => 'width:160px;height:120px'];
     }
 

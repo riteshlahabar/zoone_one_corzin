@@ -7,7 +7,9 @@ namespace Tests\Smoke;
 use App\Actions\Coupon\ApplyCouponAction;
 use App\Actions\Coupon\Data\CouponData;
 use App\Actions\Coupon\DeactivateCouponAction;
+use App\Actions\Coupon\ReactivateCouponAction;
 use App\Actions\Coupon\SaveCouponAction;
+use App\Enums\SellerEvent;
 use App\Enums\UserRole;
 use App\Models\Coupon;
 use App\Models\Item;
@@ -177,6 +179,32 @@ final class SellerCouponScreensSmokeTest extends TestCase
 
         $this->expectException(AuthorizationException::class);
         app(DeactivateCouponAction::class)->handle($coupon, $this->owner);
+    }
+
+    public function test_admin_activates_only_a_coupon_admin_deactivated(): void
+    {
+        $coupon = $this->makeCoupon();
+        $list = Livewire::actingAs($this->marketplaceAdmin)->test(SellerCouponList::class)
+            ->assertSee('Deactivate this coupon?')->assertDontSee('Activate this coupon?')
+            ->call('rowAction', 'deactivate', $coupon->id)
+            ->assertSee('Activate this coupon?')->assertDontSee('Deactivate this coupon?')
+            ->call('rowAction', 'activate', $coupon->id)->assertSee('SAVE10 is active again.');
+
+        $coupon->refresh();
+        $this->assertTrue($coupon->is_active);
+        $this->assertNull($coupon->blocked_at);
+        $this->assertNull($coupon->blocked_by);
+        $this->assertDatabaseHas('seller_account_events', [
+            'seller_id' => $this->store->id, 'event' => SellerEvent::CouponReactivated->value, 'actor_user_id' => $this->marketplaceAdmin->id,
+        ]);
+
+        // The seller switched it off: theirs to switch on.
+        $coupon->update(['is_active' => false]);
+        $list->call('rowAction', 'activate', $coupon->id)->assertSee('Only the seller can switch it on.');
+        $this->assertFalse($coupon->refresh()->is_active);
+
+        $this->expectException(AuthorizationException::class);
+        app(ReactivateCouponAction::class)->handle($coupon, $this->owner);
     }
 
     public function test_the_cart_box_applies_removes_and_explains(): void

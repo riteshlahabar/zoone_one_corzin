@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Modules\Admin\Coupon\Livewire;
 
 use App\Actions\Coupon\DeactivateCouponAction;
+use App\Actions\Coupon\ReactivateCouponAction;
 use App\Enums\CouponType;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
+use App\Models\Coupon;
 use App\Repositories\Contracts\CouponRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Contracts\View\View;
@@ -19,9 +21,10 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 
 /**
- * Every store's coupons, read-only, with one lever: deactivate for abuse.
- * Behind EnsureAdmin (also re-run on every Livewire call), and the action
- * itself refuses a non-admin.
+ * Every store's coupons, read-only, with one lever: deactivate for abuse,
+ * and lift that block again.
+ * Behind EnsureAdmin (also re-run on every Livewire call), and the actions
+ * themselves refuse a non-admin.
  *
  * No import, on purpose: coupons are the seller's offer and the seller's
  * money; an admin bulk-writing them would be spending someone else's margin.
@@ -60,7 +63,11 @@ final class SellerCouponList extends DataTable
             ])
             ->rowActions([
                 RowAction::make('deactivate', 'Deactivate')->icon('trash')->variant('danger')
-                    ->confirm('Deactivate this coupon?', 'Customers can no longer use it, and the seller cannot switch it back on.', 'Deactivate'),
+                    ->confirm('Deactivate this coupon?', 'Customers can no longer use it, and the seller cannot switch it back on.', 'Deactivate')
+                    ->visibleWhen(fn (Coupon $coupon): bool => ! $coupon->isBlocked()),
+                RowAction::make('activate', 'Activate')->icon('play')->variant('success')
+                    ->confirm('Activate this coupon?', 'Customers can use it again within its dates and limits, and the seller can edit it.', 'Activate')
+                    ->visibleWhen(fn (Coupon $coupon): bool => $coupon->isBlocked()),
             ])
             ->defaultSort('created_at', 'desc')
             ->searchPlaceholder('Store, code or title…')
@@ -72,8 +79,18 @@ final class SellerCouponList extends DataTable
     {
         $coupon = app(CouponRepositoryContract::class)->find($id);
 
-        if ($key !== 'deactivate' || $coupon === null) {
+        if (! in_array($key, ['deactivate', 'activate'], true) || $coupon === null) {
             session()->flash('error', 'That coupon no longer exists.');
+
+            return;
+        }
+
+        if ($key === 'activate') {
+            $wasBlocked = $coupon->isBlocked();
+            app(ReactivateCouponAction::class)->handle($coupon, Auth::user());
+            session()->flash($wasBlocked ? 'success' : 'error', $wasBlocked
+                ? "{$coupon->code} is active again."
+                : "{$coupon->code} is not deactivated by admin. Only the seller can switch it on.");
 
             return;
         }

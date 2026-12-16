@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Livewire\Crud\Concerns;
 
+use App\Livewire\Concerns\WithGuardedUploads;
 use App\Livewire\Crud\Import\ImportResult;
 use App\Livewire\Crud\Import\ImportSampleWriter;
 use App\Livewire\Crud\ImportHandler;
 use Illuminate\Support\Facades\DB;
-use Livewire\Features\SupportFileUploads\WithFileUploads;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -20,7 +20,9 @@ use Throwable;
  */
 trait WithCrudImport
 {
-    use WithFileUploads;
+    use WithGuardedUploads;
+
+    private const IMPORT_MAX_KILOBYTES = 5120;
 
     public $importFile = null;
 
@@ -48,9 +50,14 @@ trait WithCrudImport
         return [];
     }
 
+    protected function uploadLimits(): array
+    {
+        return ['importFile' => self::IMPORT_MAX_KILOBYTES];
+    }
+
     public function openImport(): void
     {
-        $this->reset(['importErrors', 'importSummary', 'importFile']);
+        $this->reset(['importErrors', 'importSummary', 'importFile', 'failedUploads']);
         $this->showImport = true;
     }
 
@@ -69,7 +76,7 @@ trait WithCrudImport
     private function runImport(): void
     {
         $this->validate(
-            ['importFile' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:5120']],
+            ['importFile' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:'.self::IMPORT_MAX_KILOBYTES]],
             [
                 'importFile.required' => 'Choose a CSV, XLSX or XLS file to import.',
                 'importFile.mimes' => 'Only CSV, XLSX and XLS files can be imported.',

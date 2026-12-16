@@ -10,6 +10,7 @@ use App\Enums\OrderStatus;
 use App\Enums\RefundReason;
 use App\Enums\RefundRequestType;
 use App\Exceptions\RefundBlockedException;
+use App\Livewire\Concerns\WithGuardedUploads;
 use App\Models\Order;
 use App\Support\RefundWindow;
 use Illuminate\Contracts\View\View;
@@ -18,7 +19,6 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
-use Livewire\WithFileUploads;
 
 /**
  * Returns & Refunds for one of the customer's own delivered orders
@@ -37,7 +37,7 @@ final class OrderReturns extends Component
         mount as loadOwnOrder;
     }
     use Concerns\ValidatesReturnRequest;
-    use WithFileUploads;
+    use WithGuardedUploads;
 
     /** @var array<int, bool> order line id => ticked */
     public array $include = [];
@@ -62,6 +62,11 @@ final class OrderReturns extends Component
             $this->include[$line->id] = false;
             $this->quantities[$line->id] = (int) $line->quantity;
         }
+    }
+
+    protected function uploadLimits(): array
+    {
+        return ['photo' => RequestRefundAction::PHOTO_MAX_KILOBYTES];
     }
 
     public function submit(): void

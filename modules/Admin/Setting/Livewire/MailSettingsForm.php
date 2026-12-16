@@ -9,6 +9,7 @@ use App\Actions\Setting\SaveMailSettingsAction;
 use App\Actions\Setting\SendTestMailAction;
 use App\Exceptions\MailBlockedException;
 use App\Repositories\Contracts\MailSettingRepositoryContract;
+use App\Rules\MailHost;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -82,6 +83,7 @@ final class MailSettingsForm extends Component
 
     public function save(SaveMailSettingsAction $save): void
     {
+        $this->host = trim($this->host);
         $this->validateAndFocus($this->rules(), $this->messages(), $this->fieldOrder());
 
         $save->handle(MailSettingsData::fromArray([
@@ -148,7 +150,7 @@ final class MailSettingsForm extends Component
     private function rules(): array
     {
         return [
-            'host' => ['required', 'string', 'max:150'],
+            'host' => ['required', 'string', 'max:150', new MailHost],
             'port' => ['required', 'integer', 'min:1', 'max:65535'],
             // Empty is "no encryption", which a few providers still want on 25.
             'encryption' => ['nullable', 'in:tls,ssl'],

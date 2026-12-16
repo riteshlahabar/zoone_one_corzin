@@ -19,7 +19,6 @@ use App\Support\ItemSlug;
 use App\Support\SpecificationList;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
-use Livewire\WithFileUploads;
 use Modules\Seller\Catalog\Livewire\Concerns\CollectsNewVariants;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemAttributes;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemExtras;
@@ -45,7 +44,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\ValidatesItemForm;
 #[Layout('cuba.layouts.master')]
 final class ItemForm extends ResourceForm
 {
-    use CollectsNewVariants, HandlesItemAttributes, HandlesItemExtras, HandlesItemPhotos, LoadsOwnCatalogItem, PicksSubcategory, ValidatesItemForm, WithFileUploads;
+    use CollectsNewVariants, HandlesItemAttributes, HandlesItemExtras, HandlesItemPhotos, LoadsOwnCatalogItem, PicksSubcategory, ValidatesItemForm;
 
     public ?int $itemId = null;
 

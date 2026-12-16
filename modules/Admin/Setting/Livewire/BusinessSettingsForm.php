@@ -6,6 +6,7 @@ namespace Modules\Admin\Setting\Livewire;
 
 use App\Actions\Setting\Data\BusinessSettingsData;
 use App\Actions\Setting\SaveBusinessSettingsAction;
+use App\Livewire\Concerns\WithGuardedUploads;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
@@ -13,7 +14,6 @@ use App\Models\BusinessSetting;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use Livewire\Attributes\Layout;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
-use Livewire\Features\SupportFileUploads\WithFileUploads;
 
 /**
  * Admin → Settings → Business: the storefront's name, logo, contact, social
@@ -23,7 +23,7 @@ use Livewire\Features\SupportFileUploads\WithFileUploads;
 #[Layout('cuba.layouts.master')]
 class BusinessSettingsForm extends ResourceForm
 {
-    use WithFileUploads;
+    use WithGuardedUploads;
 
     /** Kept outside $form: a file upload binds to its own property. */
     public ?TemporaryUploadedFile $logo = null;
@@ -59,9 +59,9 @@ class BusinessSettingsForm extends ResourceForm
             ->section('Business', [
                 Field::text('business_name', 'Business name')->required()->width(6),
                 Field::view('logo', 'Logo', 'crud.image-field')->width(6)
-                    ->hint('Optional. PNG, JPG or WebP, up to 1 MB. Without a logo the storefront shows the business name.'),
+                    ->hint('Optional. PNG, JPG or WebP, up to 1 MB and 2000 × 2000 px. Without a logo the storefront shows the business name.'),
                 Field::view('favicon', 'Favicon', 'crud.image-field')->width(6)
-                    ->hint('Optional. Square PNG, 32–512 px, up to 256 KB. Shown in browser tabs; without one the ZOONE ONE icon is used.'),
+                    ->hint('Optional. Square PNG, 16–512 px, up to 256 KB. Shown in browser tabs; without one the ZOONE ONE icon is used.'),
                 Field::textarea('address', 'Address')->rows(2),
             ], 'Currency (INR) and timezone (IST) are fixed.', 'fa-solid fa-store')
             ->section('Support contact', [
@@ -122,6 +122,11 @@ class BusinessSettingsForm extends ResourceForm
             'removeFlag' => $this->hasLogo ? 'removeImages.logo' : null,
             'shape' => 'max-height:48px;max-width:180px;width:auto;height:48px',
         ];
+    }
+
+    protected function uploadLimits(): array
+    {
+        return ['logo' => BusinessSettingsRules::LOGO_MAX_KILOBYTES, 'favicon' => BusinessSettingsRules::FAVICON_MAX_KILOBYTES];
     }
 
     protected function rules(): array
