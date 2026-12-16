@@ -10,42 +10,57 @@ use App\Actions\Catalog\UpdateCategoryAction;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
-use App\Models\Category;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\GstRateRepositoryContract;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Modules\Admin\Category\CategoryLevel;
 use Modules\Admin\Category\Livewire\Concerns\HandlesCategoryImage;
 
 /**
  * Menu 2 — create and edit a marketplace category or a subcategory.
  *
- * Leave Parent empty for a marketplace category (it needs a super category:
- * Product, Services or Both). Pick a parent for a subcategory; it takes the
- * parent's super category. Two levels only — the actions enforce it.
+ * A marketplace category has a business type and no parent. A subcategory has
+ * a marketplace category, whose business type it inherits. A new record takes
+ * its level from the route, an existing one from itself; neither can change it.
  */
 #[Layout('cuba.layouts.master')]
 class CategoryForm extends ResourceForm
 {
     use HandlesCategoryImage;
 
+    #[Locked]
     public ?int $categoryId = null;
 
-    public function mount(?int $id = null): void
+    #[Locked]
+    public CategoryLevel $level = CategoryLevel::Marketplace;
+
+    public function mount(?int $id = null, ?CategoryLevel $level = null): void
     {
+        $record = $id === null ? null : app(CatalogRepositoryContract::class)->findCategory($id);
+        abort_if($id !== null && $record === null, 404);
+
         $this->categoryId = $id;
+        $this->level = $record === null
+            ? ($level ?? CategoryLevel::Marketplace)
+            : CategoryLevel::of($record);
         $this->form = $this->blankForm();
 
-        if ($id === null) {
+        if ($record === null) {
             $this->form['is_active'] = true;
             $this->form['sort_order'] = 0;
 
             return;
         }
 
-        $record = app(CatalogRepositoryContract::class)->findCategory($id);
-        abort_if($record === null, 404);
+        // Opened at the other level's URL: go to its own, so the right menu item is highlighted.
+        if ($level !== null && $level !== $this->level) {
+            $this->redirectRoute('admin.'.$this->level->routeName('edit'), ['id' => $id]);
+
+            return;
+        }
 
         $this->currentImage = $record->image_path;
         $this->fillForm([
@@ -61,19 +76,11 @@ class CategoryForm extends ResourceForm
     protected function formConfig(): FormConfig
     {
         $editing = $this->categoryId !== null;
-        $catalog = app(CatalogRepositoryContract::class);
+        $noun = $this->level->noun();
 
-        return FormConfig::make($editing ? 'Edit category' : 'New category or subcategory')
+        return FormConfig::make(($editing ? 'Edit ' : 'New ').$noun)
             ->section('Details', [
-                Field::select('parent_id', 'Parent category', $catalog->rootCategoryOptions($this->categoryId))->width(4)
-                    ->placeholder('None — a marketplace category')
-                    ->hint('Pick a marketplace category to make this a subcategory of it.')->live(),
-                // Point 67: a subcategory inherits its parent's business type, so it is not asked again.
-                ...(($this->form['parent_id'] ?? '') === '' ? [
-                    Field::select('business_type', 'Business type', $catalog->businessTypeOptions())->width(4)
-                        ->placeholder('Product, Food or Service')
-                        ->hint('Product, Food or Service. Its subcategories inherit it.'),
-                ] : []),
+                $this->levelField(),
                 Field::text('name', 'Name')->required()->width(4),
                 Field::number('sort_order', 'Sort order')->required()->width(4),
                 Field::select('default_gst_rate_id', 'Default GST rate', app(GstRateRepositoryContract::class)->options())->width(4)
@@ -81,15 +88,34 @@ class CategoryForm extends ResourceForm
                 Field::checkbox('is_active', 'Active')->width(4),
                 Field::view('image', 'Image', 'admin::category.image-field')->width(6),
             ])
-            ->submitLabel($editing ? 'Save changes' : 'Create category')
-            ->cancelRoute('admin.category.index');
+            ->submitLabel($editing ? 'Save changes' : "Create {$noun}")
+            ->cancelRoute('admin.'.$this->level->routeName('index'));
+    }
+
+    /** The one field that differs: what a marketplace category sells, or where a subcategory belongs. */
+    private function levelField(): Field
+    {
+        $catalog = app(CatalogRepositoryContract::class);
+
+        return $this->level->isSubcategory()
+            ? Field::select('parent_id', 'Marketplace category', $catalog->rootCategoryOptions())->required()->width(4)
+                ->placeholder('Choose a marketplace category')
+                ->hint('The subcategory takes its business type from it.')
+            : Field::select('business_type', 'Business type', $catalog->businessTypeOptions())->required()->width(4)
+                ->placeholder('Product, Food or Service')
+                ->hint('Product, Food or Service. Its subcategories inherit it.');
     }
 
     protected function rules(): array
     {
         return [
-            'form.parent_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->whereNull('parent_id')],
-            'form.business_type' => ['required_without:form.parent_id', 'nullable', 'in:product,food,service'],
+            ...($this->level->isSubcategory() ? [
+                'form.parent_id' => ['required', 'integer', Rule::exists('categories', 'id')->whereNull('parent_id')],
+                'form.business_type' => ['prohibited'],
+            ] : [
+                'form.business_type' => ['required', 'in:product,food,service'],
+                'form.parent_id' => ['prohibited'],
+            ]),
             'form.name' => ['required', 'string', 'max:120'],
             'form.sort_order' => ['required', 'integer', 'min:0', 'max:65535'],
             'form.is_active' => ['boolean'],
@@ -101,10 +127,14 @@ class CategoryForm extends ResourceForm
     protected function validationMessages(): array
     {
         return [
-            'form.parent_id.exists' => 'Choose one of the listed marketplace categories as the parent.',
-            'form.business_type.required_without' => 'Choose Product, Food or Service for this marketplace category.',
+            'form.parent_id.required' => 'Choose the marketplace category this subcategory belongs to.',
+            'form.parent_id.integer' => 'Choose one of the listed marketplace categories.',
+            'form.parent_id.exists' => 'Choose one of the listed marketplace categories.',
+            'form.parent_id.prohibited' => 'A marketplace category cannot belong to another category.',
+            'form.business_type.required' => 'Choose Product, Food or Service for this marketplace category.',
             'form.business_type.in' => 'Choose Product, Food or Service.',
-            'form.name.required' => 'Give this category a name.',
+            'form.business_type.prohibited' => 'A subcategory takes its business type from its marketplace category.',
+            'form.name.required' => "Give this {$this->level->noun()} a name.",
             'form.name.max' => 'Keep the name to 120 characters or fewer.',
             'form.sort_order.required' => 'Enter a sort order. Use 0 to put it first.',
             'form.sort_order.integer' => 'The sort order must be a whole number.',
@@ -121,7 +151,8 @@ class CategoryForm extends ResourceForm
                 $record = app(CreateCategoryAction::class)->handle(CategoryData::fromArray($this->form));
                 session()->flash('success', "\"{$record->name}\" was created.");
             } else {
-                $record = Category::query()->findOrFail($this->categoryId);
+                $record = app(CatalogRepositoryContract::class)->findCategory($this->categoryId);
+                abort_if($record === null, 404);
                 app(UpdateCategoryAction::class)->handle($record, CategoryData::fromArray($this->form));
                 session()->flash('success', "\"{$record->name}\" was updated.");
             }
@@ -138,6 +169,6 @@ class CategoryForm extends ResourceForm
             return null;
         }
 
-        return route('admin.category.index');
+        return route('admin.'.$this->level->routeName('index'));
     }
 }

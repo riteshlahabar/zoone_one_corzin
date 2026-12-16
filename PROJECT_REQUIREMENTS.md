@@ -6365,3 +6365,4 @@ Full suite: 1089 passed, 0 failed.
 
 - 16-12-2026: admin vendor creation (Add Vendor, point 62) is disabled at the owner's request; its menu entry, button and route are commented out, the code is kept. Vendors register at `/seller/register`.
 - 16-12-2026: the admin dashboard's "Newly registered vendors" card lists the 5 newest seller accounts waiting for approval, with or without a store; a vendor leaves it once approved or rejected. The vendor tiles now count seller accounts, so "Pending approvals" matches the Pending Approvals list.
+- 16-12-2026: admin Marketplace Categories has no parent category; Subcategories is its own list and form (`/admin/subcategories`) where the marketplace category is required. Each list imports and exports its own level. The sidebar highlights exactly one link, filtered links included.

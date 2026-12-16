@@ -55,6 +55,9 @@ final class TableConfig
     /** @var list<string> Expected import header, in order. */
     public array $importColumns = [];
 
+    /** @var list<string> Older file columns still read, but not in the sample or the instructions. */
+    public array $optionalImportColumns = [];
+
     /**
      * Example rows for "Download sample", keyed by import column, or a closure
      * returning them when they read the account (run only on download).
@@ -167,11 +170,15 @@ final class TableConfig
         return $this;
     }
 
-    /** @param  list<string>  $columns */
-    public function importable(array $columns): self
+    /**
+     * @param  list<string>  $columns
+     * @param  list<string>  $optional  Read when the file has them, never asked for.
+     */
+    public function importable(array $columns, array $optional = []): self
     {
         $this->importable = true;
         $this->importColumns = $columns;
+        $this->optionalImportColumns = $optional;
 
         return $this;
     }

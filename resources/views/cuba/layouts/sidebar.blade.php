@@ -6,12 +6,11 @@
                  'children' => [['label', 'route'], ...]]
      A heading is ['heading' => 'Label'].
 
-     Active state is decided here, server-side, and marked data-zo-active.
-     Cuba's sidebar-menu.js only matches the URL exactly, so on a page with no
-     menu link of its own (an edit or detail screen) it strips every active
-     class; zooneone-sidebar.js then restores the server's choice. --}}
+     Exactly one link is active, chosen by App\Support\ActiveMenuLink and marked
+     data-zo-active (its group too). Cuba's sidebar-menu.js only compares the
+     path; zooneone-sidebar.js then corrects it to the same single link. --}}
 @php
-    $panelMenu = $panelMenu ?? [];
+    $panelMenu = app(\App\Support\ActiveMenuLink::class)->mark($panelMenu ?? [], request());
 @endphp
 <div class="sidebar-wrapper" data-sidebar-layout="stroke-svg">
     <div>
@@ -52,7 +51,7 @@
 
                         @php
                             $hasChildren = ! empty($item['children']);
-                            $isActive = isset($item['active']) && request()->routeIs(...(array) $item['active']);
+                            $isActive = $item['isActive'];
                         @endphp
 
                         <li class="sidebar-list">
@@ -77,8 +76,7 @@
                                 <ul class="sidebar-submenu">
                                     @foreach ($item['children'] as $child)
                                         @php
-                                            $childActive = isset($child['active'])
-                                                && request()->routeIs(...(array) $child['active']);
+                                            $childActive = $child['isActive'];
                                         @endphp
                                         <li>
                                             <a href="{{ route($child['route'], $child['params'] ?? []) }}"

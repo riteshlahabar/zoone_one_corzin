@@ -4,96 +4,108 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Category\Livewire;
 
-use App\Actions\Catalog\CreateCategoryAction;
-use App\Actions\Catalog\Data\CategoryData;
 use App\Actions\Catalog\DeleteCategoryAction;
 use App\Exceptions\DeleteBlockedException;
-use App\Livewire\Crud\Concerns\WithCrudImport;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
-use App\Models\Category;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Modules\Admin\Category\CategoryLevel;
+use Modules\Admin\Category\Livewire\Concerns\ImportsCategories;
 
 /**
- * Menu 2 — marketplace categories and their subcategories, with import and
- * export. One flat, server-side paginated list: the Parent column is empty for
- * a marketplace category, and the Parent filter shows one category's
- * subcategories.
+ * Menu 2 — the Marketplace Categories list and the Subcategories list. One
+ * component; the route says which level it shows. Only the subcategory list
+ * names a marketplace category.
  */
 #[Layout('cuba.layouts.master')]
 class CategoryList extends DataTable
 {
-    use WithCrudImport;
+    use ImportsCategories;
+
+    #[Locked]
+    public CategoryLevel $level = CategoryLevel::Marketplace;
+
+    public function mount(?CategoryLevel $level = null): void
+    {
+        $this->level = $level ?? CategoryLevel::Marketplace;
+
+        parent::mount();
+    }
 
     protected function tableQuery(): Builder
     {
-        return app(CatalogRepositoryContract::class)->categoryQuery();
+        $catalog = app(CatalogRepositoryContract::class);
+
+        return $this->level->isSubcategory() ? $catalog->subcategoryQuery() : $catalog->marketplaceCategoryQuery();
     }
 
     protected function tableConfig(): TableConfig
     {
         $catalog = app(CatalogRepositoryContract::class);
+        $sub = $this->level->isSubcategory();
+        $noun = $this->level->noun();
 
-        return TableConfig::make('Categories')
+        $config = TableConfig::make($sub ? 'Subcategories' : 'Marketplace Categories')
             ->columns([
                 Column::view('image_thumb', 'Image', 'admin::category.image-cell')->notExportable(),
                 Column::text('name', 'Name')->sortable()->searchable(),
-                Column::text('parent.name', 'Parent category')->searchable(),
+                ...($sub ? [Column::text('parent.name', 'Marketplace category')->searchable()] : []),
                 Column::text('business_type_label', 'Business type'),
-                Column::number('sort_order', 'Sort')->sortable(),
-                Column::boolean('is_active', 'Active')->sortable(),
+                Column::number('sort_order', 'Sort')->sortable()->notExportable(),
+                Column::boolean('is_active', 'Active')->sortable()->notExportable(),
+                // Export only, headed as the import names them, so an exported file imports back.
+                ...($sub ? [Column::text('parent.slug', 'parent_slug')->exportOnly()] : []),
+                Column::text('slug', 'Slug')->exportOnly(),
+                Column::text('sort_order', 'Sort order')->exportOnly(),
+                Column::boolean('is_active', 'Is active')->exportOnly(),
                 Column::date('created_at', 'Created')->sortable(),
-                // Export only. Import ignores an image path: files are uploaded per category.
+                // Import ignores an image path: files are uploaded per category.
                 Column::text('image_path', 'Image path')->exportOnly(),
             ])
             ->filters([
-                // Point 99: Marketplace Categories and Subcategories are this list, by level.
-                Filter::select('level', 'Level', ['root' => 'Marketplace categories', 'sub' => 'Subcategories'])->custom(),
-                Filter::select('parent_id', 'Parent category', $catalog->rootCategoryOptions()),
-                Filter::select('business_type', 'Business type', $catalog->businessTypeOptions()),
+                ...($sub ? [Filter::select('parent_id', 'Marketplace category', $catalog->rootCategoryOptions())] : []),
+                // A subcategory stores no business type of its own: it has its marketplace category's.
+                Filter::select('business_type', 'Business type', $catalog->businessTypeOptions())
+                    ->on($sub ? 'parent.business_type' : 'business_type'),
                 Filter::boolean('is_active', 'Active'),
             ])
             ->rowActions([
                 RowAction::edit(),
                 RowAction::delete()->confirm(
-                    'Delete this category?',
-                    'Deletion is refused while it has subcategories, sellers or products.',
+                    "Delete this {$noun}?",
+                    $sub ? 'Deletion is refused while it has products or attributes.'
+                        : 'Deletion is refused while it has subcategories, sellers or products.',
                     'Delete',
                 ),
             ])
             ->defaultSort('name')
             ->searchPlaceholder('Name…')
-            ->emptyMessage('No categories yet. Create one, or import a file.')
-            ->createButton('New category or subcategory', 'admin.category.create')
-            ->exportAs('categories')
-            ->importable(['business_type', 'parent_slug', 'name', 'slug', 'sort_order', 'is_active'])
-            ->importSample(
-                ['business_type' => 'product', 'parent_slug' => '', 'name' => 'Fruits & Vegetables', 'slug' => 'fruits-vegetables', 'sort_order' => '1', 'is_active' => 'yes'],
-                ['business_type' => '', 'parent_slug' => 'fruits-vegetables', 'name' => 'Fresh Fruits', 'slug' => 'fresh-fruits', 'sort_order' => '2', 'is_active' => 'yes'],
-            )
-            ->importNotes([
-                'business_type' => 'product, food or service for a marketplace category; blank for a subcategory (it inherits its parent\'s).',
-                'parent_slug' => 'Blank for a marketplace category, or the slug of a marketplace category (earlier rows count). Subcategories cannot have subcategories.',
-            ]);
+            ->emptyMessage('No '.($sub ? 'subcategories' : 'categories').' yet. Create one, or import a file.')
+            ->createButton("New {$noun}", 'admin.'.$this->level->routeName('create'))
+            ->exportAs($sub ? 'subcategories' : 'categories');
+
+        return $this->withImport($config);
     }
 
     protected function handleRowAction(string $key, int $id): void
     {
-        $category = app(CatalogRepositoryContract::class)->findCategory($id);
+        // Looked up inside this list's own level, so a row of the other list is not reachable.
+        $category = $this->tableQuery()->find($id);
 
         if ($category === null) {
-            session()->flash('error', 'That category no longer exists.');
+            session()->flash('error', "That {$this->level->noun()} no longer exists.");
 
             return;
         }
 
         if ($key === 'edit') {
-            $this->redirectRoute('admin.category.edit', ['id' => $id], navigate: true);
+            $this->redirectRoute('admin.'.$this->level->routeName('edit'), ['id' => $id], navigate: true);
 
             return;
         }
@@ -107,83 +119,6 @@ class CategoryList extends DataTable
             session()->flash('success', "\"{$category->name}\" was deleted.");
         } catch (DeleteBlockedException $e) {
             session()->flash('error', $e->getMessage());
-        }
-    }
-
-    protected function importRules(): array
-    {
-        return [
-            'business_type' => ['nullable', 'in:product,food,service'],
-            'parent_slug' => ['nullable', 'string', 'max:140'],
-            'name' => ['required', 'string', 'max:120'],
-            'slug' => ['nullable', 'string', 'max:140', 'alpha_dash'],
-            'sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
-            'is_active' => ['nullable', 'in:0,1,yes,no,true,false,Yes,No,TRUE,FALSE'],
-        ];
-    }
-
-    protected function importMessages(): array
-    {
-        return [
-            'business_type.in' => 'The business type must be product, food or service.',
-            'name.required' => 'Every row needs a name.',
-            'slug.alpha_dash' => 'A slug may hold only letters, numbers and hyphens.',
-            'sort_order.integer' => 'The sort order must be a whole number.',
-        ];
-    }
-
-    /** @param  list<array<string, mixed>>  $rows */
-    protected function persistImportRows(array $rows): int
-    {
-        $action = app(CreateCategoryAction::class);
-        $written = 0;
-
-        foreach ($rows as $row) {
-            $action->handle(CategoryData::fromArray([
-                'business_type' => $row['business_type'] ?? '',
-                'parent_id' => $this->resolveParentId($row['parent_slug'] ?? null),
-                'name' => $row['name'],
-                'slug' => $row['slug'] ?? '',
-                'sort_order' => $row['sort_order'] ?? 0,
-                'is_active' => $this->truthy($row['is_active'] ?? '1'),
-            ]));
-
-            $written++;
-        }
-
-        return $written;
-    }
-
-    /** A parent is named by slug in the file, and must be a marketplace category. */
-    private function resolveParentId(?string $parentSlug): ?int
-    {
-        $parentSlug = trim((string) $parentSlug);
-
-        if ($parentSlug === '') {
-            return null;
-        }
-
-        $id = Category::query()
-            ->roots()
-            ->where('slug', $parentSlug)
-            ->value('id');
-
-        if ($id === null) {
-            throw new \InvalidArgumentException("No marketplace category has the slug \"{$parentSlug}\".");
-        }
-
-        return (int) $id;
-    }
-
-    private function truthy(mixed $value): bool
-    {
-        return in_array(strtolower(trim((string) $value)), ['1', 'yes', 'true'], true);
-    }
-
-    protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
-    {
-        if ($key === 'level') {
-            $value === 'sub' ? $query->whereNotNull('parent_id') : $query->whereNull('parent_id');
         }
     }
 }

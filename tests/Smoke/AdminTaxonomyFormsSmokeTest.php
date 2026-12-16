@@ -34,12 +34,12 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
         ]));
     }
 
-    public function test_category_form_has_a_business_type_and_parent_but_no_slug_field(): void
+    public function test_category_form_has_a_business_type_but_no_parent_or_slug_field(): void
     {
         $this->get(route('admin.category.create'))
             ->assertOk()
             ->assertSee('Business type')
-            ->assertSee('Parent category')
+            ->assertDontSee('Parent category')
             ->assertDontSee('Super category')
             ->assertDontSee('Leave blank to generate it from the name.');
     }
@@ -78,7 +78,7 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
             ->set('form.name', 'No Type')
             ->set('form.sort_order', '0')
             ->call('submit')
-            ->assertHasErrors(['form.business_type' => 'required_without'])
+            ->assertHasErrors(['form.business_type' => 'required'])
             ->assertSee('Choose Product, Food or Service for this marketplace category.');
     }
 

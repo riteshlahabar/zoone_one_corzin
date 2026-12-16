@@ -13,6 +13,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use Modules\Admin\Category\CategoryLevel;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Category\Livewire\CategoryList;
 use Tests\Smoke\Concerns\ReadsAnExport;
@@ -61,7 +62,7 @@ final class CategoryImagesAdminSmokeTest extends TestCase
         ];
 
         foreach ($cases as $file) {
-            Livewire::test(CategoryForm::class)
+            Livewire::test(CategoryForm::class, ['level' => CategoryLevel::Subcategory])
                 ->set('form.parent_id', (string) $this->product->id)
                 ->set('form.name', 'Fruits')
                 ->set('form.sort_order', '0')
@@ -77,14 +78,14 @@ final class CategoryImagesAdminSmokeTest extends TestCase
 
     public function test_create_stores_a_random_name_under_categories(): void
     {
-        Livewire::test(CategoryForm::class)
+        Livewire::test(CategoryForm::class, ['level' => CategoryLevel::Subcategory])
             ->set('form.parent_id', (string) $this->product->id)
             ->set('form.name', 'Fruits')
             ->set('form.sort_order', '0')
             ->set('image', UploadedFile::fake()->image('my fruits.png', 800, 800))
             ->call('submit')
             ->assertHasNoErrors()
-            ->assertRedirect(route('admin.category.index'));
+            ->assertRedirect(route('admin.subcategory.index'));
 
         $path = (string) Category::query()->where('name', 'Fruits')->value('image_path');
         $this->assertMatchesRegularExpression('#^categories/[A-Za-z0-9]{40}\.png$#', $path);
@@ -162,9 +163,9 @@ final class CategoryImagesAdminSmokeTest extends TestCase
             'image_path' => 'categories/Rice01.jpg', 'sort_order' => 0,
         ]);
 
-        Livewire::test(CategoryList::class)->assertSeeHtml('/uploads/categories/Rice01.jpg');
+        Livewire::test(CategoryList::class, ['level' => CategoryLevel::Subcategory])->assertSeeHtml('/uploads/categories/Rice01.jpg');
 
-        $csv = $this->csvFrom(Livewire::test(CategoryList::class)->call('export', 'csv'));
+        $csv = $this->csvFrom(Livewire::test(CategoryList::class, ['level' => CategoryLevel::Subcategory])->call('export', 'csv'));
         $this->assertStringContainsString('Image path', $csv);
         $this->assertStringContainsString('categories/Rice01.jpg', $csv);
     }
@@ -174,6 +175,8 @@ final class CategoryImagesAdminSmokeTest extends TestCase
         foreach ([UserRole::Seller, UserRole::Customer] as $role) {
             $this->actingAs($this->makeUser($role, 'images-'.$role->value))
                 ->get(route('admin.category.create'))->assertForbidden();
+            $this->get(route('admin.subcategory.index'))->assertForbidden();
+            $this->get(route('admin.subcategory.create'))->assertForbidden();
             $this->get(route('admin.category.edit', ['id' => $this->product->id]))->assertForbidden();
         }
 

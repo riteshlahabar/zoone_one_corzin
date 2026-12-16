@@ -72,16 +72,14 @@ final class AdminMenu
             [
                 'label' => 'Marketplace Categories',
                 'route' => 'admin.category.index',
-                'params' => ['f' => ['level' => 'root']],
                 'icon' => 'file',
                 'active' => 'admin.category.*',
             ],
             [
                 'label' => 'Subcategories',
-                'route' => 'admin.category.index',
-                'params' => ['f' => ['level' => 'sub']],
+                'route' => 'admin.subcategory.index',
                 'icon' => 'layout',
-                'active' => 'admin.category.index',
+                'active' => 'admin.subcategory.*',
             ],
             [
                 'label' => 'Dynamic Attributes',
