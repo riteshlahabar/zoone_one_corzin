@@ -42,7 +42,8 @@ final class AdminMenu
                 'badgeColour' => 'warning',
                 'children' => [
                     ['label' => 'All Vendors', 'route' => 'admin.vendor.index', 'active' => ['admin.vendor.index', 'admin.vendor.review', 'admin.vendor.listings']],
-                    ['label' => 'Add Vendor', 'route' => 'admin.vendor.create', 'active' => 'admin.vendor.create'],
+                    // Disabled 16-12-2026 at the owner's request:
+                    // ['label' => 'Add Vendor', 'route' => 'admin.vendor.create', 'active' => 'admin.vendor.create'],
                     [
                         'label' => 'Pending Approvals',
                         'route' => 'admin.vendor.index',

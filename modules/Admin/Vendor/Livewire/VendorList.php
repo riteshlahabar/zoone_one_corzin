@@ -65,7 +65,8 @@ class VendorList extends DataTable
             ->defaultSort('created_at', 'desc')
             ->searchPlaceholder('Vendor, mobile or email…')
             ->emptyMessage('No vendors yet.')
-            ->createButton('Add Vendor', 'admin.vendor.create')
+            // Disabled 16-12-2026 at the owner's request:
+            // ->createButton('Add Vendor', 'admin.vendor.create')
             ->exportAs('vendors');
     }
 

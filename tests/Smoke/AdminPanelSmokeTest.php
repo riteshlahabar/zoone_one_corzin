@@ -24,6 +24,7 @@ use App\Support\IstDate;
 use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Dashboard\Livewire\Dashboard;
@@ -123,7 +124,6 @@ final class AdminPanelSmokeTest extends TestCase
             route('admin.seller.commission', ['id' => $this->seller->id]),
             route('admin.seller.listings', ['id' => $this->seller->id]),
             route('admin.vendor.index'),
-            route('admin.vendor.create'),
             route('admin.order.index'),
             route('admin.commission.index'),
             route('admin.commission.create'),
@@ -147,6 +147,26 @@ final class AdminPanelSmokeTest extends TestCase
         foreach ($routes as $url) {
             $this->get($url)->assertOk();
         }
+    }
+
+    /** Add Vendor is disabled (16-12-2026, owner's request): no menu entry, no button, no URL. */
+    public function test_add_vendor_is_disabled(): void
+    {
+        $this->actingAs($this->admin);
+
+        $this->assertFalse(Route::has('admin.vendor.create'));
+        $this->get('/admin/vendors/create')->assertNotFound();
+
+        foreach (['admin.dashboard', 'admin.vendor.index', 'admin.seller.index'] as $screen) {
+            $this->get(route($screen))->assertOk()
+                ->assertSee('All Vendors')
+                ->assertDontSee('Add Vendor')
+                ->assertDontSee('vendors/create');
+        }
+
+        // Vendors still open their own account.
+        auth()->logout();
+        $this->get('/seller/register')->assertOk();
     }
 
     public function test_guest_is_sent_to_the_admin_login_url(): void
@@ -310,7 +330,10 @@ final class AdminPanelSmokeTest extends TestCase
             ->assertSee('10-12-2026');
     }
 
-    /** Points 61–64 (multiple stores): admin adds a vendor, approves its KYC once, and sees its stores. */
+    /**
+     * Points 61–64 (multiple stores): admin adds a vendor, approves its KYC once, and sees its stores.
+     * The Add Vendor route is disabled (16-12-2026); the component is kept, so it is tested directly.
+     */
     public function test_admin_adds_a_vendor_and_approves_its_account(): void
     {
         $this->actingAs($this->admin);

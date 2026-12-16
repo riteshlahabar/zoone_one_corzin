@@ -69,7 +69,8 @@ use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
 use Modules\Admin\Support\Livewire\TicketDetail;
 use Modules\Admin\Support\Livewire\TicketList;
-use Modules\Admin\Vendor\Livewire\VendorCreateForm;
+// Disabled 16-12-2026 at the owner's request (Add Vendor):
+// use Modules\Admin\Vendor\Livewire\VendorCreateForm;
 use Modules\Admin\Vendor\Livewire\VendorList;
 use Modules\Admin\Vendor\Livewire\VendorListings;
 use Modules\Admin\Vendor\Livewire\VendorReview;
@@ -113,7 +114,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         // Vendor Management (points 61–64, multiple stores): seller accounts.
         Route::prefix('vendors')->name('vendor.')->group(function (): void {
             Route::get('/', VendorList::class)->name('index');
-            Route::get('create', VendorCreateForm::class)->name('create');
+            // Disabled 16-12-2026 at the owner's request (Add Vendor):
+            // Route::get('create', VendorCreateForm::class)->name('create');
             Route::get('{id}', VendorReview::class)->whereNumber('id')->name('review');
             // Points 69, 99: Vendor Details → Vendor Listings.
             Route::get('{id}/listings', VendorListings::class)->whereNumber('id')->name('listings');
