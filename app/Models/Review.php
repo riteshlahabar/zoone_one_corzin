@@ -84,6 +84,15 @@ class Review extends Model
         $query->where('seller_id', $sellerId);
     }
 
+    /** A product's reviews, including those its buyers left on one of its variations or portions. */
+    #[Scope]
+    protected function forProduct(Builder $query, int $itemId): void
+    {
+        $query->where(fn (Builder $q) => $q
+            ->where('reviews.item_id', $itemId)
+            ->orWhereIn('reviews.item_id', Item::query()->select('id')->where('parent_item_id', $itemId)));
+    }
+
     /** The reviews screen's order, and the store profile's: newest first. */
     #[Scope]
     protected function ordered(Builder $query): void
