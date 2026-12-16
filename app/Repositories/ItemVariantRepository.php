@@ -15,7 +15,7 @@ final class ItemVariantRepository implements ItemVariantRepositoryContract
         $productIds = (clone $products)->reorder()->select('items.id');
 
         return Item::query()
-            ->with(['category:id,name', 'parent:id,slug'])
+            ->with(['category:id,name', 'parent:id,slug', 'variants'])
             ->forSeller($sellerId)
             ->where(fn (Builder $q) => $q
                 ->whereIn('id', $productIds)

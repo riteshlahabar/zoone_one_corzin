@@ -45,7 +45,7 @@ final class LoginOtpMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'emails.login-otp',
+            markdown: 'emails.login-otp',
             with: [
                 'code' => $this->code,
                 'validMinutes' => $this->validMinutes,

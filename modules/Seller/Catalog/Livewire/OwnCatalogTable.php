@@ -66,6 +66,14 @@ abstract class OwnCatalogTable extends DataTable
         return $this->catalogConfig();
     }
 
+    /** Stock is added up from the options, so it is not a column the kit can sort on. */
+    protected function applySort(Builder $query, TableConfig $config): void
+    {
+        in_array($this->sortColumn, ['stock_total', 'has_stock'], true)
+            ? $query->orderByStock($this->sortColumn, $this->sortDirection)->orderBy('id')
+            : parent::applySort($query, $config);
+    }
+
     public function render(): View
     {
         return parent::render()->layoutData([
@@ -144,7 +152,8 @@ abstract class OwnCatalogTable extends DataTable
             'success',
             match (true) {
                 $updated->is_stock_blocked => "\"{$updated->name}\" was updated, but ZooneOne has withdrawn it from sale, so it still will not sell.",
-                (bool) $updated->is_in_stock => "\"{$updated->name}\" is back in stock.",
+                $updated->isMarkedInStock() && ! $updated->has_stock => "\"{$updated->name}\" is marked in stock, but its quantity is 0. Enter a quantity to sell it.",
+                $updated->isMarkedInStock() => "\"{$updated->name}\" is back in stock.",
                 default => "\"{$updated->name}\" is marked out of stock.",
             },
         );

@@ -37,7 +37,7 @@
                         </div>
 
                         <p class="f-light f-12 mb-0 mt-3">
-                            Every figure is copied from the orders' own snapshots, so this
+                            Every figure is the one saved when each order was placed, so this
                             statement cannot disagree with what the store was shown at the
                             time or with the commission actually charged. The store keeps
                             the delivery fee, because the store delivered.

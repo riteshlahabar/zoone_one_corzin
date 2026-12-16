@@ -77,7 +77,7 @@ final class ReviewRepository implements ReviewRepositoryContract
     {
         return SellerRating::fromAggregate(
             Review::query()
-                ->where('item_id', $itemId)
+                ->forProduct($itemId)
                 ->published()
                 ->selectRaw(self::AGGREGATE)
                 ->first()
@@ -162,7 +162,7 @@ final class ReviewRepository implements ReviewRepositoryContract
         return Review::query()
             ->published()
             ->with('customer:id,name')
-            ->where('item_id', $itemId)
+            ->forProduct($itemId)
             ->ordered();
     }
 

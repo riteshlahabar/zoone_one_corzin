@@ -58,7 +58,7 @@ trait ValidatesItemForm
             'form.price_rupees.required' => 'Enter the price in rupees.',
             'form.price_rupees.numeric' => 'The price must be a number, such as 249 or 249.50.',
             'form.price_rupees.min' => 'A price cannot be negative.',
-            'form.price_rupees.max' => 'That price is beyond what the price column can hold.',
+            'form.price_rupees.max' => 'That price is too high.',
             'form.description.max' => 'Keep the description under 2000 characters.',
             'form.specifications.max' => 'Keep the specifications under 5000 characters.',
             'form.return_policy.max' => 'Keep the return policy under 500 characters.',

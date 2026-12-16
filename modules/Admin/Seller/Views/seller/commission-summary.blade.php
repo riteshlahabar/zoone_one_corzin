@@ -38,9 +38,9 @@
     @else
         <div class="col-12">
             <div class="statgrid mb-0">
-                <x-panel.stat-card label="Rate" :value="$current->ratePercent()" icon="fa-percent" tone="primary" :hint="$current->rate_bps.' bps'" />
+                <x-panel.stat-card label="Rate" :value="$current->ratePercent()" icon="fa-percent" tone="primary" />
                 <x-panel.stat-card label="Flat fee per order" :value="$current->flatFee()->format()" icon="fa-indian-rupee-sign" tone="info" />
-                <x-panel.stat-card label="Source" :value="$current->isSellerOverride() ? 'Seller override' : 'Vertical default'" icon="fa-layer-group"
+                <x-panel.stat-card label="Source" :value="$current->isSellerOverride() ? 'Seller override' : 'Business type default'" icon="fa-layer-group"
                     :tone="$current->isSellerOverride() ? 'success' : 'secondary'"
                     :hint="$current->name.' · from '.IstDate::date($current->effective_from)" />
             </div>

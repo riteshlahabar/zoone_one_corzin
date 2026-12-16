@@ -99,12 +99,12 @@ class CommissionSlabForm extends ResourceForm
                     'Marketplace category',
                     app(CatalogRepositoryContract::class)->rootCategoryOptions(),
                 )->width(6)->placeholder('No category — a default slab')
-                    ->hint('Points 76–77: a rate for one marketplace category, e.g. Electronics 5%. Used before the business-type and platform defaults; a store override still comes first.'),
+                    ->hint('A rate for one marketplace category, e.g. Electronics 5%. Used before the business-type and platform defaults; a store override still comes first.'),
             ])
             ->section('The charge', [
                 Field::number('rate_percent', 'Commission rate')->required()->width(4)
                     ->suffix('%')->step('0.01')->placeholder('10.00')
-                    ->hint('Stored as basis points: 10.00% becomes 1000 bps, never a float.'),
+                    ->hint('A percentage of each sale, with up to two decimals, such as 10 or 7.50.'),
                 Field::money('flat_fee_rupees', 'Flat fee per order')->required()->width(4)
                     ->hint('Charged on top of the rate. Enter 0 for none.'),
                 Field::checkbox('is_active', 'Active')->width(4)

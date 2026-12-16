@@ -37,8 +37,12 @@ final readonly class StoreData
     {
         $blank = fn (mixed $v): ?string => trim((string) $v) === '' ? null : trim((string) $v);
 
+        $type = BusinessType::from((string) $input['business_type']);
+        // The column needs a value; a service store's is never asked for, shown or used.
+        $delivery = $type === BusinessType::Service ? null : DeliveryType::tryFrom((string) ($input['delivery_type'] ?? ''));
+
         return new self(
-            businessType: BusinessType::from((string) $input['business_type']),
+            businessType: $type,
             categoryId: (int) $input['category_id'],
             extraCategoryIds: array_values(array_unique(array_map('intval', array_filter((array) ($input['extra_category_ids'] ?? []))))),
             storeName: trim((string) $input['store_name']),
@@ -50,7 +54,7 @@ final readonly class StoreData
             city: trim((string) $input['city']),
             state: trim((string) $input['state']),
             pincode: trim((string) $input['pincode']),
-            deliveryType: DeliveryType::tryFrom((string) ($input['delivery_type'] ?? '')) ?? DeliveryType::Seller,
+            deliveryType: $delivery ?? DeliveryType::Seller,
             fssai: $blank($input['fssai'] ?? null),
         );
     }

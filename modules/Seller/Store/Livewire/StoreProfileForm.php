@@ -129,7 +129,7 @@ final class StoreProfileForm extends StoreSettingsForm
             'form.state.in' => 'Choose a state or union territory from the list.',
             'form.pincode.required' => 'Please enter the 6-digit pincode.',
             'form.pincode.regex' => Pincode::MESSAGE,
-            'form.pincode.exists' => 'We do not recognise that pincode. Check the 6 digits and try again.',
+            'form.pincode.exists' => 'That pincode is not in our list yet. Check the 6 digits; if they are right, ask ZooneOne to add it.',
             'form.return_policy.max' => 'Keep the return policy under 2000 characters.',
         ];
     }

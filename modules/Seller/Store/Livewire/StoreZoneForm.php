@@ -6,9 +6,11 @@ namespace Modules\Seller\Store\Livewire;
 
 use App\Actions\Seller\Data\StoreDeliveryData;
 use App\Actions\Seller\UpdateStoreDeliveryAction;
+use App\Enums\ItemKind;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Models\Seller;
+use App\Support\SellerItemKinds;
 
 /**
  * Where the store sits and how far around it the store will serve.
@@ -26,14 +28,21 @@ final class StoreZoneForm extends StoreSettingsForm
 
     protected function formConfig(): FormConfig
     {
-        return FormConfig::make('Delivery zone')
-            ->subtitle('How customers get their order, and where your shop is on the map. Where you sell is set on My store → Sales coverage.')
-            ->section('Fulfilment', [
+        $form = FormConfig::make('Delivery zone')
+            ->subtitle(($this->sellsServices() ? 'Where your shop is on the map.' : 'How customers get their order, and where your shop is on the map.')
+                .' Where you sell is set on My store → Sales coverage.');
+
+        // A service is booked, not delivered, so its store is not asked how.
+        if (! $this->sellsServices()) {
+            $form->section('Fulfilment', [
                 Field::checkbox('offers_delivery', 'Home delivery')->width(6)
                     ->hint('You deliver to the customer.'),
                 Field::checkbox('offers_pickup', 'Pickup')->width(6)
                     ->hint('The customer collects from your shop. Keep at least one on.'),
-            ])
+            ]);
+        }
+
+        return $form
             ->section('Shop location', [
                 // step=any: a coordinate is seven decimal places, and the
                 // browser default of 1 makes the spinner useless.
@@ -50,8 +59,7 @@ final class StoreZoneForm extends StoreSettingsForm
     protected function valuesFrom(Seller $store): array
     {
         return [
-            'offers_delivery' => $store->delivery_type->allowsDelivery(),
-            'offers_pickup' => $store->delivery_type->allowsPickup(),
+            ...$this->fulfilment($store),
             'lat' => (string) $store->lat,
             'lng' => (string) $store->lng,
         ];
@@ -60,9 +68,11 @@ final class StoreZoneForm extends StoreSettingsForm
     protected function rules(): array
     {
         return [
-            'form.offers_delivery' => ['boolean'],
-            // Both off would leave a store with no way to hand over an order.
-            'form.offers_pickup' => ['boolean', 'accepted_if:form.offers_delivery,false'],
+            ...($this->sellsServices() ? [] : [
+                'form.offers_delivery' => ['boolean'],
+                // Both off would leave a store with no way to hand over an order.
+                'form.offers_pickup' => ['boolean', 'accepted_if:form.offers_delivery,false'],
+            ]),
             'form.lat' => ['required', 'numeric', 'between:-90,90'],
             'form.lng' => ['required', 'numeric', 'between:-180,180'],
         ];
@@ -83,6 +93,23 @@ final class StoreZoneForm extends StoreSettingsForm
 
     protected function save(Seller $store): void
     {
-        app(UpdateStoreDeliveryAction::class)->handle($store, StoreDeliveryData::fromArray($this->form));
+        app(UpdateStoreDeliveryAction::class)->handle($store, StoreDeliveryData::fromArray(
+            // Not asked on a service store: whatever is stored stays.
+            $this->sellsServices() ? [...$this->form, ...$this->fulfilment($store)] : $this->form,
+        ));
+    }
+
+    /** @return array{offers_delivery: bool, offers_pickup: bool} */
+    private function fulfilment(Seller $store): array
+    {
+        return [
+            'offers_delivery' => $store->delivery_type->allowsDelivery(),
+            'offers_pickup' => $store->delivery_type->allowsPickup(),
+        ];
+    }
+
+    private function sellsServices(): bool
+    {
+        return ! SellerItemKinds::allows($this->store(), ItemKind::Product);
     }
 }

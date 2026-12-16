@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Models\Concerns;
 
+use App\Enums\ItemKind;
+use App\Enums\ProductType;
 use App\Models\Item;
 use App\Support\Money;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Support\Collection;
 
 /**
@@ -38,6 +43,87 @@ trait HasVariantOptions
     public function hasVariants(): bool
     {
         return $this->variants->isNotEmpty();
+    }
+
+    /**
+     * Whether a customer can buy this listing now: the PHP twin of the
+     * sellable() scope, for a list that already loaded its variants. A
+     * service answers for itself: its packages are not stock.
+     */
+    public function isOnSale(): bool
+    {
+        return $this->stockRows()->contains(fn (Item $row) => $row->isSellable());
+    }
+
+    /** Why a customer cannot buy any option of this listing, or null when they can. */
+    public function offSaleReason(): ?string
+    {
+        return match (true) {
+            $this->isOnSale() => null,
+            $this->is_stock_blocked, ! $this->status->canSell() => $this->unavailableReason(),
+            default => 'Out of stock',
+        };
+    }
+
+    /** The seller's own switch: on while any option is marked in stock, whatever its count. */
+    public function isMarkedInStock(): bool
+    {
+        return $this->stockRows()->contains(fn (Item $row) => (bool) $row->is_in_stock);
+    }
+
+    /** What every option has left, added up; null when none of them is counted. */
+    protected function stockTotal(): Attribute
+    {
+        return Attribute::get(function (): ?int {
+            $counted = $this->stockRows()->whereNotNull('stock_qty');
+
+            return $counted->isEmpty() ? null : (int) $counted->sum('stock_qty');
+        });
+    }
+
+    /** At least one option is marked in stock, not withdrawn and not sold out. */
+    protected function hasStock(): Attribute
+    {
+        return Attribute::get(fn (): bool => $this->stockRows()->contains(
+            fn (Item $row) => $row->is_in_stock && ! $row->is_stock_blocked && ! $row->isSoldOut(),
+        ));
+    }
+
+    /**
+     * The rows that carry this listing's stock.
+     *
+     * @return Collection<int, Item>
+     */
+    private function stockRows(): Collection
+    {
+        return $this->kind === ItemKind::Service ? collect([$this]) : $this->options();
+    }
+
+    /** The has_stock attribute as a WHERE, so a filter agrees with the column. */
+    #[Scope]
+    protected function withStockLeft(Builder $query): void
+    {
+        $query->where(fn (Builder $any) => $any
+            ->where(fn (Builder $own) => $this->hasStockLeft($own->where('is_stock_blocked', false)))
+            ->orWhere(fn (Builder $product) => $product
+                ->where('kind', ItemKind::Product->value)
+                ->whereHas('variants', fn (Builder $variant) => $this->hasStockLeft($variant->where('is_stock_blocked', false)))));
+    }
+
+    /** Sorts by the stock_total or has_stock attribute. */
+    #[Scope]
+    protected function orderByStock(Builder $query, string $attribute, string $direction): void
+    {
+        $options = Item::query()->from('items as stock_rows')
+            ->where(fn (Builder $q) => $q->whereColumn('stock_rows.parent_item_id', 'items.id')
+                ->orWhere(fn (Builder $own) => $own->whereColumn('stock_rows.id', 'items.id')
+                    ->where('stock_rows.product_type', '!=', ProductType::Variable->value)));
+
+        $attribute === 'stock_total'
+            ? $options->selectRaw('sum(stock_rows.stock_qty)')
+            : $this->hasStockLeft($options)->selectRaw('count(*) > 0');
+
+        $query->orderBy($options, $direction === 'desc' ? 'desc' : 'asc');
     }
 
     /** The cheapest option a customer can buy now — the "From ₹X" on a card. */

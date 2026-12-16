@@ -20,6 +20,7 @@ use App\Payment\Data\GatewayCallback;
 use App\Payment\Gateways\RazorpayGateway;
 use App\Payment\Razorpay\RazorpayClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Modules\Seller\Subscription\Livewire\SubscriptionPlans;
@@ -77,7 +78,7 @@ final class RazorpaySmokeTest extends TestCase
     /** A fresh fake: Laravel keeps earlier stubs first, so a test replacing them starts clean. */
     private function fakeRazorpay(array $stubs): void
     {
-        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::swap(new Factory);
         Http::fake($stubs);
     }
 
@@ -234,5 +235,23 @@ final class RazorpaySmokeTest extends TestCase
 
         $this->assertSame(OrderStatus::Placed, $order->refresh()->status);
         $this->assertSame(1, Payment::query()->where('order_id', $order->id)->where('status', 'paid')->count());
+    }
+
+    public function test_a_paid_plan_says_live_only_when_the_store_is(): void
+    {
+        $this->store->forceFill(['is_published' => false])->save();
+        $this->startCheckout();
+        $pay = fn () => Livewire::actingAs($this->owner)->test(SubscriptionPlans::class)
+            ->call('confirmRazorpay', 'order_T1', 'pay_X1', $this->sign('order_T1|pay_X1', self::SECRET));
+
+        $pay();
+        $this->assertStringNotContainsString('is live', (string) session('success'));
+        $this->assertMatchesRegularExpression('/not published yet.+Next step: add \d+ more products, then publish your store under Store Management/', (string) session('success'));
+
+        SellerSubscription::query()->sole()->forceFill(['status' => SubscriptionStatus::Pending])->save();
+        $this->store->forceFill(['is_published' => true])->save();
+
+        $pay();
+        $this->assertStringContainsString('Your store is live.', (string) session('success'));
     }
 }

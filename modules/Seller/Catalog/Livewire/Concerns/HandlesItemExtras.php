@@ -70,7 +70,7 @@ trait HandlesItemExtras
         return [
             'form.purchase_rupees.numeric' => 'The purchase price must be a number, such as 180 or 180.50.',
             'form.purchase_rupees.min' => 'A purchase price cannot be negative.',
-            'form.purchase_rupees.max' => 'That purchase price is beyond what the column can hold.',
+            'form.purchase_rupees.max' => 'That purchase price is too high.',
             'form.max_per_order.integer' => 'Max per order must be a whole number, such as 5.',
             'form.max_per_order.min' => 'Max per order must be at least 1, or left blank for no limit.',
             'form.max_per_order.max' => 'Max per order cannot exceed '.CartLine::MAX_QUANTITY.'.',

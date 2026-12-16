@@ -39,7 +39,7 @@ class VendorCreateForm extends ResourceForm
                 Field::text('name', 'Vendor or owner name')->required()->width(6),
                 Field::text('phone', 'Mobile number')->required()->width(6)->placeholder('9876543210'),
                 Field::email('email', 'Email address')->required()->width(6),
-                Field::password('password', 'Password')->required()->width(6)->hint('At least 8 characters. Stored hashed; share it with the vendor safely.'),
+                Field::password('password', 'Password')->required()->width(6)->hint('At least 8 characters. Share it with the vendor safely.'),
             ])
             ->submitLabel('Create vendor')
             ->cancelRoute('admin.vendor.index');

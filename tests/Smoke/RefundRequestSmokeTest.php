@@ -13,6 +13,7 @@ use App\Enums\RefundRequestType;
 use App\Exceptions\RefundBlockedException;
 use App\Models\Item;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\RefundRequest;
 use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -218,5 +219,42 @@ final class RefundRequestSmokeTest extends TestCase
         $request->forceFill(['photo_path' => 'refund-photos/'.$order->id.'/x.jpg'])->save();
 
         return $request->load('order');
+    }
+
+    /** The gateway sends back whole payments only, so the screen says so before anyone submits. */
+    public function test_an_online_order_states_the_full_refund_rule_and_keeps_the_form_open(): void
+    {
+        $order = $this->deliveredOrder();
+        $payment = Payment::query()->create([
+            'order_id' => $order->id, 'gateway' => 'razorpay', 'gateway_order_id' => 'order_full', 'amount_paise' => $order->grand_total_paise,
+        ]);
+        $payment->forceFill(['status' => 'paid', 'paid_at' => now()])->save();
+        $request = $this->requestOn($order);
+        $full = $order->grandTotal();
+
+        Livewire::actingAs($this->marketplaceAdmin)->test(RefundRequestReview::class, ['id' => $request->id])
+            ->assertSee('only a full refund of '.$full->format())
+            ->assertDontSee('A part refund is allowed')
+            ->call('openMode', 'approve')
+            ->assertSet('amountRupees', $full->toRupees())
+            ->assertSee('the refund must be the full '.$full->format())
+            ->set('amountRupees', '50.25')
+            ->call('approve')
+            ->assertHasErrors('amountRupees')
+            ->assertSee('an online payment can only be refunded in full')
+            ->assertSet('mode', 'approve')
+            ->assertNoRedirect();
+
+        $this->assertTrue($request->refresh()->isPending());
+        $this->assertSame(OrderStatus::Delivered, $order->refresh()->status);
+    }
+
+    public function test_a_cash_order_says_a_part_refund_is_allowed(): void
+    {
+        $request = $this->requestOn($this->deliveredOrder());
+
+        Livewire::actingAs($this->marketplaceAdmin)->test(RefundRequestReview::class, ['id' => $request->id])
+            ->assertSee('A part refund is allowed, up to '.$request->order->grandTotal()->format())
+            ->assertDontSee('only a full refund');
     }
 }

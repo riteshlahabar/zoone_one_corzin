@@ -39,7 +39,7 @@ class CmsPageList extends DataTable
             ->filters([Filter::boolean('is_published', 'Published')])
             ->rowActions([
                 RowAction::edit(),
-                RowAction::delete()->confirm('Delete this page?', 'Its footer link goes and its web address becomes a 404. Unpublish it instead to keep the text.', 'Delete'),
+                RowAction::delete()->confirm('Delete this page?', 'Its footer link goes and its web address stops working. Unpublish it instead to keep the text.', 'Delete'),
             ])
             ->defaultSort('title', 'asc')
             ->searchPlaceholder('Title or web address…')

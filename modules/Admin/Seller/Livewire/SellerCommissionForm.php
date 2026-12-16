@@ -50,7 +50,7 @@ class SellerCommissionForm extends ResourceForm
     protected function formConfig(): FormConfig
     {
         return FormConfig::make("Commission override — {$this->storeName}")
-            ->subtitle('An override replaces the vertical default for this store only, from its effective date onward.')
+            ->subtitle('A special rate for this store only. It replaces the business type default from its start date.')
             ->section('In force now', [
                 Field::view('summary', 'Current commission', 'admin::seller.commission-summary'),
             ])
@@ -59,11 +59,11 @@ class SellerCommissionForm extends ResourceForm
                     ->suffix('%')
                     ->step('0.01')
                     ->placeholder('10.00')
-                    ->hint('Stored as basis points: 10.00% becomes 1000 bps, never a float.'),
+                    ->hint('A percentage of each sale, with up to two decimals, such as 10 or 7.50.'),
                 Field::money('flat_fee_rupees', 'Flat fee per order')->required()->width(4)
                     ->hint('Charged on top of the rate. Enter 0 for none.'),
                 Field::date('effective_from', 'Effective from')->required()->width(4)
-                    ->hint('Today or later. Any live override is closed as this one opens.'),
+                    ->hint('Today or later. The current special rate ends when this one starts.'),
             ])
             ->submitLabel('Save override')
             ->cancelRoute('admin.seller.review', ['id' => $this->sellerId]);

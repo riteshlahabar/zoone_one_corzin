@@ -4,9 +4,15 @@
     <x-slot:hint>
         Today: {{ $store->tradingHours()->todayLabel() }} IST
         @if (! $store->is_open)
-            · shutter is down, so no orders arrive
+            · your store is switched off
         @elseif (! $isOpenNow)
-            · shutter is up, but you are outside your trading hours
+            · your store is switched on, but this is outside your trading hours
+        @endif
+        @if (! $store->is_open)
+            <span class="d-block f-w-600 font-danger mt-1">
+                Your store is closed. Customers see &ldquo;Closed now&rdquo; and cannot order. Turn the switch on to
+                take orders.
+            </span>
         @endif
         <a href="{{ route('seller.store.timings') }}" class="d-block mt-1" wire:navigate>
             Change your weekly hours and holidays

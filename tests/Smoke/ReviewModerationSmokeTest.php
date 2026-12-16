@@ -172,4 +172,34 @@ final class ReviewModerationSmokeTest extends TestCase
             $this->actingAs($this->customer)->get($url)->assertForbidden();
         }
     }
+
+    /** The buyer of a variation reviews the variation's row; its product page must count it. */
+    public function test_a_products_page_counts_and_lists_its_variations_reviews(): void
+    {
+        $this->publishedReviews([5]);
+        $big = new Item([
+            'seller_id' => $this->store->id, 'category_id' => $this->item->category_id, 'parent_item_id' => $this->item->id,
+            'name' => 'Masala dosa', 'slug' => 'masala-dosa-large', 'unit_label' => 'Large', 'price_paise' => 30000,
+        ]);
+        $big->forceFill(['status' => $this->item->status->value])->save();
+        $other = $this->makePublishedItem('Idli');
+
+        $reviewer = Review::query()->value('customer_id');
+        foreach ([[4, $big, 'Large one was lovely.', ReviewStatus::Published], [1, $big, 'Hidden words.', ReviewStatus::Hidden], [2, $other, 'About the idli.', ReviewStatus::Published]] as [$stars, $item, $body, $status]) {
+            $review = new Review(['rating' => $stars, 'body' => $body]);
+            $review->forceFill([
+                'customer_id' => $status === ReviewStatus::Hidden ? $this->customer->id : $reviewer, 'seller_id' => $this->store->id, 'order_id' => $this->order->id,
+                'item_id' => $item->id, 'status' => $status,
+            ])->save();
+        }
+
+        $rating = app(ReviewRepositoryContract::class)->ratingForItem((int) $this->item->id);
+        $this->assertSame(2, $rating->count);
+
+        Livewire::test(ItemDetail::class, ['id' => $this->item->id])
+            ->assertSee('Reviews (2)')->assertSee($rating->label())
+            ->call('selectTab', 'reviews')
+            ->assertSee('Large one was lovely.')->assertSee('Published review number 0.')
+            ->assertDontSee('Hidden words.')->assertDontSee('About the idli.');
+    }
 }

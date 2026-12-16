@@ -40,7 +40,7 @@ class PincodeList extends DataTable
             ])
             ->defaultSort('pincode', 'asc')
             ->searchPlaceholder('Pincode, city or state…')
-            ->emptyMessage('No pincodes yet. Load the India list with php artisan pincodes:import <csv>.')
+            ->emptyMessage('No pincodes yet. Ask your developer to load the India pincode list.')
             ->exportAs('pincodes');
     }
 

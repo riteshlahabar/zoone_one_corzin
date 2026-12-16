@@ -11,6 +11,7 @@ use App\Exceptions\SubscriptionBlockedException;
 use App\Models\SellerSubscription;
 use App\Payment\OnlinePayments;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
+use App\Support\StoreLaunchStatus;
 
 /**
  * Razorpay Checkout for a plan request.
@@ -56,7 +57,7 @@ trait PaysOnline
 
         try {
             $active = app(ConfirmSubscriptionPaymentAction::class)->fromCheckout($pending, $orderId, $paymentId, $signature);
-            session()->flash('success', "Payment received — you are on the {$active->plan_name} plan. Your store is live.");
+            session()->flash('success', "Payment received — you are on the {$active->plan_name} plan. ".app(StoreLaunchStatus::class)->message($this->store()->refresh()));
         } catch (SubscriptionBlockedException $e) {
             session()->flash('error', $e->getMessage());
         }

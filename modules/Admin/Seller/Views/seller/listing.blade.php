@@ -34,7 +34,7 @@
         'SKU' => $item->sku,
         'Food type' => $item->foodType()->hasMark() ? $item->foodType()->label() : null,
         'Preparation time' => $item->prep_minutes ? $item->prep_minutes.' min' : null,
-        'Stock' => $item->stock_qty === null || $item->isVariable() ? null : (string) $item->stock_qty,
+        'Stock' => $item->stock_total === null ? null : (string) $item->stock_total,
         'Last updated' => IstDate::dateTime($item->updated_at),
     ], fn ($value) => $value !== null && $value !== '') as $label => $value)
                             <div class="col-md-4">
@@ -122,9 +122,9 @@
                             </span>
                         </div>
                         <div class="col-md-4">
-                            <p class="f-light f-12 mb-1">Seller stock flag</p>
-                            <span class="badge badge-light-{{ $item->is_in_stock ? 'success' : 'warning' }}">
-                                {{ $item->is_in_stock ? 'In stock' : 'Out of stock' }}
+                            <p class="f-light f-12 mb-1">Stock</p>
+                            <span class="badge badge-light-{{ $item->has_stock ? 'success' : 'warning' }}">
+                                {{ $item->has_stock ? 'In stock' : 'Out of stock' }}
                             </span>
                         </div>
                         <div class="col-md-4">
@@ -137,10 +137,10 @@
 
                     <div class="alert alert-light dark mt-3 mb-0">
                         <p class="mb-0">
-                            @if ($item->isSellable())
+                            @if ($item->isOnSale())
                                 On sale now.
                             @else
-                                Not on sale — {{ $item->unavailableReason() }}.
+                                Not on sale — {{ $item->offSaleReason() }}.
                             @endif
                         </p>
                     </div>

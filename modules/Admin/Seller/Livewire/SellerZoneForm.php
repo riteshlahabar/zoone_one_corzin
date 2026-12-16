@@ -7,11 +7,14 @@ namespace Modules\Admin\Seller\Livewire;
 use App\Actions\Seller\Data\SellerZoneData;
 use App\Actions\Seller\UpdateSellerZoneAction;
 use App\Enums\DeliveryType;
+use App\Enums\ItemKind;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
 use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Support\SellerItemKinds;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 
 /**
  * Menu 3 — the serviceability zone and trading window of one store.
@@ -24,6 +27,10 @@ class SellerZoneForm extends ResourceForm
 
     public string $storeName = '';
 
+    /** A service is booked, not delivered, so its store is not asked how. */
+    #[Locked]
+    public bool $sellsServices = false;
+
     public function mount(int $id): void
     {
         $seller = app(SellerRepositoryContract::class)->find($id);
@@ -31,6 +38,7 @@ class SellerZoneForm extends ResourceForm
 
         $this->sellerId = $seller->id;
         $this->storeName = $seller->store_name;
+        $this->sellsServices = ! SellerItemKinds::allows($seller, ItemKind::Product);
         $this->form = $this->blankForm();
 
         $this->fillForm([
@@ -51,18 +59,18 @@ class SellerZoneForm extends ResourceForm
             ->section('Shop location', [
                 Field::text('lat', 'Latitude')->required()->width(6)
                     ->placeholder('18.5204303')
-                    ->hint('Decimal degrees, as stored: decimal(10,7).'),
+                    ->hint('Copy it from Google Maps: press and hold on the shop, then paste the first number it shows.'),
                 Field::text('lng', 'Longitude')->required()->width(6)
                     ->placeholder('73.8567437'),
             ])
             ->section('Trading', [
-                Field::select('delivery_type', 'Delivery mode', DeliveryType::options())
+                ...($this->sellsServices ? [] : [Field::select('delivery_type', 'Delivery mode', DeliveryType::options())
                     ->required()->width(4)
-                    ->hint('Seller delivers or customer collects. There is no fleet in v1.'),
+                    ->hint('The seller delivers, the customer collects, or both. ZooneOne does not deliver orders itself.')]),
                 Field::money('min_order_rupees', 'Minimum order')->width(4)
                     ->hint('Leave blank for no minimum order. Weekly hours are set by the seller.'),
-                Field::checkbox('is_open', 'Shutter open')->width(4)
-                    ->hint('Only an approved store can actually trade while this is on.'),
+                Field::checkbox('is_open', 'Store switched on')->width(4)
+                    ->hint('The same switch as on the seller dashboard. Only an approved store can take orders while it is on.'),
             ])
             ->submitLabel('Save zone')
             ->cancelRoute('admin.seller.review', ['id' => $this->sellerId]);
@@ -73,7 +81,7 @@ class SellerZoneForm extends ResourceForm
         return [
             'form.lat' => ['required', 'numeric', 'between:-90,90'],
             'form.lng' => ['required', 'numeric', 'between:-180,180'],
-            'form.delivery_type' => ['required', 'in:'.implode(',', DeliveryType::values())],
+            'form.delivery_type' => $this->sellsServices ? ['exclude'] : ['required', 'in:'.implode(',', DeliveryType::values())],
             'form.is_open' => ['boolean'],
             'form.min_order_rupees' => ['nullable', 'numeric', 'min:0', 'max:999999'],
         ];
@@ -102,7 +110,12 @@ class SellerZoneForm extends ResourceForm
             return null;
         }
 
-        app(UpdateSellerZoneAction::class)->handle($seller, SellerZoneData::fromArray($this->form), auth()->user());
+        // Not asked on a service store: whatever is stored stays.
+        $input = $this->sellsServices
+            ? [...$this->form, 'delivery_type' => $seller->delivery_type->value]
+            : $this->form;
+
+        app(UpdateSellerZoneAction::class)->handle($seller, SellerZoneData::fromArray($input), auth()->user());
 
         session()->flash('success', "The zone and trading settings for \"{$seller->store_name}\" were saved.");
 

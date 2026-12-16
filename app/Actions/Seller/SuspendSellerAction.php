@@ -13,6 +13,10 @@ use App\Models\User;
 /**
  * Suspension stops trading but leaves the account able to sign in, so the
  * seller can read the reason on their own panel.
+ *
+ * is_open is left as the seller had it, as in DeactivateInactiveSellerAction:
+ * the status alone already stops trading everywhere, so a store approved again
+ * comes back open or closed exactly as it was.
  */
 final class SuspendSellerAction
 {
@@ -26,7 +30,6 @@ final class SuspendSellerAction
             event: SellerEvent::Suspended,
             by: $by,
             reason: trim($reason),
-            extra: ['is_open' => false],
         );
     }
 }
