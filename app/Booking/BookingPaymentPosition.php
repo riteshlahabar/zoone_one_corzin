@@ -23,6 +23,8 @@ use App\Repositories\Contracts\PaymentRepositoryContract;
  */
 final readonly class BookingPaymentPosition
 {
+    public const PRICE_FIXED = 'The customer has already paid online, so the price cannot be changed. You can propose a new time.';
+
     private function __construct(
         public BookingPaymentState $state,
         private BookingStatus $status,
@@ -59,6 +61,21 @@ final readonly class BookingPaymentPosition
     public function refundIsOwed(): bool
     {
         return $this->state === BookingPaymentState::Paid && $this->isStopped();
+    }
+
+    /**
+     * Owner's decision, 16-12-2026: while the customer's online payment is
+     * held the price stays, because a new one would collect or refund nothing.
+     */
+    public function priceIsFixed(): bool
+    {
+        return $this->state === BookingPaymentState::Paid;
+    }
+
+    /** To the customer, where the provider had proposed another price. */
+    public function priceKept(): string
+    {
+        return "The price stays the same: you have already paid {$this->amount} online.";
     }
 
     /** The provider still has the total to collect. */

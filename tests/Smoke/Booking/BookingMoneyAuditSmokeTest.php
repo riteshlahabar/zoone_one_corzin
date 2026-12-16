@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Smoke\Booking;
 
+use App\Booking\BookingCommission;
 use App\Booking\BookingMoneyAudit;
 use App\Models\Booking;
 use App\Models\GstRate;
@@ -84,10 +85,12 @@ final class BookingMoneyAuditSmokeTest extends TestCase
         $this->assertSame([15000, [BookingMoneyAudit::COMMISSION]], [$finding['expected']['commission_paise'], $finding['reasons']]);
     }
 
-    /** No rule is decided for the difference: nothing is refunded or collected, and it is listed. */
+    /** Agreed before a paid booking's price was fixed (16-12-2026): still listed, and not changed. */
     public function test_an_online_payment_that_differs_from_the_agreed_price_is_listed(): void
     {
-        $booking = $this->complete($this->agree($this->bookAt(49900, online: true), 200000));
+        $booking = $this->bookAt(49900, online: true);
+        $booking->forceFill(['price_paise' => 200000, ...app(BookingCommission::class)->forAgreedPrice($booking, 200000, 0)])->save();
+        $booking = $this->confirmAndComplete($booking);
 
         $finding = app(BookingMoneyAudit::class)->findings()->sole();
         $this->assertSame([54900, 205000], [$finding['paid_online'], (int) $booking->total_paise]);

@@ -31,11 +31,16 @@ final class BookingDetail extends Component
     /** The customer accepts or declines the provider's proposal or quotation (decision #56). */
     public function answerProposal(string $choice, AnswerBookingProposalAction $action): void
     {
+        $hadPrice = $this->booking()->proposedPrice() !== null;
+
         try {
             $booking = $choice === 'accept' ? $action->accept($this->booking()) : $action->decline($this->booking());
-            $this->answer = ['type' => 'ok', 'text' => $choice === 'accept'
-                ? 'Accepted. Your booking is confirmed with the new details.'
-                : 'Declined. The booking is cancelled. '.BookingPaymentPosition::of($booking)->afterCancelling()];
+            $payment = BookingPaymentPosition::of($booking);
+            $this->answer = ['type' => 'ok', 'text' => match (true) {
+                $choice !== 'accept' => 'Declined. The booking is cancelled. '.$payment->afterCancelling(),
+                $hadPrice && $payment->priceIsFixed() => 'Accepted. Your booking is confirmed. '.$payment->priceKept(),
+                default => 'Accepted. Your booking is confirmed with the new details.',
+            }];
         } catch (BookingBlockedException|BookingTransitionDeniedException $e) {
             $this->answer = ['type' => 'error', 'text' => $e->getMessage()];
         }

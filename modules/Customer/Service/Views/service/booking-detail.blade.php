@@ -51,7 +51,8 @@
                     <div class="notice" data-proposal>
                         <b>The provider proposes:</b>
                         @if ($booking->proposed_starts_at) new time {{ \App\Support\IstDate::dateTime($booking->proposed_starts_at) }}@endif
-                        @if ($booking->proposedPrice()) {{ $booking->proposed_starts_at ? '·' : '' }} price {{ $booking->proposedPrice()->format() }}@endif
+                        @if ($booking->proposedPrice() && $payment->priceIsFixed()) <br>{{ $payment->priceKept() }} {{ $booking->proposed_starts_at ? '' : 'Accept to keep your booked time.' }}
+                        @elseif ($booking->proposedPrice()) {{ $booking->proposed_starts_at ? '·' : '' }} price {{ $booking->proposedPrice()->format() }}@endif
                         @if ($booking->status_reason) <br>“{{ $booking->status_reason }}”@endif
                         <div style="display:flex;gap:8px;margin-top:10px">
                             <button type="button" class="btn primary" wire:click="answerProposal('accept')" wire:loading.attr="disabled">Accept</button>
