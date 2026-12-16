@@ -6351,7 +6351,7 @@ Full suite: 1089 passed, 0 failed.
 
 ## Browser testing in Chrome (started 16-12-2026, in progress)
 
-Environment: local only, database `zooneone_web_test` (MariaDB 10.4.32), simulated payments. Round one: code `183c368`, retests on `7e81a0e` and `35d8720`. Round two: `b1f948d`, `fb1e6a9`, `ed49850`; `db208ff` is being tested. Nothing was tested on the live site. Accounts: `seller1@gmail.com`, `customer1@gmail.com` (local test data).
+Environment: local only, database `zooneone_web_test` (MariaDB 10.4.32), simulated payments. Round one: code `183c368`, retests on `7e81a0e` and `35d8720`. Round two: `b1f948d`, `fb1e6a9`, `ed49850`; `db208ff` is being tested. Live server results are in "Live server testing in Chrome" below. Accounts: `seller1@gmail.com`, `customer1@gmail.com` (local test data).
 "Fixed, passed" = on `main` and passed again in Chrome.
 
 ### Tested so far
@@ -6456,6 +6456,83 @@ Cannot be fully tested yet: real Razorpay (keys), real email (SMTP), SMS code (p
 4. Live PHP upload limits as listed below.
 
 ---
+
+## Live server testing in Chrome — https://zooneone.com (16-12-2026, in progress)
+
+Real browser, live server, live database, code `2626286`, then `454a869` after the owner's pull. Only records named TEST were added (one seller, one customer, three stores). Cash orders only: online payment (Razorpay keys), email and SMS are not set up. The test code `123456` is used for sign-up.
+
+### Server
+
+| Check | Result |
+|---|---|
+| Code, migrations | `2626286` checked on the server, no migration pending |
+| Debug mode | Off; the 404 page shows no debug output |
+| `.env`, `.git/config` | 403, not readable |
+| Upload limits, cron | 12 MB a file; the scheduler was seen running |
+| Backup | Skipped at the owner's word |
+
+### Admin
+
+| Menu | Result |
+|---|---|
+| All menus and all report pages | Open; only opened, not tested in depth. The Pending Approvals page itself was not opened |
+| Vendors | 5 KYC papers verified, seller approved |
+| Categories, subcategories | TEST service and food categories created, one with an image; empty-form errors shown |
+| Booking questions | Required question created; shown to the customer |
+| Plan coupons | 50% coupon created and used |
+| Subscriptions | 3 manual plan payments confirmed and activated |
+| Orders | New order listed with 10% commission (₹1,039.80 on ₹10,398) |
+
+### Seller
+
+| Area | Result |
+|---|---|
+| Sign-up, KYC | Passed; errors shown, 6.2 MB photo reduced to 950 KB, papers open in a popup |
+| Stores | Product, service and food stores created, one category each |
+| Publish | Locked below 5 listings; refused without a plan; works after the plan is active |
+| Plan coupon | 50% off applied; wrong code and second use refused |
+| Items and services | Form with photo, CSV import of products, services and dishes; food import refuses an SKU |
+| Store coupon, time slots | Created |
+| Order | Accepted, prepared, ready, out for delivery, delivered; wallet shows ₹1,039.80 commission due |
+| Booking | Accepted; the job can start only on its own date |
+
+### Customer
+
+| Area | Result |
+|---|---|
+| Sign-up, sign-in, location 411001, address | Passed; empty-form errors shown |
+| Front view | Store, product, dish and service pages show the data; veg, non-veg and egg marks right; sold-out item cannot be bought; delivery to 400001 refused |
+| Search, offers, wishlist | Passed |
+| Cart and coupon | `TEST10` takes ₹100 off; wrong code refused |
+| Orders | Product order ₹10,398 and food order ₹400, cash |
+| Booking | ₹548 with the booking question answered; refused when it is not answered |
+| Return | One product of two returned with a photo; refund shown ₹494.24 (₹499 less its share of the coupon); seller decision not tested yet |
+| Review | 4 stars published; shown on the product page |
+
+### Problems found on live
+
+| # | Problem | Status |
+|---|---|---|
+| 1 | Subscription "Awaiting payment check" reference white on white | Fixed, passed on live |
+| 2 | Store coupon form: required amounts without `*` | Fixed, passed on live (percent type) |
+| 3 | Seller support form: Subject and Details without `*` | Fixed, passed on live |
+| 4 | "Under review" message shown twice on All Stores | Fixed, live recheck pending |
+| 5 | Booking Questions empty text says "super category" | Fixed, live recheck pending |
+| 6 | Product page says delivery is charged when it is free | Fixed, passed on live |
+| 7 | Account Status stays on "Admin review" after approval | Fixed, passed on live |
+| 8 | Import error hidden behind the popup; sample Excel hard to find | Being fixed |
+| 9 | Food import lists SKU and stock; food form shows vegetable examples; "stay drafts" text does not match the status shown | Being fixed |
+| 10 | Cash order: seller page says the full payout counts towards the next settlement, though the seller collected the cash | Open |
+| 11 | Booking review and confirmation pages open part-way down | Open |
+| 12 | Booking calendar shows today as open after its last slot has passed | Open |
+| 13 | Customer and store address forms do not have all fields of the standard address format | Open; may need a database change |
+| 14 | Import does not ask for required attributes (such as RAM) | Open |
+| 15 | Admin "Pending" badge keeps the old count until the page is reloaded | Open |
+| 16 | Site opens on both `zooneone.com` and `www.zooneone.com` with separate logins | Open; after testing |
+
+### Not tested on live yet
+
+Seller decision on the return, food order by the seller, bank details and withdrawal, settlement, variable product, completing a booking, cancel order, edit / delete / export screens, mobile view on live, online payment, email, SMS, Google Maps.
 
 ## Seller forgot password (16-12-2026)
 
