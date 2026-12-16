@@ -10,6 +10,7 @@ use App\Exceptions\OrderTransitionDeniedException;
 use App\Models\Order;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\StateMachine\OrderStateMachine;
+use App\Support\ReturnStreak;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -56,6 +57,7 @@ final class OrderDetail extends Component
             'order' => $order,
             'moves' => $this->availableMoves($order),
             'labels' => $this->moveLabels($order),
+            'returnNotice' => $this->returnNotice($order),
         ])->layoutData([
             'pageTitle' => $order->order_number,
             'breadcrumbs' => [
@@ -123,6 +125,14 @@ final class OrderDetail extends Component
         }
 
         return $labels;
+    }
+
+    /** Only while the order waits for this store's decision, which is what it is for. */
+    private function returnNotice(Order $order): ?string
+    {
+        return $order->status === OrderStatus::Placed
+            ? ReturnStreak::notice(app(ReturnStreak::class)->forCustomer((int) $order->customer_id))
+            : null;
     }
 
     private function askForReason(OrderStatus $status): void

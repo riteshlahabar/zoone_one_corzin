@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
  * Customer account queries, for the admin console only.
  *
  * Every method is scoped to UserRole::Customer, so neither screen can show or
- * block a seller or an administrator by posting another account's id — the
+ * change a seller or an administrator by posting another account's id — the
  * role is part of the query rather than a check afterwards.
  */
 interface CustomerRepositoryContract

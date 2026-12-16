@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Customer\Livewire;
 
+use App\Actions\Customer\AllowCustomerSignInAction;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
@@ -12,14 +13,15 @@ use App\Livewire\Crud\DataTable;
 use App\Models\Booking;
 use App\Models\User;
 use App\Repositories\Contracts\CustomerRepositoryContract;
+use App\Repositories\Contracts\CustomerReturnRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
+use App\Support\ReturnStreak;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 
 /**
- * Menu 9 — one customer: their order history, and the only decision admin has
- * over the account.
+ * Menu 9 — one customer: their order history and their returns.
  *
  * A DataTable, because the history *is* the screen — and that gives the
  * operator the kit's filters, pagination and CSV / XLSX / XLS export over one
@@ -27,13 +29,14 @@ use Livewire\Attributes\Layout;
  *
  * The history comes from OrderRepository::historyQuery(), the same method the
  * customer's own screen uses, so admin and customer are never shown different
- * sets of orders. Blocking lives in BlocksACustomer.
+ * sets of orders.
+ *
+ * A customer cannot be blocked. The one account action is the way back for an
+ * account blocked before that rule.
  */
 #[Layout('cuba.layouts.master')]
 class CustomerDetail extends DataTable
 {
-    use Concerns\BlocksACustomer;
-
     public int $customerId = 0;
 
     /**
@@ -83,6 +86,9 @@ class CustomerDetail extends DataTable
             'customer' => $customer,
             'config' => $config,
             'rows' => $this->rows($config),
+            'returns' => app(CustomerReturnRepositoryContract::class)->historyQuery((int) $customer->id)
+                ->paginate(10, pageName: 'returnsPage'),
+            'returnStreak' => app(ReturnStreak::class)->forCustomer((int) $customer->id),
             // Point 83: the customer's service bookings beside the orders.
             'bookings' => Booking::query()->with('seller:id,store_name')
                 ->where('customer_id', $customer->id)->latest('id')->limit(25)->get(),
@@ -93,6 +99,14 @@ class CustomerDetail extends DataTable
                 ['label' => $customer->name],
             ],
         ]);
+    }
+
+    /** For an account blocked earlier. On any other account it changes nothing. */
+    public function allowSignIn(): void
+    {
+        $customer = app(AllowCustomerSignInAction::class)->handle($this->customerOrFail());
+
+        session()->flash('success', "{$customer->name} can sign in again.");
     }
 
     /** The history explains an order; the order console is where it is worked. */
@@ -115,7 +129,7 @@ class CustomerDetail extends DataTable
     /**
      * Scoped to UserRole::Customer in the repository, so a seller's or an
      * admin's id posted at this route is a 404 rather than an account this
-     * screen could block.
+     * screen could act on.
      */
     private function customer(): ?User
     {

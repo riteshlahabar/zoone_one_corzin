@@ -4,6 +4,13 @@
     use App\Support\Money;
 @endphp
 <div class="container-fluid">
+    @if ($returnNotice)
+        <div class="alert alert-light-warning" role="status" data-return-notice>
+            <p class="mb-0 f-w-600"><i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>{{ $returnNotice }}</p>
+            <p class="mb-0">For your information. You can accept or reject this order as usual.</p>
+        </div>
+    @endif
+
     <div class="row">
         {{-- The order --}}
         <div class="col-xl-8">

@@ -16,6 +16,7 @@ use App\Repositories\Contracts\CommissionLedgerRepositoryContract;
 use App\Repositories\Contracts\CommissionRepositoryContract;
 use App\Repositories\Contracts\CouponRepositoryContract;
 use App\Repositories\Contracts\CustomerRepositoryContract;
+use App\Repositories\Contracts\CustomerReturnRepositoryContract;
 use App\Repositories\Contracts\DashboardRepositoryContract;
 use App\Repositories\Contracts\EmailOtpRepositoryContract;
 use App\Repositories\Contracts\EnquiryRepositoryContract;
@@ -79,6 +80,7 @@ class RepositoryServiceProvider extends ServiceProvider
         CommissionRepositoryContract::class => CommissionRepository::class,
         CouponRepositoryContract::class => CouponRepository::class,
         CustomerRepositoryContract::class => CustomerRepository::class,
+        CustomerReturnRepositoryContract::class => CustomerReturnRepository::class,
         EmailOtpRepositoryContract::class => EmailOtpRepository::class,
         EnquiryRepositoryContract::class => EnquiryRepository::class,
         FavouriteStoreRepositoryContract::class => FavouriteStoreRepository::class,
