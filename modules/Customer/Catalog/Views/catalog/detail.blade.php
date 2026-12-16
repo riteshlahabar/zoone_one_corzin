@@ -92,7 +92,16 @@
                             @endif
                         @endif
                     </div>
-                    <div class="tax-note">Inclusive of all taxes &middot; delivery is charged at checkout</div>
+                    <div class="tax-note">
+                        Inclusive of all taxes &middot;
+                        @if (! $seller->delivery_type->allowsDelivery())
+                            collect your order from the store
+                        @elseif ($seller->deliveryFee()->isZero())
+                            free delivery
+                        @else
+                            delivery is charged at checkout
+                        @endif
+                    </div>
 
                     @if ($soldOut)
                         <p class="stock-note closed">&#10007; Out of stock</p>

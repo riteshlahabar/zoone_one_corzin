@@ -74,19 +74,21 @@ final class CouponForm extends ResourceForm
 
     protected function formConfig(): FormConfig
     {
+        $type = CouponType::tryFrom((string) ($this->form['type'] ?? ''));
+
         return FormConfig::make($this->couponId ? 'Edit coupon' : 'New coupon')
             ->subtitle('You fund the discount: commission is charged on the price after it.')
             ->section('Offer', [
                 Field::text('code', 'Code')->required()->width(4)->placeholder('SAVE50')
                     ->hint('4–20 capital letters and digits. Unique in your store.'),
                 Field::text('title', 'Title')->required()->width(8)->placeholder('₹50 off orders above ₹499'),
-                Field::select('type', 'Type', CouponType::options())->required()->width(4),
+                Field::select('type', 'Type', CouponType::options())->required()->width(4)->live(),
                 Field::select('applies_to', 'Applies to', CouponAppliesTo::options())->required()->width(4)
                     ->hint('Product baskets, service bookings, or both.'),
-                Field::number('percent_off', 'Percent off')->width(4)->suffix('%')->step('1')
+                Field::number('percent_off', 'Percent off')->required($type === CouponType::Percent)->width(4)->suffix('%')->step('1')
                     ->hint('Percent coupons only: 1–90.'),
-                Field::money('max_discount_rupees', 'Max discount')->width(4)->hint('Percent coupons only.'),
-                Field::money('flat_off_rupees', 'Flat amount off')->width(4)->hint('Flat coupons only.'),
+                Field::money('max_discount_rupees', 'Max discount')->required($type === CouponType::Percent)->width(4)->hint('Percent coupons only.'),
+                Field::money('flat_off_rupees', 'Flat amount off')->required($type === CouponType::Flat)->width(4)->hint('Flat coupons only.'),
                 Field::money('min_order_rupees', 'Minimum order')->width(4)->hint('Item subtotal. Blank for none.'),
             ], null, 'fa-solid fa-percent')
             ->section('Offer image', [$this->imageField()], 'Shown on your offer card and offer page. Without one, your store cover is used.', 'fa-solid fa-image')

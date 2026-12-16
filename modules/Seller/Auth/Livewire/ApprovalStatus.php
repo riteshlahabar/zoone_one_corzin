@@ -34,7 +34,7 @@ final class ApprovalStatus extends Component
             'message' => $status->message($state),
             'action' => $status->action($state),
             'requirements' => $requirements = app(KycChecklist::class)->requiredStates($account),
-            'steps' => app(ApprovalSteps::class)->for($account, $requirements),
+            'steps' => app(ApprovalSteps::class)->for($account, $requirements, $state === AccountKycStatus::APPROVED),
             'documents' => $account->documents()->latest()->get(),
             'storeCount' => $account->stores()->count(),
         ])->layoutData([

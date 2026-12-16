@@ -1,7 +1,7 @@
 <div class="container-fluid">
     @include('cuba.layouts.flash')
     @if ($categories->isEmpty())
-        <div class="card"><div class="card-body">No service categories yet. Set a super category's display mode to “Service” and add categories under it.</div></div>
+        <div class="card"><div class="card-body">No service categories yet. In Marketplace Categories, add an active category with the Business type “Service”.</div></div>
     @else
         <div class="row">
             <div class="col-xl-7">
