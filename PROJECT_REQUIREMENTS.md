@@ -6351,8 +6351,8 @@ Full suite: 1089 passed, 0 failed.
 
 ## Browser testing in Chrome (started 16-12-2026, in progress)
 
-Environment: local only, database `zooneone_web_test`, simulated payments, code `183c368`. Nothing was tested on the live site. Accounts: `seller1@gmail.com`, `customer1@gmail.com` (local test data).
-"Being fixed" = given to a fix branch, not yet on `main` and not yet retested.
+Environment: local only, database `zooneone_web_test` (MariaDB 10.4.32), simulated payments. Round one: code `183c368`, retests on `7e81a0e` and `35d8720`. Round two: `b1f948d`, `fb1e6a9`, `ed49850`; `db208ff` is being tested. Nothing was tested on the live site. Accounts: `seller1@gmail.com`, `customer1@gmail.com` (local test data).
+"Fixed, passed" = on `main` and passed again in Chrome.
 
 ### Tested so far
 
@@ -6372,35 +6372,54 @@ Environment: local only, database `zooneone_web_test`, simulated payments, code 
 
 | # | Area | Problem | Status |
 |---|---|---|---|
-| 1 | Dashboard | Commission earned and platform revenue leave out completed bookings | Being fixed |
-| 2 | Admin stores | Commission shown as 10% platform default while the 15% Service rate is charged | Being fixed |
-| 3 | Seller earnings | Sales and commission leave out bookings | Being fixed |
-| 4 | Reports | Overview, Sales, Commission, Sellers and Category sales leave out bookings | Being fixed |
-| 5 | Bookings report | Cancelled booking still shows commission and earning | Being fixed |
-| 6 | Stock | Variable products and food portions show "Out of stock" in the panels though customers can buy them | Being fixed |
-| 7 | Pincodes | Only 11 sample pincodes on a fresh setup; `560001` refused as invalid | Message being fixed; full list must be imported |
-| 8 | Email | Customer sign-in code and admin test mail cannot render | Being fixed |
-| 9 | Store status | Re-approved store still shows "Closed now" | Being fixed |
-| 10 | Refund | Page says part refund is allowed, online orders refuse it | Wording being fixed; rule awaits owner |
-| 11 | Reviews | Review of a variation is counted in the header but missing from the Reviews tab | Being fixed |
-| 12 | Sidebar | Entries sharing one page are highlighted together (Marketplace Categories / Subcategories, All Vendors / Pending Approvals, All / Product / Food Orders) | Being fixed |
-| 13 | Dashboard | Tile links without their filter; suspended vendors' stores and listings counted as active; bad date in the URL gives a 500 | Being fixed |
-| 14 | Images | Wrong recommended mobile banner size; tiny banner accepted; file over 12 MB gives a confusing message and Save continues | Being fixed |
-| 15 | Forms and wording | Service store form asks for a delivery type; "Popular products" shows services; payment settings say "Live" in simulated mode; "Your store is live" before publishing; store review misses address line 2 and landmark; developer wording; settlement booking counted as "1 order" | Being fixed |
-| 16 | Settings | No message for a bad mail host; wrong count of invalid fields; admin cannot reactivate a coupon | Being fixed |
-| 17 | Layout | Period buttons cut off at 390 px (dashboard, reports); Store Settings buttons 53 px outside the card; Clear button 2 px off | Being fixed |
+| 1 | Dashboard | Commission earned and platform revenue leave out completed bookings | Fixed, passed |
+| 2 | Admin stores | Commission shown as 10% platform default while the 15% Service rate is charged | Fixed, passed |
+| 3 | Seller earnings | Sales and commission leave out bookings | Fixed, passed |
+| 4 | Reports | Overview, Sales, Commission, Sellers and Category sales leave out bookings | Fixed, passed |
+| 5 | Bookings report | Cancelled booking still shows commission and earning | Fixed, passed |
+| 6 | Stock | Variable products and food portions show "Out of stock" in the panels though customers can buy them | Fixed, passed |
+| 7 | Pincodes | Only 11 sample pincodes on a fresh setup; `560001` refused as invalid | Fixed, passed; the full list must still be imported on live |
+| 8 | Email | Customer sign-in code and admin test mail cannot render | Fixed, passed |
+| 9 | Store status | Re-approved store still shows "Closed now" | Fixed, passed |
+| 10 | Refund | Page says part refund is allowed, online orders refuse it | Fixed, passed; refunds are now product by product |
+| 11 | Reviews | Review of a variation is counted in the header but missing from the Reviews tab | Fixed, passed |
+| 12 | Sidebar | Entries sharing one page are highlighted together (Marketplace Categories / Subcategories, All Vendors / Pending Approvals, All / Product / Food Orders) | Fixed, passed |
+| 13 | Dashboard | Tile links without their filter; suspended vendors' stores and listings counted as active; bad date in the URL gives a 500 | Fixed on `main`; retest not recorded yet |
+| 14 | Images | Wrong recommended mobile banner size; tiny banner accepted; file over 12 MB gives a confusing message and Save continues | Fixed, passed |
+| 15 | Forms and wording | Service store form asks for a delivery type; "Popular products" shows services; payment settings say "Live" in simulated mode; "Your store is live" before publishing; store review misses address line 2 and landmark; developer wording; settlement booking counted as "1 order" | Fixed, passed |
+| 16 | Settings | No message for a bad mail host; wrong count of invalid fields; admin cannot reactivate a coupon | Fixed, passed |
+| 17 | Layout | Period buttons cut off at 390 px (dashboard, reports); Store Settings buttons 53 px outside the card; Clear button 2 px off | Fixed, passed |
+
+### Round two (16-12-2026)
+
+| Area | Result in Chrome |
+|---|---|
+| Seller pincodes: new one joins the list, search, checkout | Passed |
+| Points 20 (option photo), 43 (service not sold as a product), 63 (open orders during a KYC recheck), which failed in round one | Passed |
+| Nearby Places shows the chosen city | Passed |
+| Refund of one product, a whole order and a cash order | Passed |
+| Quotation and revised price, pay after service | Passed |
+| Revised price on a booking already paid online | Failed on `b1f948d`; changed in `ec8854b`, retest pending |
+| Large photos reduced under 1 MB and kept upright | Passed |
+| New seller: KYC, reject, approve, suspend, bank details | Passed |
+| Add Store: three business types, one category, FSSAI | Passed |
+| Service reviews: one per booking, approval, publish, hide | Passed |
+| CSV exports safe from formulas | Passed |
+| Customer pages at 1366 and 390 px: no sideways scroll | Passed |
+| Customer pages at 768 px | Failed on `ed49850` (61 px); changed on `main`, retest pending |
 
 ### Still to test
 
-Seller: forgot password (full reset), orders, wallet and earnings screens, store and item images, KYC file access. Customer: full checkout report, offers, addresses, wishlist. Access between users. Mobile and alignment on remaining screens. Retest of every fix above. Points 1-100 table.
+On `db208ff`: the two retests above, search box in category dropdowns, image and PDF popup, second refund on one order, phone and tablet layout. Also sorting on the seller lists and the last admin lists, and the short recheck of the 100 points.
 
-Cannot be fully tested yet: real Razorpay (keys), real email (SMTP), SMS OTP (provider), live server (SSH).
+Cannot be fully tested yet: real Razorpay (keys), real email (SMTP), SMS code (provider), live server (SSH).
 
-### Owner decisions needed
+### Before going live
 
-1. Maximum image size: now 1-2 MB; 5 MB suggested.
-2. Part refund on online orders: allow or not.
-3. Blocked customer message: "Your account is blocked. Contact support", shown only after the correct password.
+1. Real text for Terms, Privacy, Refund Policy, About Us and Seller Terms; they are placeholders now.
+2. SMS provider in place of the fixed registration code `123456`.
+3. India pincode list imported (`php artisan pincodes:import <official CSV>`).
+4. Live PHP upload limits as listed below.
 
 ---
 
