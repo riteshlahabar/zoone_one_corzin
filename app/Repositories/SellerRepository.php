@@ -231,9 +231,7 @@ final class SellerRepository implements SellerRepositoryContract
     /** Seller accounts waiting for their KYC decision (multiple stores: approval is per account). */
     public function pendingKycCount(): int
     {
-        return SellerAccount::query()
-            ->where('status', SellerStatus::Pending->value)
-            ->count();
+        return SellerAccount::query()->awaitingApproval()->count();
     }
 
     public function countWithStatus(SellerStatus $status): int
@@ -321,15 +319,5 @@ final class SellerRepository implements SellerRepositoryContract
         $shared = $commissions->sharedDefault($seller->businessType());
 
         return ['slab' => $shared, 'source' => $shared?->business_type !== null ? $shared->business_type->label().' default' : 'Platform default'];
-    }
-
-    public function latestRegistered(int $limit = 5): Collection
-    {
-        return Seller::query()
-            ->with(['owner:id,name,email', 'category:id,name,parent_id,business_type'])
-            ->latest('created_at')
-            ->latest('id')
-            ->limit($limit)
-            ->get();
     }
 }

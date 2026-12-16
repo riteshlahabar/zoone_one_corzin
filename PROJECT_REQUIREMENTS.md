@@ -6362,3 +6362,5 @@ Full suite: 1089 passed, 0 failed.
 ### Header search (16-12-2026)
 
 - The header box opens `/search?q=…&in=…`: products, food, services and stores by name, category or store name (stores also by city and pincode), four of each with a paginated tab per group. Only listings whose own page a customer can open, narrowed by the chosen location. No live suggestions; nearby places are not included. No database change.
+
+- 16-12-2026: the admin dashboard's "Newly registered vendors" card lists the 5 newest seller accounts waiting for approval, with or without a store; a vendor leaves it once approved or rejected. The vendor tiles now count seller accounts, so "Pending approvals" matches the Pending Approvals list.
