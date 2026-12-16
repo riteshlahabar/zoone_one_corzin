@@ -41,16 +41,16 @@ class OrderList extends DataTable
         return TableConfig::make('Orders')
             ->columns([
                 Column::text('order_number', 'Order')->sortable()->searchable(),
-                Column::text('checkout_reference', 'Checkout')->searchable(),
-                Column::text('seller.store_name', 'Store')->searchable(),
+                Column::text('checkout_reference', 'Checkout')->under('order_number')->searchable(),
+                Column::text('seller.store_name', 'Store')->clamp()->searchable(),
                 Column::text('customer.name', 'Customer')->searchable(),
-                Column::text('customer.phone', 'Phone')->searchable(),
-                Column::number('lines_count', 'Items'),
+                Column::text('customer.phone', 'Phone')->under('customer.name')->searchable(),
+                Column::number('lines_count', 'Items')->under('order_number', 'Items:'),
                 Column::money('grand_total_paise', 'Customer paid')->sortable(),
-                Column::money('refunded_paise', 'Refunded')->sortable(),
-                Column::money('shown_commission_paise', 'Commission')->sortable(),
+                Column::money('refunded_paise', 'Refunded')->under('grand_total_paise', 'Refunded')->sortable(),
+                Column::money('shown_commission_paise', 'Commission')->under('grand_total_paise', 'Commission')->sortable(),
                 Column::badge('status', 'Stage')->sortable(),
-                Column::text('delivery_type', 'Fulfilment'),
+                Column::text('delivery_type', 'Fulfilment')->under('status'),
                 Column::dateTime('placed_at', 'Placed')->sortable(),
             ])
             ->filters([

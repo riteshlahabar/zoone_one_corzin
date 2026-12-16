@@ -29,6 +29,15 @@ final class Column
     /** False for a column that only exists in the export file, never on screen. */
     public bool $listed = true;
 
+    /** Key of the column whose cell this one shares on screen. */
+    public ?string $under = null;
+
+    /** Words put before a stacked value that does not explain itself. */
+    public ?string $caption = null;
+
+    /** At most two lines on screen, the whole text on hover. */
+    public bool $clamped = false;
+
     /** Blade view for ColumnFormat::View. */
     public ?string $view = null;
 
@@ -142,6 +151,25 @@ final class Column
         return $this;
     }
 
+    /**
+     * Shown as a small line under another column, so a wide list fits its card.
+     * Sorting, searching and the export file treat it as a column of its own.
+     */
+    public function under(string $key, ?string $caption = null): self
+    {
+        $this->under = $key;
+        $this->caption = $caption;
+
+        return $this;
+    }
+
+    public function clamp(): self
+    {
+        $this->clamped = true;
+
+        return $this;
+    }
+
     public function notExportable(): self
     {
         $this->exportable = false;
@@ -159,6 +187,12 @@ final class Column
     public function valueFrom(Model $row): mixed
     {
         return data_get($row, $this->key);
+    }
+
+    /** Whether a stacked line has anything to say; a view decides for itself. */
+    public function hasValue(Model $row): bool
+    {
+        return $this->format === ColumnFormat::View || filled($this->valueFrom($row));
     }
 
     /**

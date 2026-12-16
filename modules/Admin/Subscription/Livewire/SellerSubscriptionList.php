@@ -35,7 +35,7 @@ class SellerSubscriptionList extends DataTable
     {
         return TableConfig::make('Seller subscriptions')
             ->columns([
-                Column::text('seller.store_name', 'Store')->searchable(),
+                Column::text('seller.store_name', 'Store')->clamp()->searchable(),
                 Column::text('plan_name', 'Plan')->sortable()->searchable(),
                 Column::money('price_paise', 'Amount')->sortable(),
                 Column::badge('state', 'Status')->sortable('status'),

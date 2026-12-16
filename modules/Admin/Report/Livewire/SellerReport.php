@@ -39,17 +39,17 @@ class SellerReport extends DataTable
     {
         return TableConfig::make('Sellers')
             ->columns([
-                Column::text('store_name', 'Store')->sortable()->searchable(),
-                Column::text('category.name', 'Category'),
-                Column::text('city', 'City')->sortable()->searchable(),
+                Column::text('store_name', 'Store')->clamp()->sortable()->searchable(),
+                Column::text('category.name', 'Category')->under('store_name'),
+                Column::text('city', 'City')->under('store_name')->sortable()->searchable(),
                 Column::badge('status', 'Status')->sortable(),
-                Column::text('runningSubscription.plan_name', 'Plan'),
+                Column::text('runningSubscription.plan_name', 'Plan')->under('status'),
                 Column::number('live_items_count', 'Live items')->sortable(),
-                Column::number('items_count', 'All items')->sortable(),
+                Column::number('items_count', 'All items')->under('live_items_count', 'of')->sortable(),
                 Column::number('delivered_count', 'Orders')->sortable(),
                 Column::number('booked_count', 'Bookings')->sortable(),
                 Column::money('gmv_paise', 'GMV')->sortable(),
-                Column::money('commission_paise', 'Commission')->sortable(),
+                Column::money('commission_paise', 'Commission')->under('gmv_paise', 'Commission')->sortable(),
                 Column::date('created_at', 'Joined')->sortable(),
             ])
             ->filters([

@@ -33,8 +33,8 @@
             <table class="table align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Store</th><th>Business type</th><th>Categories</th><th class="text-end">Listings</th>
-                        <th>Commission</th><th class="text-end">Wallet</th><th>Status</th><th>Publish</th><th class="text-end">Actions</th>
+                        <th>Store</th><th>Categories</th><th class="text-end">Listings</th>
+                        <th>Commission</th><th class="text-end">Wallet</th><th>Status</th><th class="text-end crud-pinned">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -44,29 +44,26 @@
                             <td>
                                 <div class="d-flex align-items-center gap-2">
                                     @if ($store->logoUrl())
-                                        <img src="{{ $store->logoUrl() }}" alt="" width="36" height="36" class="rounded object-fit-cover" loading="lazy">
+                                        <img src="{{ $store->logoUrl() }}" alt="" width="36" height="36" class="rounded object-fit-cover flex-shrink-0" loading="lazy">
                                     @else
-                                        <span class="rounded bg-light d-inline-grid" style="width:36px;height:36px;place-items:center"><i class="fa-solid fa-store f-light"></i></span>
+                                        <span class="rounded bg-light d-inline-grid flex-shrink-0" style="width:36px;height:36px;place-items:center"><i class="fa-solid fa-store f-light"></i></span>
                                     @endif
-                                    <span class="f-w-600">{{ $store->store_name }}</span>
+                                    <div><span class="crud-clamp f-w-600" title="{{ $store->store_name }}">{{ $store->store_name }}</span><div class="crud-under">{{ $row['type']?->label() ?? '—' }}</div></div>
                                 </div>
                             </td>
-                            <td>{{ $row['type']?->label() ?? '—' }}</td>
                             <td>{{ implode(', ', $row['categories']) ?: '—' }}</td>
                             <td class="text-end">{{ $row['listings'] }}</td>
                             <td>{{ $row['commission'] }}</td>
                             <td class="text-end">{{ $row['balance']->format() }}</td>
                             <td>
                                 <span class="badge badge-light-{{ $store->status->colour() }}">{{ $store->status->label() }}</span>
+                                <span class="badge badge-light-{{ $store->is_published ? 'success' : 'secondary' }}">{{ $store->is_published ? 'Published' : 'Unpublished' }}</span>
                                 {{-- Why ZooneOne stopped it (point 63): the seller sees the reason. --}}
                                 @if (! $store->status->canTrade())
                                     <div class="f-12 f-light mt-1" style="max-width:240px">{{ $store->status->sellerNotice() }}@if (filled($store->status_reason)) <br><b>Reason:</b> {{ $store->status_reason }}@endif</div>
                                 @endif
                             </td>
-                            <td>
-                                <span class="badge badge-light-{{ $store->is_published ? 'success' : 'secondary' }}">{{ $store->is_published ? 'Published' : 'Unpublished' }}</span>
-                            </td>
-                            <td>
+                            <td class="crud-pinned">
                                 <div class="panel-row-buttons">
                                     <a class="btn btn-xs btn-outline-info" href="{{ route('seller.stores.show', ['id' => $store->id]) }}" title="View">View</a>
                                     <button type="button" class="btn btn-xs btn-outline-primary" wire:click="openStore({{ $store->id }}, 'edit')">Edit</button>
@@ -78,7 +75,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="9" class="f-light">You have no stores yet.{{ $mayCreate ? ' Add your first store to start selling.' : '' }}</td></tr>
+                        <tr><td colspan="7" class="f-light">You have no stores yet.{{ $mayCreate ? ' Add your first store to start selling.' : '' }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

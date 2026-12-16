@@ -34,13 +34,13 @@ class BookingList extends DataTable
         return TableConfig::make('Service bookings')
             ->columns([
                 Column::text('reference', 'Booking')->sortable()->searchable(),
-                Column::text('service_name', 'Service')->searchable(),
-                Column::text('seller.store_name', 'Provider')->searchable(),
+                Column::text('service_name', 'Service')->clamp()->searchable(),
+                Column::text('seller.store_name', 'Provider')->under('service_name')->searchable(),
                 Column::text('customer.name', 'Customer')->searchable(),
                 Column::dateTime('starts_at', 'Scheduled')->sortable(),
                 Column::text('total_label', 'Total')->sortable('total_paise')->alignEnd(),
-                Column::money('shown_commission_paise', 'Commission')->sortable(),
-                Column::text('payment_method', 'Payment'),
+                Column::money('shown_commission_paise', 'Commission')->under('total_label', 'Commission')->sortable(),
+                Column::text('payment_method', 'Payment')->under('status'),
                 Column::badge('status', 'Status')->sortable(),
             ])
             ->filters([

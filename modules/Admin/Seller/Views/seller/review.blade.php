@@ -198,13 +198,13 @@
                             class="btn btn-outline-secondary d-flex justify-content-between align-items-center"
                             wire:navigate>
                             <span>Marketplace category</span>
-                            <span class="f-light f-12">{{ $seller->category?->name ?? 'not set' }}</span>
+                            <span class="f-light f-12" title="{{ $seller->category?->name }}">{{ $seller->category?->name ?? 'not set' }}</span>
                         </a>
                         <a href="{{ route('admin.seller.commission', ['id' => $seller->id]) }}"
                             class="btn btn-outline-primary d-flex justify-content-between align-items-center"
                             wire:navigate>
                             <span>Commission override</span>
-                            <span class="f-light f-12">
+                            <span class="f-light f-12" title="{{ $commissionSource }}">
                                 {{ $commissionSource }}
                             </span>
                         </a>

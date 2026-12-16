@@ -151,7 +151,11 @@
                     </div>
 
                     <div class="seller-box">
-                        <span class="seller-avatar">{{ mb_strtoupper(mb_substr($seller->store_name, 0, 2)) }}</span>
+                        @if ($seller->logoUrl())
+                            <img class="seller-avatar is-logo" src="{{ $seller->logoUrl() }}" alt="{{ $seller->store_name }} logo" loading="lazy">
+                        @else
+                            <span class="seller-avatar">{{ mb_strtoupper(mb_substr($seller->store_name, 0, 2)) }}</span>
+                        @endif
                         <div>
                             <b>{{ $seller->store_name }}</b>
                             <small>

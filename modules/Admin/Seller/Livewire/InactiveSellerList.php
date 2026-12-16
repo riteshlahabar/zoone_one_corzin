@@ -64,7 +64,7 @@ class InactiveSellerList extends DataTable
     protected function tableConfig(): TableConfig
     {
         $columns = [
-            Column::text('store_name', 'Store')->sortable()->searchable(),
+            Column::text('store_name', 'Store')->clamp()->sortable()->searchable(),
             Column::text('owner.name', 'Owner')->searchable(),
             Column::text('phone', 'Phone')->searchable(),
             Column::text('city', 'City')->sortable()->searchable(),

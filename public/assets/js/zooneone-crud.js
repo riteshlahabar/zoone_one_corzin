@@ -1,8 +1,9 @@
 /**
- * CRUD kit browser behaviour. Two jobs only:
+ * CRUD kit browser behaviour. Three jobs only:
  *   1. Scroll to and highlight the first invalid field (docs/rules/validation.md).
  *   2. Drive the shared confirm modal, so no destructive row button uses confirm(),
  *      which would block Livewire for the rest of the page.
+ *   3. Mark the tables that scroll sideways, so the user can tell.
  *
  * Cuba is jQuery + Bootstrap 5, so this file assumes both are already loaded.
  */
@@ -100,9 +101,20 @@
 
     /** Feather redraws its SVGs on load only, so re-run it after a Livewire swap. */
     document.addEventListener('livewire:navigated', redrawIcons);
+    document.addEventListener('livewire:navigated', markWideTables);
+    window.addEventListener('resize', markWideTables);
+    window.addEventListener('load', markWideTables);
     document.addEventListener('livewire:init', function () {
         window.Livewire.hook('morphed', redrawIcons);
+        window.Livewire.hook('morphed', markWideTables);
     });
+
+    /** A table wider than its box says so; the look is in zooneone-crud.css. */
+    function markWideTables() {
+        document.querySelectorAll('.page-body .table-responsive').forEach(function (box) {
+            box.classList.toggle('is-scrolling', box.scrollWidth > box.clientWidth + 1);
+        });
+    }
 
     function redrawIcons() {
         if (window.feather) {

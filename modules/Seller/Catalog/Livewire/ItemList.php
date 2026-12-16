@@ -58,21 +58,21 @@ final class ItemList extends OwnCatalogTable
         return TableConfig::make($this->listsProductsOnly() ? 'My products' : 'My catalog')
             ->columns([
                 Column::view('image_path', 'Image', 'crud.item-thumb')->notExportable(),
-                Column::text('name', 'Item')->sortable()->searchable(),
-                Column::text('sku', 'SKU')->searchable(),
-                Column::text('category.name', 'Subcategory')->searchable(),
-                Column::text('unit_label', 'Unit'),
+                Column::text('name', 'Item')->clamp()->sortable()->searchable(),
+                Column::text('sku', 'SKU')->under('name', 'SKU')->searchable(),
+                Column::text('category.name', 'Subcategory')->under('name')->searchable(),
+                Column::text('unit_label', 'Unit')->under('price_paise', 'per'),
                 Column::money('price_paise', 'Price')->sortable(),
                 // Price minus purchase price; blank until a cost is entered.
-                Column::money('margin_paise', 'Margin'),
+                Column::money('margin_paise', 'Margin')->under('price_paise', 'Margin'),
                 Column::badge('status', 'Status')->sortable(),
                 // On screen a product shows the stock of all its options; in the
                 // file every option has its own row, so each carries its own.
                 Column::number('stock_total', 'Qty')->sortable()->notExportable(),
-                Column::boolean('has_stock', 'In stock')->sortable()->notExportable(),
+                Column::boolean('has_stock', 'In stock')->under('stock_total', 'In stock:')->sortable()->notExportable(),
                 Column::number('stock_qty', 'Qty')->exportOnly(),
                 Column::boolean('is_in_stock', 'In stock')->exportOnly(),
-                Column::view('is_stock_blocked', 'ZooneOne', 'seller-catalog::withdrawn-cell')->sortable()->notExportable(),
+                Column::view('is_stock_blocked', 'ZooneOne', 'seller-catalog::withdrawn-cell')->under('status')->sortable()->notExportable(),
                 Column::date('created_at', 'Added')->sortable(),
                 // File only: what the import reads, so a sheet can go back in.
                 Column::text('slug', 'Slug')->exportOnly(),

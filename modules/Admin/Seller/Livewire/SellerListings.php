@@ -59,7 +59,7 @@ class SellerListings extends DataTable
 
         return TableConfig::make("Listings — {$this->storeName}")
             ->columns([
-                Column::text('name', 'Listing')->sortable()->searchable(),
+                Column::text('name', 'Listing')->clamp()->sortable()->searchable(),
                 Column::text('kind', 'Type')->sortable(),
                 Column::text('sku', 'SKU')->searchable(),
                 Column::text('category.name', 'Subcategory')->searchable(),

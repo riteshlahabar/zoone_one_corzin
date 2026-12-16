@@ -43,16 +43,16 @@ class SettlementReport extends DataTable
     {
         return TableConfig::make('Settlements report')
             ->columns([
-                Column::text('seller.store_name', 'Store')->searchable(),
+                Column::text('seller.store_name', 'Store')->clamp()->searchable(),
                 Column::date('period_start', 'From')->sortable(),
-                Column::date('period_end', 'To')->sortable(),
+                Column::date('period_end', 'To')->under('period_start', 'to')->sortable(),
                 Column::number('orders_count', 'Lines'),
                 Column::money('gross_paise', 'Sales')->sortable(),
-                Column::money('commission_paise', 'Commission')->sortable(),
+                Column::money('commission_paise', 'Commission')->under('gross_paise', 'Commission')->sortable(),
                 Column::money('net_paise', 'To the store')->sortable(),
                 Column::badge('status', 'Status')->sortable(),
-                Column::text('reference', 'Payment reference'),
-                Column::dateTime('paid_at', 'Paid')->sortable(),
+                Column::text('reference', 'Payment reference')->under('status'),
+                Column::dateTime('paid_at', 'Paid')->under('status')->sortable(),
             ])
             ->filters([
                 Filter::dateRange('period', 'Period ending between')->custom(),

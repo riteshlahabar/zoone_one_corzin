@@ -45,14 +45,14 @@ class RefundRequestList extends DataTable
         return TableConfig::make('Refund requests')
             ->columns([
                 Column::text('order.order_number', 'Order')->searchable(),
-                Column::text('seller.store_name', 'Store')->searchable(),
+                Column::text('seller.store_name', 'Store')->clamp()->searchable(),
                 Column::text('customer.name', 'Customer')->searchable(),
-                Column::text('request_type', 'Type'),
+                Column::text('request_type', 'Type')->under('reason'),
                 Column::text('reason', 'Reason'),
                 Column::view('lines', 'Items', 'admin::refund.lines-cell')->notExportable(),
                 Column::money('requested_paise', 'Requested'),
-                Column::money('order.grand_total_paise', 'Order total'),
-                Column::money('approved_paise', 'Refunded')->sortable(),
+                Column::money('order.grand_total_paise', 'Order total')->under('requested_paise', 'of'),
+                Column::money('approved_paise', 'Refunded')->under('requested_paise', 'Refunded')->sortable(),
                 Column::badge('status', 'Status')->sortable(),
                 Column::dateTime('created_at', 'Raised')->sortable(),
                 Column::text('note', 'Customer note')->exportOnly(),

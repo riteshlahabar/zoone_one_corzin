@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Repositories\Contracts\MailSettingRepositoryContract;
+use App\Support\BusinessName;
 
 /**
  * Turns the `mail_settings` row into live mail config.
@@ -27,6 +28,14 @@ final class MailConfigurator
 
     public function apply(): void
     {
+        // The mail header, footer and default sender all print these two.
+        $business = BusinessName::current();
+        config(['app.name' => $business]);
+
+        if (in_array(config('mail.from.name'), [null, '', 'Laravel'], true)) {
+            config(['mail.from.name' => $business]);
+        }
+
         $row = $this->settings->current();
 
         if ($row === null) {

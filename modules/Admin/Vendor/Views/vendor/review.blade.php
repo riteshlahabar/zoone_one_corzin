@@ -44,16 +44,15 @@
                 </div>
                 <div class="card-body table-responsive">
                     <table class="table align-middle mb-0">
-                        <thead class="table-light"><tr><th>Store</th><th>Business type</th><th>Categories</th><th>Status</th><th>Publish</th><th>Revenue model</th><th>FSSAI</th><th class="text-end"></th></tr></thead>
+                        <thead class="table-light"><tr><th>Store</th><th>Categories</th><th>Status</th><th>FSSAI</th><th class="text-end crud-pinned">Actions</th></tr></thead>
                         <tbody>
                             @forelse ($account->stores as $store)
                                 <tr>
-                                    <td class="f-w-600">{{ $store->store_name }}</td>
-                                    <td>{{ $store->businessType()?->label() ?? '—' }}</td>
+                                    <td><span class="crud-clamp f-w-600" title="{{ $store->store_name }}">{{ $store->store_name }}</span><div class="crud-under">{{ $store->businessType()?->label() ?? '—' }}</div></td>
                                     <td>{{ collect([$store->category, ...$store->extraCategories])->filter()->pluck('name')->unique()->implode(', ') ?: '—' }}</td>
-                                    <td><span class="badge badge-light-{{ $store->status->colour() }}">{{ $store->status->label() }}</span></td>
-                                    <td><span class="badge badge-light-{{ $store->is_published ? 'success' : 'secondary' }}">{{ $store->is_published ? 'Published' : 'Unpublished' }}</span></td>
-                                    <td class="f-12">{{ ($store->revenue_model ?? \App\Enums\RevenueModel::SubscriptionCommission)->label() }}</td>
+                                    <td><span class="badge badge-light-{{ $store->status->colour() }}">{{ $store->status->label() }}</span>
+                                        <span class="badge badge-light-{{ $store->is_published ? 'success' : 'secondary' }}">{{ $store->is_published ? 'Published' : 'Unpublished' }}</span>
+                                        <div class="crud-under">{{ ($store->revenue_model ?? \App\Enums\RevenueModel::SubscriptionCommission)->label() }}</div></td>
                                     <td class="f-12" data-fssai-review="{{ $store->id }}">
                                         {{-- Requirements 5.7, 11.9: review submitted FSSAI details. --}}
                                         @if ($store->businessType() !== \App\Enums\BusinessType::Food)
@@ -81,14 +80,14 @@
                                             @endif
                                         @endif
                                     </td>
-                                    <td class="text-end text-nowrap">
+                                    <td class="text-end crud-pinned"><div class="panel-row-buttons">
                                         <a class="btn btn-xs btn-outline-primary" href="{{ route('admin.seller.review', ['id' => $store->id]) }}" wire:navigate>Store</a>
                                         <a class="btn btn-xs btn-outline-secondary" href="{{ route('admin.seller.listings', ['id' => $store->id]) }}" wire:navigate>Listings</a>
                                         <a class="btn btn-xs btn-outline-primary" href="{{ route('admin.seller.revenue', ['id' => $store->id]) }}" wire:navigate>Revenue</a>
-                                    </td>
+                                    </div></td>
                                 </tr>
                             @empty
-                                <tr><td colspan="8" class="f-light">No stores yet. The vendor adds stores after KYC approval.</td></tr>
+                                <tr><td colspan="5" class="f-light">No stores yet. The vendor adds stores after KYC approval.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

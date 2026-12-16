@@ -45,7 +45,7 @@ class RefundReport extends DataTable
         return TableConfig::make('Refunds report')
             ->columns([
                 Column::text('order.order_number', 'Order')->searchable(),
-                Column::text('seller.store_name', 'Store')->searchable(),
+                Column::text('seller.store_name', 'Store')->clamp()->searchable(),
                 Column::text('request_type', 'Type'),
                 Column::text('reason', 'Reason'),
                 Column::badge('status', 'Status')->sortable(),

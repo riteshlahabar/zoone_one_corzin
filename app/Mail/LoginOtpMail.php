@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Support\BusinessName;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -38,7 +39,7 @@ final class LoginOtpMail extends Mailable
         // previews show subjects, so a code there is readable over a shoulder
         // or off a phone the owner has not unlocked.
         return new Envelope(
-            subject: 'Your ZOONE ONE sign-in code',
+            subject: 'Your '.BusinessName::current().' sign-in code',
         );
     }
 

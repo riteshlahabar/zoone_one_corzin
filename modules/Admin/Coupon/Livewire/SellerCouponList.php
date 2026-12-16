@@ -42,19 +42,19 @@ final class SellerCouponList extends DataTable
         return TableConfig::make('Seller coupons')
             ->columns([
                 Column::view('image', 'Image', 'admin::coupon.thumb')->notExportable(),
-                Column::text('seller.store_name', 'Store')->searchable(),
+                Column::text('seller.store_name', 'Store')->clamp()->searchable(),
                 Column::text('code', 'Code')->sortable()->searchable(),
-                Column::text('title', 'Title')->searchable(),
-                Column::badge('type', 'Type')->sortable(),
-                Column::badge('applies_to', 'Applies to')->sortable(),
+                Column::text('title', 'Title')->under('code')->searchable(),
+                Column::badge('type', 'Type')->under('offer')->sortable(),
+                Column::badge('applies_to', 'Applies to')->under('offer')->sortable(),
                 Column::text('offer', 'Offer'),
-                Column::money('min_order_paise', 'Min order')->sortable(),
+                Column::money('min_order_paise', 'Min order')->under('offer', 'Min order')->sortable(),
                 Column::dateTime('starts_at', 'Starts')->sortable(),
-                Column::dateTime('ends_at', 'Ends')->sortable(),
+                Column::dateTime('ends_at', 'Ends')->under('starts_at', 'to')->sortable(),
                 Column::number('used_count', 'Used')->sortable(),
-                Column::number('usage_limit', 'Limit')->sortable(),
+                Column::number('usage_limit', 'Limit')->under('used_count', 'of')->sortable(),
                 Column::boolean('is_active', 'Active')->sortable(),
-                Column::dateTime('blocked_at', 'Deactivated by admin')->sortable(),
+                Column::dateTime('blocked_at', 'Deactivated by admin')->under('is_active', 'Deactivated by admin')->sortable(),
             ])
             ->filters([
                 Filter::boolean('is_active', 'Active'),
