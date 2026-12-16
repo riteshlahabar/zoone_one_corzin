@@ -15,7 +15,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 final class RefundRequestRepository implements RefundRequestRepositoryContract
 {
-    private const RELATIONS = ['order', 'customer', 'seller', 'decidedBy', 'lines.orderLine'];
+    /** What RefundQuote reads, for the amount of a pending request. */
+    private const QUOTED = ['order.lines', 'order.refundRequests.lines'];
+
+    private const RELATIONS = [...self::QUOTED, 'customer', 'seller', 'decidedBy', 'lines.orderLine'];
 
     public function adminQuery(): Builder
     {
@@ -25,13 +28,13 @@ final class RefundRequestRepository implements RefundRequestRepositoryContract
     public function sellerQuery(int $sellerId): Builder
     {
         return $this->withRequested(RefundRequest::query()
-            ->with(['order', 'customer', 'lines.orderLine'])
+            ->with([...self::QUOTED, 'customer', 'lines.orderLine'])
             ->where('seller_id', $sellerId));
     }
 
     public function findForAdmin(int $id): ?RefundRequest
     {
-        return $this->withRequested(RefundRequest::query()->with([...self::RELATIONS, 'order.lines', 'order.refundRequests.lines.orderLine']))->find($id);
+        return $this->withRequested(RefundRequest::query()->with([...self::RELATIONS, 'order.refundRequests.lines.orderLine']))->find($id);
     }
 
     public function findForSeller(int $id, int $sellerId): ?RefundRequest

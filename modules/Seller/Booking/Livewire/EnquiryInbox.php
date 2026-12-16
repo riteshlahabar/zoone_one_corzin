@@ -28,6 +28,11 @@ final class EnquiryInbox extends DataTable
         $this->filters['tab'] = $this->tab($this->filters['tab'] ?? 'open');
     }
 
+    protected function openingFilters(): array
+    {
+        return ['tab' => 'open'];
+    }
+
     /** One of TABS, or blank for all of them — "all" in an old bookmark included. */
     private function tab(mixed $value): string
     {
@@ -39,7 +44,7 @@ final class EnquiryInbox extends DataTable
         return app(EnquiryRepositoryContract::class)->inboxQuery(
             (int) app(CurrentStore::class)->orFail()->id,
             $this->tab($this->filters['tab'] ?? '') ?: 'all',
-        )->reorder();
+        );
     }
 
     protected function tableConfig(): TableConfig

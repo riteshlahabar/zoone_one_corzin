@@ -47,6 +47,13 @@ interface ItemRepositoryContract
     public function findPubliclyListed(int $id): ?Item;
 
     /**
+     * The same gate without the stock: a sold-out listing still has its page,
+     * so a saved link says "Out of stock" instead of "not found". Never for a
+     * list or a basket.
+     */
+    public function findForItemPage(int $id): ?Item;
+
+    /**
      * More of the same store's publicly listed catalog in one category, for
      * the "you may also like" strip. Same filter as findPubliclyListed(), so
      * the strip cannot surface a row the detail screen would have 404'd.

@@ -29,7 +29,8 @@
                 <button type="button" class="btn btn-primary" disabled title="{{ $message }}"><i class="fa-solid fa-plus me-1"></i> Add Store</button>
             @endif
         </div>
-        <div class="card-body table-responsive">
+        <div class="card-body">
+            <div class="table-responsive crud-scroll">
             <table class="table align-middle mb-0">
                 <thead class="table-light">
                     <tr>
@@ -64,13 +65,13 @@
                                 @endif
                             </td>
                             <td class="crud-pinned">
-                                <div class="panel-row-buttons">
-                                    <a class="btn btn-xs btn-outline-info" href="{{ route('seller.stores.show', ['id' => $store->id]) }}" title="View">View</a>
-                                    <button type="button" class="btn btn-xs btn-outline-primary" wire:click="openStore({{ $store->id }}, 'edit')">Edit</button>
-                                    <button type="button" class="btn btn-xs btn-outline-secondary" wire:click="openStore({{ $store->id }}, 'listings')">Manage Listings</button>
-                                    <a class="btn btn-xs btn-{{ $store->is_published ? 'outline-warning' : 'success' }}" href="{{ route('seller.stores.show', ['id' => $store->id]) }}#publish">
-                                        {{ $store->is_published ? 'Unpublish' : 'Publish' }}
-                                    </a>
+                                @php($page = route('seller.stores.show', ['id' => $store->id]))
+                                <div class="action crud-row-actions" role="group" aria-label="Actions for {{ $store->store_name }}">
+                                    <a class="crud-row-action crud-row-action-view" href="{{ $page }}" title="View" aria-label="View"><i class="fa-solid fa-eye" aria-hidden="true"></i></a>
+                                    <button type="button" class="crud-row-action crud-row-action-edit" wire:click="openStore({{ $store->id }}, 'edit')" title="Edit" aria-label="Edit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
+                                    <button type="button" class="crud-row-action" wire:click="openStore({{ $store->id }}, 'listings')" title="Manage Listings" aria-label="Manage Listings"><i class="fa-solid fa-box" aria-hidden="true"></i></button>
+                                    @php($publish = $store->is_published ? 'Unpublish' : 'Publish')
+                                    <a class="crud-row-action" href="{{ $page }}#publish" title="{{ $publish }}" aria-label="{{ $publish }}"><i class="fa-solid {{ $store->is_published ? 'fa-circle-pause' : 'fa-circle-play' }}" aria-hidden="true"></i></a>
                                 </div>
                             </td>
                         </tr>
@@ -79,6 +80,7 @@
                     @endforelse
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 </div>

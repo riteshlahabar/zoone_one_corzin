@@ -7,9 +7,12 @@ namespace App\Models;
 use App\Enums\RefundReason;
 use App\Enums\RefundRequestStatus;
 use App\Enums\RefundRequestType;
+use App\Exceptions\RefundBlockedException;
 use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
+use App\Support\Refund\RefundQuote;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -93,6 +96,29 @@ class RefundRequest extends Model
     public function approvedAmount(): ?Money
     {
         return $this->approved_paise === null ? null : Money::fromPaise((int) $this->approved_paise);
+    }
+
+    /**
+     * The figure the refund lists show: what was given back once approved, what
+     * approving now would give back while pending (RefundQuote, delivery fee
+     * included when it ends the order), and else what was asked for.
+     */
+    public function refundFigure(): ?Money
+    {
+        if (! $this->isPending()) {
+            return $this->approvedAmount() ?? $this->requestedAmount();
+        }
+
+        try {
+            return RefundQuote::for($this->order, $this)->amount;
+        } catch (RefundBlockedException) {
+            return $this->requestedAmount(); // it cannot be approved as it stands
+        }
+    }
+
+    protected function refundFigurePaise(): Attribute
+    {
+        return Attribute::get(fn (): ?int => $this->refundFigure()?->toPaise());
     }
 
     /**

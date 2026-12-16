@@ -56,7 +56,7 @@
                     <ul class="list-unstyled mb-0">
                         @foreach ($booking->events->sortBy('id') as $event)
                             <li class="mb-2"><span class="f-w-600">{{ $event->kind->title() }}</span>
-                                <span class="f-light f-12">· {{ $event->actor->value === 'customer' ? 'customer' : 'you' }} · {{ IstDate::dateTime($event->created_at) }}</span>
+                                <span class="f-light f-12">· {{ $event->doneByFor(\App\Enums\BookingActor::Provider) ?? 'automatic' }} · {{ IstDate::dateTime($event->created_at) }}</span>
                                 @if ($event->note)<div class="f-12">{{ $event->note }}</div>@endif</li>
                         @endforeach
                     </ul>

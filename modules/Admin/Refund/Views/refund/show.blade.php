@@ -24,7 +24,7 @@
                         @foreach ([
                             'Request type' => $request->request_type->label(),
                             'Reason' => $request->reason->label(),
-                            'Requested' => $request->requestedAmount()?->format() ?? '—',
+                            ($request->isPending() ? 'Refund if approved' : 'Requested') => $request->refundFigure()?->format() ?? '—',
                             'Order total' => $order->grandTotal()->format(),
                             'Delivered' => IstDate::dateTime($order->delivered_at) ?: '—',
                             'Order status' => $order->statusLabel(),

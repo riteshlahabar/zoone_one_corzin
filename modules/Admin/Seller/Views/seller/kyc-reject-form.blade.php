@@ -12,7 +12,7 @@
     @error('documentReason')
         <div class="d-block invalid-feedback" data-crud-error>{{ $message }}</div>
     @enderror
-    <div class="d-flex gap-2 mt-2">
+    <div class="d-flex flex-wrap gap-2 mt-2">
         <button type="submit" class="btn btn-sm btn-danger">Reject document</button>
         <button type="button" class="btn btn-sm btn-light" wire:click="cancelRejectDocument">Cancel</button>
     </div>

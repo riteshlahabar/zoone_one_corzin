@@ -25,6 +25,24 @@ class BookingEvent extends Model
         ];
     }
 
+    /**
+     * Who did this, for one of the two parties to read: "you", "customer",
+     * "provider" or the marketplace's name. A payment is recorded by the
+     * system but made by the customer. Null for what happened by itself.
+     */
+    public function doneByFor(BookingActor $reader): ?string
+    {
+        $actor = $this->kind === BookingEventKind::Paid ? BookingActor::Customer : $this->actor;
+
+        return match ($actor) {
+            $reader => 'you',
+            BookingActor::Customer => 'customer',
+            BookingActor::Provider => 'provider',
+            BookingActor::Admin => $actor->label(),
+            BookingActor::System => null,
+        };
+    }
+
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);

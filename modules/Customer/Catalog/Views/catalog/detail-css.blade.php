@@ -32,7 +32,7 @@
 .product-info h1{font-family:var(--font-display);font-size:clamp(28px,3vw,38px);line-height:1.12;font-weight:800;color:var(--navy);letter-spacing:-1.3px;margin:18px 0 12px}
 .unit-line{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding-bottom:18px;border-bottom:1px solid var(--line)}
 .unit-line b{color:var(--navy)}
-.price-row{display:flex;align-items:baseline;gap:12px;margin-top:18px}
+.price-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-top:18px}
 .detail-price{font-family:var(--font-display);font-size:34px;font-weight:800;color:var(--navy);letter-spacing:-1px}
 .tax-note{font-size:11px;color:var(--muted);margin-top:5px}
 .stock-note{margin-top:14px;font-size:12px;font-weight:800;color:var(--green)}
@@ -127,7 +127,7 @@
 .returns-box button{border:0;background:none;padding:0;color:var(--purple);font-weight:800;font-size:12px}
 
 @media(max-width:900px){
-    .product-layout{grid-template-columns:1fr;gap:20px}
+    .product-layout{grid-template-columns:minmax(0,1fr);gap:20px}
     .gallery{position:relative;top:auto}
     .main-photo{min-height:400px}
     .main-photo img{height:350px}

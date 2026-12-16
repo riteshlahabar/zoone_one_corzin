@@ -212,15 +212,22 @@
                             <span>Commission given back</span>
                             <span>{{ $part->commission->format() }}</span>
                         </div>
+                    @elseif ($order->endedWithoutEarning())
+                        <div class="d-flex justify-content-between text-danger">
+                            <span>{{ $order->status === OrderStatus::Refunded ? 'Given back with the refund' : 'Not earned: order '.strtolower($order->statusLabel()) }}</span>
+                            <span>&minus; {{ $order->sellerPayout()->format() }}</span>
+                        </div>
                     @endif
                     <hr class="my-2">
                     <div class="d-flex justify-content-between f-w-600">
-                        <span>Payout{{ $part ? ' after refund' : '' }}</span>
+                        <span>Payout{{ $part || $order->status === OrderStatus::Refunded ? ' after refund' : '' }}</span>
                         <span>{{ $order->netPayout()->format() }}</span>
                     </div>
                     <p class="f-light f-12 mb-0 mt-3">
                         @if ($order->isPayoutEligible())
                             Delivered, so this counts towards your next settlement.
+                        @elseif ($order->endedWithoutEarning())
+                            Nothing is paid out for this order.
                         @else
                             Counts towards a settlement only once the order is delivered.
                         @endif

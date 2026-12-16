@@ -14,7 +14,7 @@
             <div>
                 <a class="brand brand-logo footer-brand-logo" href="{{ route('customer.home') }}"
                     aria-label="{{ $business->business_name }} home">
-                    <img src="{{ $business->logo_path ? route('customer.brand.logo') : asset('assets/customer/zoone-one-logo.webp') }}"
+                    <img src="{{ $business->logoUrl() }}"
                         alt="{{ $business->business_name }}">
                 </a>
                 <p style="max-width:290px">Discover local stores, shop products, book services and explore

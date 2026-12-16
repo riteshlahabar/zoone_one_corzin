@@ -48,8 +48,9 @@
                 <div class="updates">
                     <h2 style="margin-bottom:7px">Booking activity</h2>
                     @foreach ($booking->events->sortBy('id') as $event)
+                        @php($by = $event->doneByFor(\App\Enums\BookingActor::Customer))
                         <div class="event"><div class="event-icon">&check;</div>
-                            <div><strong>{{ $event->kind->title() }}</strong><p>{{ $event->actor === \App\Enums\BookingActor::Customer ? 'By you' : 'By the provider' }}{{ $event->note ? ' · '.$event->note : '' }}</p></div>
+                            <div><strong>{{ $event->kind->title() }}</strong><p>{{ match ($by) { null => 'Automatic', 'provider' => 'By the provider', default => 'By '.$by } }}{{ $event->note ? ' · '.$event->note : '' }}</p></div>
                             <time>{{ \App\Support\IstDate::dateTime($event->created_at) }}</time></div>
                     @endforeach
                     @if (! $booking->status->isTerminal())

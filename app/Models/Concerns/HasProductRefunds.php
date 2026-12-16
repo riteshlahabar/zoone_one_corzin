@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\Concerns;
 
+use App\Enums\CommissionStage;
 use App\Enums\OrderStatus;
 use App\Enums\RefundRequestStatus;
 use App\Models\RefundRequest;
@@ -77,13 +78,27 @@ trait HasProductRefunds
         return $this->itemsTotal()->subtract($this->discount())->subtract($this->partRefund()?->amount ?? Money::zero());
     }
 
+    /** Rejected, cancelled or refunded whole: the store keeps nothing of it, as in its wallet. */
+    public function endedWithoutEarning(): bool
+    {
+        return $this->status->commissionStage() === CommissionStage::NotEarned;
+    }
+
     public function netCommission(): Money
     {
+        if ($this->endedWithoutEarning()) {
+            return Money::zero();
+        }
+
         return $this->commissionTotal()->subtract($this->partRefund()?->commission ?? Money::zero());
     }
 
     public function netPayout(): Money
     {
+        if ($this->endedWithoutEarning()) {
+            return Money::zero();
+        }
+
         return $this->sellerPayout()->subtract($this->partRefund()?->storeShare ?? Money::zero());
     }
 }
