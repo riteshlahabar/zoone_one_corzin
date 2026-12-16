@@ -39,8 +39,8 @@
         ['icon' => '&#9962;', 'title' => 'Restaurants', 'text' => 'Food and dining around you', 'type' => 'restaurant'],
         ['icon' => '&#9889;', 'title' => 'EV Charging', 'text' => 'Charging stations for electric vehicles', 'type' => 'ev'],
     ];
-    $near = $nearbyPoint === null ? null : $nearbyPoint['lat'].','.$nearbyPoint['lng'];
-    $mapSrc = 'https://www.google.com/maps?q='.rawurlencode($near !== null ? 'places near '.$near : ($locationLabel === null ? 'India' : $locationLabel.', India')).'&z='.($near !== null ? 14 : ($locationLabel === null ? 5 : 13)).'&output=embed';
+    $near = $nearbyPoint['near'] ?? null;
+    $mapSrc = 'https://www.google.com/maps?q='.rawurlencode($near === null ? 'India' : 'places near '.$near).'&z='.($near === null ? 5 : 14).'&output=embed';
 @endphp
 
 <section class="nearby" id="nearby" data-near="{{ $near }}">

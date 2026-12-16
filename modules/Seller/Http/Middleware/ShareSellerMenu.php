@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Http\Middleware;
 
-use App\Support\KycRequirement;
+use App\Support\SellerPanelAccess;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
@@ -26,12 +26,14 @@ final class ShareSellerMenu
         $seller = app(CurrentStore::class)->get();
 
         View::share([
-            'panelMenu' => $this->menu->for($seller, $seller !== null && app(KycRequirement::class)->allowsTrading($seller)),
+            'panelMenu' => $this->menu->for($seller, $seller !== null && app(SellerPanelAccess::class)->allowsStore($seller)),
             'panelHome' => 'seller.dashboard',
             'panelTitle' => 'Seller',
             'panelLabel' => $seller?->store_name ?? 'Seller panel',
             'logoutRoute' => 'seller.logout',
             'panelSeller' => $seller,
+            // EnsureSellerApproved fills this on the store screens.
+            'panelNotice' => null,
         ]);
 
         return $next($request);

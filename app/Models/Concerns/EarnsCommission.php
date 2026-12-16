@@ -50,9 +50,10 @@ trait EarnsCommission
      * names come from the repositories, never from a request.
      *
      * @param  array<string, string|Expression>  $columns  alias => stored column, or a figure worked out in SQL
+     * @param  ?Builder  $alsoEmpty  ids of further rows with nothing to show yet
      */
     #[Scope]
-    protected function withShown(Builder $query, array $columns): void
+    protected function withShown(Builder $query, array $columns, ?Builder $alsoEmpty = null): void
     {
         $nothing = array_column(array_filter(
             $this->getCasts()['status']::cases(),
@@ -61,16 +62,20 @@ trait EarnsCommission
         $grammar = $query->getQuery()->getGrammar();
         $marks = implode(', ', array_fill(0, count($nothing), '?'));
 
+        $orEmpty = $alsoEmpty === null ? '' : sprintf(' OR %s IN (%s)', $grammar->wrap($query->qualifyColumn('id')), $alsoEmpty->toSql());
+        $bindings = [...$nothing, ...($alsoEmpty?->getBindings() ?? [])];
+
         $query->select($query->qualifyColumn('*'));
 
         foreach ($columns as $alias => $column) {
             $query->selectRaw(sprintf(
-                'CASE WHEN %s IN (%s) THEN NULL ELSE %s END as %s',
+                'CASE WHEN %s IN (%s)%s THEN NULL ELSE %s END as %s',
                 $grammar->wrap($query->qualifyColumn('status')),
                 $marks,
+                $orEmpty,
                 $grammar->wrap(is_string($column) ? $query->qualifyColumn($column) : $column),
                 $grammar->wrap($alias),
-            ), $nothing);
+            ), $bindings);
         }
     }
 

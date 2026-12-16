@@ -42,7 +42,11 @@ final class BookingRepository implements BookingRepositoryContract
     public function reportQuery(): Builder
     {
         return Booking::query()
-            ->withShown(['shown_commission' => 'commission', 'shown_payout' => 'seller_payout'])
+            ->withShown(
+                ['shown_commission' => 'commission', 'shown_payout' => 'seller_payout'],
+                // No commission is known until the customer accepts a quoted price.
+                Booking::query()->awaitingPrice()->select('bookings.id'),
+            )
             ->with(['seller:id,seller_account_id,is_published,store_name', 'service:id,kind,price_type']);
     }
 

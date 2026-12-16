@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Smoke\Booking;
 
 use App\Actions\Booking\CancelBookingAction;
+use App\Actions\Booking\CompleteBookingAction;
 use App\Actions\Booking\ConfirmBookingAction;
 use App\Actions\Booking\ProposeBookingChangeAction;
+use App\Actions\Booking\StartBookingAction;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Booking;
@@ -57,6 +59,38 @@ final class BookingPaymentWordingSmokeTest extends TestCase
         $this->customerPage($booking)->assertSee('Nothing charged')->assertDontSee('refunded');
         $this->providerPage($booking)->assertSee('Nothing was collected')->assertDontSee('Collect after service');
         $this->adminPage($booking)->assertSee('Nothing was collected');
+    }
+
+    /** "Next step" on the provider's screen, at every status. */
+    public function test_the_next_step_text_is_true_at_every_status(): void
+    {
+        $later = 'your share reaches your wallet when you complete the job';
+        $decline = 'Decline with a reason';
+
+        $booking = $this->paidOnlineBooking();
+        $this->providerPage($booking)->assertSee($later)->assertSee($decline);
+
+        $booking = app(ConfirmBookingAction::class)->handle($booking);
+        $this->providerPage($booking)->assertSee($later)->assertDontSee($decline);
+
+        $booking = app(StartBookingAction::class)->handle($booking);
+        $this->providerPage($booking)->assertSee($later)->assertDontSee($decline);
+
+        $booking = app(CompleteBookingAction::class)->handle($booking);
+        $this->providerPage($booking)->assertDontSee($later)->assertDontSee($decline)
+            ->assertSee('your share was added to your wallet');
+
+        $cancelled = app(CancelBookingAction::class)->handle($this->paidOnlineBooking('13:00'), 'Booked by mistake');
+        $this->providerPage($cancelled)->assertDontSee($later)->assertDontSee($decline)
+            ->assertSeeInOrder(['Next step', 'was refunded']);
+    }
+
+    public function test_a_finished_pay_after_service_booking_does_not_ask_to_decline(): void
+    {
+        $booking = app(CompleteBookingAction::class)->handle(app(StartBookingAction::class)->handle($this->confirmedBooking()));
+
+        $this->providerPage($booking)->assertDontSee('Decline with a reason')
+            ->assertSee('commission was taken from your wallet');
     }
 
     public function test_an_unpaid_online_booking_says_no_payment_was_received(): void

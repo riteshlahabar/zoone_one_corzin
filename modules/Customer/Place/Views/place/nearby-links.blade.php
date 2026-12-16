@@ -22,7 +22,7 @@
                 <div class="place-type">Near {{ $point['label'] }}</div>
                 <div class="place-actions">
                     <a class="directions" target="_blank" rel="nofollow noopener noreferrer"
-                        href="{{ \App\Places\GoogleMapsLinks::search($linkType->tabLabel(), $point['lat'], $point['lng']) }}">Open in <span translate="no">Google Maps</span> &#8599;</a>
+                        href="{{ \App\Places\GoogleMapsLinks::search($linkType->tabLabel(), $point['area']) }}">Open in <span translate="no">Google Maps</span> &#8599;</a>
                     @if ($placeType === null)
                         <button type="button" wire:click="selectType('{{ $linkType->value }}')">Show on this page's map</button>
                     @endif

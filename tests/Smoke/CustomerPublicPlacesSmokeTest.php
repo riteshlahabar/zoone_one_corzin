@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
+use App\Support\CustomerLocation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Modules\Customer\Place\Livewire\NearbyPlaces;
+use Modules\Customer\Shell\Livewire\LocationPicker;
 use Tests\Smoke\Concerns\FakesGooglePlaces;
 use Tests\TestCase;
 
@@ -95,7 +97,7 @@ final class CustomerPublicPlacesSmokeTest extends TestCase
 
         $this->get(route('customer.places'))->assertOk()
             ->assertSeeText('See these places on Google Maps')
-            ->assertSee('https://www.google.com/maps/search/?api=1&amp;query=Hospitals+near+18.5204%2C73.8567', false)
+            ->assertSee('https://www.google.com/maps/search/?api=1&amp;query=Hospitals+near+411001%2C+Pune%2C+Maharashtra', false)
             ->assertSee('query=Petrol+Pumps+near+', false)
             ->assertSee('query=Parking+near+', false)
             ->assertSee('output=embed', false)
@@ -104,9 +106,34 @@ final class CustomerPublicPlacesSmokeTest extends TestCase
             ->assertDontSeeText('Open now');
 
         $this->get(route('customer.places', ['type' => 'atm']))->assertOk()
-            ->assertSee('https://www.google.com/maps?q=ATM+near+18.5204%2C73.8567', false)
+            ->assertSee('https://www.google.com/maps?q=ATM+near+411001%2C+Pune%2C+Maharashtra', false)
             ->assertSee('query=ATMs+near+', false)
             ->assertDontSee('query=Petrol+Pumps', false);
+
+        Http::assertNothingSent();
+    }
+
+    /** GPS is matched to a pincode by the header picker, so it searches by that pincode's name too. */
+    public function test_a_gps_location_searches_by_the_matched_pincode(): void
+    {
+        config(['places.google.key' => '']);
+        Livewire::test(LocationPicker::class)->call('useCoordinates', 18.5204, 73.8567);
+
+        $this->get(route('customer.places', ['type' => 'hospital']))->assertOk()
+            ->assertSee('maps?q=Hospital+near+411001%2C+Pune%2C+Maharashtra', false)
+            ->assertSee('data-near=" near 411001, Pune, Maharashtra"', false);
+    }
+
+    /** No point to measure from: the links and the map still work, and no list is bought. */
+    public function test_a_pincode_without_a_point_still_searches_the_right_area(): void
+    {
+        Http::fake();
+        app(CustomerLocation::class)->set('799999');
+
+        $this->get(route('customer.places', ['type' => 'hospital']))->assertOk()
+            ->assertSee('maps?q=Hospital+near+799999%2C+India', false)
+            ->assertSee('query=Hospitals+near+799999%2C+India', false)
+            ->assertDontSeeText('Where should we look?')->assertDontSeeText('Try again');
 
         Http::assertNothingSent();
     }

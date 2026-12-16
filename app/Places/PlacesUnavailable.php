@@ -31,6 +31,12 @@ final class PlacesUnavailable extends RuntimeException
         return new self("You've searched a lot in the last minute. Wait a moment, or open Google Maps instead.", true);
     }
 
+    /** The pincode has no point on the map yet, so nothing can be measured from it. */
+    public static function noCoordinates(): self
+    {
+        return self::notConfigured();
+    }
+
     /** No key set: the normal, quiet state of a site that has not bought the list. */
     public static function notConfigured(): self
     {

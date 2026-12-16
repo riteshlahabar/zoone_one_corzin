@@ -15,7 +15,8 @@
         </div>
     @endif
 
-    @if ($kycState !== null)
+    {{-- While a compulsory paper is checked again, the layout's own notice says the store is hidden. --}}
+    @if ($kycState !== null && ($panelNotice ?? null) === null)
         {{-- Informative, not alarming: an approved store already passed the
              compulsory KYC check (App\Support\KycRequirement). --}}
         <div class="alert alert-light-info d-flex align-items-start gap-2" role="status">

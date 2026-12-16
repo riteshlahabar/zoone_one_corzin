@@ -45,7 +45,7 @@ final class PublicPlaceDetails extends Component
 
         $centroid = app(CustomerLocation::class)->point();
 
-        if ($centroid !== null) {
+        if ($centroid?->lat !== null && $centroid->lng !== null) {
             $place = $place->withDistance(Haversine::kilometres((float) $centroid->lat, (float) $centroid->lng, $place->lat, $place->lng));
         }
 

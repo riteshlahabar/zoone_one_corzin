@@ -9,7 +9,7 @@
 --}}
 @php
     $what = $placeType?->tabLabel() ?? 'Places';
-    $near = $point === null ? null : sprintf(' near %.4F,%.4F', $point['lat'], $point['lng']);
+    $near = $point === null ? null : \App\Places\GoogleMapsLinks::near($point['area']);
 @endphp
 <section class="public-results" id="place-results" x-data="{ view: 'list' }">
     <div class="main-layout">
@@ -18,7 +18,7 @@
                 <div class="map-label">&#8982; Map preview <span>&bull; {{ $what }} near you</span></div>
                 <iframe title="Map of {{ \App\Support\FieldLabel::midSentence($what) }} near you" loading="lazy"
                     referrerpolicy="no-referrer-when-downgrade"
-                    src="{{ \App\Places\GoogleMapsLinks::searchEmbed($placeType?->label() ?? 'places', $point['lat'], $point['lng']) }}"></iframe>
+                    src="{{ \App\Places\GoogleMapsLinks::searchEmbed($placeType?->label() ?? 'places', $point['area']) }}"></iframe>
             @else
                 <div class="map-empty">
                     <b>Your map appears here</b>
@@ -110,7 +110,7 @@
 
             @if ($point !== null)
                 <a class="map-search" target="_blank" rel="nofollow noopener noreferrer"
-                    href="{{ \App\Places\GoogleMapsLinks::search($what, $point['lat'], $point['lng']) }}"
+                    href="{{ \App\Places\GoogleMapsLinks::search($what, $point['area']) }}"
                     data-what="{{ $what }}" data-near="{{ $near }}"
                     :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(($wire.search || $el.dataset.what) + $el.dataset.near)">
                     Search <span x-text="$wire.search ? '“' + $wire.search + '”' : {{ \Illuminate\Support\Js::from(\App\Support\FieldLabel::midSentence($what)) }}">{{ \App\Support\FieldLabel::midSentence($what) }}</span>

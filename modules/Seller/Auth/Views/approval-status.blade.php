@@ -55,6 +55,7 @@
             @include('seller-account::partials.kyc-requirement', [
                 'requirements' => $requirements,
                 'canTrade' => $state === 'approved',
+                'rechecking' => $state === 'recheck',
                 'showUploadLink' => $state !== 'approved',
             ])
 

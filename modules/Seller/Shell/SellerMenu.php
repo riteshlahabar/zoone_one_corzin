@@ -6,7 +6,6 @@ namespace Modules\Seller\Shell;
 
 use App\Models\Seller;
 use App\Repositories\Contracts\OrderRepositoryContract;
-use App\Support\KycRequirement;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -31,8 +30,8 @@ final class SellerMenu
     ) {}
 
     /**
-     * @param  bool  $mayTrade  KycRequirement::allowsTrading() — approved AND
-     *                          KYC verified — worked out by the caller.
+     * @param  bool  $mayTrade  SellerPanelAccess::allowsStore() — approved, with KYC
+     *                          verified or being checked again — from the caller.
      * @return list<array<string, mixed>>
      */
     public function for(?Seller $seller, bool $mayTrade): array

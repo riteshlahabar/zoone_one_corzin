@@ -39,6 +39,14 @@
 
                 <div class="container-fluid">
                     @include('cuba.layouts.flash')
+                    {{-- A standing notice a panel shares with its screens (seller: KYC being checked again). --}}
+                    @if ($panelNotice ?? null)
+                        <div class="alert alert-light-warning d-flex flex-wrap align-items-center gap-3" role="status" data-panel-notice>
+                            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                            <span class="flex-grow-1" style="flex-basis:260px">{{ $panelNotice['message'] }}</span>
+                            <a class="btn btn-warning btn-sm" href="{{ $panelNotice['url'] }}">{{ $panelNotice['label'] }}</a>
+                        </div>
+                    @endif
                 </div>
 
                 @yield('main_content')

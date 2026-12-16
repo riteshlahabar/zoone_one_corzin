@@ -6,6 +6,7 @@ namespace Modules\Customer\Catalog\Livewire;
 
 use App\Actions\Cart\AddToCartAction;
 use App\Actions\Engagement\RecordItemViewAction;
+use App\Enums\ItemKind;
 use App\Enums\UserRole;
 use App\Exceptions\CartLineDeniedException;
 use App\Models\CartLine;
@@ -67,6 +68,13 @@ final class ItemDetail extends Component
         // unpublished item or a suspended store's row exists at all.
         $item = $this->item();
         abort_if($item === null, 404);
+
+        // A service has its own page, where the date and slot are chosen.
+        if ($item->kind === ItemKind::Service) {
+            $this->redirect($item->publicUrl());
+
+            return;
+        }
 
         $this->recordView($item);
 

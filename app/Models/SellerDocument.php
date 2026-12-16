@@ -20,6 +20,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['seller_account_id', 'seller_id', 'type', 'original_name', 'path', 'mime', 'size_bytes'])]
 class SellerDocument extends Model
 {
+    /** The label the account history records for a checked paper (SellerPanelAccess reads it back). */
+    public const VERIFIED_LABEL = 'Verified';
+
     protected function casts(): array
     {
         return [
@@ -50,7 +53,7 @@ class SellerDocument extends Model
     public function statusLabel(): string
     {
         return match (true) {
-            $this->isVerified() => 'Verified',
+            $this->isVerified() => self::VERIFIED_LABEL,
             $this->isRejected() => 'Rejected',
             default => 'Awaiting check',
         };
