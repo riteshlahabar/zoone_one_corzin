@@ -28,6 +28,9 @@ final class StoreZoneForm extends StoreSettingsForm
 
     protected function formConfig(): FormConfig
     {
+        // A pincode new to our list has no location yet, so neither has the store.
+        $placed = $this->store()->hasLocation();
+
         $form = FormConfig::make('Delivery zone')
             ->subtitle(($this->sellsServices() ? 'Where your shop is on the map.' : 'How customers get their order, and where your shop is on the map.')
                 .' Where you sell is set on My store → Sales coverage.');
@@ -46,11 +49,11 @@ final class StoreZoneForm extends StoreSettingsForm
             ->section('Shop location', [
                 // step=any: a coordinate is seven decimal places, and the
                 // browser default of 1 makes the spinner useless.
-                Field::number('lat', 'Latitude')->required()->width(6)
+                Field::number('lat', 'Latitude')->required($placed)->width(6)
                     ->step('any')->placeholder('18.5204303'),
-                Field::number('lng', 'Longitude')->required()->width(6)
+                Field::number('lng', 'Longitude')->required($placed)->width(6)
                     ->step('any')->placeholder('73.8567437')
-                    ->hint('Open your shop in Google Maps, long-press the pin and paste the two numbers it shows.'),
+                    ->hint(($placed ? '' : 'Optional: your shop has no map location yet, so customers see no distance. ').'Open your shop in Google Maps, long-press the pin and paste the two numbers it shows.'),
             ])
             ->submitLabel('Save zone')
             ->cancelRoute('seller.dashboard');
@@ -73,8 +76,8 @@ final class StoreZoneForm extends StoreSettingsForm
                 // Both off would leave a store with no way to hand over an order.
                 'form.offers_pickup' => ['boolean', 'accepted_if:form.offers_delivery,false'],
             ]),
-            'form.lat' => ['required', 'numeric', 'between:-90,90'],
-            'form.lng' => ['required', 'numeric', 'between:-180,180'],
+            'form.lat' => [$this->store()->hasLocation() ? 'required' : 'nullable', 'required_with:form.lng', 'numeric', 'between:-90,90'],
+            'form.lng' => [$this->store()->hasLocation() ? 'required' : 'nullable', 'required_with:form.lat', 'numeric', 'between:-180,180'],
         ];
     }
 
@@ -83,6 +86,8 @@ final class StoreZoneForm extends StoreSettingsForm
         return [
             'form.offers_pickup.accepted_if' => 'Turn on home delivery, pickup or both — customers need a way to get their order.',
             'form.lat.required' => 'Enter your shop latitude so customers nearby can find you.',
+            'form.lat.required_with' => 'Enter the latitude too: a location needs both numbers.',
+            'form.lng.required_with' => 'Enter the longitude too: a location needs both numbers.',
             'form.lat.numeric' => 'Latitude must be a number, like 18.5204303.',
             'form.lat.between' => 'Latitude must be between -90 and 90.',
             'form.lng.required' => 'Enter your shop longitude so customers nearby can find you.',

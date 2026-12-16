@@ -105,7 +105,7 @@ final class StoreProfileForm extends StoreSettingsForm
             // One definition of this regex in the app — App\Support\Pincode.
             // The store's pincode is what the customer-side location filter
             // falls back to, so the two must agree on what a pincode is.
-            'form.pincode' => ['required', Pincode::RULE, Rule::exists('pincodes', 'pincode')],
+            'form.pincode' => ['required', Pincode::RULE],
             'form.return_policy' => ['nullable', 'string', 'max:2000'],
         ];
     }
@@ -129,7 +129,6 @@ final class StoreProfileForm extends StoreSettingsForm
             'form.state.in' => 'Choose a state or union territory from the list.',
             'form.pincode.required' => 'Please enter the 6-digit pincode.',
             'form.pincode.regex' => Pincode::MESSAGE,
-            'form.pincode.exists' => 'That pincode is not in our list yet. Check the 6 digits; if they are right, ask ZooneOne to add it.',
             'form.return_policy.max' => 'Keep the return policy under 2000 characters.',
         ];
     }

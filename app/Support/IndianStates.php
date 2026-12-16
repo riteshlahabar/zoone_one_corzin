@@ -32,6 +32,8 @@ final class IndianStates
         'new delhi' => 'Delhi',
         'dadra and nagar haveli' => 'Dadra and Nagar Haveli and Daman and Diu',
         'daman and diu' => 'Dadra and Nagar Haveli and Daman and Diu',
+        'andaman and nicobar' => 'Andaman and Nicobar Islands',
+        'chattisgarh' => 'Chhattisgarh',
         'the dadra and nagar haveli and daman and diu' => 'Dadra and Nagar Haveli and Daman and Diu',
     ];
 

@@ -6,7 +6,9 @@ namespace Modules\Customer\Search\Livewire;
 
 use App\Enums\BusinessType;
 use App\Models\Item;
+use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Repositories\Contracts\StorefrontSearchRepositoryContract;
+use App\Support\Pincode;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -25,6 +27,9 @@ use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
  * Without `in` it shows the first few of every group; with it, one group,
  * paginated. A new term or group is a new page load, so the URL is the state:
  * it can be shared and the back button works.
+ *
+ * A pincode in the box is not a word to look for: it lists every store that
+ * sells there with their products, food and services.
  */
 #[Layout('customer::layouts.app')]
 #[Title('Search | ZOONE ONE')]
@@ -56,7 +61,12 @@ final class SearchResults extends Component
     {
         $searchable = mb_strlen($this->term) >= SearchCriteria::MIN_LENGTH;
 
+        $pincode = SearchCriteria::pincodeIn($this->term);
+
         return view('customer::search.results', [
+            'searchedPincode' => $pincode,
+            'noSeller' => $pincode !== null && app(ServingStoreRepositoryContract::class)->idsServingPincode($pincode) === []
+                ? Pincode::noSellerMessage($pincode) : null,
             'searchable' => $searchable,
             'groups' => SearchCriteria::GROUPS,
             'results' => $searchable ? $this->results($search) : [],
@@ -80,9 +90,12 @@ final class SearchResults extends Component
     {
         $type = BusinessType::tryFrom($group);
 
+        $pincode = SearchCriteria::pincodeIn($this->term);
+        // An empty term matches every name, so only the pincode narrows.
+        [$term, $servesPincode] = $pincode === null ? [$this->term, $this->locationPincode()] : ['', $pincode];
         $query = $type === null
-            ? $search->storesQuery($this->term, $this->locationPincode())
-            : $search->itemsQuery($type, $this->term, $this->locationPincode());
+            ? $search->storesQuery($term, $servesPincode)
+            : $search->itemsQuery($type, $term, $servesPincode);
 
         $rows = $this->group === ''
             ? $query->paginate(self::PREVIEW, page: 1)

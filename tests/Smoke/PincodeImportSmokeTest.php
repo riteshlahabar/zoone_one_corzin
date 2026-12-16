@@ -45,26 +45,28 @@ final class PincodeImportSmokeTest extends TestCase
 
     public function test_an_all_india_store_is_reachable_from_a_pincode_not_in_the_list(): void
     {
-        $this->picker()->assertHasErrors('pincode')->assertSee('Pincode 560001 is not in our list yet');
-        $this->assertNull(session(CustomerLocation::SESSION_KEY));
+        $this->picker()->assertHasNoErrors();
+        $this->get(route('customer.stores'))->assertOk()
+            ->assertSeeText('No seller is available for pincode 560001 yet.')->assertDontSeeText('Smoke Kitchen');
 
         $this->store->forceFill(['covers_all_india' => true])->save();
 
         $this->picker()->assertHasNoErrors();
         $this->assertSame('560001', session(CustomerLocation::SESSION_KEY));
-        $this->get(route('customer.stores'))->assertOk()->assertSeeText('Smoke Kitchen');
+        $this->get(route('customer.stores'))->assertOk()
+            ->assertSeeText('Smoke Kitchen')->assertDontSeeText('No seller is available');
     }
 
-    public function test_the_product_page_does_not_guess_about_an_unknown_pincode(): void
+    public function test_the_product_page_answers_the_same_for_a_pincode_not_in_the_list(): void
     {
         $item = $this->makePublishedItem('Family pack');
 
         Livewire::test(ItemDetail::class, ['id' => $item->id])
             ->set('activeTab', 'delivery')
             ->set('pincode', '560001')->call('checkDelivery')
-            ->assertSee('Pincode 560001 is not in our list yet')->assertDontSee('does not deliver to')
+            ->assertHasNoErrors()->assertSee('does not deliver to 560001')
             ->set('pincode', '110001')->call('checkDelivery')
-            ->assertSee('does not deliver to 110001')->assertDontSee('is not in our list yet');
+            ->assertSee('does not deliver to 110001');
     }
 
     /** data.gov.in layout: one row per post office, BOM, capitals, NA coordinates. */
@@ -86,10 +88,12 @@ final class PincodeImportSmokeTest extends TestCase
         $this->artisan('pincodes:import', ['file' => $this->file])->assertSuccessful();
         $this->artisan('pincodes:import', ['file' => $this->file])->assertSuccessful();
 
-        $this->assertSame(19500 + 11, PincodeCentroid::query()->count());
+        $this->assertSame(19500 + 1 + 11, PincodeCentroid::query()->count());
         $row = PincodeCentroid::query()->findOrFail('560001');
         $this->assertSame(['Bengaluru Urban', 'Karnataka'], [$row->city, $row->state]);
-        $this->assertNull(PincodeCentroid::query()->find('600001'), 'A row without coordinates is skipped.');
+        $unplaced = PincodeCentroid::query()->findOrFail('600001');
+        $this->assertSame('Chennai', $unplaced->city);
+        $this->assertFalse($unplaced->hasLocation(), 'Listed without a location, never at 0,0.');
         $this->picker()->assertHasNoErrors();
     }
 

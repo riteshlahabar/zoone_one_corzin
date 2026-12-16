@@ -34,8 +34,14 @@
                     @if ($searchable)
                         <h1>Results for &ldquo;{{ $term }}&rdquo;</h1>
                         <p>
-                            From approved local stores
-                            {{ $locationLabel !== null ? 'that reach pincode '.$locationLabel : 'on ZOONE ONE' }}.
+                            @if ($noSeller !== null)
+                                You searched by pincode.
+                            @elseif ($searchedPincode !== null)
+                                Stores that sell to pincode {{ $searchedPincode }}, with their products, food and services.
+                            @else
+                                From approved local stores
+                                {{ $locationLabel !== null ? 'that reach pincode '.$locationLabel : 'on ZOONE ONE' }}.
+                            @endif
                         </p>
                     @else
                         <h1>Search ZOONE ONE</h1>
@@ -97,9 +103,15 @@
                 </section>
             @empty
                 <div class="empty-note">
-                    Nothing matches &ldquo;{{ $term }}&rdquo;{{ $group === '' ? '' : ' in '.$groups[$group] }}.
-                    Check the spelling or try a shorter word.
-                    @if ($locationLabel !== null)
+                    @if ($noSeller !== null)
+                        {{ $noSeller }}
+                    @elseif ($searchedPincode !== null)
+                        The stores that sell to pincode {{ $searchedPincode }} have nothing in {{ $groups[$group] ?? 'this list' }} yet.
+                    @else
+                        Nothing matches &ldquo;{{ $term }}&rdquo;{{ $group === '' ? '' : ' in '.$groups[$group] }}.
+                        Check the spelling or try a shorter word.
+                    @endif
+                    @if ($searchedPincode === null && $locationLabel !== null)
                         Only stores that reach pincode {{ $locationLabel }} are searched; choose
                         &ldquo;Show everywhere&rdquo; in the location box at the top to search every store.
                     @endif

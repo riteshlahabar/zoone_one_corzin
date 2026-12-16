@@ -46,7 +46,7 @@
         <div class="mapbox" aria-hidden="true">&#8982; Store location</div>
         <div class="side-cta">
             <a class="btn primary" target="_blank" rel="noopener noreferrer"
-                href="https://www.google.com/maps/search/?api=1&amp;query={{ urlencode($store->lat.','.$store->lng) }}">
+                href="https://www.google.com/maps/search/?api=1&amp;query={{ urlencode($store->mapQuery()) }}">
                 Get directions &#8599;
             </a>
         </div>

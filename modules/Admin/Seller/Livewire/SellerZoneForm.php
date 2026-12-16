@@ -31,6 +31,10 @@ class SellerZoneForm extends ResourceForm
     #[Locked]
     public bool $sellsServices = false;
 
+    /** A store whose pincode has no location yet has none either: it is not demanded. */
+    #[Locked]
+    public bool $hasLocation = false;
+
     public function mount(int $id): void
     {
         $seller = app(SellerRepositoryContract::class)->find($id);
@@ -38,6 +42,7 @@ class SellerZoneForm extends ResourceForm
 
         $this->sellerId = $seller->id;
         $this->storeName = $seller->store_name;
+        $this->hasLocation = $seller->hasLocation();
         $this->sellsServices = ! SellerItemKinds::allows($seller, ItemKind::Product);
         $this->form = $this->blankForm();
 
@@ -57,10 +62,10 @@ class SellerZoneForm extends ResourceForm
         return FormConfig::make("Zone and trading — {$this->storeName}")
             ->subtitle('Where the store sells is the seller\'s own Sales coverage. These coordinates place it on the map.')
             ->section('Shop location', [
-                Field::text('lat', 'Latitude')->required()->width(6)
+                Field::text('lat', 'Latitude')->required($this->hasLocation)->width(6)
                     ->placeholder('18.5204303')
                     ->hint('Copy it from Google Maps: press and hold on the shop, then paste the first number it shows.'),
-                Field::text('lng', 'Longitude')->required()->width(6)
+                Field::text('lng', 'Longitude')->required($this->hasLocation)->width(6)
                     ->placeholder('73.8567437'),
             ])
             ->section('Trading', [
@@ -79,8 +84,8 @@ class SellerZoneForm extends ResourceForm
     protected function rules(): array
     {
         return [
-            'form.lat' => ['required', 'numeric', 'between:-90,90'],
-            'form.lng' => ['required', 'numeric', 'between:-180,180'],
+            'form.lat' => [$this->hasLocation ? 'required' : 'nullable', 'required_with:form.lng', 'numeric', 'between:-90,90'],
+            'form.lng' => [$this->hasLocation ? 'required' : 'nullable', 'required_with:form.lat', 'numeric', 'between:-180,180'],
             'form.delivery_type' => $this->sellsServices ? ['exclude'] : ['required', 'in:'.implode(',', DeliveryType::values())],
             'form.is_open' => ['boolean'],
             'form.min_order_rupees' => ['nullable', 'numeric', 'min:0', 'max:999999'],
@@ -91,6 +96,8 @@ class SellerZoneForm extends ResourceForm
     {
         return [
             'form.lat.required' => 'Enter the store latitude, for example 18.5204303.',
+            'form.lat.required_with' => 'Enter the latitude too: a location needs both numbers.',
+            'form.lng.required_with' => 'Enter the longitude too: a location needs both numbers.',
             'form.lat.between' => 'A latitude sits between -90 and 90.',
             'form.lng.required' => 'Enter the store longitude, for example 73.8567437.',
             'form.lng.between' => 'A longitude sits between -180 and 180.',

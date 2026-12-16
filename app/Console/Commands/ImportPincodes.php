@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Actions\Pincode\FillStoreLocationsAction;
+use App\Actions\Pincode\LoadOfficialPincodesAction;
 use App\Models\PincodeCentroid;
-use App\Support\IndianStates;
-use App\Support\Pincode;
+use App\Support\PincodeDirectory;
 use Illuminate\Console\Command;
 
 /**
@@ -23,22 +24,19 @@ use Illuminate\Console\Command;
  *
  * or the government "All India Pincode Directory" CSV from data.gov.in as
  * downloaded (pincode, district, statename, latitude, longitude, plus
- * columns it ignores). It lists one row per post office, so a pincode
- * repeats; the upsert keeps one. Rows without coordinates ("NA") are
- * skipped. State names are mapped onto App\Support\IndianStates and
- * all-caps city names are title-cased, so they match the seller forms.
+ * columns it ignores). It lists one row per post office; PincodeDirectory
+ * says how one city and one location are chosen per pincode. A pincode with
+ * no usable coordinates ("NA") is listed without a location.
  *
  * Idempotent — it upserts on the pincode, so a corrected dataset can be run
- * over the top of an older one without clearing the table first.
+ * over the top of an older one without clearing the table first. Afterwards
+ * every store that had no map location gets the one of its pincode.
  */
 final class ImportPincodes extends Command
 {
     protected $signature = 'pincodes:import {file : Path to a CSV with pincode,lat,lng,city,state}';
 
     protected $description = 'Import pincode centroids from a CSV file';
-
-    /** Rows per upsert. Shared hosting, so memory matters more than speed. */
-    private const CHUNK = 500;
 
     /**
      * Our names first, then the "All India Pincode Directory" names
@@ -52,7 +50,7 @@ final class ImportPincodes extends Command
         'state' => ['state', 'statename'],
     ];
 
-    public function handle(): int
+    public function handle(LoadOfficialPincodesAction $load, FillStoreLocationsAction $stores): int
     {
         $path = (string) $this->argument('file');
 
@@ -70,7 +68,7 @@ final class ImportPincodes extends Command
             return self::FAILURE;
         }
 
-        $header = fgetcsv($handle);
+        $header = fgetcsv($handle, escape: '');
 
         if (! is_array($header)) {
             fclose($handle);
@@ -88,34 +86,23 @@ final class ImportPincodes extends Command
             return self::FAILURE;
         }
 
-        $imported = 0;
-        $skipped = 0;
-        $batch = [];
+        $directory = new PincodeDirectory;
 
-        while (($row = fgetcsv($handle)) !== false) {
-            $parsed = $this->parse($row, $columns);
-
-            if ($parsed === null) {
-                $skipped++;
-
-                continue;
-            }
-
-            // Keyed by pincode: the directory repeats one per post office.
-            $batch[$parsed['pincode']] = $parsed;
-
-            if (count($batch) >= self::CHUNK) {
-                $imported += $this->flush($batch);
-                $batch = [];
-            }
+        while (($row = fgetcsv($handle, escape: '')) !== false) {
+            $directory->add(array_map(fn (int $index): string => (string) ($row[$index] ?? ''), $columns));
         }
 
         fclose($handle);
 
-        $imported += $this->flush($batch);
+        $imported = $load->handle($directory);
+        $this->info("Imported {$imported} pincodes. Skipped {$directory->skipped()} unusable rows.");
 
-        $this->info("Imported {$imported} pincodes. Skipped {$skipped} unusable rows.");
+        foreach ($directory->unknownStates() as $name => $rows) {
+            $this->warn("Not a state or union territory: {$name} ({$rows} rows skipped).");
+        }
+
         $this->line('Total in table: '.PincodeCentroid::query()->count());
+        $this->line('Stores given a map location: '.$stores->handle());
 
         return self::SUCCESS;
     }
@@ -151,59 +138,5 @@ final class ImportPincodes extends Command
 
         /** @var array{pincode: int, lat: int, lng: int, city: int, state: int} $map */
         return $map;
-    }
-
-    /**
-     * @param  list<string|null>  $row
-     * @param  array{pincode: int, lat: int, lng: int, city: int, state: int}  $columns
-     * @return array{pincode: string, lat: float, lng: float, city: string, state: string}|null
-     */
-    private function parse(array $row, array $columns): ?array
-    {
-        $pincode = Pincode::normalise((string) ($row[$columns['pincode']] ?? ''));
-
-        // A bad pincode is skipped, not guessed at: it is the primary key, and
-        // one wrong row would shadow a real centroid.
-        if (! Pincode::isValid($pincode)) {
-            return null;
-        }
-
-        $lat = (string) ($row[$columns['lat']] ?? '');
-        $lng = (string) ($row[$columns['lng']] ?? '');
-
-        if (! is_numeric($lat) || ! is_numeric($lng)) {
-            return null;
-        }
-
-        $city = trim((string) ($row[$columns['city']] ?? ''));
-        $city = $city === mb_strtoupper($city) ? mb_convert_case(mb_strtolower($city), MB_CASE_TITLE) : $city;
-        $state = trim((string) ($row[$columns['state']] ?? ''));
-        $state = IndianStates::canonical($state) ?? $state;
-
-        if ($city === '' || $state === '') {
-            return null;
-        }
-
-        return [
-            'pincode' => $pincode,
-            'lat' => (float) $lat,
-            'lng' => (float) $lng,
-            'city' => mb_substr($city, 0, 80),
-            'state' => mb_substr($state, 0, 80),
-        ];
-    }
-
-    /**
-     * @param  list<array{pincode: string, lat: float, lng: float, city: string, state: string}>  $batch
-     */
-    private function flush(array $batch): int
-    {
-        if ($batch === []) {
-            return 0;
-        }
-
-        PincodeCentroid::query()->upsert(array_values($batch), ['pincode'], ['lat', 'lng', 'city', 'state']);
-
-        return count($batch);
     }
 }

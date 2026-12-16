@@ -110,28 +110,27 @@ final class SellerCoverageSmokeTest extends TestCase
         $this->withSession([CustomerLocation::SESSION_KEY => '110001'])
             ->get(route('customer.stores'))
             ->assertOk()
-            ->assertSeeText('Sorry, no sellers deliver to 110001 yet.')
+            ->assertSeeText('No seller is available for pincode 110001 yet.')
             ->assertSeeText('Change pincode')
             ->assertDontSeeText('Smoke Kitchen');
 
         $this->withSession([CustomerLocation::SESSION_KEY => '411001'])
             ->get(route('customer.stores'))
             ->assertOk()
-            ->assertDontSeeText('Sorry, no sellers deliver')
+            ->assertDontSeeText('No seller is available')
             ->assertSeeText('Smoke Kitchen');
     }
 
-    public function test_an_unknown_pincode_gets_the_field_message(): void
+    public function test_a_malformed_pincode_gets_the_field_message_and_a_valid_unknown_one_is_accepted(): void
     {
         Livewire::test(LocationPicker::class)
-            ->set('pincode', '411099')->call('apply')
-            ->assertHasErrors('pincode')
-            ->assertSee('Pincode 411099 is not in our list yet')
-            ->assertDontSee('Enter a valid 6-digit pincode.')
             ->set('pincode', '4110')->call('apply')
+            ->assertHasErrors('pincode')
             ->assertSee('Enter a valid 6-digit pincode.');
-
         $this->assertNull(session(CustomerLocation::SESSION_KEY));
+
+        Livewire::test(LocationPicker::class)->set('pincode', '411099')->call('apply')->assertHasNoErrors();
+        $this->assertSame('411099', session(CustomerLocation::SESSION_KEY));
     }
 
     public function test_admin_pincode_list_is_read_only_with_seller_counts(): void

@@ -13,22 +13,6 @@ use RuntimeException;
  */
 final class RegistrationBlockedException extends RuntimeException
 {
-    /**
-     * The pincode passes the regex but is not in the imported dataset, so
-     * there is no centroid to put the store on the map with.
-     *
-     * Refused rather than stored at 0,0: sellers.lat/lng is what every
-     * serviceability check measures from, and a store at the origin is
-     * serviceable to nobody while looking perfectly valid in the database.
-     */
-    public static function pincodeNotMapped(string $pincode): self
-    {
-        return new self(
-            "We do not have {$pincode} on the map yet, so a store cannot be "
-            .'placed there. Contact support and we will add it.'
-        );
-    }
-
     public static function pincodeOutsideState(string $pincode, string $state): self
     {
         return new self("Pincode {$pincode} is in {$state}. Check the pincode or choose {$state} as the state.");

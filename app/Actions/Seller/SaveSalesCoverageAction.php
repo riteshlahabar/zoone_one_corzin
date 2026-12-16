@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Actions\Seller;
 
+use App\Actions\Pincode\AddSellerPincodeAction;
 use App\Actions\Seller\Data\SalesCoverageData;
 use App\Enums\CoverageLevel;
 use App\Exceptions\CoverageRejectedException;
+use App\Models\PincodeCentroid;
 use App\Models\Seller;
 use App\Repositories\Contracts\PincodeRepositoryContract;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +18,9 @@ use Illuminate\Support\Facades\DB;
  *
  * Every pick is checked against the pincode master here, not only on the
  * screen — a state, city or pincode that the master does not hold would
- * match no customer and only look like coverage. The shop's own pincode is
+ * match no customer and only look like coverage. One exception: a single
+ * pincode that comes with its city and state is added to the master, because
+ * sellers may sell to a pincode we did not know. The shop's own pincode is
  * always covered by the lookup itself, so it is never stored as a row.
  *
  * It takes effect on the storefront only while the store trades (approved,
@@ -26,14 +30,15 @@ final class SaveSalesCoverageAction
 {
     public function __construct(
         private readonly PincodeRepositoryContract $pincodes,
+        private readonly AddSellerPincodeAction $addSellerPincode,
     ) {}
 
     /** @throws CoverageRejectedException */
     public function handle(Seller $seller, SalesCoverageData $data): void
     {
-        $rows = [...$this->stateRows($data), ...$this->cityRows($data), ...$this->pincodeRows($data)];
+        DB::transaction(function () use ($seller, $data): void {
+            $rows = [...$this->stateRows($data), ...$this->cityRows($data), ...$this->pincodeRows($data)];
 
-        DB::transaction(function () use ($seller, $data, $rows): void {
             $seller->forceFill(['covers_all_india' => $data->allIndia])->save();
             $seller->coverages()->delete();
 
@@ -81,11 +86,7 @@ final class SaveSalesCoverageAction
         $rows = [];
 
         foreach ($data->pincodes as $pincode) {
-            $row = $this->pincodes->centroid($pincode);
-
-            if ($row === null) {
-                throw CoverageRejectedException::unknownPincode($pincode);
-            }
+            $row = $this->pincodes->centroid($pincode) ?? $this->addPincode($pincode, $data->newPlaces[$pincode] ?? null);
 
             $rows[] = [
                 'level' => CoverageLevel::Pincode->value,
@@ -96,5 +97,15 @@ final class SaveSalesCoverageAction
         }
 
         return $rows;
+    }
+
+    /** @param  array{city: string, state: string}|null  $place */
+    private function addPincode(string $pincode, ?array $place): PincodeCentroid
+    {
+        if ($place === null) {
+            throw CoverageRejectedException::unknownPincode($pincode);
+        }
+
+        return $this->addSellerPincode->handle($pincode, $place['city'], $place['state']);
     }
 }

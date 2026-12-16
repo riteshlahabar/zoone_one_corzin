@@ -35,7 +35,7 @@
         'Landmark' => $seller->landmark ?: '—',
         'State' => $seller->state,
         'Pincode' => $seller->pincode,
-        'Coordinates' => $seller->lat . ', ' . $seller->lng,
+        'Coordinates' => $seller->hasLocation() ? $seller->lat . ', ' . $seller->lng : 'No map location yet',
         'Sales coverage' => app(\App\Support\CoverageSummary::class)->for($seller),
         'Delivery' => $sellsServices ? 'Not needed for services' : $seller->delivery_type->label(),
         'Today\'s hours' => $seller->tradingHours()->todayLabel() . ' IST',

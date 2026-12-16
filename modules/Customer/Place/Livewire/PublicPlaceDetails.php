@@ -43,7 +43,7 @@ final class PublicPlaceDetails extends Component
 
         abort_if($place === null, 404);
 
-        $centroid = app(CustomerLocation::class)->centroid();
+        $centroid = app(CustomerLocation::class)->point();
 
         if ($centroid !== null) {
             $place = $place->withDistance(Haversine::kilometres((float) $centroid->lat, (float) $centroid->lng, $place->lat, $place->lng));

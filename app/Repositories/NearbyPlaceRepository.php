@@ -40,7 +40,7 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
     public function page(array $filters, int $perPage, int $page): LengthAwarePaginator
     {
         $pincode = (string) ($filters['pincode'] ?? '');
-        $centroid = Pincode::isValid($pincode) ? $this->pincodes->centroid($pincode) : null;
+        $centroid = Pincode::isValid($pincode) ? $this->pincodes->located($pincode) : null;
         $directory = [
             'search' => (string) ($filters['search'] ?? ''),
             'business_type' => (string) ($filters['business_type'] ?? ''),
@@ -80,14 +80,14 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
             return null;
         }
 
-        $centroid = Pincode::isValid((string) $pincode) ? $this->pincodes->centroid((string) $pincode) : null;
+        $centroid = Pincode::isValid((string) $pincode) ? $this->pincodes->located((string) $pincode) : null;
 
         return $this->measure(new Collection([$store]), $centroid)->first();
     }
 
     public function alsoNearby(Seller $place, ?string $pincode, int $limit): Collection
     {
-        $centroid = Pincode::isValid((string) $pincode) ? $this->pincodes->centroid((string) $pincode) : null;
+        $centroid = Pincode::isValid((string) $pincode) ? $this->pincodes->located((string) $pincode) : null;
         $sameVertical = ['business_type' => (string) $place->businessType()?->value, 'serves_pincode' => $pincode];
 
         $query = $this->sellers->publiclyListedQuery($sameVertical, 'name')->whereKeyNot($place->id);
@@ -129,7 +129,7 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
 
         return $stores->map(fn (Seller $store): NearbyPlace => new NearbyPlace(
             $store,
-            $from === null ? null : Haversine::kilometres(
+            $from === null || ! $store->hasLocation() ? null : Haversine::kilometres(
                 $from->lat,
                 $from->lng,
                 (float) $store->lat,

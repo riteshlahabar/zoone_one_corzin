@@ -40,7 +40,7 @@
         ['icon' => '&#9889;', 'title' => 'EV Charging', 'text' => 'Charging stations for electric vehicles', 'type' => 'ev'],
     ];
     $near = $nearbyPoint === null ? null : $nearbyPoint['lat'].','.$nearbyPoint['lng'];
-    $mapSrc = 'https://www.google.com/maps?q='.rawurlencode($near === null ? 'India' : 'places near '.$near).'&z='.($near === null ? 5 : 14).'&output=embed';
+    $mapSrc = 'https://www.google.com/maps?q='.rawurlencode($near !== null ? 'places near '.$near : ($locationLabel === null ? 'India' : $locationLabel.', India')).'&z='.($near !== null ? 14 : ($locationLabel === null ? 5 : 13)).'&output=embed';
 @endphp
 
 <section class="nearby" id="nearby" data-near="{{ $near }}">
@@ -56,13 +56,15 @@
         <div class="neargrid">
             <div class="mapvisual map-reference">
                 <div class="map-reference-label">
-                    <span>{{ $near === null ? 'SET YOUR LOCATION' : 'NEAR YOU' }}</span>
-                    <b id="nearbyTitle">{{ $nearbyPoint['label'] ?? 'Nearby places' }}</b>
+                    <span>{{ $near === null && $locationLabel === null ? 'SET YOUR LOCATION' : 'NEAR YOU' }}</span>
+                    <b id="nearbyTitle">{{ $nearbyPoint['label'] ?? ($locationLabel === null ? 'Nearby places' : 'Pincode '.$locationLabel) }}</b>
                 </div>
                 <iframe id="nearbyMap" title="Map of places near you" src="{{ $mapSrc }}"
                     loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
                 <div class="map-reference-note">
-                    @if ($near === null)
+                    @if ($near === null && $locationLabel !== null)
+                        We do not have this pincode on the map yet. Share your location to see places around you.
+                    @elseif ($near === null)
                         Share your location or choose a pincode in the header, then explore a row.
                     @else
                         Showing places around {{ $nearbyPoint['label'] }} &middot; Explore a row to see the list

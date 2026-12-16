@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Seller;
 
+use App\Actions\Pincode\AddSellerPincodeAction;
 use App\Actions\Seller\Data\StoreData;
 use App\Enums\SellerEvent;
 use App\Enums\SellerStatus;
@@ -28,6 +29,10 @@ use InvalidArgumentException;
  * contact, and starts approved but unpublished: the seller adds listings and
  * publishes it when ready (requirement 9). No KYC, bank or GSTIN is asked.
  *
+ * A pincode that is not in the pincode list yet is added to it with the
+ * store's city and state; the store then has no map location until the
+ * official list supplies one.
+ *
  * Its URL slug is made from the name; when taken, the store's own id is
  * added (decision #70). The seller never types it.
  */
@@ -39,6 +44,7 @@ final class CreateStoreAction
 
     public function __construct(
         private readonly PincodeRepositoryContract $pincodes,
+        private readonly AddSellerPincodeAction $addPincode,
         private readonly KycRequirement $kyc,
         private readonly RecordSellerEventAction $history,
     ) {}
@@ -59,19 +65,17 @@ final class CreateStoreAction
             );
         }
 
-        $centroid = $this->pincodes->centroid($data->pincode);
-
-        if ($centroid === null) {
-            throw new InvalidArgumentException(RegistrationBlockedException::pincodeNotMapped($data->pincode)->getMessage(), self::FIELD_PINCODE);
-        }
-
-        $pincodeState = IndianStates::canonical((string) $centroid->state);
+        // Only a pincode the official list has placed can contradict the state:
+        // a row without a location holds what another seller typed.
+        $official = $this->pincodes->located($data->pincode);
+        $pincodeState = $official === null ? null : IndianStates::canonical((string) $official->state);
 
         if ($pincodeState !== null && $pincodeState !== IndianStates::canonical($data->state)) {
             throw new InvalidArgumentException(RegistrationBlockedException::pincodeOutsideState($data->pincode, $pincodeState)->getMessage(), self::FIELD_PINCODE);
         }
 
-        return DB::transaction(function () use ($account, $data, $centroid): Seller {
+        return DB::transaction(function () use ($account, $data): Seller {
+            $centroid = $this->addPincode->handle($data->pincode, $data->city, $data->state);
             $base = Str::slug($data->storeName) ?: 'store';
             $taken = Seller::query()->where('slug', $base)->exists();
 
