@@ -61,6 +61,9 @@ use Modules\Admin\Setting\Livewire\BusinessSettingsForm;
 use Modules\Admin\Setting\Livewire\MailSettingsForm;
 use Modules\Admin\Setting\Livewire\ReviewSettingsForm;
 use Modules\Admin\Setting\Livewire\SystemSettings;
+use Modules\Admin\Subscription\Livewire\PlanCouponForm;
+use Modules\Admin\Subscription\Livewire\PlanCouponList;
+use Modules\Admin\Subscription\Livewire\PlanCouponUses;
 use Modules\Admin\Subscription\Livewire\SellerSubscriptionList;
 use Modules\Admin\Subscription\Livewire\SellerSubscriptionReview;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
@@ -117,6 +120,9 @@ class AdminServiceProvider extends ServiceProvider
         'admin.product-report' => ProductReport::class,
         'admin.subscription-plan-list' => SubscriptionPlanList::class,
         'admin.subscription-plan-form' => SubscriptionPlanForm::class,
+        'admin.plan-coupon-list' => PlanCouponList::class,
+        'admin.plan-coupon-form' => PlanCouponForm::class,
+        'admin.plan-coupon-uses' => PlanCouponUses::class,
         'admin.seller-subscription-list' => SellerSubscriptionList::class,
         'admin.seller-subscription-review' => SellerSubscriptionReview::class,
         'admin.store-revenue-form' => StoreRevenueForm::class,

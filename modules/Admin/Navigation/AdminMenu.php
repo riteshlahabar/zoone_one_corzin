@@ -97,6 +97,7 @@ final class AdminMenu
                 'badgeColour' => 'warning',
                 'children' => [
                     ['label' => 'Subscription Plans', 'route' => 'admin.subscription.plan.index', 'active' => 'admin.subscription.plan.*'],
+                    ['label' => 'Plan Coupons', 'route' => 'admin.subscription.coupon.index', 'active' => 'admin.subscription.coupon.*'],
                     [
                         'label' => 'Vendor Subscriptions',
                         'route' => 'admin.subscription.index',

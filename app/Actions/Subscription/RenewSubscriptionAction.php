@@ -86,7 +86,8 @@ final class RenewSubscriptionAction
                 'seller_id' => $current->seller_id,
                 'subscription_plan_id' => $current->subscription_plan_id,
                 'plan_name' => $plan?->name ?? $current->plan_name,
-                'price_paise' => (int) ($plan?->price_paise ?? $current->price_paise),
+                // A plan coupon was for one payment only: a renewal pays the plan's own price.
+                'price_paise' => (int) ($plan?->price_paise ?? $current->plan_price_paise),
                 'duration_days' => $months * 30,
                 'duration_months' => $months,
                 'payment_reference' => $paymentId,

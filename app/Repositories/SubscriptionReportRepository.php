@@ -20,6 +20,7 @@ final class SubscriptionReportRepository implements SubscriptionReportRepository
 
         return [
             'revenuePaise' => Money::fromDecimal((clone $confirmed)->sum('price') ?? 0)->toPaise(),
+            'couponDiscountPaise' => Money::fromDecimal((clone $confirmed)->sum('coupon_discount') ?? 0)->toPaise(),
             'sold' => (clone $confirmed)->count(),
             'running' => SellerSubscription::query()->runningAt(now())->count(),
             'expiringSoon' => SellerSubscription::query()->runningAt(now())->where('ends_at', '<=', now()->addDays(7))->count(),

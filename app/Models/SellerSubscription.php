@@ -16,15 +16,19 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * One store's request for, or period on, a plan. Plan name, price and length
- * are snapshots. status, the window and the decision stamps are not fillable:
+ * are snapshots, and so are a plan coupon's code and discount: `price` is what
+ * the store pays, planPrice() what the plan cost before the coupon.
+ * status, the window and the decision stamps are not fillable:
  * only the Actions in app/Actions/Subscription move them.
  */
 #[Fillable([
     'seller_id', 'subscription_plan_id', 'plan_name',
     'price_paise', 'duration_days', 'duration_months', 'payment_reference',
+    'subscription_coupon_id', 'coupon_code', 'coupon_discount_paise', 'coupon_held_until',
 ])]
 class SellerSubscription extends Model
 {
@@ -33,6 +37,7 @@ class SellerSubscription extends Model
     /** Paise attributes and the DECIMAL rupee columns they are stored in. */
     protected const RUPEE_COLUMNS = [
         'price_paise' => 'price',
+        'coupon_discount_paise' => 'coupon_discount',
     ];
 
     /** @var array<string, mixed> */
@@ -45,6 +50,8 @@ class SellerSubscription extends Model
         return [
             'status' => SubscriptionStatus::class,
             'price' => 'decimal:2',
+            'coupon_discount' => 'decimal:2',
+            'coupon_held_until' => 'datetime',
             'duration_days' => 'integer',
             'duration_months' => 'integer',
             'auto_renew' => 'boolean',
@@ -74,6 +81,29 @@ class SellerSubscription extends Model
     public function price(): Money
     {
         return Money::fromPaise((int) $this->price_paise);
+    }
+
+    /** The counted use of a plan coupon; only a plan really paid with one has it. */
+    public function couponRedemption(): HasOne
+    {
+        return $this->hasOne(SubscriptionCouponRedemption::class);
+    }
+
+    public function couponDiscount(): Money
+    {
+        return Money::fromPaise((int) $this->coupon_discount_paise);
+    }
+
+    /** The plan's own price, before any coupon. */
+    public function planPrice(): Money
+    {
+        return $this->price()->add($this->couponDiscount());
+    }
+
+    /** planPrice() as a value, for the list screens. */
+    protected function planPricePaise(): Attribute
+    {
+        return Attribute::get(fn (): int => $this->planPrice()->toPaise());
     }
 
     /** Status plus today's date — what every screen shows. */
