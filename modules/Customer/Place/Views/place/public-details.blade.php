@@ -1,12 +1,12 @@
 {{--
-    `/places/osm/{osmType}/{osmId}` — one public place from OpenStreetMap.
+    `/places/public/{placeId}` — one public place from Google.
 
-    The <main> of the design's place details page, without the photo
-    gallery and reviews (OSM has neither). Reuses place.details-styles via
-    #placeDetails. Every OSM string is untrusted: {{ }} only; the website
-    link is http(s)-only (normalised in app/Places) and opens nofollow.
+    The <main> of the design's place details page, without the photo gallery
+    and reviews (not requested from Google). Reuses place.details-styles via
+    #placeDetails. Every string from outside is untrusted: {{ }} only; the
+    website link is http(s)-only (checked in app/Places) and opens nofollow.
 
-    Expects: $place (?OsmPlace), $error (?string)
+    Expects: $place (?PublicPlace), $unavailable (?PlacesUnavailable), $placeId
 --}}
 <main id="placeDetails" class="wrap">
     <div class="breadcrumb">
@@ -16,12 +16,17 @@
     </div>
 
     @if ($place === null)
-        <div class="osm-error" role="alert">
-            <b>{{ $error }}</b>
-            <button type="button" class="act primary" wire:click="$refresh">Try again</button>
+        <div class="place-fallback">
+            <b>{{ $unavailable->canRetry ? "Couldn't load this place right now." : 'See this place on Google Maps' }}</b>
+            <a class="act primary" target="_blank" rel="nofollow noopener noreferrer"
+                href="{{ \App\Places\GoogleMapsLinks::place($placeId, 'Place') }}">Open in <span translate="no">Google Maps</span></a>
+            @if ($unavailable->canRetry)
+                <button type="button" class="act" wire:click="$refresh">Try again</button>
+            @endif
+            <a class="act" href="{{ route('customer.places') }}" wire:navigate>All nearby places</a>
         </div>
     @else
-        @php($open = $place->isOpenNow())
+        @php($open = $place->openNow)
         <div class="detail-layout">
             <div>
                 <div class="title-row">
@@ -45,8 +50,16 @@
 
                 <div class="tab-body">
                     <ul class="info-list">
-                        <li><span>Address</span><b>{{ $place->address ?? 'Not listed on OpenStreetMap' }}</b></li>
-                        <li><span>Opening hours</span><b>{{ $place->openingHours ?? 'Not listed' }}</b></li>
+                        <li><span>Address</span><b>{{ $place->address ?? 'Not listed' }}</b></li>
+                        <li><span>Opening hours</span>
+                            <b>
+                                @forelse ($place->openingHours as $line)
+                                    <span class="hours-line">{{ $line }}</span>
+                                @empty
+                                    Not listed
+                                @endforelse
+                            </b>
+                        </li>
                         @if ($place->phone !== null)
                             <li><span>Phone</span><b>{{ $place->phone }}</b></li>
                         @endif
@@ -55,9 +68,7 @@
                                 rel="nofollow noopener noreferrer">{{ \Illuminate\Support\Str::limit($place->website, 60) }}</a></b></li>
                         @endif
                     </ul>
-                    <p class="note">Details come from OpenStreetMap and may be out of date — check before you travel.
-                        Data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank"
-                            rel="nofollow noopener noreferrer">OpenStreetMap contributors</a>.</p>
+                    @include('customer::place.google-credit', ['credits' => $place->attributions])
                 </div>
 
                 <div class="map-box">
@@ -73,6 +84,8 @@
                 @endif
                 <a class="act primary" target="_blank" rel="nofollow noopener noreferrer"
                     href="{{ $place->directionsUrl() }}">Get Directions</a>
+                <a class="act" target="_blank" rel="nofollow noopener noreferrer"
+                    href="{{ $place->googleMapsUrl() }}">Open in <span translate="no">Google Maps</span></a>
                 @if ($place->telLink() !== null)
                     <a class="act" href="{{ $place->telLink() }}">Call this place</a>
                 @endif
@@ -85,8 +98,10 @@
 
 @push('styles')
     <style>
-        #placeDetails .osm-error{display:grid;gap:14px;justify-items:center;padding:50px 20px;margin:20px 0;text-align:center;border:1px dashed var(--line);border-radius:var(--radius-md);background:var(--white);color:var(--navy)}
-        #placeDetails .note a,#placeDetails .info-list a{color:var(--purple);font-weight:700;overflow-wrap:anywhere}
+        #placeDetails .place-fallback{display:grid;gap:14px;justify-items:center;padding:50px 20px;margin:20px 0;text-align:center;border:1px dashed var(--line);border-radius:var(--radius-md);background:var(--white);color:var(--navy)}
+        #placeDetails .place-fallback .act{max-width:320px;margin-top:0}
+        #placeDetails .info-list .hours-line{display:block;color:inherit}
+        #placeDetails .info-list a{color:var(--purple);font-weight:700;overflow-wrap:anywhere}
     </style>
 @endpush
 @include('customer::place.details-styles')

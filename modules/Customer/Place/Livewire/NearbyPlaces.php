@@ -20,21 +20,21 @@ use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
  * `/places` — "what is around me".
  *
  * Two kinds of tab. The place-type tabs (All, Hospitals, ATMs…) list real
- * public places from OpenStreetMap through NearbyPlacesSource. The
- * "ZooneOne stores" tab is the original listing of approved stores through
- * NearbyPlaceRepository, unchanged. `?type=` is whitelisted against
+ * public places from Google through NearbyPlacesSource, or Google Maps links
+ * when there is no key or no answer. The "ZooneOne stores" tab is the listing
+ * of approved stores through NearbyPlaceRepository. `?type=` is whitelisted against
  * PlaceType plus `all` / `stores`, so it never reaches a query as text.
- * See docs/map/nearby-places-osm.md and docs/map/customer-places.md.
  */
 #[Layout('customer::layouts.app')]
 #[Title('Nearby Places | ZOONE ONE')]
 final class NearbyPlaces extends Component
 {
     use Concerns\FocusesFirstInvalidField;
-    use Concerns\ListsOsmPlaces;
+    use Concerns\ListsPublicPlaces;
     use ReadsCustomerLocation;
     use WithPagination;
 
+    /** Stores per page. Public places come as one capped list. */
     public const PER_PAGE = 8;
 
     public const ALL = 'all';
@@ -146,7 +146,7 @@ final class NearbyPlaces extends Component
 
         $placeType = PlaceType::tryFrom($this->type);
 
-        return view('customer::place.nearby', $shared + $this->osmData($placeType, self::PER_PAGE) + [
+        return view('customer::place.nearby', $shared + $this->publicData($placeType) + [
             'placeType' => $placeType,
         ]);
     }

@@ -3,9 +3,9 @@
 
     Content is the <main> of the design's nearby places listing only; the
     shell owns the chrome. The place-type tabs list real public places from
-    OpenStreetMap (place.nearby-osm); the "ZooneOne stores" tab is the
+    Google (place.nearby-public); the "ZooneOne stores" tab is the
     approved-store listing (place.nearby-stores). Page CSS is in
-    place.nearby-styles and place.nearby-osm-styles, scoped to #nearbyPlaces.
+    place.nearby-styles and place.nearby-public-styles, scoped to #nearbyPlaces.
 
     Expects: $type (property), $tabs, $radii, $locationLabel, plus the
     partial's own data.
@@ -26,9 +26,16 @@
             <div class="herofield" data-field="search">
                 <label class="sr-only" for="placeSearch">Search nearby places</label>
                 <div class="herosearch">
-                    <input id="placeSearch" type="search" maxlength="80"
-                        wire:model.live.debounce.500ms="search"
-                        placeholder="Search hospitals, restaurants, petrol pumps...">
+                    @if ($type === 'stores')
+                        <input id="placeSearch" type="search" maxlength="80" wire:key="search-stores"
+                            wire:model.live.debounce.500ms="search"
+                            placeholder="Search hospitals, restaurants, petrol pumps...">
+                    @else
+                        {{-- Filters the list in the browser: typing must not cost a lookup. --}}
+                        <input id="placeSearch" type="search" maxlength="80" wire:key="search-public"
+                            wire:model="search"
+                            placeholder="Search hospitals, restaurants, petrol pumps...">
+                    @endif
                     <span class="herohint" wire:loading wire:target="search">Searching&hellip;</span>
                 </div>
                 @error('search')
@@ -78,9 +85,9 @@
     @if ($type === 'stores')
         @include('customer::place.nearby-stores')
     @else
-        @include('customer::place.nearby-osm')
+        @include('customer::place.nearby-public')
     @endif
 </main>
 
 @include('customer::place.nearby-styles')
-@include('customer::place.nearby-osm-styles')
+@include('customer::place.nearby-public-styles')

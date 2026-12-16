@@ -1,27 +1,23 @@
 <?php
 
 /*
- * Real nearby places (hospitals, ATMs, fuel…) from OpenStreetMap's Overpass
- * API. Read by App\Places. See docs/map/nearby-places-osm.md.
+ * Nearby public places (hospitals, ATMs, fuel…) from the Google Places API
+ * (New). Read by App\Places. Without a key the places page offers Google Maps
+ * links and the free embed instead, and nothing is sent to the API.
  */
 return [
 
-    'overpass' => [
-        'endpoint' => env('OVERPASS_ENDPOINT', 'https://overpass-api.de/api/interpreter'),
+    'google' => [
+        // Server-side only. Never print it, log it or send it to a browser.
+        'key' => (string) env('GOOGLE_MAPS_API_KEY', ''),
 
-        // Seconds. Shared hosting: a page must never hang on a slow mirror.
-        'timeout' => (int) env('OVERPASS_TIMEOUT', 10),
+        // Seconds. Shared hosting: a page must never hang on a slow reply.
+        'timeout' => (int) env('GOOGLE_MAPS_TIMEOUT', 6),
 
-        // Overpass asks clients to identify themselves. Generic on purpose.
-        'user_agent' => env('OVERPASS_USER_AGENT', 'ZooneOne-Marketplace/1.0 (nearby places lookup)'),
-
-        // Elements asked for per search.
-        'max_results' => 60,
+        // Places asked for per search. Google allows 1 to 20.
+        'max_results' => 20,
     ],
 
-    // One search per (type, rounded point, radius) is reused for this long.
-    'cache_hours' => 24,
-
-    // Uncached Overpass lookups allowed per visitor IP per minute.
+    // Google lookups allowed per visitor IP per minute.
     'lookups_per_minute' => 20,
 ];

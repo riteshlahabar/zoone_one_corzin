@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Places;
 
 /**
- * The kinds of public place looked up on OpenStreetMap.
+ * The kinds of public place we list.
  *
- * This enum is the whitelist: Overpass QL is built only from the tag lists
- * below, never from anything a visitor typed. A `?type=` value that is not a
- * case here is simply not a type.
+ * This enum is the whitelist: a `?type=` value that is not a case here is
+ * simply not a type, and only these cases are turned into a search (see
+ * App\Places\Google\GooglePlaceTypes).
  */
 enum PlaceType: string
 {
@@ -64,42 +64,5 @@ enum PlaceType: string
             self::Ev => '&#9889;',
             self::Parking => 'P',
         };
-    }
-
-    /**
-     * The OSM tag key and the values that make an element this type.
-     *
-     * @return array{0: string, 1: list<string>}
-     */
-    public function tag(): array
-    {
-        return match ($this) {
-            self::Petrol => ['amenity', ['fuel']],
-            self::Hospital => ['amenity', ['hospital', 'clinic']],
-            self::Hotel => ['tourism', ['hotel', 'guest_house']],
-            self::Restaurant => ['amenity', ['restaurant', 'cafe', 'fast_food']],
-            self::Pharmacy => ['amenity', ['pharmacy']],
-            self::Atm => ['amenity', ['atm']],
-            self::Ev => ['amenity', ['charging_station']],
-            self::Parking => ['amenity', ['parking']],
-        };
-    }
-
-    /**
-     * Which type an OSM element is, from its tags, or null when it is none.
-     *
-     * @param  array<string, mixed>  $tags
-     */
-    public static function fromTags(array $tags): ?self
-    {
-        foreach (self::cases() as $type) {
-            [$key, $values] = $type->tag();
-
-            if (isset($tags[$key]) && in_array($tags[$key], $values, true)) {
-                return $type;
-            }
-        }
-
-        return null;
     }
 }
