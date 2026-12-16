@@ -6520,8 +6520,8 @@ Real browser, live server, live database, code `2626286`, then `454a869` after t
 | 5 | Booking Questions empty text says "super category" | Fixed, live recheck pending |
 | 6 | Product page says delivery is charged when it is free | Fixed, passed on live |
 | 7 | Account Status stays on "Admin review" after approval | Fixed, passed on live |
-| 8 | Import error hidden behind the popup; sample Excel hard to find | Being fixed |
-| 9 | Food import lists SKU and stock; food form shows vegetable examples; "stay drafts" text does not match the status shown | Being fixed |
+| 8 | Import error hidden behind the popup; sample Excel hard to find | Fixed on `main` (`89a61bf`); live check pending |
+| 9 | Food import lists SKU and stock; food form shows vegetable examples; "stay drafts" text does not match the status shown | Fixed on `main` (`89a61bf`); live check pending |
 | 10 | Cash order: seller page says the full payout counts towards the next settlement, though the seller collected the cash | Open |
 | 11 | Booking review and confirmation pages open part-way down | Open |
 | 12 | Booking calendar shows today as open after its last slot has passed | Open |
