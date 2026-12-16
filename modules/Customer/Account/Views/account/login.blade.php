@@ -13,7 +13,7 @@
     <div class="authshell">
         <div class="visual">
             <div class="visual-content">
-                <div class="kicker">WELCOME TO ZOONE ONE</div>
+                <div class="kicker">WELCOME TO {{ \App\Support\BusinessName::current() }}</div>
                 <h1>Everything nearby.<br>One simple account.</h1>
                 <p>Discover local stores, shop great offers and keep every order organised in one place.</p>
                 <div class="perks">
@@ -34,7 +34,7 @@
                 <p>
                     {{ $mode === 'register'
                         ? 'A few details and you are ready to shop.'
-                        : 'Sign in to continue exploring ZOONE ONE.' }}
+                        : 'Sign in to continue exploring '.\App\Support\BusinessName::current().'.' }}
                 </p>
             </div>
 
@@ -48,7 +48,7 @@
             </div>
 
             @if ($mode === 'register')
-                <form wire:submit="register">
+                <form wire:submit="register" novalidate>
                     <div class="field" data-field="name">
                         <label for="reg-name">Your name<span class="req">*</span></label>
                         <input id="reg-name" type="text" wire:model="name" autocomplete="name"
@@ -105,11 +105,11 @@
 
                     <p class="terms">
                         By continuing you agree to our Terms of Service and Privacy Policy. Your details
-                        are used to manage your ZOONE ONE account and orders.
+                        are used to manage your {{ \App\Support\BusinessName::current() }} account and orders.
                     </p>
                 </form>
             @else
-                <form wire:submit="signIn">
+                <form wire:submit="signIn" novalidate>
                     <div class="field" data-field="email">
                         <label for="login-email">Email address<span class="req">*</span></label>
                         <input id="login-email" type="email" wire:model="email" autocomplete="email"
@@ -143,7 +143,7 @@
                     </p>
 
                     <p class="terms">
-                        New to ZOONE ONE? Choose <b>Create account</b> above — it takes a minute.
+                        New to {{ \App\Support\BusinessName::current() }}? Choose <b>Create account</b> above — it takes a minute.
                     </p>
                 </form>
             @endif

@@ -39,7 +39,7 @@
                 <section class="panel">
                     <div class="cardhead">
                         <h2>Delivery progress</h2>
-                        <span class="state {{ $tone }}">{{ $order->status->label() }}</span>
+                        <span class="state {{ $tone }}">{{ $order->statusLabel() }}</span>
                     </div>
                     @include('customer::order._timeline')
                     @unless ($stopped)

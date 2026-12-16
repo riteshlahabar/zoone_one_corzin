@@ -57,7 +57,9 @@ final class AdminKycCardsSmokeTest extends TestCase
         $this->assertSame(count(SellerDocumentType::required()), substr_count($html, 'data-kyc-open'));
         // Only the pending and the rejected paper may still be verified.
         $this->assertSame(2, substr_count($html, 'data-kyc-verify'));
-        $this->assertStringContainsString('data-kyc-reject', $html);
+        // Reject is a button of the same size as Verify, not a small link.
+        $this->assertMatchesRegularExpression('#class="btn btn-sm btn-primary"[^>]*data-kyc-verify#', $html);
+        $this->assertMatchesRegularExpression('#class="btn btn-sm btn-outline-danger"[^>]*data-kyc-reject data-viewer-action="reject"#', $html);
         $this->assertStringNotContainsString('target="_blank"', $html);
         $this->assertMatchesRegularExpression('#Uploaded \d{2}[-/]\d{2}[-/]\d{4} \d{2}:\d{2} IST#', $html);
     }

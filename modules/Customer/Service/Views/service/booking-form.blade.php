@@ -137,7 +137,7 @@
                 <div class="secure-note">&#128274; &nbsp; No payment required at this step</div>
             </div>
             <div class="panel">
-                <div class="panel-head" style="margin-bottom:14px"><div><h2>Why book with ZOONE ONE?</h2><p class="sub">A smoother way to get things done.</p></div></div>
+                <div class="panel-head" style="margin-bottom:14px"><div><h2>Why book with {{ \App\Support\BusinessName::current() }}?</h2><p class="sub">A smoother way to get things done.</p></div></div>
                 <div class="benefits">
                     <div class="benefit"><span class="tick">&check;</span>Verified service professionals</div>
                     <div class="benefit"><span class="tick">&check;</span>Price shown before you book</div>

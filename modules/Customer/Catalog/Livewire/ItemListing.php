@@ -66,7 +66,7 @@ final class ItemListing extends Component
             'items' => $this->listedItems(),
             'locationLabel' => $this->locationPincode(),
         ])->layoutData([
-            'title' => 'Shop '.$category->name.' | ZOONE ONE',
+            'title' => 'Shop '.$category->name,
         ]);
     }
 

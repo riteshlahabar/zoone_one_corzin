@@ -36,7 +36,7 @@
                                 <td class="text-end f-w-600">{{ $order->grandTotal()->format() }}</td>
                                 <td>
                                     <span class="badge badge-light-{{ $order->status->colour() }}">
-                                        {{ $order->status->label() }}
+                                        {{ $order->statusLabel() }}
                                     </span>
                                 </td>
                             </tr>

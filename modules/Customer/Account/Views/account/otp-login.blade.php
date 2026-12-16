@@ -11,7 +11,7 @@
     <div class="authshell">
         <div class="visual">
             <div class="visual-content">
-                <div class="kicker">WELCOME TO ZOONE ONE</div>
+                <div class="kicker">WELCOME TO {{ \App\Support\BusinessName::current() }}</div>
                 <h1>No password?<br>No problem.</h1>
                 <p>We will email you a six-digit code. Enter it and you are in.</p>
                 <div class="perks">
@@ -40,7 +40,7 @@
             @endif
 
             @if ($step === 'code')
-                <form wire:submit="verify">
+                <form wire:submit="verify" novalidate>
                     <div class="field" data-field="code">
                         <label for="otp-code">Six-digit code<span class="req">*</span></label>
                         <input id="otp-code" class="otp-code" type="text" inputmode="numeric"
@@ -79,7 +79,7 @@
                     </p>
                 </form>
             @else
-                <form wire:submit="sendCode">
+                <form wire:submit="sendCode" novalidate>
                     <div class="field" data-field="email">
                         <label for="otp-email">Email address<span class="req">*</span></label>
                         <input id="otp-email" type="email" wire:model="email" autocomplete="email"
@@ -96,7 +96,7 @@
 
                     <p class="terms">
                         Prefer a password? <a href="{{ route('customer.login') }}" wire:navigate>Sign in
-                            the usual way</a>. New to ZOONE ONE? Codes sign you in to an existing
+                            the usual way</a>. New to {{ \App\Support\BusinessName::current() }}? Codes sign you in to an existing
                         account — <a href="{{ route('customer.login') }}" wire:navigate>create one
                             first</a>.
                     </p>

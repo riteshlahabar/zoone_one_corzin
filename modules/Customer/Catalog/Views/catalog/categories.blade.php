@@ -30,7 +30,7 @@
                     <span class="eyebrow">EXPLORE THE POSSIBILITIES</span>
                     <h1>Everything you need,<br><span>all in one place.</span></h1>
                     <p>
-                        Discover products from local stores across every category on ZOONE ONE.
+                        Discover products from local stores across every category on {{ \App\Support\BusinessName::current() }}.
                         Find what you need, right where you need it.
                     </p>
                 </div>
@@ -52,7 +52,7 @@
             <div class="wrap">
                 <div class="panel cat-empty">
                     <h2>No categories are published yet.</h2>
-                    <p>Browse the stores already on ZOONE ONE while the catalogue fills up.</p>
+                    <p>Browse the stores already on {{ \App\Support\BusinessName::current() }} while the catalogue fills up.</p>
                     <a class="btn primary" href="{{ route('customer.stores') }}">Browse stores &#8599;</a>
                 </div>
             </div>

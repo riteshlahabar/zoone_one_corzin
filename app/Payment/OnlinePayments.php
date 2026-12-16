@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Payment\Gateways\RazorpayGateway;
 use App\Payment\Gateways\SimulatedGateway;
 use App\Payment\Razorpay\RazorpayClient;
+use App\Support\BusinessName;
 
 /**
  * Is online payment switched on, and what does the browser need to open it?
@@ -59,7 +60,7 @@ final class OnlinePayments
             'order_id' => $gatewayOrderId,
             'amount' => $amountPaise,
             'currency' => 'INR',
-            'name' => 'ZOONE ONE',
+            'name' => BusinessName::current(),
             'description' => $description,
             'prefill' => array_filter(['name' => $user?->name, 'email' => $user?->email, 'contact' => $user?->phone ?? null]),
             'theme' => ['color' => '#7366ff'],

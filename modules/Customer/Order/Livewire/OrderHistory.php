@@ -6,6 +6,7 @@ namespace Modules\Customer\Order\Livewire;
 
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\TableConfig;
+use App\Models\Order;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -25,7 +26,7 @@ use Livewire\WithPagination;
  * and a button that posts rows into other people's stores is not a feature.
  */
 #[Layout('customer::layouts.app')]
-#[Title('My Orders — ZOONE ONE')]
+#[Title('My Orders')]
 final class OrderHistory extends Component
 {
     use Concerns\ListsOwnOrders;
@@ -56,7 +57,7 @@ final class OrderHistory extends Component
                 Column::dateTime('placed_at', 'Placed')->sortable(),
                 Column::text('seller.store_name', 'Store'),
                 Column::number('lines_count', 'Items'),
-                Column::badge('status', 'Status')->sortable(),
+                Column::badge('status', 'Status')->wordedBy(fn (Order $order): string => $order->statusLabel())->sortable(),
                 Column::money('grand_total_paise', 'Total paid')->sortable(),
                 Column::money('refunded_paise', 'Refunded'),
             ])

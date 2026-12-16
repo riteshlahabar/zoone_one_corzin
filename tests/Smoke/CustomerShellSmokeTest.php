@@ -126,7 +126,7 @@ final class CustomerShellSmokeTest extends TestCase
             'title' => 'Shell smoke',
         ])->render();
 
-        $this->assertStringContainsString('<title>Shell smoke</title>', $html);
+        $this->assertStringContainsString('<title>Shell smoke | ZOONE ONE</title>', $html);
 
         // Chrome, from zoone_one_homepage_logo_slider.html and nowhere else.
         $this->assertStringContainsString('class="announcement"', $html);

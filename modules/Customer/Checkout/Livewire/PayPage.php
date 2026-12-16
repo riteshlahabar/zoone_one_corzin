@@ -32,7 +32,7 @@ use Livewire\Component;
  * Only the signed-in customer's own orders or booking are ever loaded.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Payment — ZOONE ONE')]
+#[Title('Payment')]
 final class PayPage extends Component
 {
     #[Locked]

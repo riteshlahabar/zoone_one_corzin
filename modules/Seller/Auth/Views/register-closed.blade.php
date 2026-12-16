@@ -6,5 +6,5 @@
     <div class="notice show" role="status">
         New seller registrations are closed at the moment. Please check back later.
     </div>
-    <div class="footnote">Already a ZOONE ONE partner? <a href="{{ route('seller.login') }}">Sign in to your vendor account</a>.</div>
+    <div class="footnote">Already a {{ \App\Support\BusinessName::current() }} partner? <a href="{{ route('seller.login') }}">Sign in to your vendor account</a>.</div>
 </section>

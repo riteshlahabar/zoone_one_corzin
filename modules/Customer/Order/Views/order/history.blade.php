@@ -102,7 +102,7 @@
                                     &middot; {{ $order->seller->store_name }}
                                 </small>
                             </div>
-                            <span class="status {{ $order->status->colour() }}">{{ $order->status->label() }}</span>
+                            <span class="status {{ $order->status->colour() }}">{{ $order->statusLabel() }}</span>
                         </div>
 
                         <div class="orderbody">
@@ -130,7 +130,7 @@
 
                         <div class="orderfoot">
                             <div class="delivery">
-                                Status: <b>{{ $order->status->label() }}</b>
+                                Status: <b>{{ $order->statusLabel() }}</b>
                                 @if ((int) $order->refunded_paise > 0)
                                     &middot; {{ \App\Support\Money::fromPaise((int) $order->refunded_paise) }} refunded
                                 @endif

@@ -157,6 +157,8 @@ final class AdminCategoryLevelsSmokeTest extends TestCase
         $subs = $this->csvFrom($this->subcategories()->call('export', 'csv'));
         $this->assertStringNotContainsString('parent', $roots);
         $this->assertStringContainsString('"Marketplace category"', $subs);
+        $this->assertStringContainsString('"Marketplace category slug"', $subs);
+        $this->assertDoesNotMatchRegularExpression('/_|parent/i', (string) strtok($subs, "\n"));
         $before = $this->rows();
 
         $this->child->delete();
@@ -175,6 +177,14 @@ final class AdminCategoryLevelsSmokeTest extends TestCase
         $fruits = Category::query()->where('slug', 'fruits')->sole();
         $this->assertNull($fruits->parent_id);
         $this->assertSame($fruits->id, (int) Category::query()->where('slug', 'fresh-fruits')->sole()->parent_id);
+    }
+
+    public function test_the_subcategory_import_takes_the_old_and_the_new_heading(): void
+    {
+        foreach (['parent_slug' => 'green-tea', 'Marketplace category slug' => 'black-tea'] as $heading => $slug) {
+            $this->import($this->subcategories(), "{$heading},name,slug,sort_order,is_active\n{$this->root->slug},{$slug},{$slug},1,yes\n");
+            $this->assertSame($this->root->id, (int) Category::query()->where('slug', $slug)->sole()->parent_id);
+        }
     }
 
     public function test_an_import_row_of_the_wrong_shape_is_refused(): void

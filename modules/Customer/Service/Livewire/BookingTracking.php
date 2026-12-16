@@ -28,6 +28,6 @@ final class BookingTracking extends Component
         return view('customer::service.booking-tracking', [
             'booking' => $booking,
             ...$gate->forScreen($booking),
-        ])->title('Track booking · '.$booking->reference.' | ZOONE ONE');
+        ])->title('Track booking · '.$booking->reference);
     }
 }

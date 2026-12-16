@@ -15,7 +15,9 @@ use App\Repositories\Concerns\FiltersOpenRightNow;
 use App\Repositories\Contracts\CommissionRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
+use App\Support\BusinessName;
 use App\Support\IstDate;
+use App\Support\LikePattern;
 use App\Support\Pincode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -176,7 +178,7 @@ final class SellerRepository implements SellerRepositoryContract
     {
         return [
             'name' => 'Store name (A to Z)',
-            'newest' => 'Newest on ZOONE ONE',
+            'newest' => 'Newest on '.BusinessName::current(),
             'delivery_fee' => 'Lowest delivery fee',
         ];
     }
@@ -184,7 +186,7 @@ final class SellerRepository implements SellerRepositoryContract
     /** Bound LIKE, never interpolated. Escapes the wildcards a shopper may type. */
     private function matchNameCityOrPincode(Builder $query, string $search): void
     {
-        $term = '%'.addcslashes($search, '%_\\').'%';
+        $term = LikePattern::contains($search);
 
         $query->where(function (Builder $q) use ($term): void {
             $q->where('store_name', 'like', $term)

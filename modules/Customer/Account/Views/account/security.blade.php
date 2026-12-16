@@ -18,7 +18,7 @@
                 <div class="pagehead">
                     <div>
                         <h1>Security</h1>
-                        <p>Keep your ZOONE ONE account protected and manage where you are signed in.</p>
+                        <p>Keep your {{ \App\Support\BusinessName::current() }} account protected and manage where you are signed in.</p>
                     </div>
                 </div>
 

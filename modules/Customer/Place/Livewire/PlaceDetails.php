@@ -54,7 +54,7 @@ final class PlaceDetails extends Component
             'store' => $place->store,
             'related' => app(NearbyPlaceRepositoryContract::class)
                 ->alsoNearby($place->store, $this->locationPincode(), 3),
-        ])->title($place->store->store_name.' | Nearby Places | ZOONE ONE');
+        ])->title($place->store->store_name.' | Nearby Places');
     }
 
     private function place(): NearbyPlace

@@ -27,7 +27,7 @@
                             'Requested' => $request->requestedAmount()?->format() ?? '—',
                             'Order total' => $order->grandTotal()->format(),
                             'Delivered' => IstDate::dateTime($order->delivered_at) ?: '—',
-                            'Order status' => $order->status->label(),
+                            'Order status' => $order->statusLabel(),
                             'Refunded' => $request->approvedAmount()?->format() ?? '—',
                             'Decided by' => $request->decidedBy?->name ?? '—',
                         ] as $label => $value)

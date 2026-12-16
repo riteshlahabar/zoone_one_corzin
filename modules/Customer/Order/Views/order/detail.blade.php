@@ -73,7 +73,7 @@
                 <section class="panel">
                     <div class="cardhead">
                         <h2>Order activity</h2>
-                        <span class="hint">{{ $order->status->label() }}</span>
+                        <span class="hint">{{ $order->statusLabel() }}</span>
                     </div>
                     @include('customer::order._timeline')
                 </section>

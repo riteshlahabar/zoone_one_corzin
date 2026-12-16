@@ -12,6 +12,7 @@ use App\Enums\ServiceLocation;
 use App\Enums\ServicePriceType;
 use App\Models\Concerns\EarnsCommission;
 use App\Models\Concerns\StoresRupees;
+use App\Support\IstDate;
 use App\Support\Money;
 use App\Support\ServiceDuration;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -170,6 +171,12 @@ class Booking extends Model
     public function proposedPrice(): ?Money
     {
         return $this->proposed_price_paise === null ? null : Money::fromPaise((int) $this->proposed_price_paise);
+    }
+
+    /** The booked day (IST) has not come yet. Any time on the day itself is fine. */
+    public function isBeforeServiceDay(): bool
+    {
+        return IstDate::forInput($this->starts_at) > IstDate::forInput(IstDate::today());
     }
 
     public function hasPendingReschedule(): bool

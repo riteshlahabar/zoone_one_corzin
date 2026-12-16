@@ -11,6 +11,7 @@ use App\Livewire\Crud\ResourceForm;
 use App\Models\SellerAccount;
 use App\Models\SellerBankAccount;
 use App\Support\BankAccountNumber;
+use App\Support\IfscCode;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
@@ -47,10 +48,10 @@ final class BankDetailsForm extends ResourceForm
         ]);
     }
 
-    /** Uppercases the IFSC as the seller types it, so what is shown is what is saved. */
+    /** Puts the IFSC in capitals without spaces as the seller leaves the box, so what is shown is what is saved. */
     public function updatedFormIfsc(mixed $value): void
     {
-        $this->form['ifsc'] = strtoupper(trim((string) $value));
+        $this->form['ifsc'] = IfscCode::clean($value);
     }
 
     protected function formConfig(): FormConfig
@@ -162,8 +163,8 @@ final class BankDetailsForm extends ResourceForm
     }
 
     /**
-     * The form as it is checked and saved: the IFSC in capitals, the numbers
-     * without spaces and hyphens.
+     * The form as it is checked and saved: the IFSC in capitals without
+     * spaces, the numbers without spaces and hyphens.
      *
      * @return array<string, mixed>
      */
@@ -171,7 +172,7 @@ final class BankDetailsForm extends ResourceForm
     {
         return [
             ...$this->form,
-            'ifsc' => strtoupper(trim((string) ($this->form['ifsc'] ?? ''))),
+            'ifsc' => IfscCode::clean($this->form['ifsc'] ?? ''),
             'account_number' => BankAccountNumber::clean($this->form['account_number'] ?? ''),
             'account_number_confirmation' => BankAccountNumber::clean($this->form['account_number_confirmation'] ?? ''),
         ];

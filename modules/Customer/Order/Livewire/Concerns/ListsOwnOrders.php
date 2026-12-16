@@ -10,6 +10,7 @@ use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\ExportHandler;
 use App\Models\Order;
 use App\Repositories\Contracts\OrderRepositoryContract;
+use App\Support\LikePattern;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -191,8 +192,8 @@ trait ListsOwnOrders
         }
 
         $query->where(function (Builder $outer) use ($term): void {
-            $outer->where('order_number', 'like', '%'.$term.'%')
-                ->orWhereHas('lines', fn (Builder $q) => $q->where('item_name', 'like', '%'.$term.'%'));
+            $outer->where('order_number', 'like', LikePattern::contains($term))
+                ->orWhereHas('lines', fn (Builder $q) => $q->where('item_name', 'like', LikePattern::contains($term)));
         });
     }
 

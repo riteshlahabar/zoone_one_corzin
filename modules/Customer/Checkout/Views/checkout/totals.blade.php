@@ -63,7 +63,7 @@
     <div class="secure">
         <span>&#9635; Secure checkout</span><br>
         @if ($paymentMethod === 'online')
-            One payment to ZOONE ONE covers every store; each store gets its own order.
+            One payment to {{ \App\Support\BusinessName::current() }} covers every store; each store gets its own order.
         @else
             Nothing is charged online — you pay each store on delivery or pickup.
         @endif

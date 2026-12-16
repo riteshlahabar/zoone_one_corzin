@@ -8,6 +8,7 @@ use App\Models\Seller;
 use App\Models\SellerAccount;
 use App\Models\SellerBankAccount;
 use App\Support\BankAccountNumber;
+use App\Support\IfscCode;
 
 /**
  * A store saving its own bank details. Input is validated by the screen.
@@ -27,7 +28,7 @@ final class SaveBankAccountAction
         $account->fill([
             'account_holder' => trim($details['account_holder']),
             'account_number' => BankAccountNumber::clean($details['account_number']),
-            'ifsc' => strtoupper(trim($details['ifsc'])),
+            'ifsc' => IfscCode::clean($details['ifsc']),
             'bank_name' => trim($details['bank_name']),
             'branch' => ($branch = trim((string) ($details['branch'] ?? ''))) === '' ? null : $branch,
             'upi_id' => ($upi = trim((string) ($details['upi_id'] ?? ''))) === '' ? null : $upi,

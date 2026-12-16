@@ -36,7 +36,7 @@ use Livewire\Component;
  * store refuses, none is placed and the refusal is shown, naming the store.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Checkout — ZOONE ONE')]
+#[Title('Checkout')]
 final class CheckoutPage extends Component
 {
     use Concerns\ChecksOutEveryBasket;

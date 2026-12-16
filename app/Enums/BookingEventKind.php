@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
+use App\Support\BusinessName;
+
 /** One line on the tracking screen's "Booking activity" list. */
 enum BookingEventKind: string
 {
@@ -42,7 +44,7 @@ enum BookingEventKind: string
             self::ProposalAccepted => 'Customer accepted the proposal',
             self::ProposalDeclined => 'Customer declined the proposal',
             self::Paid => 'Payment received',
-            self::AdminCancelled => 'Cancelled by ZooneOne',
+            self::AdminCancelled => 'Cancelled by '.BusinessName::current(),
         };
     }
 }

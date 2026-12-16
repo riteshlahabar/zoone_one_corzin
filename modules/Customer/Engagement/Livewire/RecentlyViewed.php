@@ -31,7 +31,7 @@ use Livewire\WithPagination;
  * and the item is re-loaded through findPubliclyListed() before it is saved.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Recently Viewed — ZOONE ONE')]
+#[Title('Recently Viewed')]
 final class RecentlyViewed extends Component
 {
     use Concerns\ListsSavedRows;

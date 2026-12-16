@@ -8,6 +8,7 @@ use App\Enums\OrderStatus;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\TableConfig;
+use App\Models\Order;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -28,7 +29,7 @@ final class ActiveOrders extends OrderQueue
         return TableConfig::make('Active orders')
             ->columns([
                 ...$this->sharedColumns(),
-                Column::badge('status', 'Stage')->sortable(),
+                Column::badge('status', 'Stage')->wordedBy(fn (Order $order): string => $order->statusLabel())->sortable(),
                 Column::dateTime('placed_at', 'Placed')->sortable(),
             ])
             ->filters([

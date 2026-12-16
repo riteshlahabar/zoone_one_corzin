@@ -24,7 +24,7 @@
                 <div class="pagehead">
                     <div>
                         <h1>My Profile</h1>
-                        <p>Manage the name, email and phone number on your ZOONE ONE account.</p>
+                        <p>Manage the name, email and phone number on your {{ \App\Support\BusinessName::current() }} account.</p>
                     </div>
                     @unless ($editing)
                         <button type="button" class="btn ghost" wire:click="edit">Edit profile</button>
@@ -42,7 +42,7 @@
                                 </div>
                             </div>
 
-                            <form wire:submit="save">
+                            <form wire:submit="save" novalidate>
                                 <div class="formgrid">
                                     <div class="field" data-field="name">
                                         <label for="pf-name">Your name<span class="req">*</span></label>
@@ -122,7 +122,7 @@
                             </form>
 
                             <p class="notice"><b>Privacy note:</b> your details are used only to run your
-                                ZOONE ONE account, your orders and the messages about them.</p>
+                                {{ \App\Support\BusinessName::current() }} account, your orders and the messages about them.</p>
                         </div>
                     </div>
 

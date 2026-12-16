@@ -35,7 +35,8 @@ enum OrderStatus: string
 
     case Refunded = 'refunded';
 
-    public function label(): string
+    /** A pickup order is never dispatched: the same step is the store handing it over. */
+    public function label(?DeliveryType $fulfilment = null): string
     {
         return match ($this) {
             self::PendingPayment => 'Pending payment',
@@ -43,7 +44,7 @@ enum OrderStatus: string
             self::Accepted => 'Accepted',
             self::Preparing => 'Preparing',
             self::Ready => 'Ready',
-            self::Dispatched => 'Dispatched',
+            self::Dispatched => $fulfilment === DeliveryType::Pickup ? 'Handed over' : 'Dispatched',
             self::Delivered => 'Delivered',
             self::Rejected => 'Rejected',
             self::Cancelled => 'Cancelled',

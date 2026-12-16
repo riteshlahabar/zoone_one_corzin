@@ -19,7 +19,7 @@
         <img src="{{ $store->coverUrl() ?? asset('assets/customer/placeholder.svg') }}"
             alt="{{ $store->store_name }} storefront">
         <div class="covercopy">
-            <span>LOCAL BUSINESS &bull; ZOONE ONE</span>
+            <span>LOCAL BUSINESS &bull; {{ mb_strtoupper(\App\Support\BusinessName::current()) }}</span>
             <h1>{{ $store->store_name }}</h1>
             <p>{{ $store->category?->name }} in {{ $store->city }}</p>
         </div>
@@ -34,7 +34,7 @@
         <div class="identity">
             <h2>
                 {{ $store->store_name }}
-                <span class="verified">&check; VERIFIED BY ZOONE ONE</span>
+                <span class="verified">&check; VERIFIED BY {{ mb_strtoupper(\App\Support\BusinessName::current()) }}</span>
             </h2>
             <p>{{ $store->category?->name }} &middot; {{ $store->delivery_type->label() }}</p>
         </div>
@@ -154,7 +154,7 @@
                     <div class="sectiontitle">
                         <div>
                             <h3>About this business</h3>
-                            <p>What ZOONE ONE holds on record for this store.</p>
+                            <p>What {{ \App\Support\BusinessName::current() }} holds on record for this store.</p>
                         </div>
                     </div>
                     @if (filled($store->description))
@@ -174,7 +174,7 @@
                             <span>{{ app(\App\Support\CoverageSummary::class)->for($store) }}</span>
                         </div>
                         <div class="aboutbox">
-                            <b>On ZOONE ONE since</b>
+                            <b>On {{ \App\Support\BusinessName::current() }} since</b>
                             <span>{{ \App\Support\IstDate::date($store->approved_at) ?: 'Recently approved' }}</span>
                         </div>
                     </div>

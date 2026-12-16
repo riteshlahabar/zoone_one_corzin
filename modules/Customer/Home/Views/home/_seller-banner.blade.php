@@ -29,7 +29,7 @@
             <div>
                 <div class="kicker">FOR BUSINESS OWNERS</div>
                 <h2>Bring your business closer to everyone.</h2>
-                <p>Sell products, offer services and reach more customers with ZOONE ONE.</p>
+                <p>Sell products, offer services and reach more customers with {{ \App\Support\BusinessName::current() }}.</p>
             </div>
             {{-- The design's own button fired
                  notify('Vendor registration will be available soon.'). It is

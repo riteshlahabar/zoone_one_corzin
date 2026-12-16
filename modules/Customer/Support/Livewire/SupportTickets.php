@@ -11,7 +11,7 @@ use Livewire\Attributes\Title;
 
 /** Requirement 10.1: customers raise support tickets. */
 #[Layout('customer::layouts.app')]
-#[Title('Support — ZOONE ONE')]
+#[Title('Support')]
 final class SupportTickets extends TicketDesk
 {
     protected function raisedAs(): string

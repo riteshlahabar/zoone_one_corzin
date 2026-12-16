@@ -8,6 +8,7 @@ use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\ColumnFormat;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\ExportHandler;
+use App\Support\LikePattern;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Url;
@@ -119,7 +120,7 @@ trait ListsSavedRows
         $term = trim($this->search);
 
         if ($term !== '') {
-            $query->where($this->searchColumn(), 'like', '%'.addcslashes($term, '%_\\').'%');
+            $query->where($this->searchColumn(), 'like', LikePattern::contains($term));
         }
 
         $chosen = $this->chosenSort($config);

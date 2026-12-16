@@ -92,7 +92,7 @@ final class SellerBookingSmokeTest extends TestCase
 
     public function test_the_provider_walks_a_booking_to_completed(): void
     {
-        $booking = $this->placeBooking('09:00');
+        $booking = $this->onItsDay($this->placeBooking('09:00'));
         $this->actingAs($this->owner);
         $screen = Livewire::test(BookingDetail::class, ['id' => $booking->id]);
 
@@ -100,6 +100,34 @@ final class SellerBookingSmokeTest extends TestCase
             $screen->call('move', $target->value);
         }
 
+        $this->assertSame(BookingStatus::Completed, $booking->refresh()->status);
+    }
+
+    public function test_a_job_cannot_be_started_or_completed_before_its_day(): void
+    {
+        // Late evening in India: the booked day is tomorrow there, whatever the clock says elsewhere.
+        $this->travelTo(IstDate::today()->setTime(23, 50));
+        $booking = $this->placeBooking('09:00');
+        $day = IstDate::date($booking->starts_at);
+        $this->actingAs($this->owner);
+        $screen = Livewire::test(BookingDetail::class, ['id' => $booking->id])->call('move', BookingStatus::Confirmed->value);
+
+        Livewire::test(BookingDetail::class, ['id' => $booking->id])->assertSeeHtml('data-too-early')
+            ->assertSee("The job can be started and completed from {$day}.")
+            ->call('move', BookingStatus::InProgress->value)
+            ->assertSee("This booking is for {$day}. You can start the job from that day.");
+        $this->assertSame(BookingStatus::Confirmed, $booking->refresh()->status);
+
+        // Started before this rule, or moved to a later day since.
+        $booking->forceFill(['status' => BookingStatus::InProgress->value])->save();
+        $screen->call('move', BookingStatus::Completed->value);
+        $this->assertSame(BookingStatus::InProgress, $booking->refresh()->status);
+        $this->assertNull($booking->completed_at);
+
+        // Ten minutes later it is the day, long before the booked hour.
+        $this->travel(10)->minutes();
+        Livewire::test(BookingDetail::class, ['id' => $booking->id])->assertDontSeeHtml('data-too-early')
+            ->call('move', BookingStatus::Completed->value);
         $this->assertSame(BookingStatus::Completed, $booking->refresh()->status);
     }
 

@@ -7,6 +7,7 @@ namespace App\Repositories;
 use App\Models\PincodeCentroid;
 use App\Repositories\Concerns\MatchesSalesCoverage;
 use App\Repositories\Contracts\PincodeRepositoryContract;
+use App\Support\LikePattern;
 use App\Support\Pincode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -51,11 +52,10 @@ final class PincodeRepository implements PincodeRepositoryContract
             return new Collection;
         }
 
-        // addcslashes, as SellerRepository::matchNameCityOrPincode() does:
-        // not an injection — the term is a bound value, never interpolated
+        // Escaped wildcards: not an injection — the term is a bound value, never interpolated
         // SQL — but a typed `%` would otherwise match every row and the
         // picker would offer a list unrelated to what was typed.
-        $prefix = addcslashes($term, '%_\\').'%';
+        $prefix = LikePattern::startsWith($term);
 
         return PincodeCentroid::query()
             ->where(function ($query) use ($prefix): void {
@@ -140,7 +140,7 @@ final class PincodeRepository implements PincodeRepositoryContract
         return PincodeCentroid::query()
             ->select(['city', 'state'])
             ->distinct()
-            ->where('city', 'like', addcslashes($term, '%_\\').'%')
+            ->where('city', 'like', LikePattern::startsWith($term))
             ->orderBy('city')
             ->orderBy('state')
             ->limit($limit)

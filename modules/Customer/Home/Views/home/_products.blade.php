@@ -34,7 +34,7 @@
             <div>
                 <div class="kicker">HANDPICKED FOR YOU</div>
                 <h2>Popular products</h2>
-                <p>Discover interesting finds from stores on ZOONE ONE.</p>
+                <p>Discover interesting finds from stores on {{ \App\Support\BusinessName::current() }}.</p>
             </div>
             <a class="textlink" href="{{ route('customer.categories') }}">Shop all products &#8599;</a>
         </div>

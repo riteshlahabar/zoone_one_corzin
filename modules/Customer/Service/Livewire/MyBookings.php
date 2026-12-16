@@ -6,6 +6,7 @@ namespace Modules\Customer\Service\Livewire;
 
 use App\Booking\BookingChangeGate;
 use App\Repositories\Contracts\BookingRepositoryContract;
+use App\Support\LikePattern;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,7 @@ use Livewire\WithPagination;
  * Every row comes from BookingRepository::customerQuery(Auth::id()).
  */
 #[Layout('customer::layouts.app')]
-#[Title('My Bookings | ZOONE ONE')]
+#[Title('My Bookings')]
 final class MyBookings extends Component
 {
     use WithPagination;
@@ -57,7 +58,7 @@ final class MyBookings extends Component
         $query = $bookings->customerQuery((int) $customer->id, $this->tab, $this->sort);
 
         if ($this->search !== '') {
-            $like = '%'.addcslashes($this->search, '%_\\').'%';
+            $like = LikePattern::contains($this->search);
             $query->where(fn (Builder $q) => $q->where('reference', 'like', $like)
                 ->orWhere('service_name', 'like', $like)
                 ->orWhereHas('seller', fn (Builder $s) => $s->where('store_name', 'like', $like)));

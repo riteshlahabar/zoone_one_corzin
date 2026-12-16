@@ -54,6 +54,6 @@ final class BookingDetail extends Component
             'booking' => $booking,
             'payment' => BookingPaymentPosition::of($booking),
             ...$gate->forScreen($booking),
-        ])->title('Booking details · '.$booking->reference.' | ZOONE ONE');
+        ])->title('Booking details · '.$booking->reference);
     }
 }

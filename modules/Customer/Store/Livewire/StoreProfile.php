@@ -77,7 +77,7 @@ final class StoreProfile extends Component
             'shelfCount' => $items->sellableCountForSeller($this->storeId),
             'reach' => $this->deliveryReach($store),
             'rating' => app(ReviewRepositoryContract::class)->ratingForSeller($this->storeId),
-        ])->title($store->store_name.' | ZOONE ONE');
+        ])->title($store->store_name);
     }
 
     /** Every load re-checks that this store is still publicly listed. */

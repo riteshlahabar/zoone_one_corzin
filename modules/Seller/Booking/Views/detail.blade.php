@@ -7,6 +7,7 @@
         BookingStatus::InProgress->value => 'Start the job',
         BookingStatus::Completed->value => 'Mark completed',
     ];
+    $tooEarly = $booking->isBeforeServiceDay();
 @endphp
 <div class="container-fluid">
     @include('cuba.layouts.flash')
@@ -144,9 +145,13 @@
                         <div class="d-grid gap-2">
                             @foreach ($moves as $target)
                                 <button type="button" class="btn btn-{{ $target === BookingStatus::Declined ? 'outline-danger' : 'primary' }}"
-                                    wire:click="move({{ Js::from($target->value) }})" wire:loading.attr="disabled">{{ $labels[$target->value] ?? $target->label() }}</button>
+                                    wire:click="move({{ Js::from($target->value) }})" wire:loading.attr="disabled"
+                                    @disabled($tooEarly && in_array($target, [BookingStatus::InProgress, BookingStatus::Completed], true))>{{ $labels[$target->value] ?? $target->label() }}</button>
                             @endforeach
                         </div>
+                        @if ($tooEarly && array_intersect([BookingStatus::InProgress->value, BookingStatus::Completed->value], array_column($moves, 'value')) !== [])
+                            <p class="f-12 mb-0 mt-3" data-too-early>The job can be started and completed from {{ IstDate::date($booking->starts_at) }}.</p>
+                        @endif
                         <p class="f-light f-12 mb-0 mt-3" data-next-step-money>{{ $payment->forProvider() }}@if (in_array(BookingStatus::Declined, $moves, true)) Decline with a reason if you cannot take it.@endif</p>
                     @endif
                 </div>

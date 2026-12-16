@@ -32,7 +32,7 @@ use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
  * sells there with their products, food and services.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Search | ZOONE ONE')]
+#[Title('Search')]
 final class SearchResults extends Component
 {
     use AddsListedItemToBasket;

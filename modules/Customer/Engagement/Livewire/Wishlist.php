@@ -28,7 +28,7 @@ use Livewire\WithPagination;
  * item page, which owns quantity and the cart rules.
  */
 #[Layout('customer::layouts.app')]
-#[Title('My Wishlist — ZOONE ONE')]
+#[Title('My Wishlist')]
 final class Wishlist extends Component
 {
     use Concerns\ListsSavedRows;

@@ -27,7 +27,7 @@ use Livewire\Component;
  * else.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Shopping Cart — ZOONE ONE')]
+#[Title('Shopping Cart')]
 final class CartPage extends Component
 {
     use Concerns\AppliesCoupons;

@@ -28,6 +28,6 @@ final class BookingConfirmation extends Component
         return view('customer::service.booking-confirmation', [
             'booking' => $booking,
             ...$gate->forScreen($booking),
-        ])->title('Booking placed · '.$booking->reference.' | ZOONE ONE');
+        ])->title('Booking placed · '.$booking->reference);
     }
 }

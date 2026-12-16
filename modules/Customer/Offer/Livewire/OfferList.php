@@ -23,7 +23,7 @@ use Modules\Customer\Shell\Concerns\FocusesFirstInvalidField;
  * query string can never name a column. Server-side pagination.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Offers & Deals | ZOONE ONE')]
+#[Title('Offers & Deals')]
 final class OfferList extends Component
 {
     use FocusesFirstInvalidField;

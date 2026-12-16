@@ -8,6 +8,7 @@ use App\Actions\Booking\Concerns\ChangesBookingStatus;
 use App\Enums\BookingActor;
 use App\Enums\BookingEventKind;
 use App\Enums\BookingStatus;
+use App\Exceptions\BookingTransitionDeniedException;
 use App\Models\Booking;
 
 final class CompleteBookingAction
@@ -16,6 +17,10 @@ final class CompleteBookingAction
 
     public function handle(Booking $booking): Booking
     {
+        if ($booking->isBeforeServiceDay()) {
+            throw BookingTransitionDeniedException::beforeServiceDay($booking->starts_at, 'complete');
+        }
+
         return $this->move($booking, BookingStatus::Completed, BookingActor::Provider, BookingEventKind::Completed);
     }
 }

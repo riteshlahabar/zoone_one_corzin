@@ -31,6 +31,6 @@ final class CmsPageView extends Component
         $page = app(CmsPageRepositoryContract::class)->findPublishedBySlug($this->slug) ?? abort(404);
 
         return view('customer::page.show', ['page' => $page])
-            ->title($page->title.' — ZOONE ONE');
+            ->title($page->title);
     }
 }

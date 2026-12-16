@@ -71,7 +71,7 @@
         <div class="promo-strip">
             <div>
                 <b>Shop {{ Str::lower($shelf->name) }} close to home</b>
-                <p>Every store here is approved by ZOONE ONE before it can list a product.</p>
+                <p>Every store here is approved by {{ \App\Support\BusinessName::current() }} before it can list a product.</p>
             </div>
             <span class="promo-tag">LOCAL STORES &#8599;</span>
         </div>

@@ -63,7 +63,7 @@
                     Unverify
                 </button>
             @elseif (! $document->isRejected())
-                <button type="button" class="btn btn-xs btn-link text-danger p-0 ms-auto"
+                <button type="button" class="btn btn-sm btn-outline-danger"
                     wire:click="askRejectDocument({{ $document->id }})" data-kyc-reject data-viewer-action="reject">
                     Reject
                 </button>

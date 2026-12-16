@@ -52,7 +52,7 @@
                                         wire:click="remove({{ (int) $row->item_id }})">&hearts;</button>
                                 </div>
                                 <div class="eg-info">
-                                    <div class="eg-vendor">{{ $item?->seller?->store_name ?? 'ZOONE ONE store' }}</div>
+                                    <div class="eg-vendor">{{ $item?->seller?->store_name ?? \App\Support\BusinessName::current().' store' }}</div>
                                     <h3>
                                         @if ($available)
                                             <a href="{{ route('customer.item', $row->item_id) }}">{{ $row->item_name }}</a>

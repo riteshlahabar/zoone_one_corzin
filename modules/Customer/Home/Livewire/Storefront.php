@@ -7,7 +7,6 @@ namespace Modules\Customer\Home\Livewire;
 use App\Support\CustomerLocation;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Customer\Home\Livewire\Concerns\BuildsStorefrontCards;
 use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
@@ -28,7 +27,6 @@ use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
  * and were removed; every remaining strip renders real rows or an empty state.
  */
 #[Layout('customer::layouts.app')]
-#[Title('ZOONE ONE — Discover Offers. Shop Smart.')]
 final class Storefront extends Component
 {
     use BuildsStorefrontCards;

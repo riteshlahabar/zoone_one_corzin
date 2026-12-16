@@ -24,7 +24,7 @@ use Modules\Customer\Service\Support\ProviderFacts;
  * provider has a weekly slot template, so it would filter nothing.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Services | ZOONE ONE')]
+#[Title('Services')]
 final class ServiceDirectory extends Component
 {
     use Concerns\ReportsBookingErrors;

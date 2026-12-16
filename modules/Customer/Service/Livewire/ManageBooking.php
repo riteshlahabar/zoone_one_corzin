@@ -153,6 +153,6 @@ final class ManageBooking extends Component
             'reasons' => $this->mode === 'cancel' ? self::CANCEL_REASONS : self::RESCHEDULE_REASONS,
             'minDate' => IstDate::today()->format('Y-m-d'),
             'maxDate' => IstDate::today()->addDays(SlotCalendar::HORIZON_DAYS)->format('Y-m-d'),
-        ])->title('Manage booking · '.$booking->reference.' | ZOONE ONE');
+        ])->title('Manage booking · '.$booking->reference);
     }
 }

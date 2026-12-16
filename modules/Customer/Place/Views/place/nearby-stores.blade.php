@@ -92,7 +92,7 @@
 <div class="trust">
     <div>
         <h3>Every store here is a verified local business</h3>
-        <p>Only stores ZOONE ONE has approved are listed, so the details you see are real.</p>
+        <p>Only stores {{ \App\Support\BusinessName::current() }} has approved are listed, so the details you see are real.</p>
     </div>
     @if (Route::has('customer.stores'))
         <a href="{{ route('customer.stores') }}" wire:navigate>Browse all stores &#8599;</a>

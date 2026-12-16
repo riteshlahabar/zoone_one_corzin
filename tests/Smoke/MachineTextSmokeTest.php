@@ -21,6 +21,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\View\View;
 use Livewire\Livewire;
+use Modules\Admin\Category\CategoryLevel;
+use Modules\Admin\Category\Livewire\CategoryList;
 use Modules\Admin\Seller\Livewire\SellerAccountHistory;
 use Tests\Smoke\Concerns\OpensEveryScreen;
 use Tests\Smoke\Concerns\ReadsAnExport;
@@ -109,6 +111,9 @@ final class MachineTextSmokeTest extends TestCase
             }
         }
 
+        $this->read('export subcategories', $this->csvFrom(
+            Livewire::actingAs($this->marketplaceAdmin)->test(CategoryList::class, ['level' => CategoryLevel::Subcategory])->call('export', 'csv'),
+        ));
         $this->read('export store history', $this->csvFrom(
             Livewire::actingAs($this->marketplaceAdmin)->test(SellerAccountHistory::class, ['sellerId' => $this->store->id])->call('export', 'csv'),
         ));

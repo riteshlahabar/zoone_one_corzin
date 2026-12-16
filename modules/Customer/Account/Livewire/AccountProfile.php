@@ -37,7 +37,7 @@ use Throwable;
  * city and pincode live on their addresses, which this screen links to.
  */
 #[Layout('customer::layouts.app')]
-#[Title('My Profile — ZOONE ONE')]
+#[Title('My Profile')]
 final class AccountProfile extends Component
 {
     use ExplainsClearedPasswords;

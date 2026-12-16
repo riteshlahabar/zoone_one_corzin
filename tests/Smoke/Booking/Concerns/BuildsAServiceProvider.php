@@ -10,10 +10,12 @@ use App\Actions\Booking\SaveServicePackageAction;
 use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\UpsertItemAction;
+use App\Booking\StoredTime;
 use App\Enums\BusinessType;
 use App\Enums\ItemKind;
 use App\Enums\UserRole;
 use App\Models\Address;
+use App\Models\Booking;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
@@ -91,6 +93,14 @@ trait BuildsAServiceProvider
             'contact_phone' => '9811122233', 'address_line' => '12 MG Road', 'city' => 'Pune',
             'pincode' => '411001', 'lat' => '18.5210000', 'lng' => '73.8570000', 'is_default' => true,
         ])->save();
+    }
+
+    /** The booked day has come: a job can only be started and completed from then. */
+    private function onItsDay(Booking $booking): Booking
+    {
+        $booking->forceFill(['starts_at' => StoredTime::now()])->save();
+
+        return $booking;
     }
 
     private function package(string $name, string $price, ?string $compare, int $min, int $max): ServicePackageData

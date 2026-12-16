@@ -38,7 +38,7 @@ final class PublicPlaceDetails extends Component
             $place = app(NearbyPlacesSource::class)->find($this->placeId, (string) request()->ip());
         } catch (PlacesUnavailable $e) {
             return view('customer::place.public-details', ['place' => null, 'unavailable' => $e])
-                ->title('Nearby Places | ZOONE ONE');
+                ->title('Nearby Places');
         }
 
         abort_if($place === null, 404);
@@ -50,6 +50,6 @@ final class PublicPlaceDetails extends Component
         }
 
         return view('customer::place.public-details', ['place' => $place, 'unavailable' => null])
-            ->title($place->name.' | Nearby Places | ZOONE ONE');
+            ->title($place->name.' | Nearby Places');
     }
 }

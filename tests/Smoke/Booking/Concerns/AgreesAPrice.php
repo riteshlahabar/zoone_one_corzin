@@ -65,7 +65,7 @@ trait AgreesAPrice
 
     private function complete(Booking $booking): Booking
     {
-        return app(CompleteBookingAction::class)->handle(app(StartBookingAction::class)->handle($booking));
+        return app(CompleteBookingAction::class)->handle(app(StartBookingAction::class)->handle($this->onItsDay($booking)));
     }
 
     private function confirmAndComplete(Booking $booking): Booking

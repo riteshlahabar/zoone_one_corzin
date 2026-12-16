@@ -74,7 +74,7 @@
                                 @if ($card['rating'])
                                     <p class="store-rating"><span>&#9733;</span> {{ $card['rating'] }}</p>
                                 @else
-                                    <p>{{ $card['vertical'] }} store on ZOONE ONE.</p>
+                                    <p>{{ $card['vertical'] }} store on {{ \App\Support\BusinessName::current() }}.</p>
                                 @endif
                                 <div class="store-bottom">
                                     <small>&#9673; {{ $card['city'] }}</small>

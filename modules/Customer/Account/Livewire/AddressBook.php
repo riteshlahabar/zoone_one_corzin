@@ -34,7 +34,7 @@ use Modules\Customer\Account\Livewire\Concerns\FocusesFirstInvalidField;
  * has no such columns and nothing in the marketplace reads them.
  */
 #[Layout('customer::layouts.app')]
-#[Title('My Addresses — ZOONE ONE')]
+#[Title('My Addresses')]
 final class AddressBook extends Component
 {
     use EditsAnAddress;

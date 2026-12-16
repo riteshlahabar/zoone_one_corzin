@@ -12,6 +12,7 @@ use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
 use App\Repositories\Contracts\CatalogRepositoryContract;
+use App\Support\FieldLabel;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -59,8 +60,8 @@ class CategoryList extends DataTable
                 Column::text('business_type_label', 'Business type'),
                 Column::number('sort_order', 'Sort')->sortable()->notExportable(),
                 Column::boolean('is_active', 'Active')->sortable()->notExportable(),
-                // Export only, headed as the import names them, so an exported file imports back.
-                ...($sub ? [Column::text('parent.slug', 'parent_slug')->exportOnly()] : []),
+                // Export only, headed in words the import accepts, so an exported file imports back.
+                ...($sub ? [Column::text('parent.slug', FieldLabel::for('parent_slug'))->exportOnly()] : []),
                 Column::text('slug', 'Slug')->exportOnly(),
                 Column::text('sort_order', 'Sort order')->exportOnly(),
                 Column::boolean('is_active', 'Is active')->exportOnly(),

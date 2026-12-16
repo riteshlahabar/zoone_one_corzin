@@ -33,7 +33,7 @@ use Throwable;
  * a mailer flow or a column behind it yet (see open-questions.md, SMS/OTP).
  */
 #[Layout('customer::layouts.app')]
-#[Title('Security — ZOONE ONE')]
+#[Title('Security')]
 final class AccountSecurity extends Component
 {
     use ExplainsClearedPasswords;

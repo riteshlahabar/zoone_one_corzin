@@ -7,6 +7,7 @@ namespace App\Livewire\Crud;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\TableConfig;
+use App\Support\LikePattern;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -217,14 +218,14 @@ abstract class DataTable extends Component
         $target = $column->databaseColumn();
 
         if (! str_contains($target, '.')) {
-            $query->orWhere($target, 'like', '%'.$term.'%');
+            $query->orWhere($target, 'like', LikePattern::contains($term));
 
             return;
         }
 
         [$relation, $related] = explode('.', $target, 2);
 
-        $query->orWhereHas($relation, fn (Builder $q) => $q->where($related, 'like', '%'.$term.'%'));
+        $query->orWhereHas($relation, fn (Builder $q) => $q->where($related, 'like', LikePattern::contains($term)));
     }
 
     protected function applyFilters(Builder $query, TableConfig $config): void

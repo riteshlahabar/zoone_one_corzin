@@ -23,7 +23,7 @@ use Livewire\Component;
  * poll is the same scoped lookup: one order, its lines, store and events.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Track your order — ZOONE ONE')]
+#[Title('Track your order')]
 final class OrderTracking extends Component
 {
     use Concerns\DerivesOrderProgress;

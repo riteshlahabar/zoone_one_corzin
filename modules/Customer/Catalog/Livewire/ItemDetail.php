@@ -119,7 +119,7 @@ final class ItemDetail extends Component
             'maxQuantity' => OrderQuantityLimit::for($selected),
             'orderCap' => $selected->orderCap(),
             ...$this->reviewData($item),
-        ])->layoutData(['title' => $item->name.' — ZOONE ONE']);
+        ])->layoutData(['title' => $item->name]);
     }
 
     /** @return array<string, list<string>> */

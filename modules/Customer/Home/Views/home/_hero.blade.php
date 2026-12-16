@@ -87,7 +87,7 @@
     </style>
 @endpush
 
-<section class="hero hero-carousel" aria-label="ZOONE ONE featured highlights">
+<section class="hero hero-carousel" aria-label="{{ \App\Support\BusinessName::current() }} featured highlights">
     <div class="hero-slides" id="heroSlides">
         <article class="hero-slide active" data-slide="0">
             <div class="wrap hero-slide-inner">

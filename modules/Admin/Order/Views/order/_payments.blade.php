@@ -86,7 +86,7 @@
                     @else
                         <a href="{{ route('admin.order.show', ['id' => $sibling->id]) }}" wire:navigate>{{ $sibling->order_number }}</a>
                     @endif
-                    · {{ $sibling->seller?->store_name }} · {{ $sibling->grandTotal()->format() }} · {{ $sibling->status->label() }}
+                    · {{ $sibling->seller?->store_name }} · {{ $sibling->grandTotal()->format() }} · {{ $sibling->statusLabel() }}
                 </li>
             @endforeach
         </ul>

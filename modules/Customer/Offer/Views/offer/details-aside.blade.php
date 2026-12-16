@@ -50,7 +50,7 @@
         </div>
 
         <div class="trust"><span aria-hidden="true">&#128737;</span><small><b>Store-funded offer</b><br>
-            Set by {{ $store->store_name }}, a verified ZOONE ONE store.</small></div>
+            Set by {{ $store->store_name }}, a verified {{ \App\Support\BusinessName::current() }} store.</small></div>
     </div>
 </aside>
 

@@ -103,7 +103,7 @@
             <aside>
                 <div class="side-card">
                     <h3>About the provider</h3>
-                    <div class="info-row"><span class="info-icon">&check;</span><span><b>Verified business</b><br>Approved by ZOONE ONE</span></div>
+                    <div class="info-row"><span class="info-icon">&check;</span><span><b>Verified business</b><br>Approved by {{ \App\Support\BusinessName::current() }}</span></div>
                     <div class="info-row"><span class="info-icon">&#9733;</span><span><b>{{ $rating->isUnrated() ? 'No ratings yet' : number_format($rating->average, 1).' average rating' }}</b><br>{{ $rating->label() }}</span></div>
                     <div class="info-row"><span class="info-icon">&#8982;</span><span><b>Service area</b><br>{{ app(\App\Support\CoverageSummary::class)->for($seller) }}</span></div>
                     <div class="info-row"><span class="info-icon">&#9711;</span><span><b>Business hours</b><br>Today {{ $seller->tradingHours()->todayLabel() }}</span></div>

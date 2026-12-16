@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Order\Livewire\Concerns;
 
+use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 
@@ -42,13 +43,15 @@ trait DerivesOrderProgress
      */
     protected function progressHeadline(Order $order): string
     {
+        $pickup = $order->delivery_type === DeliveryType::Pickup;
+
         return match ($order->status) {
             OrderStatus::PendingPayment => 'Waiting for payment',
             OrderStatus::Placed => 'Sent to the store',
             OrderStatus::Accepted => 'The store has accepted your order',
             OrderStatus::Preparing => 'Your order is being prepared',
-            OrderStatus::Ready => 'Packed and ready to leave the store',
-            OrderStatus::Dispatched => 'On the way to you',
+            OrderStatus::Ready => $pickup ? 'Packed and ready for you to collect' : 'Packed and ready to leave the store',
+            OrderStatus::Dispatched => $pickup ? 'Handed over at the store' : 'On the way to you',
             OrderStatus::Delivered => 'Delivered successfully',
             OrderStatus::Rejected => 'The store could not take this order',
             OrderStatus::Cancelled => 'Cancelled',
