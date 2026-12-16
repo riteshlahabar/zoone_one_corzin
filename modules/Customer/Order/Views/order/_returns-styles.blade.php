@@ -25,7 +25,7 @@
     #order-returns .vendor{font-size:12px;font-weight:800;color:#767b8d;margin:15px 0 10px;text-transform:uppercase}
     #order-returns .item{display:grid;grid-template-columns:72px 1fr auto;gap:13px;align-items:center;padding:12px 0;border-bottom:1px solid #f0f0f5}
     #order-returns .item:last-of-type{border-bottom:0}
-    #order-returns .thumb{height:72px;border-radius:12px;background:#f2f2f7;display:grid;place-items:center;font-weight:900;font-size:22px;color:var(--purple)}
+    #order-returns .thumb{width:100%;height:72px;border-radius:12px;background:#f2f2f7;display:grid;place-items:center;font-weight:900;font-size:22px;color:var(--purple)}
     #order-returns .itemname{font-size:14px;font-weight:800;color:var(--navy)}
     #order-returns .meta{font-size:12px;color:var(--muted);margin-top:5px}
     #order-returns .price{font-size:13px;font-weight:800;white-space:nowrap}

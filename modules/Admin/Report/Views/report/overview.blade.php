@@ -87,7 +87,7 @@
         @endforeach
     </div>
 
-    <h5 class="mt-4 mb-3 zo-panel-title">All reports</h5>
+    <h5 class="mb-3 zo-panel-title">All reports</h5>
     <div class="statgrid">
         @foreach (\Modules\Admin\Report\ReportCatalog::all() as $report)
             @continue($report['key'] === 'overview')

@@ -4,11 +4,14 @@
     uploads on the public disk (cover first, then item_images by position),
     built by Concerns\BuildsDetailView. One photo draws no rail; none draws the
     neutral placeholder. Switching photos is client-side only (Alpine, bundled
-    with Livewire) and wire:ignore keeps a re-render from resetting it.
+    with Livewire) and wire:ignore keeps a re-render from resetting it. The key
+    is the photo list: choosing a variation with its own photo leads the list
+    with it, so the gallery is redrawn on that photo, and back again.
 --}}
 @php($shots = $photos === [] ? [asset('assets/customer/placeholder.svg')] : $photos)
 
 <div class="gallery @if (count($shots) > 1) has-thumbs @endif" wire:ignore
+    wire:key="gallery-{{ md5(implode('|', $shots)) }}"
     x-data="{ shots: @js($shots), active: 0 }">
     @if (count($shots) > 1)
         <div class="thumbs" role="tablist" aria-label="Product photos">

@@ -75,27 +75,29 @@
     @include('admin::customer._returns')
 
     {{-- Point 83: service booking history. --}}
-    <div class="card mt-3" data-customer-bookings>
-        <div class="card-header pb-0"><h5 class="mb-0">Service bookings</h5></div>
-        <div class="card-body table-responsive">
-            <table class="table table-sm mb-0">
-                <thead><tr><th>Booking</th><th>Service</th><th>Provider</th><th>Scheduled</th><th class="text-end">Total</th><th>Payment</th><th>Status</th></tr></thead>
-                <tbody>
-                    @forelse ($bookings as $b)
-                        <tr>
-                            <td><a href="{{ route('admin.booking.show', ['id' => $b->id]) }}" wire:navigate>{{ $b->reference }}</a></td>
-                            <td>{{ $b->service_name }}</td>
-                            <td>{{ $b->seller?->store_name }}</td>
-                            <td>{{ \App\Support\IstDate::dateTime($b->starts_at) }}</td>
-                            <td class="text-end">{{ $b->total()->format() }}</td>
-                            <td>{{ $b->paymentMethodLabel() }}</td>
-                            <td><span class="badge badge-light-{{ $b->status->colour() }}">{{ $b->status->label() }}</span></td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="7" class="f-light">No bookings.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+    <div class="container-fluid">
+        <div class="card" data-customer-bookings>
+            <div class="card-header pb-0"><h5 class="mb-0">Service bookings</h5></div>
+            <div class="card-body table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Booking</th><th>Service</th><th>Provider</th><th>Scheduled</th><th class="text-end">Total</th><th>Payment</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @forelse ($bookings as $b)
+                            <tr>
+                                <td><a href="{{ route('admin.booking.show', ['id' => $b->id]) }}" wire:navigate>{{ $b->reference }}</a></td>
+                                <td>{{ $b->service_name }}</td>
+                                <td>{{ $b->seller?->store_name }}</td>
+                                <td>{{ \App\Support\IstDate::dateTime($b->starts_at) }}</td>
+                                <td class="text-end">{{ $b->total()->format() }}</td>
+                                <td>{{ $b->paymentMethodLabel() }}</td>
+                                <td><span class="badge badge-light-{{ $b->status->colour() }}">{{ $b->status->label() }}</span></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="f-light">No bookings.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>

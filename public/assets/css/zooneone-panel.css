@@ -10,7 +10,28 @@
     --panel-head: rgba(115, 102, 255, .11);
     --panel-head-text: #35325f;
     --panel-line: #e5e4f5;
+    /* The one spacing scale. Cards, tiles, alerts and rows sit --panel-gap apart. */
+    --panel-top: 28px; /* under the title strip, or under the top bar without one */
+    --panel-gap: 20px;
+    --panel-gap-sm: 12px; /* a section heading to what it heads */
 }
+
+/* --- Spacing between blocks ------------------------------------------------ */
+.page-wrapper .page-body-wrapper .page-title { padding: 15px 27px; margin-bottom: var(--panel-top); }
+.page-wrapper .page-body-wrapper .page-body:not(:has(.page-title)) { padding-top: var(--panel-top) !important; } /* Cuba zeroes it on phones */
+@media (min-width: 992px) {
+    /* The body already starts 2px below the desktop top bar. */
+    .page-wrapper .page-body-wrapper .page-body:not(:has(.page-title)) { padding-top: calc(var(--panel-top) - 2px) !important; }
+}
+.page-body .alert:not(.card *),
+.page-body .container-fluid > .mb-3 { margin-bottom: var(--panel-gap) !important; }
+.page-body h6.text-uppercase:not(.card *) { margin: 0 0 var(--panel-gap-sm) !important; }
+
+/* Cards carry the gap below themselves, so a row of them adds none of its own. */
+.page-body .card:not(.card .card):is(.mt-2, .mt-3) { margin-top: 0 !important; }
+.page-body .row:not(.card *):has(> [class*="col"] .card) { --bs-gutter-x: var(--panel-gap); --bs-gutter-y: 0; margin-top: 0 !important; }
+.page-body .row:not(.card *) > [class*="col"] > .card.h-100 { height: calc(100% - var(--panel-gap)) !important; }
+.page-body .row .container-fluid { padding-left: calc(var(--panel-gap) / 2); padding-right: calc(var(--panel-gap) / 2); } /* a list nested in a row keeps the outer edge */
 
 .tone-primary, .badge-light-primary { --tone: #6558f0; --tone-soft: rgba(115, 102, 255, .14); --tone-text: #5546d6; }
 .tone-info, .badge-light-info { --tone: #0f86c9; --tone-soft: rgba(64, 184, 245, .16); --tone-text: #0a5f8f; }
@@ -41,8 +62,8 @@ body.dark-only :is(.tone-dark, .badge-light-dark) { --tone: #4b5468; --tone-soft
 .statgrid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-    gap: 16px;
-    margin-bottom: 20px;
+    gap: var(--panel-gap);
+    margin-bottom: var(--panel-gap);
 }
 
 @media (min-width: 1200px) {
@@ -119,7 +140,7 @@ body.dark-only :is(.tone-dark, .badge-light-dark) { --tone: #4b5468; --tone-soft
 
 /* --- Cards: one accent bar at the edge of the header ----------------------- */
 .page-body .card > .card-header { padding: 16px 20px; background: linear-gradient(90deg, rgba(115, 102, 255, .07), transparent 60%); border-bottom: 1px solid var(--panel-line); }
-.page-body .card > .card-header.pb-0 { padding-bottom: 14px !important; }
+.page-body .card > .card-header.pb-0 { padding-bottom: 16px !important; }
 .page-body .card > .card-header::before { content: ""; position: absolute; left: 0; top: 18px; width: 4px; height: 24px; border-radius: 0 4px 4px 0; background: var(--theme-default); }
 .page-body .card > .card-footer { border-top: 1px solid var(--panel-line); }
 

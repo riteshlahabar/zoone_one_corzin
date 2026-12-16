@@ -50,7 +50,7 @@
         </div>
     @endif
 
-    <div class="card panel-hero sd-hero sd-row">
+    <div class="card panel-hero sd-hero">
         <div class="card-body d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
             <div>
                 <p class="mb-1 panel-hero-sub f-12 text-uppercase">{{ $seller->category?->name ?? 'Store' }}</p>
@@ -98,11 +98,11 @@
             tone="secondary" />
     </div>
 
-    <div class="row sd-row">
+    <div class="row">
         <div class="col-12 col-xl-8">
             @include('seller-shell::partials.recent-orders')
         </div>
-        <div class="col-12 col-xl-4 d-flex flex-column gap-4">
+        <div class="col-12 col-xl-4">
             @include('seller-shell::partials.low-stock')
             @include('seller-shell::partials.store-card')
         </div>

@@ -57,6 +57,7 @@ final class ItemList extends OwnCatalogTable
     {
         return TableConfig::make($this->listsProductsOnly() ? 'My products' : 'My catalog')
             ->columns([
+                Column::view('image_path', 'Image', 'crud.item-thumb')->notExportable(),
                 Column::text('name', 'Item')->sortable()->searchable(),
                 Column::text('sku', 'SKU')->searchable(),
                 Column::text('category.name', 'Subcategory')->searchable(),

@@ -13,7 +13,7 @@
         .eg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:15px}
         .eg-card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;display:flex;flex-direction:column}
         .eg-photo{position:relative;aspect-ratio:4/3;background:linear-gradient(135deg,var(--orange-soft),var(--purple-soft));display:grid;place-items:center}
-        .eg-photo img{width:100%;height:100%;object-fit:cover}
+        .eg-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
         .eg-mono{font-family:var(--font-display);font-size:34px;font-weight:800;color:var(--purple)}
         .eg-tag{position:absolute;left:10px;top:10px;font-size:10px;font-weight:800;letter-spacing:.6px;background:var(--white);color:var(--navy);padding:5px 8px;border-radius:999px}
         .eg-heart{position:absolute;right:10px;top:10px;height:34px;width:34px;border-radius:50%;border:0;background:var(--white);color:var(--red);font-size:17px;cursor:pointer}

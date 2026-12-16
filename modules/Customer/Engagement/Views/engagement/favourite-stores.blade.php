@@ -41,11 +41,18 @@
                             @php
                                 $store = $row->seller;
                                 $trading = (bool) $store?->status?->canTrade();
+                                // The logo, else the store's own cover; both columns are already loaded.
+                                $logo = $store?->logoUrl();
+                                $photo = $logo ?? \App\Support\StoreImagePath::url($store?->cover_path, (int) $row->seller_id);
                                 $rating = $ratings[(int) $row->seller_id] ?? null;
                             @endphp
                             <article class="eg-card" wire:key="fav-{{ $row->id }}">
                                 <div class="eg-photo">
-                                    <span class="eg-mono" aria-hidden="true">{{ mb_strtoupper(mb_substr((string) $row->store_name, 0, 1)) }}</span>
+                                    @if ($photo !== null)
+                                        <img src="{{ $photo }}" alt="{{ $row->store_name }}" loading="lazy" @if ($logo !== null) style="object-fit:contain" @endif>
+                                    @else
+                                        <span class="eg-mono" aria-hidden="true">{{ mb_strtoupper(mb_substr((string) $row->store_name, 0, 1)) }}</span>
+                                    @endif
                                     @if ($trading)
                                         <span class="eg-tag">&#10003; VERIFIED STORE</span>
                                     @else

@@ -15,6 +15,9 @@ use Illuminate\Database\Eloquent\Collection;
 
 final class OrderRepository implements OrderRepositoryContract
 {
+    /** What an order line needs to draw its thumbnail (ItemPhotoUrl::forItem), and nothing else. */
+    private const LINE_PHOTOS = ['lines', 'lines.item:id,parent_item_id,image_path,return_policy', 'lines.item.parent:id,image_path'];
+
     public function query(): Builder
     {
         return Order::query()
@@ -66,7 +69,7 @@ final class OrderRepository implements OrderRepositoryContract
     public function findForCustomer(int $id, int $customerId): ?Order
     {
         return Order::query()
-            ->with(['seller:id,seller_account_id,is_published,store_name,phone,address_line,city,pincode', 'lines', 'statusEvents'])
+            ->with(['seller:id,seller_account_id,is_published,store_name,phone,address_line,city,pincode', ...self::LINE_PHOTOS, 'statusEvents'])
             ->forCustomer($customerId)
             ->whereKey($id)
             ->first();
@@ -79,6 +82,14 @@ final class OrderRepository implements OrderRepositoryContract
             ->withCount('lines')
             ->forCustomer($customerId)
             ->orderByDesc('id');
+    }
+
+    public function withPhotos(Builder $orders): Builder
+    {
+        return $orders->with([
+            ...self::LINE_PHOTOS,
+            'seller:id,seller_account_id,is_published,store_name,slug,logo_path',
+        ]);
     }
 
     public function queueQuery(int $sellerId): Builder

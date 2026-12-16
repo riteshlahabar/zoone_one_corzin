@@ -13,7 +13,7 @@
                     aria-pressed="{{ $scope === $tile['key'] ? 'true' : 'false' }}" />
             @endforeach
         </div>
-        <p class="f-12 f-light mt-2 mb-0">
+        <p class="f-12 f-light mt-2 mb-3">
             <i class="fa-solid fa-circle-info me-1"></i>
             A store is deactivated automatically when its owner has not opened the seller panel for
             {{ $days }} days. The check runs every night at 02:30 IST.

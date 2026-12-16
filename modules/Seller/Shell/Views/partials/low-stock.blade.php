@@ -1,4 +1,4 @@
-<div class="card sd-section mb-0">
+<div class="card sd-section">
     <div class="card-header pb-0">
         <h5 class="mb-0">
             <i class="fa-solid fa-triangle-exclamation me-2 font-warning" aria-hidden="true"></i>Low / out of stock

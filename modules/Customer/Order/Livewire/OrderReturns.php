@@ -101,8 +101,8 @@ final class OrderReturns extends Component
     {
         $order = $this->orderOrFail()->load([
             'seller:id,seller_account_id,is_published,store_name,phone,return_policy',
-            'lines.item:id,return_policy',
-            'refundRequest.lines.orderLine',
+            'refundRequest.lines.orderLine.item:id,parent_item_id,image_path',
+            'refundRequest.lines.orderLine.item.parent:id,image_path',
         ]);
         $window = app(RefundWindow::class);
 
