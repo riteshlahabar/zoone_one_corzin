@@ -41,7 +41,7 @@
                     <span class="d-block f-12 mt-1">Last activity: {{ $inactivity['lastActive'] }} IST</span>
                 @endif
             </div>
-            <div class="text-center px-3 py-1 rounded bg-white border">
+            <div class="text-center px-3 py-1 rounded border">
                 <div class="fs-4 f-w-700 lh-1 {{ $inactivity['daysLeft'] <= 7 ? 'text-danger' : 'text-warning' }}">
                     {{ $inactivity['daysLeft'] }}
                 </div>
@@ -50,12 +50,12 @@
         </div>
     @endif
 
-    <div class="card sd-hero sd-row">
+    <div class="card panel-hero sd-hero sd-row">
         <div class="card-body d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
             <div>
-                <p class="mb-1 sd-muted f-12 text-uppercase">{{ $seller->category?->name ?? 'Store' }}</p>
+                <p class="mb-1 panel-hero-sub f-12 text-uppercase">{{ $seller->category?->name ?? 'Store' }}</p>
                 <h3 class="mb-1 text-white">{{ $seller->store_name }}</h3>
-                <p class="mb-0 sd-muted">
+                <p class="mb-0 panel-hero-sub">
                     <i class="fa-solid fa-calendar-day me-1" aria-hidden="true"></i>
                     {{ IstDate::now()->format('l') }}, {{ IstDate::dateTime(IstDate::now()) }} IST
                 </p>
@@ -79,40 +79,23 @@
 
     @livewire('seller.shell.live-counts')
 
-    <div class="row sd-row">
+    <div class="statgrid">
         {{-- Live, not a read-out: the shutter owns the trading state it shows. --}}
-        <div class="col-12 col-sm-6 col-xl-3 sd-fill">
-            @livewire('seller.store.shutter')
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            @include('seller-shell::partials.stat-tile', [
-                'label' => 'Earned this month',
-                'value' => $month->net->format(),
-                'sub' => $month->countLabel(' · '.IstDate::now()->format('F Y')),
-                'icon' => 'fa-wallet',
-                'tone' => 'success',
-                'href' => route('seller.payout.index'),
-            ])
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            @include('seller-shell::partials.stat-tile', [
-                'label' => 'On sale now',
-                'value' => $onSale,
-                'sub' => 'of '.$catalogSize.' '.Str::plural('item', $catalogSize).' in your catalog',
-                'icon' => 'fa-tags',
-                'tone' => 'info',
-                'href' => route('seller.item.index'),
-            ])
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            @include('seller-shell::partials.stat-tile', [
-                'label' => 'Minimum order',
-                'value' => $minOrder->format(),
-                'sub' => $seller->min_order_paise === null ? 'No minimum' : 'Set by your store',
-                'icon' => 'fa-cart-shopping',
-                'tone' => 'secondary',
-            ])
-        </div>
+        @livewire('seller.store.shutter')
+        <x-panel.stat-card label="Earned this month" :value="$month->net->format()"
+            :hint="$month->countLabel(' · '.IstDate::now()->format('F Y'))"
+            icon="fa-wallet"
+            tone="success"
+            :href="route('seller.payout.index')" />
+        <x-panel.stat-card label="On sale now" :value="$onSale"
+            :hint="'of '.$catalogSize.' '.Str::plural('item', $catalogSize).' in your catalog'"
+            icon="fa-tags"
+            tone="info"
+            :href="route('seller.item.index')" />
+        <x-panel.stat-card label="Minimum order" :value="$minOrder->format()"
+            :hint="$seller->min_order_paise === null ? 'No minimum' : 'Set by your store'"
+            icon="fa-cart-shopping"
+            tone="secondary" />
     </div>
 
     <div class="row sd-row">

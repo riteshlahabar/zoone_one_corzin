@@ -7,7 +7,7 @@
     <div class="row">
         <div class="col-12">
             <div class="card">
-                <div class="card-header pb-0 d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div class="card-header pb-0 d-flex flex-wrap justify-content-between align-items-center gap-3">
                     <div>
                         <h4 class="mb-0">Admin dashboard</h4>
                         <p class="f-light mb-0">
@@ -35,7 +35,6 @@
                         @endif
                     </div>
                 </div>
-                <div class="card-body pt-2"></div>
             </div>
         </div>
     </div>
@@ -88,25 +87,14 @@
         @if ($heading === 'Money in the period')
             <p class="f-light f-12 mb-2">Gross sales are what customers paid; platform revenue is only commission plus subscription fees.</p>
         @endif
-        <div class="row g-3">
+        <div class="statgrid">
             @foreach ($tiles as $tile)
                 @php
                     [$label, $value, $icon, $tone, $route] = $tile;
                     $params = $tile[5] ?? [];
                 @endphp
-                <div class="col-xl-3 col-md-6">
-                    @if ($route && Route::has($route))<a href="{{ route($route, $params) }}" class="text-decoration-none" wire:navigate>@endif
-                        <div class="card h-100 statcard statcard-{{ $tone }} mb-0">
-                            <div class="card-body d-flex align-items-center gap-3">
-                                <div class="staticon"><i class="fa-solid {{ $icon }}" aria-hidden="true"></i></div>
-                                <div>
-                                    <h4 class="mb-0 font-{{ $tone }}">{{ $value }}</h4>
-                                    <p class="mb-0 f-light">{{ $label }}</p>
-                                </div>
-                            </div>
-                        </div>
-                    @if ($route && Route::has($route))</a>@endif
-                </div>
+                <x-panel.stat-card :$label :$value :$icon :$tone
+                    :href="$route && Route::has($route) ? route($route, $params) : null" />
             @endforeach
         </div>
     @endforeach
@@ -144,7 +132,7 @@
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="6" class="text-center py-4 f-light">No new vendors are waiting for approval.</td></tr>
+                                    <tr><td colspan="6" class="f-light">No new vendors are waiting for approval.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -153,18 +141,5 @@
             </div>
         </div>
     </div>
-    {{-- Tones are the Cuba palette's primary/info/warning/success (the values
-         its font-* classes resolve to), so the cards sit in the panel's theme. --}}
-    <style>
-        .statcard{border:0;border-left:4px solid var(--tone);background:linear-gradient(135deg,var(--tone-soft) 0%,#fff 70%);transition:transform .15s ease,box-shadow .15s ease}
-        .statcard:hover{transform:translateY(-3px);box-shadow:0 10px 24px var(--tone-soft)}
-        .statcard-primary{--tone:#7366ff;--tone-soft:rgba(115,102,255,.14)}
-        .statcard-info{--tone:#40b8f5;--tone-soft:rgba(64,184,245,.14)}
-        .statcard-warning{--tone:#ffb829;--tone-soft:rgba(255,184,41,.16)}
-        .statcard-success{--tone:#65c15c;--tone-soft:rgba(101,193,92,.15)}
-        .statcard-danger{--tone:#fc4438;--tone-soft:rgba(252,68,56,.13)}
-        .staticon{width:56px;height:56px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:22px;color:#fff;background:var(--tone);box-shadow:0 6px 14px var(--tone-soft)}
-        body.dark-only .statcard{background:linear-gradient(135deg,var(--tone-soft) 0%,transparent 70%)}
-    </style>
 
 </div>

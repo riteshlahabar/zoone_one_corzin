@@ -88,7 +88,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="8" class="text-center f-light py-3">No stores yet. The vendor adds stores after KYC approval.</td></tr>
+                                <tr><td colspan="8" class="f-light">No stores yet. The vendor adds stores after KYC approval.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

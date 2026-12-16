@@ -56,6 +56,20 @@ final class AdminWalletSmokeTest extends TestCase
         }
     }
 
+    /** The shared stat card on the admin dashboard and beside a withdrawal being decided. */
+    public function test_the_shared_stat_card_renders_on_the_admin_screens(): void
+    {
+        $request = $this->pendingRequest();
+        $this->actingAs($this->marketplaceAdmin);
+
+        $this->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('assets/css/zooneone-panel.css?v=', false)
+            ->assertSeeInOrder(['data-stat-card', 'Total vendors', 'data-stat-card', 'Platform revenue'], false);
+
+        Livewire::test(WithdrawalQueue::class)->call('openDecision', $request->id)
+            ->assertSeeInOrder(['statcard tone-primary', 'Wallet balance', '800.00', 'statcard tone-info', 'Pending withdrawals', '600.00'], false);
+    }
+
     public function test_approving_needs_a_reference_and_debits_the_wallet_once(): void
     {
         $request = $this->pendingRequest();

@@ -24,8 +24,8 @@
                                 wire:click="sortBy('{{ $column->key }}')">
                                 {{ $column->label }}
                                 @if ($sortColumn === $column->key)
-                                    <i data-feather="{{ $sortDirection === 'asc' ? 'chevron-up' : 'chevron-down' }}"
-                                        class="icon-14"></i>
+                                    <i class="fa-solid {{ $sortDirection === 'asc' ? 'fa-chevron-up' : 'fa-chevron-down' }} f-12"
+                                        aria-hidden="true"></i>
                                 @endif
                             </button>
                         @else
@@ -52,7 +52,7 @@
                     @endif
 
                     @foreach ($columns as $column)
-                        <td class="text-{{ $column->align }}">
+                        <td class="text-{{ $column->align }} crud-{{ strtolower($column->format->name) }}">
                             @switch ($column->format)
                                 @case(ColumnFormat::Badge)
                                     <span class="badge badge-light-{{ $column->badgeColour($row) }}">
@@ -108,9 +108,8 @@
                 <tr>
                     <td
                         colspan="{{ count($columns) + ($config->rowActions !== [] ? 1 : 0) + ($config->bulkActions !== [] ? 1 : 0) }}"
-                        class="text-center py-5">
-                        <i data-feather="inbox" class="mb-2 f-light"></i>
-                        <p class="mb-0 f-light">{{ $config->emptyMessage }}</p>
+                        class="f-light">
+                        {{ $config->emptyMessage }}
                     </td>
                 </tr>
             @endforelse

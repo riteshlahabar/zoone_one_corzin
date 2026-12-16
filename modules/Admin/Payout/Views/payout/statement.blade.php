@@ -30,17 +30,10 @@
                     </div>
 
                     <div class="card-body">
-                        <div class="row g-3">
-                            @foreach ([
-        ['label' => 'Gross sales', 'value' => $payout->gross()->format()],
-        ['label' => 'ZooneOne commission', 'value' => $payout->commission()->format()],
-        ['label' => 'Paid to the store', 'value' => $payout->net()->format()],
-    ] as $figure)
-                                <div class="col-md-4">
-                                    <p class="f-light f-12 mb-1">{{ $figure['label'] }}</p>
-                                    <h5 class="mb-0">{{ $figure['value'] }}</h5>
-                                </div>
-                            @endforeach
+                        <div class="statgrid">
+                            <x-panel.stat-card label="Gross sales" :value="$payout->gross()->format()" icon="fa-cart-shopping" tone="info" />
+                            <x-panel.stat-card label="ZooneOne commission" :value="$payout->commission()->format()" icon="fa-percent" tone="danger" />
+                            <x-panel.stat-card label="Paid to the store" :value="$payout->net()->format()" icon="fa-money-bill-transfer" tone="success" />
                         </div>
 
                         <p class="f-light f-12 mb-0 mt-3">

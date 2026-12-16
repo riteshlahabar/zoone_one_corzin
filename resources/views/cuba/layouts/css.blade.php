@@ -22,4 +22,4 @@
 <!-- Responsive css-->
 <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/responsive.css') }}">
 <!-- CRUD kit css: invalid-field highlight, sortable headers -->
-<link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-crud.css') }}">
+<link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-crud.css') }}?v={{ filemtime(public_path('assets/css/zooneone-crud.css')) }}">

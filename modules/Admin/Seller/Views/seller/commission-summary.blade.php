@@ -36,28 +36,14 @@
             </div>
         </div>
     @else
-        <div class="col-md-4">
-            <p class="f-light f-12 mb-1">Rate</p>
-            <p class="mb-0 f-w-500">{{ $current->ratePercent() }}
-                <span class="f-light f-12">({{ $current->rate_bps }} bps)</span>
-            </p>
-        </div>
-        <div class="col-md-4">
-            <p class="f-light f-12 mb-1">Flat fee per order</p>
-            <p class="mb-0 f-w-500">{{ $current->flatFee()->format() }}</p>
-        </div>
-        <div class="col-md-4">
-            <p class="f-light f-12 mb-1">Source</p>
-            <p class="mb-0 f-w-500">
-                @if ($current->isSellerOverride())
-                    <span class="badge badge-light-primary">Seller override</span>
-                @else
-                    <span class="badge badge-light-secondary">Vertical default</span>
-                @endif
-                <span class="f-light f-12 d-block">
-                    {{ $current->name }} · from {{ IstDate::date($current->effective_from) }}
-                </span>
-            </p>
+        <div class="col-12">
+            <div class="statgrid mb-0">
+                <x-panel.stat-card label="Rate" :value="$current->ratePercent()" icon="fa-percent" tone="primary" :hint="$current->rate_bps.' bps'" />
+                <x-panel.stat-card label="Flat fee per order" :value="$current->flatFee()->format()" icon="fa-indian-rupee-sign" tone="info" />
+                <x-panel.stat-card label="Source" :value="$current->isSellerOverride() ? 'Seller override' : 'Vertical default'" icon="fa-layer-group"
+                    :tone="$current->isSellerOverride() ? 'success' : 'secondary'"
+                    :hint="$current->name.' · from '.IstDate::date($current->effective_from)" />
+            </div>
         </div>
     @endif
 

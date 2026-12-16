@@ -1,58 +1,21 @@
 {{-- Read-only. Every figure comes from the snapshot columns on delivered
      orders and completed bookings, so this screen cannot disagree with the Completed queue. --}}
 <div class="container-fluid">
-    <div class="row">
-        <div class="col-xl-3 col-md-6">
-            <div class="card">
-                <div class="card-body">
-                    <span class="f-light f-12">{{ $thisMonthLabel }}</span>
-                    <h4 class="mt-1 mb-0 txt-success">{{ $thisMonth->net->format() }}</h4>
-                    <span class="f-12 f-light d-block mt-2">
-                        {{ $thisMonth->countLabel() }}
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-xl-3 col-md-6">
-            <div class="card">
-                <div class="card-body">
-                    <span class="f-light f-12">{{ $lastMonthLabel }}</span>
-                    <h4 class="mt-1 mb-0">{{ $lastMonth->net->format() }}</h4>
-                    <span class="f-12 f-light d-block mt-2">
-                        {{ $lastMonth->countLabel() }}
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-xl-3 col-md-6">
-            <div class="card">
-                <div class="card-body">
-                    <span class="f-light f-12">Lifetime earnings</span>
-                    <h4 class="mt-1 mb-0">{{ $lifetime->net->format() }}</h4>
-                    <span class="f-12 f-light d-block mt-2">
-                        on {{ $lifetime->gross->format() }} of sales
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-xl-3 col-md-6">
-            <div class="card">
-                <div class="card-body">
-                    <span class="f-light f-12">ZooneOne commission</span>
-                    <h4 class="mt-1 mb-0">{{ $thisMonth->commission->format() }}</h4>
-                    <span class="f-12 f-light d-block mt-2">this month, already deducted above</span>
-                </div>
-            </div>
-        </div>
+    <div class="statgrid">
+        <x-panel.stat-card :label="$thisMonthLabel" :value="$thisMonth->net->format()" icon="fa-wallet"
+            tone="success" :hint="$thisMonth->countLabel()" />
+        <x-panel.stat-card :label="$lastMonthLabel" :value="$lastMonth->net->format()" icon="fa-calendar-check"
+            tone="info" :hint="$lastMonth->countLabel()" />
+        <x-panel.stat-card label="Lifetime earnings" :value="$lifetime->net->format()" icon="fa-sack-dollar"
+            tone="primary" :hint="'on '.$lifetime->gross->format().' of sales'" />
+        <x-panel.stat-card label="ZooneOne commission" :value="$thisMonth->commission->format()" icon="fa-percent"
+            tone="danger" hint="this month, already deducted above" />
     </div>
 
     <div class="row">
         <div class="col-12">
             <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div>
                         <h5>Last {{ count($months) }} months</h5>
                         <span class="f-light f-12">Delivered orders and completed bookings, by Indian calendar month</span>

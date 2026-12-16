@@ -5,20 +5,20 @@
 @endphp
 <div class="row">
     <div class="col-12">
-        <div class="card zo-report-hero">
+        <div class="card panel-hero zo-report-hero">
             <div class="card-body">
                 <div class="d-flex flex-wrap align-items-center gap-3">
-                    <div class="zo-report-hero-icon"><i class="fa-solid {{ $current['icon'] }}" aria-hidden="true"></i></div>
+                    <div class="panel-hero-icon"><i class="fa-solid {{ $current['icon'] }}" aria-hidden="true"></i></div>
                     <div class="flex-grow-1">
-                        <p class="mb-1 text-uppercase f-12 f-w-600 zo-report-eyebrow">Reports</p>
+                        <p class="mb-1 text-uppercase f-12 f-w-600 panel-hero-sub">Reports</p>
                         <h3 class="mb-1">{{ $current['label'] }}</h3>
-                        <p class="mb-0 zo-report-sub">{{ $subtitle ?? $current['about'] }}</p>
+                        <p class="mb-0 panel-hero-sub">{{ $subtitle ?? $current['about'] }}</p>
                     </div>
                     @isset($windowLabel)
                         <div class="zo-report-window">
                             <i class="fa-regular fa-calendar me-1" aria-hidden="true"></i>
                             {{ ucfirst($windowLabel) }}
-                            <span class="d-block f-12 zo-report-sub">IST · dd-mm-yyyy</span>
+                            <span class="d-block f-12 panel-hero-sub">IST · dd-mm-yyyy</span>
                         </div>
                     @endisset
                 </div>

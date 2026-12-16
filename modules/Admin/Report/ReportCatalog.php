@@ -22,7 +22,7 @@ final class ReportCatalog
                 'about' => 'Every delivered order and the commission it earned.'],
             ['key' => 'subscriptions', 'label' => 'Subscriptions', 'route' => 'admin.report.subscriptions', 'icon' => 'fa-crown', 'sprite' => 'subscribe', 'tone' => 'warning',
                 'about' => 'Plan revenue, running plans and renewals coming up.'],
-            ['key' => 'sellers', 'label' => 'Sellers', 'route' => 'admin.report.sellers', 'icon' => 'fa-user-tie', 'sprite' => 'user', 'tone' => 'secondary',
+            ['key' => 'sellers', 'label' => 'Sellers', 'route' => 'admin.report.sellers', 'icon' => 'fa-user-tie', 'sprite' => 'user', 'tone' => 'pink',
                 'about' => 'Each store’s catalog, sales, commission and plan.'],
             ['key' => 'customers', 'label' => 'Customers', 'route' => 'admin.report.customers', 'icon' => 'fa-users', 'sprite' => 'contact', 'tone' => 'danger',
                 'about' => 'Who is buying, how much, and from which stores.'],

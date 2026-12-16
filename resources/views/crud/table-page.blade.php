@@ -22,7 +22,7 @@
                             <div class="btn-group">
                                 <button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button"
                                     data-bs-toggle="dropdown" aria-expanded="false">
-                                    <i data-feather="download" class="me-1"></i> Export
+                                    <i class="fa-solid fa-download" aria-hidden="true"></i> Export
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end">
                                     @foreach (\App\Livewire\Crud\ExportHandler::FORMATS as $format)
@@ -40,20 +40,20 @@
 
                         @if ($config->importable)
                             <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="openImport">
-                                <i data-feather="upload" class="me-1"></i> Import
+                                <i class="fa-solid fa-upload" aria-hidden="true"></i> Import
                             </button>
 
                             @if ($config->hasImportSample())
                                 <button type="button" class="btn btn-outline-secondary btn-sm"
                                     wire:click="downloadImportSample" data-import-sample>
-                                    <i data-feather="file-text" class="me-1"></i> Download sample
+                                    <i class="fa-solid fa-file-lines" aria-hidden="true"></i> Download sample
                                 </button>
                             @endif
                         @endif
 
                         @if ($config->createRoute !== null)
                             <a href="{{ route($config->createRoute) }}" class="btn btn-primary btn-sm" wire:navigate>
-                                <i data-feather="plus" class="me-1"></i> {{ $config->createLabel }}
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i> {{ $config->createLabel }}
                             </a>
                         @endif
                     </div>

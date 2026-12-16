@@ -177,7 +177,7 @@
                     <p class="f-light mb-0">Changed by admin, not by the applicant.</p>
                 </div>
                 <div class="card-body">
-                    <div class="d-grid gap-2">
+                    <div class="d-grid gap-2 panel-linklist">
                         <a href="{{ route('admin.seller.zone', ['id' => $seller->id]) }}"
                             class="btn btn-outline-secondary d-flex justify-content-between align-items-center"
                             wire:navigate>

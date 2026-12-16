@@ -16,9 +16,14 @@
                         <div class="col-md-6"><p class="f-light f-12 mb-1">Customer</p><p class="mb-0">{{ $booking->customer->name }} · {{ $booking->contact_phone }}</p></div>
                         <div class="col-md-6"><p class="f-light f-12 mb-1">Scheduled</p><p class="mb-0">{{ IstDate::dateTime($booking->starts_at) }} IST</p></div>
                         <div class="col-md-6"><p class="f-light f-12 mb-1">Category</p><p class="mb-0">{{ $booking->service?->category?->parent?->name }} › {{ $booking->service?->category?->name }}</p></div>
-                        <div class="col-md-4"><p class="f-light f-12 mb-1">Total</p><p class="mb-0 f-w-600">{{ Money::fromPaise((int) $booking->total_paise)->format() }}</p></div>
-                        <div class="col-md-4"><p class="f-light f-12 mb-1">Commission</p><p class="mb-0">{{ Money::fromPaise((int) $booking->commission_paise)->format() }} ({{ number_format($booking->commission_rate_bps / 100, 2) }}%)</p></div>
-                        <div class="col-md-4"><p class="f-light f-12 mb-1">Provider earns</p><p class="mb-0">{{ Money::fromPaise((int) $booking->seller_payout_paise)->format() }}</p></div>
+                        <div class="col-12">
+                            <div class="statgrid mb-0">
+                                <x-panel.stat-card label="Total" :value="Money::fromPaise((int) $booking->total_paise)->format()" icon="fa-indian-rupee-sign" tone="primary" />
+                                <x-panel.stat-card label="Commission" :value="Money::fromPaise((int) $booking->commission_paise)->format()" icon="fa-percent" tone="danger"
+                                    :hint="number_format($booking->commission_rate_bps / 100, 2).'%'" />
+                                <x-panel.stat-card label="Provider earns" :value="Money::fromPaise((int) $booking->seller_payout_paise)->format()" icon="fa-wallet" tone="success" />
+                            </div>
+                        </div>
                         <div class="col-12"><p class="f-light f-12 mb-1">Payment</p><p class="mb-0">{{ $booking->payment_method === \App\Models\Booking::PAY_ONLINE ? 'Online' : 'After the service, to the provider' }}</p></div>
                         @if ($booking->status_reason)
                             <div class="col-12"><p class="f-light f-12 mb-1">Reason</p><p class="mb-0">{{ $booking->status_reason }}</p></div>

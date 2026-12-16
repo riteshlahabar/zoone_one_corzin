@@ -100,7 +100,9 @@
 
     /** Feather redraws its SVGs on load only, so re-run it after a Livewire swap. */
     document.addEventListener('livewire:navigated', redrawIcons);
-    document.addEventListener('livewire:update', redrawIcons);
+    document.addEventListener('livewire:init', function () {
+        window.Livewire.hook('morphed', redrawIcons);
+    });
 
     function redrawIcons() {
         if (window.feather) {
