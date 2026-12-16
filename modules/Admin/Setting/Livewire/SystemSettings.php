@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Setting\Livewire;
 
-use App\Payment\Contracts\PaymentGateway;
+use App\Payment\OnlinePayments;
 use App\Repositories\Contracts\MailSettingRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Contracts\View\View;
@@ -45,7 +45,7 @@ class SystemSettings extends Component
     public function render(): View
     {
         return view('admin::setting.index', [
-            'gateway' => app(PaymentGateway::class),
+            'payments' => app(OnlinePayments::class)->mode(),
             'storeCount' => app(SellerRepositoryContract::class)->query()->count(),
             // Mail is the one setting on this page that has a form behind it,
             // so the row reports its state and links to it rather than naming

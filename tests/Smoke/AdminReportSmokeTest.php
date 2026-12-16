@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Models\Item;
+use App\Payment\Razorpay\RazorpayClient;
 use App\Repositories\Contracts\ReportRepositoryContract;
 use App\Support\IstDate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Admin\Report\Livewire\SalesReport;
 use Modules\Admin\Setting\Livewire\SystemSettings;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Smoke\Concerns\DrivesCustomerOrders;
 use Tests\Smoke\Concerns\ReadsAnExport;
 use Tests\TestCase;
@@ -207,5 +209,28 @@ final class AdminReportSmokeTest extends TestCase
             ->assertDontSee('Minimum order')
             ->assertDontSee('secret')
             ->assertDontSee((string) config('app.key'));
+    }
+
+    #[DataProvider('paymentModes')]
+    public function test_the_settings_screen_names_the_payment_mode_in_use(string $driver, ?string $keyId, string $label, string $badge): void
+    {
+        config(['payment.driver' => $driver, 'payment.razorpay.key_id' => $keyId, 'payment.razorpay.key_secret' => $keyId === null ? null : 'hidden-value']);
+        app()->forgetInstance(RazorpayClient::class);
+
+        Livewire::test(SystemSettings::class)
+            ->assertSee($label)->assertSeeHtml('">'.$badge.'</span>')
+            ->assertDontSee('hidden-value')->assertDontSee($keyId ?? 'rzp_');
+    }
+
+    /** @return array<string, array{0: string, 1: ?string, 2: string, 3: string}> */
+    public static function paymentModes(): array
+    {
+        return [
+            'offline' => ['offline', 'rzp_live_abc', 'Off — cash / offline', 'Off'],
+            'simulated' => ['simulated', 'rzp_live_abc', 'Practice mode — no real money is taken', 'Practice'],
+            'no keys' => ['razorpay', null, 'Off — the Razorpay account is not set up yet', 'Off'],
+            'test keys' => ['razorpay', 'rzp_test_abc', 'On — Razorpay test mode', 'Test'],
+            'live keys' => ['razorpay', 'rzp_live_abc', 'On — Razorpay', 'Live'],
+        ];
     }
 }

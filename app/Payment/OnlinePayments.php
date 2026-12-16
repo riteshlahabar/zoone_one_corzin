@@ -39,6 +39,18 @@ final class OnlinePayments
         return $this->driver() === SimulatedGateway::KEY;
     }
 
+    /** What customers really get today, for the admin's settings screen. Reads the key's prefix, never returns a key. */
+    public function mode(): PaymentMode
+    {
+        return match (true) {
+            $this->isSimulated() => PaymentMode::Simulated,
+            $this->driver() !== RazorpayGateway::KEY => PaymentMode::Off,
+            ! $this->razorpay->isConfigured() => PaymentMode::KeysMissing,
+            str_starts_with($this->razorpay->keyId(), 'rzp_live_') => PaymentMode::Live,
+            default => PaymentMode::Test,
+        };
+    }
+
     /** @return array<string, mixed> options for window.zoPay() */
     public function checkoutOptions(string $gatewayOrderId, int $amountPaise, string $description, ?User $user = null): array
     {
