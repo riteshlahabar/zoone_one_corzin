@@ -13,6 +13,7 @@ use App\Enums\BusinessType;
 use App\Enums\FoodType;
 use App\Enums\ItemKind;
 use App\Livewire\Crud\Concerns\WithCrudImport;
+use App\Livewire\Crud\Import\ImportRefusal;
 use App\Models\CartLine;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
@@ -47,6 +48,9 @@ trait ImportsOwnItems
         'subcategory', 'name', 'slug', 'sku', 'unit_label', 'price_rupees', 'is_in_stock', 'stock_qty', 'variant_of',
         'purchase_rupees', 'hsn_code', 'max_per_order', 'food_type',
     ];
+
+    /** A Food store's import refuses a value in these, so it does not ask for them. */
+    private const NOT_FOR_FOOD = ['sku', 'stock_qty'];
 
     /** Product-row extras; a blank cell leaves the stored value alone. */
     private const EXTRA_COLUMNS = ['purchase_rupees', 'hsn_code', 'max_per_order', 'food_type'];
@@ -160,8 +164,7 @@ trait ImportsOwnItems
                 $publish->handle($action->handle($data, $existing), auth()->user());
             } catch (Throwable $e) {
                 // Named by line, since the whole file is rolled back on one bad row.
-                // +2: the header is line 1, and spreadsheet users count from 1.
-                throw new RuntimeException('Row '.($index + 2).' — '.$e->getMessage(), 0, $e);
+                throw ImportRefusal::atRow($index, $e);
             }
 
             $written++;
@@ -209,6 +212,23 @@ trait ImportsOwnItems
     }
 
     /**
+     * The columns asked for, then those only read when an older file has them.
+     *
+     * @return array{0: list<string>, 1: list<string>}
+     */
+    private function itemImportColumns(): array
+    {
+        return $this->foodStore()
+            ? [array_values(array_diff(self::IMPORT_COLUMNS, self::NOT_FOR_FOOD)), self::NOT_FOR_FOOD]
+            : [self::IMPORT_COLUMNS, []];
+    }
+
+    private function foodStore(): bool
+    {
+        return $this->store()->loadMissing('category.parent')->businessType() === BusinessType::Food;
+    }
+
+    /**
      * "Download sample": a product and one more size of it as a variant row.
      *
      * @return list<array<string, string>>
@@ -217,14 +237,13 @@ trait ImportsOwnItems
     {
         $subcategory = $this->sampleSubcategoryName('Fruits');
 
-        // A Food store's sample has no SKU or stock count: its import refuses them.
-        if ($this->store()->loadMissing('category.parent')->businessType() === BusinessType::Food) {
+        if ($this->foodStore()) {
             return [
-                ['subcategory' => $subcategory, 'name' => 'Paneer Tikka', 'slug' => 'paneer-tikka', 'sku' => '',
-                    'unit_label' => 'Half', 'price_rupees' => '180.00', 'is_in_stock' => 'yes', 'stock_qty' => '',
+                ['subcategory' => $subcategory, 'name' => 'Paneer Tikka', 'slug' => 'paneer-tikka',
+                    'unit_label' => 'Half', 'price_rupees' => '180.00', 'is_in_stock' => 'yes',
                     'purchase_rupees' => '', 'hsn_code' => '', 'max_per_order' => '5', 'food_type' => 'veg'],
-                ['name' => '', 'sku' => '', 'unit_label' => 'Full', 'price_rupees' => '320', 'is_in_stock' => 'yes',
-                    'stock_qty' => '', 'variant_of' => 'paneer-tikka'],
+                ['name' => '', 'unit_label' => 'Full', 'price_rupees' => '320', 'is_in_stock' => 'yes',
+                    'variant_of' => 'paneer-tikka'],
             ];
         }
 

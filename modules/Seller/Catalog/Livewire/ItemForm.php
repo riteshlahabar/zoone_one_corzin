@@ -123,10 +123,10 @@ final class ItemForm extends ResourceForm
             ->section('Basic details', [
                 ...$this->kindFields(),
                 Field::text('name', 'Item name')->required()->width(6)
-                    ->placeholder('Green Capsicum'),
+                    ->placeholder($food ? 'Paneer Butter Masala' : 'Green Capsicum'),
                 $this->subcategoryField(),
                 Field::textarea('short_description', 'Short description')->width(6)->rows(2)
-                    ->placeholder('Crisp green capsicum, farm fresh.')
+                    ->placeholder($food ? 'Soft paneer in a rich, creamy tomato gravy.' : 'Crisp green capsicum, farm fresh.')
                     ->hint('Optional. One or two lines shown near the name.'),
                 ...$this->foodTypeFields(),
             ], 'What the item is and where customers find it.', 'fa-solid fa-tag');

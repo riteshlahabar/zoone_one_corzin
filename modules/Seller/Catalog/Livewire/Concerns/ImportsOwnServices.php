@@ -13,6 +13,7 @@ use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\ItemKind;
 use App\Exceptions\BookingBlockedException;
 use App\Livewire\Crud\Concerns\WithCrudImport;
+use App\Livewire\Crud\Import\ImportRefusal;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\ItemSlug;
 use RuntimeException;
@@ -88,8 +89,7 @@ trait ImportsOwnServices
             try {
                 $this->importServiceRow($row, $sellerId);
             } catch (Throwable $e) {
-                // +2: the header is line 1, and spreadsheet users count from 1.
-                throw new RuntimeException('Row '.($index + 2).' — '.$e->getMessage(), 0, $e);
+                throw ImportRefusal::atRow($index, $e);
             }
 
             $written++;
