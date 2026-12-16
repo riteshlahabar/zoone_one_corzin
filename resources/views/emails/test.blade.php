@@ -3,7 +3,7 @@
 <x-mail::message>
 # Mail is working
 
-This is a test message from the ZOONE ONE admin panel.
+This is a test message from the {{ \App\Support\BusinessName::current() }} admin panel.
 
 If you are reading it, the SMTP account saved in the panel can authenticate and
 deliver, which means login codes will reach customers.

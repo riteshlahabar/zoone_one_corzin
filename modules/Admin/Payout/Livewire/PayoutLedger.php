@@ -39,18 +39,18 @@ class PayoutLedger extends DataTable
         return TableConfig::make('Settlements')
             ->columns([
                 Column::number('id', '#')->sortable(),
-                Column::text('seller.store_name', 'Store')->searchable(),
+                Column::text('seller.store_name', 'Store')->clamp()->searchable(),
                 Column::date('period_start', 'Period from')->sortable(),
-                Column::date('period_end', 'Period to')->sortable(),
+                Column::date('period_end', 'Period to')->under('period_start', 'to')->sortable(),
                 Column::number('order_lines_count', 'Orders')->sortable(),
-                Column::number('booking_lines_count', 'Bookings')->sortable(),
+                Column::number('booking_lines_count', 'Bookings')->under('order_lines_count', 'Bookings:')->sortable(),
                 Column::money('gross_paise', 'Gross')->sortable(),
-                Column::money('commission_paise', 'Commission')->sortable(),
+                Column::money('commission_paise', 'Commission')->under('gross_paise', 'Commission')->sortable(),
                 Column::money('net_paise', 'Paid to store')->sortable(),
                 Column::badge('status', 'Status')->sortable(),
-                Column::text('reference', 'Bank reference')->searchable(),
-                Column::dateTime('paid_at', 'Paid')->sortable(),
-                Column::text('paidBy.name', 'Marked by'),
+                Column::text('reference', 'Bank reference')->under('status')->searchable(),
+                Column::dateTime('paid_at', 'Paid')->under('status')->sortable(),
+                Column::text('paidBy.name', 'Marked by')->under('status', 'by'),
             ])
             ->filters([
                 Filter::select('status', 'Status', PayoutStatus::options()),

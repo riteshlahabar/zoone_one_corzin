@@ -30,7 +30,7 @@ class TicketList extends DataTable
                 Column::text('subject', 'Subject')->searchable(),
                 Column::text('raised_as', 'From'),
                 Column::text('user.name', 'Name')->searchable(),
-                Column::text('seller.store_name', 'Store'),
+                Column::text('seller.store_name', 'Store')->clamp(),
                 Column::text('status', 'Status')->sortable(),
                 Column::dateTime('updated_at', 'Updated')->sortable(),
             ])

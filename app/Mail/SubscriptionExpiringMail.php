@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Models\SellerSubscription;
+use App\Support\BusinessName;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -25,7 +26,7 @@ final class SubscriptionExpiringMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: "ZOONE ONE — {$this->storeName}: subscription ends soon");
+        return new Envelope(subject: BusinessName::current()." — {$this->storeName}: subscription ends soon");
     }
 
     public function content(): Content

@@ -218,7 +218,22 @@ final class TableConfig
     /** @return list<Column> */
     public function visibleColumns(): array
     {
-        return array_values(array_filter($this->columns, fn (Column $c) => $c->visible && $c->listed));
+        return $this->onScreen(null);
+    }
+
+    /** @return list<Column> The columns stacked inside another column's cell. */
+    public function columnsUnder(string $key): array
+    {
+        return $this->onScreen($key);
+    }
+
+    /** @return list<Column> */
+    private function onScreen(?string $under): array
+    {
+        return array_values(array_filter(
+            $this->columns,
+            fn (Column $c) => $c->visible && $c->listed && $c->under === $under,
+        ));
     }
 
     /** @return list<Column> */

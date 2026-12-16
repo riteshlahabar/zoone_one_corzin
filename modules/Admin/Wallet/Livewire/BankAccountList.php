@@ -36,12 +36,12 @@ final class BankAccountList extends DataTable
                 Column::text('account.owner.name', 'Seller')->searchable(),
                 Column::view('account_id', 'Stores', 'admin::wallet.account-stores-cell')->notExportable(),
                 Column::text('account_holder', 'Account holder')->sortable()->searchable(),
-                Column::text('masked_account_number', 'Account number'),
+                Column::text('masked_account_number', 'Account number')->under('account_holder'),
                 Column::text('ifsc', 'IFSC')->sortable()->searchable(),
-                Column::text('bank_name', 'Bank')->sortable(),
-                Column::text('upi_id', 'UPI ID'),
+                Column::text('bank_name', 'Bank')->under('ifsc')->sortable(),
+                Column::text('upi_id', 'UPI ID')->under('ifsc', 'UPI'),
                 Column::dateTime('verified_at', 'Verified')->sortable(),
-                Column::text('verifiedBy.name', 'Verified by'),
+                Column::text('verifiedBy.name', 'Verified by')->under('verified_at', 'by'),
                 Column::dateTime('updated_at', 'Last changed')->sortable(),
             ])
             ->filters([Filter::text('ifsc', 'IFSC')])

@@ -15,7 +15,7 @@
     <div class="card-header pb-0">
         <h5 class="mb-1">KYC is compulsory</h5>
         <p class="f-light mb-0">
-            {{ $paperNames }} must be uploaded <strong>and verified by {{ config('app.name') }}</strong>.
+            {{ $paperNames }} must be uploaded <strong>and verified by {{ \App\Support\BusinessName::current() }}</strong>.
         </p>
     </div>
     <div class="card-body">

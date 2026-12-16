@@ -43,8 +43,8 @@ class ReviewList extends DataTable
     {
         return TableConfig::make('Customer reviews')
             ->columns([
-                Column::text('seller.store_name', 'Store')->searchable(),
-                Column::text('item.name', 'Product')->searchable(),
+                Column::text('seller.store_name', 'Store')->clamp()->searchable(),
+                Column::text('item.name', 'Product')->clamp()->searchable(),
                 Column::text('customer.name', 'Customer')->searchable(),
                 Column::number('rating', 'Stars')->sortable(),
                 Column::text('body', 'Review')->searchable(),

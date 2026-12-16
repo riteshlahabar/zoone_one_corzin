@@ -31,22 +31,22 @@ class SellerList extends DataTable
         return TableConfig::make('Stores')
             ->columns([
                 Column::number('id', 'ID')->sortable(),
-                Column::text('store_name', 'Store')->sortable()->searchable(),
+                Column::text('store_name', 'Store')->clamp()->sortable()->searchable(),
                 Column::text('owner.name', 'Owner')->searchable(),
-                Column::text('owner.phone', 'Mobile')->searchable(),
-                Column::text('owner.email', 'Email')->searchable(),
-                Column::number('stores_count', 'Stores'),
-                Column::text('category.name', 'Category'),
-                Column::text('city', 'City')->sortable()->searchable(),
-                Column::view('running_subscriptions_count', 'Subscription', 'admin::seller.subscription-cell')->notExportable(),
+                Column::text('owner.phone', 'Mobile')->under('owner.name')->searchable(),
+                Column::text('owner.email', 'Email')->under('owner.name')->searchable(),
+                Column::number('stores_count', 'Stores')->under('owner.name', 'Stores:'),
+                Column::text('category.name', 'Category')->under('store_name'),
+                Column::text('city', 'City')->under('store_name')->sortable()->searchable(),
+                Column::view('running_subscriptions_count', 'Subscription', 'admin::seller.subscription-cell')->under('status', 'Subscription:')->notExportable(),
                 Column::badge('status', 'Status')->sortable(),
-                Column::view('kyc', 'KYC', 'admin::seller.kyc-cell')->notExportable(),
-                Column::number('documents_count', 'Docs')->sortable(),
+                Column::view('kyc', 'KYC', 'admin::seller.kyc-cell')->under('status', 'KYC:')->notExportable(),
+                Column::number('documents_count', 'Docs')->under('status', 'Docs:')->sortable(),
                 Column::date('created_at', 'Applied on')->sortable(),
-                Column::date('approved_at', 'Approved on')->sortable(),
+                Column::date('approved_at', 'Approved on')->under('created_at', 'Approved')->sortable(),
                 // What the inactivity sweep reads. Sortable, so "who has gone
                 // quiet" is one click rather than a status filter after the fact.
-                Column::date('last_active_at', 'Last active')->sortable(),
+                Column::date('last_active_at', 'Last active')->under('created_at', 'Active')->sortable(),
             ])
             ->filters([
                 Filter::select('status', 'Status', SellerStatus::options()),

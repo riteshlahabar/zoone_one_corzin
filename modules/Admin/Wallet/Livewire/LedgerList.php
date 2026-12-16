@@ -35,16 +35,16 @@ final class LedgerList extends DataTable
         return TableConfig::make('Seller wallet ledger')
             ->columns([
                 Column::dateTime('created_at', 'Date')->sortable(),
-                Column::text('seller.store_name', 'Store')->searchable(),
+                Column::text('seller.store_name', 'Store')->clamp()->searchable(),
                 Column::badge('type', 'Type')->sortable(),
-                Column::text('order.order_number', 'Order'),
-                Column::text('booking.reference', 'Booking'),
-                Column::badge('direction', 'Credit / debit')->sortable(),
+                Column::text('order.order_number', 'Order')->under('type'),
+                Column::text('booking.reference', 'Booking')->under('type'),
+                Column::badge('direction', 'Credit / debit')->under('amount_paise')->sortable(),
                 Column::money('amount_paise', 'Amount')->sortable(),
                 Column::badge('hold_status', 'Hold')->sortable(),
-                Column::dateTime('release_at', 'Releases on')->sortable(),
+                Column::dateTime('release_at', 'Releases on')->under('hold_status', 'Releases')->sortable(),
                 Column::text('note', 'Note')->searchable(),
-                Column::text('createdBy.name', 'Posted by'),
+                Column::text('createdBy.name', 'Posted by')->under('note', 'By'),
             ])
             ->filters([
                 Filter::select('seller_id', 'Store', app(SellerRepositoryContract::class)->sellerOptions()),

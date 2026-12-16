@@ -59,7 +59,7 @@
                 @if ($registered)
                     Supply: {{ $interState ? 'Inter-state (IGST)' : 'Intra-state (CGST + SGST)' }}<br>
                 @endif
-                Sold via ZOONE ONE marketplace
+                Sold via {{ \App\Support\BusinessName::current() }} marketplace
             </td>
         </tr>
     </table>
@@ -114,7 +114,7 @@
     <div class="foot">
         Prices include GST where applicable.
         @if ($hasDiscount) The store's discount is given on this invoice, so taxable value and GST are on the discounted amount. @endif This is a computer-generated invoice and needs no signature.
-        Issued by {{ $seller->store_name }} through the ZOONE ONE marketplace.
+        Issued by {{ $seller->store_name }} through the {{ \App\Support\BusinessName::current() }} marketplace.
     </div>
 </body>
 </html>

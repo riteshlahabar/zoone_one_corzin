@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Support\BusinessName;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -31,7 +32,7 @@ final class TestMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'ZOONE ONE — mail settings test',
+            subject: BusinessName::current().' — mail settings test',
         );
     }
 

@@ -211,10 +211,10 @@ body.dark-only :is(.panel-empty, td.f-light[colspan])::before { color: #b3aaff !
 /* Row buttons with words on them wrap onto a second line before the table scrolls. */
 .panel-row-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; min-width: 140px; }
 
-/* A stack of full-width links: long text wraps inside the card instead of pushing out of it. */
-.panel-linklist { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
-.panel-linklist .btn { gap: 12px; padding: 8px 14px; white-space: normal; text-align: left; }
-.panel-linklist .btn > :last-child { text-align: right; }
+/* A stack of full-width links, one line each: the note gives way, its whole text is in the title. */
+.panel-linklist { grid-template-columns: minmax(0, 1fr); }
+.panel-linklist .btn { gap: 8px; padding: 8px 12px; min-height: 38px; letter-spacing: 0; text-align: left; }
+.panel-linklist .btn > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: right; }
 
 /* A period switch shares the width of a phone instead of running off it. */
 @media (max-width: 575.98px) {

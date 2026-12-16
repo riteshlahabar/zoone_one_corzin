@@ -60,15 +60,15 @@ final class ServiceList extends OwnCatalogTable
         return TableConfig::make('My services')
             ->columns([
                 Column::view('image_path', 'Image', 'crud.item-thumb')->notExportable(),
-                Column::text('name', 'Service')->sortable()->searchable(),
-                Column::text('category.name', 'Subcategory')->searchable(),
+                Column::text('name', 'Service')->clamp()->sortable()->searchable(),
+                Column::text('category.name', 'Subcategory')->under('name')->searchable(),
                 Column::money('price_paise', 'Starting price')->sortable(),
-                Column::money('visit_fee_paise', 'Visit fee')->sortable(),
+                Column::money('visit_fee_paise', 'Visit fee')->under('price_paise', 'Visit fee')->sortable(),
                 Column::number('duration_min_minutes', 'Shortest (min)')->sortable(),
-                Column::number('duration_max_minutes', 'Longest (min)')->sortable(),
+                Column::number('duration_max_minutes', 'Longest (min)')->under('duration_min_minutes', 'to')->sortable(),
                 Column::badge('status', 'Status')->sortable(),
                 Column::boolean('is_in_stock', 'Available')->sortable(),
-                Column::view('is_stock_blocked', 'ZooneOne', 'seller-catalog::withdrawn-cell')->sortable()->notExportable(),
+                Column::view('is_stock_blocked', 'ZooneOne', 'seller-catalog::withdrawn-cell')->under('status')->sortable()->notExportable(),
                 Column::date('created_at', 'Added')->sortable(),
                 // File only: what the import reads, so a sheet can go back in.
                 Column::text('slug', 'Slug')->exportOnly(),

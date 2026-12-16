@@ -68,7 +68,7 @@ final class ItemRepository implements ItemRepositoryContract
     {
         return $this->publiclyListed()
             ->with([
-                'seller:id,seller_account_id,is_published,store_name,slug,city,status,pincode,is_open,prep_minutes,min_order,delivery_fee,delivery_type,return_policy',
+                'seller:id,seller_account_id,is_published,store_name,slug,city,status,pincode,is_open,prep_minutes,min_order,delivery_fee,delivery_type,return_policy,logo_path',
                 'category:id,name,slug,parent_id,business_type',
                 'category.parent:id,name,slug,business_type',
                 'seller.weeklyHours', 'seller.upcomingHolidays',

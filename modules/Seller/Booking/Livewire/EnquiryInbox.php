@@ -47,7 +47,7 @@ final class EnquiryInbox extends DataTable
         return TableConfig::make('Enquiries')
             ->columns([
                 Column::text('customer.name', 'Customer')->searchable(),
-                Column::text('item.name', 'Service')->searchable(),
+                Column::text('item.name', 'Service')->clamp()->searchable(),
                 Column::text('message', 'Question')->searchable(),
                 Column::dateTime('created_at', 'Asked')->sortable(),
                 Column::dateTime('replied_at', 'Replied')->sortable(),

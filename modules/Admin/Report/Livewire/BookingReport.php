@@ -49,13 +49,13 @@ class BookingReport extends DataTable
         return TableConfig::make('Bookings report')
             ->columns([
                 Column::text('reference', 'Booking')->sortable()->searchable(),
-                Column::text('service_name', 'Service')->searchable(),
-                Column::text('seller.store_name', 'Provider')->searchable(),
+                Column::text('service_name', 'Service')->clamp()->searchable(),
+                Column::text('seller.store_name', 'Provider')->under('service_name')->searchable(),
                 Column::dateTime('starts_at', 'Scheduled')->sortable(),
                 Column::badge('status', 'Status')->sortable(),
-                Column::text('payment_method', 'Payment'),
+                Column::text('payment_method', 'Payment')->under('status'),
                 Column::text('total_label', 'Total')->sortable('total_paise')->alignEnd(),
-                Column::badge('commission_stage', 'Commission status'),
+                Column::badge('commission_stage', 'Commission status')->under('shown_commission_paise'),
                 Column::money('shown_commission_paise', 'Commission')->sortable(),
                 Column::money('shown_payout_paise', 'Provider earns')->sortable(),
             ])

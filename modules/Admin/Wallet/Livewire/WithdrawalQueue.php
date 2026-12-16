@@ -39,14 +39,14 @@ final class WithdrawalQueue extends DataTable
         return TableConfig::make('Withdrawal requests')
             ->columns([
                 Column::number('id', '#')->sortable(),
-                Column::text('seller.store_name', 'Store')->searchable(),
+                Column::text('seller.store_name', 'Store')->clamp()->searchable(),
                 Column::dateTime('created_at', 'Requested')->sortable(),
                 Column::money('amount_paise', 'Amount')->sortable(),
                 Column::badge('status', 'Status')->sortable(),
-                Column::text('reference', 'Bank reference')->searchable(),
-                Column::text('rejection_reason', 'Reason if rejected'),
+                Column::text('reference', 'Bank reference')->under('status')->searchable(),
+                Column::text('rejection_reason', 'Reason if rejected')->under('status'),
                 Column::dateTime('decided_at', 'Decided')->sortable(),
-                Column::text('decidedBy.name', 'Decided by'),
+                Column::text('decidedBy.name', 'Decided by')->under('decided_at', 'by'),
             ])
             ->filters([
                 Filter::select('status', 'Status', WithdrawalStatus::options()),

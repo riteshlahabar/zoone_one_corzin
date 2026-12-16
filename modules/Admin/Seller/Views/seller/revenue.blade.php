@@ -68,18 +68,17 @@
                 <div class="card-header pb-0"><h5 class="mb-0">Subscription history</h5></div>
                 <div class="card-body table-responsive">
                     <table class="table table-sm mb-0">
-                        <thead><tr><th>Plan</th><th>Status</th><th>Period</th><th>Payment</th><th></th></tr></thead>
+                        <thead><tr><th>Plan</th><th>Status</th><th>Period</th><th></th></tr></thead>
                         <tbody>
                             @forelse ($history as $row)
                                 <tr>
-                                    <td>{{ $row->plan_name }}</td>
+                                    <td>{{ $row->plan_name }}<div class="crud-under">Payment {{ $row->payment_reference ?? $row->gateway_payment_id ?? '—' }}</div></td>
                                     <td>{{ $row->state->label() }}</td>
                                     <td>{{ $row->starts_at ? IstDate::date($row->starts_at).' – '.IstDate::date($row->ends_at) : '—' }}</td>
-                                    <td>{{ $row->payment_reference ?? $row->gateway_payment_id ?? '—' }}</td>
                                     <td><a href="{{ route('admin.subscription.show', ['id' => $row->id]) }}" wire:navigate>Open</a></td>
                                 </tr>
                             @empty
-                                <tr><td colspan="5" class="f-light">No subscriptions yet.</td></tr>
+                                <tr><td colspan="4" class="f-light">No subscriptions yet.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

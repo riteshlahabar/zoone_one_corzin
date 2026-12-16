@@ -1,11 +1,11 @@
 {{-- The table itself. Highlighted header, sortable columns, empty state.
-     Money and dates come from Column::display(), so the rules are obeyed once. --}}
+     Money and dates come from Column::display(), so the rules are obeyed once.
+     A column set ->under() another shares its cell, and the actions column stays
+     in view while the rest scrolls, so the buttons are always reachable. --}}
 @php
-    use App\Livewire\Crud\Config\ColumnFormat;
-
     $columns = $config->visibleColumns();
 @endphp
-<div class="table-responsive">
+<div class="table-responsive crud-scroll">
     <table class="table table-hover table-bordernone align-middle mb-0">
         <thead class="table-light">
             <tr>
@@ -18,24 +18,15 @@
 
                 @foreach ($columns as $column)
                     <th scope="col" class="text-{{ $column->align }}">
-                        @if ($column->sortable)
-                            <button type="button"
-                                class="btn btn-link p-0 text-decoration-none fw-bold text-dark d-inline-flex align-items-center gap-1"
-                                wire:click="sortBy('{{ $column->key }}')">
-                                {{ $column->label }}
-                                @if ($sortColumn === $column->key)
-                                    <i class="fa-solid {{ $sortDirection === 'asc' ? 'fa-chevron-up' : 'fa-chevron-down' }} f-12"
-                                        aria-hidden="true"></i>
-                                @endif
-                            </button>
-                        @else
-                            {{ $column->label }}
-                        @endif
+                        @include('crud.heading', ['column' => $column])
+                        @foreach ($config->columnsUnder($column->key) as $stacked)
+                            <div class="crud-heading-under">@include('crud.heading', ['column' => $stacked])</div>
+                        @endforeach
                     </th>
                 @endforeach
 
                 @if ($config->rowActions !== [])
-                    <th scope="col" class="text-end">Actions</th>
+                    <th scope="col" class="text-end crud-pinned">Actions</th>
                 @endif
             </tr>
         </thead>
@@ -53,33 +44,16 @@
 
                     @foreach ($columns as $column)
                         <td class="text-{{ $column->align }} crud-{{ strtolower($column->format->name) }}">
-                            @switch ($column->format)
-                                @case(ColumnFormat::Badge)
-                                    <span class="badge badge-light-{{ $column->badgeColour($row) }}">
-                                        {{ $column->display($row) }}
-                                    </span>
-                                @break
-
-                                @case(ColumnFormat::Boolean)
-                                    @if ($column->valueFrom($row))
-                                        <span class="badge badge-light-success">Yes</span>
-                                    @else
-                                        <span class="badge badge-light-secondary">No</span>
-                                    @endif
-                                @break
-
-                                @case(ColumnFormat::View)
-                                    @include($column->view, ['row' => $row, 'column' => $column])
-                                @break
-
-                                @default
-                                    {{ $column->display($row) }}
-                            @endswitch
+                            @include('crud.cell', ['column' => $column])
+                            @foreach ($config->columnsUnder($column->key) as $stacked)
+                                @continue(! $stacked->hasValue($row))
+                                <div class="crud-under">@if ($stacked->caption){{ $stacked->caption }} @endif @include('crud.cell', ['column' => $stacked])</div>
+                            @endforeach
                         </td>
                     @endforeach
 
                     @if ($config->rowActions !== [])
-                        <td class="text-end">
+                        <td class="text-end crud-pinned">
                             <div class="action crud-row-actions" role="group">
                                 @foreach ($config->rowActions as $action)
                                     @continue(! $action->visibleFor($row))

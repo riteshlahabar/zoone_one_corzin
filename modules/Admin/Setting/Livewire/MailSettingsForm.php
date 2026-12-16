@@ -10,6 +10,7 @@ use App\Actions\Setting\SendTestMailAction;
 use App\Exceptions\MailBlockedException;
 use App\Repositories\Contracts\MailSettingRepositoryContract;
 use App\Rules\MailHost;
+use App\Support\BusinessName;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -64,9 +65,9 @@ final class MailSettingsForm extends Component
         $this->testRecipient = (string) (auth()->user()?->email ?? '');
 
         if ($row === null) {
-            // Nothing saved yet: offer the environment's own name as a starting
+            // Nothing saved yet: offer the business name as a starting
             // point rather than an empty field.
-            $this->fromName = (string) config('app.name');
+            $this->fromName = BusinessName::current();
 
             return;
         }

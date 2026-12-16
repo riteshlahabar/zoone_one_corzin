@@ -54,11 +54,11 @@ final class BookingQueue extends DataTable
             ->columns([
                 Column::text('reference', 'Reference')->searchable()->sortable(),
                 Column::text('customer.name', 'Customer')->searchable(),
-                Column::text('contact_phone', 'Phone')->searchable(),
-                Column::text('service_name', 'Service')->searchable()->sortable(),
-                Column::text('package_name', 'Package'),
+                Column::text('contact_phone', 'Phone')->under('customer.name')->searchable(),
+                Column::text('service_name', 'Service')->clamp()->searchable()->sortable(),
+                Column::text('package_name', 'Package')->under('service_name'),
                 Column::dateTime('starts_at', 'Starts')->sortable(),
-                Column::badge('location', 'Where'),
+                Column::badge('location', 'Where')->under('starts_at'),
                 Column::text('total_label', 'Total')->sortable('total_paise')->alignEnd(),
                 Column::badge('status', 'Status'),
             ])

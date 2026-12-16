@@ -52,9 +52,9 @@ class CommissionReport extends DataTable
         return TableConfig::make('Commission ledger')
             ->columns([
                 Column::text('reference', 'Order / booking')->sortable()->searchable(),
-                Column::text('kind', 'Type')->sortable(),
-                Column::text('seller.store_name', 'Store')->searchable(),
-                Column::text('seller.category.name', 'Category'),
+                Column::text('kind', 'Type')->under('reference')->sortable(),
+                Column::text('seller.store_name', 'Store')->clamp()->searchable(),
+                Column::text('seller.category.name', 'Category')->under('seller.store_name'),
                 Column::dateTime('dated_at', 'Date')->sortable(),
                 Column::money('grand_total_paise', 'Value')->sortable(),
                 Column::money('commission_paise', 'Commission')->sortable(),

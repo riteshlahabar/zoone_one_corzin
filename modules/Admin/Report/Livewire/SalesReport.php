@@ -35,7 +35,7 @@ class SalesReport extends DataTable
     {
         return TableConfig::make('Sales by store')
             ->columns([
-                Column::text('store_name', 'Store')->sortable()->searchable(),
+                Column::text('store_name', 'Store')->clamp()->sortable()->searchable(),
                 Column::text('category.name', 'Category'),
                 Column::text('city', 'City')->sortable()->searchable(),
                 Column::number('delivered_count', 'Orders')->sortable(),

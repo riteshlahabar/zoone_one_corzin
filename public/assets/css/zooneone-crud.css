@@ -196,3 +196,55 @@
     color: var(--theme-default, #7366ff);
     font-size: 15px;
 }
+
+/* --- Wide tables ----------------------------------------------------------- */
+/* A column set ->under() another: a small line below its value and its heading. */
+.crud-under,
+.crud-heading-under {
+    display: block;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.crud-under { margin-top: 2px; color: var(--theme-body-sub-title-color, #71717a); }
+.crud-heading-under, .crud-heading-under .btn-link { font-size: 11px !important; font-weight: 500 !important; opacity: .85; }
+.page-body .table td .crud-under { max-width: 220px; overflow-wrap: break-word; }
+.page-body .table td.text-end .crud-under { margin-left: auto; white-space: nowrap; }
+
+/* A long name keeps to two lines; the whole of it is in the title. */
+.crud-clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    min-width: 170px;
+    max-width: 260px;
+    overflow: hidden;
+    overflow-wrap: break-word;
+}
+
+/* Two badges in one cell keep one left edge when they wrap. */
+.page-body .table td > .badge + .badge { margin-left: 0; }
+
+/* The buttons stay in view while the columns before them scroll. */
+.crud-pinned { position: sticky; right: 0; z-index: 2; background-color: var(--white, #fff) !important; }
+.page-body .table > thead > tr > th.crud-pinned.crud-pinned { background-color: var(--white, #fff) !important; background-image: linear-gradient(var(--panel-head), var(--panel-head)); }
+.is-scrolling .crud-pinned { box-shadow: -10px 0 12px -10px rgba(0, 0, 0, .35) !important; }
+
+/* zooneone-crud.js sets this on a table that is wider than its box. */
+.page-body .table-responsive.is-scrolling { scrollbar-width: thin; scrollbar-color: rgba(115, 102, 255, .55) rgba(115, 102, 255, .12); }
+.page-body .table-responsive.is-scrolling::before {
+    content: "\2190  Scroll sideways to see every column  \2192";
+    position: sticky;
+    left: 0;
+    display: block;
+    width: 100%;
+    padding: 0 0 8px;
+    font-size: 12px;
+    text-align: right;
+    color: var(--theme-deafult, #7366ff);
+}
+
+@media (max-width: 575.98px) {
+    .crud-pinned .crud-row-actions { flex-wrap: wrap; justify-content: center; gap: 10px 12px; max-width: 64px; margin-left: auto; }
+    .crud-clamp { min-width: 140px; max-width: 200px; }
+}

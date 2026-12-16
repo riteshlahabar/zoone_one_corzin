@@ -3,7 +3,7 @@
 <x-mail::message>
 # Your sign-in code
 
-Enter this code to sign in to ZOONE ONE:
+Enter this code to sign in to {{ \App\Support\BusinessName::current() }}:
 
 <x-mail::panel>
 # {{ $code }}
@@ -12,7 +12,7 @@ Enter this code to sign in to ZOONE ONE:
 It is valid for **{{ $validMinutes }} minutes** and can be used once.
 
 If you did not try to sign in, you can ignore this email — somebody typed your
-address and nothing has happened to your account. Nobody from ZOONE ONE will
+address and nothing has happened to your account. Nobody from {{ \App\Support\BusinessName::current() }} will
 ever ask you for this code.
 
 <x-slot:subcopy>

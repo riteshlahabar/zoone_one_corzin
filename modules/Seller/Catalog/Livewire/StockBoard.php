@@ -50,7 +50,7 @@ final class StockBoard extends OwnCatalogTable
     {
         return TableConfig::make('Stock & price')
             ->columns([
-                Column::text('name', 'Item')->sortable()->searchable(),
+                Column::text('name', 'Item')->clamp()->sortable()->searchable(),
                 Column::text('unit_label', 'Unit'),
                 Column::money('price_paise', 'Price')->sortable(),
                 Column::number('stock_total', 'Qty')->sortable(),

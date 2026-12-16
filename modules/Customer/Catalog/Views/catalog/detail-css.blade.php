@@ -63,6 +63,7 @@
 .item-notice.failed{background:rgba(214,75,75,.08);color:var(--red)}
 
 /* --- Delivery check, trust strip and the store card -------------------- */
+.savebtnwrap{margin-bottom:18px}
 .delivery-box{border:1px solid var(--line);border-radius:var(--radius-md);padding:15px;background:var(--surface)}
 .delivery-box>b{font-size:13px;color:var(--navy)}
 .pin-row{display:flex;gap:8px;margin-top:11px;align-items:flex-start}
@@ -79,6 +80,7 @@
 
 .seller-box{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:var(--radius-md);padding:13px;margin-top:18px;background:var(--white)}
 .seller-avatar{width:44px;height:44px;min-width:44px;border-radius:14px;background:linear-gradient(135deg,var(--navy),var(--purple));color:var(--white);display:grid;place-items:center;font-weight:900;font-size:14px}
+.seller-avatar.is-logo{object-fit:cover;background:var(--white);border:1px solid var(--line)}
 .seller-box b{color:var(--navy);font-size:13px}
 .seller-box small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
 .seller-box>a{margin-left:auto;color:var(--purple);font-size:11px;font-weight:800;white-space:nowrap}

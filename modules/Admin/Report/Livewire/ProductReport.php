@@ -31,9 +31,9 @@ class ProductReport extends DataTable
     {
         return TableConfig::make('Products sold')
             ->columns([
-                Column::text('name', 'Item')->sortable()->searchable(),
+                Column::text('name', 'Item')->clamp()->sortable()->searchable(),
                 Column::text('unit_label', 'Unit'),
-                Column::text('seller.store_name', 'Store')->searchable(),
+                Column::text('seller.store_name', 'Store')->clamp()->searchable(),
                 Column::text('category.name', 'Category'),
                 Column::number('units_sold', 'Units sold')->sortable(),
                 Column::money('revenue_paise', 'Revenue')->sortable(),
