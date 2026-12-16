@@ -177,6 +177,25 @@ final class AdminMailSettingsSmokeTest extends TestCase
             ->assertHasErrors(['host', 'port', 'encryption', 'fromAddress', 'fromName']);
     }
 
+    public function test_a_host_that_is_not_a_server_name_is_refused_with_a_message(): void
+    {
+        $form = Livewire::actingAs($this->admin)->test(MailSettingsForm::class)
+            ->set('fromAddress', 'noreply@zooneone.test')->set('fromName', 'ZOONE ONE');
+
+        foreach (['bad host!', 'https://smtp.zoho.in', 'smtp.zoho.in:587', 'smtp..in'] as $bad) {
+            $form->set('host', $bad)->call('save')
+                ->assertHasErrors('host')
+                ->assertSee('Enter only the server name')
+                ->assertDispatched('crud-focus-invalid', field: 'host');
+        }
+        $this->assertSame(0, MailSetting::query()->count());
+
+        foreach (['127.0.0.1', 'localhost', ' smtp.zoho.in '] as $good) {
+            $form->set('host', $good)->call('save')->assertHasNoErrors();
+        }
+        $this->assertSame('smtp.zoho.in', MailSetting::query()->sole()->host);
+    }
+
     public function test_the_saved_row_becomes_the_live_mail_config(): void
     {
         app(SaveMailSettingsAction::class)->handle($this->data([

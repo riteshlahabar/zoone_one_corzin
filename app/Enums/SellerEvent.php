@@ -42,6 +42,7 @@ enum SellerEvent: string
     case WithdrawalApproved = 'withdrawal_approved';
     case WithdrawalRejected = 'withdrawal_rejected';
     case CouponDeactivated = 'coupon_deactivated';
+    case CouponReactivated = 'coupon_reactivated';
     case MarketplaceCategoriesChanged = 'marketplace_categories_changed';
     case StoreCreated = 'store_created';
     case StorePublished = 'store_published';
@@ -71,6 +72,7 @@ enum SellerEvent: string
             self::WithdrawalApproved => 'Withdrawal approved',
             self::WithdrawalRejected => 'Withdrawal rejected',
             self::CouponDeactivated => 'Coupon deactivated',
+            self::CouponReactivated => 'Coupon reactivated by ZooneOne',
             self::MarketplaceCategoriesChanged => 'Marketplace category changed',
             self::StoreCreated => 'Store created',
             self::StorePublished => 'Store published',
@@ -96,7 +98,7 @@ enum SellerEvent: string
             self::Approved, self::Reinstated, self::Reactivated, self::KycDocumentVerified,
             self::SubscriptionActivated, self::BankVerified, self::WithdrawalApproved,
             self::StorePublished, self::ListingReinstated, self::SubscriptionAssigned, self::SubscriptionExtended,
-            self::SubscriptionRenewed, self::FssaiVerified => 'success',
+            self::SubscriptionRenewed, self::FssaiVerified, self::CouponReactivated => 'success',
             self::Rejected, self::KycDocumentRejected, self::SubscriptionRejected, self::WithdrawalRejected,
             self::SubscriptionCancelled, self::FssaiRejected => 'danger',
             self::Suspended, self::DeactivatedInactive, self::CouponDeactivated,

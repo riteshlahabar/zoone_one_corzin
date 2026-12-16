@@ -4,7 +4,9 @@
     use App\Livewire\Crud\Config\FieldType;
 
     $model = $field->wireModel();
-    $hasError = $errors->has($model);
+    // An image may bind to its own property (logo), so its errors are not under form.*.
+    $errorKey = $field->view === 'crud.image-field' ? $this->imageFieldState($field->key)['model'] : $model;
+    $hasError = $errors->has($errorKey);
     $id = 'field-' . $field->key;
 @endphp
 <div class="col-md-{{ $field->width }}" data-crud-field="{{ $field->key }}">
@@ -87,7 +89,7 @@
         @endif
     </div>
 
-    @error($model)
+    @error($errorKey)
         <div class="d-block invalid-feedback" data-crud-error>{{ $message }}</div>
     @enderror
 

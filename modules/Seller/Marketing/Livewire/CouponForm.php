@@ -97,7 +97,7 @@ final class CouponForm extends ResourceForm
                 Field::number('per_customer_limit', 'Per-customer limit')->required()->width(4)->step('1'),
                 Field::checkbox('first_order_only', 'First order at my store only')->width(4),
                 Field::checkbox('is_active', 'Active')->width(4)->disabled($this->isBlocked())
-                    ->hint($this->isBlocked() ? 'Deactivated by ZooneOne — cannot be switched back on.' : 'Customers can use it while active.'),
+                    ->hint($this->isBlocked() ? 'Deactivated by ZooneOne — only ZooneOne can switch it back on.' : 'Customers can use it while active.'),
             ])
             ->submitLabel($this->couponId ? 'Save changes' : 'Create coupon')
             ->cancelRoute('seller.coupon.index');

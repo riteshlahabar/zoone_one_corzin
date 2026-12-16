@@ -13,11 +13,13 @@
 
                     <div class="card-body">
                         @if ($errors->any())
+                            {{-- Fields, not messages: one field can break several rules. --}}
+                            @php($invalidFields = count($errors->keys()))
                             <div class="alert alert-danger dark" role="alert">
                                 <p class="mb-0">
-                                    {{ $errors->count() }}
-                                    {{ Str::plural('field', $errors->count()) }}
-                                    {{ $errors->count() === 1 ? 'needs' : 'need' }} attention. See the messages below.
+                                    {{ $invalidFields }}
+                                    {{ Str::plural('field', $invalidFields) }}
+                                    {{ $invalidFields === 1 ? 'needs' : 'need' }} attention. See the messages below.
                                 </p>
                             </div>
                         @endif

@@ -133,6 +133,27 @@ final class AdminHomeBannersSmokeTest extends TestCase
             ->assertSee('Choose the store this banner opens.');
     }
 
+    public function test_a_picture_too_small_for_the_hero_is_refused_with_both_sizes(): void
+    {
+        $form = Livewire::actingAs($this->admin())->test(HomeBannerForm::class)
+            ->assertSee('Recommended 1080 × 810 px (4:3), at least 640 × 480 px')
+            ->assertSee('Recommended 1200 × 900 px (4:3), at least 800 × 600 px')
+            ->assertDontSee('720 × 1280');
+
+        $form->set('form.image', UploadedFile::fake()->image('tiny.png', 90, 90))
+            ->set('form.mobile_image', UploadedFile::fake()->image('tiny-m.png', 640, 479))
+            ->call('submit')
+            ->assertSee('The desktop banner must be at least 800 × 600 px, or it will look blurred. This picture is 90 × 90 px.')
+            ->assertSee('The mobile banner must be at least 640 × 480 px, or it will look blurred. This picture is 640 × 479 px.')
+            ->assertNoRedirect();
+        $this->assertSame(0, HomeBanner::query()->count());
+
+        $form->set('form.image', UploadedFile::fake()->image('ok.png', 800, 600))
+            ->set('form.mobile_image', UploadedFile::fake()->image('ok-m.png', 640, 480))
+            ->call('submit')->assertHasNoErrors();
+        $this->assertSame(1, HomeBanner::query()->count());
+    }
+
     public function test_hero_shows_active_banners_in_order_with_links_and_mobile_images(): void
     {
         $this->buildApprovedStore('hero');

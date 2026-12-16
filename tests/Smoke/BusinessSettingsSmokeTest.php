@@ -118,6 +118,20 @@ final class BusinessSettingsSmokeTest extends TestCase
         $this->assertSame(0, BusinessSetting::query()->count());
     }
 
+    /** One bad file breaks several rules at once; the summary counts fields. */
+    public function test_the_summary_counts_fields_and_each_file_shows_its_message(): void
+    {
+        $form = Livewire::actingAs($this->user(UserRole::Admin, 'a@zooneone.test'))->test(BusinessSettingsForm::class)
+            ->set('logo', UploadedFile::fake()->create('logo.pdf', 20, 'application/pdf'))
+            ->set('favicon', UploadedFile::fake()->create('favicon.pdf', 20, 'application/pdf'))
+            ->call('submit')
+            ->assertSee('The logo must be an image.')
+            ->assertSee('The favicon must be a PNG image.');
+
+        $this->assertGreaterThan(2, $form->errors()->count());
+        $this->assertMatchesRegularExpression('/>\s*2\s+fields\s+need\s+attention/', $form->html());
+    }
+
     public function test_the_storefront_footer_and_help_page_show_the_contact(): void
     {
         $this->save([

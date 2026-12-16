@@ -167,6 +167,7 @@
                             </div>
                             <small class="form-text f-light d-block">Optional. JPG, PNG or WEBP, up to 2 MB. Without one, the main image is shown.</small>
                             @error('image')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                            @include('crud.clear-failed-upload', ['model' => 'image'])
                         </div>
                     @endif
                     <div class="col-12">

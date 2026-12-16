@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * used_count, blocked_at and blocked_by are absent from $fillable: the counter
  * moves only through RedeemCouponAction / ReleaseCouponRedemptionAction, and a
- * block only through the admin's DeactivateCouponAction. image_path is
+ * block only through the admin's Deactivate- and ReactivateCouponAction. image_path is
  * absent too: only SaveCouponImageAction writes it, so an import row or a
  * form value can never point it at a file.
  */

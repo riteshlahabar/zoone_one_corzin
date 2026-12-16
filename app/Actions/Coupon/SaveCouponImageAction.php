@@ -27,6 +27,9 @@ final class SaveCouponImageAction
     /** Recommended landscape size, shown on the form. */
     public const RECOMMENDED = '1200 × 600 px';
 
+    /** Width × height below which the offer card and page would blur it; checked by the form. */
+    public const MIN_SIZE = [600, 300];
+
     public function handle(int $sellerId, Coupon $coupon, ?UploadedFile $upload, bool $remove = false): Coupon
     {
         abort_if((int) $coupon->seller_id !== $sellerId, 404);

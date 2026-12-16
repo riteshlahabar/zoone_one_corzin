@@ -87,6 +87,26 @@ final class RefundRequestSmokeTest extends TestCase
         $this->assertSame(0, RefundRequest::query()->count());
     }
 
+    /** Over Livewire's 12 MB temporary limit: the field's own limit, and no request without the photo. */
+    public function test_a_photo_that_failed_to_upload_holds_the_request_back(): void
+    {
+        $order = $this->deliveredOrder();
+        $line = $order->lines->first();
+
+        Livewire::actingAs($this->customer)->test(OrderReturns::class, ['id' => $order->id])
+            ->set("include.{$line->id}", true)
+            ->set('reason', RefundReason::cases()[0]->value)
+            ->set('note', 'The box arrived open and wet.')
+            ->set('photo', UploadedFile::fake()->create('huge.jpg', 13000, 'image/jpeg'))
+            ->assertSee('It must be 4 MB or smaller.')
+            ->call('submit')->assertHasErrors('photo')->assertSee('Remove this file')
+            ->tap(fn () => $this->assertSame(0, RefundRequest::query()->count()))
+            ->call('clearFailedUpload', 'photo')
+            ->call('submit')->assertHasNoErrors();
+
+        $this->assertNull(RefundRequest::query()->sole()->photo_path);
+    }
+
     public function test_the_window_closes_after_the_configured_days(): void
     {
         config(['refunds.window_days' => 2]);

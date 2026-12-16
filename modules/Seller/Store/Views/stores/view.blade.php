@@ -96,6 +96,7 @@
                             </div>
                             @error('fssaiNumber') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                             @error('fssaiFile') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+                            @include('crud.clear-failed-upload', ['model' => 'fssaiFile'])
                             <button type="submit" class="btn btn-primary btn-sm mt-2">Send FSSAI details</button>
                         </form>
                         <p class="f-12 f-light mt-2 mb-0">FSSAI review is not needed to publish. Holding the licence the law requires is your responsibility.</p>
