@@ -92,7 +92,8 @@
                         <form wire:submit="submitFssai" novalidate>
                             <div class="row g-2">
                                 <div class="col-md-6"><input type="text" class="form-control form-control-sm @error('fssaiNumber') is-invalid @enderror" placeholder="14-digit FSSAI number" wire:model="fssaiNumber" id="fssaiNumber"></div>
-                                <div class="col-md-6"><input type="file" class="form-control form-control-sm @error('fssaiFile') is-invalid @enderror" wire:model="fssaiFile" id="fssaiFile" accept=".pdf,.jpg,.jpeg,.png"></div>
+                                <div class="col-md-6"><input type="file" class="form-control form-control-sm @error('fssaiFile') is-invalid @enderror" wire:model="fssaiFile" id="fssaiFile" accept=".pdf,.jpg,.jpeg,.png">
+                                    <small class="form-text f-light d-block">{{ \App\Pictures\DocumentStore::HINT }}</small></div>
                             </div>
                             @error('fssaiNumber') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                             @error('fssaiFile') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror

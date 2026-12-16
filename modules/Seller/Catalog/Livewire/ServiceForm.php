@@ -127,7 +127,7 @@ final class ServiceForm extends ResourceForm
         $config
             ->section('Photos', [
                 Field::view('photos', 'Service photos', 'seller-catalog::photos-field'),
-            ], 'Up to 8 photos, JPG, PNG or WEBP, 2 MB each. The first photo is the cover.', 'fa-solid fa-images')
+            ], 'Up to 8 photos, JPG, PNG or WebP, 10 MB each. We reduce them automatically. The first photo is the cover.', 'fa-solid fa-images')
             ->section('Price & time', $this->priceAndTimeFields(),
                 'Saving a new service also creates a "Standard" package from these values.',
                 'fa-solid fa-indian-rupee-sign')

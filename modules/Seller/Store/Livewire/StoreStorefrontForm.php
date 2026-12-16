@@ -10,7 +10,10 @@ use App\Livewire\Concerns\WithGuardedUploads;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Models\Seller;
+use App\Pictures\PicturePurpose;
+use App\Pictures\PictureStore;
 use App\Rules\MinImageSize;
+use App\Rules\ProcessablePicture;
 
 /**
  * What customers see of the store: logo, cover image, description and the
@@ -40,9 +43,9 @@ final class StoreStorefrontForm extends StoreSettingsForm
             ->section('Images', [
                 // Preview, current image, Replace and Remove (rule 5).
                 Field::view('logo', 'Logo', 'crud.image-field')->width(6)
-                    ->hint('Optional. Square works best. JPG, PNG or WebP, up to 1 MB.'),
+                    ->hint('Optional. Square works best. JPG, PNG or WebP. '.PictureStore::HINT),
                 Field::view('cover', 'Cover image', 'crud.image-field')->width(6)
-                    ->hint('Optional. Wide, about 1500 × 500 px, at least '.implode(' × ', self::COVER_MIN_SIZE).' px. JPG, PNG or WebP, up to 3 MB.'),
+                    ->hint('Optional. Wide, about 1500 × 500 px, at least '.implode(' × ', self::COVER_MIN_SIZE).' px. JPG, PNG or WebP. '.PictureStore::HINT),
             ])
             ->section('About your store', [
                 Field::textarea('description', 'Description')
@@ -74,8 +77,8 @@ final class StoreStorefrontForm extends StoreSettingsForm
         $mimes = 'mimes:'.implode(',', UpdateStoreStorefrontAction::MIMES);
 
         return [
-            'form.logo' => ['nullable', 'image', $mimes, 'max:'.UpdateStoreStorefrontAction::LOGO_MAX_KILOBYTES],
-            'form.cover' => ['nullable', 'image', $mimes, 'max:'.UpdateStoreStorefrontAction::COVER_MAX_KILOBYTES, new MinImageSize(...self::COVER_MIN_SIZE, label: 'The cover image')],
+            'form.logo' => ['nullable', 'image', $mimes, 'max:'.UpdateStoreStorefrontAction::LOGO_MAX_KILOBYTES, new ProcessablePicture(PicturePurpose::StoreLogo)],
+            'form.cover' => ['nullable', 'image', $mimes, 'max:'.UpdateStoreStorefrontAction::COVER_MAX_KILOBYTES, new MinImageSize(...self::COVER_MIN_SIZE, label: 'The cover image'), new ProcessablePicture(PicturePurpose::StoreCover)],
             'form.description' => ['nullable', 'string', 'max:'.UpdateStoreStorefrontAction::DESCRIPTION_MAX],
             'form.prep_minutes' => ['required', 'integer', 'min:5', 'max:240'],
         ];
@@ -86,10 +89,10 @@ final class StoreStorefrontForm extends StoreSettingsForm
         return [
             'form.logo.image' => 'The logo must be an image.',
             'form.logo.mimes' => 'Upload the logo as a JPG, PNG or WebP image.',
-            'form.logo.max' => 'The logo must be 1 MB or smaller.',
+            'form.logo.max' => 'The logo must be 10 MB or smaller.',
             'form.cover.image' => 'The cover must be an image.',
             'form.cover.mimes' => 'Upload the cover as a JPG, PNG or WebP image.',
-            'form.cover.max' => 'The cover image must be 3 MB or smaller.',
+            'form.cover.max' => 'The cover image must be 10 MB or smaller.',
             'form.description.max' => 'Keep the description under '.UpdateStoreStorefrontAction::DESCRIPTION_MAX.' characters.',
             'form.prep_minutes.required' => 'Enter how many minutes an order usually takes to prepare.',
             'form.prep_minutes.integer' => 'The preparation time must be a whole number of minutes.',

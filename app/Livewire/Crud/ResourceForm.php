@@ -77,13 +77,19 @@ abstract class ResourceForm extends Component
             throw $e;
         }
 
-        $redirect = $this->persist();
+        $redirect = $this->saveRecord();
 
         if ($redirect !== null) {
             return $this->redirect($redirect, navigate: true);
         }
 
         return null;
+    }
+
+    /** Runs persist(). SavesPicturesWithRecord makes it all or nothing. */
+    protected function saveRecord(): ?string
+    {
+        return $this->persist();
     }
 
     /**

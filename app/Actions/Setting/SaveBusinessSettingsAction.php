@@ -6,6 +6,8 @@ namespace App\Actions\Setting;
 
 use App\Actions\Setting\Data\BusinessSettingsData;
 use App\Models\BusinessSetting;
+use App\Pictures\PicturePurpose;
+use App\Pictures\PictureStore;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
@@ -24,7 +26,10 @@ final class SaveBusinessSettingsAction
 {
     public const LOGO_DIR = 'branding';
 
-    public function __construct(private readonly BusinessSettingRepositoryContract $settings) {}
+    public function __construct(
+        private readonly BusinessSettingRepositoryContract $settings,
+        private readonly PictureStore $pictures,
+    ) {}
 
     public function handle(BusinessSettingsData $data, ?UploadedFile $logo = null, bool $removeLogo = false, ?UploadedFile $favicon = null, bool $removeFavicon = false): BusinessSetting
     {
@@ -35,12 +40,13 @@ final class SaveBusinessSettingsAction
         $row->fill($data->toAttributes());
 
         if ($logo !== null) {
-            $row->logo_path = $logo->store(self::LOGO_DIR, 'local');
+            $row->logo_path = $this->pictures->store($logo, PicturePurpose::BusinessLogo, 'local', self::LOGO_DIR);
         } elseif ($removeLogo) {
             $row->logo_path = null;
         }
 
-        // Requirement 11.4: the favicon is the other editable branding image.
+        // Requirement 11.4: the favicon is the other editable branding image. A
+        // small PNG by its own rule, so it is stored as sent.
         if ($favicon !== null) {
             $row->favicon_path = $favicon->store(self::LOGO_DIR, 'local');
         } elseif ($removeFavicon) {

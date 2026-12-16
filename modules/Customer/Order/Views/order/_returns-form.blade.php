@@ -65,7 +65,7 @@
             <label for="photo">Upload a photo (optional)</label>
             <label class="upload">＋ &nbsp; Add a product photo
                 <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" wire:model="photo">
-                <span>JPG, PNG or WEBP &middot; One image up to 4 MB</span>
+                <span>JPG, PNG or WEBP &middot; One photo. {{ \App\Pictures\PictureStore::HINT }}</span>
             </label>
             <div class="hint" wire:loading wire:target="photo">Uploading…</div>
             <div class="hint" wire:loading.remove wire:target="photo">{{ $photo ? $photo->getClientOriginalName() : 'No file selected' }}</div>

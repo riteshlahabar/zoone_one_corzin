@@ -24,7 +24,7 @@ use InvalidArgumentException;
  *
  * Only an account whose common KYC is approved may add a store — checked here,
  * so no URL or request can skip it. The store gets its own business type
- * (from its marketplace categories, all of one type), name, address and
+ * (that of its one marketplace category), name, address and
  * contact, and starts approved but unpublished: the seller adds listings and
  * publishes it when ready (requirement 9). No KYC, bank or GSTIN is asked.
  *
@@ -49,13 +49,12 @@ final class CreateStoreAction
             throw new InvalidArgumentException('Complete your KYC verification to create a store.');
         }
 
-        $categoryIds = array_values(array_unique([$data->categoryId, ...$data->extraCategoryIds]));
         $live = Category::query()->roots()->active()->where('business_type', $data->businessType->value)
-            ->whereKey($categoryIds)->count();
+            ->whereKey($data->categoryId)->exists();
 
-        if ($live !== count($categoryIds)) {
+        if (! $live) {
             throw new InvalidArgumentException(
-                'Choose active marketplace categories of the '.strtolower($data->businessType->label()).' business type only.',
+                'Choose an active marketplace category of the '.strtolower($data->businessType->label()).' business type.',
                 self::FIELD_CATEGORY,
             );
         }
@@ -72,7 +71,7 @@ final class CreateStoreAction
             throw new InvalidArgumentException(RegistrationBlockedException::pincodeOutsideState($data->pincode, $pincodeState)->getMessage(), self::FIELD_PINCODE);
         }
 
-        return DB::transaction(function () use ($account, $data, $centroid, $categoryIds): Seller {
+        return DB::transaction(function () use ($account, $data, $centroid): Seller {
             $base = Str::slug($data->storeName) ?: 'store';
             $taken = Seller::query()->where('slug', $base)->exists();
 
@@ -106,8 +105,6 @@ final class CreateStoreAction
                 'last_active_at' => IstDate::now(),
                 'is_published' => false,
             ])->save();
-
-            $store->extraCategories()->sync(array_values(array_diff($categoryIds, [$data->categoryId])));
 
             $this->history->handle((int) $store->id, SellerEvent::StoreCreated, $account->owner, meta: [
                 'business_type' => $data->businessType->label(),

@@ -18,5 +18,7 @@
 {{-- Cuba's theme customizer is NOT loaded. It injected two floating buttons
      at the bottom corner — layout and settings — that let anyone repaint the
      panel from the browser. The panel has one look, set in code. --}}
+{{-- Makes large photos smaller before they are sent; the server checks and reduces them again. --}}
+<script src="{{ asset('assets/js/zooneone-picture-shrink.js') }}?v={{ filemtime(public_path('assets/js/zooneone-picture-shrink.js')) }}"></script>
 {{-- CRUD kit: first-invalid-field focus, confirm modal, re-init after Livewire swaps --}}
 <script src="{{ asset('assets/js/zooneone-crud.js') }}?v={{ filemtime(public_path('assets/js/zooneone-crud.js')) }}"></script>

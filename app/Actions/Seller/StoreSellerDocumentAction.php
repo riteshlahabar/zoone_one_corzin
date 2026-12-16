@@ -9,12 +9,13 @@ use App\Enums\SellerEvent;
 use App\Models\SellerAccount;
 use App\Models\SellerDocument;
 use App\Models\User;
+use App\Pictures\DocumentStore;
+use App\Pictures\PictureStore;
 use App\Repositories\Contracts\SellerDocumentRepositoryContract;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -33,41 +34,36 @@ use Throwable;
  *     starts with no verification and no rejection — and an admin still
  *     looking at the old one cannot verify a file they have not seen.
  *
- * Mime and size are validated by the caller — the screen declares them per
- * field so the seller gets a message against the input — and re-checked here
- * against the same list, because a rule enforced only in a form is a rule the
- * next caller forgets.
+ * Mime and size are validated by the screen, so the seller gets a message
+ * against the input, and checked again by DocumentStore, which keeps a PDF as
+ * sent and reduces a photo.
  *
  * @see docs/rules/security.md
  */
 final class StoreSellerDocumentAction
 {
     /** Accepted types. One list, shared by the screen's rules and this guard. */
-    public const MIMES = ['pdf', 'jpg', 'jpeg', 'png'];
+    public const MIMES = DocumentStore::MIMES;
 
-    public const MAX_KILOBYTES = 4096;
+    /** The largest file of any type; a PDF has its own lower limit (DocumentStore). */
+    public const MAX_KILOBYTES = PictureStore::MAX_KILOBYTES;
 
     public function __construct(
         private readonly SellerDocumentRepositoryContract $documents,
         private readonly RecordSellerEventAction $history,
+        private readonly DocumentStore $files,
     ) {}
 
     public function handle(SellerAccount $account, SellerDocumentType $type, UploadedFile $file, User $by): SellerDocument
     {
-        $this->guardFile($file);
-
-        $path = $file->store("seller-documents/account-{$account->id}", 'local');
-
-        if ($path === false) {
-            throw new RuntimeException('The document could not be stored. Please try again.');
-        }
+        $stored = $this->files->store($file, "seller-documents/account-{$account->id}");
 
         try {
             [$document, $replaced] = DB::transaction(
-                fn (): array => $this->swap((int) $account->id, $type, $file, $path, $by),
+                fn (): array => $this->swap((int) $account->id, $type, $stored, $by),
             );
         } catch (Throwable $e) {
-            Storage::disk('local')->delete($path);
+            Storage::disk('local')->delete($stored['path']);
 
             throw $e;
         }
@@ -78,20 +74,18 @@ final class StoreSellerDocumentAction
         return $document;
     }
 
-    /** @return array{0: SellerDocument, 1: Collection<int, SellerDocument>} the new paper and those it replaced */
-    private function swap(int $accountId, SellerDocumentType $type, UploadedFile $file, string $path, User $by): array
+    /**
+     * @param  array{original_name: string, path: string, mime: string, size_bytes: int}  $stored
+     * @return array{0: SellerDocument, 1: Collection<int, SellerDocument>} the new paper and those it replaced
+     */
+    private function swap(int $accountId, SellerDocumentType $type, array $stored, User $by): array
     {
         $replaced = $this->documents->lockKyc($accountId, $type);
 
         $document = SellerDocument::query()->create([
             'seller_account_id' => $accountId,
             'type' => $type->value,
-            // Kept for display only, and basename-ed so a crafted name
-            // like "../../x" cannot read as a path anywhere downstream.
-            'original_name' => mb_substr(basename((string) $file->getClientOriginalName()), 0, 255),
-            'path' => $path,
-            'mime' => mb_substr((string) $file->getMimeType(), 0, 100),
-            'size_bytes' => (int) $file->getSize(),
+            ...$stored,
         ]);
 
         $replaced->each(fn (SellerDocument $paper) => $paper->delete());
@@ -115,22 +109,5 @@ final class StoreSellerDocumentAction
                     'document_status' => ['old' => $before->statusLabel(), 'new' => $document->statusLabel()],
                 ],
         );
-    }
-
-    /**
-     * Mime and size, checked against the real file rather than the headers the
-     * browser sent, so a .php renamed to .pdf is refused here too.
-     */
-    private function guardFile(UploadedFile $file): void
-    {
-        $extension = strtolower((string) $file->guessExtension());
-
-        if (! in_array($extension, self::MIMES, true)) {
-            throw new RuntimeException('Upload a PDF, JPG or PNG file.');
-        }
-
-        if ($file->getSize() > self::MAX_KILOBYTES * 1024) {
-            throw new RuntimeException('That file is larger than 4 MB.');
-        }
     }
 }

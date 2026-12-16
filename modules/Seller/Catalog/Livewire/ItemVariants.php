@@ -19,6 +19,7 @@ use App\Support\ItemPhotoUrl;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Livewire\Component;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesVariant;
@@ -137,7 +138,16 @@ final class ItemVariants extends Component
         }
 
         try {
-            $saved = app(SaveItemVariantAction::class)->handle($product, VariantData::fromArray($this->variant), $existing);
+            // All or nothing: a refused image leaves no variation behind.
+            $saved = DB::transaction(function () use ($product, $existing): Item {
+                $saved = app(SaveItemVariantAction::class)->handle($product, VariantData::fromArray($this->variant), $existing);
+
+                if ($product->isVariable()) {
+                    app(SaveVariantImageAction::class)->handle($saved, $this->image instanceof UploadedFile ? $this->image : null, $this->removeImage);
+                }
+
+                return $saved;
+            });
         } catch (InvalidArgumentException $e) {
             $this->addError(match ($e->getCode()) {
                 SaveItemVariantAction::FIELD_SKU => 'variant.sku',
@@ -146,10 +156,6 @@ final class ItemVariants extends Component
             }, $e->getMessage());
 
             return;
-        }
-
-        if ($product->isVariable()) {
-            app(SaveVariantImageAction::class)->handle($saved, $this->image instanceof UploadedFile ? $this->image : null, $this->removeImage);
         }
 
         $this->notice('success', 'Variation "'.$saved->unit_label.'" saved.');

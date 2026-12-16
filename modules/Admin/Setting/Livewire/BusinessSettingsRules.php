@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Setting\Livewire;
 
+use App\Pictures\PicturePurpose;
+use App\Pictures\PictureStore;
+use App\Rules\ProcessablePicture;
+
 /** Validation for Admin → Settings → Business, one message per field and rule. */
 final class BusinessSettingsRules
 {
-    public const LOGO_MAX_KILOBYTES = 1024;
+    public const LOGO_MAX_KILOBYTES = PictureStore::MAX_KILOBYTES;
 
     public const FAVICON_MAX_KILOBYTES = 256;
 
@@ -32,7 +36,7 @@ final class BusinessSettingsRules
             'form.maintenance_enabled' => ['boolean'],
             'form.maintenance_message' => ['nullable', 'string', 'max:500'],
             // No SVG: an SVG can carry script, and the logo is served from this origin.
-            'logo' => ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg,webp', 'mimetypes:image/png,image/jpeg,image/webp', 'max:'.self::LOGO_MAX_KILOBYTES, 'dimensions:max_width=2000,max_height=2000'],
+            'logo' => ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg,webp', 'mimetypes:image/png,image/jpeg,image/webp', 'max:'.self::LOGO_MAX_KILOBYTES, new ProcessablePicture(PicturePurpose::BusinessLogo)],
             'favicon' => ['nullable', 'file', 'image', 'mimes:png', 'mimetypes:image/png', 'max:'.self::FAVICON_MAX_KILOBYTES, 'dimensions:min_width=16,min_height=16,max_width=512,max_height=512'],
         ];
     }
@@ -69,8 +73,7 @@ final class BusinessSettingsRules
             'logo.image' => 'The logo must be an image.',
             'logo.mimes' => 'The logo must be a PNG, JPG or WebP file.',
             'logo.mimetypes' => 'The logo must be a PNG, JPG or WebP file.',
-            'logo.max' => 'The logo must be 1 MB or smaller.',
-            'logo.dimensions' => 'The logo must be at most 2000 × 2000 pixels.',
+            'logo.max' => 'The logo must be 10 MB or smaller.',
             'favicon.image' => 'The favicon must be a PNG image.',
             'favicon.mimes' => 'The favicon must be a PNG file.',
             'favicon.mimetypes' => 'The favicon must be a PNG file.',

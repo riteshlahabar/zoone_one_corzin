@@ -129,7 +129,7 @@ final class SellerRegistrationSmokeTest extends TestCase
         $this->assertNull($event->seller_id);
     }
 
-    /** Requirements 3 and 5: KYC approval unlocks Add Store; the store gets its own type and categories, unpublished. */
+    /** Requirements 3 and 5: KYC approval unlocks Add Store; the store gets its own type and one category, unpublished. */
     public function test_after_kyc_approval_the_seller_adds_stores_of_different_types(): void
     {
         $this->register();
@@ -138,20 +138,15 @@ final class SellerRegistrationSmokeTest extends TestCase
         app(DecideSellerAccountAction::class)->approve($account, $this->anAdmin());
 
         $food = Category::query()->create(['business_type' => 'food', 'name' => 'Restaurants', 'slug' => 'restaurants', 'sort_order' => 1, 'is_active' => true]);
-        $bakery = Category::query()->create(['business_type' => 'food', 'name' => 'Bakery', 'slug' => 'bakery', 'sort_order' => 2, 'is_active' => true]);
 
         $this->get(route('seller.status'))->assertSee('Your KYC is approved.');
 
         Livewire::test(StoreCreateForm::class)
             ->set('form.business_type', 'food')
             ->set('form.category_id', (string) $food->id)
-            ->set('form.extra_category_ids', [(string) $bakery->id, (string) $this->registrationCategory->id])
             ->set('form.store_name', 'Sharma Kitchen')
             ->set('form.address_line', '12 Shivaji Road')
             ->set('form.city', 'Pune')->set('form.state', 'Maharashtra')->set('form.pincode', '411001')
-            ->call('submit')
-            ->assertHasErrors(['form.extra_category_ids.1' => 'in'])
-            ->set('form.extra_category_ids', [(string) $bakery->id])
             ->call('submit')
             ->assertHasNoErrors();
 
@@ -168,9 +163,42 @@ final class SellerRegistrationSmokeTest extends TestCase
         $this->assertCount(2, $stores);
         $this->assertSame([BusinessType::Food, BusinessType::Product], $stores->map->businessType()->all());
         $this->assertSame(['sharma-kitchen', 'sharma-kitchen-'.$stores[1]->id], $stores->pluck('slug')->all(), 'A taken name gets the store id (#70).');
-        $this->assertSame([(int) $bakery->id], $stores[0]->extraCategories()->pluck('categories.id')->map(fn ($id) => (int) $id)->all());
+        $this->assertSame([(int) $food->id, (int) $this->registrationCategory->id], $stores->map(fn ($s) => (int) $s->category_id)->all());
         $this->assertTrue($stores->every(fn ($s) => $s->status === SellerStatus::Approved && ! $s->is_published));
         $this->assertSame('18.5204000', $stores[0]->lat, 'Placed on the pincode centroid.');
+    }
+
+    /** Owner, 16-12-2026: Add Store asks for one category; a tampered request cannot add more. */
+    public function test_add_store_asks_for_one_category_and_ignores_any_others_sent(): void
+    {
+        $this->register();
+        $account = SellerAccount::query()->sole();
+        $this->giveAccountVerifiedKyc($account);
+        app(DecideSellerAccountAction::class)->approve($account, $this->anAdmin());
+
+        $food = Category::query()->create(['business_type' => 'food', 'name' => 'Restaurants', 'slug' => 'restaurants', 'sort_order' => 1, 'is_active' => true]);
+        $bakery = Category::query()->create(['business_type' => 'food', 'name' => 'Bakery', 'slug' => 'bakery', 'sort_order' => 2, 'is_active' => true]);
+        Category::query()->create(['parent_id' => $food->id, 'name' => 'Thali meals', 'slug' => 'thali-meals', 'sort_order' => 1, 'is_active' => true]);
+        Category::query()->create(['parent_id' => $bakery->id, 'name' => 'Birthday cakes', 'slug' => 'birthday-cakes', 'sort_order' => 1, 'is_active' => true]);
+
+        Livewire::test(StoreCreateForm::class)
+            ->assertDontSee('More categories')
+            ->assertDontSeeHtml('extra_category_ids')
+            ->assertSee('Choose a category to see its subcategories.')
+            ->set('form.business_type', 'food')
+            ->set('form.category_id', (string) $food->id)
+            ->assertSee('Thali meals')
+            ->set('form.extra_category_ids', [(string) $bakery->id, (string) $this->registrationCategory->id])
+            ->assertDontSee('Birthday cakes')
+            ->set('form.store_name', 'Sharma Kitchen')
+            ->set('form.address_line', '12 Shivaji Road')
+            ->set('form.city', 'Pune')->set('form.state', 'Maharashtra')->set('form.pincode', '411001')
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $store = $account->stores()->sole();
+        $this->assertSame((int) $food->id, (int) $store->category_id);
+        $this->assertSame(0, $store->extraCategories()->count(), 'Other categories in the request have no effect.');
     }
 
     /** Requirements 10–12: publishing needs the minimum of eligible listings, checked on the backend. */
