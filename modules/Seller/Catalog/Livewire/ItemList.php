@@ -85,7 +85,7 @@ final class ItemList extends OwnCatalogTable
             ->filters([
                 Filter::select('status', 'Status', ItemStatus::options()),
                 // Subcategories of the store's own category only.
-                Filter::select('category_id', 'Subcategory', $this->categoryOptions()),
+                Filter::select('category_id', 'Subcategory', $this->categoryOptions())->searchable('subcategory'),
                 Filter::select('availability', 'Availability', [
                     'sellable' => 'On sale now',
                     'out' => 'Out of stock',

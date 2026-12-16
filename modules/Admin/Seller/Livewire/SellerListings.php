@@ -70,7 +70,7 @@ class SellerListings extends DataTable
             ])
             ->filters([
                 Filter::select('status', 'Status', ItemStatus::options()),
-                Filter::select('category_id', 'Subcategory', $subcategories),
+                Filter::select('category_id', 'Subcategory', $subcategories)->searchable('subcategory'),
                 Filter::select('availability', 'Availability', [
                     'sellable' => 'On sale now',
                     'out' => 'Out of stock',

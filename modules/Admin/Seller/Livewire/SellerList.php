@@ -53,7 +53,7 @@ class SellerList extends DataTable
                 // What the dashboard's "Active stores" counts: open to customers now.
                 Filter::select('visibility', 'Customers see it', ['live' => 'Yes, live', 'hidden' => 'No'])->custom(),
                 Filter::select('business_type', 'Business type', app(CatalogRepositoryContract::class)->businessTypeOptions())->custom(),
-                Filter::select('category_id', 'Marketplace category', app(CatalogRepositoryContract::class)->activeCategoryOptions()),
+                Filter::select('category_id', 'Marketplace category', app(CatalogRepositoryContract::class)->activeCategoryOptions())->searchable('category'),
                 Filter::select('subscription', 'Subscription', ['running' => 'Running', 'none' => 'None running'])->custom(),
                 Filter::select('kyc', 'KYC', ['pending' => 'Pending', 'done' => 'All verified'])->custom(),
                 Filter::dateRange('created_at', 'Applied'),

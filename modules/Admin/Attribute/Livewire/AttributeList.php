@@ -40,7 +40,7 @@ class AttributeList extends DataTable
                 Column::number('sort_order', 'Sort')->sortable(),
             ])
             ->filters([
-                Filter::select('category_id', 'Subcategory', app(CatalogRepositoryContract::class)->allSubcategoryOptions()),
+                Filter::select('category_id', 'Subcategory', app(CatalogRepositoryContract::class)->allSubcategoryOptions())->searchable('subcategory'),
                 Filter::select('input_type', 'Input type', AttributeInputType::options()),
             ])
             ->rowActions([

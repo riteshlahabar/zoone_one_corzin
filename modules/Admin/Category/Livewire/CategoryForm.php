@@ -99,7 +99,7 @@ class CategoryForm extends ResourceForm
 
         return $this->level->isSubcategory()
             ? Field::select('parent_id', 'Marketplace category', $catalog->rootCategoryOptions())->required()->width(4)
-                ->placeholder('Choose a marketplace category')
+                ->placeholder('Choose a marketplace category')->searchable('category')
                 ->hint('The subcategory takes its business type from it.')
             : Field::select('business_type', 'Business type', $catalog->businessTypeOptions())->required()->width(4)
                 ->placeholder('Product, Food or Service')

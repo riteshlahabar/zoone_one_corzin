@@ -27,7 +27,8 @@
             wrapper.classList.remove(HIGHLIGHT_CLASS);
         }, HIGHLIGHT_MS);
 
-        var input = wrapper.querySelector('input, select, textarea');
+        // A searchable dropdown is focused on its button: its own select is hidden.
+        var input = wrapper.querySelector('[data-select-toggle], input, select, textarea');
 
         if (input) {
             // Delay past the smooth scroll so focus does not fight it.

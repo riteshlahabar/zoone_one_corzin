@@ -1,0 +1,110 @@
+/* Dropdowns and lists with a search box: x-panel.search-select, x-panel.filter-list.
+   The button is Cuba's .form-select, so it is as tall as every other field and
+   follows its dark mode and its error state. */
+
+zo-search-select, zo-filter-list { display: block; min-width: 0; }
+form.d-flex > zo-search-select { flex: 1 1 auto; }
+/* The script has taken over: the plain select is kept for Livewire only. */
+zo-search-select:defined > select { display: none; }
+zo-search-select:not(:defined) > [data-select-ui] { display: none; }
+
+[data-select-toggle] { text-align: left; }
+[data-select-toggle] > [data-select-value] { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-select-toggle]:disabled { cursor: not-allowed; opacity: .75; }
+
+/* --- The open list --------------------------------------------------------- */
+.zo-select-panel { display: none; }
+
+.zo-select-panel.is-open {
+    position: fixed;
+    inset: auto;
+    z-index: 1090;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 8px;
+    overflow: hidden;
+    border: 1px solid var(--panel-line);
+    border-radius: 10px;
+    color: var(--body-font-color, #2f2f3b);
+    background: #fff;
+    box-shadow: 0 14px 34px rgba(30, 25, 80, .18);
+}
+
+.zo-select-list { flex: 1 1 auto; min-height: 0; margin-top: 8px; overflow-y: auto; overscroll-behavior: contain; }
+
+.zo-select-list > [role="option"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 38px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-size: 14px;
+    line-height: 1.35;
+    cursor: pointer;
+}
+
+.zo-select-list > [role="option"] > span { min-width: 0; overflow-wrap: anywhere; }
+.zo-select-list > .is-empty { color: var(--panel-muted); }
+.zo-select-list > [role="option"]:hover { background: rgba(115, 102, 255, .07); }
+.zo-select-list > .is-active, .zo-select-list > .is-active:hover { background: rgba(115, 102, 255, .16); }
+.zo-select-list > [aria-selected="true"]:not(.is-empty) { font-weight: 600; }
+.zo-select-list > [aria-selected="true"]:not(.is-empty)::after { content: "\f00c"; flex: none; font: 900 13px/1 "Font Awesome 6 Free"; color: var(--theme-default); }
+
+/* --- The search box -------------------------------------------------------- */
+.zo-search-box { position: relative; flex: none; }
+.zo-search-box > i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--panel-muted); pointer-events: none; }
+
+.zo-search-box > input {
+    width: 100%;
+    height: 40px;
+    padding: 6px 42px 6px 34px;
+    border: 1px solid var(--panel-line);
+    border-radius: 8px;
+    font-size: 14px;
+    color: inherit;
+    background: transparent;
+}
+
+.zo-search-box > input::placeholder { color: var(--panel-muted); opacity: 1; }
+.zo-search-box > input:focus { border-color: var(--theme-default); outline: 2px solid rgba(115, 102, 255, .3); outline-offset: 0; }
+
+.zo-search-box > button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 100%;
+    border: 0;
+    border-radius: 8px;
+    color: var(--panel-muted);
+    background: transparent;
+}
+
+.zo-search-box > button[hidden] { display: none; }
+.zo-search-box > button:hover { color: var(--theme-default); }
+.zo-search-none { margin: 8px 0 0; padding: 12px 10px; text-align: center; color: var(--panel-muted); }
+:is(zo-search-select, zo-filter-list) mark { padding: 0; border-radius: 3px; font-weight: 600; color: inherit; background: #ffe08a; }
+
+/* --- A read-only list ------------------------------------------------------ */
+.zo-filter-list .zo-search-box { max-width: 360px; margin-bottom: 10px; }
+.zo-filter-list ul { display: flex; flex-wrap: wrap; gap: 6px; max-height: 190px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.zo-filter-list ul[hidden], .zo-filter-list li[hidden] { display: none; }
+.zo-filter-list li { padding: 5px 11px; border-radius: 999px; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; background: var(--panel-head); }
+.zo-filter-list .zo-search-none { margin: 0; padding: 8px 0; text-align: left; }
+
+/* --- Dark mode and phones -------------------------------------------------- */
+body.dark-only .zo-select-panel { color: rgba(255, 255, 255, .85); background: #262932; box-shadow: 0 14px 34px rgba(0, 0, 0, .5); }
+body.dark-only .zo-select-list > .is-active, body.dark-only .zo-select-list > .is-active:hover { background: rgba(115, 102, 255, .34); }
+body.dark-only .zo-select-list > [aria-selected="true"]::after { color: #b3aaff; }
+body.dark-only :is(zo-search-select, zo-filter-list) mark { color: #fff; background: #7a5a00; }
+
+@media (max-width: 575.98px), (pointer: coarse) {
+    .zo-select-list > [role="option"] { min-height: 44px; }
+    .zo-search-box > input { height: 44px; font-size: 16px; } /* 16px, or an iPhone zooms the page in */
+    .zo-search-box > button { width: 44px; }
+}

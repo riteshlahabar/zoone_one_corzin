@@ -59,7 +59,7 @@ class AttributeForm extends ResourceForm
 
         $fields = [
             Field::select('category_id', 'Subcategory', app(CatalogRepositoryContract::class)->allSubcategoryOptions())
-                ->required()->width(6)->placeholder('Choose a subcategory'),
+                ->required()->width(6)->placeholder('Choose a subcategory')->searchable('subcategory'),
             Field::text('name', 'Attribute name')->required()->width(6)->placeholder('RAM'),
             Field::select('input_type', 'Input type', AttributeInputType::options())->required()->width(4)->live(),
             Field::number('sort_order', 'Sort order')->required()->width(4),

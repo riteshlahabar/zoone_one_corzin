@@ -78,7 +78,7 @@ final class ServiceList extends OwnCatalogTable
             ])
             ->filters([
                 Filter::select('status', 'Status', ItemStatus::options()),
-                Filter::select('category_id', 'Subcategory', $this->categoryOptions()),
+                Filter::select('category_id', 'Subcategory', $this->categoryOptions())->searchable('subcategory'),
                 Filter::dateRange('created_at', 'Added'),
             ])
             ->rowActions([

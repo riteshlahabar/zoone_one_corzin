@@ -63,15 +63,11 @@
                     @endforeach
                     @if ($addable !== [])
                         <form wire:submit="addCategory" class="d-flex gap-2 mt-2" novalidate>
-                            <select class="form-select form-select-sm @error('addCategoryId') is-invalid @enderror" wire:model="addCategoryId" data-add-category>
-                                <option value="">Add a category…</option>
-                                @foreach ($addable as $id => $name)
-                                    <option value="{{ $id }}">{{ $name }}</option>
-                                @endforeach
-                            </select>
+                            <x-panel.search-select id="addCategoryId" label="Add a category" noun="category" :options="$addable" small
+                                placeholder="Add a category…" :invalid="$errors->has('addCategoryId')" wire:model="addCategoryId" data-add-category />
                             <button type="submit" class="btn btn-primary btn-sm">Add</button>
                         </form>
-                        @error('addCategoryId') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+                        @error('addCategoryId') <div class="invalid-feedback d-block" id="addCategoryId-error">{{ $message }}</div> @enderror
                     @endif
                 </div>
             </div>

@@ -66,6 +66,7 @@ class SubscriptionPlanForm extends ResourceForm
                 Field::number('duration_months', 'Length')->required()->width(6)->suffix('months')->step('1')
                     ->hint('1 for monthly, 12 for a year.'),
                 Field::multiSelect('category_ids', 'Marketplace categories', app(CatalogRepositoryContract::class)->rootCategoryOptions())
+                    ->placeholder('Every category')->searchable('category')
                     ->fullWidth()->hint('The plan is offered to stores whose main category is one of these. Leave empty for every category.'),
             ], null, 'fa-solid fa-indian-rupee-sign')
             ->submitLabel($editing ? 'Save changes' : 'Create plan')

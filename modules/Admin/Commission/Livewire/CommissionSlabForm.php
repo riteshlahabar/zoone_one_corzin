@@ -98,7 +98,7 @@ class CommissionSlabForm extends ResourceForm
                     'category_id',
                     'Marketplace category',
                     app(CatalogRepositoryContract::class)->rootCategoryOptions(),
-                )->width(6)->placeholder('No category — a default slab')
+                )->width(6)->placeholder('No category — a default slab')->searchable('category')
                     ->hint('A rate for one marketplace category, e.g. Electronics 5%. Used before the business-type and platform defaults; a store override still comes first.'),
             ])
             ->section('The charge', [

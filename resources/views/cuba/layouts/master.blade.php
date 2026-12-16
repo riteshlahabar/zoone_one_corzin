@@ -7,6 +7,7 @@
     {{-- The shared panel look: stat cards, tables, badges, buttons. Both panels, never the guest screens. --}}
     <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-panel.css') }}?v={{ filemtime(public_path('assets/css/zooneone-panel.css')) }}">
     <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-documents.css') }}?v={{ filemtime(public_path('assets/css/zooneone-documents.css')) }}">
+    <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-search-select.css') }}?v={{ filemtime(public_path('assets/css/zooneone-search-select.css')) }}">
     @stack('styles')
 </head>
 
@@ -60,6 +61,10 @@
     </div>
 
     @include('cuba.layouts.scripts')
+    {{-- Dropdowns and lists with a search box (x-panel.search-select, x-panel.filter-list) --}}
+    @foreach (['zooneone-search-text', 'zooneone-search-select', 'zooneone-filter-list'] as $script)
+        <script src="{{ asset("assets/js/{$script}.js") }}?v={{ filemtime(public_path("assets/js/{$script}.js")) }}"></script>
+    @endforeach
     @stack('scripts')
 </body>
 

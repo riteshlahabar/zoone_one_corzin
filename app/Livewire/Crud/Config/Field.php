@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Livewire\Crud\Config;
 
+use App\Livewire\Crud\Config\Concerns\HasSearchableOptions;
+
 /**
  * One form field. `required` drives the red asterisk in Blade, so the marker
  * and the validation rule can never drift apart.
  */
 final class Field
 {
+    use HasSearchableOptions;
+
     public bool $required = false;
 
     public ?string $hint = null;
