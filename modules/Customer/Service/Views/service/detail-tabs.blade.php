@@ -28,16 +28,8 @@
 @else
     <div class="tab-content">
         <h3>Customer reviews</h3>
-        @forelse ($reviews as $review)
-            <div class="review">
-                <div class="review-top">
-                    <span>{{ str_repeat('★', (int) $review->rating) }}{{ str_repeat('☆', 5 - (int) $review->rating) }} &nbsp; {{ $review->customer?->name }}</span>
-                    <span>{{ \App\Support\IstDate::date($review->created_at) }}</span>
-                </div>
-                <p>{{ $review->body }}</p>
-            </div>
-        @empty
-            <p>No reviews yet.</p>
-        @endforelse
+        @include('customer::catalog.reviews-panel', [
+            'seller' => $service->seller, 'noun' => 'service', 'name' => $service->name, 'verified' => 'Verified booking', 'after' => 'your booking is completed',
+        ])
     </div>
 @endif

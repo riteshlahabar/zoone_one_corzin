@@ -8,8 +8,8 @@ use App\Models\Item;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 
 /**
- * The product page's Reviews tab: this product's own published reviews, five
- * at a time, plus the product average and the store's overall average.
+ * The Reviews tab of a product or service page: its own published reviews, five
+ * at a time, plus its average and the store's overall average.
  * Pending (1–3★ awaiting an admin) and hidden reviews never appear here.
  */
 trait ShowsReviews
@@ -35,6 +35,7 @@ trait ShowsReviews
         return [
             'itemRating' => $repo->ratingForItem((int) $item->id),
             'storeRating' => $repo->ratingForSeller((int) $item->seller_id),
+            'reviewsMax' => self::REVIEWS_MAX,
             'reviews' => $repo->publishedForItem((int) $item->id)->limit($shown)->get(),
         ];
     }

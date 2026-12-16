@@ -20,16 +20,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * reviewed — both in app/Actions/Engagement — so no posted field can file a
  * review under someone else's name or against someone else's store.
  *
- * order_id and item_id are absent for the same reason: SubmitReviewAction
- * resolves them through OrderRepository::findForCustomer(), which is what
- * stops a posted order id from reviewing an order the customer never placed.
+ * order_id, booking_id and item_id are absent for the same reason:
+ * SubmitReviewAction and SubmitBookingReviewAction resolve them through
+ * findForCustomer(), which is what stops a posted id from reviewing an order
+ * or booking the customer never placed. One of order_id / booking_id is set.
  *
- * status, hide_reason and moderated_* are never fillable: SubmitReviewAction
+ * status, hide_reason and moderated_* are never fillable: ReviewWriter
  * sets the first status from the rating and only admin actions change it.
  */
 #[Fillable(['rating', 'body'])]
 class Review extends Model
 {
+    /** What a review can be about, for the list filters; see about(). */
+    public const SUBJECTS = ['order' => 'Product orders', 'booking' => 'Service bookings'];
+
     protected function casts(): array
     {
         return [
@@ -53,6 +57,11 @@ class Review extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    public function booking(): BelongsTo
+    {
+        return $this->belongsTo(Booking::class);
     }
 
     public function item(): BelongsTo
@@ -82,6 +91,17 @@ class Review extends Model
     protected function forSeller(Builder $query, int $sellerId): void
     {
         $query->where('seller_id', $sellerId);
+    }
+
+    /** 'order' or 'booking': what the review is about. Anything else changes nothing. */
+    #[Scope]
+    protected function about(Builder $query, string $subject): void
+    {
+        match ($subject) {
+            'order' => $query->whereNull('reviews.booking_id'),
+            'booking' => $query->whereNotNull('reviews.booking_id'),
+            default => null,
+        };
     }
 
     /** A product's reviews, including those its buyers left on one of its variations or portions. */

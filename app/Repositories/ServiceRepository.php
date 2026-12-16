@@ -179,17 +179,6 @@ final class ServiceRepository implements ServiceRepositoryContract
             ->find($id);
     }
 
-    public function recentReviewsForSeller(int $sellerId, int $limit = 3): Collection
-    {
-        return Review::query()
-            ->where('seller_id', $sellerId)
-            ->published()
-            ->with('customer:id,name')
-            ->latest('id')
-            ->limit($limit)
-            ->get();
-    }
-
     public function questionsForCategory(int $categoryId): Collection
     {
         // Questions are set on a marketplace category; a service filed under

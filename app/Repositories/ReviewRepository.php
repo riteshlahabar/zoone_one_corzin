@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\BookingStatus;
 use App\Enums\OrderStatus;
 use App\Enums\ReviewStatus;
+use App\Models\Booking;
 use App\Models\OrderLine;
 use App\Models\Review;
 use App\Repositories\Contracts\ReviewRepositoryContract;
@@ -91,6 +93,7 @@ final class ReviewRepository implements ReviewRepositoryContract
                 'seller:id,seller_account_id,is_published,store_name,slug',
                 'item:id,name',
                 'order:id,order_number',
+                'booking:id,reference',
             ])
             ->forCustomer($customerId)
             ->ordered();
@@ -121,6 +124,17 @@ final class ReviewRepository implements ReviewRepositoryContract
                     ->whereColumn('reviews.item_id', 'order_lines.item_id')
             )
             ->orderByDesc('order_id')
+            ->orderByDesc('id');
+    }
+
+    public function pendingBookingsQuery(int $customerId): Builder
+    {
+        return Booking::query()
+            ->with('seller:id,seller_account_id,is_published,store_name')
+            ->forCustomer($customerId)
+            ->inStatuses([BookingStatus::Completed])
+            ->whereDoesntHave('review')
+            ->orderByDesc('completed_at')
             ->orderByDesc('id');
     }
 
@@ -157,6 +171,11 @@ final class ReviewRepository implements ReviewRepositoryContract
             ->exists();
     }
 
+    public function existsForBooking(int $bookingId): bool
+    {
+        return Review::query()->where('booking_id', $bookingId)->exists();
+    }
+
     public function publishedForItem(int $itemId): Builder
     {
         return Review::query()
@@ -172,13 +191,23 @@ final class ReviewRepository implements ReviewRepositoryContract
             'customer:id,name,email',
             'seller:id,seller_account_id,is_published,store_name',
             'item:id,name',
+            'order:id,order_number',
+            'booking:id,reference',
             'moderatedBy:id,name',
         ]);
     }
 
+    public function publishedForSeller(int $sellerId): Builder
+    {
+        return Review::query()
+            ->forSeller($sellerId)
+            ->published()
+            ->with(['customer:id,name', 'item:id,name', 'order:id,order_number', 'booking:id,reference']);
+    }
+
     public function findForModeration(int $reviewId): ?Review
     {
-        return $this->moderationQuery()->with('order:id,order_number')->find($reviewId);
+        return $this->moderationQuery()->find($reviewId);
     }
 
     public function pendingCount(): int

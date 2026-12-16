@@ -6,7 +6,6 @@ namespace App\Repositories\Contracts;
 
 use App\Models\Category;
 use App\Models\Item;
-use App\Models\Review;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -64,7 +63,4 @@ interface ServiceRepositoryContract
 
     /** One of the store's own top-level items, or null — the seller-side IDOR guard. */
     public function findOwnedService(int $id, int $sellerId): ?Item;
-
-    /** @return Collection<int, Review> newest first, with the reviewer's name */
-    public function recentReviewsForSeller(int $sellerId, int $limit = 3): Collection;
 }

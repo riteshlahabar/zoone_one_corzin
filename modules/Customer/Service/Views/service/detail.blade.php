@@ -64,7 +64,7 @@
 
                 <h2 class="service-title">{{ $service->name }}</h2>
                 <div class="meta">
-                    <span class="rating">&#9733; {{ $rating->label() }}</span>
+                    <span class="rating">&#9733; {{ $itemRating->label() }}</span>
                     @if ($duration->isKnown()) <span>&#9711; {{ $duration->label() }}</span> @endif
                     @if ($service->serves_at_customer) <span>&check; Home visit</span> @endif
                     @if ($service->serves_at_provider) <span>&#8982; At the provider</span> @endif
@@ -89,7 +89,7 @@
                 <div class="tabs" role="tablist">
                     <button type="button" class="{{ $tab === 'packages' ? 'active' : '' }}" wire:click="$set('tab','packages')">Packages</button>
                     <button type="button" class="{{ $tab === 'about' ? 'active' : '' }}" wire:click="$set('tab','about')">About service</button>
-                    <button type="button" class="{{ $tab === 'reviews' ? 'active' : '' }}" wire:click="$set('tab','reviews')">Reviews ({{ $rating->count }})</button>
+                    <button type="button" class="{{ $tab === 'reviews' ? 'active' : '' }}" wire:click="$set('tab','reviews')">Reviews ({{ $itemRating->count }})</button>
                 </div>
                 @include('customer::service.detail-tabs')
             </div>
@@ -134,6 +134,7 @@
     @endif
 </main>
 
+@include('customer::catalog.reviews-styles')
 @push('styles')
     <style>
         #serviceDetail{--soft:#f7f6fc}

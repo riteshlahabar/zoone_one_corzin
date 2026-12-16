@@ -92,6 +92,12 @@ final class SellerMenu
                 ],
             ],
             [
+                'label' => 'Reviews',
+                'route' => 'seller.review.index',
+                'icon' => 'bookmark',
+                'active' => 'seller.review.*',
+            ],
+            [
                 'label' => 'Marketing',
                 'icon' => 'bonus-kit',
                 'active' => 'seller.coupon.*',
