@@ -168,30 +168,7 @@
         #storeDirectory .sortfield{margin:0;min-width:240px}
         #storeDirectory .sortfield select{height:42px;font-size:13px;color:var(--muted)}
 
-        #storeDirectory .stores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-        #storeDirectory .store{border:1px solid var(--line);border-radius:23px;background:var(--white);overflow:hidden;box-shadow:var(--shadow-sm);transition:.25s}
-        #storeDirectory .store:hover{transform:translateY(-6px);box-shadow:var(--shadow)}
-        #storeDirectory .cover{position:relative;height:178px;overflow:hidden;background:var(--bg)}
-        #storeDirectory .cover img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
-        #storeDirectory .store:hover .cover img{transform:scale(1.04)}
-        #storeDirectory .cover-badge{position:absolute;top:12px;left:12px;padding:8px 11px;border-radius:9px;background:var(--white);color:var(--green);font-size:10px;font-weight:800;letter-spacing:.3px}
-        #storeDirectory .store-content{padding:18px}
-        #storeDirectory .store-heading{display:flex;align-items:flex-start;gap:10px}
-        #storeDirectory .storelogo{flex:0 0 40px;width:40px;height:40px;border-radius:11px;object-fit:cover;border:1px solid var(--line);background:var(--purple-soft);color:var(--purple);display:grid;place-items:center;font-weight:900;font-size:16px}
-        #storeDirectory .store-heading h3{font-family:var(--font-display);font-size:16px;letter-spacing:-.35px;color:var(--navy);margin:1px 0 5px}
-        #storeDirectory .type{font-size:11px;font-weight:800;color:var(--purple)}
-        #storeDirectory .statetag{margin-left:auto;padding:6px 9px;border-radius:9px;font-size:11px;font-weight:800;white-space:nowrap}
-        #storeDirectory .statetag.open{background:rgba(22,134,91,.08);color:var(--green)}
-        #storeDirectory .statetag.shut{background:var(--bg);color:var(--muted)}
-        #storeDirectory .meta{display:flex;gap:13px;flex-wrap:wrap;margin:14px 0 0;padding-bottom:15px;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
-        #storeDirectory .moneyline{display:flex;gap:14px;flex-wrap:wrap;padding-top:13px;font-size:12px;color:var(--muted)}
-        #storeDirectory .moneyline b{color:var(--navy)}
-        #storeDirectory .freefee{color:var(--green)}
-        #storeDirectory .store-actions{display:flex;gap:9px;margin-top:15px}
-        #storeDirectory .view{flex:1;text-align:center;padding:12px;border-radius:12px;background:var(--purple);color:var(--white);font-size:12px;font-weight:800;transition:.2s}
-        #storeDirectory .view:hover{background:var(--purple2);transform:translateY(-1px)}
-        #storeDirectory .direction{padding:11px 13px;border:1px solid var(--line);border-radius:12px;color:var(--purple);font-size:12px;font-weight:800}
-        #storeDirectory .direction:hover{background:var(--purple-soft)}
+        @include('customer::store.store-card-css', ['scope' => '#storeDirectory'])
 
         #storeDirectory .empty{padding:45px;text-align:center;border:1px dashed var(--line);border-radius:var(--radius-md);background:var(--white);color:var(--muted);font-size:13px}
         #storeDirectory .empty b{display:block;color:var(--navy);margin-bottom:7px}
@@ -210,7 +187,6 @@
             #storeDirectory .layout{grid-template-columns:225px minmax(0,1fr)}
             #storeDirectory .hero-copy{max-width:62%}
             #storeDirectory .hero-art{width:280px}
-            #storeDirectory .stores{grid-template-columns:1fr}
         }
         @media(max-width:760px){
             #storeDirectory .hero{min-height:280px;padding:30px 23px;border-radius:var(--radius)}

@@ -35,6 +35,9 @@ interface ServiceRepositoryContract
      */
     public function providerDirectoryQuery(array $filters = [], string $sort = 'recommended'): Builder;
 
+    /** Every service findPublicService() would open, for a listing to narrow and paginate. */
+    public function publicServicesQuery(): Builder;
+
     /** A bookable service with its bookable packages, gallery, store and category. */
     public function findPublicService(int $id): ?Item;
 

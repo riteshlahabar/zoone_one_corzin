@@ -101,11 +101,15 @@ final class ServiceRepository implements ServiceRepositoryContract
         };
     }
 
+    public function publicServicesQuery(): Builder
+    {
+        return Item::query()->where(fn (Builder $item) => $this->bookableService($item));
+    }
+
     public function findPublicService(int $id): ?Item
     {
-        return Item::query()
+        return $this->publicServicesQuery()
             ->whereKey($id)
-            ->where(fn (Builder $item) => $this->bookableService($item))
             ->with([
                 'packages' => fn (HasMany $packages) => $this->bookablePackage($packages),
                 'images',

@@ -49,6 +49,9 @@ Route::livewire('categories', 'customer.catalog.category-directory')->name('cate
  */
 Route::livewire('c/{category}', 'customer.catalog.item-listing')->name('catalog');
 
+/* Header search: `?q=` is the term, `?in=` one result group. Both are normalised by SearchCriteria. */
+Route::livewire('search', 'customer.search.search-results')->name('search');
+
 /*
  * `/i/{id}`, `/stores/{id}` and `/places/{id}` are the only public ids on the
  * storefront (`/places/{id}` is a seller id, through the same filter).
