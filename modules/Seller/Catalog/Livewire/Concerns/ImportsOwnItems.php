@@ -88,7 +88,7 @@ trait ImportsOwnItems
             'unit_label.required' => 'Give the selling unit, such as "1 kg" or "500 ml".',
             'price_rupees.required' => 'Every row needs a price in rupees.',
             'price_rupees.numeric' => 'The price must be a number, such as 249 or 249.50.',
-            'price_rupees.max' => 'That price is beyond what the price column can hold.',
+            'price_rupees.max' => 'That price is too high.',
             'stock_qty.integer' => 'The stock_qty must be a whole number, such as 25.',
             'stock_qty.min' => 'The stock_qty cannot be negative.',
             'purchase_rupees.numeric' => 'The purchase_rupees must be a number, such as 180 or 180.50.',

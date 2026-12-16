@@ -134,7 +134,7 @@
                 <div class="card-header pb-0">
                     <h5 class="mb-1">Send a test</h5>
                     <p class="f-light f-12 mb-0">
-                        Sent in this request, not queued, so the server's own answer reaches this screen.
+                        Sent straight away, so any problem is shown on this screen.
                     </p>
                 </div>
                 <form class="card-body" wire:submit="sendTest" novalidate>

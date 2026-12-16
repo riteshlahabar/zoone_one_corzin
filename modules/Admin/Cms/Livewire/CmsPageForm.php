@@ -47,7 +47,7 @@ class CmsPageForm extends ResourceForm
             ->section('Page', [
                 Field::text('title', 'Title')->required()->width(5)->placeholder('Privacy Policy'),
                 Field::text('slug', 'Web address')->required()->width(4)->placeholder('privacy-policy')->hint('The page opens at /page/<web address>.'),
-                Field::checkbox('is_published', 'Published')->width(3)->hint('Unpublished pages are a 404 on the storefront.'),
+                Field::checkbox('is_published', 'Published')->width(3)->hint('Customers see "Page not found" for an unpublished page.'),
                 Field::textarea('body', 'Content')->required()->rows(16)
                     ->hint('Plain text, or simple HTML: p, h2–h4, strong, em, u, ul/ol/li, a (http, https, mailto, tel), blockquote, hr, br. Anything else — scripts, styles, images, event handlers — is removed when the page is shown.'),
             ], null, 'fa-solid fa-file-lines')

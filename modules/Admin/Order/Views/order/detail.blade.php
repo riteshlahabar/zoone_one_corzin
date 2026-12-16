@@ -72,7 +72,7 @@
             <div class="card">
                 <div class="card-header pb-0">
                     <h5 class="mb-0">Marketplace split</h5>
-                    <p class="f-light mb-0">Snapshotted when the order was placed.</p>
+                    <p class="f-light mb-0">Fixed when the order was placed.</p>
                 </div>
                 <div class="card-body">
                     <div class="d-flex justify-content-between">

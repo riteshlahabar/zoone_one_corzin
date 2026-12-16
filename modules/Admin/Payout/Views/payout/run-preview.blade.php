@@ -55,7 +55,7 @@
         </div>
 
         <small class="form-text f-light mb-0">
-            Each figure is the order’s own snapshot, copied and never recomputed — so
+            Each figure is the one saved when the order was placed, never worked out again, so
             this total is exactly what the store’s earnings statement already shows.
         </small>
     @endif

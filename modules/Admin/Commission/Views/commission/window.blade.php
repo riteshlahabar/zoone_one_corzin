@@ -18,7 +18,7 @@
 
     @if ($overlaps->isEmpty())
         <small class="form-text f-light mb-0">
-            No other live slab covers these dates on this vertical.
+            No other active slab covers these dates for this business type.
         </small>
     @else
         <div class="alert alert-warning dark mb-0" role="status">
@@ -40,9 +40,9 @@
                 @endforeach
             </ul>
             <small class="d-block">
-                This is allowed. A vertical charges whichever slab it defaults to, so
-                overlapping windows do not change what an order is charged — close the
-                outgoing one if you want the list to read plainly.
+                This is allowed. Each business type charges its own default slab, so
+                overlapping dates do not change what an order is charged. End the old
+                one if you want the list to be easier to read.
             </small>
         </div>
     @endif

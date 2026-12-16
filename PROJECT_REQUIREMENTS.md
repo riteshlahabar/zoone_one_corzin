@@ -6340,7 +6340,7 @@ Earlier in this session (still valid): KYC review, categories, revenue model/sub
 ### Open (need your decision; nothing changed)
 
 1. Seller registration OTP is a fixed code (123456) until an SMS provider is connected — anyone can register any mobile number.
-2. ~~No "forgot password" flow.~~ Sellers: done 16-12-2026 (see the last section). Customers: no password reset, but emailed-code sign-in exists at `/login/code` — but its email cannot render (`LoginOtpMail` and the admin `TestMail` load a markdown template with `view:` instead of `markdown:`), so no sign-in code is delivered. Found 16-12-2026, not changed.
+2. ~~No "forgot password" flow.~~ Sellers: done 16-12-2026 (see the last section). Customers: no password reset, but emailed-code sign-in exists at `/login/code`. Its email and the admin test email could not render; fixed 16-12-2026 and covered by `tests/Smoke/MailRenderingSmokeTest.php`. Delivery still needs SMTP in Admin → Mail settings.
 3. ~~Header search is a placeholder.~~ Done 16-12-2026, see *Header search* below.
 4. Blocked customers see "credentials do not match" (no "account blocked" message) — keep or change?
 5. Earlier: the 4 pending decisions, Razorpay test keys, delivery management (point 83).
@@ -6421,3 +6421,4 @@ Cannot be fully tested yet: real Razorpay (keys), real email (SMTP), SMS OTP (pr
 - 16-12-2026: admin vendor creation (Add Vendor, point 62) is disabled at the owner's request; its menu entry, button and route are commented out, the code is kept. Vendors register at `/seller/register`.
 - 16-12-2026: the admin dashboard's "Newly registered vendors" card lists the 5 newest seller accounts waiting for approval, with or without a store; a vendor leaves it once approved or rejected. The vendor tiles now count seller accounts, so "Pending approvals" matches the Pending Approvals list.
 - 16-12-2026: every Admin and Seller panel screen shares one look: summary figures use the `<x-panel.stat-card>` component; cards, tables, badges and buttons are coloured in `public/assets/css/zooneone-panel.css`. Status colours stay on the enums.
+- 16-12-2026: browser-test fixes. Panel stock comes from a product's variations/portions (and the stock switch moves them all); re-approving a store restores its open/closed switch; service stores are not asked for a delivery type; home "Popular products" shows products and food, not services; a product's reviews include its variations'; payment mode, plan-paid, refund and unknown-pincode messages now state the real position. An order paid online can still be refunded only in full. A pincode missing from the list is accepted only when an all-India store serves it; the full list is loaded with `php artisan pincodes:import <csv>`.

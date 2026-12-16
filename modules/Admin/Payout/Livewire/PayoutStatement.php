@@ -68,7 +68,7 @@ class PayoutStatement extends DataTable
             // own earnings statement lists them in.
             ->defaultSort('id', 'asc')
             ->perPage(25)
-            ->emptyMessage('This settlement has no lines, which should be impossible — a settlement is never built empty.')
+            ->emptyMessage('This settlement has no orders or bookings. Please contact support.')
             ->exportAs('settlement-'.$this->payoutId);
     }
 
