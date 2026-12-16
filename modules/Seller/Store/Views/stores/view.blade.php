@@ -81,24 +81,26 @@
                 <div class="card" data-fssai>
                     <div class="card-header"><h5 class="mb-0">FSSAI licence (optional)</h5></div>
                     <div class="card-body">
-                        <p class="mb-2">Number: <strong>{{ $store->fssai ?: 'not given' }}</strong>
-                            @if ($fssaiDoc)
-                                · Document: <span class="badge badge-light-{{ $fssaiDoc->verified_at ? 'success' : ($fssaiDoc->rejected_at ? 'danger' : 'warning') }}" data-fssai-status>{{ $fssaiDoc->verified_at ? 'Verified' : ($fssaiDoc->rejected_at ? 'Rejected' : 'Under review') }}</span>
-                            @endif
-                        </p>
-                        @if ($fssaiDoc?->rejected_at)
-                            <p class="text-danger f-12">Reason: {{ $fssaiDoc->rejection_reason }}</p>
+                        @if ($fssaiDoc)
+                            @php($fssaiUrl = route('seller.kyc.document', ['document' => $fssaiDoc->id]))
+                            <x-panel.document-row class="is-compact" :type="$fssaiDoc->type" :document="$fssaiDoc" :url="$fssaiUrl" data-fssai-status>
+                                <x-panel.action-button kind="view" :subject="$fssaiDoc->type->label()" :href="$fssaiUrl" target="_blank" />
+                            </x-panel.document-row>
                         @endif
+                        <p class="mb-3">Number: <strong>{{ $store->fssai ?: 'not given' }}</strong></p>
                         <form wire:submit="submitFssai" novalidate>
-                            <div class="row g-2">
-                                <div class="col-md-6"><input type="text" class="form-control form-control-sm @error('fssaiNumber') is-invalid @enderror" placeholder="14-digit FSSAI number" wire:model="fssaiNumber" id="fssaiNumber"></div>
-                                <div class="col-md-6"><input type="file" class="form-control form-control-sm @error('fssaiFile') is-invalid @enderror" wire:model="fssaiFile" id="fssaiFile" accept=".pdf,.jpg,.jpeg,.png">
-                                    <small class="form-text f-light d-block">{{ \App\Pictures\DocumentStore::HINT }}</small></div>
+                            <div class="mb-3" data-crud-field="fssaiNumber">
+                                <label class="form-label" for="fssaiNumber">FSSAI number</label>
+                                <input type="text" inputmode="numeric" class="form-control @error('fssaiNumber') is-invalid @enderror" placeholder="14-digit FSSAI number" wire:model="fssaiNumber" id="fssaiNumber">
+                                @error('fssaiNumber') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                             </div>
-                            @error('fssaiNumber') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
-                            @error('fssaiFile') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
-                            @include('crud.clear-failed-upload', ['model' => 'fssaiFile'])
-                            <button type="submit" class="btn btn-primary btn-sm mt-2">Send FSSAI details</button>
+                            <div data-crud-field="fssaiFile">
+                                <label class="form-label" for="fssaiFile">{{ $fssaiDoc ? 'New licence file' : 'Licence file' }}</label>
+                                <x-panel.file-drop id="fssaiFile" model="fssaiFile" :file="$fssaiFile" />
+                            </div>
+                            <button type="submit" class="btn btn-action btn-primary mt-3" wire:loading.attr="disabled" wire:target="submitFssai,fssaiFile">
+                                <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Send FSSAI details
+                            </button>
                         </form>
                         <p class="f-12 f-light mt-2 mb-0">FSSAI review is not needed to publish. Holding the licence the law requires is your responsibility.</p>
                     </div>

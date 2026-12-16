@@ -208,6 +208,15 @@ body.dark-only :is(.panel-empty, td.f-light[colspan])::before { color: #b3aaff !
 .crud-filters .btn { min-height: 38px; }
 .btn .f-light { color: inherit !important; }
 
+/* A button with an icon and a word: one size everywhere. x-panel.action-button draws the record actions. */
+.page-body .btn-sm { min-height: 34px; }
+.btn-action { --action-icon: 17px; min-height: 38px; padding: 6px 14px; gap: 8px; border-radius: 8px; font-size: 14px; font-weight: 500; line-height: 1.2; letter-spacing: 0; transition: color .15s ease, background-color .15s ease, box-shadow .15s ease; }
+.btn-action > i { font-size: var(--action-icon); line-height: 1; }
+.btn-action > .spinner-border { width: var(--action-icon); height: var(--action-icon); border-width: 2px; }
+.btn-action:focus-visible { outline: 2px solid var(--line, var(--theme-default)); outline-offset: 2px; box-shadow: none; }
+.btn-action:disabled { opacity: .7; cursor: progress; }
+@media (max-width: 575.98px) { .btn-action { min-height: 44px; } }
+
 /* Row buttons with words on them wrap onto a second line before the table scrolls. */
 .panel-row-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; min-width: 140px; }
 

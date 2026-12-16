@@ -67,7 +67,7 @@ final class SellerKycSmokeTest extends TestCase
         $this->get(route('seller.kyc'))->assertRedirect(route('seller.login'));
     }
 
-    public function test_the_screen_shows_only_the_kyc_documents_table_and_bank_details(): void
+    public function test_the_screen_shows_only_the_kyc_documents_list_and_bank_details(): void
     {
         $page = $this->actingAs($this->owner)->get(route('seller.kyc'))->assertOk();
 

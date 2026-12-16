@@ -24,7 +24,7 @@
                         wire:click="bulkAction('{{ $action->key }}')"
                     @endif
                     wire:loading.attr="disabled">
-                    <i data-feather="{{ $action->icon }}" class="icon-14"></i>
+                    <i data-feather="{{ $action->icon }}"></i>
                     {{ $action->label }}
                 </button>
             @endforeach

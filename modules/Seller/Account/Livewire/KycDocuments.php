@@ -26,10 +26,10 @@ use Modules\Seller\Shell\CurrentStore;
 use RuntimeException;
 
 /**
- * Account → KYC: one "KYC documents" table, one row per paper: Add when
+ * Account → KYC: one "KYC documents" list, one row per paper: Add when
  * it is missing, View, Edit and Delete at any status once it is there. Add and
  * Edit open a small modal for that row's file. Bank details (BankDetailsForm)
- * sit below the table.
+ * sit below the list.
  *
  * Reachable at every seller status — a pending store is sent here, because
  * these uploads are what a review waits on — so it is outside `seller.approved`.
@@ -61,6 +61,7 @@ final class KycDocuments extends Component
 
         return view('seller-account::kyc', [
             'rows' => app(KycChecklist::class)->for($account),
+            'requirements' => app(KycChecklist::class)->requiredStates($account),
             'account' => $account,
             'kyc' => app(KycRequirement::class),
             'uploadingType' => $type,
