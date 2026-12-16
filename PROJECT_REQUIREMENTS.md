@@ -6340,19 +6340,13 @@ Earlier in this session (still valid): KYC review, categories, revenue model/sub
 ### Open (need your decision; nothing changed)
 
 1. Seller registration OTP is a fixed code (123456) until an SMS provider is connected — anyone can register any mobile number.
-<<<<<<< HEAD
 2. ~~No "forgot password" flow.~~ Sellers: done 16-12-2026 (see the last section). Customers: no password reset, but emailed-code sign-in exists at `/login/code` — but its email cannot render (`LoginOtpMail` and the admin `TestMail` load a markdown template with `view:` instead of `markdown:`), so no sign-in code is delivered. Found 16-12-2026, not changed.
-3. Header search is a placeholder.
-=======
-2. No "forgot password" flow for sellers (button shows a notice only) or customers.
 3. ~~Header search is a placeholder.~~ Done 16-12-2026, see *Header search* below.
->>>>>>> 23307c7
 4. Blocked customers see "credentials do not match" (no "account blocked" message) — keep or change?
 5. Earlier: the 4 pending decisions, Razorpay test keys, delivery management (point 83).
 
 Full suite: 1089 passed, 0 failed.
 
-<<<<<<< HEAD
 ---
 
 ## Seller forgot password (16-12-2026)
@@ -6364,8 +6358,7 @@ Full suite: 1089 passed, 0 failed.
 - After a reset: new password, "remember me" cancelled, and all the seller's signed-in sessions ended (database session driver).
 - Needs SMTP in Admin → Mail settings to deliver. Until then no code arrives; with `MAIL_MAILER=log` the whole mail, code included, is written to the log file.
 - Tests: `tests/Smoke/SellerForgotPasswordSmokeTest.php`, `tests/Smoke/SellerForgotPasswordSecuritySmokeTest.php`.
-=======
+
 ### Header search (16-12-2026)
 
 - The header box opens `/search?q=…&in=…`: products, food, services and stores by name, category or store name (stores also by city and pincode), four of each with a paginated tab per group. Only listings whose own page a customer can open, narrowed by the chosen location. No live suggestions; nearby places are not included. No database change.
->>>>>>> 23307c7
