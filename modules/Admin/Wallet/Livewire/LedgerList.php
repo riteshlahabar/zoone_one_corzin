@@ -37,7 +37,7 @@ final class LedgerList extends DataTable
                 Column::dateTime('created_at', 'Date')->sortable(),
                 Column::text('seller.store_name', 'Store')->clamp()->searchable(),
                 Column::badge('type', 'Type')->sortable(),
-                Column::text('order.order_number', 'Order')->under('type'),
+                Column::text('order_number', 'Order')->under('type'),
                 Column::text('booking.reference', 'Booking')->under('type'),
                 Column::badge('direction', 'Credit / debit')->under('amount_paise')->sortable(),
                 Column::money('amount_paise', 'Amount')->sortable(),

@@ -15,7 +15,6 @@ use App\Models\User;
 use App\Pictures\PicturePurpose;
 use App\Pictures\PictureStore;
 use App\Support\RefundWindow;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -24,10 +23,14 @@ use Illuminate\Support\Facades\Storage;
  * A customer asking for money back on a delivered order of theirs.
  *
  * The rules live here, not on the screen: the order must be the customer's
- * own and delivered, the refund window must still be open, and one request
- * per order, ever, covering at least one of its lines (PickRefundLines prices
- * them from the order's snapshot). The optional photo is reduced by PictureStore and
+ * own and delivered, the refund window must still be open, and no other
+ * request of the order may be waiting. A later request covers only products
+ * and quantities still open (RefundableProducts); PickRefundLines prices them
+ * from the order's snapshot. The optional photo is reduced by PictureStore and
  * stored under a generated name on the private disk, outside the webroot.
+ *
+ * Checked before the photo is stored, and again under a lock on the order
+ * row, so two tabs pressing at once raise one request.
  */
 final class RequestRefundAction
 {
@@ -64,15 +67,19 @@ final class RequestRefundAction
             throw RefundBlockedException::windowClosed($this->window->days());
         }
 
-        if ($order->refundRequest()->exists()) {
-            throw RefundBlockedException::alreadyRequested();
-        }
-
-        $lines = $this->pickLines->handle($order, $quantities);
+        $this->pickLines->handle($order->load(['lines', 'refundRequests.lines']), $quantities);
         $path = $photo === null ? null : $this->pictures->store($photo, PicturePurpose::ReturnPhoto, 'local', 'refund-photos/'.$order->getKey());
 
         try {
-            return DB::transaction(function () use ($order, $customer, $type, $reason, $lines, $note, $path): RefundRequest {
+            return DB::transaction(function () use ($order, $customer, $type, $reason, $quantities, $note, $path): RefundRequest {
+                $locked = Order::query()->lockForUpdate()->findOrFail($order->getKey());
+
+                if ($locked->status !== OrderStatus::Delivered) {
+                    throw RefundBlockedException::notRequestable();
+                }
+
+                $lines = $this->pickLines->handle($locked, $quantities);
+
                 $request = new RefundRequest([
                     'order_id' => $order->getKey(),
                     'customer_id' => $customer->getKey(),
@@ -89,11 +96,10 @@ final class RequestRefundAction
 
                 return $request;
             });
-        } catch (UniqueConstraintViolationException) {
-            // Two tabs pressing at once: the unique index on order_id wins.
+        } catch (RefundBlockedException $e) {
             $this->discard($path);
 
-            throw RefundBlockedException::alreadyRequested();
+            throw $e;
         }
     }
 

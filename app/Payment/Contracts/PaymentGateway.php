@@ -56,13 +56,14 @@ interface PaymentGateway
      * was paid for the returned products) and never asks for more than the
      * payment holds.
      *
-     * A payment row is refunded once, so a repeated call for the same row must
-     * not move money twice: a driver that talks to a provider passes it an
-     * idempotency key made from the row.
+     * A repeated call must not move money twice: a driver that talks to a
+     * provider passes it an idempotency key made from the row and $reference.
+     * $reference tells several part refunds of one row apart, even for equal
+     * amounts, and stays the same on a retry. Null is the one whole refund.
      *
      * @throws GatewayRefusedException
      */
-    public function refund(Payment $payment, int $amountPaise): GatewayRefund;
+    public function refund(Payment $payment, int $amountPaise, ?string $reference = null): GatewayRefund;
 
     /**
      * Move the store's share of a captured payment to the store, held by the

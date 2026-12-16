@@ -152,13 +152,13 @@ class Order extends Model
         return $this->hasOne(PayoutLine::class);
     }
 
-    /** The customer's refund / return request, if one was raised (one per order). */
-    public function refundRequest(): HasOne
+    /** The customer's refund / return requests, oldest first; at most one is open. */
+    public function refundRequests(): HasMany
     {
-        return $this->hasOne(RefundRequest::class);
+        return $this->hasMany(RefundRequest::class)->orderBy('id');
     }
 
-    /** Wallet rows this order posted (delivery entry, refund reversal). */
+    /** Wallet rows this order posted itself; a refund request's entry hangs on the request. */
     public function ledgerEntries(): HasMany
     {
         return $this->hasMany(SellerLedgerEntry::class);
@@ -280,7 +280,7 @@ class Order extends Model
     protected function clearOfReturnWindow(Builder $query, DateTimeInterface $deliveredBefore): void
     {
         $query->where('delivered_at', '<=', $deliveredBefore)
-            ->whereDoesntHave('refundRequest', fn (Builder $q) => $q
+            ->whereDoesntHave('refundRequests', fn (Builder $q) => $q
                 ->where('status', RefundRequestStatus::Pending->value))
             ->whereDoesntHave('ledgerEntries', fn (Builder $q) => $q
                 ->where('hold_status', LedgerHoldStatus::OnHold->value));

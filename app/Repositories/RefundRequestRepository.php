@@ -12,7 +12,6 @@ use App\Repositories\Contracts\RefundRequestRepositoryContract;
 use App\Support\Money;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Query\JoinClause;
 
 final class RefundRequestRepository implements RefundRequestRepositoryContract
 {
@@ -32,7 +31,7 @@ final class RefundRequestRepository implements RefundRequestRepositoryContract
 
     public function findForAdmin(int $id): ?RefundRequest
     {
-        return $this->withRequested(RefundRequest::query()->with([...self::RELATIONS, 'order.lines']))->find($id);
+        return $this->withRequested(RefundRequest::query()->with([...self::RELATIONS, 'order.lines', 'order.refundRequests.lines.orderLine']))->find($id);
     }
 
     public function findForSeller(int $id, int $sellerId): ?RefundRequest
@@ -44,20 +43,30 @@ final class RefundRequestRepository implements RefundRequestRepositoryContract
 
     public function onlineRefunds(?DateTimeInterface $from, ?DateTimeInterface $to): array
     {
-        // A payment still Paid with refunded_at set was refunded for some products only.
-        $row = Payment::query()
-            ->leftJoin('refund_requests', fn (JoinClause $join) => $join
-                ->on('refund_requests.order_id', '=', 'payments.order_id')
-                ->where('refund_requests.status', RefundRequestStatus::Approved->value))
-            ->whereNotNull('payments.refunded_at')
-            ->when($from !== null, fn (Builder $q) => $q->where('payments.refunded_at', '>=', $from))
-            ->when($to !== null, fn (Builder $q) => $q->where('payments.refunded_at', '<=', $to))
-            ->toBase()
-            ->selectRaw('COUNT(*) as refunds')
-            ->selectRaw('ROUND(COALESCE(SUM(CASE WHEN payments.status = ? THEN payments.amount ELSE refund_requests.approved_amount END), 0) * 100) as paise', [PaymentStatus::Refunded->value])
-            ->first();
+        $inWindow = fn (Builder $query): Builder => $query->whereNotNull('refunded_at')
+            ->when($from !== null, fn (Builder $q) => $q->where('refunded_at', '>=', $from))
+            ->when($to !== null, fn (Builder $q) => $q->where('refunded_at', '<=', $to));
 
-        return ['amount' => Money::fromPaise((int) $row->paise), 'count' => (int) $row->refunds];
+        // Each product refund on its own date, then payments sent back whole with no request.
+        $products = $inWindow($this->sentBack());
+        $whole = $inWindow(Payment::query()->where('status', PaymentStatus::Refunded->value))
+            ->where(fn (Builder $q) => $q->whereNull('order_id')->orWhereNotIn('order_id', $this->sentBack()->select('order_id')));
+
+        return [
+            'amount' => Money::fromDecimal((clone $products)->sum('approved_amount') ?? 0)->add(Money::fromDecimal((clone $whole)->sum('amount') ?? 0)),
+            'count' => $products->count() + $whole->count(),
+        ];
+    }
+
+    public function sentBackOnOrder(int $orderId): Money
+    {
+        return Money::fromDecimal($this->sentBack()->where('order_id', $orderId)->sum('approved_amount') ?? 0);
+    }
+
+    /** Approved requests whose money went through the gateway. */
+    private function sentBack(): Builder
+    {
+        return RefundRequest::query()->where('status', RefundRequestStatus::Approved->value)->whereNotNull('refunded_at');
     }
 
     public function pendingCount(): int

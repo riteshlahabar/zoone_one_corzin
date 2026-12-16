@@ -39,7 +39,7 @@ final class WalletLedger extends DataTable
             ->columns([
                 Column::dateTime('created_at', 'Date')->sortable(),
                 Column::badge('type', 'Type')->sortable(),
-                Column::text('order.order_number', 'Order'),
+                Column::text('order_number', 'Order'),
                 Column::text('booking.reference', 'Booking'),
                 Column::badge('direction', 'Credit / debit')->sortable(),
                 Column::money('amount_paise', 'Amount')->sortable(),

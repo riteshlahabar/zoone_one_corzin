@@ -12,14 +12,13 @@ use Illuminate\Support\Facades\DB;
  * sums. Every expression is a fixed string over the outer `orders` or
  * `order_lines` row; nothing from outside is ever put into one.
  *
- * The commission share follows App\Support\Refund\RefundedLine: prorated by
- * quantity and rounded down to whole paise. (x - x % n) / n is that division
- * on MySQL and SQLite alike.
+ * The commission share follows App\Support\Refund\RefundedLine: prorated over
+ * every unit of the line refunded so far, in one request or several, and
+ * rounded down to whole paise once. (x - x % n) / n is that division on MySQL
+ * and SQLite alike.
  */
 final class NetOfRefunds
 {
-    private const COMMISSION_SHARE = '(ROUND(ol.commission * 100) * rl.qty - (ROUND(ol.commission * 100) * rl.qty) % ol.quantity) / ol.quantity / 100.0';
-
     private const REFUNDED_LINES = 'FROM refund_request_lines rl'
         ." INNER JOIN refund_requests rr ON rr.id = rl.refund_request_id AND rr.status = 'approved'"
         .' INNER JOIN order_lines ol ON ol.id = rl.order_line_id';
@@ -30,7 +29,14 @@ final class NetOfRefunds
 
     private const AMOUNT = '(SELECT COALESCE(SUM(rl.amount), 0) '.self::OF_ORDER.')';
 
-    private const COMMISSION = '(SELECT COALESCE(SUM('.self::COMMISSION_SHARE.'), 0) '.self::OF_ORDER.')';
+    /** Units of one line refunded by every approved request, and their commission. */
+    private const ORDER_LINE_UNITS = '(SELECT COALESCE(SUM(rl.qty), 0) '.self::REFUNDED_LINES.' WHERE rl.order_line_id = cl.id)';
+
+    private const COMMISSION_SHARE = '(ROUND(cl.commission * 100) * '.self::ORDER_LINE_UNITS
+        .' - (ROUND(cl.commission * 100) * '.self::ORDER_LINE_UNITS.') % cl.quantity) / cl.quantity / 100.0';
+
+    private const COMMISSION = '(SELECT COALESCE(SUM('.self::COMMISSION_SHARE.'), 0) FROM order_lines cl'
+        ." WHERE orders.status = 'delivered' AND cl.order_id = orders.id)";
 
     /** Goods after the coupon. */
     public const SALE = '(orders.items_total - orders.discount - '.self::AMOUNT.')';
@@ -48,10 +54,10 @@ final class NetOfRefunds
 
     public const LINE_PAID = '(order_lines.line_total - order_lines.discount - (SELECT COALESCE(SUM(rl.amount), 0) '.self::OF_LINE.'))';
 
-    public const LINE_COMMISSION = '(order_lines.commission - (SELECT COALESCE(SUM('.self::COMMISSION_SHARE.'), 0) '.self::OF_LINE.'))';
+    public const LINE_COMMISSION = '(order_lines.commission - (SELECT '.self::COMMISSION_SHARE.' FROM order_lines cl WHERE cl.id = order_lines.id))';
 
     /** What went back to the customer, for some products or the whole order; null when nothing did. */
-    private const REFUNDED = "COALESCE((SELECT rr.approved_amount FROM refund_requests rr WHERE rr.order_id = orders.id AND rr.status = 'approved'),"
+    private const REFUNDED = "COALESCE((SELECT SUM(rr.approved_amount) FROM refund_requests rr WHERE rr.order_id = orders.id AND rr.status = 'approved'),"
         ." (SELECT SUM(p.amount) FROM payments p WHERE p.order_id = orders.id AND p.status = 'refunded'))";
 
     /** Order's refunded_paise, net_commission_paise and net_payout_paise read these. */

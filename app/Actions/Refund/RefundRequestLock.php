@@ -9,9 +9,10 @@ use App\Models\RefundRequest;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * One decision on a request at a time. Approving calls the gateway outside the
- * database transaction, so a row lock alone would let a second click, or a
- * rejection, in while the money is on its way.
+ * One refund decision on an order at a time. Approving calls the gateway
+ * outside the database transaction, so a row lock alone would let a second
+ * click, or a rejection, in while the money is on its way. Per order, because
+ * what one request gives back depends on what was refunded before it.
  */
 final class RefundRequestLock
 {
@@ -28,7 +29,7 @@ final class RefundRequestLock
      */
     public function run(RefundRequest $request, callable $decide): mixed
     {
-        $lock = Cache::lock('refund-request:'.$request->getKey(), self::SECONDS);
+        $lock = Cache::lock('refund-order:'.$request->order_id, self::SECONDS);
 
         if (! $lock->get()) {
             throw RefundBlockedException::beingProcessed();

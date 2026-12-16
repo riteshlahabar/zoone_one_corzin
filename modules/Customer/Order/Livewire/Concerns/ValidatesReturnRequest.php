@@ -10,6 +10,7 @@ use App\Enums\RefundRequestType;
 use App\Models\Order;
 use App\Pictures\PicturePurpose;
 use App\Rules\ProcessablePicture;
+use App\Support\Refund\RefundableProducts;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -28,13 +29,19 @@ trait ValidatesReturnRequest
         $rules = ['include' => ['array']];
         $messages = [];
 
+        $open = RefundableProducts::of($order);
+
         foreach ($order->lines as $line) {
-            if (array_key_exists($line->id, $selected)) {
-                $rules["quantities.{$line->id}"] = ['required', 'integer', 'min:1', 'max:'.$line->quantity];
+            $left = $open[$line->id] ?? 0;
+
+            if ($left > 0 && array_key_exists($line->id, $selected)) {
+                $rules["quantities.{$line->id}"] = ['required', 'integer', 'min:1', 'max:'.$left];
                 $messages["quantities.{$line->id}.required"] = 'Enter how many of this item.';
                 $messages["quantities.{$line->id}.integer"] = 'Enter a whole number.';
                 $messages["quantities.{$line->id}.min"] = 'Choose at least 1.';
-                $messages["quantities.{$line->id}.max"] = "You ordered {$line->quantity} of this item.";
+                $messages["quantities.{$line->id}.max"] = $left === (int) $line->quantity
+                    ? "You ordered {$line->quantity} of this item."
+                    : "Only {$left} of this item can still be requested.";
             }
         }
 

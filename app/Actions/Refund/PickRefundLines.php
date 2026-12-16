@@ -6,6 +6,7 @@ namespace App\Actions\Refund;
 
 use App\Exceptions\RefundBlockedException;
 use App\Models\Order;
+use App\Support\Refund\RefundableProducts;
 use App\Support\Refund\RefundedLine;
 
 /**
@@ -13,8 +14,9 @@ use App\Support\Refund\RefundedLine;
  * a refund request stores, pricing each from the order line's own snapshot —
  * never from anything the client sent.
  *
- * Every id must be a line of this order and every quantity 1..ordered qty.
- * The price of each is RefundedLine's rule: what was paid for it.
+ * Every id must be a line of this order, named once, and every quantity
+ * 1..what is still open (RefundableProducts). The price of each is
+ * RefundedLine's rule: what was paid for it.
  */
 final class PickRefundLines
 {
@@ -30,24 +32,31 @@ final class PickRefundLines
             throw RefundBlockedException::noItemsSelected();
         }
 
-        $lines = $order->lines()->get()->keyBy('id');
+        $open = RefundableProducts::of($order);
+
+        if ($open === []) {
+            throw RefundableProducts::hasOpenRequest($order) ? RefundBlockedException::requestOpen() : RefundBlockedException::nothingLeft();
+        }
+
+        $lines = $order->lines->keyBy('id');
+        $already = $order->refundedQuantities();
         $picked = [];
 
         foreach ($quantities as $lineId => $qty) {
             $line = $lines->get((int) $lineId);
             $qty = filter_var($qty, FILTER_VALIDATE_INT);
 
-            if ($line === null || $qty === false || $qty < 1 || $qty > (int) $line->quantity) {
+            if ($line === null || isset($picked[$line->id]) || $qty === false || $qty < 1 || $qty > ($open[$line->id] ?? 0)) {
                 throw RefundBlockedException::invalidItem();
             }
 
-            $picked[] = [
+            $picked[$line->id] = [
                 'order_line_id' => (int) $line->id,
                 'qty' => $qty,
-                'amount_paise' => RefundedLine::of($line, $qty)->amountPaise,
+                'amount_paise' => RefundedLine::of($line, $qty, $already[$line->id] ?? 0)->amountPaise,
             ];
         }
 
-        return $picked;
+        return array_values($picked);
     }
 }

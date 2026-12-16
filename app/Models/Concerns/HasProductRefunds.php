@@ -6,23 +6,57 @@ namespace App\Models\Concerns;
 
 use App\Enums\OrderStatus;
 use App\Enums\RefundRequestStatus;
+use App\Models\RefundRequest;
 use App\Support\Money;
+use App\Support\Refund\RefundableProducts;
 use App\Support\Refund\RefundQuote;
+use Illuminate\Support\Collection;
 
 /**
  * Refunds work product by product: an order with some products refunded stays
  * Delivered, and everything it earned is then read net of them. The order's
- * own totals stay as they were sold; only an approved refund request is
- * subtracted. App\Repositories\NetOfRefunds is the same rule in SQL.
+ * own totals stay as they were sold; only approved refund requests, one or
+ * several, are subtracted. App\Repositories\NetOfRefunds is the same rule in SQL.
  */
 trait HasProductRefunds
 {
-    /** The approved refund on this order, product by product. Null when there is none. */
+    /** @return Collection<int, RefundRequest> oldest first */
+    public function approvedRefunds(): Collection
+    {
+        return $this->refundRequests
+            ->filter(fn (RefundRequest $request): bool => $request->status === RefundRequestStatus::Approved)
+            ->sortBy('id')->values();
+    }
+
+    /**
+     * What approved requests have given back so far.
+     *
+     * @param  RefundRequest|null  $before  count only the requests before this one
+     * @return array<int, int> order line id => quantity
+     */
+    public function refundedQuantities(?RefundRequest $before = null): array
+    {
+        $quantities = [];
+
+        foreach ($this->approvedRefunds() as $request) {
+            if ($before !== null && $request->id >= $before->id) {
+                continue;
+            }
+
+            foreach (RefundableProducts::quantitiesIn($request, $this) as $lineId => $qty) {
+                $quantities[$lineId] = ($quantities[$lineId] ?? 0) + $qty;
+            }
+        }
+
+        return $quantities;
+    }
+
+    /** Everything refunded on this order, product by product. Null when nothing was. */
     public function refundGiven(): ?RefundQuote
     {
-        $request = $this->refundRequest;
+        $quantities = $this->refundedQuantities();
 
-        return $request?->status === RefundRequestStatus::Approved ? RefundQuote::for($this, $request) : null;
+        return $quantities === [] ? null : RefundQuote::forQuantities($this, $quantities);
     }
 
     /** The same, only while the rest of the order stands. */
@@ -31,12 +65,10 @@ trait HasProductRefunds
         return $this->status === OrderStatus::Delivered ? $this->refundGiven() : null;
     }
 
-    /** Money the customer got back through a refund request. */
+    /** Money the customer got back through refund requests. */
     public function refundedAmount(): Money
     {
-        $request = $this->refundRequest;
-
-        return $request?->status === RefundRequestStatus::Approved ? ($request->approvedAmount() ?? Money::zero()) : Money::zero();
+        return Money::fromPaise((int) $this->approvedRefunds()->sum('approved_paise'));
     }
 
     /** Goods after the store's coupon, less refunded products. */

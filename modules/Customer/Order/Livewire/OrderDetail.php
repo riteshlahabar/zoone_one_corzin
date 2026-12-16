@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Order\Livewire;
 
+use App\Support\Refund\RefundableProducts;
 use App\Support\RefundWindow;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -17,7 +18,7 @@ use Livewire\Component;
  * LoadsOwnOrder is the customer-scoped lookup, DerivesOrderProgress and
  * DerivesStatusTrail draw the timed step strip, and CancelsOwnOrder owns the
  * cancellation form. A return / refund is raised on its own page
- * (OrderReturns); this screen links there and shows the request's status.
+ * (OrderReturns); this screen links there and shows each request's status.
  */
 #[Layout('customer::layouts.app')]
 #[Title('Order details — ZOONE ONE')]
@@ -34,8 +35,7 @@ final class OrderDetail extends Component
         $window = app(RefundWindow::class);
 
         return view('customer::order.detail', [
-            'refundable' => $order->refundRequest === null && $window->isOpen($order),
-            'refundRequest' => $order->refundRequest,
+            'refundable' => $window->isOpen($order) && RefundableProducts::of($order) !== [],
             'refundWindowDays' => $window->days(),
             'order' => $order,
             'trail' => $this->statusTrail($order),

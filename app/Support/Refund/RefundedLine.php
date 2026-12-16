@@ -14,7 +14,9 @@ use App\Support\Money;
  * The one pricing rule, from the order line's own snapshot. Paid = line total
  * less the line's coupon share (prices include GST). The full quantity gives
  * the line's exact figures; part of it is prorated and rounded down to whole
- * paise, so a refund can never be more than was paid.
+ * paise, so a refund can never be more than was paid. After an earlier refund
+ * of the same line, it is the share of all units refunded so far less what
+ * was already given, so every split of a line adds up to exactly its price.
  * App\Repositories\NetOfRefunds holds the same commission rule in SQL.
  */
 final readonly class RefundedLine
@@ -26,21 +28,21 @@ final readonly class RefundedLine
         public int $amountPaise,
         public int $commissionPaise,
         public int $gstPaise,
-        public bool $whole,
     ) {}
 
-    public static function of(OrderLine $line, int $qty): self
+    /** @param  int  $already  units of this line refunded before */
+    public static function of(OrderLine $line, int $qty, int $already = 0): self
     {
+        $share = fn (int $paise): int => self::share($paise, $line, $already + $qty) - self::share($paise, $line, $already);
         $paid = max(0, (int) $line->line_total_paise - (int) $line->discount_paise);
 
         return new self(
             orderLineId: (int) $line->id,
             name: (string) $line->item_name,
             qty: $qty,
-            amountPaise: self::share($paid, $line, $qty),
-            commissionPaise: self::share((int) $line->commission_paise, $line, $qty),
-            gstPaise: self::share((int) $line->gst_paise, $line, $qty),
-            whole: $qty >= (int) $line->quantity,
+            amountPaise: $share($paid),
+            commissionPaise: $share((int) $line->commission_paise),
+            gstPaise: $share((int) $line->gst_paise),
         );
     }
 

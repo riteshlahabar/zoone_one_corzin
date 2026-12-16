@@ -68,7 +68,7 @@ final class RefundLedgerSmokeTest extends TestCase
         $this->assertSame(OrderStatus::Refunded, $order->refresh()->status);
 
         $refund = SellerLedgerEntry::query()
-            ->where('order_id', $order->id)
+            ->ofOrders($order->id)
             ->where('type', LedgerEntryType::Refund->value)
             ->sole();
         $this->assertSame(LedgerDirection::Credit, $refund->direction);
@@ -77,7 +77,7 @@ final class RefundLedgerSmokeTest extends TestCase
         // A second pass (retry, double save) must not post again.
         app(RecordOrderRefundAction::class)->handle($order);
         $this->assertSame(1, SellerLedgerEntry::query()
-            ->where('order_id', $order->id)
+            ->ofOrders($order->id)
             ->where('type', LedgerEntryType::Refund->value)
             ->count());
     }

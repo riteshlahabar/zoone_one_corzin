@@ -113,16 +113,17 @@
 
     {{-- Products refunded after this invoice was issued; the figures above stay as sold. --}}
     @if ($refund ?? null)
+        @foreach ($order->approvedRefunds() as $request)
         <table class="lines">
             <thead>
                 <tr>
-                    <th>Refunded {{ IstDate::date($order->refundRequest->decided_at) }}</th><th class="r">Qty</th>
+                    <th>Refunded {{ IstDate::date($request->decided_at) }}</th><th class="r">Qty</th>
                     @if ($registered)<th class="r">GST in it</th>@endif
                     <th class="r">Amount</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach ($refund->lines as $refunded)
+                @foreach (\App\Support\Refund\RefundQuote::for($order, $request)->lines as $refunded)
                     <tr>
                         <td>{{ $refunded->name }}</td>
                         <td class="r">{{ $refunded->qty }}</td>
@@ -132,6 +133,7 @@
                 @endforeach
             </tbody>
         </table>
+        @endforeach
         <table class="totals">
             @unless ($refund->deliveryFee->isZero())
                 <tr><td>Delivery refunded</td><td class="r">- {{ $rs($refund->deliveryFee->toPaise()) }}</td></tr>

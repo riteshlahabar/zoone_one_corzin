@@ -61,7 +61,7 @@ final class OfflineGateway implements PaymentGateway
             && hash_equals((string) $payment->gateway_order_id, $callback->gatewayOrderId);
     }
 
-    public function refund(Payment $payment, int $amountPaise): GatewayRefund
+    public function refund(Payment $payment, int $amountPaise, ?string $reference = null): GatewayRefund
     {
         return new GatewayRefund(
             gatewayRefundId: $this->reference('OFR'),

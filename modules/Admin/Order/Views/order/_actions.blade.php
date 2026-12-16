@@ -64,11 +64,13 @@
             </form>
         @endif
 
-        @if ($order->refundRequest)
+        @if ($order->refundRequests->isNotEmpty())
             <hr>
-            <a href="{{ route('admin.refund.show', ['id' => $order->refundRequest->id]) }}" wire:navigate>
-                Refund request: {{ $order->refundRequest->status->label() }} →
-            </a>
+            @foreach ($order->refundRequests as $refundRequest)
+                <a class="d-block" href="{{ route('admin.refund.show', ['id' => $refundRequest->id]) }}" wire:navigate>
+                    Refund request #{{ $refundRequest->id }}: {{ $refundRequest->status->label() }} →
+                </a>
+            @endforeach
         @endif
     </div>
 </div>

@@ -1,6 +1,7 @@
 @php
     use App\Support\IstDate;
     $order = $request->order;
+    $others = $order->refundRequests->where('id', '!=', $request->id);
 @endphp
 <div class="container-fluid">
     <div class="row">
@@ -76,6 +77,9 @@
                     @endif
                 </div>
             </div>
+            @if ($others->isNotEmpty())
+                @include('admin::refund.other-requests', ['others' => $others])
+            @endif
         </div>
 
         <div class="col-xl-4">
@@ -85,11 +89,18 @@
                     @if (! $request->isPending())
                         <p class="f-light mb-0">Decided — nothing more to do.</p>
                     @elseif ($mode === '')
+                        @if ($request->isSentButNotRecorded())
+                            <p class="text-danger mb-3">The online refund was already sent ({{ $request->gateway_refund_id }}), but saving it failed. Approve again to finish; nothing is sent twice.</p>
+                        @endif
                         <p class="f-light mb-3">
                             Approving refunds {{ $quote->amount->format() }}, what the customer paid for
                             {{ $quote->products() }}.
                             @if ($quote->wholeOrder)
-                                That is the whole order, so it becomes Refunded.
+                                @if ($order->refundedQuantities($request) === [])
+                                    That is the whole order, so it becomes Refunded.
+                                @else
+                                    {{ $quote->deliveryFee->isZero() ? '' : 'The delivery fee of '.$quote->deliveryFee->format().' is included. ' }}Nothing else of the order is left, so it becomes Refunded.
+                                @endif
                             @else
                                 The other products are not affected and the order stays Delivered.
                             @endif

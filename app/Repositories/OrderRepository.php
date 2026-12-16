@@ -54,7 +54,7 @@ final class OrderRepository implements OrderRepositoryContract
                 // normal case, so it is a null check on a loaded relation
                 // rather than a query the screen runs every time.
                 'payoutLine:id,payout_id,order_id',
-                'refundRequest.lines',
+                'refundRequests.lines',
             ])
             ->find($id);
     }
@@ -62,7 +62,7 @@ final class OrderRepository implements OrderRepositoryContract
     public function findForSeller(int $id, int $sellerId): ?Order
     {
         return Order::query()
-            ->with(['customer:id,name,phone', 'lines', 'refundRequest.lines'])
+            ->with(['customer:id,name,phone', 'lines', 'refundRequests.lines'])
             ->forSeller($sellerId)
             ->whereKey($id)
             ->first();
@@ -71,7 +71,7 @@ final class OrderRepository implements OrderRepositoryContract
     public function findForCustomer(int $id, int $customerId): ?Order
     {
         return Order::query()
-            ->with(['seller:id,seller_account_id,is_published,store_name,phone,address_line,city,pincode', ...self::LINE_PHOTOS, 'statusEvents', 'refundRequest.lines'])
+            ->with(['seller:id,seller_account_id,is_published,store_name,phone,address_line,city,pincode', ...self::LINE_PHOTOS, 'statusEvents', 'refundRequests.lines'])
             ->forCustomer($customerId)
             ->whereKey($id)
             ->first();
@@ -192,7 +192,7 @@ final class OrderRepository implements OrderRepositoryContract
     ): Builder {
         return Order::query()
             // A settlement is net of refunded products (Order::netPayout).
-            ->with(['lines', 'refundRequest.lines'])
+            ->with(['lines', 'refundRequests.lines'])
             ->forSeller($sellerId)
             ->payoutEligible()
             ->where('delivered_at', '>=', $from)

@@ -1,6 +1,6 @@
 {{--
     Side column: the request journey, the refund summary (live while choosing,
-    the raised request's own once there is one) and the return policy the seller
+    the latest request's own when there is no form) and the return policy the seller
     wrote — per item where set, else the store's.
     Expects: $order, $refundRequest, $quote, $windowDays, $closesAt
 --}}

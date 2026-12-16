@@ -11,9 +11,10 @@ use App\Payment\Data\GatewayRefund;
 use App\Support\IstDate;
 
 /**
- * Writes a gateway refund onto its payment row. A whole refund ends the
- * payment (Refunded). A refund for some returned products leaves it Paid: the
- * rest of the money stands, and refunded_at stops a second refund.
+ * Writes a gateway refund onto its payment row. The refund that returns the
+ * last of the money ends the payment (Refunded). A refund for some products
+ * leaves it Paid: the rest stands. The row names the latest refund; each
+ * product refund keeps its own id and date on its refund request.
  */
 final class RecordPaymentRefundAction
 {
