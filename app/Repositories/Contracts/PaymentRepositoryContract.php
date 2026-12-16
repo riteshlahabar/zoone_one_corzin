@@ -7,17 +7,15 @@ namespace App\Repositories\Contracts;
 use App\Models\Payment;
 
 /**
- * Payment lookups. There are exactly two, and they exist because the gateway
- * callback is the only caller: a webhook arrives holding the provider's own
- * reference and nothing of ours — no session, no order id, no customer.
+ * Payment lookups. The first two serve the gateway callback: a webhook arrives
+ * holding the provider's own reference and nothing of ours — no session, no
+ * order id, no customer. Both load the order with the payment, because every
+ * caller moves the order next.
  *
- * Both load the order with the payment, because every caller moves the order
- * next and a second query for it would be a second query for nothing.
- *
- * Neither is scoped to a customer, and neither can be: a webhook has no
- * session. A customer-facing screen must therefore load the order through
- * OrderRepository::findForCustomer() first and reach the payment from there —
- * handing a posted order id straight to latestForOrder() is an IDOR.
+ * None is scoped to a customer, and the first two cannot be: a webhook has no
+ * session. A customer-facing screen must therefore load the order or booking
+ * through its own customer-scoped lookup first and reach the payment from
+ * there — handing a posted id straight to one of these is an IDOR.
  */
 interface PaymentRepositoryContract
 {
@@ -29,4 +27,10 @@ interface PaymentRepositoryContract
      * "payment pending" screen shows. Null before the first one is opened.
      */
     public function latestForOrder(int $orderId): ?Payment;
+
+    /**
+     * The attempt that says where a booking's money is: the one that was
+     * captured (or captured and refunded) over any later attempt that was not.
+     */
+    public function decisiveForBooking(int $bookingId): ?Payment;
 }

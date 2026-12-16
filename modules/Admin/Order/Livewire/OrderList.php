@@ -47,7 +47,7 @@ class OrderList extends DataTable
                 Column::text('customer.phone', 'Phone')->searchable(),
                 Column::number('lines_count', 'Items'),
                 Column::money('grand_total_paise', 'Customer paid')->sortable(),
-                Column::money('commission_total_paise', 'Commission')->sortable(),
+                Column::money('shown_commission_paise', 'Commission')->sortable(),
                 Column::badge('status', 'Stage')->sortable(),
                 Column::text('delivery_type', 'Fulfilment'),
                 Column::dateTime('placed_at', 'Placed')->sortable(),

@@ -57,6 +57,8 @@ class Order extends Model
         'seller_payout_paise' => 'seller_payout',
         'gst_total_paise' => 'gst_total',
         'discount_paise' => 'discount',
+        // Computed by EarnsCommission::withShown(): empty where nothing was earned.
+        'shown_commission_paise' => 'shown_commission',
     ];
 
     /**
@@ -120,6 +122,12 @@ class Order extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /** Requirement 7.1: placed online, not paid, and not cancelled by the unpaid sweep yet. */
+    public function canBePaidNow(): bool
+    {
+        return $this->status === OrderStatus::PendingPayment && filled($this->checkout_reference);
     }
 
     /** The one attempt that took money, if any. */

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Booking\BookingPaymentPosition;
 use App\Enums\BookingEventKind;
 use App\Enums\BookingStatus;
-use App\Enums\PaymentStatus;
 use App\Enums\ServiceLocation;
 use App\Models\Concerns\EarnsCommission;
 use App\Models\Concerns\StoresRupees;
@@ -15,6 +15,7 @@ use App\Support\ServiceDuration;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -52,10 +53,12 @@ class Booking extends Model
         'discount_paise' => 'discount',
         'commission_paise' => 'commission',
         'seller_payout_paise' => 'seller_payout',
-        // Computed by BookingRepository::reportQuery(): empty where nothing was earned.
+        // Computed by EarnsCommission::withShown(): empty where nothing was earned.
         'shown_commission_paise' => 'shown_commission',
         'shown_payout_paise' => 'shown_payout',
     ];
+
+    public const PRICE_ON_QUOTATION = 'Price on quotation';
 
     public const PAY_AFTER_SERVICE = 'pay_after_service';
 
@@ -203,16 +206,32 @@ class Booking extends Model
 
     public function paymentStatusLabel(): string
     {
-        if ($this->payment_method !== self::PAY_ONLINE) {
-            return $this->status === BookingStatus::Completed ? 'Pay the provider' : 'Nothing charged';
-        }
+        return BookingPaymentPosition::of($this)->label();
+    }
 
-        $payment = Payment::query()->where('booking_id', $this->id)->latest('id')->first();
+    /** A quotation service's booking whose price the customer has not accepted yet. */
+    public function isAwaitingPrice(): bool
+    {
+        return (int) $this->price_paise === 0 && (bool) $this->service?->isQuotationOnly();
+    }
 
-        return match ($payment?->status) {
-            PaymentStatus::Paid => 'Paid',
-            PaymentStatus::Refunded => 'Refunded',
-            default => 'Awaiting payment',
+    protected function priceLabel(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->isAwaitingPrice() ? self::PRICE_ON_QUOTATION : $this->price()->format());
+    }
+
+    protected function totalLabel(): Attribute
+    {
+        return Attribute::get(fn (): string => $this->isAwaitingPrice() ? self::PRICE_ON_QUOTATION : $this->total()->format());
+    }
+
+    /** status_reason holds the provider's note while a proposal waits for the customer. */
+    public function statusReasonLabel(): string
+    {
+        return match (true) {
+            $this->status !== BookingStatus::AwaitingCustomer => 'Reason',
+            (bool) $this->service?->isQuotationOnly() => 'Quotation note',
+            default => "Provider's note",
         };
     }
 }

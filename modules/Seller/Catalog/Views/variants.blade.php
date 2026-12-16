@@ -153,7 +153,7 @@
                         <div class="col-md-6" data-crud-field="variant-image">
                             <label class="form-label" for="variant-image">Variation image</label>
                             <div class="d-flex align-items-center gap-3">
-                                @if ($image instanceof \Illuminate\Http\UploadedFile)
+                                @if ($image instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile && $image->isPreviewable() && ! $errors->has('image'))
                                     <img src="{{ $image->temporaryUrl() }}" alt="New image" width="64" height="64" class="rounded object-fit-cover">
                                 @elseif ($currentImage && ! $removeImage)
                                     <img src="{{ $currentImage }}" alt="Current image" width="64" height="64" class="rounded object-fit-cover">

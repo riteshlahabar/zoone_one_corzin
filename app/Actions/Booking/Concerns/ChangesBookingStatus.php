@@ -16,6 +16,7 @@ use App\Models\Booking;
 use App\Models\Payment;
 use App\StateMachine\BookingStateMachine;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * The one way a booking's status moves: ask the state machine, write the
@@ -80,10 +81,23 @@ trait ChangesBookingStatus
         if (in_array($target, [BookingStatus::Cancelled, BookingStatus::Declined], true)) {
             Payment::query()->where('booking_id', $booking->id)->captured()->get()
                 ->filter(fn (Payment $p): bool => $p->isOnline())
-                ->each(fn (Payment $p) => app(RefundBookingPaymentAction::class)->handle($p, 'Booking '.strtolower($target->label()).'.'));
+                ->each(fn (Payment $p) => $this->refund($p, 'Booking '.strtolower($target->label()).'.'));
         }
 
         return $booking;
+    }
+
+    /**
+     * The booking has already been stopped, so a refused refund is logged and
+     * the payment stays Paid: BookingPaymentPosition then says it is owed.
+     */
+    private function refund(Payment $payment, string $reason): void
+    {
+        try {
+            app(RefundBookingPaymentAction::class)->handle($payment, $reason);
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 
     private function requireReason(?string $reason, string $message): string

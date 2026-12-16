@@ -53,7 +53,7 @@
                                         <span>&#8982; &nbsp; {{ $booking->location->shortLabel() }}</span>
                                     </div>
                                 </div>
-                                <div class="price">{{ $booking->total()->format() }}<small>{{ $booking->paymentMethodLabel() }}</small></div>
+                                <div class="price">{{ $booking->total_label }}<small>{{ $booking->paymentMethodLabel() }}</small></div>
                             </div>
                             <div class="bfoot">
                                 <span class="hint">{{ $booking->hasPendingReschedule() ? 'Reschedule requested · waiting for the provider.' : $booking->status->hint() }}</span>

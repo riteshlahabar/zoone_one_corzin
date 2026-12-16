@@ -85,6 +85,12 @@ final class Filter
         return $this->column ?? $this->key;
     }
 
+    /** Only a date range is a list; every other control sends one value. */
+    public function accepts(mixed $value): bool
+    {
+        return $this->type === FilterType::DateRange ? is_array($value) : is_scalar($value);
+    }
+
     /** Applies the standard comparison. Custom filters never reach here. */
     public function apply(Builder $query, mixed $value): void
     {
@@ -97,11 +103,15 @@ final class Filter
         };
     }
 
-    /** @param  array{from?: ?string, to?: ?string}|mixed  $value */
+    /**
+     * Filters are in the address, so $value can be anything. What is not a date
+     * is ignored, as the blank date box beside it says.
+     */
     private function applyDateRange(Builder $query, string $column, mixed $value): void
     {
-        $from = IstDate::parse($value['from'] ?? null);
-        $to = IstDate::parse($value['to'] ?? null, endOfDay: true);
+        $value = is_array($value) ? $value : [];
+        $from = IstDate::tryParse($value['from'] ?? null);
+        $to = IstDate::tryParse($value['to'] ?? null, endOfDay: true);
 
         if ($from !== null) {
             $query->where($column, '>=', $from);

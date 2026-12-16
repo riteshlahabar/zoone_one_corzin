@@ -64,7 +64,7 @@ enum BookingStatus: string
             self::AwaitingCustomer => 'The provider proposed a change. Accept or decline it.',
             self::Confirmed => 'Your provider has confirmed this appointment.',
             self::InProgress => 'Your provider has started the service.',
-            self::Completed => 'Service completed. Share your experience with the provider.',
+            self::Completed => 'Service completed.',
             self::Declined => 'The provider could not take this booking.',
             self::Cancelled => 'This booking was cancelled.',
         };

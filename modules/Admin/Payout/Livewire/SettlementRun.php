@@ -6,12 +6,13 @@ namespace Modules\Admin\Payout\Livewire;
 
 use App\Actions\Payout\BuildSettlementAction;
 use App\Actions\Payout\Data\SettlementPeriod;
+use App\Actions\Payout\UnsettledSales;
 use App\Exceptions\PayoutBlockedException;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
+use App\Models\Booking;
 use App\Models\Order;
-use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\IstDate;
@@ -53,19 +54,19 @@ class SettlementRun extends ResourceForm
     protected function formConfig(): FormConfig
     {
         return FormConfig::make('Settlement run')
-            ->subtitle('Turns one store’s unsettled delivered orders in a finished period into one settlement. Nothing is sent to a bank here — the transfer is confirmed on the statement afterwards.')
+            ->subtitle('Turns one store’s unsettled delivered orders and completed bookings in a finished period into one settlement. Nothing is sent to a bank here — the transfer is confirmed on the statement afterwards.')
             ->section('What to settle', [
                 Field::select('seller_id', 'Store', $this->storeOptions())
                     ->required()->width(4)
                     ->placeholder($this->storeOptions() === [] ? 'Nothing to settle' : 'Choose a store')
-                    ->hint('Only stores with a delivered order no settlement has claimed.'),
+                    ->hint('Only stores with a delivered order or completed booking no settlement has claimed.'),
                 Field::date('period_from', 'Period from')->required()->width(4)
                     ->hint('Indian calendar days, inclusive at both ends.'),
                 Field::date('period_to', 'Period to')->required()->width(4)
                     ->hint('Must already be in the past — a period still running would settle orders still arriving in it.'),
             ])
             ->section('What this will cover', [
-                Field::view('preview', 'Orders in this period', 'admin::payout.run-preview'),
+                Field::view('preview', 'Orders and bookings in this period', 'admin::payout.run-preview'),
             ])
             ->submitLabel('Build settlement')
             ->cancelRoute('admin.payout.index');
@@ -145,10 +146,11 @@ class SettlementRun extends ResourceForm
     }
 
     /**
-     * The orders this run would cover, read by the preview partial. Empty until
-     * a store is chosen, and empty again if the dates do not make a period.
+     * The orders and bookings this run would cover, read by the preview partial
+     * from the same list BuildSettlementAction settles. Empty until a store is
+     * chosen, and empty again if the dates do not make a period.
      *
-     * @return Collection<int, Order>
+     * @return Collection<int, Order|Booking>
      */
     public function preview(): Collection
     {
@@ -164,9 +166,7 @@ class SettlementRun extends ResourceForm
             return collect();
         }
 
-        return app(OrderRepositoryContract::class)
-            ->unsettledDeliveredQuery($sellerId, $period->from(), $period->to())
-            ->get();
+        return app(UnsettledSales::class)->in($sellerId, $period);
     }
 
     /** What the preview adds up to — the same column BuildSettlementAction sums. */

@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Modules\Admin\Category\Livewire\Concerns;
 
 use App\Actions\Catalog\SaveCategoryImageAction;
+use App\Livewire\Concerns\WithGuardedUploads;
 use App\Models\Category;
 use App\Support\CategoryImageUrl;
 use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
-use Livewire\WithFileUploads;
 
 /**
  * The Image field shared by the category and super-category forms: upload,
@@ -20,7 +20,7 @@ use Livewire\WithFileUploads;
  */
 trait HandlesCategoryImage
 {
-    use WithFileUploads;
+    use WithGuardedUploads;
 
     public ?TemporaryUploadedFile $image = null;
 
@@ -51,6 +51,11 @@ trait HandlesCategoryImage
         }
 
         return $this->image->temporaryUrl();
+    }
+
+    protected function uploadLimits(): array
+    {
+        return ['image' => SaveCategoryImageAction::MAX_KILOBYTES];
     }
 
     /** @return array<string, list<string>> */

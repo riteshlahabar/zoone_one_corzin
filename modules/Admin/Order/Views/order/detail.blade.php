@@ -91,12 +91,12 @@
                     </div>
                     <div class="d-flex justify-content-between">
                         <span class="f-light">ZooneOne commission</span>
-                        <span>{{ $order->commissionTotal()->format() }}</span>
+                        <span>{{ $order->earnsCommission() ? $order->commissionTotal()->format() : '—' }}</span>
                     </div>
                     <hr class="my-2">
                     <div class="d-flex justify-content-between f-w-600">
                         <span>Store payout</span>
-                        <span>{{ $order->sellerPayout()->format() }}</span>
+                        <span>{{ $order->earnsCommission() ? $order->sellerPayout()->format() : '—' }}</span>
                     </div>
                     <p class="f-light f-12 mb-0 mt-3">
                         @if ($order->payoutLine !== null)

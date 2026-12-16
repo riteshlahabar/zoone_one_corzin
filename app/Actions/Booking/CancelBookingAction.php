@@ -14,8 +14,8 @@ use App\Models\Booking;
 
 /**
  * The customer withdraws a booking — free, before the provider starts and
- * outside the provider's cancel cutoff (BookingChangeGate). No refund step:
- * nothing was collected (pay after service).
+ * outside the provider's cancel cutoff (BookingChangeGate). A booking paid
+ * online is refunded by the status change.
  */
 final class CancelBookingAction
 {

@@ -19,21 +19,26 @@ use Modules\Seller\Shell\CurrentStore;
 #[Layout('cuba.layouts.master')]
 final class EnquiryInbox extends DataTable
 {
-    public const TABS = ['open' => 'Waiting for a reply', 'answered' => 'Answered', 'all' => 'All'];
+    /** "All" is the filter's own blank option. */
+    public const TABS = ['open' => 'Waiting for a reply', 'answered' => 'Answered'];
 
     public function mount(): void
     {
         parent::mount();
-        $this->filters['tab'] ??= 'open';
+        $this->filters['tab'] = $this->tab($this->filters['tab'] ?? 'open');
+    }
+
+    /** One of TABS, or blank for all of them — "all" in an old bookmark included. */
+    private function tab(mixed $value): string
+    {
+        return is_string($value) && array_key_exists($value, self::TABS) ? $value : '';
     }
 
     protected function tableQuery(): Builder
     {
-        $tab = (string) ($this->filters['tab'] ?? 'open');
-
         return app(EnquiryRepositoryContract::class)->inboxQuery(
             (int) app(CurrentStore::class)->orFail()->id,
-            array_key_exists($tab, self::TABS) ? $tab : 'open',
+            $this->tab($this->filters['tab'] ?? '') ?: 'all',
         )->reorder();
     }
 
