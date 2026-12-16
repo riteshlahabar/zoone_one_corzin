@@ -14,11 +14,9 @@ use App\Enums\DeliveryType;
  */
 final readonly class StoreData
 {
-    /** @param  list<int>  $extraCategoryIds */
     public function __construct(
         public BusinessType $businessType,
         public int $categoryId,
-        public array $extraCategoryIds,
         public string $storeName,
         public string $phone,
         public ?string $email,
@@ -44,7 +42,6 @@ final readonly class StoreData
         return new self(
             businessType: $type,
             categoryId: (int) $input['category_id'],
-            extraCategoryIds: array_values(array_unique(array_map('intval', array_filter((array) ($input['extra_category_ids'] ?? []))))),
             storeName: trim((string) $input['store_name']),
             phone: trim((string) $input['phone']),
             email: $blank($input['email'] ?? null),

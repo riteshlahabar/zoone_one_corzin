@@ -27,9 +27,10 @@ use Modules\Seller\Shell\CurrentStore;
  * Opens only for an account whose common KYC is approved — otherwise the
  * seller is sent to All Stores, which shows the KYC message; the action
  * checks it again. The business type is chosen here (not at registration),
- * then one or more marketplace categories of that type, the store's name,
- * contact and address. Nothing about KYC, bank or GSTIN is asked again, and
- * there is no commission field: commission is ZooneOne's.
+ * then the one marketplace category of that type, the store's name, contact
+ * and address. Further categories are added later, on the store's own page.
+ * Nothing about KYC, bank or GSTIN is asked again, and there is no commission
+ * field: commission is ZooneOne's.
  */
 #[Layout('cuba.layouts.master')]
 final class StoreCreateForm extends ResourceForm
@@ -49,7 +50,7 @@ final class StoreCreateForm extends ResourceForm
 
         $this->form = [
             'business_type' => array_key_first($this->typeOptions()) ?? '',
-            'category_id' => '', 'extra_category_ids' => [], 'store_name' => '',
+            'category_id' => '', 'store_name' => '',
             'phone' => (string) $account->owner->phone, 'email' => (string) $account->owner->email,
             'address_line' => '', 'address_line_2' => '', 'landmark' => '', 'city' => '', 'state' => '', 'pincode' => '',
             'delivery_type' => DeliveryType::Seller->value, 'fssai' => '',
@@ -58,28 +59,24 @@ final class StoreCreateForm extends ResourceForm
 
     public function updatedFormBusinessType(): void
     {
-        // Categories belong to one business type: a new type starts them afresh.
+        // A category belongs to one business type: a new type starts it afresh.
         $this->form['category_id'] = '';
-        $this->form['extra_category_ids'] = [];
     }
 
     protected function formConfig(): FormConfig
     {
         $type = BusinessType::tryFrom((string) ($this->form['business_type'] ?? ''));
         $categories = $type === null ? [] : app(CatalogRepositoryContract::class)->activeCategoryOptions($type);
-        $extra = array_diff_key($categories, [(int) ($this->form['category_id'] ?? 0) => true]);
 
         return FormConfig::make('Add store')
             ->subtitle('Your KYC, bank details and GSTIN are already on your account — they are not asked again. Commission is set by ZooneOne.')
             ->section('Business', [
-                Field::select('business_type', 'Business type', $this->typeOptions())->required()->width(4)->live()
+                Field::select('business_type', 'Business type', $this->typeOptions())->required()->width(6)->live()
                     ->hint('Product, Food or Service. It cannot be changed later.'),
-                Field::select('category_id', 'Marketplace category', $categories)->required()->width(4)->live()
+                Field::select('category_id', 'Marketplace category', $categories)->required()->width(6)->live()
                     ->placeholder('Choose a category'),
-                Field::multiSelect('extra_category_ids', 'More categories (optional)', $extra)->width(4)->live()
-                    ->hint('Other categories of the same business type this store sells in.'),
                 Field::view('subcategories_preview', 'Subcategories', 'seller-store::stores.create-subcategories'),
-            ], 'What this store sells. Listings are filed under these categories\' subcategories.', 'fa-solid fa-shapes')
+            ], 'What this store sells. Listings are filed under this category\'s subcategories.', 'fa-solid fa-shapes')
             ->section('Store details', [
                 Field::text('store_name', 'Store name')->required()->width(4),
                 Field::text('phone', 'Store phone')->required()->width(4)->hint('Prefilled from your account; change it if this store has its own.'),
@@ -108,8 +105,6 @@ final class StoreCreateForm extends ResourceForm
         return [
             'form.business_type' => ['required', Rule::in(array_keys($this->typeOptions()))],
             'form.category_id' => ['required', 'integer', Rule::in($categoryIds)],
-            'form.extra_category_ids' => ['array', 'max:10'],
-            'form.extra_category_ids.*' => ['integer', Rule::in($categoryIds)],
             'form.store_name' => ['required', 'string', 'max:150'],
             'form.phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/'],
             'form.email' => ['nullable', 'email', 'max:150'],
@@ -131,7 +126,6 @@ final class StoreCreateForm extends ResourceForm
             'form.business_type.in' => 'Choose one of the listed business types.',
             'form.category_id.required' => 'Choose the marketplace category this store sells in.',
             'form.category_id.in' => 'Choose a category of the chosen business type.',
-            'form.extra_category_ids.*.in' => 'Every category must be of the chosen business type.',
             'form.store_name.required' => 'Give this store a name.',
             'form.store_name.max' => 'A store name cannot exceed 150 characters.',
             'form.phone.required' => 'Enter the store\'s phone number.',
