@@ -35,13 +35,13 @@ trait GuardsCategoryLevels
         }
 
         if ($self !== null && $data->parentId === (int) $self->id) {
-            $this->refuse(self::FIELD_PARENT, 'A category cannot be its own parent.');
+            $this->refuse(self::FIELD_PARENT, 'A category cannot be its own marketplace category.');
         }
 
         $parent = Category::query()->find($data->parentId);
 
         if ($parent === null || $parent->parent_id !== null) {
-            $this->refuse(self::FIELD_PARENT, 'Choose a marketplace category as the parent. Subcategories cannot have subcategories.');
+            $this->refuse(self::FIELD_PARENT, 'Choose a marketplace category. Subcategories cannot have subcategories.');
         }
 
         return $data->withoutBusinessType();

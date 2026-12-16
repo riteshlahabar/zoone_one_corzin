@@ -16,10 +16,23 @@ use Illuminate\Support\Collection;
 
 final class CatalogRepository implements CatalogRepositoryContract
 {
-    public function categoryQuery(): Builder
+    public function marketplaceCategoryQuery(): Builder
+    {
+        return Category::query()->roots();
+    }
+
+    public function subcategoryQuery(): Builder
     {
         return Category::query()
-            ->with(['parent:id,name,business_type']);
+            ->whereNotNull('parent_id')
+            ->with(['parent:id,name,slug,business_type']);
+    }
+
+    public function marketplaceCategoryIdBySlug(string $slug): ?int
+    {
+        $id = Category::query()->roots()->where('slug', $slug)->value('id');
+
+        return $id === null ? null : (int) $id;
     }
 
     public function activeBusinessTypes(): Collection
@@ -58,11 +71,10 @@ final class CatalogRepository implements CatalogRepositoryContract
         return BusinessType::options();
     }
 
-    public function rootCategoryOptions(?int $excludeId = null): array
+    public function rootCategoryOptions(): array
     {
         return Category::query()
             ->roots()
-            ->when($excludeId !== null, fn (Builder $q) => $q->whereKeyNot($excludeId))
             ->ordered()
             ->get()
             ->mapWithKeys(fn (Category $c): array => [$c->id => ($c->business_type?->label() ?? 'No type').' › '.$c->name])

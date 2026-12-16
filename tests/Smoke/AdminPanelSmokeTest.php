@@ -117,6 +117,8 @@ final class AdminPanelSmokeTest extends TestCase
             route('admin.dashboard'),
             route('admin.category.index'),
             route('admin.category.create'),
+            route('admin.subcategory.index'),
+            route('admin.subcategory.create'),
             route('admin.category.edit', ['id' => Category::query()->firstOrFail()->id]),
             route('admin.seller.index'),
             route('admin.seller.review', ['id' => $this->seller->id]),

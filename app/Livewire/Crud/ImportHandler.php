@@ -25,9 +25,10 @@ final class ImportHandler
 
     /**
      * @param  list<string>  $expectedColumns  Header names, in order.
+     * @param  list<string>  $optionalColumns  Read only when the file has them.
      * @return list<array<string, mixed>>
      */
-    public function parse(UploadedFile $file, array $expectedColumns): array
+    public function parse(UploadedFile $file, array $expectedColumns, array $optionalColumns = []): array
     {
         $extension = strtolower($file->getClientOriginalExtension());
 
@@ -43,7 +44,7 @@ final class ImportHandler
             throw new RuntimeException('That file has no rows.');
         }
 
-        return $this->mapToColumns($raw, $expectedColumns);
+        return $this->mapToColumns($raw, $expectedColumns, $optionalColumns);
     }
 
     /**
@@ -167,15 +168,20 @@ final class ImportHandler
      *
      * @param  list<list<string>>  $raw
      * @param  list<string>  $expectedColumns
+     * @param  list<string>  $optionalColumns
      * @return list<array<string, mixed>>
      */
-    private function mapToColumns(array $raw, array $expectedColumns): array
+    private function mapToColumns(array $raw, array $expectedColumns, array $optionalColumns): array
     {
         $header = array_map(fn ($h) => $this->normalise((string) $h), array_shift($raw));
         $positions = [];
 
-        foreach ($expectedColumns as $column) {
+        foreach ([...$expectedColumns, ...$optionalColumns] as $column) {
             $position = array_search($this->normalise($column), $header, true);
+
+            if ($position === false && in_array($column, $optionalColumns, true)) {
+                continue;
+            }
 
             if ($position === false) {
                 throw new RuntimeException("The file is missing a \"{$column}\" column.");

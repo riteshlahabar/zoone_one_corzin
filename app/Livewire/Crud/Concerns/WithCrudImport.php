@@ -81,7 +81,7 @@ trait WithCrudImport
         $handler = app(ImportHandler::class);
 
         try {
-            $rows = $handler->parse($this->importFile, $config->importColumns);
+            $rows = $handler->parse($this->importFile, $config->importColumns, $config->optionalImportColumns);
             $result = $handler->validateRows($rows, $this->importRules(), $this->importMessages());
         } catch (RuntimeException $e) {
             $this->importSummary = null;

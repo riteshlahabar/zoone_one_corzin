@@ -12,6 +12,7 @@ use Modules\Admin\Banner\Livewire\HomeBannerList;
 use Modules\Admin\Booking\Livewire\BookingDetail;
 use Modules\Admin\Booking\Livewire\BookingList;
 use Modules\Admin\BookingQuestion\Livewire\BookingQuestions;
+use Modules\Admin\Category\CategoryLevel;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Admin\Category\Livewire\CategoryList;
 use Modules\Admin\Cms\Livewire\CmsPageForm;
@@ -97,12 +98,15 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::get('/', Dashboard::class)->name('dashboard');
 
-        // Menu 2 — categories
-        Route::prefix('categories')->name('category.')->group(function (): void {
-            Route::get('/', CategoryList::class)->name('index');
-            Route::get('create', CategoryForm::class)->name('create');
-            Route::get('{id}/edit', CategoryForm::class)->whereNumber('id')->name('edit');
-        });
+        // Menu 2 — marketplace categories and subcategories: the same two
+        // screens, with the level fixed by the route.
+        foreach (CategoryLevel::cases() as $level) {
+            Route::prefix($level->path())->name($level->routeName(''))->group(function () use ($level): void {
+                Route::get('/', CategoryList::class)->defaults('level', $level->value)->name('index');
+                Route::get('create', CategoryForm::class)->defaults('level', $level->value)->name('create');
+                Route::get('{id}/edit', CategoryForm::class)->defaults('level', $level->value)->whereNumber('id')->name('edit');
+            });
+        }
 
         // Dynamic attributes of subcategories (points 14, 49).
         Route::prefix('attributes')->name('attribute.')->group(function (): void {

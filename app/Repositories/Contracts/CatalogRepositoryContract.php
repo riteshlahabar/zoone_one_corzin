@@ -16,7 +16,14 @@ use Illuminate\Support\Collection;
  */
 interface CatalogRepositoryContract
 {
-    public function categoryQuery(): Builder;
+    /** The top level only. */
+    public function marketplaceCategoryQuery(): Builder;
+
+    /** The second level only, each with its marketplace category. */
+    public function subcategoryQuery(): Builder;
+
+    /** Null when no marketplace category has that slug (a subcategory's slug does not count). */
+    public function marketplaceCategoryIdBySlug(string $slug): ?int;
 
     /** The business types that have an active marketplace category: objects with type, id, slug, name. */
     public function activeBusinessTypes(): Collection;
@@ -34,9 +41,9 @@ interface CatalogRepositoryContract
 
     /**
      * Every marketplace (top-level) category, labelled "Business type › Name",
-     * for the subcategory parent select. @return array<int, string>
+     * for a select box. @return array<int, string>
      */
-    public function rootCategoryOptions(?int $excludeId = null): array;
+    public function rootCategoryOptions(): array;
 
     /** @return array<int, string> id => name, active marketplace categories (of one business type when given). */
     public function activeCategoryOptions(?BusinessType $type = null): array;
