@@ -48,7 +48,7 @@ final class SetItemsStockAction
 
             foreach ($items as $item) {
                 // Already in the wanted state: skip it, so the count is honest.
-                if ((bool) $item->is_in_stock === $inStock) {
+                if ($item->isMarkedInStock() === $inStock) {
                     continue;
                 }
 

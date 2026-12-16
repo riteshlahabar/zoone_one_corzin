@@ -65,7 +65,7 @@ class SellerListings extends DataTable
                 Column::text('category.name', 'Subcategory')->searchable(),
                 Column::money('price_paise', 'Price')->sortable(),
                 Column::badge('status', 'Status')->sortable(),
-                Column::boolean('is_in_stock', 'In stock')->sortable(),
+                Column::boolean('has_stock', 'In stock')->sortable(),
                 Column::date('created_at', 'Added')->sortable(),
             ])
             ->filters([
@@ -82,6 +82,13 @@ class SellerListings extends DataTable
             ->emptyMessage('This store has no listings yet.');
     }
 
+    protected function applySort(Builder $query, TableConfig $config): void
+    {
+        $this->sortColumn === 'has_stock'
+            ? $query->orderByStock('has_stock', $this->sortDirection)->orderBy('id')
+            : parent::applySort($query, $config);
+    }
+
     protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
     {
         if ($key !== 'availability') {
@@ -90,7 +97,7 @@ class SellerListings extends DataTable
 
         match ($value) {
             'sellable' => $query->sellable(),
-            'out' => $query->where('is_in_stock', false),
+            'out' => $query->whereNot(fn (Builder $q) => $q->withStockLeft()),
             default => null,
         };
     }

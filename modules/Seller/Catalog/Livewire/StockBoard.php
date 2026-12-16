@@ -11,6 +11,7 @@ use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Stock and price only — the screen a shop opens at the start of a shift to
@@ -52,8 +53,8 @@ final class StockBoard extends OwnCatalogTable
                 Column::text('name', 'Item')->sortable()->searchable(),
                 Column::text('unit_label', 'Unit'),
                 Column::money('price_paise', 'Price')->sortable(),
-                Column::number('stock_qty', 'Qty')->sortable(),
-                Column::boolean('is_in_stock', 'In stock')->sortable(),
+                Column::number('stock_total', 'Qty')->sortable(),
+                Column::boolean('has_stock', 'In stock')->sortable(),
                 // Why a row will not sell, in one cell, so a seller is not left
                 // guessing which of the three conditions is the problem.
                 Column::view('availability', 'On sale', 'seller-catalog::availability-cell')
@@ -62,7 +63,7 @@ final class StockBoard extends OwnCatalogTable
             ])
             ->filters([
                 Filter::select('status', 'Status', ItemStatus::options()),
-                Filter::boolean('is_in_stock', 'In stock'),
+                Filter::boolean('has_stock', 'In stock')->custom(),
             ])
             ->rowActions([
                 RowAction::make('stock', 'In stock / out of stock')->icon('package')->variant('secondary'),
@@ -85,6 +86,15 @@ final class StockBoard extends OwnCatalogTable
             ->searchPlaceholder('Item name…')
             ->emptyMessage('Nothing on sale yet. Add an item and it appears here as soon as you save it.')
             ->exportAs('my-stock');
+    }
+
+    protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
+    {
+        if ($key === 'has_stock') {
+            (bool) $value
+                ? $query->withStockLeft()
+                : $query->whereNot(fn (Builder $q) => $q->withStockLeft());
+        }
     }
 
     protected function handleRowAction(string $key, int $id): void

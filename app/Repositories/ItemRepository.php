@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\ItemKind;
 use App\Enums\ItemStatus;
+use App\Enums\ProductType;
 use App\Models\Category;
 use App\Models\Item;
 use App\Repositories\Concerns\ListsPublicItems;
@@ -39,6 +41,8 @@ final class ItemRepository implements ItemRepositoryContract
             ->with([
                 'seller:id,seller_account_id,is_published,store_name,category_id',
                 'category:id,name,parent_id,business_type',
+                // Stock and "on sale" are read from the options.
+                'variants',
             ]);
     }
 
@@ -51,7 +55,7 @@ final class ItemRepository implements ItemRepositoryContract
     {
         return Item::query()
             ->standalone()
-            ->with(['category:id,name,parent_id', 'seller:id,seller_account_id,is_published,category_id'])
+            ->with(['category:id,name,parent_id', 'seller:id,seller_account_id,is_published,category_id', 'variants'])
             ->forSeller($sellerId);
     }
 
@@ -119,6 +123,8 @@ final class ItemRepository implements ItemRepositoryContract
     {
         return $this->publiclyListed()
             ->with(['seller:id,seller_account_id,is_published,store_name', 'category:id,name'])
+            // Products and food. Services have their own section on the home page.
+            ->where('kind', ItemKind::Product->value)
             ->tap(fn (Builder $q) => $this->servedBy($q, $servesPincode))
             ->orderByDesc('id')
             ->limit($limit)
@@ -224,19 +230,20 @@ final class ItemRepository implements ItemRepositoryContract
 
     /**
      * A null stock_qty means "not counted", which is never low, so it is
-     * excluded rather than read as zero. Emptiest first.
+     * excluded rather than read as zero. Emptiest first. Each option is its own
+     * row; a Variable product's own row always says 0, so it never lists.
      */
     public function lowStockForSeller(int $sellerId, int $threshold, int $limit): Collection
     {
         return Item::query()
-            ->standalone()
             ->forSeller($sellerId)
+            ->where('product_type', '!=', ProductType::Variable->value)
             ->whereNotNull('stock_qty')
             ->where('stock_qty', '<=', $threshold)
             ->orderBy('stock_qty')
             ->orderBy('name')
             ->limit($limit)
-            ->get(['id', 'seller_id', 'name', 'unit_label', 'stock_qty']);
+            ->get(['id', 'seller_id', 'parent_item_id', 'name', 'unit_label', 'stock_qty']);
     }
 
     public function countWithStatus(ItemStatus $status): int

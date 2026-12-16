@@ -11,7 +11,7 @@
         @forelse ($lowStock as $item)
             <div class="sd-stock-row" wire:key="low-{{ $item->id }}">
                 <div class="min-w-0">
-                    <a href="{{ route('seller.item.edit', $item->id) }}" class="f-w-600 d-block text-truncate" wire:navigate>
+                    <a href="{{ route('seller.item.edit', $item->parent_item_id ?? $item->id) }}" class="f-w-600 d-block text-truncate" wire:navigate>
                         {{ $item->name }}
                     </a>
                     <span class="f-12 f-light">{{ $item->unit_label }}</span>

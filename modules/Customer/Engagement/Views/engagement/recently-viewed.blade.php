@@ -53,7 +53,7 @@
                         @foreach ($rows as $row)
                             @php
                                 $item = $row->item;
-                                $available = $item?->isSellable() && (bool) $item?->seller?->status?->canTrade();
+                                $available = $item?->isOnSale() && (bool) $item?->seller?->status?->canTrade();
                                 $isSaved = in_array((int) $row->item_id, $saved, true);
                             @endphp
                             <article class="eg-card" wire:key="seen-{{ $row->id }}">
@@ -78,7 +78,7 @@
                                     </h3>
                                     <div class="price">{{ \App\Support\Money::fromPaise((int) $row->item_price_paise)->format() }}</div>
                                     @unless ($available)
-                                        <div class="eg-off">{{ $item?->unavailableReason() ?? 'Store not trading' }}</div>
+                                        <div class="eg-off">{{ $item?->offSaleReason() ?? 'Store not trading' }}</div>
                                     @endunless
                                     @if ($available)
                                         <div class="eg-actions">

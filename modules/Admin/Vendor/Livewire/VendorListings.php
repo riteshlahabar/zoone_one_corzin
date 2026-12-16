@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Admin\Vendor\Livewire;
 
 use App\Enums\BusinessType;
+use App\Enums\ItemKind;
 use App\Enums\ItemStatus;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
@@ -97,8 +98,8 @@ class VendorListings extends DataTable
         match ($value) {
             'sellable' => $query->sellable(),
             'withdrawn' => $query->where('is_stock_blocked', true),
-            'off' => $query->where(fn (Builder $q) => $q->where('status', '!=', ItemStatus::Published->value)
-                ->orWhere('is_in_stock', false)->orWhere('is_stock_blocked', true)),
+            'off' => $query->where(fn (Builder $q) => $q->whereNot(fn (Builder $on) => $on->sellable())
+                ->orWhere(fn (Builder $service) => $service->where('kind', ItemKind::Service->value)->where('is_in_stock', false))),
             default => null,
         };
     }

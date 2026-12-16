@@ -279,4 +279,13 @@ final class CustomerHomeSmokeTest extends TestCase
 
         return array_values((array) $files);
     }
+
+    /** Food is a product here; a service has its own section. */
+    public function test_popular_products_leaves_services_out(): void
+    {
+        $this->makeStorefrontItem($this->store, 'Listed Biryani Pack', publish: true);
+        $this->makeStorefrontItem($this->store, 'Pipe repair visit', publish: true)->update(['kind' => 'service']);
+
+        $this->get(route('customer.home'))->assertOk()->assertSee('Listed Biryani Pack')->assertDontSee('Pipe repair visit');
+    }
 }

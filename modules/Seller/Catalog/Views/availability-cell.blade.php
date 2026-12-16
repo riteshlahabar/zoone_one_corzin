@@ -1,9 +1,9 @@
-{{-- Why this row will or will not sell, in one cell. Item::unavailableReason()
+{{-- Why this row will or will not sell, in one cell. Item::offSaleReason()
      is the single source, so the board cannot disagree with the storefront. --}}
-@if ($row->isSellable())
+@if ($row->isOnSale())
     <span class="badge badge-light-success">On sale</span>
 @else
     <span class="badge badge-light-{{ $row->is_stock_blocked ? 'danger' : 'warning' }}">
-        {{ $row->unavailableReason() }}
+        {{ $row->offSaleReason() }}
     </span>
 @endif

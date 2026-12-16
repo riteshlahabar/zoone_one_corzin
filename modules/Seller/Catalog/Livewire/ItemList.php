@@ -65,8 +65,12 @@ final class ItemList extends OwnCatalogTable
                 // Price minus purchase price; blank until a cost is entered.
                 Column::money('margin_paise', 'Margin'),
                 Column::badge('status', 'Status')->sortable(),
-                Column::number('stock_qty', 'Qty')->sortable(),
-                Column::boolean('is_in_stock', 'In stock')->sortable(),
+                // On screen a product shows the stock of all its options; in the
+                // file every option has its own row, so each carries its own.
+                Column::number('stock_total', 'Qty')->sortable()->notExportable(),
+                Column::boolean('has_stock', 'In stock')->sortable()->notExportable(),
+                Column::number('stock_qty', 'Qty')->exportOnly(),
+                Column::boolean('is_in_stock', 'In stock')->exportOnly(),
                 Column::view('is_stock_blocked', 'ZooneOne', 'seller-catalog::withdrawn-cell')->sortable()->notExportable(),
                 Column::date('created_at', 'Added')->sortable(),
                 // File only: what the import reads, so a sheet can go back in.
@@ -149,7 +153,7 @@ final class ItemList extends OwnCatalogTable
 
         match ($value) {
             'sellable' => $query->sellable(),
-            'out' => $query->where(fn (Builder $q) => $q->where('is_in_stock', false)->orWhere('stock_qty', 0)),
+            'out' => $query->whereNot(fn (Builder $q) => $q->withStockLeft()),
             'withdrawn' => $query->where('is_stock_blocked', true),
             default => null,
         };
