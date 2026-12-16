@@ -11,6 +11,7 @@ use App\Actions\Seller\SuspendSellerAction;
 use App\Exceptions\KycIncompleteException;
 use App\Exceptions\StatusTransitionDeniedException;
 use App\Models\Seller;
+use App\Models\User;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\KycRequirement;
 use Illuminate\Contracts\View\View;
@@ -75,8 +76,8 @@ class SellerReview extends Component
         $seller = $this->seller();
 
         try {
-            app(ApproveSellerAction::class)->handle($seller, auth()->user());
-            session()->flash('success', "\"{$seller->store_name}\" is approved and can now trade.");
+            $approved = app(ApproveSellerAction::class)->handle($seller, auth()->user());
+            $this->flash($approved, 'is approved'.$this->tradingNote($approved));
         } catch (StatusTransitionDeniedException|KycIncompleteException $e) {
             session()->flash('error', $e->getMessage());
         }
@@ -145,13 +146,29 @@ class SellerReview extends Component
             ),
             'suspend' => $this->flash(
                 app(SuspendSellerAction::class)->handle($seller, $this->reason, $admin),
-                'was suspended and closed.',
+                'was suspended. Customers cannot see it or order from it until it is approved again.',
             ),
-            'reactivate' => $this->flash(
-                app(ReactivateSellerAction::class)->handle($seller, $this->reason, $admin),
-                'is verified and trading again.',
-            ),
+            'reactivate' => $this->reactivate($seller, $admin),
             default => null,
+        };
+    }
+
+    /** @throws StatusTransitionDeniedException */
+    private function reactivate(Seller $seller, User $admin): void
+    {
+        $seller = app(ReactivateSellerAction::class)->handle($seller, $this->reason, $admin);
+
+        $this->flash($seller, 'is verified and active again'.$this->tradingNote($seller));
+    }
+
+    /** What still keeps customers from ordering, so "approved" is never read as "open". */
+    private function tradingNote(Seller $seller): string
+    {
+        return match (true) {
+            ! $seller->is_published => '. Customers cannot see it until the seller publishes it.',
+            ! $seller->is_open => ', but the store is switched off. Customers see "Closed now" until the seller switches it on from the dashboard.',
+            app(SellerRepositoryContract::class)->findPubliclyListed((int) $seller->id) === null => ', but customers cannot see it yet. Check its vendor account and its subscription.',
+            default => ' and can now trade.',
         };
     }
 

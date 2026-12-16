@@ -1,5 +1,6 @@
 @php
     use App\Support\IstDate;
+    $sellsServices = ! \App\Support\SellerItemKinds::allows($seller, \App\Enums\ItemKind::Product);
 @endphp
 <div class="container-fluid">
     <div class="row">
@@ -29,11 +30,14 @@
         'GSTIN' => $seller->gstin ?: '—',
         'FSSAI' => $seller->fssai ?: '—',
         'Address' => $seller->address_line,
-        'City / State' => $seller->city . ', ' . $seller->state,
+        'Area / locality' => $seller->address_line_2 ?: '—',
+        'City / village' => $seller->city,
+        'Landmark' => $seller->landmark ?: '—',
+        'State' => $seller->state,
         'Pincode' => $seller->pincode,
         'Coordinates' => $seller->lat . ', ' . $seller->lng,
         'Sales coverage' => app(\App\Support\CoverageSummary::class)->for($seller),
-        'Delivery' => $seller->delivery_type->label(),
+        'Delivery' => $sellsServices ? 'Not needed for services' : $seller->delivery_type->label(),
         'Today\'s hours' => $seller->tradingHours()->todayLabel() . ' IST',
         'Prep time' => $seller->prep_minutes . ' min',
         'Minimum order' => $seller->minOrder()->format(),
