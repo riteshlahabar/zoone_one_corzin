@@ -6,10 +6,10 @@
     is gone: every one of those is server-side here, because a page of orders is
     a LIMIT/OFFSET query and not a hidden div.
 
-    A row renders only what historyQuery() eager-loads — the store, the status,
-    the totals and a line COUNT — so the grid is a fixed number of queries
-    however long the page is. Line names live on the detail screen, which loads
-    them.
+    A row renders only what historyQuery() and withPhotos() eager-load — the
+    store, the status, the totals, a line COUNT and the line photos — so the
+    grid is a fixed number of queries however long the page is. Line names live
+    on the detail screen.
 --}}
 <main id="order-history" class="accountpage">
     <div class="wrap">
@@ -106,7 +106,11 @@
                         </div>
 
                         <div class="orderbody">
-                            <div class="thumb" aria-hidden="true">{{ mb_strtoupper(mb_substr($order->seller->store_name, 0, 1)) }}</div>
+                            {{-- The first line with a photo, then the store's logo, then its letter. --}}
+                            @include('customer::order._thumb', [
+                                'photo' => $order->lines->map(fn ($line) => \App\Support\ItemPhotoUrl::forItem($line->item))->filter()->first() ?? $order->seller->logoUrl(),
+                                'name' => $order->seller->store_name,
+                            ])
                             <div class="productinfo">
                                 <strong>{{ $order->seller->store_name }}</strong>
                                 <small>

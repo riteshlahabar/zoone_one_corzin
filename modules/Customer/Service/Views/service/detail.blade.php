@@ -50,7 +50,7 @@
                         <div class="thumbs">
                             @foreach ($photos as $photo)
                                 <button type="button" :class="photo === @js($photo) && 'active'" x-on:click="photo = @js($photo)">
-                                    <img src="{{ $photo }}" alt="{{ $service->name }} photo {{ $loop->iteration }}"></button>
+                                    <img src="{{ $photo }}" alt="{{ $service->name }} photo {{ $loop->iteration }}" loading="lazy"></button>
                             @endforeach
                         </div>
                     @endif

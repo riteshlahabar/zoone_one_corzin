@@ -15,7 +15,7 @@
          product's /i/{id} is the page, so link the parent when there is one. --}}
     @php($itemUrl = route('customer.item', ['id' => $line->item->parent_item_id ?? $line->item->id]))
     <a href="{{ $itemUrl }}" tabindex="-1" aria-hidden="true">
-        <img class="productimg" src="{{ $photo ?? asset('assets/customer/placeholder.svg') }}" alt="">
+        <img class="productimg" src="{{ $photo ?? asset('assets/customer/placeholder.svg') }}" alt="" loading="lazy">
     </a>
 
     <div class="iteminfo">

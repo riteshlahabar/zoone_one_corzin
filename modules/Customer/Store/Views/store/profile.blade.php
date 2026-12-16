@@ -195,9 +195,10 @@
         #storeProfile .storecover{position:relative;height:255px;padding:0;border-radius:25px;overflow:hidden;background:var(--navy)}
         #storeProfile .storecover img{width:100%;height:100%;object-fit:cover;filter:brightness(.68)}
         #storeProfile .storecover:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(17,24,61,.8),transparent 80%)}
-        #storeProfile .covercopy{position:absolute;z-index:1;left:36px;bottom:29px;color:var(--white)}
+        /* bottom = the profile card's overlap (34px, 25px on phones) plus a gap, so the card never covers the text. */
+        #storeProfile .covercopy{position:absolute;z-index:1;left:36px;right:36px;bottom:48px;color:var(--white)}
         #storeProfile .covercopy span{font-size:11px;font-weight:800;letter-spacing:1.7px;color:#FFC17C}
-        #storeProfile .covercopy h1{font-family:var(--font-display);font-size:clamp(27px,4vw,43px);letter-spacing:-1.5px;margin:8px 0}
+        #storeProfile .covercopy h1{font-family:var(--font-display);font-size:clamp(27px,4vw,43px);letter-spacing:-1.5px;margin:8px 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
         #storeProfile .covercopy p{margin:0;font-size:13px;color:#E5E6F2}
 
         #storeProfile .profile-card{position:relative;z-index:2;display:flex;align-items:center;gap:16px;margin:-34px 24px 0;padding:19px 22px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--white);box-shadow:var(--shadow)}
@@ -276,7 +277,8 @@
         }
         @media(max-width:760px){
             #storeProfile .storecover{height:220px;border-radius:19px}
-            #storeProfile .covercopy{left:20px;bottom:22px}
+            #storeProfile .covercopy{left:20px;right:20px;bottom:37px}
+            #storeProfile .covercopy h1{-webkit-line-clamp:3}
             #storeProfile .profile-card{margin:-25px 9px 0;padding:14px;gap:10px}
             #storeProfile .brandmark{flex-basis:58px;width:58px;height:58px;border-radius:13px;font-size:22px}
             #storeProfile .stats{width:100%;margin:4px 0 0;justify-content:space-between}

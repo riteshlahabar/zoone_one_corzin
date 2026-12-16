@@ -1,7 +1,7 @@
 @php
     use App\Support\IstDate;
 @endphp
-<div class="card sd-section h-100 mb-0">
+<div class="card sd-section h-100">
     <div class="card-header pb-0">
         <h5 class="mb-0"><i class="fa-solid fa-receipt me-2 font-primary" aria-hidden="true"></i>Recent orders</h5>
         <a href="{{ route('seller.order.completed') }}" class="f-12 f-w-600" wire:navigate>

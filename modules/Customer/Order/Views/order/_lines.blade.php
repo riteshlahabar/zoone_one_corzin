@@ -22,7 +22,7 @@
 
     @foreach ($order->lines as $line)
         <div class="item">
-            <div class="thumb" aria-hidden="true">{{ mb_strtoupper(mb_substr($line->item_name, 0, 1)) }}</div>
+            @include('customer::order._thumb', ['photo' => \App\Support\ItemPhotoUrl::forItem($line->item), 'name' => $line->item_name])
             <div class="info">
                 <b>{{ $line->item_name }}</b>
                 <small>{{ $line->unit_label }} &middot; Qty {{ $line->quantity }} &middot; {{ $line->unitPrice() }} each</small>

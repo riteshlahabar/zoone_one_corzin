@@ -59,6 +59,7 @@ final class ServiceList extends OwnCatalogTable
     {
         return TableConfig::make('My services')
             ->columns([
+                Column::view('image_path', 'Image', 'crud.item-thumb')->notExportable(),
                 Column::text('name', 'Service')->sortable()->searchable(),
                 Column::text('category.name', 'Subcategory')->searchable(),
                 Column::money('price_paise', 'Starting price')->sortable(),

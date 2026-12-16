@@ -59,7 +59,7 @@ class VendorListings extends DataTable
 
         return TableConfig::make('Listings — '.$this->vendorName)
             ->columns([
-                Column::view('image_path', 'Image', 'admin::listings.thumb-cell'),
+                Column::view('image_path', 'Image', 'crud.item-thumb'),
                 Column::text('name', 'Listing')->sortable()->searchable(),
                 Column::text('seller.store_name', 'Store')->searchable(),
                 Column::text('category.parent.name', 'Category'),

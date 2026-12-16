@@ -102,7 +102,8 @@ final class ItemDetail extends Component
         return view('customer::catalog.detail', [
             'item' => $item,
             'selected' => $selected,
-            'photos' => $this->photos($item),
+            // Until the customer picks an option the gallery is the product's own.
+            'photos' => $this->photos($item, $this->optionId === null ? null : $selected->image_path),
             'compareAt' => $this->compareAt($selected),
             'related' => app(ItemRepositoryContract::class)->relatedPubliclyListed($item, 4, app(CustomerLocation::class)->pincode()),
             'storeItems' => $this->moreFromStore($item),

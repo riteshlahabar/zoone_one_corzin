@@ -9,7 +9,7 @@
 
 @foreach ($refundRequest->lines as $requestLine)
     <div class="item">
-        <div class="thumb" aria-hidden="true">{{ mb_strtoupper(mb_substr((string) $requestLine->orderLine?->item_name, 0, 1)) }}</div>
+        @include('customer::order._thumb', ['photo' => \App\Support\ItemPhotoUrl::forItem($requestLine->orderLine?->item), 'name' => (string) $requestLine->orderLine?->item_name])
         <div>
             <div class="itemname">{{ $requestLine->orderLine?->item_name }}</div>
             <div class="meta">Qty {{ $requestLine->qty }} of {{ $requestLine->orderLine?->quantity }}</div>

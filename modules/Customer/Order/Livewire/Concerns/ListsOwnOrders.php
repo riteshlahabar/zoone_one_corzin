@@ -119,7 +119,9 @@ trait ListsOwnOrders
     /** @return LengthAwarePaginator<int, Order> */
     protected function pagedOrders(TableConfig $config): LengthAwarePaginator
     {
-        return $this->filteredQuery($config)->paginate($this->perPage)->withQueryString();
+        return app(OrderRepositoryContract::class)
+            ->withPhotos($this->filteredQuery($config))
+            ->paginate($this->perPage)->withQueryString();
     }
 
     /** Tab + period + search + sort. Shared by the grid and by every export. */

@@ -25,7 +25,7 @@
             <div class="product" wire:key="line-{{ $line->cartLineId }}">
                 @php($photo = \App\Support\ItemPhotoUrl::forItem($line->item))
                 @if ($photo !== null)
-                    <img class="thumb" src="{{ $photo }}" alt="{{ $line->item->name }}">
+                    <img class="thumb" src="{{ $photo }}" alt="{{ $line->item->name }}" loading="lazy">
                 @else
                     <span class="thumb ckthumb" aria-hidden="true">
                         {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($line->item->name, 0, 1)) }}
