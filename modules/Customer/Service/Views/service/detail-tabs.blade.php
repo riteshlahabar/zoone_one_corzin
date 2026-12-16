@@ -21,6 +21,16 @@
     <div class="tab-content">
         <h3>What this service includes</h3>
         <p>{{ $service->description ?: 'The provider will confirm the exact inclusions for your chosen package.' }}</p>
+        {{-- The subcategory's dynamic attributes as the provider filled them; empty ones are left out. --}}
+        @php($specs = $service->specificationRows())
+        @if ($specs !== [])
+            <h3>Service details</h3>
+            <dl class="specs">
+                @foreach ($specs as $spec)
+                    <div><dt>{{ $spec['label'] }}</dt><dd>{{ $spec['value'] }}</dd></div>
+                @endforeach
+            </dl>
+        @endif
         <h3>How it works</h3>
         <p>Choose a package, pick a date and time, confirm where the service happens, and send the booking.
             The provider accepts it and does the job. You pay online when booking or pay them after the service.</p>

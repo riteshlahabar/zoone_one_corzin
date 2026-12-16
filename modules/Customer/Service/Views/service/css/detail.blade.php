@@ -139,6 +139,11 @@
 #serviceDetail .tabs button.active{color:#40218f;border-bottom:3px solid #f58200}
 #serviceDetail .tab-content{padding:25px 0}
 #serviceDetail .tab-content h3{font-size:22px;letter-spacing:-.5px}
+#serviceDetail .specs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px;margin:0 0 26px}
+#serviceDetail .specs div{border:1px solid #eae8f1;border-radius:14px;padding:14px 15px;background:#fff;overflow-wrap:anywhere}
+#serviceDetail .specs dt{color:var(--navy);font-size:12px;font-weight:800;margin-bottom:4px}
+#serviceDetail .specs dd{margin:0;color:#68708a;font-size:13px;line-height:1.7;white-space:pre-line}
+#serviceDetail .meta + .chips{margin-top:17px}
 #serviceDetail .package-list{gap:13px}
 #serviceDetail .package{border:1px solid #eae8f1;border-radius:17px;padding:18px 19px;background:#fff;transition:.2s}
 #serviceDetail .package:hover{border-color:#d5c7f2;box-shadow:0 10px 26px #17194b0c;transform:translateY(-2px)}

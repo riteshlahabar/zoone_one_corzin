@@ -7,6 +7,8 @@ namespace App\Livewire\Crud;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Support\FieldLabel;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
@@ -101,10 +103,18 @@ abstract class ResourceForm extends Component
     {
         $failed = array_keys($this->getErrorBag()->messages());
 
-        foreach ($this->formConfig()->fieldOrder() as $key) {
+        foreach ($this->formConfig()->allFields() as $field) {
             // A file field binds to its own property, so its key has no `form.`.
-            if (in_array("form.{$key}", $failed, true) || in_array($key, $failed, true)) {
-                $this->dispatch('crud-focus-invalid', field: $key);
+            if (in_array("form.{$field->key}", $failed, true) || in_array($field->key, $failed, true)) {
+                $this->dispatch('crud-focus-invalid', field: $field->key);
+
+                return;
+            }
+
+            $nested = Arr::first($failed, fn (string $key): bool => Str::startsWith($key, $field->errorPrefixes));
+
+            if ($nested !== null) {
+                $this->dispatch('crud-focus-invalid', field: $nested);
 
                 return;
             }

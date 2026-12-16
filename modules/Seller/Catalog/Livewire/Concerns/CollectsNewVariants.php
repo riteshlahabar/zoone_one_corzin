@@ -59,6 +59,16 @@ trait CollectsNewVariants
             : app(SaveItemAttributeValuesAction::class)->variationDefinitions($subcategoryId);
     }
 
+    /** After a subcategory change: drops chosen options the new one does not have, keeping prices and stock. */
+    private function keepApplicableVariationOptions(): void
+    {
+        $applicable = array_flip($this->variationAttributes()->pluck('id')->all());
+
+        foreach ($this->newVariants as $index => $row) {
+            $this->newVariants[$index]['options'] = array_intersect_key((array) ($row['options'] ?? []), $applicable);
+        }
+    }
+
     /** @return array<string, mixed> */
     private function newVariantRules(): array
     {
@@ -80,7 +90,14 @@ trait CollectsNewVariants
             ]),
         ];
 
-        foreach ($this->variationAttributes() as $attribute) {
+        $axes = $this->variationAttributes();
+
+        // An option of another subcategory's attribute is refused, never saved.
+        if ($axes->isNotEmpty()) {
+            $rules['newVariants.*.options'] = ['array:'.$axes->pluck('id')->implode(',')];
+        }
+
+        foreach ($axes as $attribute) {
             $rules["newVariants.*.options.{$attribute->id}"] = ['required', Rule::in($attribute->options->pluck('id')->map(fn ($id) => (string) $id)->all())];
         }
 
@@ -102,6 +119,7 @@ trait CollectsNewVariants
             'newVariants.*.stock_qty.min' => 'The stock quantity cannot be negative.',
             'newVariants.*.sku.max' => 'Keep the SKU under 60 characters.',
             'newVariants.*.sku.distinct' => 'Two variations have the same SKU.',
+            'newVariants.*.options.array' => 'Choose only the listed variation options.',
             'newVariants.*.stock_qty.prohibited' => 'A food portion has no stock count.',
             'newVariants.*.sku.prohibited' => 'A food portion has no SKU.',
         ];

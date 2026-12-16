@@ -54,11 +54,11 @@
                                     @error($name)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                 </td>
                             @endforeach
-                            @foreach ($food ? [['compare_at_rupees', 'number', 'Optional'], ['price_rupees', 'number', '0.00']]
-                                : [['compare_at_rupees', 'number', 'Optional'], ['price_rupees', 'number', '0.00'], ['stock_qty', 'number', '0'], ['sku', 'text', 'Optional']] as [$key, $type, $ph])
+                            @foreach ($food ? [['compare_at_rupees', 'number', 'Optional', 'Original price'], ['price_rupees', 'number', '0.00', 'Selling price']]
+                                : [['compare_at_rupees', 'number', 'Optional', 'Original price'], ['price_rupees', 'number', '0.00', 'Selling price'], ['stock_qty', 'number', '0', 'Stock'], ['sku', 'text', 'Optional', 'SKU']] as [$key, $type, $ph, $label])
                                 @php($name = "newVariants.{$i}.{$key}")
                                 <td data-crud-field="{{ $name }}">
-                                    <input type="{{ $type }}" placeholder="{{ $ph }}" aria-label="{{ $key }}"
+                                    <input type="{{ $type }}" placeholder="{{ $ph }}" aria-label="{{ $label }}"
                                         @if ($type === 'number') min="0" step="{{ $key === 'stock_qty' ? '1' : '0.01' }}" @endif
                                         class="form-control form-control-sm @error($name) is-invalid @enderror"
                                         wire:model="{{ $name }}">

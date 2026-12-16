@@ -8,7 +8,8 @@ use RuntimeException;
 
 /**
  * Thrown when a guarded delete is refused because live rows reference the record.
- * The screen catches this and offers deactivate instead.
+ * The screen catches this and says what to do instead: deactivate, unless the
+ * record has no such switch and the Action gives its own advice.
  */
 final class DeleteBlockedException extends RuntimeException
 {
@@ -22,7 +23,7 @@ final class DeleteBlockedException extends RuntimeException
     }
 
     /** @param  array<string, int>  $references */
-    public static function because(string $what, array $references): self
+    public static function because(string $what, array $references, string $advice = 'Deactivate it instead.'): self
     {
         $parts = [];
 
@@ -33,7 +34,7 @@ final class DeleteBlockedException extends RuntimeException
         return new self(
             $what,
             $references,
-            "This {$what} still has ".implode(', ', $parts).'. Deactivate it instead.',
+            "This {$what} still has ".implode(', ', $parts).'. '.$advice,
         );
     }
 }

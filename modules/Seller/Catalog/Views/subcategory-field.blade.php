@@ -17,6 +17,7 @@
     <x-panel.search-select id="field-category_id" label="Subcategory" noun="subcategory" :options="$choices"
         placeholder="Choose…" required :invalid="$errors->has('form.category_id')" wire:model.live="form.category_id" />
     <small class="form-text f-light d-block">
-        Category: {{ $categoryName }}. Need another subcategory? Contact ZooneOne.
+        @unless ($this->choosesAcrossCategories())Category: {{ $categoryName }}.@endunless
+        Need another subcategory? Contact ZooneOne.
     </small>
 @endif

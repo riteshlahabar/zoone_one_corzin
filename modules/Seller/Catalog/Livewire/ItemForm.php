@@ -170,7 +170,7 @@ final class ItemForm extends ResourceForm
 
         if ($variable) {
             $config->section($food ? 'Portions and prices' : 'Variations', [
-                Field::view('variations', 'Variations', 'seller-catalog::variations-field'),
+                Field::view('variations', 'Variations', 'seller-catalog::variations-field')->errorPrefixes('newVariants'),
             ], $food ? 'Each portion you serve, with its own price.' : 'Add only the combinations you sell, each with its own price, stock and SKU.', 'fa-solid fa-layer-group');
         } elseif ($legacyVariants) {
             $config->section('Older sizes or packs', [
@@ -266,6 +266,13 @@ final class ItemForm extends ResourceForm
         }
 
         return route('seller.item.edit', ['id' => $saved->id]);
+    }
+
+    /** Another subcategory has its own specifications and variation options. */
+    public function updatedFormCategoryId(): void
+    {
+        $this->keepApplicableAttributes();
+        $this->keepApplicableVariationOptions();
     }
 
     protected function formKind(): ItemKind

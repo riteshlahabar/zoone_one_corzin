@@ -27,11 +27,13 @@
             @include('customer::catalog.price-tag', ['tag' => $card['tag']])
             <span class="unit">{{ $card['unit'] }}</span>
         </div>
-        {{-- Point 53: Add to Cart for products and food; Book Now or Request Quote for a service. --}}
+        {{-- Point 53: Add to Cart for products and food, Choose Option when only its variations sell; Book Now or Request Quote for a service. --}}
         @if ($card['service'])
             <a class="add-cart" href="{{ $card['url'] }}" wire:navigate>
                 {{ $card['tag']->quote ? 'Request Quote' : 'Book Now' }}
             </a>
+        @elseif ($card['variable'])
+            <a class="add-cart" href="{{ $card['url'] }}" wire:navigate>Choose Option</a>
         @else
             <button class="add-cart" type="button"
                 wire:click="addToCart({{ $card['id'] }})"

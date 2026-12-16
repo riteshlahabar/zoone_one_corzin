@@ -14,7 +14,11 @@ final class DeleteCatalogAttributeAction
     {
         $listings = $attribute->values()->distinct()->count('item_id');
         if ($listings > 0) {
-            throw DeleteBlockedException::because('attribute', ['listings using it' => $listings]);
+            throw DeleteBlockedException::because(
+                'attribute',
+                [($listings === 1 ? 'listing' : 'listings').' using it' => $listings],
+                'Clear it on those listings first. If it is required, make it optional before that.',
+            );
         }
 
         $attribute->delete();

@@ -15,7 +15,6 @@
         #catalog-listing .hero-row h1{overflow-wrap:anywhere}
         #catalog-listing .search-body{padding-bottom:65px}
         #catalog-listing .search-group{padding:0;margin-bottom:38px}
-        #catalog-listing a.add-cart{display:block;text-align:center}
         #catalog-listing .see-all{color:var(--purple);font-size:13px;font-weight:800;white-space:nowrap}
         @media(min-width:951px){
             #catalog-listing .product-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
