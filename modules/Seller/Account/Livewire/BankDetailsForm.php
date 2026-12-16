@@ -10,7 +10,10 @@ use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
 use App\Models\SellerAccount;
 use App\Models\SellerBankAccount;
+use App\Support\BankAccountNumber;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Validator;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
@@ -19,27 +22,20 @@ use Modules\Seller\Shell\CurrentStore;
  * redirects here, so there is a single source of truth.
  *
  * The seller account's own row only: no id anywhere, the account comes from CurrentStore.
- * The account number is never sent back to the browser: the box starts empty,
- * the saved one is shown masked, and leaving it blank keeps it. Any change to
- * a verified account clears the verification (SaveBankAccountAction).
+ * The saved account number is never sent to the browser: the box starts empty,
+ * the saved one is shown masked, and leaving it blank keeps it. A number just
+ * typed stays in the box until the save succeeds, so a mistake in another field
+ * never costs the seller the number. Any change to a verified account clears
+ * the verification (SaveBankAccountAction).
  */
 final class BankDetailsForm extends ResourceForm
 {
+    /** Said beside the button after a save. Protected, so it lasts for that one response. */
+    protected ?string $saved = null;
+
     public function mount(): void
     {
-        $this->form = $this->blankForm();
-
-        $account = $this->account();
-
-        if ($account !== null) {
-            $this->fillForm([
-                'account_holder' => $account->account_holder,
-                'ifsc' => $account->ifsc,
-                'bank_name' => $account->bank_name,
-                'branch' => $account->branch ?? '',
-                'upi_id' => $account->upi_id ?? '',
-            ]);
-        }
+        $this->fillFrom($this->account());
     }
 
     public function render(): View
@@ -47,6 +43,7 @@ final class BankDetailsForm extends ResourceForm
         return view('seller-account::partials.bank-details', [
             'config' => $this->formConfig(),
             'account' => $this->account(),
+            'saved' => $this->saved,
         ]);
     }
 
@@ -101,7 +98,7 @@ final class BankDetailsForm extends ResourceForm
             'form.bank_name.required' => 'Enter the name of your bank.',
             'form.bank_name.max' => 'The bank name cannot exceed 120 characters.',
             'form.account_number.required' => 'Enter your bank account number.',
-            'form.account_number.regex' => 'An account number is 9 to 18 digits, with no spaces or letters.',
+            'form.account_number.regex' => 'An account number has 9 to 18 digits and no letters.',
             'form.account_number_confirmation.required' => 'Repeat the account number to confirm it.',
             'form.account_number_confirmation.required_with' => 'Repeat the account number to confirm it.',
             'form.account_number_confirmation.same' => 'The two account numbers do not match.',
@@ -116,7 +113,7 @@ final class BankDetailsForm extends ResourceForm
     protected function persist(): ?string
     {
         $account = $this->account();
-        $number = trim((string) $this->form['account_number']);
+        $number = (string) $this->form['account_number'];
 
         $saved = app(SaveBankAccountAction::class)->handle($this->sellerAccount(), [
             'account_holder' => (string) $this->form['account_holder'],
@@ -128,24 +125,71 @@ final class BankDetailsForm extends ResourceForm
             'upi_id' => (string) $this->form['upi_id'],
         ]);
 
-        session()->flash('success', $saved->isVerified()
+        $this->saved = $saved->isVerified()
             ? 'Bank details saved.'
-            : 'Bank details saved. ZooneOne will verify them before your next payout.');
+            : 'Bank details saved. ZooneOne will verify them before your next payout.';
 
-        return route('seller.kyc').'#bank-details';
+        // Empties both number boxes: from here on only the masked number is shown.
+        $this->fillFrom($saved);
+
+        // Stay here: a redirect to this page's own #bank-details reloads nothing.
+        return null;
     }
 
-    /** IFSC is case-insensitive to type; store and validate it in capitals. */
     public function submit(): mixed
     {
-        $this->form['ifsc'] = strtoupper(trim((string) ($this->form['ifsc'] ?? '')));
+        $this->form = $this->cleaned();
 
-        try {
-            return parent::submit();
-        } finally {
-            // Never ride back to the browser with the response, win or lose.
-            $this->form['account_number'] = '';
-            $this->form['account_number_confirmation'] = '';
+        return parent::submit();
+    }
+
+    /**
+     * Called when the seller leaves a box while messages are showing: drops the
+     * message of every field that is now right. Adds none; that is for a save.
+     */
+    public function recheck(): void
+    {
+        $shown = $this->getErrorBag()->messages();
+
+        $stillWrong = Validator::make(
+            ['form' => $this->cleaned()],
+            $this->rules(),
+            $this->validationMessages(),
+            $this->validationAttributes(),
+        )->errors()->messages();
+
+        $this->setErrorBag(Arr::only($stillWrong, array_keys($shown)));
+    }
+
+    /**
+     * The form as it is checked and saved: the IFSC in capitals, the numbers
+     * without spaces and hyphens.
+     *
+     * @return array<string, mixed>
+     */
+    private function cleaned(): array
+    {
+        return [
+            ...$this->form,
+            'ifsc' => strtoupper(trim((string) ($this->form['ifsc'] ?? ''))),
+            'account_number' => BankAccountNumber::clean($this->form['account_number'] ?? ''),
+            'account_number_confirmation' => BankAccountNumber::clean($this->form['account_number_confirmation'] ?? ''),
+        ];
+    }
+
+    /** What is saved, except the account number, whose boxes are left empty. */
+    private function fillFrom(?SellerBankAccount $account): void
+    {
+        $this->form = $this->blankForm();
+
+        if ($account !== null) {
+            $this->fillForm([
+                'account_holder' => $account->account_holder,
+                'ifsc' => $account->ifsc,
+                'bank_name' => $account->bank_name,
+                'branch' => $account->branch ?? '',
+                'upi_id' => $account->upi_id ?? '',
+            ]);
         }
     }
 

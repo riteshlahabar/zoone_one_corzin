@@ -7,6 +7,7 @@ namespace Modules\Customer\Account\Livewire;
 use App\Actions\Account\ChangeAccountPasswordAction;
 use App\Actions\Account\Data\AccountDetailsData;
 use App\Actions\Account\UpdateAccountDetailsAction;
+use App\Livewire\Concerns\ExplainsClearedPasswords;
 use App\Livewire\Concerns\ThrottlesPasswordChecks;
 use App\Models\User;
 use App\Repositories\Contracts\AddressRepositoryContract;
@@ -39,6 +40,7 @@ use Throwable;
 #[Title('My Profile — ZOONE ONE')]
 final class AccountProfile extends Component
 {
+    use ExplainsClearedPasswords;
     use FocusesFirstInvalidField;
     use ThrottlesPasswordChecks;
 
@@ -99,6 +101,7 @@ final class AccountProfile extends Component
         try {
             $this->checkingCurrentPassword('currentPassword', fn () => $this->validateAndFocus($this->rules(), $this->messages(), $this->fieldOrder()));
         } catch (Throwable $e) {
+            $this->explainClearedPasswords($e, 'password', $this->password);
             $this->clearPasswordFields();
 
             throw $e;

@@ -18,7 +18,9 @@
         </p>
     </div>
 
-    <form wire:submit="submit" novalidate>
+    {{-- Leaving a box while messages show drops those now corrected; not while a save is running. --}}
+    <form wire:submit="submit" novalidate autocomplete="off" x-data
+        x-on:change.debounce.300ms="$el.querySelector('[data-crud-error]') && ! $el.querySelector('[type=submit]').disabled && $wire.recheck()">
         <div class="card-body">
             @if ($account !== null)
                 <p class="mb-3">
@@ -37,6 +39,9 @@
         </div>
 
         <div class="card-footer">
+            @if ($saved !== null)
+                <div class="alert alert-light-success" role="status">{{ $saved }}</div>
+            @endif
             <button type="submit" class="btn btn-primary" wire:loading.attr="disabled" wire:target="submit">
                 <span wire:loading.remove wire:target="submit">{{ $config->submitLabel }}</span>
                 <span wire:loading wire:target="submit">Saving…</span>

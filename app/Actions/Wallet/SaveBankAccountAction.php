@@ -7,6 +7,7 @@ namespace App\Actions\Wallet;
 use App\Models\Seller;
 use App\Models\SellerAccount;
 use App\Models\SellerBankAccount;
+use App\Support\BankAccountNumber;
 
 /**
  * A store saving its own bank details. Input is validated by the screen.
@@ -25,7 +26,7 @@ final class SaveBankAccountAction
 
         $account->fill([
             'account_holder' => trim($details['account_holder']),
-            'account_number' => preg_replace('/\s+/', '', $details['account_number']),
+            'account_number' => BankAccountNumber::clean($details['account_number']),
             'ifsc' => strtoupper(trim($details['ifsc'])),
             'bank_name' => trim($details['bank_name']),
             'branch' => ($branch = trim((string) ($details['branch'] ?? ''))) === '' ? null : $branch,

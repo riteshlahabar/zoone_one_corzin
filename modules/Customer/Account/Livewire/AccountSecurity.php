@@ -6,6 +6,7 @@ namespace Modules\Customer\Account\Livewire;
 
 use App\Actions\Account\ChangeAccountPasswordAction;
 use App\Actions\Account\SignOutOtherSessionsAction;
+use App\Livewire\Concerns\ExplainsClearedPasswords;
 use App\Livewire\Concerns\ThrottlesPasswordChecks;
 use App\Models\User;
 use App\Repositories\Contracts\AccountSessionRepositoryContract;
@@ -35,6 +36,7 @@ use Throwable;
 #[Title('Security — ZOONE ONE')]
 final class AccountSecurity extends Component
 {
+    use ExplainsClearedPasswords;
     use FocusesFirstInvalidField;
     use ThrottlesPasswordChecks;
 
@@ -75,6 +77,7 @@ final class AccountSecurity extends Component
                 'passwordConfirmation.required' => 'Repeat the new password to confirm it.',
             ], ['currentPassword', 'password', 'passwordConfirmation']));
         } catch (Throwable $e) {
+            $this->explainClearedPasswords($e, 'password', $this->password);
             $this->clearPasswords();
 
             throw $e;
