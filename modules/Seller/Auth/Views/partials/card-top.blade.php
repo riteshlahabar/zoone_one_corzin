@@ -1,8 +1,9 @@
-{{-- Card heading and the two tabs. The tabs are links: each is its own route. --}}
+{{-- Card heading and the two tabs. The tabs are links: each is its own route.
+     A screen that is neither tab passes its own heading and intro. --}}
 <div class="cardtop">
     <div>
-        <h2>{{ $active === 'login' ? 'Welcome back' : 'Join the ZOONE ONE partner network' }}</h2>
-        <p>{{ $active === 'login' ? 'Sign in to manage your business on ZOONE ONE.' : 'Create your owner account to register and manage your business.' }}</p>
+        <h2>{{ $heading ?? ($active === 'login' ? 'Welcome back' : 'Join the ZOONE ONE partner network') }}</h2>
+        <p>{{ $intro ?? ($active === 'login' ? 'Sign in to manage your business on ZOONE ONE.' : 'Create your owner account to register and manage your business.') }}</p>
     </div>
     <span class="secure">♢ Secure access</span>
 </div>

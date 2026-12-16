@@ -6340,9 +6340,21 @@ Earlier in this session (still valid): KYC review, categories, revenue model/sub
 ### Open (need your decision; nothing changed)
 
 1. Seller registration OTP is a fixed code (123456) until an SMS provider is connected — anyone can register any mobile number.
-2. No "forgot password" flow for sellers (button shows a notice only) or customers.
+2. ~~No "forgot password" flow.~~ Sellers: done 16-12-2026 (see the last section). Customers: no password reset, but emailed-code sign-in exists at `/login/code` — but its email cannot render (`LoginOtpMail` and the admin `TestMail` load a markdown template with `view:` instead of `markdown:`), so no sign-in code is delivered. Found 16-12-2026, not changed.
 3. Header search is a placeholder.
 4. Blocked customers see "credentials do not match" (no "account blocked" message) — keep or change?
 5. Earlier: the 4 pending decisions, Razorpay test keys, delivery management (point 83).
 
 Full suite: 1089 passed, 0 failed.
+
+---
+
+## Seller forgot password (16-12-2026)
+
+- `/seller/login` → "Forgot password?" → `/seller/forgot-password` (guests only): registered email → emailed six-digit code → code + new password + confirmation → back to the login with a success message. No automatic sign-in.
+- Active seller accounts only, whatever the store's approval status — the same accounts the seller login accepts. Unknown, customer, admin and blocked addresses see the same screen and get no mail. A reset never reactivates an account.
+- Code: random, hashed, 10 minutes, single use, 5 wrong tries. Kept in the cache, apart from the sign-in codes in `email_otps`, so neither works as the other. No schema change. The standing code for test accounts does not apply.
+- Limits per hour: 5 requests and 10 code entries per email; 20 and 40 per connection.
+- After a reset: new password, "remember me" cancelled, and all the seller's signed-in sessions ended (database session driver).
+- Needs SMTP in Admin → Mail settings to deliver. Until then no code arrives; with `MAIL_MAILER=log` the whole mail, code included, is written to the log file.
+- Tests: `tests/Smoke/SellerForgotPasswordSmokeTest.php`, `tests/Smoke/SellerForgotPasswordSecuritySmokeTest.php`.

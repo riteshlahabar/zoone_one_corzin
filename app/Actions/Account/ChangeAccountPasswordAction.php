@@ -7,8 +7,8 @@ namespace App\Actions\Account;
 use App\Models\User;
 
 /**
- * Sets a new password on an account whose current one has already been proved
- * by the caller's `current_password` rule.
+ * Sets a new password on an account the caller has already proved: with a
+ * `current_password` rule, or with a mailed password reset code.
  *
  * Separate from UpdateAccountDetailsAction because it is a separate decision:
  * a failed password change must not silently discard a name correction, and a

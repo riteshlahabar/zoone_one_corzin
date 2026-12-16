@@ -6,43 +6,22 @@ namespace Modules\Seller\Auth\Livewire\Concerns;
 
 use App\Enums\UserRole;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /**
- * Field rules, per-field messages and the scroll-to-first-invalid dispatch
- * for the vendor registration form, kept apart from its flow.
+ * Field rules and per-field messages for the vendor registration form, kept
+ * apart from its flow.
  */
 trait ValidatesRegistration
 {
+    use FocusesFirstInvalidField;
+
+    /** Also what a password reset accepts. */
+    public const PASSWORD_RULES = ['required', 'string', 'min:8'];
+
     /** On-screen order, for the scroll-to-first-invalid rule. */
     private const FIELD_ORDER = [
         'ownerName', 'phone', 'email', 'password', 'acceptTerms', 'otp',
     ];
-
-    /**
-     * Validate, then name the first invalid field in on-screen order — not the
-     * first the validator happens to report, which is rule order.
-     *
-     * @param  array<string, mixed>  $rules
-     */
-    private function validateAndFocus(array $rules): void
-    {
-        try {
-            $this->validate($rules, $this->messages());
-        } catch (ValidationException $e) {
-            $this->setErrorBag($e->validator->errors());
-
-            foreach (self::FIELD_ORDER as $field) {
-                if ($this->getErrorBag()->has($field)) {
-                    $this->dispatch('crud-focus-invalid', field: $field);
-
-                    break;
-                }
-            }
-
-            throw $e;
-        }
-    }
 
     /** @return array<string, mixed> */
     private function rules(): array
@@ -55,7 +34,7 @@ trait ValidatesRegistration
             'phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/',
                 Rule::unique('users', 'phone')->where('role', UserRole::Seller->value)],
             'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => self::PASSWORD_RULES,
             'acceptTerms' => ['accepted'],
         ];
     }

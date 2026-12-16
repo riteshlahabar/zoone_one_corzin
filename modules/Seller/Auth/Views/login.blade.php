@@ -2,7 +2,9 @@
 <section class="card">
     @include('seller-auth::partials.card-top', ['active' => 'login'])
 
-    <div class="notice" id="forgot-notice">Password recovery is not available online yet. Contact ZOONE ONE support to reset your password.</div>
+    @if (session('success'))
+        <div class="notice show" role="status">{{ session('success') }}</div>
+    @endif
 
     <form class="form active" wire:submit="submit" novalidate>
         <div class="field">
@@ -23,7 +25,7 @@
         </div>
 
         <div class="forgot">
-            <button type="button" onclick="document.getElementById('forgot-notice').classList.add('show')">Forgot password?</button>
+            <a class="backlink" href="{{ route('seller.password.forgot') }}">Forgot password?</a>
         </div>
 
         <button class="primary" type="submit" wire:loading.attr="disabled">Sign in to Vendor Portal &nbsp; →</button>

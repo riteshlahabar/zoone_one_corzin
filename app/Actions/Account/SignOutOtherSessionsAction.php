@@ -10,8 +10,8 @@ use Illuminate\Support\Str;
 
 /**
  * Ends every signed-in session of an account except the one making the
- * request. The caller has already proved the password with a
- * `current_password` rule.
+ * request. The caller has already proved who is asking: with a
+ * `current_password` rule, or with a mailed password reset code.
  *
  * Two things happen, because a session row is not the only way back in:
  *   - the other `sessions` rows are deleted, which signs those browsers out

@@ -7,6 +7,7 @@ use Modules\Seller\Account\Http\Controllers\KycDocumentController;
 use Modules\Seller\Account\Livewire\AccountProfileForm;
 use Modules\Seller\Account\Livewire\KycDocuments;
 use Modules\Seller\Auth\Livewire\ApprovalStatus;
+use Modules\Seller\Auth\Livewire\ForgotPassword;
 use Modules\Seller\Auth\Livewire\Login;
 use Modules\Seller\Auth\Livewire\Register;
 use Modules\Seller\Booking\Livewire\BookingDetail;
@@ -52,7 +53,7 @@ use Modules\Seller\Wallet\Livewire\WithdrawalList;
  * Seller panel. Prefixed /seller and named seller.* by SellerServiceProvider.
  *
  * Three layers of gate, outside in:
- *   guest        — the login screen only
+ *   guest        — login, registration and password reset
  *   seller.role  — a signed-in, active seller account
  *   seller.approved — a store that may actually trade
  *
@@ -64,7 +65,7 @@ use Modules\Seller\Wallet\Livewire\WithdrawalList;
  */
 
 /*
- * Both doors are `guest`-only: a signed-in seller has no business on either,
+ * All three are `guest`-only: a signed-in seller has no business on any,
  * and the middleware sends them to the panel instead.
  *
  * Register creates the account at UserRole::Seller with the store Pending, so
@@ -85,6 +86,7 @@ Route::post('razorpay/webhook', RazorpayWebhookController::class)
 Route::middleware('guest')->group(function (): void {
     Route::get('login', Login::class)->name('login');
     Route::get('register', Register::class)->name('register');
+    Route::get('forgot-password', ForgotPassword::class)->name('password.forgot');
 });
 
 /*
