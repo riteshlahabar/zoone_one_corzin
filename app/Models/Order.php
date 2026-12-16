@@ -9,6 +9,7 @@ use App\Enums\LedgerHoldStatus;
 use App\Enums\OrderStatus;
 use App\Enums\RefundRequestStatus;
 use App\Models\Concerns\EarnsCommission;
+use App\Models\Concerns\HasProductRefunds;
 use App\Models\Concerns\StoresRupees;
 use App\Observers\OrderLedgerObserver;
 use App\Support\Money;
@@ -43,6 +44,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Order extends Model
 {
     use EarnsCommission;
+    use HasProductRefunds;
     use StoresRupees;
 
     /** When its commission is earned (EarnsCommission). */
@@ -59,6 +61,10 @@ class Order extends Model
         'discount_paise' => 'discount',
         // Computed by EarnsCommission::withShown(): empty where nothing was earned.
         'shown_commission_paise' => 'shown_commission',
+        // Selected by the order lists (NetOfRefunds::LIST_COLUMNS), not stored.
+        'refunded_paise' => 'refunded_rupees',
+        'net_commission_paise' => 'net_commission_rupees',
+        'net_payout_paise' => 'net_payout_rupees',
     ];
 
     /**

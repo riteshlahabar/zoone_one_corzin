@@ -47,8 +47,9 @@ final class EarningsStatement extends DataTable
                 Column::number('lines_count', 'Items'),
                 Column::money('items_total_paise', 'Sale')->sortable(),
                 Column::money('discount_paise', 'Your coupon')->sortable(),
-                Column::money('commission_total_paise', 'Commission')->sortable(),
-                Column::money('seller_payout_paise', 'You earned')->sortable(),
+                Column::money('refunded_paise', 'Refunded')->sortable(),
+                Column::money('net_commission_paise', 'Commission')->sortable(),
+                Column::money('net_payout_paise', 'You earned')->sortable(),
             ])
             ->filters([
                 // The window a seller actually reconciles: a calendar month,

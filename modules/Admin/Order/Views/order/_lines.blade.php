@@ -17,10 +17,14 @@
             </tr>
         </thead>
         <tbody>
+            @php $refund = $order->refundGiven(); @endphp
             @foreach ($order->lines as $line)
                 <tr>
                     <td>
                         {{ $line->item_name }}
+                        @if ($refunded = $refund?->line($line))
+                            <span class="badge badge-light-danger d-inline-block">Refunded &times; {{ $refunded->qty }}: {{ $refunded->amount()->format() }}</span>
+                        @endif
                         @if ($line->sku)
                             <span class="f-light f-12 d-block">{{ $line->sku }}</span>
                         @endif
@@ -64,6 +68,13 @@
                 <td class="text-end f-w-600">{{ $order->grandTotal()->format() }}</td>
                 <td></td>
             </tr>
+            @if ($refund)
+                <tr>
+                    <td colspan="4" class="text-end text-danger">Refunded{{ $refund->deliveryFee->isZero() ? '' : ', delivery included' }}</td>
+                    <td class="text-end text-danger">&minus; {{ $order->refundedAmount()->format() }}</td>
+                    <td></td>
+                </tr>
+            @endif
         </tfoot>
     </table>
 </div>

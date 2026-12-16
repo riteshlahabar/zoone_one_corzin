@@ -58,9 +58,14 @@ final class RazorpayGateway implements PaymentGateway
             );
     }
 
-    public function refund(Payment $payment): GatewayRefund
+    /**
+     * Several store orders share one Razorpay payment, so the key names our own
+     * payment row too: a retry after a timeout gets the first refund back.
+     */
+    public function refund(Payment $payment, int $amountPaise): GatewayRefund
     {
-        $refund = $this->client->refund((string) $payment->gateway_payment_id, (int) $payment->amount_paise);
+        $paymentId = (string) $payment->gateway_payment_id;
+        $refund = $this->client->refund($paymentId, $amountPaise, "refund-{$paymentId}-{$payment->id}");
 
         return new GatewayRefund(gatewayRefundId: $refund['id'], amountPaise: $refund['amount']);
     }

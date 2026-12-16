@@ -127,7 +127,7 @@ final class ReturnStreakSmokeTest extends TestCase
         );
         $this->assertSame(0, $this->streak());
 
-        app(ApproveRefundRequestAction::class)->handle($request, $order->grandTotal(), $this->marketplaceAdmin);
+        app(ApproveRefundRequestAction::class)->handle($request, $this->marketplaceAdmin);
         $this->assertSame(1, $this->streak());
     }
 

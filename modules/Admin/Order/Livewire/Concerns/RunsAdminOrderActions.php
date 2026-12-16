@@ -12,6 +12,7 @@ use App\Enums\OrderStatus;
 use App\Exceptions\OrderTransitionDeniedException;
 use App\Exceptions\PaymentFailedException;
 use App\Models\Order;
+use App\Payment\Exceptions\GatewayRefusedException;
 use App\StateMachine\OrderStateMachine;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -123,6 +124,8 @@ trait RunsAdminOrderActions
             session()->flash('success', $success);
         } catch (OrderTransitionDeniedException|PaymentFailedException $e) {
             session()->flash('error', $e->getMessage());
+        } catch (GatewayRefusedException $e) {
+            session()->flash('error', "The online refund did not go through. Nothing has changed, so you can try again. ({$e->getMessage()})");
         }
 
         $this->redirectRoute('admin.order.show', ['id' => $this->orderId], navigate: true);

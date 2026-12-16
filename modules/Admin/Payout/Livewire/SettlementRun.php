@@ -13,6 +13,7 @@ use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
 use App\Models\Booking;
 use App\Models\Order;
+use App\Models\PayoutLine;
 use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\IstDate;
@@ -169,11 +170,11 @@ class SettlementRun extends ResourceForm
         return app(UnsettledSales::class)->in($sellerId, $period);
     }
 
-    /** What the preview adds up to — the same column BuildSettlementAction sums. */
+    /** What the preview adds up to — the same figure BuildSettlementAction sums. */
     public function previewNet(): Money
     {
         return Money::fromPaise(
-            (int) $this->preview()->sum('seller_payout_paise'),
+            (int) $this->preview()->sum(fn (Order|Booking $sale): int => PayoutLine::attributesFrom($sale)['net_paise']),
         );
     }
 

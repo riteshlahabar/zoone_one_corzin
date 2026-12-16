@@ -8,7 +8,7 @@
                 {{ $refundRequest->request_type->label() }} &middot; {{ $refundRequest->reason->label() }},
                 raised {{ \App\Support\IstDate::dateTime($refundRequest->created_at) }} IST.
                 @if ($refundRequest->approvedAmount())
-                    {{ $refundRequest->approvedAmount()->format() }} refunded.
+                    {{ $refundRequest->approvedAmount()->format() }} refunded for {{ $order->refundGiven()?->products() }}.
                 @endif
                 @if ($refundRequest->decision_note)
                     <br>{{ $refundRequest->decision_note }}

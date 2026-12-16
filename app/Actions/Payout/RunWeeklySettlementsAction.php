@@ -46,7 +46,10 @@ final class RunWeeklySettlementsAction
 
             $period = SettlementPeriod::between($start->format('Y-m-d'), $end->format('Y-m-d'));
 
-            if ((int) $this->sales->in((int) $store->id, $period)->sum('seller_payout_paise') < self::MINIMUM_PAISE) {
+            $net = $this->sales->in((int) $store->id, $period)
+                ->sum(fn (Order|Booking $sale): int => PayoutLine::attributesFrom($sale)['net_paise']);
+
+            if ($net < self::MINIMUM_PAISE) {
                 $result['skipped']++;
 
                 return;

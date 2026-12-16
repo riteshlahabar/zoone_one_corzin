@@ -30,8 +30,9 @@ final class CompletedOrders extends OrderQueue
             ->columns([
                 ...$this->sharedColumns(),
                 Column::badge('status', 'Outcome')->sortable(),
-                Column::money('commission_total_paise', 'Commission')->sortable(),
-                Column::money('seller_payout_paise', 'Your earnings')->sortable(),
+                Column::money('refunded_paise', 'Refunded')->sortable(),
+                Column::money('net_commission_paise', 'Commission')->sortable(),
+                Column::money('net_payout_paise', 'Your earnings')->sortable(),
                 Column::dateTime('delivered_at', 'Delivered')->sortable(),
             ])
             ->filters([

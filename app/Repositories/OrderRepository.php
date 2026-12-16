@@ -21,7 +21,7 @@ final class OrderRepository implements OrderRepositoryContract
     public function query(): Builder
     {
         return Order::query()
-            ->withShown(['commission_total' => 'shown_commission'])
+            ->withShown(['shown_commission' => NetOfRefunds::column(NetOfRefunds::COMMISSION_TOTAL)])
             ->with([
                 'seller:id,seller_account_id,is_published,store_name',
                 'customer:id,name,phone',
@@ -29,7 +29,8 @@ final class OrderRepository implements OrderRepositoryContract
             // The admin list shows a line count per row, and it is this
             // query's only caller: counted here it is one aggregate, counted
             // in the view it is one query per row.
-            ->withCount('lines');
+            ->withCount('lines')
+            ->selectRaw(NetOfRefunds::LIST_COLUMNS);
     }
 
     public function find(int $id): ?Order
@@ -53,6 +54,7 @@ final class OrderRepository implements OrderRepositoryContract
                 // normal case, so it is a null check on a loaded relation
                 // rather than a query the screen runs every time.
                 'payoutLine:id,payout_id,order_id',
+                'refundRequest.lines',
             ])
             ->find($id);
     }
@@ -60,7 +62,7 @@ final class OrderRepository implements OrderRepositoryContract
     public function findForSeller(int $id, int $sellerId): ?Order
     {
         return Order::query()
-            ->with(['customer:id,name,phone', 'lines'])
+            ->with(['customer:id,name,phone', 'lines', 'refundRequest.lines'])
             ->forSeller($sellerId)
             ->whereKey($id)
             ->first();
@@ -69,7 +71,7 @@ final class OrderRepository implements OrderRepositoryContract
     public function findForCustomer(int $id, int $customerId): ?Order
     {
         return Order::query()
-            ->with(['seller:id,seller_account_id,is_published,store_name,phone,address_line,city,pincode', ...self::LINE_PHOTOS, 'statusEvents'])
+            ->with(['seller:id,seller_account_id,is_published,store_name,phone,address_line,city,pincode', ...self::LINE_PHOTOS, 'statusEvents', 'refundRequest.lines'])
             ->forCustomer($customerId)
             ->whereKey($id)
             ->first();
@@ -80,6 +82,7 @@ final class OrderRepository implements OrderRepositoryContract
         return Order::query()
             ->with(['seller:id,seller_account_id,is_published,store_name,slug'])
             ->withCount('lines')
+            ->selectRaw(NetOfRefunds::LIST_COLUMNS)
             ->forCustomer($customerId)
             ->orderByDesc('id');
     }
@@ -131,6 +134,7 @@ final class OrderRepository implements OrderRepositoryContract
     {
         return $this->sellerQuery($sellerId)
             ->whereIn('status', OrderStatus::settledValues())
+            ->selectRaw(NetOfRefunds::LIST_COLUMNS)
             ->orderByDesc('placed_at');
     }
 
@@ -143,6 +147,7 @@ final class OrderRepository implements OrderRepositoryContract
         return Order::query()
             ->with(['customer:id,name'])
             ->withCount('lines')
+            ->selectRaw(NetOfRefunds::LIST_COLUMNS)
             ->forSeller($sellerId)
             ->payoutEligible()
             ->orderByDesc('delivered_at');
@@ -164,10 +169,11 @@ final class OrderRepository implements OrderRepositoryContract
             ->selectRaw(
                 'count(*) as orders_count, '
                 // Rupee columns summed exactly, returned as paise for EarningsTotals.
-                .'round(coalesce(sum(items_total - discount), 0) * 100) as gross_paise, '
-                .'round(coalesce(sum(commission_total), 0) * 100) as commission_paise, '
+                // A refunded product is in none of them.
+                .'round(coalesce(sum('.NetOfRefunds::SALE.'), 0) * 100) as gross_paise, '
+                .'round(coalesce(sum('.NetOfRefunds::COMMISSION_TOTAL.'), 0) * 100) as commission_paise, '
                 .'round(coalesce(sum(delivery_fee), 0) * 100) as delivery_paise, '
-                .'round(coalesce(sum(seller_payout), 0) * 100) as net_paise'
+                .'round(coalesce(sum('.NetOfRefunds::SELLER_PAYOUT.'), 0) * 100) as net_paise'
             )
             ->first();
 
@@ -185,6 +191,8 @@ final class OrderRepository implements OrderRepositoryContract
         DateTimeInterface $to,
     ): Builder {
         return Order::query()
+            // A settlement is net of refunded products (Order::netPayout).
+            ->with(['lines', 'refundRequest.lines'])
             ->forSeller($sellerId)
             ->payoutEligible()
             ->where('delivered_at', '>=', $from)

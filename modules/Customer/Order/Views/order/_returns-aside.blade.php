@@ -1,13 +1,12 @@
 {{--
     Side column: the request journey, the refund summary (live while choosing,
-    the stored requested amount once raised) and the return policy the seller
+    the raised request's own once there is one) and the return policy the seller
     wrote — per item where set, else the store's.
-    Expects: $order, $refundRequest, $summary, $windowDays, $closesAt
+    Expects: $order, $refundRequest, $quote, $windowDays, $closesAt
 --}}
 @php
-    $requested = $refundRequest?->requestedAmount();
-    $count = $refundRequest ? $refundRequest->lines->count() : $summary['count'];
-    $value = $refundRequest ? ($requested ?? \App\Support\Money::zero()) : \App\Support\Money::fromPaise($summary['paise']);
+    $count = count($quote?->lines ?? []);
+    $total = $refundRequest?->approvedAmount() ?? $quote?->amount ?? \App\Support\Money::zero();
     $itemPolicies = $order->lines->filter(fn ($line) => filled($line->item?->return_policy));
 @endphp
 <aside>
@@ -26,9 +25,18 @@
         <h2>Refund summary</h2>
         <p class="sub">From the prices charged on this order</p>
         <div class="sumrow"><span>Selected items</span><b>{{ $count }} {{ Str::plural('item', $count) }}</b></div>
-        <div class="sumrow"><span>Selected item value</span><b>{{ $value->format() }}</b></div>
-        <div class="sumtotal"><span>Estimated item value</span><span>{{ $value->format() }}</span></div>
-        <div class="hint" style="margin-top:10px">Final eligible refund may vary after review, up to the order total of {{ $order->grandTotal()->format() }}.</div>
+        @foreach ($quote?->lines ?? [] as $chosen)
+            <div class="sumrow"><span>{{ $chosen->name }} &times; {{ $chosen->qty }}</span><b>{{ $chosen->amount()->format() }}</b></div>
+        @endforeach
+        @if ($quote && ! $quote->deliveryFee->isZero())
+            <div class="sumrow"><span>Delivery</span><b>{{ $quote->deliveryFee->format() }}</b></div>
+        @endif
+        <div class="sumtotal"><span>{{ match ($refundRequest?->status) {
+            null, \App\Enums\RefundRequestStatus::Pending => 'Refund if approved',
+            \App\Enums\RefundRequestStatus::Approved => 'Refunded',
+            default => 'Amount asked for',
+        } }}</span><span>{{ $total->format() }}</span></div>
+        <div class="hint" style="margin-top:10px">You get back what you paid for each chosen product, after any coupon. Your other products are not affected. The delivery charge comes back only when the whole order is refunded.</div>
     </div>
 
     <div class="panel">

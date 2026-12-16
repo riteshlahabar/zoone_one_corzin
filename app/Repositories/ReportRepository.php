@@ -44,8 +44,8 @@ final class ReportRepository implements ReportRepositoryContract
     ): SalesTotals {
         $row = $this->inVertical($this->delivered(Order::query(), $from, $to), $businessType)
             ->selectRaw('COUNT(*) as orders_count')
-            ->selectRaw('ROUND(COALESCE(SUM(grand_total), 0) * 100) as gmv_paise')
-            ->selectRaw('ROUND(COALESCE(SUM(commission_total), 0) * 100) as commission_paise')
+            ->selectRaw('ROUND(COALESCE(SUM('.NetOfRefunds::GRAND_TOTAL.'), 0) * 100) as gmv_paise')
+            ->selectRaw('ROUND(COALESCE(SUM('.NetOfRefunds::COMMISSION_TOTAL.'), 0) * 100) as commission_paise')
             ->first();
 
         return SalesTotals::fromAggregate($row);
@@ -77,7 +77,7 @@ final class ReportRepository implements ReportRepositoryContract
 
         return $this->delivered(Order::query(), $from, $to)
             ->toBase()
-            ->selectRaw('delivered_at, ROUND(grand_total * 100) as grand_total_paise, ROUND(commission_total * 100) as commission_total_paise')
+            ->selectRaw('delivered_at, ROUND('.NetOfRefunds::GRAND_TOTAL.' * 100) as grand_total_paise, ROUND('.NetOfRefunds::COMMISSION_TOTAL.' * 100) as commission_total_paise')
             ->get()
             ->concat($bookings);
     }

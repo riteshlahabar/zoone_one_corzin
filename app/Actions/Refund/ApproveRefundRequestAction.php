@@ -4,100 +4,163 @@ declare(strict_types=1);
 
 namespace App\Actions\Refund;
 
-use App\Actions\Order\RefundOrderAction;
+use App\Actions\Order\MarkOrderRefundedAction;
+use App\Actions\Payment\RecordPaymentRefundAction;
+use App\Actions\Payment\SendGatewayRefundAction;
+use App\Actions\Wallet\RecordOrderRefundAction;
 use App\Enums\OrderActor;
+use App\Enums\OrderStatus;
 use App\Enums\RefundRequestStatus;
 use App\Exceptions\OrderTransitionDeniedException;
 use App\Exceptions\PaymentFailedException;
 use App\Exceptions\RefundBlockedException;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\RefundRequest;
 use App\Models\User;
+use App\Payment\Data\GatewayRefund;
+use App\Payment\Exceptions\GatewayRefusedException;
 use App\Support\IstDate;
-use App\Support\Money;
+use App\Support\Refund\RefundQuote;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
- * An admin approving a refund request, in full or in part.
+ * An admin approving a refund request. Refunds work product by product: what
+ * was paid for the requested products goes back, worked out by RefundQuote,
+ * and no other product, order or store is touched. Nobody types an amount.
  *
- * The amount is integer paise, above zero and at most the order's grand
- * total. The order then moves to Refunded through RefundOrderAction as
- * OrderActor::System — the only actor TransitionTable lets refund a delivered
- * order — with the admin recorded as the person behind it.
+ * When the request is the whole order, the order becomes Refunded and its
+ * delivery fee goes back too. Otherwise it stays Delivered.
  *
- * Two refusals worth knowing:
- *  - an order already settled to the store cannot be refunded here, because
- *    that payout cannot be unwound by a status change;
- *  - an online payment refunds whole (the gateway has no amount argument), so
- *    a partial approval is refused when a captured payment exists.
+ * The gateway is called outside the database transaction and under
+ * RefundRequestLock. If it refuses, nothing is written and the request can be
+ * approved again; the gateway's idempotency key keeps a retry to one refund.
  *
- * No stock is restored: returned goods may be damaged, so the store re-counts.
+ * An order already settled to the store is refused: that payout cannot be
+ * unwound here. No stock is restored: returned goods may be damaged, so the
+ * store re-counts.
  */
 final class ApproveRefundRequestAction
 {
-    public function __construct(private readonly RefundOrderAction $refundOrder) {}
-
-    /**
-     * The single amount an order paid online can be refunded: the whole
-     * payment. Null for a cash order, where any amount up to the total may be
-     * approved. The review screen reads it too, so it states this same rule.
-     */
-    public function onlyAmountFor(Order $order): ?Money
-    {
-        $payment = $order->capturedPayment()->first();
-
-        return $payment === null ? null : Money::fromPaise((int) $payment->amount_paise);
-    }
+    public function __construct(
+        private readonly RefundRequestLock $lock,
+        private readonly SendGatewayRefundAction $send,
+        private readonly RecordPaymentRefundAction $recordPayment,
+        private readonly MarkOrderRefundedAction $markRefunded,
+        private readonly RecordOrderRefundAction $reverseEarning,
+    ) {}
 
     /**
      * @throws RefundBlockedException
      * @throws OrderTransitionDeniedException
      * @throws PaymentFailedException
      */
-    public function handle(RefundRequest $request, Money $amount, User $admin, ?string $note = null): RefundRequest
+    public function handle(RefundRequest $request, User $admin, ?string $note = null): RefundRequest
     {
-        return DB::transaction(function () use ($request, $amount, $admin, $note): RefundRequest {
-            $locked = RefundRequest::query()->lockForUpdate()->findOrFail($request->getKey());
+        return $this->lock->run($request, function () use ($request, $admin, $note): RefundRequest {
+            $current = RefundRequest::query()->with(['lines', 'order.lines'])->findOrFail($request->getKey());
+            $order = $current->order;
 
-            if (! $locked->isPending()) {
-                throw RefundBlockedException::alreadyDecided();
+            $this->assertApprovable($current, $order);
+
+            $quote = RefundQuote::for($order, $current);
+
+            if ($quote->amount->toPaise() <= 0) {
+                throw RefundBlockedException::nothingToRefund();
             }
 
-            $order = $locked->order()->firstOrFail();
-            $paise = $amount->toPaise();
+            $payment = $order->capturedPayment()->first();
+            $sent = $payment === null ? null : $this->sendBack($payment, $quote);
 
-            if ($paise <= 0 || $paise > (int) $order->grand_total_paise) {
-                throw RefundBlockedException::amountOutOfRange();
+            try {
+                return DB::transaction(fn (): RefundRequest => $this->record($current, $order, $quote, $payment, $sent, $admin, $note));
+            } catch (Throwable $e) {
+                if ($sent !== null) {
+                    Log::critical('Refund sent but not recorded; approve the request again.', [
+                        'refund_request' => $current->id, 'gateway_refund' => $sent->gatewayRefundId, 'error' => $e->getMessage(),
+                    ]);
+                }
+
+                throw $e;
             }
-
-            if ($order->payoutLine()->exists()) {
-                throw RefundBlockedException::alreadySettled();
-            }
-
-            $onlyAmount = $this->onlyAmountFor($order);
-
-            if ($onlyAmount !== null && $paise !== $onlyAmount->toPaise()) {
-                throw RefundBlockedException::partialOnlinePayment();
-            }
-
-            $note = trim((string) $note);
-
-            $locked->forceFill([
-                'status' => RefundRequestStatus::Approved->value,
-                'approved_paise' => $paise,
-                'decision_note' => $note === '' ? null : mb_substr($note, 0, 1000),
-                'decided_by' => $admin->getKey(),
-                'decided_at' => IstDate::now(),
-            ])->save();
-
-            $this->refundOrder->handle(
-                $order,
-                OrderActor::System,
-                $admin,
-                'Refund request approved: '.$amount->format(),
-            );
-
-            return $locked->refresh();
         });
+    }
+
+    private function assertApprovable(RefundRequest $request, Order $order): void
+    {
+        if (! $request->isPending()) {
+            throw RefundBlockedException::alreadyDecided();
+        }
+
+        if ($order->status !== OrderStatus::Delivered) {
+            throw RefundBlockedException::orderNotDelivered();
+        }
+
+        if ($order->payoutLine()->exists()) {
+            throw RefundBlockedException::alreadySettled();
+        }
+    }
+
+    private function sendBack(Payment $payment, RefundQuote $quote): GatewayRefund
+    {
+        try {
+            return $this->send->handle($payment, $quote->amount->toPaise());
+        } catch (GatewayRefusedException $e) {
+            Log::warning('Gateway refused a product refund.', ['payment' => $payment->id, 'error' => $e->getMessage()]);
+
+            throw RefundBlockedException::gatewayRefused($e->getMessage());
+        }
+    }
+
+    private function record(
+        RefundRequest $request,
+        Order $order,
+        RefundQuote $quote,
+        ?Payment $payment,
+        ?GatewayRefund $sent,
+        User $admin,
+        ?string $note,
+    ): RefundRequest {
+        $locked = RefundRequest::query()->lockForUpdate()->findOrFail($request->getKey());
+
+        if (! $locked->isPending()) {
+            throw RefundBlockedException::alreadyDecided();
+        }
+
+        $note = trim((string) $note);
+
+        $locked->forceFill([
+            'status' => RefundRequestStatus::Approved->value,
+            'approved_paise' => $quote->amount->toPaise(),
+            'decision_note' => $note === '' ? null : mb_substr($note, 0, 1000),
+            'decided_by' => $admin->getKey(),
+            'decided_at' => IstDate::now(),
+        ])->save();
+
+        $this->alignLines($request, $quote);
+
+        if ($payment !== null && $sent !== null) {
+            $this->recordPayment->handle($payment, $sent, $quote->wholeOrder);
+        }
+
+        // Refunded reverses the store's whole entry (OrderLedgerObserver).
+        $quote->wholeOrder
+            ? $this->markRefunded->handle($order, OrderActor::System, $admin, 'Refund request approved: '.$quote->amount->format())
+            : $this->reverseEarning->handle($order, $quote);
+
+        return $locked->refresh();
+    }
+
+    /** A request raised before coupon shares were taken off holds an older price. */
+    private function alignLines(RefundRequest $request, RefundQuote $quote): void
+    {
+        $amounts = collect($quote->lines)->pluck('amountPaise', 'orderLineId');
+
+        foreach ($request->lines as $line) {
+            $line->amount_paise = $amounts[(int) $line->order_line_id];
+            $line->save();
+        }
     }
 }

@@ -82,9 +82,19 @@ class Payment extends Model
         return $this->status->isPaid();
     }
 
+    /**
+     * Captured, and nothing sent back yet. A payment refunded for some returned
+     * products stays Paid with refunded_at set, and is not refunded again.
+     */
     public function isRefundable(): bool
     {
-        return $this->status->isRefundable();
+        return $this->status->isRefundable() && $this->refunded_at === null;
+    }
+
+    /** Part of the money went back (returned products); the rest stands. */
+    public function isPartRefunded(): bool
+    {
+        return $this->isPaid() && $this->refunded_at !== null;
     }
 
     #[Scope]

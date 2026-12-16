@@ -68,7 +68,7 @@
         </div>
 
         <small class="form-text f-light mb-0">
-            Each figure is the one saved when the order or booking was placed, never worked out again, so
+            Each figure is the one saved when the order or booking was placed, less any refunded product, so
             this total is exactly what the store’s earnings statement already shows.
         </small>
     @endif

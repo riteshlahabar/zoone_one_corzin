@@ -26,6 +26,9 @@
                         <span class="badge badge-light-{{ $payment->status->colour() }}">
                             {{ $payment->status->label() }}
                         </span>
+                        @if ($payment->isPartRefunded())
+                            <span class="text-danger f-12 d-block">{{ $order->refundedAmount()->format() }} refunded</span>
+                        @endif
                         @if ($payment->failure_reason)
                             <span class="f-light f-12 d-block">{{ $payment->failure_reason }}</span>
                         @endif

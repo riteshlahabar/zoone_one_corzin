@@ -49,10 +49,14 @@
                                 {{-- Every value here is the snapshot taken at placement, not
                                      today's catalog: a later price edit must never rewrite
                                      what the customer was actually charged. --}}
+                                @php $refund = $order->refundGiven(); @endphp
                                 @foreach ($order->lines as $line)
                                     <tr>
                                         <td>
                                             {{ $line->item_name }}
+                                            @if ($refunded = $refund?->line($line))
+                                                <span class="badge badge-light-danger d-inline-block">Refunded &times; {{ $refunded->qty }}: {{ $refunded->amount()->format() }}</span>
+                                            @endif
                                             @if ($line->sku)
                                                 <span class="f-light f-12 d-block">{{ $line->sku }}</span>
                                             @endif
@@ -87,6 +91,12 @@
                                     <td colspan="4" class="text-end f-w-600">Customer paid</td>
                                     <td class="text-end f-w-600">{{ $order->grandTotal()->format() }}</td>
                                 </tr>
+                                @if ($refund)
+                                    <tr>
+                                        <td colspan="4" class="text-end text-danger">Refunded{{ $refund->deliveryFee->isZero() ? '' : ', delivery included' }}</td>
+                                        <td class="text-end text-danger">&minus; {{ $order->refundedAmount()->format() }}</td>
+                                    </tr>
+                                @endif
                             </tfoot>
                         </table>
                     </div>
@@ -193,10 +203,20 @@
                         <span class="f-light">ZooneOne commission</span>
                         <span>&minus; {{ $order->commissionTotal()->format() }}</span>
                     </div>
+                    @if ($part = $order->partRefund())
+                        <div class="d-flex justify-content-between text-danger">
+                            <span>Refunded products</span>
+                            <span>&minus; {{ $part->amount->format() }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-danger">
+                            <span>Commission given back</span>
+                            <span>{{ $part->commission->format() }}</span>
+                        </div>
+                    @endif
                     <hr class="my-2">
                     <div class="d-flex justify-content-between f-w-600">
-                        <span>Payout</span>
-                        <span>{{ $order->sellerPayout()->format() }}</span>
+                        <span>Payout{{ $part ? ' after refund' : '' }}</span>
+                        <span>{{ $order->netPayout()->format() }}</span>
                     </div>
                     <p class="f-light f-12 mb-0 mt-3">
                         @if ($order->isPayoutEligible())

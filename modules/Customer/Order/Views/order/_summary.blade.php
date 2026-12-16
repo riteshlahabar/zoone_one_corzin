@@ -28,6 +28,12 @@
         </div>
     @endunless
     <div class="sumrow total"><span>Order total</span><strong>{{ $order->grandTotal() }}</strong></div>
+    @if ($refund = $order->refundGiven())
+        <div class="sumrow">
+            <span>Refunded for {{ $refund->products() }}</span>
+            <b>&minus; {{ $order->refundedAmount() }}</b>
+        </div>
+    @endif
 
     <p class="paynote">
         Placed {{ $order->placed_at ? \App\Support\IstDate::dateTime($order->placed_at).' IST' : '— payment not captured yet' }}

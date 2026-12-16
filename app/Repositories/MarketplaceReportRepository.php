@@ -69,7 +69,7 @@ final class MarketplaceReportRepository implements MarketplaceReportRepositoryCo
             ->role(UserRole::Customer)
             ->with('orderedStores:sellers.id,store_name')
             ->withCount(['orders as delivered_count' => $window])
-            ->withSum(['orders as spend_rupees' => $window], 'grand_total')
+            ->withSum(['orders as spend_rupees' => $window], NetOfRefunds::column(NetOfRefunds::GRAND_TOTAL))
             ->withMax(['orders as last_delivered_at' => $window], 'delivered_at')
             ->withCasts(['last_delivered_at' => 'datetime'])
             ->whereHas('orders', $window);
@@ -97,9 +97,9 @@ final class MarketplaceReportRepository implements MarketplaceReportRepositoryCo
 
         return Item::query()
             ->with(['seller:id,seller_account_id,is_published,store_name', 'category:id,name'])
-            ->withSum(['orderLines as units_sold' => $sold], 'quantity')
-            ->withSum(['orderLines as revenue_rupees' => $sold], 'line_total')
-            ->withSum(['orderLines as commission_rupees' => $sold], 'commission')
+            ->withSum(['orderLines as units_sold' => $sold], NetOfRefunds::column(NetOfRefunds::LINE_UNITS))
+            ->withSum(['orderLines as revenue_rupees' => $sold], NetOfRefunds::column(NetOfRefunds::LINE_TOTAL))
+            ->withSum(['orderLines as commission_rupees' => $sold], NetOfRefunds::column(NetOfRefunds::LINE_COMMISSION))
             ->whereHas('orderLines', $sold);
     }
 
@@ -107,9 +107,9 @@ final class MarketplaceReportRepository implements MarketplaceReportRepositoryCo
     {
         $row = OrderLine::query()
             ->whereHas('order', fn (Builder $o) => $this->inVertical($this->delivered($o, $from, $to), $businessType))
-            ->selectRaw('COALESCE(SUM(quantity), 0) as units')
-            ->selectRaw('ROUND(COALESCE(SUM(line_total), 0) * 100) as revenue')
-            ->selectRaw('ROUND(COALESCE(SUM(commission), 0) * 100) as commission')
+            ->selectRaw('COALESCE(SUM('.NetOfRefunds::LINE_UNITS.'), 0) as units')
+            ->selectRaw('ROUND(COALESCE(SUM('.NetOfRefunds::LINE_TOTAL.'), 0) * 100) as revenue')
+            ->selectRaw('ROUND(COALESCE(SUM('.NetOfRefunds::LINE_COMMISSION.'), 0) * 100) as commission')
             ->selectRaw('COUNT(DISTINCT item_id) as items')
             ->first();
 

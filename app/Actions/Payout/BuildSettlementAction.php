@@ -17,10 +17,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * Turn one store's unsettled delivered orders and completed bookings into one settlement.
  *
- * It computes nothing. Every figure is copied from the snapshot columns the
- * order already carries, so a settlement can never disagree with the store's
- * earnings statement or with the commission that was actually charged — those
- * two screens read the same columns.
+ * It computes nothing. Every figure is the snapshot the order already carries,
+ * less any refunded product, so a settlement can never disagree with the
+ * store's earnings statement or with the commission that was actually charged.
  *
  * An order reaches a settlement once: payout_lines.order_id is unique, and the
  * query excludes anything already lined. Both, deliberately — the query keeps
