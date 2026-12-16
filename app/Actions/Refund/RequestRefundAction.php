@@ -12,12 +12,13 @@ use App\Models\Order;
 use App\Models\RefundRequest;
 use App\Models\RefundRequestLine;
 use App\Models\User;
+use App\Pictures\PicturePurpose;
+use App\Pictures\PictureStore;
 use App\Support\RefundWindow;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use RuntimeException;
 
 /**
  * A customer asking for money back on a delivered order of theirs.
@@ -25,19 +26,20 @@ use RuntimeException;
  * The rules live here, not on the screen: the order must be the customer's
  * own and delivered, the refund window must still be open, and one request
  * per order, ever, covering at least one of its lines (PickRefundLines prices
- * them from the order's snapshot). The optional photo is re-checked against the real file
- * and stored under a generated name on the private disk, outside the webroot.
+ * them from the order's snapshot). The optional photo is reduced by PictureStore and
+ * stored under a generated name on the private disk, outside the webroot.
  */
 final class RequestRefundAction
 {
     /** Accepted photo types. Shared by the screen's rules and this guard. */
     public const PHOTO_MIMES = ['jpg', 'jpeg', 'png', 'webp'];
 
-    public const PHOTO_MAX_KILOBYTES = 4096;
+    public const PHOTO_MAX_KILOBYTES = PictureStore::MAX_KILOBYTES;
 
     public function __construct(
         private readonly RefundWindow $window,
         private readonly PickRefundLines $pickLines,
+        private readonly PictureStore $pictures,
     ) {}
 
     /**
@@ -67,7 +69,7 @@ final class RequestRefundAction
         }
 
         $lines = $this->pickLines->handle($order, $quantities);
-        $path = $photo === null ? null : $this->storePhoto($order, $photo);
+        $path = $photo === null ? null : $this->pictures->store($photo, PicturePurpose::ReturnPhoto, 'local', 'refund-photos/'.$order->getKey());
 
         try {
             return DB::transaction(function () use ($order, $customer, $type, $reason, $lines, $note, $path): RefundRequest {
@@ -93,25 +95,6 @@ final class RequestRefundAction
 
             throw RefundBlockedException::alreadyRequested();
         }
-    }
-
-    /** Mime and size from the real file, not the browser's headers. */
-    private function storePhoto(Order $order, UploadedFile $photo): string
-    {
-        $extension = strtolower((string) $photo->guessExtension());
-
-        if (! in_array($extension, self::PHOTO_MIMES, true)
-            || $photo->getSize() > self::PHOTO_MAX_KILOBYTES * 1024) {
-            throw RefundBlockedException::badPhoto();
-        }
-
-        $path = $photo->store('refund-photos/'.$order->getKey(), 'local');
-
-        if ($path === false) {
-            throw new RuntimeException('The photo could not be stored. Please try again.');
-        }
-
-        return $path;
     }
 
     private function discard(?string $path): void

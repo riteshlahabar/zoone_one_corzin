@@ -73,14 +73,14 @@ final class ServicePhotosSmokeTest extends TestCase
 
     public function test_each_file_is_validated_with_its_own_message(): void
     {
-        $bigJpeg = UploadedFile::fake()->createWithContent('huge.jpg', "\xFF\xD8\xFF\xE0".str_repeat("\0", 2200 * 1024));
+        $bigJpeg = UploadedFile::fake()->createWithContent('huge.jpg', "\xFF\xD8\xFF\xE0".str_repeat("\0", 10300 * 1024));
 
         $form = $this->editForm()
             ->assertSee('Service photos')
             ->set('incomingPhotos', [$this->jpg('ok.jpg'), UploadedFile::fake()->create('anim.gif', 5, 'image/gif'), $bigJpeg])
             ->assertHasErrors('incomingPhotos')
             ->assertSee('"anim.gif" must be a JPG, PNG or WEBP image.')
-            ->assertSee('"huge.jpg" is larger than 2 MB.')
+            ->assertSee('"huge.jpg" is larger than 10 MB.')
             ->assertDispatched('crud-focus-invalid', field: 'incomingPhotos');
 
         $this->assertCount(1, $form->get('photoOrder'));
@@ -92,14 +92,13 @@ final class ServicePhotosSmokeTest extends TestCase
 
     public function test_cover_and_order_are_saved_and_a_replaced_photo_is_deleted(): void
     {
-        $form = $this->editForm()->set('incomingPhotos', [$this->jpg('a.jpg'), $this->jpg('b.jpg'), $this->jpg('c.jpg')]);
+        $form = $this->editForm()->set('incomingPhotos', array_map(fn (int $width) => UploadedFile::fake()->image("{$width}.jpg", $width, 40), [41, 42, 43]));
         [$a, $b, $c] = $form->get('photoOrder');
-        $files = $form->get('newPhotos');
 
         $form->call('makeCover', $c)->call('movePhoto', $b, -1)->call('submit')->assertHasNoErrors();
 
         $paths = $this->pathsOf($this->service->refresh());
-        $this->assertSame([$files[$c]->hashName(), $files[$b]->hashName(), $files[$a]->hashName()], array_map('basename', $paths));
+        $this->assertSame([43, 42, 41], array_map(fn (string $path) => getimagesize(Storage::disk('public')->path($path))[0], $paths));
         foreach ($paths as $path) {
             $this->assertTrue(ItemPhotoUrl::isStored($path, (int) $this->store->id));
             $this->assertStringStartsWith('services/'.$this->store->id.'/', $path, 'Service photos go to public/uploads/services/{store}/.');

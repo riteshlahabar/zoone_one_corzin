@@ -165,7 +165,7 @@
                                 <input id="variant-image" type="file" accept="image/jpeg,image/png,image/webp"
                                     class="form-control @error('image') is-invalid @enderror" wire:model="image">
                             </div>
-                            <small class="form-text f-light d-block">Optional. JPG, PNG or WEBP, up to 2 MB. Without one, the main image is shown.</small>
+                            <small class="form-text f-light d-block">Optional. JPG, PNG or WebP. {{ \App\Pictures\PictureStore::HINT }} Without one, the main image is shown.</small>
                             @error('image')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                             @include('crud.clear-failed-upload', ['model' => 'image'])
                         </div>

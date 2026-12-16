@@ -40,7 +40,7 @@
                     @error('upload')
                         <div class="d-block invalid-feedback" data-crud-error>{{ $message }}</div>
                     @else
-                        <small class="form-text f-light">PDF, JPG or PNG, up to 4 MB.</small>
+                        <small class="form-text f-light">{{ \App\Pictures\DocumentStore::HINT }}</small>
                     @enderror
 
                     @include('crud.clear-failed-upload', ['model' => 'upload'])

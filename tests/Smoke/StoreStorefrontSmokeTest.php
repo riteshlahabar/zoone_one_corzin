@@ -89,7 +89,7 @@ final class StoreStorefrontSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(StoreStorefrontForm::class)
             ->set('form.logo', UploadedFile::fake()->create('logo.pdf', 10, 'application/pdf'))
-            ->set('form.cover', UploadedFile::fake()->image('cover.png')->size(4000))
+            ->set('form.cover', UploadedFile::fake()->image('cover.png')->size(10500))
             ->set('form.description', str_repeat('a', 1001))
             ->set('form.prep_minutes', '2')
             ->call('submit')

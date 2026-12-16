@@ -24,9 +24,10 @@ final class OfferImagePath
         return "offers/{$sellerId}";
     }
 
-    public static function newFilename(string $extension): string
+    /** A random file name, without its extension. */
+    public static function newName(): string
     {
-        return 'offer-'.bin2hex(random_bytes(12)).'.'.strtolower($extension);
+        return 'offer-'.bin2hex(random_bytes(12));
     }
 
     public static function isSafe(?string $path, int $sellerId): bool

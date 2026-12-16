@@ -1,5 +1,5 @@
 {{-- Category / super-category → Image. Binds to the component's own $image
-     (HandlesCategoryImage), so its error key is `image`. JPG/PNG/WebP, 1 MB.
+     (HandlesCategoryImage), so its error key is `image`. JPG/PNG/WebP, 10 MB.
      No SVG: it can carry script. A saved image can be replaced, or removed
      with the Remove button (applied when the form is saved). --}}
 @php
@@ -28,6 +28,6 @@
     @error('image')
         <div class="d-block invalid-feedback" data-crud-error>{{ $message }}</div>
     @else
-        <small class="form-text f-light d-block">JPG, PNG or WebP, up to 1 MB. Recommended: square, 800 × 800 px.</small>
+        <small class="form-text f-light d-block">JPG, PNG or WebP. {{ \App\Pictures\PictureStore::HINT }} Recommended: square, 800 × 800 px.</small>
     @enderror
 </div>

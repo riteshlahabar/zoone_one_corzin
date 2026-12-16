@@ -60,6 +60,8 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="{{ $versioned('assets/customer/chrome.js') }}"></script>
+    {{-- Makes a large photo smaller before it is sent (customer returns). --}}
+    <script src="{{ $versioned('assets/js/zooneone-picture-shrink.js') }}"></script>
 
     @livewireScripts
 

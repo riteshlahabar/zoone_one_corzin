@@ -51,6 +51,7 @@ use App\Repositories\Contracts\SellerPasswordResetRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
+use App\Repositories\Contracts\StoredPictureRepositoryContract;
 use App\Repositories\Contracts\StorefrontSearchRepositoryContract;
 use App\Repositories\Contracts\SubscriptionReportRepositoryContract;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
@@ -122,6 +123,7 @@ class RepositoryServiceProvider extends ServiceProvider
         HomeBannerRepositoryContract::class => HomeBannerRepository::class,
         BannerLinkTargetRepositoryContract::class => BannerLinkTargetRepository::class,
         UploadPathRepositoryContract::class => UploadPathRepository::class,
+        StoredPictureRepositoryContract::class => StoredPictureRepository::class,
     ];
 
     public function register(): void

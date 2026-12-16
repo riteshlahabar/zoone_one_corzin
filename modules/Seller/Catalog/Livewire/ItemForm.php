@@ -181,7 +181,7 @@ final class ItemForm extends ResourceForm
         $config
             ->section('Photos', [
                 Field::view('photos', 'Product photos', 'seller-catalog::photos-field'),
-            ], 'Up to 8 photos, JPG, PNG or WEBP, 2 MB each. The first photo is the main image.', 'fa-solid fa-images')
+            ], 'Up to 8 photos, JPG, PNG or WebP, 10 MB each. We reduce them automatically. The first photo is the main image.', 'fa-solid fa-images')
             ->section('Product page', $this->productPageFields(),
                 'What customers read in the Description, Specifications and Delivery & Returns tabs.',
                 'fa-solid fa-file-lines')

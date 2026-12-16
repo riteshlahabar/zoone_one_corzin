@@ -7,11 +7,13 @@ namespace Modules\Admin\Banner\Livewire;
 use App\Actions\Banner\Data\HomeBannerData;
 use App\Actions\Banner\SaveHomeBannerAction;
 use App\Enums\HomeBannerLinkType;
+use App\Exceptions\PictureRefusedException;
 use App\Livewire\Concerns\WithGuardedUploads;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
 use App\Models\HomeBanner;
+use App\Pictures\PictureStore;
 use App\Repositories\Contracts\BannerLinkTargetRepositoryContract;
 use App\Repositories\Contracts\HomeBannerRepositoryContract;
 use Illuminate\Http\UploadedFile;
@@ -74,9 +76,9 @@ class HomeBannerForm extends ResourceForm
         $type = HomeBannerLinkType::tryFrom((string) ($this->form['link_type'] ?? '')) ?? HomeBannerLinkType::None;
         $images = [
             Field::view('image', 'Desktop image', 'crud.image-field')->required($this->bannerId === null)->width(6)
-                ->hint('JPG, PNG or WebP, up to 2 MB. Recommended '.HomeBannerRules::RECOMMENDED_SIZE.', at least '.implode(' × ', HomeBannerRules::MIN_SIZE).' px. The hero crops to fill its frame, so keep the main subject in the middle.'),
+                ->hint('JPG, PNG or WebP. '.PictureStore::HINT.' Recommended '.HomeBannerRules::RECOMMENDED_SIZE.', at least '.implode(' × ', HomeBannerRules::MIN_SIZE).' px. The hero crops to fill its frame, so keep the main subject in the middle.'),
             Field::view('mobile_image', 'Mobile image', 'crud.image-field')->width(6)
-                ->hint('Optional. JPG, PNG or WebP, up to 2 MB. Recommended '.HomeBannerRules::RECOMMENDED_MOBILE_SIZE.', at least '.implode(' × ', HomeBannerRules::MIN_MOBILE_SIZE).' px. Phones show it instead of the desktop image; keep the main subject in the middle.'),
+                ->hint('Optional. JPG, PNG or WebP. '.PictureStore::HINT.' Recommended '.HomeBannerRules::RECOMMENDED_MOBILE_SIZE.', at least '.implode(' × ', HomeBannerRules::MIN_MOBILE_SIZE).' px. Phones show it instead of the desktop image; keep the main subject in the middle.'),
         ];
 
         return FormConfig::make($this->bannerId ? 'Edit banner' : 'New banner')
@@ -119,6 +121,9 @@ class HomeBannerForm extends ResourceForm
             app(SaveHomeBannerAction::class)->handle(
                 HomeBannerData::fromArray($this->form), $image, $banner, $mobile, (bool) $this->removeImages['mobile_image'],
             );
+        } catch (PictureRefusedException $e) {
+            // Shown under the image it is about (WithGuardedUploads).
+            throw $e;
         } catch (RuntimeException $e) {
             $this->addError('form.image', $e->getMessage());
             $this->focusFirstInvalid();

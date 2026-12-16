@@ -7,6 +7,8 @@ namespace App\Actions\Catalog;
 use App\Actions\Catalog\Data\ItemPhotoReplacement;
 use App\Models\Item;
 use App\Models\ItemImage;
+use App\Pictures\PicturePurpose;
+use App\Pictures\PictureStore;
 use App\Support\ItemPhotoUrl;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +33,8 @@ final class SaveItemPhotosAction
 {
     public const MAX = 8;
 
+    public function __construct(private readonly PictureStore $pictures) {}
+
     /** @param  list<string|UploadedFile|ItemPhotoReplacement>  $ordered  kept paths, replacements and new uploads, cover first */
     public function handle(Item $item, array $ordered): void
     {
@@ -51,7 +55,8 @@ final class SaveItemPhotosAction
                 }
 
                 $file = $entry instanceof ItemPhotoReplacement ? $entry->file : $entry;
-                $path = $file->store(ItemPhotoUrl::folderFor($sellerId, $item->kind), 'public');
+                // One at a time: reduced and written before the next is opened.
+                $path = $this->pictures->store($file, PicturePurpose::ItemPhoto, 'public', ItemPhotoUrl::folderFor($sellerId, $item->kind));
                 $written[] = $path;
                 $paths[] = $path;
             }

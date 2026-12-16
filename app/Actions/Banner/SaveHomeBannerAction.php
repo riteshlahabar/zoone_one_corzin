@@ -6,6 +6,9 @@ namespace App\Actions\Banner;
 
 use App\Actions\Banner\Data\HomeBannerData;
 use App\Models\HomeBanner;
+use App\Pictures\PicturePurpose;
+use App\Pictures\PictureStore;
+use App\Pictures\ReducedPicture;
 use App\Repositories\Contracts\HomeBannerRepositoryContract;
 use App\Support\BannerImagePath;
 use Illuminate\Http\UploadedFile;
@@ -15,11 +18,9 @@ use RuntimeException;
 /**
  * Create or edit a home banner.
  *
- * Images go to the public disk under `banners/` with a random name and an
- * extension guessed from the content — the uploader never picks the path.
- * Mime and size are validated by the screen and re-checked here against the
- * real file. The desktop image is required; the mobile image is optional and
- * can be replaced or removed. A replaced or removed file is deleted once the
+ * Images are reduced and stored by PictureStore on the public disk under
+ * `banners/` with a random name. The desktop image is required;
+ * the mobile image is optional and can be replaced or removed. A replaced or removed file is deleted once the
  * banner is saved (each file belongs to one banner only).
  */
 final class SaveHomeBannerAction
@@ -30,9 +31,12 @@ final class SaveHomeBannerAction
 
     public const MIMES = ['jpg', 'jpeg', 'png', 'webp'];
 
-    public const MAX_KILOBYTES = 2048;
+    public const MAX_KILOBYTES = PictureStore::MAX_KILOBYTES;
 
-    public function __construct(private readonly HomeBannerRepositoryContract $banners) {}
+    public function __construct(
+        private readonly HomeBannerRepositoryContract $banners,
+        private readonly PictureStore $pictures,
+    ) {}
 
     public function handle(
         HomeBannerData $data,
@@ -44,14 +48,18 @@ final class SaveHomeBannerAction
         $banner ??= new HomeBanner;
         $old = [$banner->image_path, $banner->mobile_image_path];
 
+        // Both are checked before either is written.
+        $desktop = $image === null ? null : $this->pictures->prepare($image, PicturePurpose::BannerDesktop);
+        $mobile = $mobileImage === null ? null : $this->pictures->prepare($mobileImage, PicturePurpose::BannerMobile);
+
         $banner->fill($data->toAttributes());
 
-        if ($image !== null) {
-            $banner->image_path = $this->store($image);
+        if ($desktop !== null) {
+            $banner->image_path = $this->store($desktop);
         }
 
-        if ($mobileImage !== null) {
-            $banner->mobile_image_path = $this->store($mobileImage);
+        if ($mobile !== null) {
+            $banner->mobile_image_path = $this->store($mobile);
         } elseif ($removeMobileImage) {
             $banner->mobile_image_path = null;
         }
@@ -73,24 +81,8 @@ final class SaveHomeBannerAction
         return $banner;
     }
 
-    private function store(UploadedFile $file): string
+    private function store(ReducedPicture $picture): string
     {
-        $extension = strtolower((string) $file->guessExtension());
-
-        if (! in_array($extension, self::MIMES, true)) {
-            throw new RuntimeException('Upload a JPG, PNG or WebP image.');
-        }
-
-        if ($file->getSize() > self::MAX_KILOBYTES * 1024) {
-            throw new RuntimeException('The banner image must be 2 MB or smaller.');
-        }
-
-        $path = $file->storeAs(self::DIR, bin2hex(random_bytes(16)).'.'.$extension, self::DISK);
-
-        if ($path === false) {
-            throw new RuntimeException('The image could not be stored. Please try again.');
-        }
-
-        return $path;
+        return $this->pictures->write($picture, self::DISK, self::DIR, bin2hex(random_bytes(16)));
     }
 }
