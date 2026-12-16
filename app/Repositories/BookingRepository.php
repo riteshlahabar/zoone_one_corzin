@@ -148,6 +148,13 @@ final class BookingRepository implements BookingRepositoryContract
         return Booking::query()->where('reference', $reference)->exists();
     }
 
+    public function agreedQuery(): Builder
+    {
+        return Booking::query()
+            ->inStatuses([BookingStatus::Confirmed, BookingStatus::InProgress, BookingStatus::Completed])
+            ->with(['seller.account', 'service.gstRate', 'service.category.parent']);
+    }
+
     public function approvedRescheduleCount(int $bookingId): int
     {
         return BookingEvent::query()

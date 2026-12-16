@@ -70,6 +70,9 @@ interface BookingRepositoryContract
 
     public function referenceExists(string $reference): bool;
 
+    /** Confirmed, started and completed bookings: those whose price is agreed. For BookingMoneyAudit. */
+    public function agreedQuery(): Builder;
+
     /** Reschedule requests the provider approved on this booking, counted from booking_events. */
     public function approvedRescheduleCount(int $bookingId): int;
 }
