@@ -182,7 +182,10 @@ section{padding:68px 0}
     .footer-brand-logo{width:178px;min-width:178px;height:49px}
     .mobilemenu{display:block}
     .locbtn{min-width:0;padding:7px 9px}
-    .locpanel{width:min(304px,calc(100vw - 34px))}
+    /* The panel hangs from the header row, not from its button, so it never leaves the screen. */
+    .head{position:relative}
+    .locwrap{position:static}
+    .locpanel{top:66px;width:min(304px,100%)}
     .locbtn .loccopy{display:none}
     .locicon{width:30px;height:30px}
     .head-actions{gap:6px}
@@ -201,7 +204,7 @@ section{padding:68px 0}
     .search select{max-width:92px}
     .navline{display:none}
     .navline.open{display:block}
-    .navline.open .nav{height:auto;flex-direction:column;align-items:flex-start;gap:0;padding:8px 0}
+    .navline.open .nav{height:auto;flex-direction:column;align-items:flex-start;gap:0;padding:8px 17px}
     .navline.open .nav>a,.navline.open .navtrigger{height:42px}
     .navline.open .mega{position:static;width:100%;left:0;top:0;grid-template-columns:1fr;box-shadow:none;border:0;padding:0 0 12px}
     .sectionhead{flex-direction:column;align-items:flex-start}

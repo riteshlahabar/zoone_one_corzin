@@ -60,10 +60,13 @@ final class NetOfRefunds
     private const REFUNDED = "COALESCE((SELECT SUM(rr.approved_amount) FROM refund_requests rr WHERE rr.order_id = orders.id AND rr.status = 'approved'),"
         ." (SELECT SUM(p.amount) FROM payments p WHERE p.order_id = orders.id AND p.status = 'refunded'))";
 
+    /** The statuses of CommissionStage::NotEarned: the store keeps nothing of such an order. */
+    private const NOT_EARNED = "orders.status IN ('rejected', 'cancelled', 'refunded')";
+
     /** Order's refunded_paise, net_commission_paise and net_payout_paise read these. */
     public const LIST_COLUMNS = self::REFUNDED.' as refunded_rupees, '
-        .self::COMMISSION_TOTAL.' as net_commission_rupees, '
-        .self::SELLER_PAYOUT.' as net_payout_rupees';
+        .'CASE WHEN '.self::NOT_EARNED.' THEN 0 ELSE '.self::COMMISSION_TOTAL.' END as net_commission_rupees, '
+        .'CASE WHEN '.self::NOT_EARNED.' THEN 0 ELSE '.self::SELLER_PAYOUT.' END as net_payout_rupees';
 
     /** For sum() and withSum(), which take a column name or an Expression. */
     public static function column(string $expression): Expression

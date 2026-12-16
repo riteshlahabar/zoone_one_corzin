@@ -83,7 +83,7 @@
                     <td
                         colspan="{{ count($columns) + ($config->rowActions !== [] ? 1 : 0) + ($config->bulkActions !== [] ? 1 : 0) }}"
                         class="f-light">
-                        {{ $config->emptyMessage }}
+                        {{ $this->emptyMessage() }}
                     </td>
                 </tr>
             @endforelse

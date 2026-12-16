@@ -28,6 +28,9 @@
     </div>
 @endif
 
+@if ($soldOut)
+    <p class="item-notice failed" role="status" data-sold-out>Out of stock. This product cannot be ordered right now.</p>
+@else
 @if ($selected->stock_qty !== null && $selected->stock_qty <= 5 && $selected->stock_qty > 0)
     <p class="low-stock-note">Only {{ $selected->stock_qty }} left</p>
 @endif
@@ -57,3 +60,4 @@
 @error('quantity')
     <span class="qty-error">{{ $message }}</span>
 @enderror
+@endif

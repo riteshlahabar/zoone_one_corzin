@@ -18,7 +18,7 @@ use Livewire\Component;
  * The heart on an item page: save to / remove from the wishlist.
  *
  * Nested, not routed, so the item page owns nothing about wishlists. The item
- * id is #[Locked] and the item is re-loaded through findPubliclyListed() on
+ * id is #[Locked] and the item is re-loaded through findForItemPage() on
  * every save, so a tampered id can neither be swapped in the browser nor save
  * a draft or a suspended store's item. A guest is sent to sign in.
  */
@@ -49,7 +49,7 @@ final class WishlistButton extends Component
             return null;
         }
 
-        $item = app(ItemRepositoryContract::class)->findPubliclyListed($this->itemId);
+        $item = app(ItemRepositoryContract::class)->findForItemPage($this->itemId);
         abort_if($item === null, 404);
 
         app(SaveToWishlistAction::class)->handle($customer, $item);

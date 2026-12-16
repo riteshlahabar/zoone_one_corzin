@@ -238,10 +238,11 @@ body.dark-only :is(.panel-empty, td.f-light[colspan])::before { color: #b3aaff !
 :is(.txt-warning, .font-warning, .text-warning) { color: #8a5200 !important; }
 :is(.txt-info, .font-info, .text-info) { color: #0a5f8f !important; }
 .text-primary { color: var(--theme-default) !important; }
-.alert-success.dark { background-color: #2e7d32; border-color: #2e7d32; }
-.alert-danger.dark { background-color: #c62f25; border-color: #c62f25; }
-.alert-primary.dark { background-color: #6558f0; border-color: #6558f0; }
+.alert-success.dark, body.dark-only .alert-success.dark { background-color: #2e7d32; border-color: #2e7d32; }
+.alert-danger.dark, body.dark-only .alert-danger.dark { background-color: #c62f25; border-color: #c62f25; }
+.alert-primary.dark, body.dark-only .alert-primary.dark { background-color: #6558f0; border-color: #6558f0; }
 .alert-warning.dark, .alert-warning.dark :is(p, a:not(.btn)) { color: #3b2a00; }
+.alert:is(.alert-success, .alert-danger, .alert-primary).dark, .alert:is(.alert-success, .alert-danger, .alert-primary).dark :is(p, li, span, strong, a:not(.btn)) { color: #fff !important; }
 .modal-content { border: 0; border-radius: 14px; overflow: hidden; }
 .modal-header { border-bottom: 1px solid var(--panel-line); border-top: 4px solid var(--theme-default); background: rgba(115, 102, 255, .07); }
 
@@ -271,6 +272,10 @@ body.dark-only :is(.txt-primary, .font-primary, .text-primary:not(.btn), .page-b
 .sidebar-wrapper .sidebar-link:not(.active) span:not(.badge), .sidebar-wrapper .sidebar-submenu a:not(.active) { color: var(--panel-muted) !important; }
 .sidebar-wrapper .sidebar-link.active span:not(.badge), .sidebar-wrapper .sidebar-submenu a.active { color: #5546d6 !important; }
 body.dark-only .sidebar-wrapper :is(.sidebar-link.active span:not(.badge), .sidebar-submenu a.active) { color: #b3aaff !important; }
-/* Cuba's light alerts stay light in dark mode, so their text stays dark. */
-body.dark-only .alert[class*="alert-light-"] :is(*, .f-light):not(.btn, .btn *, .badge) { color: #2c323f !important; }
-body.dark-only .alert[class*="alert-light-"] { color: #2c323f !important; }
+/* Cuba's light alerts stay bright in dark mode: a tint of their own colour on the dark card instead. */
+body.dark-only .alert[class*="alert-light-"] { --alert: 115, 102, 255; background-color: rgba(var(--alert), .16) !important; border-color: rgba(var(--alert), .45) !important; }
+body.dark-only .alert.alert-light-warning { --alert: 255, 184, 41; }
+body.dark-only .alert.alert-light-danger { --alert: 252, 68, 56; }
+body.dark-only .alert.alert-light-success { --alert: 101, 193, 92; }
+body.dark-only .alert.alert-light-info { --alert: 64, 184, 245; }
+body.dark-only .alert[class*="alert-light-"], body.dark-only .alert[class*="alert-light-"] :is(*, .f-light):not(.btn, .btn *, .badge) { color: #eceef5 !important; }

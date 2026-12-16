@@ -30,9 +30,14 @@ class ReviewList extends DataTable
     public function mount(): void
     {
         // Open on the queue that needs a decision.
-        $this->filters['status'] ??= ReviewStatus::Pending->value;
+        $this->filters += $this->openingFilters();
 
         parent::mount();
+    }
+
+    protected function openingFilters(): array
+    {
+        return ['status' => ReviewStatus::Pending->value];
     }
 
     protected function tableQuery(): Builder
@@ -65,7 +70,7 @@ class ReviewList extends DataTable
             ->rowActions([RowAction::view('Open')])
             ->defaultSort('created_at', 'desc')
             ->searchPlaceholder('Store, item, order, booking, customer or text…')
-            ->emptyMessage('No reviews match these filters.')
+            ->emptyMessage('No review is waiting for a check.')
             ->exportAs('customer-reviews');
     }
 

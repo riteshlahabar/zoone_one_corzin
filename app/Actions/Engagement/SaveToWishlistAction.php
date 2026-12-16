@@ -11,8 +11,8 @@ use App\Models\WishlistItem;
 /**
  * Saves one item to a customer's wishlist. Saving twice is not an error.
  *
- * The caller passes an Item it loaded through
- * ItemRepository::findPubliclyListed(), so a draft or a suspended store's item
+ * The caller passes an Item it loaded through a public gate of
+ * ItemRepository, so a draft or a suspended store's item
  * can never be saved from a smuggled id. insertOrIgnore() rides the unique
  * index, so two quick taps cannot write two rows.
  */

@@ -348,9 +348,7 @@ class Item extends Model
     #[Scope]
     protected function sellable(Builder $query): void
     {
-        $query->where('status', ItemStatus::Published->value)
-            ->where('is_stock_blocked', false)
-            ->standalone()
+        $query->listed()
             ->where(function (Builder $q): void {
                 $q->where(fn (Builder $own) => $this->hasStockLeft($own))
                     ->orWhereHas('variants', fn (Builder $variant) => $this->hasStockLeft(

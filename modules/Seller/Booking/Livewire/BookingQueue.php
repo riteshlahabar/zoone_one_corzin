@@ -35,7 +35,12 @@ final class BookingQueue extends DataTable
     public function mount(): void
     {
         parent::mount();
-        $this->filters['stage'] ??= 'incoming';
+        $this->filters += $this->openingFilters();
+    }
+
+    protected function openingFilters(): array
+    {
+        return ['stage' => 'incoming'];
     }
 
     protected function tableQuery(): Builder
@@ -45,7 +50,7 @@ final class BookingQueue extends DataTable
         return app(BookingRepositoryContract::class)->sellerQuery(
             (int) app(CurrentStore::class)->orFail()->id,
             array_key_exists($stage, self::STAGES) ? $stage : 'incoming',
-        )->reorder(); // the table's own sort decides the order
+        );
     }
 
     protected function tableConfig(): TableConfig

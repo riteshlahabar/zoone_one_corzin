@@ -94,7 +94,9 @@
                     </div>
                     <div class="tax-note">Inclusive of all taxes &middot; delivery is charged at checkout</div>
 
-                    @if ($seller->isOpenNow())
+                    @if ($soldOut)
+                        <p class="stock-note closed">&#10007; Out of stock</p>
+                    @elseif ($seller->isOpenNow())
                         <p class="stock-note">&#10003; {{ $item->businessType() === \App\Enums\BusinessType::Food ? 'Available' : 'In stock' }} &middot; {{ $seller->store_name }} is open now</p>
                     @else
                         <p class="stock-note closed">

@@ -24,8 +24,13 @@ trait ListsPublicItems
      */
     private function publiclyListed(): Builder
     {
-        return Item::query()
-            ->sellable()
+        return $this->ofTradingStores(Item::query()->sellable());
+    }
+
+    /** The store's half of it, whatever the items are. */
+    private function ofTradingStores(Builder $items): Builder
+    {
+        return $items
             // Loaded for the "From ₹X" price on cards and the option picker.
             ->with('variants')
             ->whereHas('seller', function (Builder $seller): void {

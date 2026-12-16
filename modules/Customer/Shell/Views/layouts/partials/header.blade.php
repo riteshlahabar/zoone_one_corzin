@@ -23,7 +23,7 @@
     <div class="wrap">
         <div class="head">
             <a class="brand brand-logo" href="{{ route('customer.home') }}" aria-label="{{ $business->business_name }} home">
-                <img src="{{ $business->logo_path ? route('customer.brand.logo') : asset('assets/customer/zoone-one-logo.webp') }}"
+                <img src="{{ $business->logoUrl() }}"
                     alt="{{ $business->business_name }}">
             </a>
 

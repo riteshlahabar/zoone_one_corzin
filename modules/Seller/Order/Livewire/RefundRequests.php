@@ -44,9 +44,9 @@ final class RefundRequests extends DataTable
                 Column::view('lines', 'Items', 'seller-order::refund-lines-cell')->notExportable(),
                 Column::text('note', 'Customer note')->under('reason')->searchable(),
                 Column::view('photo_path', 'Photo', 'seller-order::refund-photo-cell')->notExportable(),
-                Column::money('requested_paise', 'Requested'),
-                Column::money('order.grand_total_paise', 'Order total')->under('requested_paise', 'of'),
-                Column::money('approved_paise', 'Refunded')->under('requested_paise', 'Refunded')->sortable(),
+                Column::money('refund_figure_paise', 'Refund amount'),
+                Column::money('order.grand_total_paise', 'Order total')->under('refund_figure_paise', 'of'),
+                Column::money('approved_paise', 'Refunded')->under('refund_figure_paise', 'Refunded')->sortable(),
                 Column::badge('status', 'Status')->sortable(),
                 Column::dateTime('created_at', 'Raised')->sortable(),
             ])

@@ -1,7 +1,11 @@
 {{-- Page not found, for every surface. Stands alone on purpose: no shell, no
      Livewire, no session and no query of its own, so it still opens when the
-     database is down. BusinessName falls back to the brand in that case. --}}
-@php($business = \App\Support\BusinessName::current())
+     database is down. The name and the logo fall back to the brand in that
+     case; an uploaded logo that cannot be streamed gives way to it too. --}}
+@php
+    $business = \App\Support\BusinessName::current();
+    $logo = app(\App\Repositories\Contracts\BusinessSettingRepositoryContract::class)->current()->logoUrl();
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 
@@ -30,7 +34,8 @@
 <body>
     <header class="nf-top">
         <a href="{{ url('/') }}" aria-label="{{ $business }} home">
-            <img src="{{ asset('assets/customer/zoone-one-logo.webp') }}" alt="{{ $business }}"></a>
+            <img src="{{ $logo }}" alt="{{ $business }}"
+                onerror="this.onerror=null;this.src='{{ asset(\App\Models\BusinessSetting::BUNDLED_LOGO) }}'"></a>
     </header>
     <main class="nf-main">
         <div class="nf-card">

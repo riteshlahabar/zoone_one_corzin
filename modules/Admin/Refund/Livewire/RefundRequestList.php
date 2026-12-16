@@ -30,9 +30,14 @@ class RefundRequestList extends DataTable
 {
     public function mount(): void
     {
-        $this->filters['status'] ??= RefundRequestStatus::Pending->value;
+        $this->filters += $this->openingFilters();
 
         parent::mount();
+    }
+
+    protected function openingFilters(): array
+    {
+        return ['status' => RefundRequestStatus::Pending->value];
     }
 
     protected function tableQuery(): Builder
@@ -50,9 +55,9 @@ class RefundRequestList extends DataTable
                 Column::text('request_type', 'Type')->under('reason'),
                 Column::text('reason', 'Reason'),
                 Column::view('lines', 'Items', 'admin::refund.lines-cell')->notExportable(),
-                Column::money('requested_paise', 'Requested'),
-                Column::money('order.grand_total_paise', 'Order total')->under('requested_paise', 'of'),
-                Column::money('approved_paise', 'Refunded')->under('requested_paise', 'Refunded')->sortable(),
+                Column::money('refund_figure_paise', 'Refund amount'),
+                Column::money('order.grand_total_paise', 'Order total')->under('refund_figure_paise', 'of'),
+                Column::money('approved_paise', 'Refunded')->under('refund_figure_paise', 'Refunded')->sortable(),
                 Column::badge('status', 'Status')->sortable(),
                 Column::dateTime('created_at', 'Raised')->sortable(),
                 Column::text('note', 'Customer note')->exportOnly(),
@@ -69,7 +74,7 @@ class RefundRequestList extends DataTable
             ->rowActions([RowAction::view('Open')])
             ->defaultSort('created_at', 'desc')
             ->searchPlaceholder('Order number, store or customer…')
-            ->emptyMessage('No refund requests match these filters.')
+            ->emptyMessage('No refund request is waiting for a decision.')
             ->exportAs('refund-requests');
     }
 

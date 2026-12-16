@@ -126,13 +126,11 @@ final class CustomerProductSmokeTest extends TestCase
             ->assertDontSee('Pending Store Pack');
     }
 
-    public function test_an_out_of_stock_or_withdrawn_item_is_a_404(): void
+    /** Sold out opens (SoldOutProductPageSmokeTest); withdrawn by admin never does. */
+    public function test_a_withdrawn_item_is_a_404(): void
     {
-        $this->item->update(['is_in_stock' => false]);
-        $this->get(route('customer.item', ['id' => $this->item->id]))->assertNotFound();
-
         // is_stock_blocked is not fillable, so set it the way an Action would.
-        $this->item->forceFill(['is_in_stock' => true, 'is_stock_blocked' => true])->save();
+        $this->item->forceFill(['is_stock_blocked' => true])->save();
         $this->get(route('customer.item', ['id' => $this->item->id]))->assertNotFound();
     }
 

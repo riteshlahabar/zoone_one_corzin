@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Concerns;
 
 use App\Enums\ItemKind;
+use App\Enums\ItemStatus;
 use App\Enums\ProductType;
 use App\Models\Item;
 use App\Support\Money;
@@ -97,6 +98,13 @@ trait HasVariantOptions
     private function stockRows(): Collection
     {
         return $this->kind === ItemKind::Service ? collect([$this]) : $this->options();
+    }
+
+    /** Published, not withdrawn and a row of its own: what sellable() asks besides stock. */
+    #[Scope]
+    protected function listed(Builder $query): void
+    {
+        $query->where('status', ItemStatus::Published->value)->where('is_stock_blocked', false)->standalone();
     }
 
     /** The has_stock attribute as a WHERE, so a filter agrees with the column. */

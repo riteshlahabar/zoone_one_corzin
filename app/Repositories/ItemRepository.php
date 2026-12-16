@@ -66,15 +66,22 @@ final class ItemRepository implements ItemRepositoryContract
 
     public function findPubliclyListed(int $id): ?Item
     {
-        return $this->publiclyListed()
-            ->with([
-                'seller:id,seller_account_id,is_published,store_name,slug,city,status,pincode,is_open,prep_minutes,min_order,delivery_fee,delivery_type,return_policy,logo_path',
-                'category:id,name,slug,parent_id,business_type',
-                'category.parent:id,name,slug,business_type',
-                'seller.weeklyHours', 'seller.upcomingHolidays',
-            ])
-            ->whereKey($id)
-            ->first();
+        return $this->withPageDetails($this->publiclyListed())->find($id);
+    }
+
+    public function findForItemPage(int $id): ?Item
+    {
+        return $this->withPageDetails($this->ofTradingStores(Item::query()->listed()))->find($id);
+    }
+
+    private function withPageDetails(Builder $items): Builder
+    {
+        return $items->with([
+            'seller:id,seller_account_id,is_published,store_name,slug,city,status,pincode,is_open,prep_minutes,min_order,delivery_fee,delivery_type,return_policy,logo_path',
+            'category:id,name,slug,parent_id,business_type',
+            'category.parent:id,name,slug,business_type',
+            'seller.weeklyHours', 'seller.upcomingHolidays',
+        ]);
     }
 
     public function relatedPubliclyListed(Item $item, int $limit = 4, ?string $servesPincode = null): Collection

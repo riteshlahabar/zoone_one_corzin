@@ -52,6 +52,12 @@ class InactiveSellerList extends DataTable
         $this->resetPage();
     }
 
+    /** Both scopes are tabs with a message of their own. */
+    protected function openingFilters(): array
+    {
+        return ['scope' => (string) $this->filters['scope']];
+    }
+
     protected function tableQuery(): Builder
     {
         $activity = app(SellerActivityRepositoryContract::class);

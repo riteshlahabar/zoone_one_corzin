@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Crud;
 
+use App\Livewire\Crud\Concerns\SortsRows;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\TableConfig;
@@ -25,7 +26,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 abstract class DataTable extends Component
 {
+    use SortsRows;
     use WithPagination;
+
+    private const NOTHING_MATCHED = 'Nothing matched your search or filters.';
 
     #[Url(as: 'q', except: '')]
     public string $search = '';
@@ -75,25 +79,6 @@ abstract class DataTable extends Component
         ]);
     }
 
-    /** Toggles direction on the active column, otherwise sorts the new one ascending. */
-    public function sortBy(string $columnKey): void
-    {
-        $column = $this->tableConfig()->findColumn($columnKey);
-
-        if ($column === null || ! $column->sortable) {
-            return;
-        }
-
-        if ($this->sortColumn === $columnKey) {
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortColumn = $columnKey;
-            $this->sortDirection = 'asc';
-        }
-
-        $this->resetPage();
-    }
-
     public function updatedSearch(): void
     {
         $this->resetPage();
@@ -114,6 +99,32 @@ abstract class DataTable extends Component
     public function hasActiveFilters(): bool
     {
         return $this->search !== '' || array_filter($this->filters, fn ($v) => $v !== '' && $v !== null) !== [];
+    }
+
+    /** Why the table is empty: the user's own search or filters, or nothing to list. */
+    public function emptyMessage(): string
+    {
+        $opening = $this->openingFilters();
+
+        foreach ($this->filters as $key => $value) {
+            $chosen = is_array($value) ? array_filter($value) !== [] : (string) $value !== '';
+
+            if ($chosen && $value !== ($opening[$key] ?? null)) {
+                return self::NOTHING_MATCHED;
+            }
+        }
+
+        return trim($this->search) === '' ? $this->tableConfig()->emptyMessage : self::NOTHING_MATCHED;
+    }
+
+    /**
+     * Filters a screen sets by itself when it opens, such as "Pending".
+     *
+     * @return array<string, string>
+     */
+    protected function openingFilters(): array
+    {
+        return [];
     }
 
     /** Row buttons call this; the screen decides what each key means. */
@@ -191,7 +202,7 @@ abstract class DataTable extends Component
 
         $this->applySearch($query, $config);
         $this->applyFilters($query, $config);
-        $this->applySort($query, $config);
+        $this->sortRows($query, $config);
 
         return $query;
     }
@@ -260,30 +271,5 @@ abstract class DataTable extends Component
         [$relation, $related] = explode('.', $target, 2);
 
         $query->whereHas($relation, fn (Builder $q) => $q->where($related, $value));
-    }
-
-    protected function applySort(Builder $query, TableConfig $config): void
-    {
-        $column = $config->findColumn($this->sortColumn);
-
-        if ($column === null || ! $column->sortable) {
-            $query->orderBy($this->storedColumn($query, $config->sortColumn), $config->sortDirection);
-
-            return;
-        }
-
-        $direction = $this->sortDirection === 'desc' ? 'desc' : 'asc';
-        $target = $column->databaseColumn();
-
-        // A dotted sort key is not a column; the screen exposes it via sortColumn().
-        $query->orderBy($this->storedColumn($query, str_contains($target, '.') ? $config->sortColumn : $target), $direction);
-    }
-
-    /** A paise attribute sorts by the DECIMAL rupee column it is stored in (StoresRupees). */
-    private function storedColumn(Builder $query, string $column): string
-    {
-        $model = $query->getModel();
-
-        return method_exists($model, 'rupeeColumn') ? ($model::rupeeColumn($column) ?? $column) : $column;
     }
 }

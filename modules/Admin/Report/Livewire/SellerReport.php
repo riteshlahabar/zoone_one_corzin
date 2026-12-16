@@ -61,7 +61,7 @@ class SellerReport extends DataTable
             ->defaultSort('gmv_paise', 'desc')
             ->perPage(25)
             ->searchPlaceholder('Store or city…')
-            ->emptyMessage('No stores match these filters.')
+            ->emptyMessage('No stores yet.')
             ->exportAs('seller-report');
     }
 

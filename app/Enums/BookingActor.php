@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 use App\Enums\Concerns\HasOptions;
+use App\Support\BusinessName;
 
 /**
  * Who moved a booking. Only the two parties: bookings are between customer
@@ -29,7 +30,7 @@ enum BookingActor: string
         return match ($this) {
             self::Customer => 'Customer',
             self::Provider => 'Provider',
-            self::Admin => 'ZooneOne',
+            self::Admin => BusinessName::current(),
             self::System => 'System',
         };
     }

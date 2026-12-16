@@ -29,10 +29,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *
  *  - It does not type-hint the model in mount(). SubstituteBindings runs before
  *    any gate on this app, so a bound model would be fetched by id with no
- *    filter at all. The scalar comes in and findPubliclyListed() resolves it.
- *  - It does not load by id alone. findPubliclyListed() demands a published,
- *    in-stock, un-withdrawn row owned by an approved store, so a draft, a
- *    rejected item or a suspended store's catalog is a 404 and never a record.
+ *    filter at all. The scalar comes in and findForItemPage() resolves it.
+ *  - It does not load by id alone. findForItemPage() demands a published,
+ *    un-withdrawn row owned by a trading store, so a draft, a rejected item or
+ *    a suspended store's catalog is a 404 and never a record. A sold-out item
+ *    opens, says so and cannot be bought: AddToCartAction refuses it too.
  *    Re-checked on every render, not only on mount.
  *  - It does not touch a price. Add to cart hands AddToCartAction a quantity
  *    and nothing else; the action reads the price off the item row itself.
@@ -110,6 +111,7 @@ final class ItemDetail extends Component
         return view('customer::catalog.detail', [
             'item' => $item,
             'selected' => $selected,
+            'soldOut' => ! $item->isOnSale(),
             // Until the customer picks an option the gallery is the product's own.
             'photos' => $this->photos($item, $this->optionId === null ? null : $selected->image_path),
             'compareAt' => $this->compareAt($selected),
@@ -251,9 +253,9 @@ final class ItemDetail extends Component
         return $item;
     }
 
-    /** Publicly listed, every time — never Item::find(). */
+    /** Through the public gate, every time — never Item::find(). */
     private function item(): ?Item
     {
-        return app(ItemRepositoryContract::class)->findPubliclyListed($this->itemId);
+        return app(ItemRepositoryContract::class)->findForItemPage($this->itemId);
     }
 }
