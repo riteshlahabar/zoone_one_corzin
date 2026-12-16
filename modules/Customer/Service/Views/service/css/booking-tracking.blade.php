@@ -3,9 +3,7 @@
 #bookingTracking .righthead{display:flex;align-items:center;gap:18px}
 #bookingTracking .help{font-size:12px;color:#656b7e}
 #bookingTracking .profile{height:37px;width:37px;border-radius:50%;background:#f0edf8;color:var(--purple);display:grid;place-items:center;font-weight:900;font-size:12px}
-#bookingTracking{max-width:1120px;margin:32px auto 70px;padding:0 22px}
-#bookingTracking .crumb{font-size:11px;color:#9296a6;margin-bottom:18px}
-#bookingTracking .crumb b{color:var(--navy)}
+#bookingTracking{padding-bottom:70px}
 #bookingTracking .hero{background:linear-gradient(112deg,#101943,#29206f 64%,#40218f);border-radius:21px;padding:27px 32px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:20px;box-shadow:0 18px 40px #171b4120}
 #bookingTracking .hero h1{font-size:29px;letter-spacing:-.8px;margin:7px 0}
 #bookingTracking .hero p{font-size:11px;line-height:1.6;color:#d9d9e9;margin:0;max-width:570px}
@@ -61,13 +59,12 @@
 #bookingTracking .wide{width:100%;margin-top:10px}
 #bookingTracking .toast{display:none;background:#eaf8f1;color:#14714c;border-radius:9px;padding:10px;font-size:10px;margin-top:10px}
 @media(max-width:850px){
-    #bookingTracking .layout{grid-template-columns:1fr}
+    #bookingTracking .layout{grid-template-columns:minmax(0,1fr)}
     #bookingTracking .hero{align-items:flex-start;flex-direction:column}
     #bookingTracking .refbox{width:100%}
 }
 @media(max-width:560px){
     #bookingTracking .righthead .help{display:none}
-    #bookingTracking{padding:0 13px;margin-top:20px}
     #bookingTracking .hero{padding:23px 20px;border-radius:17px}
     #bookingTracking .hero h1{font-size:25px}
     #bookingTracking .toolbar{align-items:flex-start;flex-direction:column}

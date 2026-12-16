@@ -50,4 +50,14 @@
     /* --- Type. -------------------------------------------------------- */
     --font-body: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+
+    /* --- Where a sticky side card stops: just under the sticky header. -- */
+    --sticky-top: 145px;
+}
+
+/* The header is one row taller from here down (see chrome.css). */
+@media (max-width: 1050px) {
+    :root {
+        --sticky-top: 200px;
+    }
 }

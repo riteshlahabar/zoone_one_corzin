@@ -2,8 +2,8 @@
     `/bookings/{id}` — content is the <main> of `zoone_one_service_booking_details.html`,
     scoped to #bookingDetail.
 --}}
-<main id="bookingDetail" x-data="{ copied: false }">
-    <div class="crumb">
+<main id="bookingDetail" class="wrap" x-data="{ copied: false }">
+    <div class="breadcrumb">
         <a href="{{ route('customer.home') }}" wire:navigate>Home</a> &nbsp; / &nbsp;
         <a href="{{ route('customer.bookings') }}" wire:navigate>My Bookings</a> &nbsp; / &nbsp; <b>Booking details</b>
     </div>

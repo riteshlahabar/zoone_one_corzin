@@ -9,8 +9,8 @@
     $start = $booking->starts_at->setTimezone(\App\Support\IstDate::TIMEZONE);
     $steps = ['Request placed', 'Provider confirms', 'Service started', 'Completed'];
 @endphp
-<main id="bookingTracking" x-data="{ copied: false }">
-    <div class="crumb">
+<main id="bookingTracking" class="wrap" x-data="{ copied: false }">
+    <div class="breadcrumb">
         <a href="{{ route('customer.home') }}" wire:navigate>Home</a> &nbsp; / &nbsp;
         <a href="{{ route('customer.bookings') }}" wire:navigate>My Bookings</a> &nbsp; / &nbsp; <b>Track booking</b>
     </div>

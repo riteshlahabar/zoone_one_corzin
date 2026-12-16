@@ -138,7 +138,7 @@
            styles cannot collide; shared primitives are never restated. */
         #storeDirectory .hero{position:relative;display:flex;align-items:center;min-height:315px;padding:48px 52px;border-radius:30px;overflow:hidden;color:var(--white);background:radial-gradient(circle at 80% 0%,#7657C5 0,transparent 32%),linear-gradient(112deg,var(--navy) 0%,#2C1D73 65%,#4A2695 100%);box-shadow:0 24px 55px rgba(33,25,91,.18)}
         #storeDirectory .hero:after{content:"";position:absolute;width:380px;height:380px;right:8%;top:-100px;border:1px solid rgba(255,255,255,.15);border-radius:50%;box-shadow:0 0 0 42px rgba(255,255,255,.03),0 0 0 82px rgba(255,255,255,.02)}
-        #storeDirectory .hero-copy{position:relative;z-index:2;max-width:620px}
+        #storeDirectory .hero-copy{position:relative;z-index:2;max-width:min(620px,54%)}
         #storeDirectory .eyebrow{font-size:11px;font-weight:800;letter-spacing:1.8px;color:#FFB14D}
         #storeDirectory .hero h1{font-family:var(--font-display);font-size:clamp(34px,4.3vw,52px);line-height:1.05;letter-spacing:-2px;margin:13px 0}
         #storeDirectory .hero p{font-size:15px;line-height:1.7;color:#D8D9EB;max-width:540px;margin:0 0 22px}
@@ -155,7 +155,7 @@
         #storeDirectory .cat:hover,#storeDirectory .cat.active{border-color:var(--purple2);background:var(--purple-soft);color:var(--purple);transform:translateY(-2px)}
 
         #storeDirectory .layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
-        #storeDirectory .sidebar{position:sticky;top:105px;padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--white);box-shadow:var(--shadow-sm)}
+        #storeDirectory .sidebar{position:sticky;top:var(--sticky-top);padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--white);box-shadow:var(--shadow-sm)}
         #storeDirectory .sidebar h3{font-family:var(--font-display);font-size:16px;color:var(--navy);margin:0 0 15px}
         #storeDirectory .filter-group{padding:17px 0;border-top:1px solid var(--line)}
         #storeDirectory .filter-group b{display:block;font-size:12px;color:var(--ink);margin-bottom:11px}
@@ -185,8 +185,7 @@
 
         @media(max-width:950px){
             #storeDirectory .layout{grid-template-columns:225px minmax(0,1fr)}
-            #storeDirectory .hero-copy{max-width:62%}
-            #storeDirectory .hero-art{width:280px}
+            #storeDirectory .hero-art{right:4%;width:270px}
         }
         @media(max-width:760px){
             #storeDirectory .hero{min-height:280px;padding:30px 23px;border-radius:var(--radius)}

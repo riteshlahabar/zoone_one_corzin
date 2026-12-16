@@ -10,11 +10,11 @@
     alpha washes the design genuinely has and no token covers.
 --}}
 /* --- Hero ---------------------------------------------------------------- */
-.page-hero{background:linear-gradient(115deg,var(--navy),#30206F 65%,var(--purple));color:var(--white);padding:35px 0 38px;position:relative;overflow:hidden}
+.page-hero{background:linear-gradient(115deg,var(--navy),#30206F 65%,var(--purple));color:var(--white);padding:0 0 38px;position:relative;overflow:hidden}
 .page-hero:after{content:'\2726';position:absolute;font-size:260px;right:8%;top:-90px;color:rgba(255,255,255,.05);pointer-events:none}
-#catalog-listing .crumb{font-size:13px;color:rgba(255,255,255,.84);margin-bottom:18px;position:relative;z-index:1}
-#catalog-listing .crumb a{color:var(--orange)}
-#catalog-listing .crumb a:hover{color:var(--white)}
+#catalog-listing .breadcrumb{color:rgba(255,255,255,.84);position:relative;z-index:1}
+#catalog-listing .breadcrumb a{color:var(--orange)}
+#catalog-listing .breadcrumb a:hover{color:var(--white)}
 .hero-row{display:flex;justify-content:space-between;align-items:center;gap:30px;position:relative;z-index:1}
 .hero-row h1{font-family:var(--font-display);font-size:clamp(30px,4vw,44px);font-weight:800;margin:0 0 10px;letter-spacing:-1.3px}
 .hero-row p{margin:0;color:rgba(255,255,255,.86);font-size:16px;max-width:650px;line-height:1.6}
@@ -38,7 +38,7 @@
 .listing-layout{display:grid;grid-template-columns:245px 1fr;gap:28px;padding-bottom:65px}
 
 /* --- Filter rail --------------------------------------------------------- */
-.filters{border:1px solid var(--line);border-radius:var(--radius-md);padding:20px;height:max-content;position:sticky;top:18px;background:var(--white)}
+.filters{border:1px solid var(--line);border-radius:var(--radius-md);padding:20px;height:max-content;position:sticky;top:var(--sticky-top);background:var(--white)}
 .filter-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
 .filter-head b{font-family:var(--font-display);font-size:18px;color:var(--navy)}
 .filters .clear{border:0;background:none;color:var(--purple);font-weight:700;font-size:12px;padding:0}

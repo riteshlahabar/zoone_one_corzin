@@ -76,7 +76,7 @@
         .actionlink:hover{color:var(--red)}
 
         /* --- Summary aside ------------------------------------------------ */
-        .summary{position:sticky;top:96px;background:var(--white);border:1px solid var(--line);border-radius:19px;padding:23px;box-shadow:var(--shadow-sm)}
+        .summary{position:sticky;top:var(--sticky-top);background:var(--white);border:1px solid var(--line);border-radius:19px;padding:23px;box-shadow:var(--shadow-sm)}
         .summary h2{font-family:var(--font-display);font-size:18px;letter-spacing:-.5px;color:var(--navy);margin:0 0 20px}
         .line{display:flex;justify-content:space-between;gap:12px;margin:14px 0;font-size:11px;color:var(--muted)}
         .line b{color:var(--ink);font-size:11px}
@@ -126,7 +126,7 @@
 
         /* --- Responsive ---------------------------------------------------- */
         @media(max-width:900px){
-            .layout{grid-template-columns:1fr}
+            .layout{grid-template-columns:minmax(0,1fr)}
             .summary{position:static;order:2}
         }
         @media(max-width:600px){

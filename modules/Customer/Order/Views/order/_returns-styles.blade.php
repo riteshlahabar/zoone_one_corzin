@@ -6,9 +6,6 @@
 --}}
 <style>
     #order-returns{background:#f7f8fc;padding:0 0 70px}
-    #order-returns main{max-width:1180px;margin:0 auto;padding:34px 22px 0}
-    #order-returns .crumb{font-size:13px;color:var(--muted);margin-bottom:18px}
-    #order-returns .crumb b{color:var(--navy)}
     #order-returns .heading{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:25px}
     #order-returns .eyebrow{color:var(--orange);font-size:11px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase}
     #order-returns .heading h1{margin:7px 0 8px;font-size:34px;letter-spacing:-1.2px;color:var(--navy)}
@@ -64,6 +61,6 @@
     #order-returns .toast{margin-bottom:15px;border-radius:10px;padding:12px;font-size:13px;font-weight:700;background:#eaf8f1;color:#14714c;border:1px solid #c9ebda}
     #order-returns .toast.bad{background:#fdeeee;color:var(--red);border-color:#f3cccc}
     #order-returns .field-error{font-size:12px;color:var(--red)}
-    @media(max-width:800px){#order-returns .layout{grid-template-columns:1fr}#order-returns .heading{align-items:flex-start;flex-direction:column}#order-returns .heading h1{font-size:29px}#order-returns .formgrid{grid-template-columns:1fr}#order-returns .field.full{grid-column:auto}}
-    @media(max-width:480px){#order-returns main{padding:23px 14px 0}#order-returns .panel{padding:17px}#order-returns .item{grid-template-columns:60px 1fr auto;gap:10px}#order-returns .thumb{height:60px}#order-returns .price{font-size:12px}#order-returns .orderhead{align-items:flex-start}#order-returns .status{font-size:10px}}
+    @media(max-width:800px){#order-returns .layout{grid-template-columns:minmax(0,1fr)}#order-returns .heading{align-items:flex-start;flex-direction:column}#order-returns .heading h1{font-size:29px}#order-returns .formgrid{grid-template-columns:1fr}#order-returns .field.full{grid-column:auto}}
+    @media(max-width:480px){#order-returns .panel{padding:17px}#order-returns .item{grid-template-columns:60px 1fr auto;gap:10px}#order-returns .thumb{height:60px}#order-returns .price{font-size:12px}#order-returns .orderhead{align-items:flex-start}#order-returns .status{font-size:10px}}
 </style>

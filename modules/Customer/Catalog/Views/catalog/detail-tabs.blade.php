@@ -3,8 +3,8 @@
     Reviews tab lists this product's own published reviews (ShowsReviews);
     1–3★ reviews awaiting an admin and hidden reviews never reach it.
 --}}
-<section class="details-tabs">
-    <div class="wrap">
+<div class="wrap">
+    <section class="details-tabs">
         <div class="tab-buttons" role="tablist">
             <button type="button" role="tab" wire:click="selectTab('description')"
                 class="tab-btn @if ($activeTab === 'description') active @endif"
@@ -105,7 +105,7 @@
                 <p>The exact charge and the fulfilment you have chosen are confirmed on the checkout screen before you pay.</p>
             </div>
         @endif
-    </div>
-</section>
+    </section>
+</div>
 
 @include('customer::catalog.reviews-styles')

@@ -22,7 +22,7 @@
         #nearbyPlaces .cat:hover,#nearbyPlaces .cat.active{border-color:var(--purple2);background:var(--purple-soft);color:var(--purple);transform:translateY(-2px)}
 
         #nearbyPlaces .main-layout{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:start}
-        #nearbyPlaces .map-panel{position:sticky;top:105px;height:560px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--purple-soft);box-shadow:var(--shadow-sm)}
+        #nearbyPlaces .map-panel{position:sticky;top:var(--sticky-top);height:560px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--purple-soft);box-shadow:var(--shadow-sm)}
         #nearbyPlaces .map-panel iframe{width:100%;height:100%;border:0}
         #nearbyPlaces .map-empty{display:grid;place-content:center;height:100%;padding:30px;text-align:center;font-size:13px;color:var(--muted)}
         #nearbyPlaces .map-empty b{display:block;font-family:var(--font-display);font-size:17px;color:var(--navy);margin-bottom:6px}
@@ -67,7 +67,7 @@
 
         @media(max-width:950px){
             #nearbyPlaces .main-layout{grid-template-columns:1fr}
-            #nearbyPlaces .map-panel{position:static;height:300px}
+            #nearbyPlaces .map-panel{position:relative;top:auto;height:300px}
         }
         @media(max-width:760px){
             #nearbyPlaces .hero{min-height:240px;padding:30px 23px;border-radius:var(--radius)}

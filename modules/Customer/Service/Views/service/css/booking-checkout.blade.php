@@ -3,9 +3,7 @@
 #bookingCheckout .righthead{display:flex;align-items:center;gap:18px}
 #bookingCheckout .help{font-size:12px;color:#656b7e}
 #bookingCheckout .profile{height:37px;width:37px;border-radius:50%;background:#f0edf8;color:var(--purple);display:grid;place-items:center;font-weight:900;font-size:12px}
-#bookingCheckout{max-width:1190px;margin:28px auto 70px;padding:0 22px}
-#bookingCheckout .crumb{font-size:11px;color:#9296a6;margin-bottom:16px}
-#bookingCheckout .crumb b{color:var(--navy)}
+#bookingCheckout{padding-bottom:70px}
 #bookingCheckout .hero{position:relative;overflow:hidden;border-radius:20px;padding:25px 30px;background:linear-gradient(105deg,rgba(15,24,69,.98),rgba(49,29,113,.9)),var(--hero-photo,none) center/cover;color:#fff;box-shadow:0 14px 34px #171b4120}
 #bookingCheckout .eyebrow{font-size:10px;letter-spacing:1.8px;font-weight:900;color:#ffb45d}
 #bookingCheckout .hero h1{font-size:27px;letter-spacing:-.7px;margin:8px 0 6px}
@@ -63,13 +61,12 @@
 #bookingCheckout .tick{height:22px;width:22px;border-radius:7px;background:#eaf7f0;color:var(--green);display:grid;place-items:center;font-weight:900}
 #bookingCheckout .toast{display:none;margin-top:12px;padding:11px;border-radius:9px;background:#eaf8f1;color:#14714c;font-size:10px;font-weight:750}
 @media(max-width:850px){
-    #bookingCheckout .layout{grid-template-columns:1fr}
+    #bookingCheckout .layout{grid-template-columns:minmax(0,1fr)}
     #bookingCheckout .progress{justify-content:flex-start;overflow-x:auto}
     #bookingCheckout .pline{min-width:22px}
 }
 @media(max-width:560px){
     #bookingCheckout .righthead .help{display:none}
-    #bookingCheckout{padding:0 13px;margin-top:19px}
     #bookingCheckout .hero{padding:21px;border-radius:16px}
     #bookingCheckout .hero h1{font-size:23px}
     #bookingCheckout .progress{padding:12px}

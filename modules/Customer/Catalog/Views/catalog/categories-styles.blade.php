@@ -12,7 +12,7 @@
 --}}
 <style>
     /* --- Hero ------------------------------------------------------------ */
-    .hero{padding:54px 0 45px;overflow:hidden;background:radial-gradient(circle at 87% 16%,#EEE7FF 0,transparent 29%),radial-gradient(circle at 9% 95%,var(--orange-soft) 0,transparent 26%),linear-gradient(115deg,#F8F7FF,var(--white) 64%,#FFF8F1)}
+    .hero{padding:0 0 45px;overflow:hidden;background:radial-gradient(circle at 87% 16%,#EEE7FF 0,transparent 29%),radial-gradient(circle at 9% 95%,var(--orange-soft) 0,transparent 26%),linear-gradient(115deg,#F8F7FF,var(--white) 64%,#FFF8F1)}
     .hero .breadcrumb a{color:var(--purple);font-weight:700}
     .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;align-items:center;gap:36px}
     .hero h1{font:800 clamp(38px,4.5vw,58px)/1.08 var(--font-display);letter-spacing:-2px;color:var(--navy);margin:18px 0 14px}
@@ -56,6 +56,7 @@
     .cat-info small{font-size:10px;color:#FFD4A4;font-weight:800;letter-spacing:1px;text-transform:uppercase}
     .cat-info h3{font:800 20px var(--font-display);margin:5px 0}
     .cat-info p{font-size:11px;color:#E5E6F2;margin:0}
+    .cat-info p{min-height:28px;display:flex;align-items:center;padding-right:34px}
     .cat-info b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--orange);color:var(--white);position:absolute;right:0;bottom:1px}
 
     /* --- Empty states ---------------------------------------------------- */
@@ -66,6 +67,7 @@
 
     @media (max-width:1000px){
         .hero-grid{grid-template-columns:1fr .8fr}
+        .articon{display:none}
         .category-grid{grid-template-columns:repeat(3,1fr)}
     }
 
@@ -77,7 +79,7 @@
     }
 
     @media (max-width:390px){
-        .cat-card{min-height:160px}
+        .cat-card{min-height:185px}
         .vertical-thumb{width:56px;height:56px;border-radius:16px}
     }
 </style>

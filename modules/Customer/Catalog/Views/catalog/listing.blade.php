@@ -25,7 +25,7 @@
 <main id="catalog-listing">
     <section class="page-hero">
         <div class="wrap">
-            <nav class="crumb" aria-label="Breadcrumb">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
                 <a href="{{ route('customer.home') }}">Home</a> &rsaquo;
                 <a href="{{ route('customer.categories') }}">Categories</a>
                 @if ($shelf->businessType())

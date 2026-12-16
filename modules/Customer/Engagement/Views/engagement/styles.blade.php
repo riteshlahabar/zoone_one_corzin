@@ -29,7 +29,7 @@
         .eg-empty h3{font-family:var(--font-display);color:var(--navy);margin:0 0 6px}
         .eg-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px;font-size:13px;color:var(--muted)}
         .eg-pager .btn{padding:8px 13px;font-size:12px}
-        @media (max-width:640px){.eg-exports{margin-left:0}.eg-grid{grid-template-columns:1fr 1fr}}
+        @media (max-width:640px){.eg-exports{margin-left:0}.eg-grid{grid-template-columns:1fr 1fr}.eg-tag{top:auto;bottom:8px;left:8px;max-width:calc(100% - 16px);border-radius:12px}}
     </style>
 @endpush
 @endonce

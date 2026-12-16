@@ -3,8 +3,8 @@
     `zoone_one_service_date_time.html`, scoped to #bookingSlot. Days are the
     provider's working weekdays inside the booking horizon; slots are live.
 --}}
-<main id="bookingSlot">
-    <div class="crumb">
+<main id="bookingSlot" class="wrap">
+    <div class="breadcrumb">
         <a href="{{ route('customer.services') }}" wire:navigate>Services</a> &nbsp; / &nbsp;
         <a href="{{ route('customer.services.show', ['id' => $service->id]) }}" wire:navigate>{{ $service->name }}</a> &nbsp; / &nbsp;
         <a href="{{ route('customer.book', ['id' => $service->id]) }}" wire:navigate>Book a service</a> &nbsp; / &nbsp;

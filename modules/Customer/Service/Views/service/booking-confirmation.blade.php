@@ -2,8 +2,8 @@
     `/bookings/{id}/confirmation` — content is the <main> of
     `zoone_one_service_booking_confirmation.html`, scoped to #bookingConfirmation.
 --}}
-<main id="bookingConfirmation" x-data="{ copied: false }">
-    <div class="crumb">
+<main id="bookingConfirmation" class="wrap" x-data="{ copied: false }">
+    <div class="breadcrumb">
         <a href="{{ route('customer.home') }}" wire:navigate>Home</a> &nbsp; / &nbsp;
         <a href="{{ route('customer.bookings') }}" wire:navigate>My Bookings</a> &nbsp; / &nbsp; <b>Booking placed</b>
     </div>

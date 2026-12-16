@@ -33,7 +33,7 @@
         #offerDetails .business b{display:block;font-size:14px;color:var(--navy);margin-bottom:4px}
         #offerDetails .business small{font-size:11px;color:var(--muted);line-height:1.5}
         #offerDetails .business a{margin-left:auto;color:var(--purple);font-size:11px;font-weight:850;white-space:nowrap}
-        #offerDetails .claim-card{padding:24px;position:sticky;top:105px}
+        #offerDetails .claim-card{padding:24px;position:sticky;top:var(--sticky-top)}
         #offerDetails .claim-card h3{font-family:var(--font-display);font-size:21px;color:var(--navy);margin:0 0 7px}
         #offerDetails .claim-card>p{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 17px}
         #offerDetails .coupon{border:1px dashed var(--purple2);background:var(--purple-soft);border-radius:13px;padding:15px;margin:17px 0;text-align:center}

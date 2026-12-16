@@ -6,7 +6,8 @@
         #nearbyPlaces .loc-btn.ghost{background:var(--white);color:var(--purple);border:1px solid var(--line)}
         #nearbyPlaces .loc-btn[disabled]{opacity:.6;cursor:wait}
 
-        #nearbyPlaces .types-section{margin:8px 0 22px}
+        #nearbyPlaces .types-section{margin:8px 0 22px;padding:20px 0 0}
+        #nearbyPlaces .public-results{padding-top:20px}
         #nearbyPlaces .kicker{font-size:10px;letter-spacing:1.6px;color:var(--orange);font-weight:850}
         #nearbyPlaces .types-section h2{font-family:var(--font-display);font-size:clamp(24px,3vw,32px);letter-spacing:-1px;color:var(--navy);margin:7px 0 16px}
         #nearbyPlaces .types{display:grid;grid-template-columns:repeat(10,1fr);gap:11px}

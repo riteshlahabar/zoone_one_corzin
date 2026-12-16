@@ -145,7 +145,7 @@
 @push('styles')
     @include('customer::order._styles')
     <style>
-        #order-tracking{padding:30px 0 60px;background:linear-gradient(135deg,var(--surface),#F2F4FA 60%,#FFF8EF)}
+        #order-tracking{padding:0 0 60px;background:linear-gradient(135deg,var(--surface),#F2F4FA 60%,#FFF8EF)}
         .lookup{background:linear-gradient(115deg,var(--navy),#352174);color:var(--white);padding:23px;border-radius:var(--radius-md);display:flex;align-items:center;justify-content:space-between;gap:20px;box-shadow:0 15px 35px rgba(23,27,80,.19);margin-bottom:21px}
         .lookup h2{font-family:var(--font-display);font-size:16px;margin:0 0 6px}
         .lookup p{font-size:10px;color:#D3D1E6;margin:0}

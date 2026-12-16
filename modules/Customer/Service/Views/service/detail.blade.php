@@ -113,13 +113,13 @@
 
     @if ($related->isNotEmpty())
         <section class="section" style="padding-top:0">
-            <div class="section-head">
+            <div class="sectionhead">
                 <div>
                     <div class="eyebrow" style="color:var(--orange)">YOU MAY ALSO LIKE</div>
                     <h2>Similar services</h2>
                     <p>More providers in {{ $category?->name }}.</p>
                 </div>
-                <a class="viewall" href="{{ route('customer.services.category', ['category' => $category->slug]) }}" wire:navigate>View all &#8599;</a>
+                <a class="textlink" href="{{ route('customer.services.category', ['category' => $category->slug]) }}" wire:navigate>View all &#8599;</a>
             </div>
             <div class="related">
                 @foreach ($related as $other)

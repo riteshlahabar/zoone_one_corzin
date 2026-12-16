@@ -3,9 +3,7 @@
 #manageBooking .righthead{display:flex;align-items:center;gap:18px}
 #manageBooking .help{font-size:12px;color:#656b7e}
 #manageBooking .profile{height:37px;width:37px;border-radius:50%;background:#f0edf8;color:var(--purple);display:grid;place-items:center;font-weight:900;font-size:12px}
-#manageBooking{max-width:1100px;margin:32px auto 70px;padding:0 22px}
-#manageBooking .crumb{font-size:11px;color:#9296a6;margin-bottom:18px}
-#manageBooking .crumb b{color:var(--navy)}
+#manageBooking{padding-bottom:70px}
 #manageBooking .hero{background:linear-gradient(112deg,#101943,#29206f 64%,#40218f);border-radius:21px;padding:27px 32px;color:#fff;box-shadow:0 18px 40px #171b4120}
 #manageBooking .eyebrow{font-size:9px;letter-spacing:1.7px;font-weight:900;color:#ffb45d}
 #manageBooking .hero h1{font-size:29px;letter-spacing:-.8px;margin:7px 0}
@@ -49,11 +47,10 @@
 #manageBooking .result.success{display:block;background:#eaf8f1;color:#14714c}
 #manageBooking .result.error{display:block;background:#fff1f1;color:#a33e45}
 @media(max-width:850px){
-    #manageBooking .layout{grid-template-columns:1fr}
+    #manageBooking .layout{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:560px){
     #manageBooking .righthead .help{display:none}
-    #manageBooking{padding:0 13px;margin-top:20px}
     #manageBooking .hero{padding:23px 20px;border-radius:17px}
     #manageBooking .hero h1{font-size:25px}
     #manageBooking .panel{padding:17px}
