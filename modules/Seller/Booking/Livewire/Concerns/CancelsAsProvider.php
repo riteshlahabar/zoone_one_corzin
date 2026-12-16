@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Seller\Booking\Livewire\Concerns;
 
 use App\Actions\Booking\ProviderCancelBookingAction;
+use App\Booking\BookingPaymentPosition;
 use App\Enums\BookingStatus;
 use App\Exceptions\BookingTransitionDeniedException;
 use App\Models\Booking;
@@ -52,7 +53,7 @@ trait CancelsAsProvider
         }
 
         try {
-            $cancel->handle($this->booking(), (int) app(CurrentStore::class)->orFail()->id, $this->cancelReason);
+            $cancelled = $cancel->handle($this->booking(), (int) app(CurrentStore::class)->orFail()->id, $this->cancelReason);
         } catch (BookingTransitionDeniedException $e) {
             session()->now('error', $e->getMessage());
 
@@ -60,7 +61,8 @@ trait CancelsAsProvider
         }
 
         $this->reset('cancelling', 'cancelReason');
-        session()->flash('success', 'Booking cancelled. The customer sees your reason and the slot is free again.');
+        session()->flash('success', 'Booking cancelled. The customer sees your reason and the slot is free again. '
+            .BookingPaymentPosition::of($cancelled)->afterCancellingForStaff());
         $this->redirectRoute('seller.booking.show', ['id' => $this->bookingId], navigate: true);
     }
 

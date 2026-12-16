@@ -11,6 +11,7 @@ use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
 use App\Models\Booking;
+use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,7 +26,7 @@ class BookingList extends DataTable
 {
     protected function tableQuery(): Builder
     {
-        return Booking::query()->with(['seller:id,seller_account_id,is_published,store_name', 'customer:id,name,phone']);
+        return app(BookingRepositoryContract::class)->reportQuery()->with('customer:id,name,phone');
     }
 
     protected function tableConfig(): TableConfig
@@ -37,8 +38,8 @@ class BookingList extends DataTable
                 Column::text('seller.store_name', 'Provider')->searchable(),
                 Column::text('customer.name', 'Customer')->searchable(),
                 Column::dateTime('starts_at', 'Scheduled')->sortable(),
-                Column::money('total_paise', 'Total')->sortable(),
-                Column::money('commission_paise', 'Commission')->sortable(),
+                Column::text('total_label', 'Total')->sortable('total_paise')->alignEnd(),
+                Column::money('shown_commission_paise', 'Commission')->sortable(),
                 Column::text('payment_method', 'Payment'),
                 Column::badge('status', 'Status')->sortable(),
             ])

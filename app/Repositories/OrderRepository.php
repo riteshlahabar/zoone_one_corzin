@@ -21,6 +21,7 @@ final class OrderRepository implements OrderRepositoryContract
     public function query(): Builder
     {
         return Order::query()
+            ->withShown(['commission_total' => 'shown_commission'])
             ->with([
                 'seller:id,seller_account_id,is_published,store_name',
                 'customer:id,name,phone',

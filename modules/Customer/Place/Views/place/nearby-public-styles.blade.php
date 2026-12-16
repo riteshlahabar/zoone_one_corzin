@@ -1,4 +1,4 @@
-{{-- Page CSS for /places place-type tabs and OSM cards, from the design. Scoped to #nearbyPlaces. --}}
+{{-- Page CSS for /places place-type tabs and public-place cards, from the design. Scoped to #nearbyPlaces. --}}
 @push('styles')
     <style>
         #nearbyPlaces .loc-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
@@ -27,9 +27,9 @@
         #nearbyPlaces .view-toggle button.active{background:var(--purple);color:var(--white)}
 
         #nearbyPlaces .place-list{display:grid;gap:12px;margin-top:14px}
-        #nearbyPlaces .osm-place{display:grid;grid-template-columns:96px 1fr;gap:14px;border:1px solid var(--line);border-radius:16px;padding:10px;background:var(--white);transition:.2s}
-        #nearbyPlaces .osm-place:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:#d9cef3}
-        #nearbyPlaces .osm-icon{display:grid;place-items:center;min-height:96px;border-radius:11px;background:#f0eaff;color:var(--purple);font-size:34px;font-weight:800}
+        #nearbyPlaces .public-place{display:grid;grid-template-columns:96px 1fr;gap:14px;border:1px solid var(--line);border-radius:16px;padding:10px;background:var(--white);transition:.2s}
+        #nearbyPlaces .public-place:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:#d9cef3}
+        #nearbyPlaces .public-icon{display:grid;place-items:center;min-height:96px;border-radius:11px;background:#f0eaff;color:var(--purple);font-size:34px;font-weight:800}
         #nearbyPlaces .place-info{min-width:0;padding:3px 2px}
         #nearbyPlaces .place-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
         #nearbyPlaces .place-top h3{font-size:14px;color:var(--navy);margin:0;overflow-wrap:anywhere}
@@ -37,21 +37,26 @@
         #nearbyPlaces .open{color:#16865c;background:#e8f7f0}
         #nearbyPlaces .closed{color:#a33;background:#fbeaea}
         #nearbyPlaces .place-type{font-size:10px;color:var(--orange);font-weight:850;text-transform:uppercase;letter-spacing:.7px;margin:6px 0}
-        #nearbyPlaces .osm-place .place-meta{font-size:11px;color:#747b91;display:flex;gap:8px;flex-wrap:wrap;margin:0}
-        #nearbyPlaces .osm-place .place-actions{display:flex;gap:7px;margin-top:12px}
-        #nearbyPlaces .osm-place .place-actions a{border:1px solid #e4def2;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800;color:var(--purple);background:var(--white)}
-        #nearbyPlaces .osm-place .place-actions .directions{background:#f0eaff;border-color:#f0eaff}
+        #nearbyPlaces .public-place .place-meta{font-size:11px;color:#747b91;display:flex;gap:8px;flex-wrap:wrap;margin:0}
+        #nearbyPlaces .public-place .place-actions{display:flex;gap:7px;margin-top:12px}
+        #nearbyPlaces .public-place .place-actions a{border:1px solid #e4def2;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800;color:var(--purple);background:var(--white)}
+        #nearbyPlaces .public-place .place-actions .directions{background:#f0eaff;border-color:#f0eaff}
         #nearbyPlaces .empty-actions{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
         #nearbyPlaces .empty.error b{color:#a33}
-        #nearbyPlaces .osm-credit{margin:18px 0 0;font-size:11px;color:var(--muted)}
-        #nearbyPlaces .osm-credit a{color:var(--purple);font-weight:700}
+        #nearbyPlaces .google-results{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:var(--radius-md);background:#fbfbfe}
+        #nearbyPlaces .google-results .count{margin:0 0 2px}
+        #nearbyPlaces .map-search{display:inline-block;margin-top:12px;font-size:12px;font-weight:800;color:var(--purple)}
+        #nearbyPlaces .public-place .place-actions button{border:1px solid #e4def2;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800;color:var(--purple);background:var(--white);cursor:pointer}
+        #nearbyPlaces .links-head{margin:4px 0 0;font-size:13px;color:var(--muted)}
+        #nearbyPlaces .links-head b{display:block;margin-bottom:4px;font-size:15px;color:var(--navy)}
+        #nearbyPlaces .links-head .loc-btn{margin-top:10px}
 
         @media(max-width:1050px){#nearbyPlaces .types{grid-template-columns:repeat(5,1fr)}}
         @media(max-width:720px){
             #nearbyPlaces .types{grid-template-columns:repeat(3,1fr);gap:9px}
             #nearbyPlaces .results-head{align-items:flex-start;flex-direction:column}
-            #nearbyPlaces .osm-place{grid-template-columns:72px 1fr}
-            #nearbyPlaces .osm-icon{min-height:72px;font-size:26px}
+            #nearbyPlaces .public-place{grid-template-columns:72px 1fr}
+            #nearbyPlaces .public-icon{min-height:72px;font-size:26px}
             #nearbyPlaces .loc-actions{margin-left:0}
         }
     </style>

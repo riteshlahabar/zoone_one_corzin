@@ -1,7 +1,7 @@
 {{--
     `/bookings/{id}/manage` — content is the <main> of
     `zoone_one_booking_cancellation_reschedule.html`, scoped to #manageBooking.
-    No refund wording: nothing is collected before the service.
+    What it says about money comes from BookingPaymentPosition ($payment).
 --}}
 @php($start = $booking->starts_at->setTimezone(\App\Support\IstDate::TIMEZONE))
 <main id="manageBooking">
@@ -91,7 +91,7 @@
                 <div class="info"><span class="ico">&#9638;</span><div><strong>CURRENT DATE</strong><small>{{ $start->format('l') }}, {{ \App\Support\IstDate::date($start) }}</small></div></div>
                 <div class="info"><span class="ico">&#9711;</span><div><strong>CURRENT TIME</strong><small>{{ $start->format('h:i A') }} &ndash; {{ $booking->ends_at->setTimezone(\App\Support\IstDate::TIMEZONE)->format('h:i A') }}</small></div></div>
                 <div class="rule"></div>
-                <div class="info"><span class="ico">&#8377;</span><div><strong>BOOKING TOTAL</strong><small>{{ $booking->total()->format() }} &middot; {{ $booking->paymentMethodLabel() }}</small></div></div>
+                <div class="info"><span class="ico">&#8377;</span><div><strong>BOOKING TOTAL</strong><small>{{ $booking->total_label }} &middot; {{ $booking->paymentMethodLabel() }}</small></div></div>
             </div>
             <div class="panel">
                 <h2>Before you continue</h2>
@@ -99,7 +99,7 @@
                 @if ($rules->maxReschedules > 0)
                     <div class="policy"><b>Reschedules used:</b> {{ $reschedulesUsed }} of {{ $rules->maxReschedules }}. Your new time is a request; until the provider approves it your current time stays booked.</div>
                 @endif
-                <div class="policy"><b>Nothing has been charged,</b> so a cancellation has nothing to refund.</div>
+                <div class="policy" data-payment-position>{{ $payment->isStopped() ? $payment->afterCancelling() : $payment->beforeCancelling() }}</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <a class="btn" style="background:#fff;border:1px solid #ddd9eb;color:var(--purple)" href="{{ route('customer.booking', ['id' => $booking->id]) }}" wire:navigate>Booking details</a>

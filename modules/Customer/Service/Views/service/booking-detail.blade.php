@@ -55,7 +55,7 @@
                         <div style="display:flex;gap:8px;margin-top:10px">
                             <button type="button" class="btn primary" wire:click="answerProposal('accept')" wire:loading.attr="disabled">Accept</button>
                             <button type="button" class="btn light" wire:click="answerProposal('decline')"
-                                wire:confirm="Decline the proposal? The booking will be cancelled." wire:loading.attr="disabled">Decline</button>
+                                wire:confirm="Decline the proposal? The booking will be cancelled. {{ $payment->beforeCancelling() }}" wire:loading.attr="disabled">Decline</button>
                         </div>
                     </div>
                 @endif
@@ -71,7 +71,7 @@
                 <div class="panel-head"><div><h2>Booking status</h2><p class="sub">The steps after your request</p></div></div>
                 @include('customer::service.booking-timeline')
                 <div class="notice"><b>Current status:</b> {{ $booking->status->hint() }}
-                    @if ($booking->status_reason) <br><b>Reason:</b> {{ $booking->status_reason }} @endif</div>
+                    @if ($booking->status_reason) <br><b>{{ $booking->statusReasonLabel() }}:</b> {{ $booking->status_reason }} @endif</div>
             </div>
         </section>
         <aside>

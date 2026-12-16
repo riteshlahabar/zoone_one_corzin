@@ -42,6 +42,43 @@ trait EarnsCommission
             ->when($to !== null, fn (Builder $q) => $q->where($earnedAt, '<=', $to));
     }
 
+    /**
+     * Selects each money column again under its alias, empty on a row that earns
+     * nothing (stage NotEarned) or is not expected to yet (no stage). The
+     * snapshot stays on the row; only what a list shows is emptied. Column
+     * names come from the repositories, never from a request.
+     *
+     * @param  array<string, string>  $columns  stored column => alias
+     */
+    #[Scope]
+    protected function withShown(Builder $query, array $columns): void
+    {
+        $nothing = array_column(array_filter(
+            $this->getCasts()['status']::cases(),
+            fn ($status): bool => in_array($status->commissionStage(), [null, CommissionStage::NotEarned], true),
+        ), 'value');
+        $grammar = $query->getQuery()->getGrammar();
+        $marks = implode(', ', array_fill(0, count($nothing), '?'));
+
+        $query->select($query->qualifyColumn('*'));
+
+        foreach ($columns as $column => $alias) {
+            $query->selectRaw(sprintf(
+                'CASE WHEN %s IN (%s) THEN NULL ELSE %s END as %s',
+                $grammar->wrap($query->qualifyColumn('status')),
+                $marks,
+                $grammar->wrap($query->qualifyColumn($column)),
+                $grammar->wrap($alias),
+            ), $nothing);
+        }
+    }
+
+    /** Whether the snapshot's commission and payout are still earned or expected. */
+    public function earnsCommission(): bool
+    {
+        return ! in_array($this->status->commissionStage(), [null, CommissionStage::NotEarned], true);
+    }
+
     /** Null while an online payment is awaited: nothing is expected from it yet. */
     protected function commissionStage(): Attribute
     {

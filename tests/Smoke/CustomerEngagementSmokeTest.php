@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
+use App\Actions\Engagement\FavouriteStoreAction;
 use App\Actions\Engagement\RecordItemViewAction;
 use App\Actions\Engagement\SaveToWishlistAction;
 use App\Enums\UserRole;
@@ -11,6 +12,7 @@ use App\Models\FavouriteStore;
 use App\Models\RecentlyViewedItem;
 use App\Models\User;
 use App\Models\WishlistItem;
+use App\Support\IstDate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Customer\Engagement\Livewire\FavouriteStoreButton;
@@ -212,6 +214,27 @@ final class CustomerEngagementSmokeTest extends TestCase
 
         $this->assertSame(1, WishlistItem::query()->count());
         $this->assertSame(0, RecentlyViewedItem::query()->count());
+    }
+
+    /** Every time column is written on one clock, so "viewed" is not hours out. */
+    public function test_engagement_times_are_stored_on_the_same_clock_as_every_other_row(): void
+    {
+        $this->travelTo(IstDate::today()->setTime(10, 0));
+        $item = $this->makePublishedItem('Viewed pack');
+        app(RecordItemViewAction::class)->handle($this->customer, $item);
+        app(SaveToWishlistAction::class)->handle($this->customer, $item);
+        app(FavouriteStoreAction::class)->handle($this->customer, $this->store);
+
+        foreach ([
+            RecentlyViewedItem::query()->sole()->viewed_at,
+            WishlistItem::query()->sole()->created_at,
+            FavouriteStore::query()->sole()->created_at,
+        ] as $stored) {
+            $this->assertSame(now()->toDateTimeString(), $stored->toDateTimeString());
+        }
+
+        $this->travel(1)->minutes();
+        Livewire::actingAs($this->customer)->test(RecentlyViewed::class)->assertSee('VIEWED 1 MINUTE AGO');
     }
 
     public function test_recently_viewed_is_trimmed_to_the_newest_rows(): void

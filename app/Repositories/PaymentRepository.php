@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\PaymentStatus;
 use App\Models\Payment;
 use App\Repositories\Contracts\PaymentRepositoryContract;
 
@@ -30,5 +31,14 @@ final class PaymentRepository implements PaymentRepositoryContract
             ->forOrder($orderId)
             ->latest('id')
             ->first();
+    }
+
+    public function decisiveForBooking(int $bookingId): ?Payment
+    {
+        $attempts = Payment::query()->where('booking_id', $bookingId)->latest('id')->get();
+
+        return $attempts->firstWhere('status', PaymentStatus::Paid)
+            ?? $attempts->firstWhere('status', PaymentStatus::Refunded)
+            ?? $attempts->first();
     }
 }

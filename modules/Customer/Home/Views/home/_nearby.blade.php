@@ -1,8 +1,8 @@
 {{--
     The nearby explorer. The map is the free Google Maps embed (no API key),
     centred on the customer's chosen pincode, as a preview. Each row's Explore
-    opens /places?type=<type> — real places from OpenStreetMap; that page
-    asks for a location when none is set. See docs/map/nearby-places-osm.md.
+    opens /places?type=<type>, which asks for a location when none is set.
+    The home page itself makes no Places API call.
 --}}
 @push('styles')
     <style>

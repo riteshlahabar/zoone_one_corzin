@@ -85,6 +85,27 @@ final class IstDate
     }
 
     /**
+     * A date from somewhere unchecked, such as a filter in the address bar:
+     * read when it is a real date in one of the formats above, and null for
+     * anything else instead of an exception.
+     */
+    public static function tryParse(mixed $value, bool $endOfDay = false): ?CarbonImmutable
+    {
+        $value = is_string($value) ? trim($value) : '';
+
+        foreach ([self::DATE_TIME, self::DATE, self::INPUT_DATE_TIME, self::INPUT_DATE] as $format) {
+            $read = \DateTimeImmutable::createFromFormat('!'.$format, $value);
+
+            // Comparing it back refuses 31-02-2026, which PHP would roll into March.
+            if ($read !== false && $read->format($format) === $value) {
+                return self::parse($value, $endOfDay);
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * A calendar day for a `date` column, pinned to midnight IST.
      *
      * Kept separate from parse() because a `date` column holds a day and not

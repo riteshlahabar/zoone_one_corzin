@@ -37,7 +37,7 @@
             <div class="panel">
                 <div class="panel-head"><div><h2>Booking progress</h2><p class="sub">Your service request, from placement to completion</p></div></div>
                 <div class="livebar">@unless ($booking->status->isTerminal())<span class="pulse"></span>@endunless
-                    <div><strong>{{ $booking->statusLabel() }}</strong><small>{{ $booking->status->hint() }}{{ $booking->status_reason ? ' Reason: '.$booking->status_reason : '' }}</small></div></div>
+                    <div><strong>{{ $booking->statusLabel() }}</strong><small>{{ $booking->status->hint() }}{{ $booking->status_reason ? ' '.$booking->statusReasonLabel().': '.$booking->status_reason : '' }}</small></div></div>
                 <div class="progress">
                     @foreach ($steps as $i => $title)
                         @php($done = ! $stopped && $i + 1 <= $stage)
@@ -72,10 +72,10 @@
         <aside>
             <div class="panel">
                 <h2 style="margin-bottom:15px">Booking summary</h2>
-                <div class="price"><span>{{ $booking->package_name }}</span><b>{{ $booking->price()->format() }}</b></div>
+                <div class="price"><span>{{ $booking->package_name }}</span><b>{{ $booking->price_label }}</b></div>
                 @unless ($booking->visitFee()->isZero()) <div class="price"><span>Visit fee</span><b>{{ $booking->visitFee()->format() }}</b></div> @endunless
                 <div class="rule"></div>
-                <div class="total"><span>Total</span><strong>{{ $booking->total()->format() }}</strong></div>
+                <div class="total"><span>Total</span><strong>{{ $booking->total_label }}</strong></div>
                 <div class="price" style="margin-top:13px"><span>Payment method</span><b>{{ $booking->paymentMethodLabel() }}</b></div>
             </div>
             @if ($canCancel || $canReschedule || $cancelNotice || $rescheduleNotice)

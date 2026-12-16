@@ -7,7 +7,6 @@ namespace App\Actions\Engagement;
 use App\Models\Item;
 use App\Models\User;
 use App\Models\WishlistItem;
-use App\Support\IstDate;
 
 /**
  * Saves one item to a customer's wishlist. Saving twice is not an error.
@@ -21,7 +20,7 @@ final class SaveToWishlistAction
 {
     public function handle(User $customer, Item $item): void
     {
-        $now = IstDate::now()->utc();
+        $now = now();
 
         WishlistItem::query()->insertOrIgnore([
             'customer_id' => (int) $customer->id,

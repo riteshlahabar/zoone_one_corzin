@@ -12,7 +12,6 @@ use App\Models\Booking;
 use App\Models\Order;
 use App\Models\PayoutLine;
 use App\Models\Seller;
-use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
@@ -27,7 +26,10 @@ final class RunWeeklySettlementsAction
 {
     public const MINIMUM_PAISE = 50_000;
 
-    public function __construct(private readonly BuildSettlementAction $build) {}
+    public function __construct(
+        private readonly BuildSettlementAction $build,
+        private readonly UnsettledSales $sales,
+    ) {}
 
     /** @return array{built: int, skipped: int} */
     public function run(): array
@@ -44,7 +46,7 @@ final class RunWeeklySettlementsAction
 
             $period = SettlementPeriod::between($start->format('Y-m-d'), $end->format('Y-m-d'));
 
-            if ($this->previewNet($store, $period) < self::MINIMUM_PAISE) {
+            if ((int) $this->sales->in((int) $store->id, $period)->sum('seller_payout_paise') < self::MINIMUM_PAISE) {
                 $result['skipped']++;
 
                 return;
@@ -71,16 +73,5 @@ final class RunWeeklySettlementsAction
         $dates = array_filter([$order, $booking]);
 
         return $dates === [] ? null : IstDate::parseDate(substr((string) min($dates), 0, 10));
-    }
-
-    private function previewNet(Seller $store, SettlementPeriod $period): int
-    {
-        $orders = app(OrderRepositoryContract::class)
-            ->unsettledDeliveredQuery((int) $store->id, $period->from(), $period->to())->sum('seller_payout');
-        $bookings = Booking::query()->where('seller_id', $store->id)->where('status', BookingStatus::Completed->value)
-            ->whereBetween('completed_at', [$period->from(), $period->to()])
-            ->whereNotIn('id', PayoutLine::query()->whereNotNull('booking_id')->select('booking_id'))->sum('seller_payout');
-
-        return (int) round(((float) $orders + (float) $bookings) * 100);
     }
 }

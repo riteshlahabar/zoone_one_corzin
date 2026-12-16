@@ -236,7 +236,7 @@ abstract class DataTable extends Component
 
             $filter = $config->findFilter((string) $key);
 
-            if ($filter === null) {
+            if ($filter === null || ! $filter->accepts($value)) {
                 continue;
             }
 

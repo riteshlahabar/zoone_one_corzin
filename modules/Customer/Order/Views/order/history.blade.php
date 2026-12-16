@@ -132,7 +132,7 @@
                             <div class="delivery">Status: <b>{{ $order->status->label() }}</b></div>
                             <div class="actions">
                                 <a class="btn light" href="{{ route('customer.order', ['id' => $order->id]) }}">View details</a>
-                                @if ($order->status === \App\Enums\OrderStatus::PendingPayment && $order->checkout_reference)
+                                @if ($order->canBePaidNow())
                                     {{-- Requirement 7.1: finish the payment within 30 minutes. --}}
                                     <a class="btn primary" href="{{ route('customer.pay', ['reference' => $order->checkout_reference]) }}" data-pay-link>Pay now</a>
                                 @else

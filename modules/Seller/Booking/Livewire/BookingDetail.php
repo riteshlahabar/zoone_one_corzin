@@ -11,6 +11,7 @@ use App\Actions\Booking\DeclineBookingAction;
 use App\Actions\Booking\DeclineRescheduleAction;
 use App\Actions\Booking\ProposeBookingChangeAction;
 use App\Actions\Booking\StartBookingAction;
+use App\Booking\BookingPaymentPosition;
 use App\Enums\BookingActor;
 use App\Enums\BookingStatus;
 use App\Exceptions\BookingBlockedException;
@@ -77,7 +78,7 @@ final class BookingDetail extends Component
         }
 
         try {
-            match ($status) {
+            $booking = match ($status) {
                 BookingStatus::Confirmed => app(ConfirmBookingAction::class)->handle($booking),
                 BookingStatus::InProgress => app(StartBookingAction::class)->handle($booking),
                 BookingStatus::Completed => app(CompleteBookingAction::class)->handle($booking),
@@ -91,7 +92,8 @@ final class BookingDetail extends Component
         }
 
         $this->reset('declining', 'reason');
-        session()->flash('success', 'Booking moved to '.$status->label().'.');
+        session()->flash('success', 'Booking moved to '.$status->label().'.'
+            .($status === BookingStatus::Declined ? ' '.BookingPaymentPosition::of($booking)->afterCancellingForStaff() : ''));
 
         // Reload over wire:navigate: the flash banner and the sidebar's
         // Bookings badge belong to the layout, which a Livewire update does
@@ -163,6 +165,7 @@ final class BookingDetail extends Component
 
         return view('seller-booking::detail', [
             'booking' => $booking,
+            'payment' => BookingPaymentPosition::of($booking),
             'moves' => $this->moves($booking),
             'canCancel' => $this->providerMayCancel($booking),
         ])->layoutData([

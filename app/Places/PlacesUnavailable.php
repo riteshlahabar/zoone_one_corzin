@@ -7,29 +7,33 @@ namespace App\Places;
 use RuntimeException;
 
 /**
- * The places lookup could not answer: timeout, an error from Overpass, a
- * malformed reply or too many lookups from one visitor. Screens catch it and
- * show userMessage(); it must never reach an exception page.
+ * The places lookup could not answer: no key, a timeout, an error or used-up
+ * quota at the provider, or too many lookups from one visitor. Screens catch
+ * it and offer Google Maps links; it must never reach an exception page.
+ *
+ * The message is written for the visitor. The technical reason goes to the
+ * log where it happened, never in here.
  */
 final class PlacesUnavailable extends RuntimeException
 {
-    public const DEFAULT_MESSAGE = "Couldn't load nearby places right now. Please try again in a little while.";
-
-    public const BUSY_MESSAGE = "You've searched a lot in the last minute. Please wait a moment and try again.";
-
-    public static function failed(string $reason): self
+    private function __construct(string $message, public readonly bool $canRetry)
     {
-        return new self(self::DEFAULT_MESSAGE.' ['.$reason.']');
+        parent::__construct($message);
+    }
+
+    public static function failed(): self
+    {
+        return new self("Couldn't load the list right now. You can still see these places on Google Maps.", true);
     }
 
     public static function busy(): self
     {
-        return new self(self::BUSY_MESSAGE);
+        return new self("You've searched a lot in the last minute. Wait a moment, or open Google Maps instead.", true);
     }
 
-    /** The text a visitor sees, without the internal reason. */
-    public function userMessage(): string
+    /** No key set: the normal, quiet state of a site that has not bought the list. */
+    public static function notConfigured(): self
     {
-        return str_starts_with($this->getMessage(), self::BUSY_MESSAGE) ? self::BUSY_MESSAGE : self::DEFAULT_MESSAGE;
+        return new self('See these places on Google Maps', false);
     }
 }

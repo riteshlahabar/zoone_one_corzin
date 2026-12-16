@@ -4,49 +4,62 @@
      bind deferred, so the button is what syncs them and re-renders; $refresh
      needs no method on the component. --}}
 @php
+    use App\Models\Booking;
+    use App\Models\PayoutLine;
     use App\Support\IstDate;
+    use App\Support\Money;
 
-    $orders = $this->preview();
+    $sales = $this->preview();
+    $bookings = $sales->whereInstanceOf(Booking::class)->count();
+    $orders = $sales->count() - $bookings;
+    $contents = collect([
+        $orders > 0 ? $orders.' '.Str::plural('order', $orders) : null,
+        $bookings > 0 ? $bookings.' '.Str::plural('booking', $bookings) : null,
+    ])->filter()->implode(' and ');
 @endphp
 <div class="d-flex flex-column gap-2">
     <button type="button" class="btn btn-outline-secondary btn-sm align-self-start" wire:click="$refresh"
         wire:loading.attr="disabled">
         <span wire:loading.remove wire:target="$refresh">Preview this period</span>
-        <span wire:loading wire:target="$refresh">Reading orders…</span>
+        <span wire:loading wire:target="$refresh">Reading sales…</span>
     </button>
 
-    @if ($orders->isEmpty())
+    @if ($sales->isEmpty())
         <small class="form-text f-light mb-0">
             Choose a store and a finished period, then preview. Only delivered orders
-            that no settlement has already claimed are counted.
+            and completed bookings that no settlement has already claimed are counted.
         </small>
     @else
         <div class="table-responsive">
             <table class="table table-sm table-bordernone align-middle mb-2">
                 <thead class="table-light">
                     <tr>
-                        <th scope="col">Order</th>
-                        <th scope="col">Delivered</th>
+                        <th scope="col">Order or booking</th>
+                        <th scope="col">Delivered or completed</th>
                         <th scope="col" class="text-end">Sale</th>
                         <th scope="col" class="text-end">Commission</th>
                         <th scope="col" class="text-end">To the store</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($orders as $order)
-                        <tr wire:key="preview-{{ $order->id }}">
-                            <td>{{ $order->order_number }}</td>
-                            <td>{{ IstDate::dateTime($order->delivered_at) }}</td>
-                            <td class="text-end">{{ $order->itemsTotal()->format() }}</td>
-                            <td class="text-end">{{ $order->commissionTotal()->format() }}</td>
-                            <td class="text-end">{{ $order->sellerPayout()->format() }}</td>
+                    @foreach ($sales as $sale)
+                        @php
+                            $isBooking = $sale instanceof Booking;
+                            $line = PayoutLine::attributesFrom($sale);
+                        @endphp
+                        <tr wire:key="preview-{{ $isBooking ? 'booking' : 'order' }}-{{ $sale->id }}">
+                            <td>{{ $isBooking ? $sale->reference : $sale->order_number }}</td>
+                            <td>{{ IstDate::dateTime($isBooking ? $sale->completed_at : $sale->delivered_at) }}</td>
+                            <td class="text-end">{{ Money::fromPaise($line['gross_paise'])->format() }}</td>
+                            <td class="text-end">{{ Money::fromPaise($line['commission_paise'])->format() }}</td>
+                            <td class="text-end">{{ Money::fromPaise($line['net_paise'])->format() }}</td>
                         </tr>
                     @endforeach
                 </tbody>
                 <tfoot>
                     <tr class="f-w-600">
                         <td colspan="4">
-                            {{ $orders->count() }} {{ Str::plural('order', $orders->count()) }}
+                            {{ $contents }}
                         </td>
                         <td class="text-end">{{ $this->previewNet()->format() }}</td>
                     </tr>
@@ -55,7 +68,7 @@
         </div>
 
         <small class="form-text f-light mb-0">
-            Each figure is the one saved when the order was placed, never worked out again, so
+            Each figure is the one saved when the order or booking was placed, never worked out again, so
             this total is exactly what the store’s earnings statement already shows.
         </small>
     @endif

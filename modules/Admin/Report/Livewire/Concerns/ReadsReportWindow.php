@@ -23,13 +23,21 @@ trait ReadsReportWindow
 
     protected function from(): ?CarbonImmutable
     {
-        return IstDate::parse($this->filters[$this->windowKey()]['from'] ?? null);
+        return IstDate::tryParse($this->windowDates()['from'] ?? null);
     }
 
     /** Inclusive, so a one-day window holds that whole Indian day. */
     protected function to(): ?CarbonImmutable
     {
-        return IstDate::parse($this->filters[$this->windowKey()]['to'] ?? null, endOfDay: true);
+        return IstDate::tryParse($this->windowDates()['to'] ?? null, endOfDay: true);
+    }
+
+    /** @return array<mixed> As it came in the address: a bad date reads as no date. */
+    private function windowDates(): array
+    {
+        $dates = $this->filters[$this->windowKey()] ?? [];
+
+        return is_array($dates) ? $dates : [];
     }
 
     /** The business type (product, food, service) the report is narrowed to. */

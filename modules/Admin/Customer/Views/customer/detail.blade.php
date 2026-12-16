@@ -1,8 +1,9 @@
 @php
     use App\Support\IstDate;
+    use App\Support\ReturnStreak;
 @endphp
 <div>
-    {{-- Blocking happens over a Livewire update and the layout's banner is only
+    {{-- Allowing sign-in happens over a Livewire update and the layout's banner is only
          rendered on a full page load, so the outcome is reported here. --}}
     <div class="container-fluid">
         @include('cuba.layouts.flash')
@@ -22,13 +23,16 @@
                         </div>
                         <span
                             class="badge badge-light-{{ $customer->canSignIn() ? 'success' : 'danger' }} f-14">
-                            {{ $customer->canSignIn() ? 'Active' : 'Blocked' }}
+                            {{ $customer->canSignIn() ? 'Active' : 'Sign-in off' }}
                         </span>
                     </div>
 
                     <div class="card-body">
                         <div class="statgrid mb-0">
                             <x-panel.stat-card label="Orders placed" :value="$rows->total()" icon="fa-bag-shopping" tone="primary" />
+                            <x-panel.stat-card label="Returns in a row" :value="$returnStreak" icon="fa-rotate-left"
+                                :tone="$returnStreak >= ReturnStreak::NOTICE_AT ? 'warning' : 'secondary'"
+                                :hint="'Sellers see a notice from '.ReturnStreak::NOTICE_AT" />
                             <x-panel.stat-card label="Addresses on file" :value="$customer->addresses()->count()" icon="fa-location-dot" tone="info" />
                             <x-panel.stat-card label="Email verified" icon="fa-envelope-circle-check"
                                 :value="$customer->email_verified_at ? IstDate::date($customer->email_verified_at) : 'No'"
@@ -38,37 +42,25 @@
                 </div>
             </div>
 
-            {{-- The one decision admin has over an account --}}
             <div class="col-xl-4">
-                <div class="card">
-                    <div class="card-header pb-0">
-                        <h5 class="mb-0">Account access</h5>
-                    </div>
-                    <div class="card-body">
-                        @if ($customer->canSignIn())
+                {{-- Only for an account blocked before customer blocking was removed. --}}
+                @unless ($customer->canSignIn())
+                    <div class="card">
+                        <div class="card-header pb-0">
+                            <h5 class="mb-0">Account access</h5>
+                        </div>
+                        <div class="card-body">
                             <p class="f-light mb-3">
-                                Blocking signs this account out and refuses its password at
-                                sign-in. Orders already placed are untouched — cancel or
-                                refund those from the order console.
-                            </p>
-                            <button type="button" class="btn btn-danger btn-sm" data-crud-confirm
-                                data-crud-title="Block this customer?"
-                                data-crud-message="{{ $customer->name }} will be signed out and cannot sign in again until you unblock them. This is reversible."
-                                data-crud-button="Block" data-crud-method="blockCustomer">
-                                <i data-feather="slash" class="me-1"></i> Block this customer
-                            </button>
-                        @else
-                            <p class="f-light mb-3">
-                                This account is blocked: its password opens no session, and
-                                any session it had is already gone.
+                                Sign-in was turned off for this account earlier. Customers
+                                are no longer blocked, so you can allow it again.
                             </p>
                             <button type="button" class="btn btn-success btn-sm"
-                                wire:click="unblockCustomer" wire:loading.attr="disabled">
-                                <i data-feather="check-circle" class="me-1"></i> Let them sign in again
+                                wire:click="allowSignIn" wire:loading.attr="disabled">
+                                <i data-feather="check-circle" class="me-1"></i> Allow sign-in again
                             </button>
-                        @endif
+                        </div>
                     </div>
-                </div>
+                @endunless
 
                 <a href="{{ route('admin.customer.index') }}" class="btn btn-link p-0" wire:navigate>
                     ← Back to customers
@@ -79,6 +71,8 @@
 
     {{-- The history itself, with the kit's filters, pagination and exports. --}}
     @include('crud.table-page', ['config' => $config, 'rows' => $rows])
+
+    @include('admin::customer._returns')
 
     {{-- Point 83: service booking history. --}}
     <div class="container-fluid">

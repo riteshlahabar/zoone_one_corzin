@@ -10,7 +10,6 @@ use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\ExportHandler;
 use App\Models\Order;
 use App\Repositories\Contracts\OrderRepositoryContract;
-use App\Support\IstDate;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -168,14 +167,14 @@ trait ListsOwnOrders
         return array_map(fn (OrderStatus $status): string => $status->value, $cases);
     }
 
-    /** Thirty IST days, resolved to a UTC instant before it reaches the column. */
+    /** Thirty days, on the clock created_at is written in (see App\Support\IstDate). */
     private function applyPeriod(Builder $query): void
     {
         if ($this->period === 'all') {
             return;
         }
 
-        $cutoff = IstDate::now()->subDays(30)->utc();
+        $cutoff = now()->subDays(30);
 
         $this->period === 'recent'
             ? $query->where('created_at', '>=', $cutoff)

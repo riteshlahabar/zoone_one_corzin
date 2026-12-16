@@ -4,27 +4,28 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
-use App\Actions\Customer\SetCustomerAccessAction;
+use App\Actions\Customer\AllowCustomerSignInAction;
+use App\Enums\RefundRequestStatus;
 use App\Enums\UserRole;
-use App\Models\Item;
 use App\Models\User;
 use App\Repositories\Contracts\CustomerRepositoryContract;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Livewire;
 use Modules\Admin\Customer\Livewire\CustomerDetail;
 use Modules\Admin\Customer\Livewire\CustomerList;
 use RuntimeException;
-use Tests\Smoke\Concerns\DrivesCustomerOrders;
+use Tests\Smoke\Concerns\BuildsAReturnHistory;
 use Tests\Smoke\Concerns\ReadsAnExport;
 use Tests\TestCase;
 
 /**
- * Menu 9 — customer accounts, their order history, and blocking.
+ * Menu 9 — customer accounts, their order history and returns.
  *
  * What is worth a test each:
  *
  *   1. Only customer accounts are listed or reachable — a seller's id is a 404.
- *   2. Blocking writes the one flag every customer door already reads.
+ *   2. Nobody can be blocked, and an account blocked earlier can be let back in.
  *   3. The history a customer sees and the one admin sees are the same rows.
  *   4. Delivered spend counts delivered orders and nothing else.
  *
@@ -32,11 +33,9 @@ use Tests\TestCase;
  */
 final class AdminCustomerSmokeTest extends TestCase
 {
-    use DrivesCustomerOrders;
+    use BuildsAReturnHistory;
     use ReadsAnExport;
     use RefreshDatabase;
-
-    private Item $item;
 
     protected function setUp(): void
     {
@@ -64,7 +63,7 @@ final class AdminCustomerSmokeTest extends TestCase
     }
 
     /**
-     * The scoping that matters: this screen can block an account, so a seller's
+     * The scoping that matters: this screen can act on an account, so a seller's
      * or an admin's id must not resolve here at all.
      */
     public function test_only_a_customer_account_is_reachable(): void
@@ -114,52 +113,85 @@ final class AdminCustomerSmokeTest extends TestCase
             ->assertDontSee($strangers->order_number);
     }
 
-    public function test_blocking_an_account_refuses_its_password_and_its_session(): void
+    /** Owner's rule 16-12-2026: no button, no method and no property switches sign-in off. */
+    public function test_a_customer_cannot_be_blocked_even_by_a_tampered_call(): void
     {
-        $this->assertTrue($this->customer->canSignIn());
+        $page = Livewire::test(CustomerDetail::class, ['id' => $this->customer->id])
+            ->assertDontSee('Block this customer')
+            ->assertDontSee('Allow sign-in again');
 
-        Livewire::test(CustomerDetail::class, ['id' => $this->customer->id])
-            ->call('blockCustomer');
+        foreach (['blockCustomer', 'setAccess', 'unblockCustomer'] as $method) {
+            try {
+                $page->call($method, false);
+                $this->fail("{$method} can still be called.");
+            } catch (MethodNotFoundException) {
+                $this->assertTrue($this->customer->refresh()->canSignIn());
+            }
+        }
 
-        $this->customer->refresh();
-        $this->assertFalse($this->customer->canSignIn());
-
-        // The door every customer screen already reads: a blocked account is
-        // signed out on its next authenticated request.
-        $this->actingAs($this->customer)
-            ->get(route('customer.account'))
-            ->assertRedirect(route('customer.login'));
-
-        $this->assertGuest();
+        $page->call('allowSignIn');
+        $this->assertTrue($this->customer->refresh()->canSignIn());
     }
 
-    public function test_unblocking_lets_them_back_in(): void
+    public function test_a_previously_blocked_customer_is_allowed_again(): void
     {
-        app(SetCustomerAccessAction::class)->handle($this->customer, false);
+        $this->customer->forceFill(['is_active' => false])->save();
+
+        // Still refused until admin acts: the sign-in checks are unchanged.
+        $this->actingAs($this->customer)->get(route('customer.account'))->assertRedirect(route('customer.login'));
+        $this->assertGuest();
 
         $this->actingAs($this->marketplaceAdmin);
-
         Livewire::test(CustomerDetail::class, ['id' => $this->customer->id])
-            ->call('unblockCustomer');
+            ->assertSee('Allow sign-in again')
+            ->call('allowSignIn')
+            ->assertSee('can sign in again')
+            ->assertDontSee('Allow sign-in again');
 
-        $this->assertTrue($this->customer->refresh()->canSignIn());
-
-        $this->actingAs($this->customer)
-            ->get(route('customer.account'))
-            ->assertOk();
+        $this->actingAs($this->customer->refresh())->get(route('customer.account'))->assertOk();
     }
 
     /** The floor under the screen: the Action refuses any other role itself. */
     public function test_the_action_refuses_a_seller_or_an_admin_account(): void
     {
         foreach ([$this->owner, $this->marketplaceAdmin] as $account) {
+            $account->forceFill(['is_active' => false])->save();
+
             try {
-                app(SetCustomerAccessAction::class)->handle($account, false);
-                $this->fail('A non-customer account was blocked through the customer action.');
+                app(AllowCustomerSignInAction::class)->handle($account);
+                $this->fail('A non-customer account was changed through the customer action.');
             } catch (RuntimeException) {
-                $this->assertTrue($account->refresh()->canSignIn());
+                $this->assertFalse($account->refresh()->canSignIn());
             }
         }
+    }
+
+    public function test_the_returns_of_every_store_and_the_run_are_shown(): void
+    {
+        $rival = $this->makeRivalStore('smoke-admin-customer');
+        $this->returnsInARow(2, newest: 10, store: $rival);
+        $open = $this->deliveredDaysAgo(5, RefundRequestStatus::Pending);
+        $strangers = $this->deliveredDaysAgo(5, RefundRequestStatus::Approved, customer: $this->makeStrangersOrder()->customer);
+
+        Livewire::test(CustomerDetail::class, ['id' => $this->customer->id])
+            ->assertViewHas('returnStreak', 2)
+            ->assertSeeInOrder([
+                'Returns in a row', 'data-customer-returns',
+                now()->format('d-m-Y'), 'Smoke Kitchen', $open->order_number, 'Family pack', 'Size or fit issue', 'Awaiting decision',
+                'Rival Kitchen', 'Approved',
+            ], false)
+            ->assertDontSee($strangers->order_number);
+    }
+
+    public function test_the_returns_are_paginated_apart_from_the_orders(): void
+    {
+        $this->returnsInARow(12);
+
+        Livewire::test(CustomerDetail::class, ['id' => $this->customer->id])
+            ->assertViewHas('returns', fn ($returns): bool => $returns->count() === 10 && $returns->total() === 12)
+            ->call('gotoPage', 2, 'returnsPage')
+            ->assertViewHas('returns', fn ($returns): bool => $returns->count() === 2)
+            ->assertViewHas('rows', fn ($rows): bool => $rows->currentPage() === 1);
     }
 
     public function test_the_never_ordered_filter_separates_lapsed_sign_ups(): void

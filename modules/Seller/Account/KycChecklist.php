@@ -18,9 +18,8 @@ use Illuminate\Support\Collection;
  * "which are still missing" are answered the same way on the KYC screen, the
  * approval-status page and the dashboard reminder.
  *
- * One row per type, newest upload wins: StoreSellerDocumentAction already
- * discards the paper it replaces, so a second row for a type only ever exists
- * when an admin has verified one and the seller is looking at the other.
+ * One row per type, newest upload wins; StoreSellerDocumentAction discards
+ * the paper it replaces.
  */
 final class KycChecklist
 {

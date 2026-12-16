@@ -1,6 +1,7 @@
 @php
     use App\Support\IstDate;
     use App\Support\Money;
+    $earns = $booking->earnsCommission() && ! $booking->isAwaitingPrice();
 @endphp
 <div class="container-fluid">
     <div class="row g-3">
@@ -18,15 +19,16 @@
                         <div class="col-md-6"><p class="f-light f-12 mb-1">Category</p><p class="mb-0">{{ $booking->service?->category?->parent?->name }} › {{ $booking->service?->category?->name }}</p></div>
                         <div class="col-12">
                             <div class="statgrid mb-0">
-                                <x-panel.stat-card label="Total" :value="Money::fromPaise((int) $booking->total_paise)->format()" icon="fa-indian-rupee-sign" tone="primary" />
-                                <x-panel.stat-card label="Commission" :value="Money::fromPaise((int) $booking->commission_paise)->format()" icon="fa-percent" tone="danger"
+                                <x-panel.stat-card label="Total" :value="$booking->total_label" icon="fa-indian-rupee-sign" tone="primary" />
+                                <x-panel.stat-card label="Commission" :value="$earns ? Money::fromPaise((int) $booking->commission_paise)->format() : '—'" icon="fa-percent" tone="danger"
                                     :hint="number_format($booking->commission_rate_bps / 100, 2).'%'" />
-                                <x-panel.stat-card label="Provider earns" :value="Money::fromPaise((int) $booking->seller_payout_paise)->format()" icon="fa-wallet" tone="success" />
+                                <x-panel.stat-card label="Provider earns" :value="$earns ? Money::fromPaise((int) $booking->seller_payout_paise)->format() : '—'" icon="fa-wallet" tone="success" />
                             </div>
                         </div>
-                        <div class="col-12"><p class="f-light f-12 mb-1">Payment</p><p class="mb-0">{{ $booking->payment_method === \App\Models\Booking::PAY_ONLINE ? 'Online' : 'After the service, to the provider' }}</p></div>
+                        <div class="col-12"><p class="f-light f-12 mb-1">Payment</p><p class="mb-0">{{ $booking->payment_method === \App\Models\Booking::PAY_ONLINE ? 'Online' : 'After the service, to the provider' }} · {{ $payment->label() }}</p>
+                            @if ($payment->isStopped())<p class="mb-0 f-12 {{ $payment->refundIsOwed() ? 'text-danger' : 'f-light' }}" data-payment-position>{{ $payment->afterCancellingForStaff() }}</p>@endif</div>
                         @if ($booking->status_reason)
-                            <div class="col-12"><p class="f-light f-12 mb-1">Reason</p><p class="mb-0">{{ $booking->status_reason }}</p></div>
+                            <div class="col-12"><p class="f-light f-12 mb-1">{{ $booking->statusReasonLabel() }}</p><p class="mb-0">{{ $booking->status_reason }}</p></div>
                         @endif
                     </div>
                 </div>
@@ -66,7 +68,7 @@
                             <label class="form-label" for="reason">Reason <span class="text-danger">*</span></label>
                             <textarea id="reason" rows="3" class="form-control @error('reason') is-invalid @enderror" wire:model="reason"></textarea>
                             @error('reason') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
-                            <p class="f-12 f-light mt-2 mb-2">A booking paid online is refunded automatically.</p>
+                            <p class="f-12 f-light mt-2 mb-2">{{ $payment->beforeCancellingForStaff() }}</p>
                             <button type="submit" class="btn btn-danger">Cancel booking</button>
                         </form>
                     @else

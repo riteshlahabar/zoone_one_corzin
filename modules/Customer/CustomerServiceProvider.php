@@ -82,7 +82,7 @@ final class CustomerServiceProvider extends ServiceProvider
         // Nearby places — an approved store seen as a place to visit
         'customer.place.nearby-places' => 'Modules\Customer\Place\Livewire\NearbyPlaces',
         'customer.place.place-details' => 'Modules\Customer\Place\Livewire\PlaceDetails',
-        'customer.place.osm-place-details' => 'Modules\Customer\Place\Livewire\OsmPlaceDetails',
+        'customer.place.public-place-details' => 'Modules\Customer\Place\Livewire\PublicPlaceDetails',
 
         // Account
         'customer.account.login-register' => 'Modules\Customer\Account\Livewire\LoginRegister',

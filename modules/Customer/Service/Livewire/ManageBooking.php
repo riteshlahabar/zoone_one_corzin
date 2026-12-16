@@ -7,6 +7,7 @@ namespace Modules\Customer\Service\Livewire;
 use App\Actions\Booking\CancelBookingAction;
 use App\Actions\Booking\RequestRescheduleAction;
 use App\Booking\BookingChangeGate;
+use App\Booking\BookingPaymentPosition;
 use App\Booking\SlotCalendar;
 use App\Exceptions\BookingBlockedException;
 use App\Exceptions\BookingTransitionDeniedException;
@@ -20,7 +21,7 @@ use Livewire\Component;
 
 /**
  * `/bookings/{id}/manage` — ask for a new time, or cancel. Cancelling is
- * free and immediate (nothing was charged); a reschedule is a request the
+ * free and immediate (an online payment is refunded); a reschedule is a request the
  * provider approves, and the current slot stays booked until then. The
  * provider's cutoffs and limit (BookingChangeGate) hide a closed tab; the
  * Actions enforce them again on submit.
@@ -99,8 +100,8 @@ final class ManageBooking extends Component
 
         try {
             if ($this->mode === 'cancel') {
-                $cancel->handle($booking, $this->reason, $this->notes);
-                $this->done = 'Your booking is cancelled. Nothing was charged.';
+                $cancelled = $cancel->handle($booking, $this->reason, $this->notes);
+                $this->done = 'Your booking is cancelled. '.BookingPaymentPosition::of($cancelled)->afterCancelling();
             } else {
                 $at = CarbonImmutable::createFromFormat('Y-m-d H:i', $this->newDate.' '.$this->newTime, IstDate::TIMEZONE);
                 $reschedule->handle($booking, $at, $this->reason, $this->notes);
@@ -143,6 +144,7 @@ final class ManageBooking extends Component
 
         return view('customer::service.manage-booking', [
             'booking' => $booking,
+            'payment' => BookingPaymentPosition::of($booking),
             'timeSlots' => $slots,
             ...$change,
             'reschedulesUsed' => $gate->reschedulesUsed($booking),

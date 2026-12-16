@@ -8,6 +8,7 @@ use App\Enums\BookingEventKind;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\BookingEvent;
+use App\Models\PayoutLine;
 use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Support\EarningsTotals;
 use Carbon\CarbonImmutable;
@@ -40,14 +41,19 @@ final class BookingRepository implements BookingRepositoryContract
 
     public function reportQuery(): Builder
     {
-        // Nothing is earned on these, nor expected before an online payment arrives.
-        $nothing = array_column([...BookingStatus::stopped(), BookingStatus::PendingPayment], 'value');
+        return Booking::query()
+            ->withShown(['commission' => 'shown_commission', 'seller_payout' => 'shown_payout'])
+            ->with(['seller:id,seller_account_id,is_published,store_name', 'service:id,kind,price_type']);
+    }
 
-        return Booking::query()->select('bookings.*')
-            // The snapshot stays on the row; only what the report shows is emptied.
-            ->selectRaw('CASE WHEN bookings.status IN (?, ?, ?) THEN NULL ELSE bookings.commission END as shown_commission', $nothing)
-            ->selectRaw('CASE WHEN bookings.status IN (?, ?, ?) THEN NULL ELSE bookings.seller_payout END as shown_payout', $nothing)
-            ->with('seller:id,seller_account_id,is_published,store_name');
+    public function unsettledCompletedQuery(int $sellerId, \DateTimeInterface $from, \DateTimeInterface $to): Builder
+    {
+        return Booking::query()
+            ->forSeller($sellerId)
+            ->earned($from, $to)
+            ->whereNotIn('id', PayoutLine::query()->whereNotNull('booking_id')->select('booking_id'))
+            ->orderBy('completed_at')
+            ->orderBy('id');
     }
 
     public function findForCustomer(int $bookingId, int $customerId): ?Booking

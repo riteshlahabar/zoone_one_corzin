@@ -6,6 +6,7 @@ namespace Modules\Customer\Service\Livewire;
 
 use App\Actions\Booking\AnswerBookingProposalAction;
 use App\Booking\BookingChangeGate;
+use App\Booking\BookingPaymentPosition;
 use App\Exceptions\BookingBlockedException;
 use App\Exceptions\BookingTransitionDeniedException;
 use Illuminate\Contracts\View\View;
@@ -31,10 +32,10 @@ final class BookingDetail extends Component
     public function answerProposal(string $choice, AnswerBookingProposalAction $action): void
     {
         try {
-            $choice === 'accept' ? $action->accept($this->booking()) : $action->decline($this->booking());
+            $booking = $choice === 'accept' ? $action->accept($this->booking()) : $action->decline($this->booking());
             $this->answer = ['type' => 'ok', 'text' => $choice === 'accept'
                 ? 'Accepted. Your booking is confirmed with the new details.'
-                : 'Declined. The booking is cancelled and nothing was charged.'];
+                : 'Declined. The booking is cancelled. '.BookingPaymentPosition::of($booking)->afterCancelling()];
         } catch (BookingBlockedException|BookingTransitionDeniedException $e) {
             $this->answer = ['type' => 'error', 'text' => $e->getMessage()];
         }
@@ -46,6 +47,7 @@ final class BookingDetail extends Component
 
         return view('customer::service.booking-detail', [
             'booking' => $booking,
+            'payment' => BookingPaymentPosition::of($booking),
             ...$gate->forScreen($booking),
         ])->title('Booking details · '.$booking->reference.' | ZOONE ONE');
     }
