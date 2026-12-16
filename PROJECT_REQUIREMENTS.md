@@ -6408,6 +6408,19 @@ Environment: local only, database `zooneone_web_test` (MariaDB 10.4.32), simulat
 | Customer pages at 1366 and 390 px: no sideways scroll | Passed |
 | Customer pages at 768 px | Failed on `ed49850` (61 px); changed on `main`, retest pending |
 
+### Round three (16-12-2026, running in Chrome)
+
+| Area | Code | Result |
+|---|---|---|
+| Search box in category and subcategory dropdowns | `db208ff` | Running |
+| Images and PDFs open in a popup | `db208ff` | Running |
+| Second refund on the same order | `db208ff` | Running |
+| Phone and tablet layout of customer pages | `db208ff` | Running |
+| Small faults from round two (IFSC with a space, export heading, business name, KYC Reject button, 404 page, registration messages and others) | `1e33adf` | Waiting |
+| Attributes of 3 subcategories: admin, seller form, customer page (separate headless Chrome, SQLite) | `1e33adf` | Running |
+
+The four changes on `db208ff` were also opened in headless Chrome while being built, except the second refund, which had automated tests only. Full automated suite on `1e33adf`: 1502 passed, 10 skipped, 0 failed.
+
 ### Still to test
 
 On `db208ff`: the two retests above, search box in category dropdowns, image and PDF popup, second refund on one order, phone and tablet layout. Also sorting on the seller lists and the last admin lists, and the short recheck of the 100 points.
