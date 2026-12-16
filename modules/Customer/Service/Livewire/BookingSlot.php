@@ -131,7 +131,7 @@ final class BookingSlot extends Component
             'chosenDay' => $day,
             'rating' => $reviews->ratingForSeller((int) $service->seller_id),
             'address' => $addressId === null ? null : $addresses->findForCustomer((int) $addressId, (int) Auth::id()),
-        ])->title('Pick a time · '.$service->name.' | ZOONE ONE');
+        ])->title('Pick a time · '.$service->name);
     }
 
     /** @return list<?array{date: string, day: int, open: bool}> null pads the first week */

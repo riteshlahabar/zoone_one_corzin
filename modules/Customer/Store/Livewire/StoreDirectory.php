@@ -33,7 +33,7 @@ use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
  * See docs/map/customer-stores.md.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Local Stores | ZOONE ONE')]
+#[Title('Local Stores')]
 final class StoreDirectory extends Component
 {
     use Concerns\FocusesFirstInvalidField;

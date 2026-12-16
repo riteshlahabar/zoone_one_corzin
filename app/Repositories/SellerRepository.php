@@ -15,6 +15,7 @@ use App\Repositories\Concerns\FiltersOpenRightNow;
 use App\Repositories\Contracts\CommissionRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
+use App\Support\BusinessName;
 use App\Support\IstDate;
 use App\Support\Pincode;
 use Illuminate\Database\Eloquent\Builder;
@@ -176,7 +177,7 @@ final class SellerRepository implements SellerRepositoryContract
     {
         return [
             'name' => 'Store name (A to Z)',
-            'newest' => 'Newest on ZOONE ONE',
+            'newest' => 'Newest on '.BusinessName::current(),
             'delivery_fee' => 'Lowest delivery fee',
         ];
     }

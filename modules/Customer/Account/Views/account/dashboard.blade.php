@@ -24,7 +24,7 @@
                 <div class="pagehead">
                     <div>
                         <h1>Hello, {{ $customer->name }}</h1>
-                        <p>Here is where your ZOONE ONE account stands today.</p>
+                        <p>Here is where your {{ \App\Support\BusinessName::current() }} account stands today.</p>
                     </div>
                     <div class="datechip">{{ $today }} IST</div>
                 </div>
@@ -94,7 +94,7 @@
                                 <div class="order" wire:key="order-{{ $order->id }}">
                                     <div class="ordericon" aria-hidden="true">&#9636;</div>
                                     <div>
-                                        <strong>{{ $order->seller?->store_name ?? 'ZOONE ONE store' }}</strong>
+                                        <strong>{{ $order->seller?->store_name ?? \App\Support\BusinessName::current().' store' }}</strong>
                                         <small>
                                             {{ $order->order_number }} &middot;
                                             {{ $order->lines_count }}

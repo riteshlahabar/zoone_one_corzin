@@ -204,7 +204,7 @@ final class ServiceDetail extends Component
             'minDate' => IstDate::today()->format('Y-m-d'),
             'maxDate' => IstDate::today()->addDays(SlotCalendar::HORIZON_DAYS)->format('Y-m-d'),
             'myEnquiry' => Auth::check() ? app(EnquiryRepositoryContract::class)->latestForCustomer((int) Auth::id(), $service->id) : null,
-        ])->title($service->name.' | ZOONE ONE');
+        ])->title($service->name);
     }
 
     private function validDate(): ?CarbonImmutable

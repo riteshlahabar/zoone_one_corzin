@@ -66,7 +66,7 @@ final class OfferDetails extends Component
             'store' => $offer->seller,
             'services' => OfferPresenter::forServices($offer) ? $this->services($offer) : [],
             'distance' => app(OfferAudience::class)->distanceTo($offer->seller),
-        ])->title($offer->title.' | Offers | ZOONE ONE');
+        ])->title($offer->title.' | Offers');
     }
 
     /** @return array<int, string> service id => name */

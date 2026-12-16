@@ -145,7 +145,7 @@ final class BookingForm extends Component
             'questions' => $this->questions(),
             'addresses' => $addresses->allForCustomer((int) Auth::id()),
             'rating' => $reviews->ratingForSeller((int) $service->seller_id),
-        ])->title('Book '.$service->name.' | ZOONE ONE');
+        ])->title('Book '.$service->name);
     }
 
     private function questions(): Collection

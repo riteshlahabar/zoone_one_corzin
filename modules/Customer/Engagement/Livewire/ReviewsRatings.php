@@ -26,7 +26,7 @@ use Livewire\WithPagination;
  * Not built from the design: the Services / Products tabs.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Reviews & Ratings — ZOONE ONE')]
+#[Title('Reviews & Ratings')]
 final class ReviewsRatings extends Component
 {
     use Concerns\ListsSavedRows;

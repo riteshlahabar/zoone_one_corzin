@@ -80,6 +80,21 @@ final class SellerBankDetailsFormSmokeTest extends TestCase
         $this->assertSame(self::NUMBER, SellerBankAccount::query()->sole()->account_number);
     }
 
+    public function test_an_ifsc_typed_with_spaces_is_accepted_and_the_format_still_holds(): void
+    {
+        $this->typed(['ifsc' => " hdfc 0001\u{00A0}234\t"])
+            ->assertSet('form.ifsc', 'HDFC0001234')
+            ->call('submit')->assertHasNoErrors();
+        $this->assertSame('HDFC0001234', SellerBankAccount::query()->sole()->ifsc);
+
+        foreach (['HDFC-0001234', 'HDFC 1001234', 'HDFC 0001 23'] as $wrong) {
+            $this->typed(['ifsc' => $wrong])->call('submit')
+                ->assertHasErrors(['form.ifsc' => 'regex'])
+                ->assertSet('form.ifsc', str_replace(' ', '', $wrong))
+                ->assertSet('form.account_number', self::NUMBER);
+        }
+    }
+
     public function test_letters_and_lengths_are_still_refused(): void
     {
         foreach (['5010001234AB', '1234 5678', '1234567890123456789', '- -'] as $number) {

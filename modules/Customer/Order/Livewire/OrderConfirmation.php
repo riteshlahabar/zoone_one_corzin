@@ -18,7 +18,7 @@ use Livewire\Component;
  * bar cannot be edited into somebody else's receipt.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Order confirmed — ZOONE ONE')]
+#[Title('Order confirmed')]
 final class OrderConfirmation extends Component
 {
     use Concerns\DerivesOrderProgress;

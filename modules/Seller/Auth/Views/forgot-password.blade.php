@@ -17,7 +17,7 @@
     @else
         <div class="notice show" role="status">
             If {{ $requestedEmail }} belongs to an active vendor account, a six-digit code is on its way. It is valid for {{ $validMinutes }} minutes.
-            If nothing arrives, check your spam folder, ask for a new code, or contact ZOONE ONE support.
+            If nothing arrives, check your spam folder, ask for a new code, or contact {{ \App\Support\BusinessName::current() }} support.
         </div>
 
         <form class="form active" wire:key="reset-password" wire:submit="resetPassword" novalidate>

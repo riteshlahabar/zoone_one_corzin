@@ -80,7 +80,7 @@ final class ProviderSelection extends Component
             'facts' => $facts->forSellers($providers->getCollection()),
             'servicesBySeller' => $services->servicesForSellers($ids, [(int) $category->id]),
             'locationLabel' => $facts->locationLabel(),
-        ])->title('Choose a provider · '.$category->name.' | ZOONE ONE');
+        ])->title('Choose a provider · '.$category->name);
     }
 
     private function category(): Category

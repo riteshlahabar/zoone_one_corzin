@@ -31,7 +31,7 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
  * customer's order id is a 404. RequestRefundAction owns every rule.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Returns & Refunds — ZOONE ONE')]
+#[Title('Returns & Refunds')]
 final class OrderReturns extends Component
 {
     use Concerns\LoadsOwnOrder {

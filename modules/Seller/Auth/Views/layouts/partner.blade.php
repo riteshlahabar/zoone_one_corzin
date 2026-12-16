@@ -17,7 +17,7 @@
 
 <body>
     <header class="top">
-        <a class="brand" href="{{ route('customer.home') }}"><span class="mark">Z</span>ZOONE ONE</a>
+        <a class="brand" href="{{ route('customer.home') }}"><span class="mark">{{ mb_strtoupper(mb_substr(\App\Support\BusinessName::current(), 0, 1)) }}</span>{{ \App\Support\BusinessName::current() }}</a>
         <div class="topright">Customer? <a href="{{ route('customer.login') }}">Customer login</a></div>
     </header>
 
@@ -26,7 +26,7 @@
             @include('seller-auth::partials.pitch')
             {{ $slot }}
         </div>
-        <div class="bottom">© {{ now('Asia/Kolkata')->year }} ZOONE ONE · Discover Offers. Shop Smart.</div>
+        <div class="bottom">© {{ now('Asia/Kolkata')->year }} {{ \App\Support\BusinessName::current() }} · Discover Offers. Shop Smart.</div>
     </main>
 
     @livewireScripts

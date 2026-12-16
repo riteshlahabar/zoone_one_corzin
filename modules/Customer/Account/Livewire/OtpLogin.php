@@ -7,6 +7,7 @@ namespace Modules\Customer\Account\Livewire;
 use App\Actions\Auth\RequestEmailOtpAction;
 use App\Actions\Auth\VerifyEmailOtpAction;
 use App\Exceptions\OtpRejectedException;
+use App\Support\BusinessName;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -34,7 +35,7 @@ use Modules\Customer\Account\Livewire\Concerns\ThrottlesOtpLogin;
  * looser.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Sign in with a code — ZOONE ONE')]
+#[Title('Sign in with a code')]
 final class OtpLogin extends Component
 {
     use FocusesFirstInvalidField;
@@ -78,7 +79,7 @@ final class OtpLogin extends Component
 
         session()->now(
             'success',
-            'If that address has a ZOONE ONE account, a sign-in code is on its way.',
+            'If that address has a '.BusinessName::current().' account, a sign-in code is on its way.',
         );
     }
 

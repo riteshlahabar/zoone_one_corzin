@@ -32,7 +32,7 @@ use Livewire\Component;
  * reason.
  */
 #[Layout('customer::layouts.app')]
-#[Title('My Account — ZOONE ONE')]
+#[Title('My Account')]
 final class AccountDashboard extends Component
 {
     /** How many of the newest orders the "Recent orders" panel shows. */

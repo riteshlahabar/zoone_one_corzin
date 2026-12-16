@@ -29,7 +29,7 @@ use Livewire\WithPagination;
  * already shows it), and the store-type filter.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Favourite Stores — ZOONE ONE')]
+#[Title('Favourite Stores')]
 final class FavouriteStores extends Component
 {
     use Concerns\ListsSavedRows;

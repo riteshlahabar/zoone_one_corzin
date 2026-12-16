@@ -7,7 +7,7 @@
             <a href="{{ route('customer.account.help') }}">Help &amp; Support</a> &nbsp;/&nbsp; <b>My tickets</b>
         </div>
         <h1 style="margin:0 0 6px">Help &amp; support</h1>
-        <p class="sub">Raise a ticket and ZooneOne replies here.</p>
+        <p class="sub">Raise a ticket and {{ \App\Support\BusinessName::current() }} replies here.</p>
         @if (session('success')) <div class="panel" role="status" style="padding:12px;margin:12px 0">{{ session('success') }}</div> @endif
 
         @if ($ticket)
@@ -17,7 +17,7 @@
                 <p class="sub">{{ $ticket->reference }} · <b data-ticket-status>{{ $ticket->statusLabel() }}</b></p>
                 @foreach ($ticket->messages as $m)
                     <div style="border:1px solid #eee;border-radius:10px;padding:10px;margin:8px 0;{{ $m->from_admin ? 'background:#f5f3ff' : '' }}">
-                        <small class="sub">{{ $m->from_admin ? 'ZooneOne support' : 'You' }} · {{ IstDate::dateTime($m->created_at) }}</small>
+                        <small class="sub">{{ $m->from_admin ? \App\Support\BusinessName::current().' support' : 'You' }} · {{ IstDate::dateTime($m->created_at) }}</small>
                         <p style="margin:4px 0 0;white-space:pre-line">{{ $m->body }}</p>
                     </div>
                 @endforeach

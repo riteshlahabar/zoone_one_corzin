@@ -77,7 +77,7 @@
                 </button>
             @endforeach
             <button type="button" @class(['type-tab', 'active' => $type === 'stores']) wire:click="selectType('stores')">
-                <span class="type-icon" aria-hidden="true">&#9638;</span><b>ZooneOne stores</b>
+                <span class="type-icon" aria-hidden="true">&#9638;</span><b>{{ \App\Support\BusinessName::current() }} stores</b>
             </button>
         </nav>
     </section>

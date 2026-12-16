@@ -9,7 +9,7 @@
       $slot                     — the page's own <main> element
       @push('styles')  …        — that page's vanilla CSS, consuming var(--…)
       @push('scripts') …        — that page's own behaviour
-      #[Title('…')] or $title   — the browser title
+      #[Title('…')] or $title   — the browser title; the business name is added here
 
     What a page must never do: re-declare a design token, restate a chrome
     rule, or print its own header or footer.
@@ -27,7 +27,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('assets/brand/zoone-one-icon-32.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('assets/brand/zoone-one-icon-180.png') }}">
 
-    <title>{{ $title ?? 'ZOONE ONE — Discover Offers. Shop Smart.' }}</title>
+    <title>{{ isset($title) ? $title.' | '.\App\Support\BusinessName::current() : \App\Support\BusinessName::current().' — Discover Offers. Shop Smart.' }}</title>
 
     {{-- The two display faces the design uses, nothing more. --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">

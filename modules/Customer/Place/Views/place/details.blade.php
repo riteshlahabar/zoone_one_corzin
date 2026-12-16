@@ -74,7 +74,7 @@
                     @endif
                 @else
                     <p class="about">{{ $store->store_name }} is a {{ strtolower((string) $store->category?->name) ?: 'local' }}
-                        business in {{ $store->city }}, listed and verified on ZOONE ONE.</p>
+                        business in {{ $store->city }}, listed and verified on {{ \App\Support\BusinessName::current() }}.</p>
                     <ul class="info-list">
                         <li><span>Address</span><b>{{ $store->address_line }}, {{ $store->city }}, {{ $store->state }} {{ $store->pincode }}</b></li>
                         <li><span>Phone</span><b>{{ $store->phone }}</b></li>

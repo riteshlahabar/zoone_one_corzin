@@ -40,11 +40,11 @@
                                 Stores that sell to pincode {{ $searchedPincode }}, with their products, food and services.
                             @else
                                 From approved local stores
-                                {{ $locationLabel !== null ? 'that reach pincode '.$locationLabel : 'on ZOONE ONE' }}.
+                                {{ $locationLabel !== null ? 'that reach pincode '.$locationLabel : 'on '.\App\Support\BusinessName::current() }}.
                             @endif
                         </p>
                     @else
-                        <h1>Search ZOONE ONE</h1>
+                        <h1>Search {{ \App\Support\BusinessName::current() }}</h1>
                         <p>Find products, food, services and stores by name or category.</p>
                     @endif
                 </div>

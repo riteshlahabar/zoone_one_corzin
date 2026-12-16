@@ -24,7 +24,7 @@
 
                 <div class="accounthero">
                     <div>
-                        <div class="kicker">ZOONE ONE CUSTOMER CARE</div>
+                        <div class="kicker">{{ \App\Support\BusinessName::current() }} CUSTOMER CARE</div>
                         <h2>How can we help you today?</h2>
                         <p>Browse common questions below, or reach our team using the details on this page.</p>
                     </div>

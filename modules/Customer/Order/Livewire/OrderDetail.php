@@ -21,7 +21,7 @@ use Livewire\Component;
  * (OrderReturns); this screen links there and shows each request's status.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Order details — ZOONE ONE')]
+#[Title('Order details')]
 final class OrderDetail extends Component
 {
     use Concerns\CancelsOwnOrder;

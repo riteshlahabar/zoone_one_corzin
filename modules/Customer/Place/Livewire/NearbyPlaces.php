@@ -26,7 +26,7 @@ use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
  * PlaceType plus `all` / `stores`, so it never reaches a query as text.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Nearby Places | ZOONE ONE')]
+#[Title('Nearby Places')]
 final class NearbyPlaces extends Component
 {
     use Concerns\FocusesFirstInvalidField;

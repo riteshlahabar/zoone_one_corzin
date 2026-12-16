@@ -25,7 +25,7 @@ use Livewire\WithPagination;
  * and a button that posts rows into other people's stores is not a feature.
  */
 #[Layout('customer::layouts.app')]
-#[Title('My Orders — ZOONE ONE')]
+#[Title('My Orders')]
 final class OrderHistory extends Component
 {
     use Concerns\ListsOwnOrders;

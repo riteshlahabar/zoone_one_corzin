@@ -22,7 +22,7 @@ use Livewire\Component;
  * them), booking and returns links (no bookings or returns flow), offer codes.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Help & Support — ZOONE ONE')]
+#[Title('Help & Support')]
 final class HelpSupport extends Component
 {
     public function render(): View

@@ -26,7 +26,7 @@ use Livewire\Component;
  * absent rather than stubbed; see docs/map/customer-categories.md.
  */
 #[Layout('customer::layouts.app')]
-#[Title('All Categories | ZOONE ONE')]
+#[Title('All Categories')]
 final class CategoryDirectory extends Component
 {
     public function render(): View

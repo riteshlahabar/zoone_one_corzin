@@ -11,7 +11,7 @@
     <div class="authshell">
         <div class="visual">
             <div class="visual-content">
-                <div class="kicker">WELCOME TO ZOONE ONE</div>
+                <div class="kicker">WELCOME TO {{ \App\Support\BusinessName::current() }}</div>
                 <h1>No password?<br>No problem.</h1>
                 <p>We will email you a six-digit code. Enter it and you are in.</p>
                 <div class="perks">
@@ -96,7 +96,7 @@
 
                     <p class="terms">
                         Prefer a password? <a href="{{ route('customer.login') }}" wire:navigate>Sign in
-                            the usual way</a>. New to ZOONE ONE? Codes sign you in to an existing
+                            the usual way</a>. New to {{ \App\Support\BusinessName::current() }}? Codes sign you in to an existing
                         account — <a href="{{ route('customer.login') }}" wire:navigate>create one
                             first</a>.
                     </p>

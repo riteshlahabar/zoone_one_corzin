@@ -122,7 +122,7 @@ final class BookingCheckout extends Component
             'canPayOnline' => $this->canPayOnline($service),
             'simulated' => app(OnlinePayments::class)->isSimulated(),
             'rules' => app(SellerBookingRuleRepositoryContract::class)->forSeller((int) $service->seller_id),
-        ])->title('Review your booking | ZOONE ONE');
+        ])->title('Review your booking');
     }
 
     /** A quotation price is not known yet, so it cannot be paid in advance. */

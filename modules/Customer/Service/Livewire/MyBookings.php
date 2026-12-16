@@ -21,7 +21,7 @@ use Livewire\WithPagination;
  * Every row comes from BookingRepository::customerQuery(Auth::id()).
  */
 #[Layout('customer::layouts.app')]
-#[Title('My Bookings | ZOONE ONE')]
+#[Title('My Bookings')]
 final class MyBookings extends Component
 {
     use WithPagination;

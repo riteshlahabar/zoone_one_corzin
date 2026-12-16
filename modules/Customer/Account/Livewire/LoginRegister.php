@@ -35,7 +35,7 @@ use Modules\Customer\Account\Livewire\Concerns\ThrottlesCustomerSignup;
  * call them.
  */
 #[Layout('customer::layouts.app')]
-#[Title('Sign in — ZOONE ONE')]
+#[Title('Sign in')]
 final class LoginRegister extends Component
 {
     use FocusesFirstInvalidField;

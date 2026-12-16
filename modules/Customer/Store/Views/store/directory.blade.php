@@ -67,7 +67,7 @@
         <div class="sectionhead" style="margin-top:26px">
             <div>
                 <div class="kicker">Local businesses</div>
-                <h2>Stores open to you on ZOONE ONE</h2>
+                <h2>Stores open to you on {{ \App\Support\BusinessName::current() }}</h2>
                 <p>{{ $stores->total() }} {{ \Illuminate\Support\Str::plural('store', $stores->total()) }}
                     listed{{ $search === '' ? '' : ' for “'.$search.'”' }}.</p>
             </div>
@@ -78,7 +78,7 @@
 
             <div>
                 <div class="toolbar">
-                    <p>Only stores ZOONE ONE has approved appear here.</p>
+                    <p>Only stores {{ \App\Support\BusinessName::current() }} has approved appear here.</p>
                     <div class="field sortfield" data-field="sort">
                         <label class="sr-only" for="storeSort">Sort stores</label>
                         <select id="storeSort" wire:model.live="sort">
