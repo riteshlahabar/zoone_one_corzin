@@ -17,10 +17,9 @@ use Livewire\Attributes\Layout;
 /**
  * Menu 9 — customer accounts.
  *
- * Finding an account, not deciding about one: blocking happens on the detail
- * screen, where the order history is in front of the operator. The same split
- * as the order console and the seller list, and for the same reason — a
- * decision taken from a row button is a decision taken without the evidence.
+ * Finding an account, not deciding about one: the order and return history is
+ * on the detail screen. Customers are never blocked; "Active: No" finds the
+ * accounts blocked before that rule, which the detail screen can let back in.
  *
  * No import. An account is created by the person it belongs to, through
  * registration; a customer typed in here would have no password they know.
