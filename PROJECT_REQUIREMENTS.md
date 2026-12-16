@@ -6408,22 +6408,42 @@ Environment: local only, database `zooneone_web_test` (MariaDB 10.4.32), simulat
 | Customer pages at 1366 and 390 px: no sideways scroll | Passed |
 | Customer pages at 768 px | Failed on `ed49850` (61 px); changed on `main`, retest pending |
 
-### Round three (16-12-2026, running in Chrome)
+### Round three (16-12-2026)
 
 | Area | Code | Result |
 |---|---|---|
-| Search box in category and subcategory dropdowns | `db208ff` | Running |
-| Images and PDFs open in a popup | `db208ff` | Running |
-| Second refund on the same order | `db208ff` | Running |
-| Phone and tablet layout of customer pages | `db208ff` | Running |
-| Small faults from round two (IFSC with a space, export heading, business name, KYC Reject button, 404 page, registration messages and others) | `1e33adf` | Waiting |
+| Search box in category and subcategory dropdowns | `db208ff` | Passed |
+| Images and PDFs open in a popup | `db208ff` | Passed; Esc does not close it while the focus is inside a PDF |
+| Second refund on the same order | `db208ff` | Passed: refunds add up to exactly what was paid |
+| Phone and tablet layout of customer pages | `db208ff` | Passed on 34 pages at 360, 390, 768 and 1024 px, except the location box (being fixed) |
+| Small faults from round two (IFSC with a space, export heading, business name, KYC Reject button, 404 page, registration messages and others) | `1e33adf` | Passed |
+| Price of a booking already paid online cannot change | `db208ff` | Passed |
 | Attributes of 3 subcategories: admin, seller form, customer page (separate headless Chrome, SQLite) | `1e33adf` | Running |
 
 The four changes on `db208ff` were also opened in headless Chrome while being built, except the second refund, which had automated tests only. Full automated suite on `1e33adf`: 1502 passed, 10 skipped, 0 failed.
 
+### The 100 points
+
+| Result | Points |
+|---|---|
+| Passed in Chrome | 72 |
+| Automated test only | 1 (74, subscription renewal and expiry) |
+| Failed | 0 |
+| Process rules, nothing to test on a screen | 27 (1-4, 27-32, 44, 45, 51, 85-97, 100) |
+
+34 of the 72 were last tested on `35d8720` or older code: 12-18, 21-23, 26, 33, 36-39, 41, 48, 50, 53, 55, 56, 59, 60, 69-73, 75, 77, 79, 82, 99. Add Vendor (part of 62) is disabled at the owner's request.
+
+### Being fixed (found in round three)
+
+1. Location box cut off on phones; phone menu touches the edge.
+2. Sorting has no effect on seller Completed Orders and Earnings statement.
+3. A sold-out product opens as "not found" instead of "Out of stock".
+4. Red error bar on admin forms is hard to read in light mode.
+5. Small wording, button and refund display faults.
+
 ### Still to test
 
-On `db208ff`: the two retests above, search box in category dropdowns, image and PDF popup, second refund on one order, phone and tablet layout. Also sorting on the seller lists and the last admin lists, and the short recheck of the 100 points.
+The fixes above, the attribute check, the 34 older points on the newest code, accepting a new time on a paid booking, photo reorder by hand, sorting on seller Services and Reviews, admin Support and Reviews and some report lists.
 
 Cannot be fully tested yet: real Razorpay (keys), real email (SMTP), SMS code (provider), live server (SSH).
 
