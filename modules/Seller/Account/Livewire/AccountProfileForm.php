@@ -7,6 +7,7 @@ namespace Modules\Seller\Account\Livewire;
 use App\Actions\Account\ChangeAccountPasswordAction;
 use App\Actions\Account\Data\AccountDetailsData;
 use App\Actions\Account\UpdateAccountDetailsAction;
+use App\Livewire\Concerns\ExplainsClearedPasswords;
 use App\Livewire\Concerns\ThrottlesPasswordChecks;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
@@ -15,6 +16,7 @@ use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 
 /**
@@ -39,7 +41,7 @@ use Livewire\Attributes\Layout;
 #[Layout('cuba.layouts.master')]
 final class AccountProfileForm extends ResourceForm
 {
-    use ThrottlesPasswordChecks;
+    use ExplainsClearedPasswords, ThrottlesPasswordChecks;
 
     public function mount(): void
     {
@@ -74,6 +76,10 @@ final class AccountProfileForm extends ResourceForm
         try {
             // Wrong current passwords are capped (ThrottlesPasswordChecks).
             return $this->checkingCurrentPassword('form.current_password', fn () => parent::submit());
+        } catch (ValidationException $e) {
+            $this->explainClearedPasswords($e, 'form.password', $this->form['password'] ?? '');
+
+            throw $e;
         } finally {
             $this->clearPasswordFields();
         }
