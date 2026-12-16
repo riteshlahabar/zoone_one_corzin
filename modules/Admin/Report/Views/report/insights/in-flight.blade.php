@@ -5,6 +5,6 @@
     </x-panel.stat-card>
 </div>
 <p class="f-light f-12 mb-3">
-    GMV counts delivered orders only — the same rule settlement uses, so these figures and what a
+    GMV counts delivered orders and completed bookings only — the same rule settlement uses, so these figures and what a
     store was actually paid can never disagree. In-flight orders are today's pipeline, not revenue.
 </p>

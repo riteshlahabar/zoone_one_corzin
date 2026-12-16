@@ -95,8 +95,6 @@ final class SellerRepository implements SellerRepositoryContract
                 'documents',
                 'statusChangedBy:id,name',
             ])
-            // Counted, not loaded: the review screen only says whether an override exists.
-            ->withCount('commissionSlabs')
             ->find($id);
     }
 
@@ -268,7 +266,8 @@ final class SellerRepository implements SellerRepositoryContract
      */
     public function commissionByCategory(Seller $seller): array
     {
-        $seller->loadMissing(['category:id,name,parent_id', 'extraCategories:id,name,parent_id']);
+        // business_type is what finds the business type's slab: without it the platform default is shown.
+        $seller->loadMissing(['category:id,name,parent_id,business_type', 'extraCategories:id,name,parent_id,business_type']);
 
         return collect([$seller->category, ...$seller->extraCategories])->filter()->unique('id')->values()
             ->map(function ($category) use ($seller): array {

@@ -7,7 +7,7 @@
         <x-panel.stat-card :label="$lastMonthLabel" :value="$lastMonth->net->format()" icon="fa-calendar-check"
             tone="info" :hint="$lastMonth->countLabel()" />
         <x-panel.stat-card label="Lifetime earnings" :value="$lifetime->net->format()" icon="fa-sack-dollar"
-            tone="primary" :hint="'on '.$lifetime->gross->format().' of sales'" />
+            tone="primary" :hint="'on '.$lifetime->sales()->format().' of sales'" />
         <x-panel.stat-card label="ZooneOne commission" :value="$thisMonth->commission->format()" icon="fa-percent"
             tone="danger" hint="this month, already deducted above" />
     </div>
@@ -44,7 +44,7 @@
                                         <td>{{ $month['label'] }}</td>
                                         <td class="text-end">{{ $month['totals']->orders }}</td>
                                         <td class="text-end">{{ $month['totals']->bookings }}</td>
-                                        <td class="text-end">{{ $month['totals']->gross->format() }}</td>
+                                        <td class="text-end">{{ $month['totals']->sales()->format() }}</td>
                                         <td class="text-end">{{ $month['totals']->commission->format() }}</td>
                                         <td class="text-end fw-bold">{{ $month['totals']->net->format() }}</td>
                                     </tr>
@@ -59,8 +59,8 @@
                         No delivered orders or completed bookings yet, so there is nothing to settle. An order
                         counts here the moment you mark it delivered, a booking the moment you complete it.
                     @else
-                        Earnings are counted on delivery or on booking completion. Delivery fees are charged to the customer and are
-                        not part of the figures above.
+                        Earnings are counted on delivery or on booking completion. Sales are what customers
+                        paid, with the delivery and visit fees you keep; sales less commission are your earnings.
                     @endif
                 </div>
             </div>

@@ -20,8 +20,7 @@
                                     wire:navigate>{{ $payout->seller->store_name }}</a>
                                 · {{ IstDate::date($payout->period_start) }}
                                 to {{ IstDate::date($payout->period_end) }}
-                                · {{ $payout->orders_count }}
-                                {{ Str::plural('order', $payout->orders_count) }}
+                                · {{ $payout->contentsLabel() }}
                             </p>
                         </div>
                         <span class="badge badge-light-{{ $payout->status->colour() }} f-14">

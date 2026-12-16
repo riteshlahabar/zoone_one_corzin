@@ -200,8 +200,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('{id}', CustomerDetail::class)->whereNumber('id')->name('show');
         });
 
-        // Reports — a menu of their own. Every report reads delivered orders
-        // only, the same rule settlement uses, and is reachable only through
+        // Reports — a menu of their own. What is earned is delivered orders
+        // and completed bookings, the same rule settlement uses, and is reachable only through
         // EnsureAdmin above.
         Route::prefix('reports')->name('report.')->group(function (): void {
             Route::get('/', ReportsOverview::class)->name('overview');

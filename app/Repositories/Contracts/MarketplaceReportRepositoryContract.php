@@ -8,14 +8,18 @@ use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The seller, customer and product reports. Every money figure is delivered
- * orders only, dated by delivery — the rule settlement uses. $from and $to are
+ * The seller, category, customer and product reports. The seller and category
+ * figures are delivered orders and completed bookings, dated by that day — the
+ * rule settlement uses; the customer and product ones are orders only. $from and $to are
  * instants on the IST clock (see IstDate); null means all time.
  */
 interface MarketplaceReportRepositoryContract
 {
-    /** Every store with its catalog size, delivered orders, GMV, commission and running plan. */
+    /** Every store with its catalog size, delivered orders, completed bookings, GMV, commission and running plan. */
     public function sellerQuery(?DateTimeInterface $from = null, ?DateTimeInterface $to = null): Builder;
+
+    /** Every marketplace category with its orders, bookings, units, sales and commission in the window. */
+    public function categoryQuery(?DateTimeInterface $from = null, ?DateTimeInterface $to = null): Builder;
 
     /** @return array{stores: int, approved: int, onPlan: int, selling: int} */
     public function sellerTotals(?DateTimeInterface $from = null, ?DateTimeInterface $to = null): array;

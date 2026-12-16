@@ -12,6 +12,7 @@ use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\CmsPageRepositoryContract;
+use App\Repositories\Contracts\CommissionLedgerRepositoryContract;
 use App\Repositories\Contracts\CommissionRepositoryContract;
 use App\Repositories\Contracts\CouponRepositoryContract;
 use App\Repositories\Contracts\CustomerRepositoryContract;
@@ -73,6 +74,7 @@ class RepositoryServiceProvider extends ServiceProvider
         CmsPageRepositoryContract::class => CmsPageRepository::class,
         DashboardRepositoryContract::class => DashboardRepository::class,
         CatalogRepositoryContract::class => CatalogRepository::class,
+        CommissionLedgerRepositoryContract::class => CommissionLedgerRepository::class,
         CommissionRepositoryContract::class => CommissionRepository::class,
         CouponRepositoryContract::class => CouponRepository::class,
         CustomerRepositoryContract::class => CustomerRepository::class,

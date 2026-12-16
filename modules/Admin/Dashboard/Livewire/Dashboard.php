@@ -8,6 +8,7 @@ use App\Repositories\Contracts\DashboardRepositoryContract;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -32,6 +33,17 @@ class Dashboard extends Component
     #[Url]
     public string $to = '';
 
+    /** The period may come from the address bar, so it is checked before the first render. */
+    public function mount(): void
+    {
+        try {
+            $this->validate();
+        } catch (ValidationException $e) {
+            // Thrown on a page load it would redirect; kept, it shows beside the dates.
+            $this->setErrorBag($e->validator->errors());
+        }
+    }
+
     public function updated(string $property): void
     {
         if (in_array($property, ['from', 'to'], true)) {
@@ -46,8 +58,11 @@ class Dashboard extends Component
     {
         return [
             'period' => ['required', 'in:'.implode(',', self::PERIODS)],
-            'from' => ['nullable', 'required_if:period,custom', 'date_format:Y-m-d'],
-            'to' => ['nullable', 'required_if:period,custom', 'date_format:Y-m-d', 'after_or_equal:from'],
+            // The two dates are read for a custom period only.
+            'from' => ['exclude_unless:period,custom', 'required', 'date_format:Y-m-d'],
+            'to' => ['exclude_unless:period,custom', 'bail', 'required', 'date_format:Y-m-d',
+                // Compared only with a start date that is one; otherwise that field has its own message.
+                ...(CarbonImmutable::canBeCreatedFromFormat($this->from, IstDate::INPUT_DATE) ? ['after_or_equal:from'] : [])],
         ];
     }
 
@@ -55,8 +70,8 @@ class Dashboard extends Component
     protected function messages(): array
     {
         return [
-            'from.required_if' => 'Choose the first day of the range.',
-            'to.required_if' => 'Choose the last day of the range.',
+            'from.required' => 'Choose the first day of the range.',
+            'to.required' => 'Choose the last day of the range.',
             'from.date_format' => 'Choose a valid start date.',
             'to.date_format' => 'Choose a valid end date.',
             'to.after_or_equal' => 'The end date cannot be before the start date.',
@@ -90,9 +105,7 @@ class Dashboard extends Component
         return match ($valid ? $this->period : 'month') {
             'today' => [$now->startOfDay(), $now->endOfDay()],
             'week' => [$now->startOfWeek(), $now->endOfWeek()],
-            'custom' => $this->from !== '' && $this->to !== ''
-                ? [CarbonImmutable::parse($this->from, IstDate::TIMEZONE)->startOfDay(), CarbonImmutable::parse($this->to, IstDate::TIMEZONE)->endOfDay()]
-                : [$now->startOfMonth(), $now->endOfMonth()],
+            'custom' => [CarbonImmutable::parse($this->from, IstDate::TIMEZONE)->startOfDay(), CarbonImmutable::parse($this->to, IstDate::TIMEZONE)->endOfDay()],
             default => [$now->startOfMonth(), $now->endOfMonth()],
         };
     }

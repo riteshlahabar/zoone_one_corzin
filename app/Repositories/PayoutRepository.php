@@ -18,7 +18,13 @@ final class PayoutRepository implements PayoutRepositoryContract
 {
     public function ledgerQuery(): Builder
     {
-        return Payout::query()->with(['seller:id,seller_account_id,is_published,store_name', 'paidBy:id,name']);
+        return Payout::query()
+            ->with(['seller:id,seller_account_id,is_published,store_name', 'paidBy:id,name'])
+            // orders_count is every line; the list shows orders and bookings apart.
+            ->withCount([
+                'lines as order_lines_count' => fn (Builder $q) => $q->whereNull('booking_id'),
+                'lines as booking_lines_count' => fn (Builder $q) => $q->whereNotNull('booking_id'),
+            ]);
     }
 
     public function find(int $id): ?Payout

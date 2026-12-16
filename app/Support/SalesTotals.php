@@ -8,7 +8,7 @@ namespace App\Support;
  * What a period sold: the four figures a marketplace report is read for, as one
  * value rather than four loose integers.
  *
- * **Delivered orders only.** The same rule as EarningsTotals and settlement,
+ * **Delivered orders, and completed bookings where plus() adds them.** The same rule as EarningsTotals and settlement,
  * deliberately: an order the customer has not received is not revenue, and a
  * report counting it would disagree with every other money figure in the
  * admin panel — which is the one thing a report may not do.
@@ -23,6 +23,8 @@ final class SalesTotals
         public readonly int $orders,
         public readonly Money $gmv,
         public readonly Money $commission,
+        // Completed service bookings, counted apart from the orders.
+        public readonly int $bookings = 0,
     ) {}
 
     public static function empty(): self
@@ -41,10 +43,22 @@ final class SalesTotals
             orders: (int) ($row->orders_count ?? 0),
             gmv: Money::fromPaise((int) ($row->gmv_paise ?? 0)),
             commission: Money::fromPaise((int) ($row->commission_paise ?? 0)),
+            bookings: (int) ($row->bookings_count ?? 0),
         );
     }
 
-    /** What the marketplace billed on average, per delivered order. */
+    /** Orders and bookings of the same window, added together. */
+    public function plus(self $other): self
+    {
+        return new self(
+            orders: $this->orders + $other->orders,
+            gmv: $this->gmv->add($other->gmv),
+            commission: $this->commission->add($other->commission),
+            bookings: $this->bookings + $other->bookings,
+        );
+    }
+
+    /** What the marketplace billed on average, per delivered order. Read it before plus(): bookings are not orders. */
     public function averageOrderValue(): Money
     {
         return $this->orders === 0
@@ -60,6 +74,6 @@ final class SalesTotals
 
     public function isEmpty(): bool
     {
-        return $this->orders === 0;
+        return $this->orders === 0 && $this->bookings === 0;
     }
 }

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Enums\BusinessType;
+use App\Models\Booking;
 use App\Models\Order;
 use App\Models\Seller;
 use App\Repositories\Concerns\ScopesDeliveredWindow;
+use App\Repositories\Contracts\CommissionLedgerRepositoryContract;
 use App\Repositories\Contracts\ReportRepositoryContract;
 use App\Support\SalesTotals;
 use DateTimeInterface;
@@ -18,35 +20,21 @@ final class ReportRepository implements ReportRepositoryContract
 {
     use ScopesDeliveredWindow;
 
+    public function __construct(private readonly CommissionLedgerRepositoryContract $ledger) {}
+
     public function storeBreakdownQuery(
         ?DateTimeInterface $from = null,
         ?DateTimeInterface $to = null,
         ?string $businessType = null,
     ): Builder {
-        $window = fn (Builder $q) => $this->delivered($q, $from, $to);
-
+        // An inner join: a store that earned nothing in the window is not a row in a
+        // sales report; it is a store with no sales, and listing it would bury the
+        // ones that did behind pages of zeroes.
         return Seller::query()
+            ->joinSub($this->ledger->earnedPerStore($from, $to), 'earned', 'earned.earned_seller_id', '=', 'sellers.id')
+            ->select('sellers.*', 'earned.delivered_count', 'earned.booked_count', 'earned.gmv_rupees', 'earned.commission_rupees', 'earned.payout_rupees')
             ->with('category:id,name,parent_id,business_type')
-            ->when(BusinessType::tryFrom((string) $businessType) !== null, fn (Builder $q) => $q->ofBusinessType(BusinessType::from((string) $businessType)))
-            ->withCount(['orders as delivered_count' => $window])
-            ->withSum(['orders as gmv_rupees' => $window], 'grand_total')
-            ->withSum(['orders as commission_rupees' => $window], 'commission_total')
-            ->withSum(['orders as payout_rupees' => $window], 'seller_payout')
-            // A store that delivered nothing in the window is not a row in a
-            // sales report; it is a store with no sales, and listing it would
-            // bury the ones that did behind pages of zeroes.
-            ->whereHas('orders', $window);
-    }
-
-    public function deliveredOrderQuery(
-        ?DateTimeInterface $from = null,
-        ?DateTimeInterface $to = null,
-        ?string $businessType = null,
-    ): Builder {
-        return $this->inVertical(
-            $this->delivered(Order::query(), $from, $to),
-            $businessType,
-        )->with(['seller:id,seller_account_id,is_published,store_name,category_id', 'seller.category:id,name,parent_id,business_type']);
+            ->when(BusinessType::tryFrom((string) $businessType) !== null, fn (Builder $q) => $q->ofBusinessType(BusinessType::from((string) $businessType)));
     }
 
     public function totals(
@@ -63,12 +51,35 @@ final class ReportRepository implements ReportRepositoryContract
         return SalesTotals::fromAggregate($row);
     }
 
+    public function bookingTotals(
+        ?DateTimeInterface $from = null,
+        ?DateTimeInterface $to = null,
+        ?string $businessType = null,
+    ): SalesTotals {
+        // toBase(): on a Booking model "commission_paise" reads the commission
+        // column (StoresRupees), not this aggregate, and would answer zero.
+        $row = $this->inVertical(Booking::query()->earned($from, $to), $businessType)
+            ->toBase()
+            ->selectRaw('COUNT(*) as bookings_count')
+            ->selectRaw('ROUND(COALESCE(SUM(total), 0) * 100) as gmv_paise')
+            ->selectRaw('ROUND(COALESCE(SUM(commission), 0) * 100) as commission_paise')
+            ->first();
+
+        return SalesTotals::fromAggregate($row);
+    }
+
     public function deliveredFigures(DateTimeInterface $from, DateTimeInterface $to): Collection
     {
+        $bookings = Booking::query()->earned($from, $to)
+            ->toBase()
+            ->selectRaw('completed_at as delivered_at, ROUND(total * 100) as grand_total_paise, ROUND(commission * 100) as commission_total_paise')
+            ->get();
+
         return $this->delivered(Order::query(), $from, $to)
             ->toBase()
             ->selectRaw('delivered_at, ROUND(grand_total * 100) as grand_total_paise, ROUND(commission_total * 100) as commission_total_paise')
-            ->get();
+            ->get()
+            ->concat($bookings);
     }
 
     public function inFlightCount(?string $businessType = null): int

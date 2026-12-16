@@ -17,8 +17,8 @@ use Modules\Admin\Report\Livewire\Concerns\ReadsReportWindow;
 
 /**
  * GMV, orders, commission and average order value for a window, with the
- * store breakdown behind them. Delivered orders only, dated by delivery — the
- * rule settlement uses — and the tiles and table are the same window read
+ * store breakdown behind them. Delivered orders and completed service bookings,
+ * dated by that day — the rule settlement uses — and the tiles and table are the same window read
  * from the same repository, so they can never disagree.
  */
 #[Layout('cuba.layouts.master')]
@@ -38,19 +38,20 @@ class SalesReport extends DataTable
                 Column::text('store_name', 'Store')->sortable()->searchable(),
                 Column::text('category.name', 'Category'),
                 Column::text('city', 'City')->sortable()->searchable(),
-                Column::number('delivered_count', 'Delivered')->sortable(),
+                Column::number('delivered_count', 'Orders')->sortable(),
+                Column::number('booked_count', 'Bookings')->sortable(),
                 Column::money('gmv_paise', 'GMV')->sortable(),
                 Column::money('commission_paise', 'Commission')->sortable(),
                 Column::money('payout_paise', 'Owed to store')->sortable(),
             ])
             ->filters([
-                Filter::dateRange('delivered', 'Delivered between')->custom(),
+                Filter::dateRange('delivered', 'Delivered or completed between')->custom(),
                 Filter::select('business_type', 'Business type', app(CatalogRepositoryContract::class)->businessTypeOptions())->custom(),
             ])
             ->defaultSort('gmv_paise', 'desc')
             ->perPage(25)
             ->searchPlaceholder('Store or city…')
-            ->emptyMessage('No store delivered an order in this window.')
+            ->emptyMessage('No store delivered an order or completed a booking in this window.')
             ->exportAs('sales-report');
     }
 
@@ -58,7 +59,9 @@ class SalesReport extends DataTable
     {
         $config = $this->tableConfig();
         $reports = app(ReportRepositoryContract::class);
-        $totals = $reports->totals($this->from(), $this->to(), $this->verticalId());
+        $orders = $reports->totals($this->from(), $this->to(), $this->verticalId());
+        $bookings = $reports->bookingTotals($this->from(), $this->to(), $this->verticalId());
+        $totals = $orders->plus($bookings);
 
         return view('admin::report.page', [
             'active' => 'sales',
@@ -66,10 +69,11 @@ class SalesReport extends DataTable
             'rows' => $this->rows($config),
             'windowLabel' => $this->windowLabel(),
             'kpis' => [
-                ['label' => 'Delivered orders', 'value' => number_format($totals->orders), 'icon' => 'fa-bag-shopping', 'tone' => 'primary'],
+                ['label' => 'Delivered orders', 'value' => number_format($totals->orders), 'icon' => 'fa-bag-shopping', 'tone' => 'primary',
+                    'hint' => 'and '.number_format($totals->bookings).' completed '.str('booking')->plural($totals->bookings)],
                 ['label' => 'GMV', 'value' => $totals->gmv->format(), 'icon' => 'fa-chart-line', 'tone' => 'info'],
                 ['label' => 'Commission earned', 'value' => $totals->commission->format(), 'icon' => 'fa-percent', 'tone' => 'success'],
-                ['label' => 'Average order value', 'value' => $totals->averageOrderValue()->format(), 'icon' => 'fa-scale-balanced', 'tone' => 'warning'],
+                ['label' => 'Average order value', 'value' => $orders->averageOrderValue()->format(), 'icon' => 'fa-scale-balanced', 'tone' => 'warning'],
             ],
             'insight' => 'admin::report.insights.in-flight',
             'insightData' => [

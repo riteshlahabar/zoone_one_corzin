@@ -55,8 +55,11 @@ class ReportsOverview extends Component
         $subs = app(SubscriptionReportRepositoryContract::class);
         $market = app(MarketplaceReportRepositoryContract::class);
 
-        $totals = $sales->totals($from, $to);
-        $previous = $sales->totals($prevFrom, $prevTo);
+        $orders = $sales->totals($from, $to);
+        $previousOrders = $sales->totals($prevFrom, $prevTo);
+        // GMV and commission are earned on completed bookings too, as on the dashboard.
+        $totals = $orders->plus($sales->bookingTotals($from, $to));
+        $previous = $previousOrders->plus($sales->bookingTotals($prevFrom, $prevTo));
         $subTotals = $subs->totals($from, $to);
         $customers = $market->customerTotals($from, $to);
         $platform = $totals->commission->add(Money::fromPaise($subTotals['revenuePaise']));
@@ -73,9 +76,9 @@ class ReportsOverview extends Component
                     'hint' => $this->change($totals->commission->toPaise(), $previous->commission->toPaise())],
                 ['label' => 'Subscription revenue', 'value' => Money::fromPaise($subTotals['revenuePaise'])->format(), 'icon' => 'fa-crown', 'tone' => 'warning',
                     'hint' => $subTotals['running'].' plans running now'],
-                ['label' => 'Delivered orders', 'value' => number_format($totals->orders), 'icon' => 'fa-bag-shopping', 'tone' => 'pink',
-                    'hint' => $this->change($totals->orders, $previous->orders)],
-                ['label' => 'Average order value', 'value' => $totals->averageOrderValue()->format(), 'icon' => 'fa-scale-balanced', 'tone' => 'dark'],
+                ['label' => 'Delivered orders', 'value' => number_format($orders->orders), 'icon' => 'fa-bag-shopping', 'tone' => 'pink',
+                    'hint' => $this->change($orders->orders, $previousOrders->orders)],
+                ['label' => 'Average order value', 'value' => $orders->averageOrderValue()->format(), 'icon' => 'fa-scale-balanced', 'tone' => 'dark'],
                 ['label' => 'Buyers', 'value' => number_format($customers['buyers']), 'icon' => 'fa-users', 'tone' => 'danger',
                     'hint' => $customers['repeat'].' bought more than once'],
                 ['label' => 'New customers', 'value' => number_format($customers['joined']), 'icon' => 'fa-user-plus', 'tone' => 'info'],

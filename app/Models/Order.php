@@ -8,6 +8,7 @@ use App\Enums\DeliveryType;
 use App\Enums\LedgerHoldStatus;
 use App\Enums\OrderStatus;
 use App\Enums\RefundRequestStatus;
+use App\Models\Concerns\EarnsCommission;
 use App\Models\Concerns\StoresRupees;
 use App\Observers\OrderLedgerObserver;
 use App\Support\Money;
@@ -41,7 +42,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[ObservedBy(OrderLedgerObserver::class)]
 class Order extends Model
 {
+    use EarnsCommission;
     use StoresRupees;
+
+    /** When its commission is earned (EarnsCommission). */
+    protected const EARNED_AT = 'delivered_at';
 
     /** Paise attributes and the DECIMAL rupee columns they are stored in. */
     protected const RUPEE_COLUMNS = [
@@ -250,7 +255,7 @@ class Order extends Model
     #[Scope]
     protected function payoutEligible(Builder $query): void
     {
-        $query->where('status', OrderStatus::Delivered->value);
+        $query->earned();
     }
 
     /**

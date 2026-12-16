@@ -6,7 +6,9 @@ namespace App\Models;
 
 use App\Enums\BookingEventKind;
 use App\Enums\BookingStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\ServiceLocation;
+use App\Models\Concerns\EarnsCommission;
 use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
 use App\Support\ServiceDuration;
@@ -35,7 +37,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Booking extends Model
 {
+    use EarnsCommission;
     use StoresRupees;
+
+    /** When its commission is earned (EarnsCommission). */
+    protected const EARNED_AT = 'completed_at';
 
     /** Paise attributes and the DECIMAL rupee columns they are stored in. */
     protected const RUPEE_COLUMNS = [
@@ -46,6 +52,9 @@ class Booking extends Model
         'discount_paise' => 'discount',
         'commission_paise' => 'commission',
         'seller_payout_paise' => 'seller_payout',
+        // Computed by BookingRepository::reportQuery(): empty where nothing was earned.
+        'shown_commission_paise' => 'shown_commission',
+        'shown_payout_paise' => 'shown_payout',
     ];
 
     public const PAY_AFTER_SERVICE = 'pay_after_service';
@@ -195,14 +204,14 @@ class Booking extends Model
     public function paymentStatusLabel(): string
     {
         if ($this->payment_method !== self::PAY_ONLINE) {
-            return $this->status === \App\Enums\BookingStatus::Completed ? 'Pay the provider' : 'Nothing charged';
+            return $this->status === BookingStatus::Completed ? 'Pay the provider' : 'Nothing charged';
         }
 
         $payment = Payment::query()->where('booking_id', $this->id)->latest('id')->first();
 
         return match ($payment?->status) {
-            \App\Enums\PaymentStatus::Paid => 'Paid',
-            \App\Enums\PaymentStatus::Refunded => 'Refunded',
+            PaymentStatus::Paid => 'Paid',
+            PaymentStatus::Refunded => 'Refunded',
             default => 'Awaiting payment',
         };
     }

@@ -205,7 +205,7 @@
                             wire:navigate>
                             <span>Commission override</span>
                             <span class="f-light f-12">
-                                {{ $seller->commission_slabs_count === 0 ? 'business type default' : 'overridden' }}
+                                {{ $commissionSource }}
                             </span>
                         </a>
                     </div>

@@ -84,6 +84,16 @@ final class EarningsTotals
         );
     }
 
+    /**
+     * What customers paid: goods and services after the store's coupons, plus
+     * the delivery and visit fees the store keeps. Less commission, this is
+     * net — and it is the GMV the admin reports show for the same rows.
+     */
+    public function sales(): Money
+    {
+        return $this->gross->add($this->delivery);
+    }
+
     /** "3 orders delivered · 1 booking completed", leaving out a zero side. */
     public function countLabel(string $suffix = ''): string
     {

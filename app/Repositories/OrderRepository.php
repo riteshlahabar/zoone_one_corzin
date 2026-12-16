@@ -148,9 +148,7 @@ final class OrderRepository implements OrderRepositoryContract
     ): EarningsTotals {
         $row = Order::query()
             ->forSeller($sellerId)
-            ->payoutEligible()
-            ->when($from !== null, fn (Builder $q) => $q->where('delivered_at', '>=', $from))
-            ->when($to !== null, fn (Builder $q) => $q->where('delivered_at', '<=', $to))
+            ->earned($from, $to)
             ->selectRaw(
                 'count(*) as orders_count, '
                 // Rupee columns summed exactly, returned as paise for EarningsTotals.

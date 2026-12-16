@@ -94,6 +94,18 @@ class Payout extends Model
         return Money::fromPaise((int) $this->net_paise);
     }
 
+    /** "2 orders and 1 booking" — a settlement can hold both, and orders_count is every line. */
+    public function contentsLabel(): string
+    {
+        $bookings = $this->lines()->whereNotNull('booking_id')->count();
+        $orders = $this->orders_count - $bookings;
+
+        return collect([
+            $orders > 0 ? $orders.' '.str('order')->plural($orders) : null,
+            $bookings > 0 ? $bookings.' '.str('booking')->plural($bookings) : null,
+        ])->filter()->implode(' and ');
+    }
+
     public function isPaid(): bool
     {
         return $this->status->isPaid();
