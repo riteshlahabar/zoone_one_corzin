@@ -62,29 +62,31 @@ final class AgreedPriceCommissionSmokeTest extends TestCase
         $this->slab = $this->serviceSlab();
     }
 
-    /** @return array<string, array{0: bool, 1: ?string, 2: bool}> quotation, new time, paid online */
+    /**
+     * A booking paid online keeps its price: PaidBookingPriceSmokeTest.
+     *
+     * @return array<string, array{0: bool, 1: ?string}> quotation, new time
+     */
     public static function agreements(): array
     {
         return [
-            'quotation, paid after service' => [true, null, false],
-            'revised price, paid after service' => [false, null, false],
-            'revised price, paid online' => [false, null, true],
-            'new time and price, paid after service' => [false, '13:00', false],
-            'new time and price, paid online' => [false, '13:00', true],
+            'quotation' => [true, null],
+            'revised price' => [false, null],
+            'new time and price' => [false, '13:00'],
         ];
     }
 
     #[DataProvider('agreements')]
-    public function test_the_agreed_price_is_what_every_figure_is_taken_from(bool $quotation, ?string $time, bool $online): void
+    public function test_the_agreed_price_is_what_every_figure_is_taken_from(bool $quotation, ?string $time): void
     {
-        $booking = $quotation ? $this->requestQuotation() : $this->bookAt(49900, $online);
+        $booking = $quotation ? $this->requestQuotation() : $this->bookAt(49900);
         $booking = $this->complete($this->agree($booking, 200000, $time));
 
         // ₹2,000 at 15% = ₹300; the ₹50 visit fee carries no commission.
         $this->assertSame([205000, 30000, 175000], $this->money3($booking));
 
         $entry = SellerLedgerEntry::query()->where('booking_id', $booking->id)->sole();
-        $this->assertSame($online ? ['credit', 175000] : ['debit', 30000], [$entry->direction->value, (int) $entry->amount_paise]);
+        $this->assertSame(['debit', 30000], [$entry->direction->value, (int) $entry->amount_paise]);
 
         $finance = app(DashboardRepositoryContract::class)->financeStats(IstDate::today()->startOfMonth(), IstDate::today()->endOfMonth());
         $this->assertSame([205000, 30000], [$finance['gross']->toPaise(), $finance['commission']->toPaise()]);
@@ -186,7 +188,7 @@ final class AgreedPriceCommissionSmokeTest extends TestCase
 
     public function test_a_proposal_replaced_or_declined_changes_no_money(): void
     {
-        $booking = $this->bookAt(49900, online: true);
+        $booking = $this->bookAt(49900, time: '17:00');
         $before = $this->money3($booking);
         $propose = app(ProposeBookingChangeAction::class);
 
@@ -196,6 +198,7 @@ final class AgreedPriceCommissionSmokeTest extends TestCase
         $this->assertNull($booking->proposed_price_paise);
         $this->assertSame($before, $this->money3($booking));
 
+        $booking = $propose->handle($this->bookAt(49900, online: true), $this->tomorrowAt('09:00')->addDay(), null, null);
         $booking = app(AnswerBookingProposalAction::class)->decline($booking);
         $this->assertSame([BookingStatus::Cancelled, $before], [$booking->status, $this->money3($booking)]);
         // Paid online: the whole payment goes back.

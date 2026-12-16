@@ -6,6 +6,7 @@ namespace App\Actions\Booking;
 
 use App\Actions\Booking\Concerns\ChangesBookingStatus;
 use App\Booking\BookingCommission;
+use App\Booking\BookingPaymentPosition;
 use App\Booking\SlotCalendar;
 use App\Booking\StoredTime;
 use App\Enums\BookingActor;
@@ -20,6 +21,9 @@ use Illuminate\Support\Facades\DB;
  * effect, commission and payout with it, and the booking is confirmed — or
  * declines it, which cancels the booking (decision #56). Nothing changes
  * until the customer answers.
+ *
+ * A booking already paid for online keeps its price: one proposed before that
+ * rule (16-12-2026), or before the payment arrived, is not applied.
  */
 final class AnswerBookingProposalAction
 {
@@ -27,12 +31,12 @@ final class AnswerBookingProposalAction
 
     public function accept(Booking $booking): Booking
     {
-        $this->assertWaiting($booking);
-
         DB::transaction(function () use ($booking): void {
             DB::table('sellers')->where('id', $booking->seller_id)->lockForUpdate()->first();
+            $this->assertWaiting($booking->refresh());
 
             $changes = [];
+            $note = null;
 
             if ($booking->proposed_starts_at !== null) {
                 $startsAt = StoredTime::of($booking->proposed_starts_at);
@@ -45,7 +49,9 @@ final class AnswerBookingProposalAction
                 $changes += ['starts_at' => $startsAt, 'ends_at' => $startsAt->addMinutes($max)];
             }
 
-            if ($booking->proposed_price_paise !== null) {
+            if ($booking->proposed_price_paise !== null && BookingPaymentPosition::of($booking)->priceIsFixed()) {
+                $note = 'Already paid online: the proposed price of '.$booking->proposedPrice()->format().' was not applied.';
+            } elseif ($booking->proposed_price_paise !== null) {
                 $price = (int) $booking->proposed_price_paise;
                 $subtotal = $price + (int) $booking->visit_fee_paise;
                 // A coupon never takes more than the new amount.
@@ -59,7 +65,7 @@ final class AnswerBookingProposalAction
             }
 
             $booking->forceFill([...$changes, 'proposed_starts_at' => null, 'proposed_price_paise' => null])->save();
-            $this->record($booking, BookingEventKind::ProposalAccepted, BookingActor::Customer);
+            $this->record($booking, BookingEventKind::ProposalAccepted, BookingActor::Customer, $note);
             $this->move($booking, BookingStatus::Confirmed, BookingActor::Customer, BookingEventKind::Confirmed);
         });
 

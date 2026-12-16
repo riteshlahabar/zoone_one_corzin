@@ -65,32 +65,38 @@
 
         <div class="col-xl-4">
             @if (in_array($booking->status, [BookingStatus::AwaitingProvider, BookingStatus::AwaitingCustomer], true))
-                @php($quote = (bool) $booking->service?->isQuotationOnly())
+                @php($priceFixed = $payment->priceIsFixed())
+                @php($quote = ! $priceFixed && (bool) $booking->service?->isQuotationOnly())
                 <div class="card border-primary">
                     <div class="card-header pb-0">
                         <h5 class="mb-0">{{ $quote ? 'Send a quotation' : 'Propose a change' }}</h5>
                         <p class="f-light mb-0">
                             {{ $quote ? 'This service is priced by quotation. The booking is confirmed when the customer accepts your price.'
-                                : 'Offer another time, a revised price or both. The customer accepts or declines.' }}
+                                : 'Offer another time'.($priceFixed ? '' : ', a revised price or both').'. The customer accepts or declines.' }}
                         </p>
                     </div>
                     <div class="card-body">
                         @if ($booking->status === BookingStatus::AwaitingCustomer)
                             <div class="alert alert-light-warning py-2">
                                 Waiting for the customer:
-                                {{ collect([$booking->proposed_starts_at ? IstDate::dateTime($booking->proposed_starts_at) : null, $booking->proposedPrice()?->format()])->filter()->implode(' · ') }}.
+                                {{ collect([$booking->proposed_starts_at ? IstDate::dateTime($booking->proposed_starts_at) : null, $priceFixed ? null : $booking->proposedPrice()?->format()])->filter()->implode(' · ') ?: 'no change to the time' }}.
+                                @if ($priceFixed && $booking->proposedPrice()) Your earlier price no longer applies: they can accept at the price already paid. @endif
                                 You can send a revised proposal below.
                             </div>
                         @endif
                         <div class="mb-2" data-crud-field="proposedAt">
-                            <label class="form-label" for="proposedAt">New time {{ $quote ? '(optional)' : '' }}</label>
+                            <label class="form-label" for="proposedAt">New time @if ($priceFixed)<span class="text-danger" aria-hidden="true">*</span>@else{{ $quote ? '(optional)' : '' }}@endif</label>
                             <input id="proposedAt" type="datetime-local" class="form-control @error('proposedAt') is-invalid @enderror" wire:model="proposedAt">
                             @error('proposedAt')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                         </div>
                         <div class="mb-2" data-crud-field="proposedPrice">
-                            <label class="form-label" for="proposedPrice">{{ $quote ? 'Quoted price (₹)' : 'Revised price (₹, optional)' }}</label>
-                            <input id="proposedPrice" type="number" min="1" step="0.01" class="form-control @error('proposedPrice') is-invalid @enderror" wire:model="proposedPrice">
-                            @error('proposedPrice')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                            @if ($priceFixed)
+                                <p class="f-light f-12 mb-0" data-price-fixed>{{ \App\Booking\BookingPaymentPosition::PRICE_FIXED }}</p>
+                            @else
+                                <label class="form-label" for="proposedPrice">{{ $quote ? 'Quoted price (₹)' : 'Revised price (₹, optional)' }}</label>
+                                <input id="proposedPrice" type="number" min="1" step="0.01" class="form-control @error('proposedPrice') is-invalid @enderror" wire:model="proposedPrice">
+                                @error('proposedPrice')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                            @endif
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="proposalNote">Note to the customer</label>
