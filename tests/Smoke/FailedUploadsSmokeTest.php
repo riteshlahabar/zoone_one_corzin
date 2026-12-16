@@ -9,6 +9,7 @@ use App\Enums\SellerDocumentType;
 use App\Models\BusinessSetting;
 use App\Models\Coupon;
 use App\Models\Item;
+use App\Pictures\DocumentStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -66,12 +67,12 @@ final class FailedUploadsSmokeTest extends TestCase
             ->set('form.business_name', 'Blocked Name')
             ->set('logo', $this->tooBig())
             ->assertHasErrors('logo')
-            ->assertSee($this->message('1 MB'))
+            ->assertSee($this->message('10 MB'))
             ->assertDontSee('12288')
             ->assertSeeHtml('data-clear-upload')
             ->call('submit')
             ->assertHasErrors('logo')
-            ->assertSee($this->message('1 MB'))
+            ->assertSee($this->message('10 MB'))
             ->assertDispatched('crud-focus-invalid', field: 'logo')
             ->assertNoRedirect();
         $this->assertSame(0, BusinessSetting::query()->where('business_name', 'Blocked Name')->count());
@@ -97,7 +98,7 @@ final class FailedUploadsSmokeTest extends TestCase
     {
         Livewire::actingAs($this->marketplaceAdmin)->test(BusinessSettingsForm::class)
             ->call('_uploadErrored', 'logo', null, false)
-            ->assertSee($this->message('1 MB'))
+            ->assertSee($this->message('10 MB'))
             ->call('submit')->assertHasErrors('logo')->assertNoRedirect();
     }
 
@@ -105,7 +106,7 @@ final class FailedUploadsSmokeTest extends TestCase
     public function test_a_refused_file_can_be_removed(): void
     {
         Livewire::actingAs($this->owner)->test(StoreStorefrontForm::class)
-            ->set('form.cover', UploadedFile::fake()->image('c.jpg', 1500, 500)->size(4000))
+            ->set('form.cover', UploadedFile::fake()->image('c.jpg', 1500, 500)->size(10500))
             ->call('submit')->assertHasErrors('form.cover')->assertSeeHtml('data-clear-upload')
             ->call('clearFailedUpload', 'form.cover')->assertSet('form.cover', null)
             ->call('submit')->assertHasNoErrors();
@@ -115,18 +116,18 @@ final class FailedUploadsSmokeTest extends TestCase
     {
         Livewire::actingAs($this->marketplaceAdmin)->test(HomeBannerForm::class)
             ->set('form.image', UploadedFile::fake()->image('hero.jpg', 1200, 900))
-            ->set('form.mobile_image', $this->tooBig())->assertSee($this->message('2 MB'))
+            ->set('form.mobile_image', $this->tooBig())->assertSee($this->message('10 MB'))
             ->call('submit')->assertHasErrors('form.mobile_image')->assertNoRedirect();
 
         $this->actingAs($this->owner);
         Livewire::test(StoreStorefrontForm::class)
-            ->set('form.cover', $this->tooBig())->assertSee($this->message('3 MB'))
+            ->set('form.cover', $this->tooBig())->assertSee($this->message('10 MB'))
             ->call('submit')->assertHasErrors('form.cover');
 
         $coupon = $this->makeCoupon();
         Livewire::test(CouponForm::class, ['id' => $coupon->id])
             ->set('form.title', 'Never saved')
-            ->set('form.image', $this->tooBig())->assertSee($this->message('2 MB'))
+            ->set('form.image', $this->tooBig())->assertSee($this->message('10 MB'))
             ->call('submit')->assertHasErrors('form.image');
         $this->assertSame(0, Coupon::query()->where('title', 'Never saved')->count());
     }
@@ -136,20 +137,20 @@ final class FailedUploadsSmokeTest extends TestCase
         $form = Livewire::actingAs($this->owner)->test(ItemForm::class, ['id' => $this->item->id])
             ->set('form.stock_qty', '5')
             ->set('incomingPhotos', [$this->tooBig()])
-            ->assertHasErrors('incomingPhotos')->assertSee($this->message('2 MB'))
+            ->assertHasErrors('incomingPhotos')->assertSee($this->message('10 MB'))
             ->call('submit')->assertHasErrors('incomingPhotos')
             ->call('clearFailedUpload', 'incomingPhotos')->assertHasNoErrors();
 
         // Over the field's own limit but under Livewire's: the same.
-        $form->set('incomingPhotos', [UploadedFile::fake()->image('three.jpg')->size(3000)])
-            ->assertSee('larger than 2 MB')
+        $form->set('incomingPhotos', [UploadedFile::fake()->image('three.jpg')->size(10500)])
+            ->assertSee('larger than 10 MB')
             ->call('submit')->assertHasErrors('incomingPhotos')
             ->set('incomingPhotos', [UploadedFile::fake()->image('ok.jpg', 40, 40)])->assertHasNoErrors('incomingPhotos');
 
         // A tile's Replace shows its message on the tile, and goes with it.
         $token = $form->get('photoOrder')[0];
         $form->set('replacementPhotos.'.$token, $this->tooBig())
-            ->assertHasErrors('newPhotos.'.$token)->assertSee($this->message('2 MB'))
+            ->assertHasErrors('newPhotos.'.$token)->assertSee($this->message('10 MB'))
             ->call('submit')->assertHasErrors('newPhotos.'.$token)
             ->call('removePhoto', $token)->assertHasNoErrors('newPhotos.'.$token)->assertSet('failedUploads', []);
     }
@@ -161,10 +162,10 @@ final class FailedUploadsSmokeTest extends TestCase
 
         Livewire::test(KycDocuments::class)
             ->call('openUpload', SellerDocumentType::GstCertificate->value)
-            ->set('upload', $pdf)->assertSee($this->message('4 MB'))
-            ->call('save')->assertHasErrors('upload')->assertSee($this->message('4 MB'))
+            ->set('upload', $pdf)->assertSee('It must be a PDF of 4 MB or smaller, or a photo of 10 MB or smaller.')
+            ->call('save')->assertHasErrors('upload')->assertSee('It must be a PDF of 4 MB or smaller, or a photo of 10 MB or smaller.')
             ->call('closeUpload')->assertSet('failedUploads', []);
-        $this->assertSame(4096, StoreSellerDocumentAction::MAX_KILOBYTES);
+        $this->assertSame([4096, 10240], [DocumentStore::PDF_MAX_KILOBYTES, StoreSellerDocumentAction::MAX_KILOBYTES]);
 
         Livewire::test(StoreView::class, ['id' => $this->store->id])
             ->set('fssaiNumber', '12345678901234')->set('fssaiFile', $pdf)
@@ -212,7 +213,7 @@ final class FailedUploadsSmokeTest extends TestCase
         Livewire::actingAs($this->marketplaceAdmin)->test(CategoryForm::class, ['id' => $this->marketplaceCategory->id])
             ->set('form.name', 'Renamed Category')
             ->set('image', $this->tooBig())
-            ->assertHasErrors('image')->assertSee($this->message('1 MB'))->assertSeeHtml('data-clear-upload')
+            ->assertHasErrors('image')->assertSee($this->message('10 MB'))->assertSeeHtml('data-clear-upload')
             ->call('submit')->assertHasErrors('image')->assertNoRedirect()
             ->call('clearFailedUpload', 'image')->assertHasNoErrors()
             ->call('submit')->assertHasNoErrors()->assertRedirect();

@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Modules\Admin\Category\Livewire\Concerns;
 
 use App\Actions\Catalog\SaveCategoryImageAction;
+use App\Livewire\Concerns\SavesPicturesWithRecord;
 use App\Livewire\Concerns\WithGuardedUploads;
 use App\Models\Category;
+use App\Pictures\PicturePurpose;
+use App\Rules\ProcessablePicture;
 use App\Support\CategoryImageUrl;
 use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -20,7 +23,7 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
  */
 trait HandlesCategoryImage
 {
-    use WithGuardedUploads;
+    use SavesPicturesWithRecord, WithGuardedUploads;
 
     public ?TemporaryUploadedFile $image = null;
 
@@ -58,7 +61,7 @@ trait HandlesCategoryImage
         return ['image' => SaveCategoryImageAction::MAX_KILOBYTES];
     }
 
-    /** @return array<string, list<string>> */
+    /** @return array<string, list<mixed>> */
     protected function imageRules(): array
     {
         return [
@@ -71,6 +74,7 @@ trait HandlesCategoryImage
                 'max:'.SaveCategoryImageAction::MAX_KILOBYTES,
                 // Reads the real pixels, so a renamed non-image fails here too.
                 'dimensions:min_width=50,min_height=50',
+                new ProcessablePicture(PicturePurpose::Category),
             ],
         ];
     }
@@ -82,9 +86,9 @@ trait HandlesCategoryImage
             'image.file' => 'The image did not upload. Please pick the file again.',
             'image.mimes' => 'Upload the image as a JPG, PNG or WebP file.',
             'image.mimetypes' => 'That file is not a real JPG, PNG or WebP image.',
-            'image.max' => 'The image must be 1 MB or smaller.',
+            'image.max' => 'The image must be 10 MB or smaller.',
             'image.dimensions' => 'That file is not a readable image, or it is smaller than 50 × 50 px.',
-            'image.uploaded' => 'The image did not upload. It must be 1 MB or smaller.',
+            'image.uploaded' => 'The image did not upload. It must be 10 MB or smaller.',
         ];
     }
 

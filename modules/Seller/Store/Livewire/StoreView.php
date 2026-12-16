@@ -8,12 +8,18 @@ use App\Actions\Seller\PublishStoreAction;
 use App\Actions\Seller\StoreFssaiAction;
 use App\Actions\Seller\UpdateStoreCategoriesAction;
 use App\Enums\RevenueModel;
+use App\Exceptions\PictureRefusedException;
 use App\Livewire\Concerns\WithGuardedUploads;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Seller;
+use App\Pictures\DocumentStore;
+use App\Pictures\PicturePurpose;
+use App\Pictures\PictureStore;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
+use App\Rules\DocumentSize;
+use App\Rules\ProcessablePicture;
 use App\Support\SubscriptionGate;
 use Illuminate\Contracts\View\View;
 use InvalidArgumentException;
@@ -36,7 +42,7 @@ final class StoreView extends Component
     use Concerns\ManagesOwnStores;
     use WithGuardedUploads;
 
-    private const FSSAI_MAX_KILOBYTES = 4096;
+    private const FSSAI_MAX_KILOBYTES = PictureStore::MAX_KILOBYTES;
 
     #[Locked]
     public int $storeId;
@@ -90,18 +96,25 @@ final class StoreView extends Component
         return ['fssaiFile' => self::FSSAI_MAX_KILOBYTES];
     }
 
+    protected function uploadLimitText(int $kilobytes): string
+    {
+        return DocumentStore::LIMIT_TEXT;
+    }
+
     /** Requirements 5.6–5.7: optional FSSAI details for a food store. */
     public function submitFssai(): void
     {
         $this->validate(
-            ['fssaiNumber' => ['nullable', 'regex:/^[0-9]{14}$/'], 'fssaiFile' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:'.self::FSSAI_MAX_KILOBYTES]],
-            ['fssaiNumber.regex' => 'An FSSAI licence number is 14 digits.', 'fssaiFile.mimes' => 'Upload a PDF, JPG or PNG file.', 'fssaiFile.max' => 'The file is too large. Upload one under 4 MB.'],
+            ['fssaiNumber' => ['nullable', 'regex:/^[0-9]{14}$/'], 'fssaiFile' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', new DocumentSize, new ProcessablePicture(PicturePurpose::Document)]],
+            ['fssaiNumber.regex' => 'An FSSAI licence number is 14 digits.', 'fssaiFile.mimes' => 'Upload a PDF, JPG or PNG file.'],
         );
 
         try {
             app(StoreFssaiAction::class)->submit($this->ownStore($this->storeId), $this->fssaiNumber, $this->fssaiFile);
             $this->say('success', 'FSSAI details sent. ZooneOne will review them; publishing does not wait for this.');
             $this->reset('fssaiNumber', 'fssaiFile');
+        } catch (PictureRefusedException $e) {
+            $this->addError('fssaiFile', $e->getMessage());
         } catch (InvalidArgumentException|\RuntimeException $e) {
             $this->addError('fssaiNumber', $e->getMessage());
         }

@@ -99,7 +99,7 @@ final class RefundRequestSmokeTest extends TestCase
             ->set('reason', RefundReason::cases()[0]->value)
             ->set('note', 'The box arrived open and wet.')
             ->set('photo', UploadedFile::fake()->create('huge.jpg', 13000, 'image/jpeg'))
-            ->assertSee('It must be 4 MB or smaller.')
+            ->assertSee('It must be 10 MB or smaller.')
             ->call('submit')->assertHasErrors('photo')->assertSee('Remove this file')
             ->tap(fn () => $this->assertSame(0, RefundRequest::query()->count()))
             ->call('clearFailedUpload', 'photo')

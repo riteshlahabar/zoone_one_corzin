@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Actions\Catalog;
 
 use App\Models\Category;
+use App\Pictures\PicturePurpose;
+use App\Pictures\PictureStore;
 use App\Support\CategoryImageUrl;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use RuntimeException;
 
 /**
  * Sets or replaces the image of a category or super-category. A saved image
@@ -18,15 +19,17 @@ use RuntimeException;
  * `super-categories/` with a random name. The old file is deleted only when
  * it is one this Action wrote (CategoryImageUrl::isStored), so a legacy URL
  * or odd value in the column can never point the delete at another file.
- * The upload itself is validated (mime + size) by the calling form.
+ * The form validates the upload; PictureStore checks and reduces it.
  */
 final class SaveCategoryImageAction
 {
-    public const MAX_KILOBYTES = 1024;
+    public const MAX_KILOBYTES = PictureStore::MAX_KILOBYTES;
 
     public const MIMES = ['jpg', 'jpeg', 'png', 'webp'];
 
     public const MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+    public function __construct(private readonly PictureStore $pictures) {}
 
     public function handle(Category $record, ?UploadedFile $image): void
     {
@@ -37,11 +40,7 @@ final class SaveCategoryImageAction
         $disk = Storage::disk('public');
         $old = $record->image_path;
 
-        $path = $image->store(CategoryImageUrl::folderFor($record), 'public');
-
-        if ($path === false) {
-            throw new RuntimeException('The image could not be saved. Please try again.');
-        }
+        $path = $this->pictures->store($image, PicturePurpose::Category, 'public', CategoryImageUrl::folderFor($record));
 
         $record->forceFill(['image_path' => $path])->save();
 

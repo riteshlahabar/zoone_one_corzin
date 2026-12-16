@@ -7,9 +7,14 @@ namespace Modules\Seller\Account\Livewire;
 use App\Actions\Seller\DeleteSellerDocumentAction;
 use App\Actions\Seller\StoreSellerDocumentAction;
 use App\Enums\SellerDocumentType;
+use App\Exceptions\PictureRefusedException;
 use App\Livewire\Concerns\WithGuardedUploads;
 use App\Models\SellerAccount;
+use App\Pictures\DocumentStore;
+use App\Pictures\PicturePurpose;
 use App\Repositories\Contracts\SellerDocumentRepositoryContract;
+use App\Rules\DocumentSize;
+use App\Rules\ProcessablePicture;
 use App\Support\KycRequirement;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -60,7 +65,6 @@ final class KycDocuments extends Component
             'kyc' => app(KycRequirement::class),
             'uploadingType' => $type,
             'editing' => $current,
-            'maxKilobytes' => StoreSellerDocumentAction::MAX_KILOBYTES,
         ])->layoutData([
             'pageTitle' => 'KYC documents',
             'breadcrumbs' => [['label' => 'Account'], ['label' => 'KYC documents']],
@@ -99,6 +103,9 @@ final class KycDocuments extends Component
 
         try {
             app(StoreSellerDocumentAction::class)->handle($this->account(), $type, $this->upload, Auth::user());
+        } catch (PictureRefusedException $e) {
+            // Shown under the file field, with the dialog still open.
+            throw $e;
         } catch (RuntimeException $e) {
             session()->flash('error', $e->getMessage());
             $this->reloadScreen();
@@ -144,6 +151,11 @@ final class KycDocuments extends Component
         return ['upload' => StoreSellerDocumentAction::MAX_KILOBYTES];
     }
 
+    protected function uploadLimitText(int $kilobytes): string
+    {
+        return DocumentStore::LIMIT_TEXT;
+    }
+
     /** @return array<string, mixed> */
     private function rules(): array
     {
@@ -153,7 +165,8 @@ final class KycDocuments extends Component
                 'required',
                 'file',
                 'mimes:'.implode(',', StoreSellerDocumentAction::MIMES),
-                'max:'.StoreSellerDocumentAction::MAX_KILOBYTES,
+                new DocumentSize,
+                new ProcessablePicture(PicturePurpose::Document),
             ],
         ];
     }
@@ -167,7 +180,6 @@ final class KycDocuments extends Component
             'upload.required' => 'Choose a file to upload.',
             'upload.file' => 'Choose a file to upload.',
             'upload.mimes' => 'Upload a PDF, JPG or PNG. Scans and phone photos are both fine.',
-            'upload.max' => 'That file is larger than 4 MB. Compress it or photograph it again.',
         ];
     }
 

@@ -11,6 +11,7 @@ use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
 use App\Models\BusinessSetting;
+use App\Pictures\PictureStore;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use Livewire\Attributes\Layout;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -59,7 +60,7 @@ class BusinessSettingsForm extends ResourceForm
             ->section('Business', [
                 Field::text('business_name', 'Business name')->required()->width(6),
                 Field::view('logo', 'Logo', 'crud.image-field')->width(6)
-                    ->hint('Optional. PNG, JPG or WebP, up to 1 MB and 2000 × 2000 px. Without a logo the storefront shows the business name.'),
+                    ->hint('Optional. PNG, JPG or WebP. '.PictureStore::HINT.' Without a logo the storefront shows the business name.'),
                 Field::view('favicon', 'Favicon', 'crud.image-field')->width(6)
                     ->hint('Optional. Square PNG, 16–512 px, up to 256 KB. Shown in browser tabs; without one the ZOONE ONE icon is used.'),
                 Field::textarea('address', 'Address')->rows(2),

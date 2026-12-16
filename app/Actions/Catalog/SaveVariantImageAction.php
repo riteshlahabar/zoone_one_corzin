@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Actions\Catalog;
 
 use App\Models\Item;
+use App\Pictures\PicturePurpose;
+use App\Pictures\PictureStore;
 use App\Support\ItemPhotoUrl;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -16,6 +18,8 @@ use Illuminate\Support\Facades\Storage;
  */
 final class SaveVariantImageAction
 {
+    public function __construct(private readonly PictureStore $pictures) {}
+
     public function handle(Item $variant, ?UploadedFile $upload, bool $remove = false): void
     {
         if ($upload === null && ! $remove) {
@@ -23,7 +27,9 @@ final class SaveVariantImageAction
         }
 
         $old = $variant->image_path;
-        $path = $upload?->store(ItemPhotoUrl::folderFor((int) $variant->seller_id, $variant->kind), 'public');
+        $path = $upload === null ? null : $this->pictures->store(
+            $upload, PicturePurpose::ItemPhoto, 'public', ItemPhotoUrl::folderFor((int) $variant->seller_id, $variant->kind),
+        );
 
         $variant->forceFill(['image_path' => $path])->save();
 

@@ -137,7 +137,7 @@ final class SellerKycSmokeTest extends TestCase
             ->assertDispatched('crud-focus-invalid', field: 'upload');
 
         $this->upload(SellerDocumentType::AadhaarBack, UploadedFile::fake()->create('big.pdf', 5000, 'application/pdf'))
-            ->assertHasErrors(['upload' => 'max']);
+            ->assertHasErrors('upload')->assertSee('A PDF must be 4 MB or smaller.');
 
         $this->upload(SellerDocumentType::AadhaarBack, null)->assertHasErrors(['upload' => 'required']);
 

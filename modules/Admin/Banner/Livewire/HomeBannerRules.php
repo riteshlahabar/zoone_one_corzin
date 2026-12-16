@@ -6,7 +6,9 @@ namespace Modules\Admin\Banner\Livewire;
 
 use App\Actions\Banner\SaveHomeBannerAction;
 use App\Enums\HomeBannerLinkType;
+use App\Pictures\PicturePurpose;
 use App\Rules\MinImageSize;
+use App\Rules\ProcessablePicture;
 use Illuminate\Validation\Rule;
 
 /** Validation for the home banner form, one message per field and rule. */
@@ -36,8 +38,8 @@ final class HomeBannerRules
         ];
 
         return [
-            'form.image' => [$creating ? 'required' : 'nullable', ...$image, new MinImageSize(...self::MIN_SIZE, label: 'The desktop banner')],
-            'form.mobile_image' => ['nullable', ...$image, new MinImageSize(...self::MIN_MOBILE_SIZE, label: 'The mobile banner')],
+            'form.image' => [$creating ? 'required' : 'nullable', ...$image, new MinImageSize(...self::MIN_SIZE, label: 'The desktop banner'), new ProcessablePicture(PicturePurpose::BannerDesktop)],
+            'form.mobile_image' => ['nullable', ...$image, new MinImageSize(...self::MIN_MOBILE_SIZE, label: 'The mobile banner'), new ProcessablePicture(PicturePurpose::BannerMobile)],
             'form.link_type' => ['required', Rule::enum(HomeBannerLinkType::class)],
             'form.link_target_id' => [new LinkTargetRule('target', 'form.')],
             'form.link_url' => [new LinkTargetRule('url', 'form.')],
@@ -70,7 +72,7 @@ final class HomeBannerRules
             "form.{$key}.image" => "The {$which} banner must be an image.",
             "form.{$key}.mimes" => "Upload the {$which} banner as a JPG, PNG or WebP image.",
             "form.{$key}.mimetypes" => "Upload the {$which} banner as a JPG, PNG or WebP image.",
-            "form.{$key}.max" => "The {$which} banner image must be 2 MB or smaller.",
+            "form.{$key}.max" => "The {$which} banner image must be 10 MB or smaller.",
         ];
     }
 }

@@ -6,8 +6,12 @@ namespace Modules\Seller\Catalog\Livewire\Concerns;
 
 use App\Actions\Catalog\Data\ItemPhotoReplacement;
 use App\Actions\Catalog\SaveItemPhotosAction;
+use App\Livewire\Concerns\SavesPicturesWithRecord;
 use App\Livewire\Concerns\WithGuardedUploads;
 use App\Models\Item;
+use App\Pictures\PicturePurpose;
+use App\Pictures\PictureStore;
+use App\Rules\ProcessablePicture;
 use App\Support\ItemPhotoUrl;
 use Illuminate\Http\UploadedFile;
 use Livewire\Attributes\Locked;
@@ -27,11 +31,11 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
  */
 trait HandlesItemPhotos
 {
-    use WithGuardedUploads;
+    use SavesPicturesWithRecord, WithGuardedUploads;
 
     private const PHOTO_MIMES = 'jpg,jpeg,png,webp';
 
-    private const PHOTO_MAX_KB = 2048;
+    private const PHOTO_MAX_KB = PictureStore::MAX_KILOBYTES;
 
     /** @var array<string, string> token => stored path */
     #[Locked]
@@ -205,6 +209,14 @@ trait HandlesItemPhotos
         return str_replace('replacementPhotos.', 'newPhotos.', $name);
     }
 
+    /** A photo refused while saving shows its message on its own tile. */
+    protected function fieldHolding(?UploadedFile $file): string
+    {
+        $token = array_search($file, $this->newPhotos, true);
+
+        return $token === false ? 'incomingPhotos' : 'newPhotos.'.$token;
+    }
+
     /** @return array<string, mixed> */
     private function photoRules(): array
     {
@@ -225,10 +237,10 @@ trait HandlesItemPhotos
         ];
     }
 
-    /** @return list<string> */
+    /** @return list<mixed> */
     private function photoFileRule(): array
     {
-        return ['file', 'mimes:'.self::PHOTO_MIMES, 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.self::PHOTO_MAX_KB];
+        return ['file', 'mimes:'.self::PHOTO_MIMES, 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.self::PHOTO_MAX_KB, new ProcessablePicture(PicturePurpose::ItemPhoto)];
     }
 
     /** @return array<string, string> */
@@ -240,7 +252,7 @@ trait HandlesItemPhotos
             'photo.file' => "\"{$name}\" did not upload. Try choosing it again.",
             'photo.mimes' => $type,
             'photo.mimetypes' => $type,
-            'photo.max' => "\"{$name}\" is larger than 2 MB. Choose a smaller photo.",
+            'photo.max' => "\"{$name}\" is larger than 10 MB. Choose a smaller photo.",
         ];
     }
 

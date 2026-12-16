@@ -12,7 +12,7 @@
                 <div class="card-header pb-0">
                     <h5 class="mb-0">KYC documents</h5>
                     <p class="f-light mb-0">
-                        Upload each document separately — PDF, JPG or PNG, up to {{ (int) round($maxKilobytes / 1024) }} MB.
+                        Upload each document separately. {{ \App\Pictures\DocumentStore::HINT }}
                         <span class="text-danger">*</span> marks a required document. You can edit or delete a
                         document at any time; an edited document is checked again.
                     </p>

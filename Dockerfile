@@ -3,10 +3,13 @@
 FROM php:8.3-cli
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git unzip libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev libicu-dev \
- && docker-php-ext-configure gd --with-freetype --with-jpeg \
+ && apt-get install -y --no-install-recommends git unzip libzip-dev libpng-dev libjpeg62-turbo-dev libwebp-dev libfreetype6-dev libicu-dev \
+ && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
  && docker-php-ext-install pdo_mysql zip gd intl exif bcmath opcache \
  && rm -rf /var/lib/apt/lists/*
+
+# Phone photos: up to 10 MB each, eight in one request (PHP's default is 2 MB).
+RUN printf 'upload_max_filesize=12M\npost_max_size=100M\nmemory_limit=256M\nmax_execution_time=120\n' > /usr/local/etc/php/conf.d/uploads.ini
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 

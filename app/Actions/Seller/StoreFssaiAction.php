@@ -10,10 +10,10 @@ use App\Enums\SellerEvent;
 use App\Models\Seller;
 use App\Models\SellerDocument;
 use App\Models\User;
+use App\Pictures\DocumentStore;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
-use RuntimeException;
 
 /**
  * Requirements 5.6–5.9: a food store may submit its FSSAI licence (optional);
@@ -22,6 +22,8 @@ use RuntimeException;
  */
 final class StoreFssaiAction
 {
+    public function __construct(private readonly DocumentStore $documents) {}
+
     public function submit(Seller $store, ?string $number, ?UploadedFile $file): Seller
     {
         if ($store->businessType() !== BusinessType::Food) {
@@ -38,38 +40,19 @@ final class StoreFssaiAction
             throw new InvalidArgumentException('Enter the FSSAI number or upload the licence.');
         }
 
-        $path = null;
+        $stored = $file === null ? null : $this->documents->store($file, "seller-documents/store-{$store->id}");
 
-        if ($file !== null) {
-            if (! in_array(strtolower((string) $file->guessExtension()), StoreSellerDocumentAction::MIMES, true)) {
-                throw new RuntimeException('Upload a PDF, JPG or PNG file.');
-            }
-
-            if ($file->getSize() > StoreSellerDocumentAction::MAX_KILOBYTES * 1024) {
-                throw new RuntimeException('The file is too large. Upload one under 4 MB.');
-            }
-
-            $path = $file->store("seller-documents/store-{$store->id}", 'local');
-
-            if ($path === false) {
-                throw new RuntimeException('The document could not be stored. Please try again.');
-            }
-        }
-
-        DB::transaction(function () use ($store, $number, $file, $path): void {
+        DB::transaction(function () use ($store, $number, $stored): void {
             if ($number !== '') {
                 $store->forceFill(['fssai' => $number])->save();
             }
 
-            if ($path !== null) {
+            if ($stored !== null) {
                 SellerDocument::query()->create([
                     'seller_account_id' => $store->seller_account_id,
                     'seller_id' => $store->id,
                     'type' => SellerDocumentType::FssaiLicence->value,
-                    'original_name' => mb_substr(basename((string) $file->getClientOriginalName()), 0, 255),
-                    'path' => $path,
-                    'mime' => mb_substr((string) $file->getMimeType(), 0, 100),
-                    'size_bytes' => (int) $file->getSize(),
+                    ...$stored,
                 ]);
             }
         });

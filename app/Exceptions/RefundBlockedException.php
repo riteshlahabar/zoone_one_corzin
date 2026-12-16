@@ -61,9 +61,4 @@ final class RefundBlockedException extends RuntimeException
     {
         return new self('Only a replacement or missing-item request can be resolved without a refund.');
     }
-
-    public static function badPhoto(): self
-    {
-        return new self('The photo must be a JPG, PNG or WEBP image of at most 4 MB.');
-    }
 }

@@ -58,7 +58,7 @@ final class CategoryImagesAdminSmokeTest extends TestCase
         $cases = [
             UploadedFile::fake()->create('anim.gif', 5, 'image/gif'),
             UploadedFile::fake()->createWithContent('fake.jpg', '%PDF-1.4 not an image'),
-            UploadedFile::fake()->image('huge.png', 800, 800)->size(1500),
+            UploadedFile::fake()->image('huge.png', 800, 800)->size(10500),
         ];
 
         foreach ($cases as $file) {

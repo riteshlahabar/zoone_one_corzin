@@ -8,6 +8,8 @@ use App\Actions\Refund\RequestRefundAction;
 use App\Enums\RefundReason;
 use App\Enums\RefundRequestType;
 use App\Models\Order;
+use App\Pictures\PicturePurpose;
+use App\Rules\ProcessablePicture;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -44,6 +46,7 @@ trait ValidatesReturnRequest
                 'nullable', 'file',
                 'mimes:'.implode(',', RequestRefundAction::PHOTO_MIMES),
                 'max:'.RequestRefundAction::PHOTO_MAX_KILOBYTES,
+                new ProcessablePicture(PicturePurpose::ReturnPhoto),
             ],
         ];
 
@@ -57,7 +60,7 @@ trait ValidatesReturnRequest
             'note.max' => 'Keep it under 1000 characters.',
             'photo.file' => 'The photo did not upload. Please try again.',
             'photo.mimes' => 'The photo must be a JPG, PNG or WEBP image.',
-            'photo.max' => 'The photo must be 4 MB or smaller.',
+            'photo.max' => 'The photo must be 10 MB or smaller.',
         ];
 
         try {

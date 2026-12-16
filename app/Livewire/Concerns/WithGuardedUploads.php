@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Concerns;
 
+use App\Exceptions\PictureRefusedException;
 use App\Support\FileSize;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\UploadedFile;
@@ -11,6 +12,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\WithFileUploads;
+use Throwable;
 
 /**
  * Livewire uploads that never fail silently. Use it in place of
@@ -21,6 +23,9 @@ use Livewire\Features\SupportFileUploads\WithFileUploads;
  * property unchanged, so an optional field would still save without its file.
  * This remembers the failure, shows the field's own limit, and fails
  * validate() until another file is uploaded or the failed one is cleared.
+ *
+ * A picture the Action refuses while saving (damaged, too many pixels) shows
+ * its message under its own field, in the same way.
  */
 trait WithGuardedUploads
 {
@@ -53,7 +58,7 @@ trait WithGuardedUploads
         }
 
         $this->dispatch('upload:errored', name: $name)->self();
-        $this->failUpload($name, 'The file did not upload. It must be '.FileSize::label($limit).' or smaller. Choose another file, or remove this one.');
+        $this->failUpload($name, 'The file did not upload. It must be '.$this->uploadLimitText($limit).'. Choose another file, or remove this one.');
 
         throw ValidationException::withMessages([$this->uploadErrorKey($name) => $this->failedUploads[$name]]);
     }
@@ -79,6 +84,33 @@ trait WithGuardedUploads
     public function bootWithGuardedUploads(): void
     {
         $this->withValidator(fn (Validator $validator) => $this->guardUploads($validator));
+    }
+
+    /** Livewire calls this for anything thrown while the screen handles a request. */
+    public function exceptionWithGuardedUploads(Throwable $e, callable $stopPropagation): void
+    {
+        if (! $e instanceof PictureRefusedException) {
+            return;
+        }
+
+        $key = $this->fieldHolding($e->upload);
+        $this->addError($key, $e->getMessage());
+        $this->dispatch('crud-focus-invalid', field: str_replace('form.', '', $key));
+        $stopPropagation();
+    }
+
+    /** Error bag key of the field this upload was chosen in. */
+    protected function fieldHolding(?UploadedFile $file): string
+    {
+        $names = array_keys($this->uploadLimits());
+
+        foreach ($names as $name) {
+            if ($file !== null && data_get($this, $name) === $file) {
+                return $name;
+            }
+        }
+
+        return $names[0];
     }
 
     /** For a screen that builds its own validator instead of calling validate(). */
@@ -108,6 +140,12 @@ trait WithGuardedUploads
     {
         unset($this->failedUploads[$name]);
         $this->resetValidation($this->uploadErrorKey($name));
+    }
+
+    /** Reads after "It must be". A field with a limit for each type says both. */
+    protected function uploadLimitText(int $kilobytes): string
+    {
+        return FileSize::label($kilobytes).' or smaller';
     }
 
     /** The error bag key the screen shows this upload's message under. */

@@ -53,10 +53,10 @@ final class OfferImagesSmokeTest extends TestCase
             ->assertHasErrors(['form.image'])
             ->assertSee('upload a JPG, PNG or WebP image.');
 
-        $form()->set('form.image', UploadedFile::fake()->image('big.jpg', 1200, 600)->size(3000))
+        $form()->set('form.image', UploadedFile::fake()->image('big.jpg', 1200, 600)->size(10500))
             ->call('submit')
             ->assertHasErrors(['form.image' => 'max'])
-            ->assertSee('The offer image must be 2 MB or smaller.');
+            ->assertSee('The offer image must be 10 MB or smaller.');
 
         $this->assertNull($coupon->refresh()->image_path);
         $this->assertSame([], Storage::disk('public')->allFiles());

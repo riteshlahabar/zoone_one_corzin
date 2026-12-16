@@ -113,8 +113,8 @@ final class AdminHomeBannersSmokeTest extends TestCase
 
         $form->set('form.image', UploadedFile::fake()->create('doc.pdf', 20, 'application/pdf'))->call('submit')
             ->assertHasErrors('form.image')->assertSee('The desktop banner must be an image.');
-        $form->set('form.image', UploadedFile::fake()->image('big.jpg')->size(3000))->call('submit')
-            ->assertSee('The desktop banner image must be 2 MB or smaller.');
+        $form->set('form.image', UploadedFile::fake()->image('big.jpg')->size(10500))->call('submit')
+            ->assertSee('The desktop banner image must be 10 MB or smaller.');
         $form->set('form.mobile_image', UploadedFile::fake()->create('doc.pdf', 20, 'application/pdf'))->call('submit')
             ->assertHasErrors('form.mobile_image')->assertSee('The mobile banner must be an image.');
         $form->set('form.mobile_image', null);
