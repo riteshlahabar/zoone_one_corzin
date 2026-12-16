@@ -31,10 +31,10 @@
                     <div class="card-header"><h5 class="mb-0">Raise a ticket</h5></div>
                     <div class="card-body">
                         <form wire:submit="open" novalidate>
-                            <label class="form-label" for="subject">Subject</label>
+                            <label class="form-label" for="subject">Subject <span class="text-danger">*</span></label>
                             <input id="subject" type="text" class="form-control @error('subject') is-invalid @enderror" wire:model="subject">
                             @error('subject') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
-                            <label class="form-label mt-2" for="body">Details</label>
+                            <label class="form-label mt-2" for="body">Details <span class="text-danger">*</span></label>
                             <textarea id="body" rows="4" class="form-control @error('body') is-invalid @enderror" wire:model="body"></textarea>
                             @error('body') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                             <button type="submit" class="btn btn-primary btn-sm mt-2">Raise ticket</button>

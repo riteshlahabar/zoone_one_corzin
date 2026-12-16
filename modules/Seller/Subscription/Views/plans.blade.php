@@ -214,8 +214,11 @@
     <style>
         .zo-subs-hero h3,.zo-subs-hero p,.zo-subs-hero .f-light{color:#fff!important}
         .zo-subs-pending{background:rgba(255,255,255,.95);border-radius:12px;padding:12px 16px}
-        .zo-subs-pending :is(p,label){color:#2c323f!important}
-        .zo-subs-pending p.text-danger{color:#c62a1f!important}
+        /* Both classes, so these beat the banner's white .f-light; the box stays white in dark mode too. */
+        .zo-subs-hero .zo-subs-pending :is(p,label){color:#2c323f!important}
+        .zo-subs-hero .zo-subs-pending p.text-danger{color:#c62a1f!important}
+        .zo-subs-hero .zo-subs-pending .badge{color:#8a5200!important}
+        .zo-subs-hero .zo-subs-pending .btn-light{color:#3d3a66!important}
         .zo-subs-pending .form-check-input{border:1px solid #6b6f80}
         .zo-plan{border:1px solid rgba(115,102,255,.15);transition:transform .15s ease,box-shadow .15s ease}
         .zo-plan:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(115,102,255,.15)}

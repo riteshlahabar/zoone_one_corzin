@@ -41,7 +41,6 @@ final class StoreCreateForm extends ResourceForm
         $account = $this->sellerAccount();
 
         if (! app(AccountKycStatus::class)->mayCreateStores($account)) {
-            session()->flash('warning', app(AccountKycStatus::class)->message(app(AccountKycStatus::class)->of($account)));
             $this->redirectRoute('seller.stores.index', navigate: false);
 
             return;

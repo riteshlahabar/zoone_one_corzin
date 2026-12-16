@@ -26,9 +26,10 @@ final class ApprovalSteps
 
     /**
      * @param  list<array{type: mixed, state: KycPaperState}>  $requirements
+     * @param  bool  $approved  AccountKycStatus says approved, with every required paper still verified
      * @return list<array{label: string, hint: string, state: string}>
      */
-    public function for(Seller|SellerAccount $seller, array $requirements): array
+    public function for(Seller|SellerAccount $seller, array $requirements, bool $approved): array
     {
         $uploaded = collect($requirements)->every(fn (array $row): bool => $row['state'] !== KycPaperState::Missing);
         $blocked = ! in_array($seller->status, [SellerStatus::Pending, SellerStatus::Approved], true);
@@ -43,9 +44,14 @@ final class ApprovalSteps
             [
                 'label' => 'Admin review',
                 'hint' => $blocked ? $seller->status->label() : 'Papers and store checked',
-                'state' => $blocked ? self::BLOCKED : ($uploaded ? self::CURRENT : self::TODO),
+                'state' => match (true) {
+                    $approved => self::DONE,
+                    $blocked => self::BLOCKED,
+                    $uploaded => self::CURRENT,
+                    default => self::TODO,
+                },
             ],
-            ['label' => 'Approved', 'hint' => 'Start selling', 'state' => self::TODO],
+            ['label' => 'Approved', 'hint' => 'Start selling', 'state' => $approved ? self::DONE : self::TODO],
         ];
     }
 }
