@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Booking;
 
 use App\Actions\Booking\Concerns\ChangesBookingStatus;
+use App\Booking\BookingCommission;
 use App\Booking\SlotCalendar;
 use App\Booking\StoredTime;
 use App\Enums\BookingActor;
@@ -16,8 +17,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The customer accepts the provider's proposal — the new time and price take
- * effect and the booking is confirmed — or declines it, which cancels the
- * booking (decision #56). Nothing changes until the customer answers.
+ * effect, commission and payout with it, and the booking is confirmed — or
+ * declines it, which cancels the booking (decision #56). Nothing changes
+ * until the customer answers.
  */
 final class AnswerBookingProposalAction
 {
@@ -48,7 +50,12 @@ final class AnswerBookingProposalAction
                 $subtotal = $price + (int) $booking->visit_fee_paise;
                 // A coupon never takes more than the new amount.
                 $discount = min((int) $booking->discount_paise, $subtotal);
-                $changes += ['price_paise' => $price, 'discount_paise' => $discount, 'total_paise' => $subtotal - $discount];
+                $changes += [
+                    'price_paise' => $price,
+                    'discount_paise' => $discount,
+                    // Point 78: commission on the confirmed final amount.
+                    ...app(BookingCommission::class)->forAgreedPrice($booking, $price, $discount),
+                ];
             }
 
             $booking->forceFill([...$changes, 'proposed_starts_at' => null, 'proposed_price_paise' => null])->save();

@@ -6,6 +6,7 @@ namespace App\Actions\Booking;
 
 use App\Actions\Booking\Concerns\RecordsBookingEvents;
 use App\Actions\Booking\Data\PlaceBookingData;
+use App\Booking\BookingCommission;
 use App\Booking\SlotCalendar;
 use App\Booking\StoredTime;
 use App\Coupon\BookingCoupon;
@@ -20,7 +21,6 @@ use App\Models\Item;
 use App\Models\User;
 use App\Repositories\Contracts\AddressRepositoryContract;
 use App\Repositories\Contracts\BookingRepositoryContract;
-use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Serviceability\ServiceabilityChecker;
 use App\Support\BookingReference;
@@ -46,6 +46,7 @@ final class PlaceBookingAction
         private readonly ServiceabilityChecker $serviceability,
         private readonly SlotCalendar $calendar,
         private readonly BookingCoupon $bookingCoupon,
+        private readonly BookingCommission $commission,
     ) {}
 
     public function handle(PlaceBookingData $data): Booking
@@ -76,10 +77,9 @@ final class PlaceBookingAction
                 throw new BookingBlockedException('That time was just taken. Please pick another slot.');
             }
 
-            $commission = $this->commission($service, $price - $discount);
-
             $booking = Booking::query()->create([
-                ...$commission,
+                // Requirement 8.4: snapshotted now, earned on completion.
+                ...$this->commission->forNewBooking($service, $price, $fee, $discount),
                 'reference' => $this->uniqueReference(),
                 'customer_id' => $data->customerId,
                 'seller_id' => $service->seller_id,
@@ -98,8 +98,6 @@ final class PlaceBookingAction
                 'duration_max_minutes' => $max,
                 'price_paise' => $price,
                 'visit_fee_paise' => $fee,
-                'total_paise' => $price + $fee - $discount,
-                'seller_payout_paise' => $price + $fee - $discount - $commission['commission_paise'],
                 'discount_paise' => $discount,
                 'coupon_id' => $coupon?->coupon->id,
                 'coupon_code' => $coupon?->coupon->code,
@@ -120,29 +118,6 @@ final class PlaceBookingAction
 
             return $booking;
         });
-    }
-
-    /**
-     * Requirements 8.1–8.3: commission on the package price after the coupon,
-     * without the visit fee (a travel charge, like delivery). Snapshotted now,
-     * earned on completion.
-     *
-     * @return array<string, int|null>
-     */
-    private function commission(Item $service, int $basePaise): array
-    {
-        $category = $service->loadMissing('category')->category;
-        $marketplaceId = $category === null ? null : (int) ($category->parent_id ?? $category->id);
-        $slab = app(SellerRepositoryContract::class)
-            ->commissionWithSource($service->seller, $marketplaceId)['slab'];
-        $base = Money::fromPaise(max(0, $basePaise));
-        $commission = $slab === null ? 0 : min($slab->commissionOn($base)->toPaise(), $base->toPaise());
-
-        return [
-            'commission_slab_id' => $slab?->exists ? (int) $slab->id : null,
-            'commission_rate_bps' => (int) ($slab?->rate_bps ?? 0),
-            'commission_paise' => $commission,
-        ];
     }
 
     private function assertLocationOffered(Item $service, ServiceLocation $location): void
