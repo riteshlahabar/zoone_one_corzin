@@ -6418,7 +6418,7 @@ Environment: local only, database `zooneone_web_test` (MariaDB 10.4.32), simulat
 | Phone and tablet layout of customer pages | `db208ff` | Passed on 34 pages at 360, 390, 768 and 1024 px, except the location box (being fixed) |
 | Small faults from round two (IFSC with a space, export heading, business name, KYC Reject button, 404 page, registration messages and others) | `1e33adf` | Passed |
 | Price of a booking already paid online cannot change | `db208ff` | Passed |
-| Attributes of 3 subcategories: admin, seller form, customer page (separate headless Chrome, SQLite) | `1e33adf` | Running |
+| Attributes of 3 subcategories: admin, seller form, customer page (separate headless Chrome, SQLite) | `1e33adf` | Passed after 11 fixes: Shirts, Mobiles, Biryani, AC Repair |
 
 The four changes on `db208ff` were also opened in headless Chrome while being built, except the second refund, which had automated tests only. Full automated suite on `1e33adf`: 1502 passed, 10 skipped, 0 failed.
 
@@ -6433,17 +6433,18 @@ The four changes on `db208ff` were also opened in headless Chrome while being bu
 
 34 of the 72 were last tested on `35d8720` or older code: 12-18, 21-23, 26, 33, 36-39, 41, 48, 50, 53, 55, 56, 59, 60, 69-73, 75, 77, 79, 82, 99. Add Vendor (part of 62) is disabled at the owner's request.
 
-### Being fixed (found in round three)
+### Fixed on `main` after round three (checked in headless Chrome, live recheck pending)
 
 1. Location box cut off on phones; phone menu touches the edge.
 2. Sorting has no effect on seller Completed Orders and Earnings statement.
 3. A sold-out product opens as "not found" instead of "Out of stock".
 4. Red error bar on admin forms is hard to read in light mode.
 5. Small wording, button and refund display faults.
+6. Left as it is: Esc does not close the popup while the focus is inside a PDF; the X does.
 
 ### Still to test
 
-The fixes above, the attribute check, the 34 older points on the newest code, accepting a new time on a paid booking, photo reorder by hand, sorting on seller Services and Reviews, admin Support and Reviews and some report lists.
+On the live site: the fixes above, the attribute screens, the 34 older points on the newest code, accepting a new time on a paid booking, photo reorder by hand, sorting on seller Services and Reviews, admin Support and Reviews and some report lists.
 
 Cannot be fully tested yet: real Razorpay (keys), real email (SMTP), SMS code (provider), live server (SSH).
 
