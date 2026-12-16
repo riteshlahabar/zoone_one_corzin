@@ -65,6 +65,8 @@ class OrderList extends DataTable
                 ])->custom(),
                 Filter::select('category', 'Category', app(CatalogRepositoryContract::class)->rootCategoryOptions())->custom(),
                 Filter::dateRange('placed_at', 'Placed'),
+                // The dashboard counts by creation, so an unpaid order is on both.
+                Filter::dateRange('created_at', 'Created'),
             ])
             ->rowActions([RowAction::view('Open')])
             // Newest first by id, not by placed_at: an order that never reached

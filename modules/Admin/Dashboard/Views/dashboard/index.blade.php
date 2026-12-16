@@ -21,6 +21,7 @@
                                     class="btn btn-sm {{ $period === $key ? 'btn-primary' : 'btn-outline-primary' }}">{{ $label }}</button>
                             @endforeach
                         </div>
+                        @error('period')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                         @if ($period === 'custom')
                             <div data-crud-field="from">
                                 <label class="form-label f-12 mb-0" for="dash-from">From</label>
@@ -41,6 +42,8 @@
     </div>
 
     @php
+        // The lists' "created" filter: the same days the order and booking tiles count.
+        $created = ['created_at' => ['from' => $rangeFrom->format('Y-m-d'), 'to' => $rangeTo->format('Y-m-d')]];
         $groups = [
             'Vendors and stores' => [
                 ['Total vendors', $vendors['vendors'], 'fa-users', 'primary', 'admin.vendor.index'],
@@ -48,27 +51,27 @@
                 ['Pending approvals', $vendors['pendingVendors'], 'fa-user-clock', 'warning', 'admin.vendor.index', ['f' => ['status' => SellerStatus::Pending->value]]],
                 ['Suspended vendors', $vendors['suspendedVendors'], 'fa-user-slash', 'danger', 'admin.vendor.index', ['f' => ['status' => SellerStatus::Suspended->value]]],
                 ['Total stores', $vendors['stores'], 'fa-store', 'info', 'admin.seller.index'],
-                ['Active stores', $vendors['activeStores'], 'fa-shop', 'success', 'admin.seller.index'],
+                ['Active stores', $vendors['activeStores'], 'fa-shop', 'success', 'admin.seller.index', ['f' => ['visibility' => 'live']]],
             ],
             'Catalogue' => [
-                ['Physical products', $catalogue['products'], 'fa-box', 'primary', 'admin.vendor.index'],
-                ['Food items', $catalogue['food'], 'fa-utensils', 'warning', 'admin.vendor.index'],
-                ['Services', $catalogue['services'], 'fa-screwdriver-wrench', 'info', 'admin.vendor.index'],
+                ['Physical products', $catalogue['products'], 'fa-box', 'primary', null],
+                ['Food items', $catalogue['food'], 'fa-utensils', 'warning', null],
+                ['Services', $catalogue['services'], 'fa-screwdriver-wrench', 'info', null],
                 ['Active listings', $catalogue['active'], 'fa-circle-check', 'success', null],
                 ['Inactive listings', $catalogue['inactive'], 'fa-circle-pause', 'danger', null],
             ],
             'Orders and bookings in the period' => [
-                ['Product orders', $orders['productOrders'], 'fa-bag-shopping', 'primary', 'admin.order.index'],
-                ['Food orders', $orders['foodOrders'], 'fa-bowl-food', 'warning', 'admin.order.index'],
-                ['Service bookings', $orders['bookings'], 'fa-calendar-check', 'info', null],
+                ['Product orders', $orders['productOrders'], 'fa-bag-shopping', 'primary', 'admin.order.index', ['f' => ['business_type' => 'product'] + $created]],
+                ['Food orders', $orders['foodOrders'], 'fa-bowl-food', 'warning', 'admin.order.index', ['f' => ['business_type' => 'food'] + $created]],
+                ['Service bookings', $orders['bookings'], 'fa-calendar-check', 'info', 'admin.booking.index', ['f' => $created]],
                 ['Pending', $orders['pending'], 'fa-hourglass-half', 'warning', null],
                 ['Completed', $orders['completed'], 'fa-check-double', 'success', null],
                 ['Cancelled', $orders['cancelled'], 'fa-ban', 'danger', null],
             ],
             'Subscriptions' => [
-                ['Active subscriptions', $subscriptions['active'], 'fa-id-card', 'success', 'admin.subscription.index'],
-                ['Expired subscriptions', $subscriptions['expired'], 'fa-calendar-xmark', 'danger', 'admin.subscription.index'],
-                ['Expiring in 7 days', $subscriptions['expiringSoon'], 'fa-calendar-day', 'warning', 'admin.subscription.index'],
+                ['Active subscriptions', $subscriptions['active'], 'fa-id-card', 'success', 'admin.subscription.index', ['f' => ['period' => 'running']]],
+                ['Expired subscriptions', $subscriptions['expired'], 'fa-calendar-xmark', 'danger', 'admin.subscription.index', ['f' => ['period' => 'expired']]],
+                ['Expiring in 7 days', $subscriptions['expiringSoon'], 'fa-calendar-day', 'warning', 'admin.subscription.index', ['f' => ['period' => 'expiring']]],
                 ['Subscription revenue', $subscriptions['revenue']->format(), 'fa-indian-rupee-sign', 'primary', null],
             ],
             'Money in the period' => [

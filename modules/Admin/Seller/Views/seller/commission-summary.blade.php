@@ -4,7 +4,7 @@
 @php
     use App\Support\IstDate;
 
-    $current = $this->effectiveSlab();
+    ['slab' => $current, 'source' => $source] = $this->effectiveCommission();
     $overrides = $this->overrides();
     $byCategory = $this->commissionByCategory();
 @endphp
@@ -50,9 +50,9 @@
             <p class="f-light f-12 mb-1">Source</p>
             <p class="mb-0 f-w-500">
                 @if ($current->isSellerOverride())
-                    <span class="badge badge-light-primary">Seller override</span>
+                    <span class="badge badge-light-primary">{{ $source }}</span>
                 @else
-                    <span class="badge badge-light-secondary">Vertical default</span>
+                    <span class="badge badge-light-secondary">{{ $source }}</span>
                 @endif
                 <span class="f-light f-12 d-block">
                     {{ $current->name }} · from {{ IstDate::date($current->effective_from) }}

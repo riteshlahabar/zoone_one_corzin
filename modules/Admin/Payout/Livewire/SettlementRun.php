@@ -11,7 +11,6 @@ use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
 use App\Models\Order;
-use App\Models\Payout;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
@@ -117,7 +116,7 @@ class SettlementRun extends ResourceForm
 
         session()->flash(
             'success',
-            "Settlement #{$payout->id} is built: ".$this->lineSummary($payout)
+            "Settlement #{$payout->id} is built: ".$payout->contentsLabel()
             ." worth {$payout->net()->format()} to {$seller->store_name}. Confirm the transfer on its statement.",
         );
 
@@ -179,18 +178,6 @@ class SettlementRun extends ResourceForm
     }
 
     /** @return array<int, string> */
-    /** "2 orders and 1 booking" — a settlement can hold both (requirement 9.3). */
-    private function lineSummary(Payout $payout): string
-    {
-        $bookings = $payout->lines()->whereNotNull('booking_id')->count();
-        $orders = $payout->orders_count - $bookings;
-
-        return collect([
-            $orders > 0 ? $orders.' '.str('order')->plural($orders) : null,
-            $bookings > 0 ? $bookings.' '.str('booking')->plural($bookings) : null,
-        ])->filter()->implode(' and ');
-    }
-
     private function storeOptions(): array
     {
         return app(PayoutRepositoryContract::class)->settleableStoreOptions();

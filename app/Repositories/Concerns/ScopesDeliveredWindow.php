@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories\Concerns;
 
+use App\Enums\BookingStatus;
 use App\Enums\BusinessType;
 use App\Enums\OrderStatus;
 use DateTimeInterface;
@@ -27,7 +28,16 @@ trait ScopesDeliveredWindow
             ->when($to !== null, fn (Builder $q) => $q->where('delivered_at', '<=', $to));
     }
 
-    /** Narrows a query on orders to stores of one business type (Product, Food, Service). */
+    /** The same rule for a service booking: completed, and dated by `completed_at`. */
+    private function completed(Builder $query, ?DateTimeInterface $from, ?DateTimeInterface $to): Builder
+    {
+        return $query
+            ->where('status', BookingStatus::Completed->value)
+            ->when($from !== null, fn (Builder $q) => $q->where('completed_at', '>=', $from))
+            ->when($to !== null, fn (Builder $q) => $q->where('completed_at', '<=', $to));
+    }
+
+    /** Narrows a query on orders or bookings to stores of one business type (Product, Food, Service). */
     private function inVertical(Builder $query, ?string $businessType): Builder
     {
         $type = BusinessType::tryFrom((string) $businessType);

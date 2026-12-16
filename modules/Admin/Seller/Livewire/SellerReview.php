@@ -54,9 +54,11 @@ class SellerReview extends Component
     public function render(): View
     {
         $seller = $this->seller();
+        $commission = app(SellerRepositoryContract::class)->commissionWithSource($seller);
 
         return view('admin::seller.review', [
             'seller' => $seller,
+            'commissionSource' => $commission['slab'] === null ? 'Not set' : $commission['source'],
             'kycUnmet' => app(KycRequirement::class)->unmet($seller),
             'kycCards' => $this->kycCards($seller),
             'viewing' => $this->viewingDocumentId === null

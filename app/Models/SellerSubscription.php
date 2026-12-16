@@ -112,6 +112,21 @@ class SellerSubscription extends Model
             ->where('ends_at', '>', CarbonImmutable::instance($at)->subDays($graceDays));
     }
 
+    /** Was active, and its last day has passed. */
+    #[Scope]
+    protected function endedBy(Builder $query, DateTimeInterface $at): void
+    {
+        $query->where('status', SubscriptionStatus::Active->value)->where('ends_at', '<=', $at);
+    }
+
+    /** Active, and ending in the next $days days. */
+    #[Scope]
+    protected function endingWithinDays(Builder $query, DateTimeInterface $at, int $days): void
+    {
+        $query->where('status', SubscriptionStatus::Active->value)
+            ->whereBetween('ends_at', [$at, CarbonImmutable::instance($at)->addDays($days)]);
+    }
+
     /** Active and covering this instant. */
     #[Scope]
     protected function runningAt(Builder $query, DateTimeInterface $at): void

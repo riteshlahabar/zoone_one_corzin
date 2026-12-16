@@ -31,16 +31,21 @@ use Illuminate\Support\Collection;
  * Point 60: every figure is a query, nothing is cached or typed in.
  *
  * Gross sales are what customers paid for delivered orders and completed
- * bookings; platform revenue is only commission plus subscription fees, never
- * the whole order amount. A "store" is a seller row and a "vendor" is the
- * seller account behind it, counted by the account's own status: a newly
- * registered vendor has no store yet, and one account may run several.
+ * bookings; commission is what those same orders and bookings were charged, and
+ * platform revenue is only commission plus subscription fees, never the whole
+ * order amount. A refunded or cancelled order or booking is in none of them.
+ *
+ * "Active" stores and listings are what a customer can open right now
+ * (Seller::trading(), Item::sellable()), so a suspended vendor has none.
+ *
+ * A "store" is a seller row and a "vendor" is the seller account behind it,
+ * counted by the account's own status: a newly registered vendor has no store
+ * yet, and one account may run several.
  */
 final class DashboardRepository implements DashboardRepositoryContract
 {
     public function vendorStats(): array
     {
-        $stores = Seller::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
         $accounts = SellerAccount::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
         return [
@@ -48,8 +53,8 @@ final class DashboardRepository implements DashboardRepositoryContract
             'activeVendors' => (int) ($accounts[SellerStatus::Approved->value] ?? 0),
             'pendingVendors' => (int) ($accounts[SellerStatus::Pending->value] ?? 0),
             'suspendedVendors' => (int) ($accounts[SellerStatus::Suspended->value] ?? 0),
-            'stores' => (int) $stores->sum(),
-            'activeStores' => (int) ($stores[SellerStatus::Approved->value] ?? 0),
+            'stores' => (int) Seller::query()->count(),
+            'activeStores' => (int) Seller::query()->trading()->count(),
         ];
     }
 
@@ -71,7 +76,7 @@ final class DashboardRepository implements DashboardRepositoryContract
         $ofType = fn (BusinessType $type): Builder => $listings()
             ->where('kind', $type->itemKind()->value)
             ->whereHas('category', fn (Builder $c) => $c->ofBusinessType($type));
-        $active = (int) $listings()->sellable()->count();
+        $active = (int) $listings()->sellable()->whereHas('seller', fn (Builder $s) => $s->trading())->count();
 
         return [
             'products' => (int) $ofType(BusinessType::Product)->count(),
@@ -108,13 +113,13 @@ final class DashboardRepository implements DashboardRepositoryContract
     public function subscriptionStats(DateTimeInterface $from, DateTimeInterface $to): array
     {
         $now = now();
-        $active = fn (): Builder => SellerSubscription::query()->where('status', SubscriptionStatus::Active->value);
+        $sold = SellerSubscription::query()->where('status', SubscriptionStatus::Active->value)->whereBetween('decided_at', [$from, $to]);
 
         return [
-            'active' => (int) $active()->where('starts_at', '<=', $now)->where('ends_at', '>', $now)->count(),
-            'expired' => (int) $active()->where('ends_at', '<=', $now)->count(),
-            'expiringSoon' => (int) $active()->whereBetween('ends_at', [$now, $now->copy()->addDays(7)])->count(),
-            'revenue' => $this->sum($active()->whereBetween('decided_at', [$from, $to]), 'price'),
+            'active' => (int) SellerSubscription::query()->runningAt($now)->count(),
+            'expired' => (int) SellerSubscription::query()->endedBy($now)->count(),
+            'expiringSoon' => (int) SellerSubscription::query()->endingWithinDays($now, 7)->count(),
+            'revenue' => $this->sum($sold, 'price'),
         ];
     }
 
@@ -122,11 +127,11 @@ final class DashboardRepository implements DashboardRepositoryContract
     {
         $delivered = Order::query()->where('status', OrderStatus::Delivered->value)->whereBetween('delivered_at', [$from, $to]);
         $bookings = Booking::query()->where('status', BookingStatus::Completed->value)->whereBetween('completed_at', [$from, $to]);
-        $commission = $this->sum(clone $delivered, 'commission_total');
+        $commission = $this->sum(clone $delivered, 'commission_total')->add($this->sum(clone $bookings, 'commission'));
         $subscriptions = $this->subscriptionStats($from, $to)['revenue'];
 
         return [
-            'gross' => $this->sum(clone $delivered, 'grand_total')->add($this->sum($bookings, 'total')),
+            'gross' => $this->sum(clone $delivered, 'grand_total')->add($this->sum(clone $bookings, 'total')),
             'commission' => $commission,
             'subscriptions' => $subscriptions,
             'platform' => $commission->add($subscriptions),

@@ -25,6 +25,9 @@ final class BookingRepository implements BookingRepositoryContract
             ->where('status', BookingStatus::Completed->value)
             ->when($from !== null, fn (Builder $q) => $q->where('completed_at', '>=', $from))
             ->when($to !== null, fn (Builder $q) => $q->where('completed_at', '<=', $to))
+            // toBase(): on a Booking model "commission_paise" reads the commission
+            // column (StoresRupees), not this aggregate, and would answer zero.
+            ->toBase()
             ->selectRaw(
                 'count(*) as bookings_count, '
                 .'round(coalesce(sum(price - discount), 0) * 100) as gross_paise, '

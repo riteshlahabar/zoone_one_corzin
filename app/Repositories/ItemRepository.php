@@ -51,7 +51,7 @@ final class ItemRepository implements ItemRepositoryContract
     {
         return Item::query()
             ->standalone()
-            ->with(['category:id,name,parent_id', 'seller:id,seller_account_id,is_published,category_id'])
+            ->with(['category:id,name,parent_id,business_type', 'seller:id,seller_account_id,is_published,category_id'])
             ->forSeller($sellerId);
     }
 

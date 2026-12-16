@@ -134,14 +134,20 @@ class SellerCommissionForm extends ResourceForm
         return IstDate::parseDate((string) $this->form['effective_from']) ?? IstDate::today();
     }
 
-    /** The slab a new order would snapshot today. Read by the summary partial. */
+    /** The slab a new order would snapshot today. */
     public function effectiveSlab(): ?CommissionSlab
+    {
+        return $this->effectiveCommission()['slab'];
+    }
+
+    /** @return array{slab: ?CommissionSlab, source: string} That slab and where it comes from. Read by the summary partial. */
+    public function effectiveCommission(): array
     {
         $seller = app(SellerRepositoryContract::class)->find($this->sellerId);
 
         return $seller === null
-            ? null
-            : app(SellerRepositoryContract::class)->effectiveCommissionSlab($seller);
+            ? ['slab' => null, 'source' => '']
+            : app(SellerRepositoryContract::class)->commissionWithSource($seller);
     }
 
     /** @return list<array{category: string, slab: ?CommissionSlab, source: string, label: string}> */

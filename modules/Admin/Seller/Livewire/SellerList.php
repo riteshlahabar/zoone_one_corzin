@@ -11,6 +11,7 @@ use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
+use App\Models\Seller;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
@@ -49,6 +50,8 @@ class SellerList extends DataTable
             ])
             ->filters([
                 Filter::select('status', 'Status', SellerStatus::options()),
+                // What the dashboard's "Active stores" counts: open to customers now.
+                Filter::select('visibility', 'Customers see it', ['live' => 'Yes, live', 'hidden' => 'No'])->custom(),
                 Filter::select('business_type', 'Business type', app(CatalogRepositoryContract::class)->businessTypeOptions())->custom(),
                 Filter::select('category_id', 'Marketplace category', app(CatalogRepositoryContract::class)->activeCategoryOptions()),
                 Filter::select('subscription', 'Subscription', ['running' => 'Running', 'none' => 'None running'])->custom(),
@@ -81,6 +84,16 @@ class SellerList extends DataTable
     {
         if ($key === 'business_type' && ($type = BusinessType::tryFrom((string) $value)) !== null) {
             $query->ofBusinessType($type);
+
+            return;
+        }
+
+        if ($key === 'visibility') {
+            match ($value) {
+                'live' => $query->trading(),
+                'hidden' => $query->whereNotIn('sellers.id', Seller::query()->trading()->select('sellers.id')),
+                default => null,
+            };
 
             return;
         }

@@ -20,7 +20,8 @@ use Modules\Admin\Report\Livewire\Concerns\ReadsReportWindow;
 
 /**
  * The commission ledger: one row per delivered order, with what it earned
- * ZooneOne and what it owes the store. The store filter is a plain column
+ * ZooneOne and what it owes the store. The tiles also count completed service
+ * bookings, whose rows are in the Bookings report. The store filter is a plain column
  * compare on orders.seller_id, so the kit applies it.
  */
 #[Layout('cuba.layouts.master')]
@@ -87,7 +88,10 @@ class CommissionReport extends DataTable
     public function render(): View
     {
         $config = $this->tableConfig();
-        $totals = app(ReportRepositoryContract::class)->totals($this->from(), $this->to(), $this->verticalId());
+        $reports = app(ReportRepositoryContract::class);
+        $orders = $reports->totals($this->from(), $this->to(), $this->verticalId());
+        $bookings = $reports->bookingTotals($this->from(), $this->to(), $this->verticalId());
+        $totals = $orders->plus($bookings);
         $rate = $totals->gmv->isZero() ? 0.0 : $totals->commission->toPaise() * 100 / $totals->gmv->toPaise();
 
         return view('admin::report.page', [
@@ -96,7 +100,8 @@ class CommissionReport extends DataTable
             'rows' => $this->rows($config),
             'windowLabel' => $this->windowLabel(),
             'kpis' => [
-                ['label' => 'Commission earned', 'value' => $totals->commission->format(), 'icon' => 'fa-sack-dollar', 'tone' => 'success'],
+                ['label' => 'Commission earned', 'value' => $totals->commission->format(), 'icon' => 'fa-sack-dollar', 'tone' => 'success',
+                    'hint' => 'Orders '.$orders->commission->format().' + bookings '.$bookings->commission->format()],
                 ['label' => 'Order value (GMV)', 'value' => $totals->gmv->format(), 'icon' => 'fa-chart-line', 'tone' => 'info'],
                 ['label' => 'Effective take rate', 'value' => number_format($rate, 2).'%', 'icon' => 'fa-percent', 'tone' => 'primary',
                     'hint' => 'Commission ÷ GMV'],

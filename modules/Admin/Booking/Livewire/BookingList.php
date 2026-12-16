@@ -48,6 +48,7 @@ class BookingList extends DataTable
                 Filter::select('payment_method', 'Payment', [Booking::PAY_ONLINE => 'Online', Booking::PAY_AFTER_SERVICE => 'After service']),
                 Filter::select('category', 'Category', app(CatalogRepositoryContract::class)->rootCategoryOptions())->custom(),
                 Filter::dateRange('starts_at', 'Scheduled'),
+                Filter::dateRange('created_at', 'Booked'),
             ])
             ->rowActions([RowAction::view('Open')])
             ->defaultSort('id', 'desc')

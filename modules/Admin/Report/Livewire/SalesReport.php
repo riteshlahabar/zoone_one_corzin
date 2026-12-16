@@ -67,7 +67,8 @@ class SalesReport extends DataTable
             'windowLabel' => $this->windowLabel(),
             'kpis' => [
                 ['label' => 'Delivered orders', 'value' => number_format($totals->orders), 'icon' => 'fa-bag-shopping', 'tone' => 'primary'],
-                ['label' => 'GMV', 'value' => $totals->gmv->format(), 'icon' => 'fa-chart-line', 'tone' => 'info'],
+                ['label' => 'GMV', 'value' => $totals->gmv->format(), 'icon' => 'fa-chart-line', 'tone' => 'info',
+                    'hint' => 'Orders only; completed bookings are in the Bookings report'],
                 ['label' => 'Commission earned', 'value' => $totals->commission->format(), 'icon' => 'fa-percent', 'tone' => 'success'],
                 ['label' => 'Average order value', 'value' => $totals->averageOrderValue()->format(), 'icon' => 'fa-scale-balanced', 'tone' => 'warning'],
             ],

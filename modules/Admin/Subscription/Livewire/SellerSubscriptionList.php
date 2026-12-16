@@ -46,6 +46,7 @@ class SellerSubscriptionList extends DataTable
             ])
             ->filters([
                 Filter::select('status', 'Decision', SubscriptionStatus::options()),
+                Filter::select('period', 'Period', ['running' => 'Running now', 'expiring' => 'Ending in 7 days', 'expired' => 'Expired'])->custom(),
                 Filter::select('subscription_plan_id', 'Plan', app(SubscriptionRepositoryContract::class)->planOptions()),
                 Filter::select('seller_id', 'Store', app(SellerRepositoryContract::class)->sellerOptions()),
                 Filter::dateRange('created_at', 'Requested'),
@@ -55,6 +56,20 @@ class SellerSubscriptionList extends DataTable
             ->searchPlaceholder('Store, plan or payment reference…')
             ->emptyMessage('No store has asked for a plan yet.')
             ->exportAs('seller-subscriptions');
+    }
+
+    protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
+    {
+        if ($key !== 'period') {
+            return;
+        }
+
+        match ($value) {
+            'running' => $query->runningAt(now()),
+            'expiring' => $query->endingWithinDays(now(), 7),
+            'expired' => $query->endedBy(now()),
+            default => null,
+        };
     }
 
     protected function handleRowAction(string $key, int $id): void

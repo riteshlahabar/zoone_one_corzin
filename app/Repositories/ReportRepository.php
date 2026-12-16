@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Enums\BusinessType;
+use App\Models\Booking;
 use App\Models\Order;
 use App\Models\Seller;
 use App\Repositories\Concerns\ScopesDeliveredWindow;
@@ -63,12 +64,35 @@ final class ReportRepository implements ReportRepositoryContract
         return SalesTotals::fromAggregate($row);
     }
 
+    public function bookingTotals(
+        ?DateTimeInterface $from = null,
+        ?DateTimeInterface $to = null,
+        ?string $businessType = null,
+    ): SalesTotals {
+        // toBase(): on a Booking model "commission_paise" reads the commission
+        // column (StoresRupees), not this aggregate, and would answer zero.
+        $row = $this->inVertical($this->completed(Booking::query(), $from, $to), $businessType)
+            ->toBase()
+            ->selectRaw('COUNT(*) as bookings_count')
+            ->selectRaw('ROUND(COALESCE(SUM(total), 0) * 100) as gmv_paise')
+            ->selectRaw('ROUND(COALESCE(SUM(commission), 0) * 100) as commission_paise')
+            ->first();
+
+        return SalesTotals::fromAggregate($row);
+    }
+
     public function deliveredFigures(DateTimeInterface $from, DateTimeInterface $to): Collection
     {
+        $bookings = $this->completed(Booking::query(), $from, $to)
+            ->toBase()
+            ->selectRaw('completed_at as delivered_at, ROUND(total * 100) as grand_total_paise, ROUND(commission * 100) as commission_total_paise')
+            ->get();
+
         return $this->delivered(Order::query(), $from, $to)
             ->toBase()
             ->selectRaw('delivered_at, ROUND(grand_total * 100) as grand_total_paise, ROUND(commission_total * 100) as commission_total_paise')
-            ->get();
+            ->get()
+            ->concat($bookings);
     }
 
     public function inFlightCount(?string $businessType = null): int

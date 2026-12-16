@@ -10,8 +10,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * Marketplace reporting. Delivered orders only, everywhere — the same rule as
- * EarningsTotals and settlement, so a report can never disagree with what a
+ * Marketplace reporting. Delivered orders and completed bookings only,
+ * everywhere — the same rule as EarningsTotals and settlement, so a report can never disagree with what a
  * store was paid.
  *
  * $from and $to are instants, already in UTC: the caller owns the calendar,
@@ -42,15 +42,26 @@ interface ReportRepositoryContract
     ): Builder;
 
     /**
-     * The bare figures of every delivered order in a bounded window, for the
-     * overview chart to bucket by IST day.
+     * The bare figures of every delivered order and completed booking in a
+     * bounded window, for the overview chart to bucket by IST day.
      *
      * @return Collection<int, object{delivered_at: mixed, grand_total_paise: int, commission_total_paise: int}>
      */
     public function deliveredFigures(DateTimeInterface $from, DateTimeInterface $to): Collection;
 
-    /** The same window summed, for the report's own tiles. */
+    /** The delivered orders of the window summed, for the report's own tiles. */
     public function totals(
+        ?DateTimeInterface $from = null,
+        ?DateTimeInterface $to = null,
+        ?string $businessType = null,
+    ): SalesTotals;
+
+    /**
+     * The bookings completed in the window, summed. Add them to totals() with
+     * plus() for what the marketplace earned; a cancelled or declined booking
+     * is not in it.
+     */
+    public function bookingTotals(
         ?DateTimeInterface $from = null,
         ?DateTimeInterface $to = null,
         ?string $businessType = null,

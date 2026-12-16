@@ -32,7 +32,7 @@
                     <span class="f-light f-12">Lifetime earnings</span>
                     <h4 class="mt-1 mb-0">{{ $lifetime->net->format() }}</h4>
                     <span class="f-12 f-light d-block mt-2">
-                        on {{ $lifetime->gross->format() }} of sales
+                        on {{ $lifetime->sales()->format() }} of sales
                     </span>
                 </div>
             </div>
@@ -81,7 +81,7 @@
                                         <td>{{ $month['label'] }}</td>
                                         <td class="text-end">{{ $month['totals']->orders }}</td>
                                         <td class="text-end">{{ $month['totals']->bookings }}</td>
-                                        <td class="text-end">{{ $month['totals']->gross->format() }}</td>
+                                        <td class="text-end">{{ $month['totals']->sales()->format() }}</td>
                                         <td class="text-end">{{ $month['totals']->commission->format() }}</td>
                                         <td class="text-end fw-bold">{{ $month['totals']->net->format() }}</td>
                                     </tr>
@@ -96,8 +96,8 @@
                         No delivered orders or completed bookings yet, so there is nothing to settle. An order
                         counts here the moment you mark it delivered, a booking the moment you complete it.
                     @else
-                        Earnings are counted on delivery or on booking completion. Delivery fees are charged to the customer and are
-                        not part of the figures above.
+                        Earnings are counted on delivery or on booking completion. Sales are what customers
+                        paid, with the delivery and visit fees you keep; sales less commission are your earnings.
                     @endif
                 </div>
             </div>
