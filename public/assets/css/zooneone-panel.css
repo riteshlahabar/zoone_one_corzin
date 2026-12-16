@@ -241,6 +241,9 @@ body.dark-only :is(.panel-empty, td.f-light[colspan])::before { color: #b3aaff !
 .alert-success.dark { background-color: #2e7d32; border-color: #2e7d32; }
 .alert-danger.dark { background-color: #c62f25; border-color: #c62f25; }
 .alert-primary.dark { background-color: #6558f0; border-color: #6558f0; }
+:is(.alert-success, .alert-danger, .alert-primary).dark p { color: inherit; }
+/* Cuba cuts a closable message to one line of 385 px: show all of it. */
+.alert.alert-dismissible p { max-width: none; white-space: normal; overflow: visible; }
 .alert-warning.dark, .alert-warning.dark :is(p, a:not(.btn)) { color: #3b2a00; }
 .modal-content { border: 0; border-radius: 14px; overflow: hidden; }
 .modal-header { border-bottom: 1px solid var(--panel-line); border-top: 4px solid var(--theme-default); background: rgba(115, 102, 255, .07); }

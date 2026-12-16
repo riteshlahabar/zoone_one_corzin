@@ -42,6 +42,8 @@ trait BuildsListingCards
             // Points 53/56: the common price display and the action that fits the listing.
             'tag' => PriceTag::for($item),
             'service' => $item->kind === ItemKind::Service,
+            // Nothing to add until the customer has picked a variation.
+            'variable' => $item->isVariable(),
             'food' => $item->foodType()->value,
             'photo' => self::photo($item->image_path),
             'url' => Route::has('customer.item') ? $item->publicUrl() : null,

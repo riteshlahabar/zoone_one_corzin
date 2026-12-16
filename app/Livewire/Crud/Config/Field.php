@@ -49,6 +49,9 @@ final class Field
     /** A file field whose image already exists: its button reads "Replace", not "Upload". */
     public bool $hasImage = false;
 
+    /** @var list<string> Error keys of the inputs a view field draws itself, as prefixes. */
+    public array $errorPrefixes = [];
+
     private function __construct(
         public readonly string $key,
         public readonly string $label,
@@ -230,6 +233,14 @@ final class Field
     public function live(): self
     {
         $this->live = true;
+
+        return $this;
+    }
+
+    /** For a view field with inputs of its own, so the first invalid one can be scrolled to. */
+    public function errorPrefixes(string ...$prefixes): self
+    {
+        $this->errorPrefixes = array_values($prefixes);
 
         return $this;
     }

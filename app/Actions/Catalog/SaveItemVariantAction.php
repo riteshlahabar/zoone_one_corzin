@@ -129,7 +129,10 @@ final class SaveItemVariantAction
             throw new InvalidArgumentException('This product already has a variation with these options.', self::FIELD_OPTIONS);
         }
 
-        return Str::limit(implode(' / ', $parts), 40, '');
+        // unit_label holds 40 characters: a longer label ends at a whole word and says so.
+        $label = implode(' / ', $parts);
+
+        return mb_strlen($label) <= 40 ? $label : Str::limit($label, 39, '…', preserveWords: true);
     }
 
     /** @param  array<int, int>  $options */

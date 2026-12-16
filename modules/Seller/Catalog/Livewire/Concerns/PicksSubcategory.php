@@ -31,6 +31,12 @@ trait PicksSubcategory
         return $this->store()->loadMissing('category:id,name')->category?->name;
     }
 
+    /** A store in several marketplace categories sees each subcategory under its category's name. */
+    public function choosesAcrossCategories(): bool
+    {
+        return count($this->store()->marketplaceCategoryIds()) > 1;
+    }
+
     /** @return array<int, string> id => name */
     public function subcategoryChoices(): array
     {

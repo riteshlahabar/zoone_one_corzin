@@ -72,8 +72,8 @@
 .product-info h3{font-size:14px;line-height:1.4;color:var(--navy);margin:0 0 8px;min-height:39px}
 .product-info h3 a:hover{color:var(--purple)}
 .price-row{display:flex;align-items:baseline;gap:7px;margin-bottom:13px}
-.price-row .unit{font-size:12px;color:var(--muted);margin-left:auto}
-.add-cart{width:100%;border:1px solid var(--purple);background:var(--white);color:var(--purple);border-radius:10px;padding:10px;font-size:12px;font-weight:800;transition:.2s}
+.price-row .unit{white-space:nowrap;font-size:12px;color:var(--muted);margin-left:auto}
+.add-cart{display:grid;place-items:center;min-height:40px;width:100%;border:1px solid var(--purple);background:var(--white);color:var(--purple);border-radius:10px;padding:10px;font-size:12px;font-weight:800;transition:.2s}
 .add-cart:hover{background:var(--purple);color:var(--white)}
 .add-cart[disabled]{opacity:.6}
 .delivery{font-size:11px;color:var(--muted);margin-top:9px}

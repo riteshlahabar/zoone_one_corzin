@@ -43,6 +43,13 @@ trait AddsListedItemToBasket
             return;
         }
 
+        // Only its variations sell, so the customer picks one on its page first.
+        if ($item->isVariable()) {
+            $this->redirect($item->publicUrl(), navigate: true);
+
+            return;
+        }
+
         try {
             app(AddToCartAction::class)->handle($customer, $item, 1);
         } catch (CartLineDeniedException $e) {

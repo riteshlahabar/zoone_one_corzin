@@ -57,7 +57,8 @@ trait HandlesItemAttributes
     {
         return $this->attributeDefinitions()->isEmpty() && $this->staleAttributeNames() === []
             ? []
-            : [Field::view('attributes', 'Specifications', 'seller-catalog::attributes-field')];
+            : [Field::view('attributes', 'Specifications', 'seller-catalog::attributes-field')
+                ->errorPrefixes('attrs.', 'removeStaleAttributes')];
     }
 
     /** Clears unsaved values of attributes that the new subcategory does not have. */

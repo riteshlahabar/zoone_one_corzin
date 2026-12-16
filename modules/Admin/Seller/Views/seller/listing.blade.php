@@ -56,7 +56,7 @@
                         <p class="f-light f-12 mb-2">Specifications</p>
                         <div class="row g-2">
                             @foreach ($specs as $spec)
-                                <div class="col-md-4"><span class="f-light">{{ $spec['label'] }}:</span> <span class="f-w-500">{{ $spec['value'] }}</span></div>
+                                <div class="col-md-4 text-break"><span class="f-light">{{ $spec['label'] }}:</span> <span class="f-w-500">{{ $spec['value'] }}</span></div>
                             @endforeach
                         </div>
                     @endif
