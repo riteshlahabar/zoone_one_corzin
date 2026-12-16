@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Places\Google\GooglePlaceMapper;
 use Illuminate\Support\Facades\Route;
 use Modules\Customer\Http\Controllers\BrandLogoController;
 use Modules\Customer\Http\Controllers\LogoutController;
@@ -68,12 +69,14 @@ Route::livewire('stores/{id}', 'customer.store.store-profile')->whereNumber('id'
 Route::livewire('places', 'customer.place.nearby-places')->name('places');
 Route::livewire('places/{id}', 'customer.place.place-details')->whereNumber('id')->name('place');
 /*
- * A public place from OpenStreetMap (not ours, so nothing to scope): the
- * element type is whitelisted and the id numeric; OsmPlaceDetails fetches it
- * by id through NearbyPlacesSource and 404s on anything not a place type.
+ * A public place from Google (not ours, so nothing to scope): the id's
+ * characters are restricted here and checked again by the source, which 404s
+ * on anything that is not a place type. Links from before Google are sent to
+ * the list, because the old ids mean nothing to it.
  */
-Route::livewire('places/osm/{osmType}/{osmId}', 'customer.place.osm-place-details')
-    ->whereIn('osmType', ['node', 'way', 'relation'])->whereNumber('osmId')->name('place.osm');
+Route::livewire('places/public/{placeId}', 'customer.place.public-place-details')
+    ->where('placeId', GooglePlaceMapper::ID_PATTERN)->name('place.public');
+Route::get('places/osm/{old?}', fn () => redirect()->route('customer.places', [], 301))->where('old', '.*');
 /*
  * Services (lane C). `{id}` is a service — a top-level items row — and is
  * resolved through ServiceRepository::findPublicService(), so a package id,
