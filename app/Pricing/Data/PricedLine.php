@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Pricing\Data;
 
+use App\Enums\ItemKind;
 use App\Models\CartLine;
 use App\Models\Item;
 use App\Support\Money;
@@ -18,6 +19,8 @@ use App\Support\Money;
  */
 final readonly class PricedLine
 {
+    private const SERVICE = 'This is a service. Remove it and book it from its service page';
+
     public function __construct(
         public int $cartLineId,
         public Item $item,
@@ -38,7 +41,8 @@ final readonly class PricedLine
             quantity: $quantity,
             unitPrice: $item->price(),
             lineTotal: $item->price()->multiply($quantity),
-            unavailableReason: $item->unavailableReason(),
+            // A service left in a basket from before is booked on its own page.
+            unavailableReason: $item->kind === ItemKind::Service ? self::SERVICE : $item->unavailableReason(),
         );
     }
 

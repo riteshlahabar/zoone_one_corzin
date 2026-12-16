@@ -9,6 +9,7 @@ use App\Actions\Booking\DeclineBookingAction;
 use App\Actions\Booking\ProposeBookingChangeAction;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
+use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -23,6 +24,7 @@ use Tests\Smoke\Booking\Concerns\BuildsAServiceProvider;
 use Tests\Smoke\Booking\Concerns\PaysForBookingsOnline;
 use Tests\Smoke\Booking\Concerns\SetsBookingRules;
 use Tests\Smoke\Concerns\MakesAnAdmin;
+use Tests\Smoke\Concerns\ReadsAnExport;
 use Tests\TestCase;
 
 /**
@@ -36,6 +38,7 @@ final class BookingQuotationDisplaySmokeTest extends TestCase
     use BuildsAServiceProvider;
     use MakesAnAdmin;
     use PaysForBookingsOnline;
+    use ReadsAnExport;
     use RefreshDatabase;
     use SetsBookingRules;
 
@@ -68,6 +71,29 @@ final class BookingQuotationDisplaySmokeTest extends TestCase
         Livewire::test(BookingList::class)->assertSee('Price on quotation')->call('sortBy', 'total_label')->assertOk();
         Livewire::test(BookingReport::class)->assertSee('Price on quotation');
         Livewire::test(AdminBooking::class, ['id' => $booking->id])->assertSee('Price on quotation');
+    }
+
+    /** Zero would read as "no commission"; it is simply not known yet. */
+    public function test_admin_sees_no_commission_figure_until_a_price_is_agreed(): void
+    {
+        $zero = Money::fromPaise(0)->format();
+        $booking = $this->quoted();
+        $this->actingAs($this->anAdmin());
+
+        Livewire::test(BookingList::class)->assertSee($booking->reference)->assertDontSee($zero)
+            ->call('sortBy', 'shown_commission_paise')->assertOk();
+        Livewire::test(BookingReport::class)->assertSee($booking->reference);
+        Livewire::test(AdminBooking::class, ['id' => $booking->id])->assertSeeInOrder(['Commission', '—', 'Provider earns', '—']);
+        $this->assertStringNotContainsString($zero, $this->csvFrom(Livewire::test(BookingList::class)->call('export', 'csv')));
+
+        $row = app(BookingRepositoryContract::class)->reportQuery()->sole();
+        $this->assertNull($row->shown_commission_paise);
+        $this->assertNull($row->shown_payout_paise);
+
+        $agreed = app(AnswerBookingProposalAction::class)->accept($booking);
+        $this->assertGreaterThan(0, (int) $agreed->commission_paise);
+        Livewire::test(BookingList::class)->assertSee(Money::fromPaise((int) $agreed->commission_paise)->format());
+        $this->assertSame((int) $agreed->commission_paise, app(BookingRepositoryContract::class)->reportQuery()->sole()->shown_commission_paise);
     }
 
     public function test_the_agreed_price_replaces_it(): void

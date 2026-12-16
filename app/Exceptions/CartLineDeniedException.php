@@ -21,6 +21,12 @@ final class CartLineDeniedException extends RuntimeException
         return new self("{$item->name} is not available right now — {$reason}.");
     }
 
+    /** A service needs a date and a slot, which only its booking page asks for. */
+    public static function bookedNotBought(Item $item): self
+    {
+        return new self("{$item->name} is a service. Book it from its service page to choose a date and time.");
+    }
+
     public static function quantityOutOfRange(int $quantity): self
     {
         return new self(

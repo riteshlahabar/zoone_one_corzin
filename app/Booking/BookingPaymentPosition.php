@@ -94,6 +94,22 @@ final readonly class BookingPaymentPosition
         };
     }
 
+    /** To the provider, under "Next step": where this booking's money stands. */
+    public function forProvider(): string
+    {
+        return match (true) {
+            $this->isStopped() => $this->afterCancellingForStaff(),
+            $this->state === BookingPaymentState::Refunded => "The customer's online payment of {$this->amount} was refunded.",
+            $this->status === BookingStatus::PendingPayment => "Waiting for the customer's online payment.",
+            $this->status === BookingStatus::Completed => $this->state === BookingPaymentState::Paid
+                ? 'The customer paid online; your share was added to your wallet when you completed the job.'
+                : 'The customer pays you directly; the ZooneOne commission was taken from your wallet when you completed the job.',
+            $this->state === BookingPaymentState::Paid => 'The customer has paid online; your share reaches your wallet when you complete the job.',
+            $this->state === BookingPaymentState::Unpaid => 'No online payment has been received yet.',
+            default => 'The customer pays you after the service.',
+        };
+    }
+
     /** To the provider or the admin, before they cancel. */
     public function beforeCancellingForStaff(): string
     {

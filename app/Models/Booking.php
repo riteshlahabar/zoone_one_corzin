@@ -7,7 +7,9 @@ namespace App\Models;
 use App\Booking\BookingPaymentPosition;
 use App\Enums\BookingEventKind;
 use App\Enums\BookingStatus;
+use App\Enums\ItemKind;
 use App\Enums\ServiceLocation;
+use App\Enums\ServicePriceType;
 use App\Models\Concerns\EarnsCommission;
 use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
@@ -213,6 +215,15 @@ class Booking extends Model
     public function isAwaitingPrice(): bool
     {
         return (int) $this->price_paise === 0 && (bool) $this->service?->isQuotationOnly();
+    }
+
+    /** The same rule as isAwaitingPrice(), for a query. */
+    #[Scope]
+    protected function awaitingPrice(Builder $query): void
+    {
+        $query->where('price', 0)->whereHas('service', fn (Builder $service) => $service
+            ->where('kind', ItemKind::Service->value)
+            ->where('price_type', ServicePriceType::Quotation->value));
     }
 
     protected function priceLabel(): Attribute

@@ -6,6 +6,7 @@ namespace Modules\Seller\Account;
 
 use App\Enums\SellerStatus;
 use App\Models\SellerAccount;
+use App\Support\SellerPanelAccess;
 
 /**
  * Where the seller account's common KYC stands, and the message for it
@@ -25,7 +26,13 @@ final class AccountKycStatus
 
     public const SUSPENDED = 'suspended';
 
-    public function __construct(private readonly KycChecklist $checklist) {}
+    /** Approved, and a verified paper was changed: the stores are hidden, open work goes on. */
+    public const RECHECK = 'recheck';
+
+    public function __construct(
+        private readonly KycChecklist $checklist,
+        private readonly SellerPanelAccess $access,
+    ) {}
 
     public function of(SellerAccount $account): string
     {
@@ -42,6 +49,7 @@ final class AccountKycStatus
         }
 
         return match (true) {
+            $this->access->isRechecking($account) => self::RECHECK,
             $account->status === SellerStatus::Rejected, in_array(KycPaperState::Rejected, $states, true) => self::REJECTED,
             in_array(KycPaperState::Missing, $states, true) => self::NOT_COMPLETED,
             default => self::UNDER_REVIEW,
@@ -54,6 +62,7 @@ final class AccountKycStatus
             self::NOT_COMPLETED => 'Complete your KYC verification to create your first store and start selling on our marketplace.',
             self::UNDER_REVIEW => 'Your KYC documents are under review. You can create your store once your verification is approved.',
             self::REJECTED => 'Your KYC verification requires attention. Please review the rejection reason and resubmit the required documents.',
+            self::RECHECK => SellerPanelAccess::RECHECK_NOTICE,
             self::SUSPENDED => 'Your seller account is suspended by ZooneOne. Your stores cannot sell until it is reactivated.',
             default => 'Your KYC is approved. You can create and manage your stores.',
         };
@@ -65,6 +74,7 @@ final class AccountKycStatus
         return match ($status) {
             self::NOT_COMPLETED => ['Complete KYC', 'seller.kyc'],
             self::REJECTED => ['Update KYC', 'seller.kyc'],
+            self::RECHECK => ['View KYC documents', 'seller.kyc'],
             self::APPROVED => ['Add Store', 'seller.stores.create'],
             default => null,
         };

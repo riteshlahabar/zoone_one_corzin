@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Http\Middleware;
 
-use App\Support\KycRequirement;
+use App\Support\SellerPanelAccess;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\View;
 use Modules\Seller\Shell\CurrentStore;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -16,6 +17,9 @@ use Symfony\Component\HttpFoundation\Response;
  * otherwise the account status screen, or Store Management to add the first
  * store, explains what is missing. Checked on every request, so a direct URL
  * cannot skip it.
+ *
+ * An approved seller whose changed KYC paper is being checked again comes in
+ * too, with a notice on every screen (SellerPanelAccess).
  */
 final class EnsureSellerApproved
 {
@@ -24,8 +28,10 @@ final class EnsureSellerApproved
         $current = app(CurrentStore::class);
         $account = $current->account();
 
-        // Account-level: KYC approval and the common papers still verified.
-        if ($account === null || ! $account->isApproved() || ! app(KycRequirement::class)->isMet($account)) {
+        $access = app(SellerPanelAccess::class);
+
+        // Account-level: KYC approval and the common papers verified, or being checked again.
+        if ($account === null || ! $access->allowsAccount($account)) {
             return redirect()->route('seller.status');
         }
 
@@ -36,9 +42,17 @@ final class EnsureSellerApproved
                 ->with('warning', 'Create your first store to start selling.');
         }
 
-        if (! app(KycRequirement::class)->allowsTrading($seller)) {
+        if (! $access->allowsStore($seller)) {
             return redirect()->route('seller.stores.index')
                 ->with('warning', '"'.$seller->store_name.'" cannot be managed right now: '.$seller->status->label().'.');
+        }
+
+        if ($access->isRechecking($account)) {
+            View::share('panelNotice', [
+                'message' => SellerPanelAccess::RECHECK_NOTICE,
+                'label' => 'View KYC documents',
+                'url' => route('seller.kyc'),
+            ]);
         }
 
         return $next($request);

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\SellerEvent;
 use App\Models\Seller;
 use App\Models\SellerAccountEvent;
 use App\Repositories\Contracts\SellerAccountEventRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 final class SellerAccountEventRepository implements SellerAccountEventRepositoryContract
 {
@@ -27,5 +29,18 @@ final class SellerAccountEventRepository implements SellerAccountEventRepository
         return SellerAccountEvent::query()
             ->where('seller_account_id', $accountId)
             ->with(['actor:id,name', 'seller:id,store_name']);
+    }
+
+    public function kycPaperEvents(int $accountId): Collection
+    {
+        return SellerAccountEvent::query()
+            ->where('seller_account_id', $accountId)
+            ->whereIn('event', [
+                SellerEvent::KycDocumentVerified->value, SellerEvent::KycDocumentUnverified->value,
+                SellerEvent::KycDocumentRejected->value, SellerEvent::KycDocumentReplaced->value,
+                SellerEvent::KycDocumentDeleted->value,
+            ])
+            ->orderBy('id')
+            ->get(['id', 'event', 'meta']);
     }
 }

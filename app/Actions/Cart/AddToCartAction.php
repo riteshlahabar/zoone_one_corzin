@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Cart;
 
+use App\Enums\ItemKind;
 use App\Exceptions\CartLineDeniedException;
 use App\Models\Cart;
 use App\Models\CartLine;
@@ -81,7 +82,7 @@ final class AddToCartAction
     }
 
     /**
-     * Two separate refusals: a store that may not trade at all, and an item
+     * A service is booked with a date, never bought. Then two separate refusals: a store that may not trade at all, and an item
      * that cannot be sold right now. A store merely closed for the evening is
      * not one of them — a basket is allowed to outlive opening hours, and
      * PlaceOrderAction is where the shutter matters.
@@ -90,6 +91,10 @@ final class AddToCartAction
      */
     private function assertSellable(Item $item): void
     {
+        if ($item->kind === ItemKind::Service) {
+            throw CartLineDeniedException::bookedNotBought($item);
+        }
+
         $seller = $item->seller;
 
         if ($seller === null

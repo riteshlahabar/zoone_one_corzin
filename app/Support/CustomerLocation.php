@@ -102,6 +102,17 @@ final class CustomerLocation
         return $pincode === null ? null : $this->pincodes->centroid($pincode);
     }
 
+    /**
+     * The place in words a map search understands: "411001, Pune, Maharashtra".
+     * A pincode missing from our list still names itself. Null when none is chosen.
+     */
+    public function area(): ?string
+    {
+        $pincode = $this->pincode();
+
+        return $pincode === null ? null : $pincode.', '.($this->centroid()?->label() ?? 'India');
+    }
+
     /** "Pimpri, Pune" for the header, or null to show "Select location". */
     public function label(): ?string
     {

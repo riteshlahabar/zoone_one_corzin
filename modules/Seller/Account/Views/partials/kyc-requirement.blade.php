@@ -3,7 +3,8 @@
      seller the same thing KycRequirement tells ApproveSellerAction.
 
      Expects: $requirements (KycChecklist::requiredStates), $canTrade (bool),
-              $showUploadLink (bool, default false). --}}
+              $showUploadLink (bool, default false), $rechecking (bool, default false:
+              the page already says the stores are hidden meanwhile). --}}
 @php
     use Modules\Seller\Account\KycPaperState;
 
@@ -26,7 +27,7 @@
                     <p class="mb-0">Your KYC is complete. Your store is waiting on the final review.</p>
                 @endunless
             </div>
-        @elseif (! $canTrade)
+        @elseif (! $canTrade && ! ($rechecking ?? false))
             <div class="alert alert-light-warning mb-3" role="alert">
                 <strong>Your store cannot start selling yet.</strong>
                 <p class="mb-0">
