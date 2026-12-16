@@ -44,9 +44,9 @@
                             <td>
                                 <div class="d-flex align-items-center gap-2">
                                     @if ($store->logoUrl())
-                                        <img src="{{ $store->logoUrl() }}" alt="" width="36" height="36" class="rounded object-fit-cover" loading="lazy">
+                                        <img src="{{ $store->logoUrl() }}" alt="" width="36" height="36" class="rounded object-fit-cover flex-shrink-0" loading="lazy">
                                     @else
-                                        <span class="rounded bg-light d-inline-grid" style="width:36px;height:36px;place-items:center"><i class="fa-solid fa-store f-light"></i></span>
+                                        <span class="rounded bg-light d-inline-grid flex-shrink-0" style="width:36px;height:36px;place-items:center"><i class="fa-solid fa-store f-light"></i></span>
                                     @endif
                                     <div><span class="crud-clamp f-w-600" title="{{ $store->store_name }}">{{ $store->store_name }}</span><div class="crud-under">{{ $row['type']?->label() ?? '—' }}</div></div>
                                 </div>
