@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A service booking between one customer and one provider.
@@ -119,6 +120,23 @@ class Booking extends Model
     public function events(): HasMany
     {
         return $this->hasMany(BookingEvent::class)->orderBy('id');
+    }
+
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class);
+    }
+
+    /** Completed, and its customer has not written the one review it takes. */
+    public function awaitsReview(): bool
+    {
+        return $this->status === BookingStatus::Completed && $this->review === null;
+    }
+
+    /** The status line for the customer, with the invitation to review. */
+    public function customerHint(): string
+    {
+        return $this->status->hint().($this->awaitsReview() ? ' Share your experience with the provider.' : '');
     }
 
     public function price(): Money

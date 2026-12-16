@@ -86,6 +86,21 @@ final class ServiceStoreDeliverySmokeTest extends TestCase
         $this->assertSame(['18.6000000', '73.9000000'], [$this->store->lat, $this->store->lng]);
     }
 
+    public function test_all_three_business_types_are_offered_even_without_categories(): void
+    {
+        Category::query()->whereIn('business_type', ['food', 'service'])->update(['is_active' => false]);
+
+        Livewire::actingAs($this->owner)->test(StoreCreateForm::class)
+            ->assertSeeInOrder(['Product', 'Food', 'Service'])
+            ->assertSeeHtml('value="food"')->assertSeeHtml('value="service"')
+            ->set('form.business_type', 'food')
+            ->assertSee('ZooneOne has no Food categories yet.')
+            ->call('submit')
+            ->assertHasErrors(['form.category_id' => 'required'])->assertHasNoErrors(['form.business_type'])
+            ->set('form.business_type', 'drone')->call('submit')
+            ->assertHasErrors('form.business_type');
+    }
+
     private function addStore(string $type): Testable
     {
         $category = $this->root($type);

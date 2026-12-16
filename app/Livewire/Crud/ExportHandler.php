@@ -6,6 +6,7 @@ namespace App\Livewire\Crud;
 
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\TableConfig;
+use App\Support\CsvCell;
 use App\Support\IstDate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -106,7 +107,7 @@ final class ExportHandler
      */
     private function rowValues(Model $row, array $columns): array
     {
-        return array_map(fn ($column) => $column->display($row), $columns);
+        return array_map(fn ($column) => CsvCell::safe((string) $column->display($row)), $columns);
     }
 
     /** @param  list<Column>  $columns */

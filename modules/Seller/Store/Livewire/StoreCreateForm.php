@@ -11,7 +11,6 @@ use App\Enums\DeliveryType;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
-use App\Models\Category;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Support\IndianStates;
 use App\Support\Pincode;
@@ -49,7 +48,7 @@ final class StoreCreateForm extends ResourceForm
         }
 
         $this->form = [
-            'business_type' => array_key_first($this->typeOptions()) ?? '',
+            'business_type' => BusinessType::Product->value,
             'category_id' => '', 'store_name' => '',
             'phone' => (string) $account->owner->phone, 'email' => (string) $account->owner->email,
             'address_line' => '', 'address_line_2' => '', 'landmark' => '', 'city' => '', 'state' => '', 'pincode' => '',
@@ -74,7 +73,8 @@ final class StoreCreateForm extends ResourceForm
                 Field::select('business_type', 'Business type', $this->typeOptions())->required()->width(6)->live()
                     ->hint('Product, Food or Service. It cannot be changed later.'),
                 Field::select('category_id', 'Marketplace category', $categories)->required()->width(6)->live()
-                    ->placeholder('Choose a category'),
+                    ->placeholder($categories === [] ? 'No categories yet' : 'Choose a category')
+                    ->hint($type !== null && $categories === [] ? "ZooneOne has no {$type->label()} categories yet. Please contact ZooneOne support." : ''),
                 Field::view('subcategories_preview', 'Subcategories', 'seller-store::stores.create-subcategories'),
             ], 'What this store sells. Listings are filed under this category\'s subcategories.', 'fa-solid fa-shapes')
             ->section('Store details', [
@@ -103,7 +103,7 @@ final class StoreCreateForm extends ResourceForm
         $categoryIds = array_keys($type === null ? [] : app(CatalogRepositoryContract::class)->activeCategoryOptions($type));
 
         return [
-            'form.business_type' => ['required', Rule::in(array_keys($this->typeOptions()))],
+            'form.business_type' => ['required', Rule::enum(BusinessType::class)],
             'form.category_id' => ['required', 'integer', Rule::in($categoryIds)],
             'form.store_name' => ['required', 'string', 'max:150'],
             'form.phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/'],
@@ -123,7 +123,7 @@ final class StoreCreateForm extends ResourceForm
     {
         return [
             'form.business_type.required' => 'Choose Product, Food or Service.',
-            'form.business_type.in' => 'Choose one of the listed business types.',
+            'form.business_type.enum' => 'Choose Product, Food or Service.',
             'form.category_id.required' => 'Choose the marketplace category this store sells in.',
             'form.category_id.in' => 'Choose a category of the chosen business type.',
             'form.store_name.required' => 'Give this store a name.',
@@ -165,14 +165,14 @@ final class StoreCreateForm extends ResourceForm
         return route('seller.stores.show', ['id' => $store->id]);
     }
 
-    /** @return array<string, string> Business types that have at least one active marketplace category. */
+    /**
+     * All three, always: a type without categories says so beside the category
+     * box, instead of disappearing without a word.
+     *
+     * @return array<string, string>
+     */
     private function typeOptions(): array
     {
-        $live = app(CatalogRepositoryContract::class)->activeCategoryOptions();
-        $types = Category::query()->whereKey(array_keys($live))->pluck('business_type')->filter()->unique();
-
-        return collect(BusinessType::cases())
-            ->filter(fn (BusinessType $t): bool => $types->contains($t->value) || $types->contains($t))
-            ->mapWithKeys(fn (BusinessType $t): array => [$t->value => $t->label()])->all();
+        return array_column(array_map(fn (BusinessType $t): array => [$t->value, $t->label()], BusinessType::cases()), 1, 0);
     }
 }

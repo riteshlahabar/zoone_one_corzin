@@ -12,7 +12,7 @@
         <div>
             <div class="eyebrow">MY BOOKING &middot; FULL DETAILS</div>
             <h1>Booking details</h1>
-            <p>{{ $booking->status->hint() }}</p>
+            <p>{{ $booking->customerHint() }}</p>
         </div>
         <div class="refbox">
             <small>BOOKING REFERENCE</small>
@@ -25,6 +25,7 @@
         <span class="status tone-{{ $booking->status->tone() }}">{{ mb_strtoupper($booking->statusLabel()) }}</span>
         <div class="crumb-actions">
             <a class="btn secondary" href="{{ route('customer.booking.tracking', ['id' => $booking->id]) }}" wire:navigate>Track booking &rarr;</a>
+            @include('customer::service.booking-review-link', ['class' => 'btn secondary'])
             <a class="btn primary" href="{{ route('customer.bookings') }}" wire:navigate>All bookings</a>
         </div>
     </div>
@@ -70,7 +71,7 @@
             <div class="panel">
                 <div class="panel-head"><div><h2>Booking status</h2><p class="sub">The steps after your request</p></div></div>
                 @include('customer::service.booking-timeline')
-                <div class="notice"><b>Current status:</b> {{ $booking->status->hint() }}
+                <div class="notice"><b>Current status:</b> {{ $booking->customerHint() }}
                     @if ($booking->status_reason) <br><b>{{ $booking->statusReasonLabel() }}:</b> {{ $booking->status_reason }} @endif</div>
             </div>
         </section>

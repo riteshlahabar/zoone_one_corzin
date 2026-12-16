@@ -10,6 +10,7 @@ use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
+use App\Models\Review;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
@@ -44,7 +45,9 @@ class ReviewList extends DataTable
         return TableConfig::make('Customer reviews')
             ->columns([
                 Column::text('seller.store_name', 'Store')->clamp()->searchable(),
-                Column::text('item.name', 'Product')->clamp()->searchable(),
+                Column::text('item.name', 'Product or service')->clamp()->searchable(),
+                Column::text('order.order_number', 'Order')->under('item.name', 'Order')->searchable(),
+                Column::text('booking.reference', 'Booking')->under('item.name', 'Booking')->searchable(),
                 Column::text('customer.name', 'Customer')->searchable(),
                 Column::number('rating', 'Stars')->sortable(),
                 Column::text('body', 'Review')->searchable(),
@@ -54,15 +57,23 @@ class ReviewList extends DataTable
             ])
             ->filters([
                 Filter::select('status', 'Status', ReviewStatus::options()),
+                Filter::select('subject', 'Review of', Review::SUBJECTS)->custom(),
                 Filter::select('rating', 'Stars', [1 => '1 ★', 2 => '2 ★', 3 => '3 ★', 4 => '4 ★', 5 => '5 ★']),
                 Filter::select('seller_id', 'Store', app(SellerRepositoryContract::class)->sellerOptions()),
                 Filter::dateRange('created_at', 'Written'),
             ])
             ->rowActions([RowAction::view('Open')])
             ->defaultSort('created_at', 'desc')
-            ->searchPlaceholder('Store, product, customer or text…')
+            ->searchPlaceholder('Store, item, order, booking, customer or text…')
             ->emptyMessage('No reviews match these filters.')
             ->exportAs('customer-reviews');
+    }
+
+    protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
+    {
+        if ($key === 'subject') {
+            $query->about((string) $value);
+        }
     }
 
     protected function handleRowAction(string $key, int $id): void

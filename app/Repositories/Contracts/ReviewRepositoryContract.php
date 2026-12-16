@@ -54,6 +54,9 @@ interface ReviewRepositoryContract
      */
     public function pendingQuery(int $customerId): Builder;
 
+    /** Completed bookings this customer has not reviewed yet, newest first. */
+    public function pendingBookingsQuery(int $customerId): Builder;
+
     /** IDOR-safe load for the edit modal. */
     public function findForCustomer(int $reviewId, int $customerId): ?Review;
 
@@ -65,11 +68,17 @@ interface ReviewRepositoryContract
     /** Whether this line already has a review, so submit cannot double up. */
     public function existsForOrderItem(int $customerId, int $orderId, int $itemId): bool;
 
-    /** One product's public reviews, newest first. Paginate the result. */
+    /** Whether this booking already has its one review. */
+    public function existsForBooking(int $bookingId): bool;
+
+    /** One product's or service's public reviews, newest first. Paginate the result. */
     public function publishedForItem(int $itemId): Builder;
 
     /** Every review, any status, for the admin queue. */
     public function moderationQuery(): Builder;
+
+    /** One store's public reviews, for its own panel. */
+    public function publishedForSeller(int $sellerId): Builder;
 
     public function findForModeration(int $reviewId): ?Review;
 

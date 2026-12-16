@@ -17,14 +17,13 @@ use Livewire\WithPagination;
 /**
  * Account → Reviews & Ratings (`zoone_one_customer_reviews_ratings.html`).
  *
- * Three tiles, the delivered lines still waiting for a review, and the
- * customer's own submitted reviews — every read from ReviewRepository with
- * Auth::id(). Writing goes through SubmitReviewAction and editing through
- * UpdateReviewAction, both behind the WritesAReview modal.
+ * Three tiles, the completed bookings and delivered lines still waiting for a
+ * review, and the customer's own submitted reviews — every read from
+ * ReviewRepository with Auth::id(). Writing goes through
+ * SubmitBookingReviewAction or SubmitReviewAction and editing through
+ * UpdateReviewAction, all behind the WritesAReview modal.
  *
- * Not built from the design: the Services / Products tabs and booking rows
- * (bookings do not exist yet — lane C adds booking_id to reviews when they
- * do), and a "Published" moderation state (nothing moderates a review).
+ * Not built from the design: the Services / Products tabs.
  */
 #[Layout('customer::layouts.app')]
 #[Title('Reviews & Ratings — ZOONE ONE')]
@@ -41,6 +40,7 @@ final class ReviewsRatings extends Component
     public function mount(): void
     {
         $this->perPage = 8;
+        $this->openLinkedBooking();
     }
 
     public function render(): View
@@ -54,6 +54,8 @@ final class ReviewsRatings extends Component
             'rows' => $this->pagedRows($config),
             'pending' => $reviews->pendingQuery($customerId)
                 ->paginate(self::PENDING_PER_PAGE, ['*'], 'pending'),
+            'pendingBookings' => $reviews->pendingBookingsQuery($customerId)
+                ->paginate(self::PENDING_PER_PAGE, ['*'], 'pendingBookings'),
             'given' => $reviews->ratingGivenByCustomer($customerId),
             'submittedCount' => $reviews->countForCustomer($customerId),
             'sorts' => $this->sortOptions($config, 'Newest first'),
@@ -77,6 +79,7 @@ final class ReviewsRatings extends Component
                 Column::text('item.name', 'Item'),
                 Column::text('seller.store_name', 'Store'),
                 Column::text('order.order_number', 'Order'),
+                Column::text('booking.reference', 'Booking'),
                 Column::number('rating', 'Rating')->sortable('reviews.rating'),
                 Column::text('body', 'Review'),
                 Column::dateTime('created_at', 'Written')->sortable('reviews.created_at'),

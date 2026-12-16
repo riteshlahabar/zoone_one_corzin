@@ -24,14 +24,20 @@
                     <div class="row g-3">
                         @foreach ([
                             'Customer' => $review->customer?->name ?? '—',
-                            'Order' => $review->order?->order_number ?? '—',
+                            $review->booking ? 'Booking' : 'Order' => $review->booking?->reference ?? $review->order?->order_number ?? '—',
                             'Decided by' => $review->moderatedBy?->name ?? ($review->status === ReviewStatus::Published ? 'Auto (4★ or more)' : '—'),
                             'Decided at' => $review->moderated_at ? IstDate::dateTime($review->moderated_at) : '—',
                             'Hide reason' => $review->hide_reason?->label() ?? '—',
                         ] as $label => $value)
                             <div class="col-md-4">
                                 <p class="f-light f-12 mb-1">{{ $label }}</p>
-                                <p class="mb-0 f-w-500">{{ $value }}</p>
+                                <p class="mb-0 f-w-500">
+                                    @if ($label === 'Booking')
+                                        <a href="{{ route('admin.booking.show', ['id' => $review->booking_id]) }}" wire:navigate>{{ $value }}</a>
+                                    @else
+                                        {{ $value }}
+                                    @endif
+                                </p>
                             </div>
                         @endforeach
                     </div>

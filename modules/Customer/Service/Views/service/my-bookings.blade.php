@@ -56,12 +56,13 @@
                                 <div class="price">{{ $booking->total_label }}<small>{{ $booking->paymentMethodLabel() }}</small></div>
                             </div>
                             <div class="bfoot">
-                                <span class="hint">{{ $booking->hasPendingReschedule() ? 'Reschedule requested · waiting for the provider.' : $booking->status->hint() }}</span>
+                                <span class="hint">{{ $booking->hasPendingReschedule() ? 'Reschedule requested · waiting for the provider.' : $booking->customerHint() }}</span>
                                 <div class="buttons">
                                     <a class="btn" href="{{ route('customer.booking', ['id' => $booking->id]) }}" wire:navigate>View details</a>
                                     @unless ($booking->status->isTerminal())
                                         <a class="btn primary" href="{{ route('customer.booking.tracking', ['id' => $booking->id]) }}" wire:navigate>Track booking</a>
                                     @endunless
+                                    @include('customer::service.booking-review-link', ['class' => 'btn orange'])
                                     @if ($gate->reschedule($booking)->allowed)
                                         <a class="btn orange" href="{{ route('customer.booking.manage', ['id' => $booking->id]) }}?do=reschedule" wire:navigate>Reschedule</a>
                                     @endif

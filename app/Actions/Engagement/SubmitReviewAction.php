@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace App\Actions\Engagement;
 
 use App\Enums\OrderStatus;
-use App\Enums\ReviewStatus;
 use App\Exceptions\ReviewBlockedException;
 use App\Models\Review;
 use App\Models\User;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
-use Illuminate\Database\UniqueConstraintViolationException;
 
 /**
  * Files one review against one delivered order line.
@@ -30,6 +28,7 @@ final class SubmitReviewAction
     public function __construct(
         private readonly OrderRepositoryContract $orders,
         private readonly ReviewRepositoryContract $reviews,
+        private readonly ReviewWriter $writer,
     ) {}
 
     public function handle(User $customer, int $orderId, int $itemId, int $rating, string $body): Review
@@ -47,21 +46,10 @@ final class SubmitReviewAction
             throw ReviewBlockedException::alreadyReviewed();
         }
 
-        $review = new Review(['rating' => $rating, 'body' => $body]);
-        $review->customer_id = $customerId;
-        $review->seller_id = (int) $order->seller_id;
-        $review->order_id = (int) $order->id;
-        $review->item_id = $itemId;
-        // 4★ and up go live at once; 1–3★ wait for an admin (decided 09-12-2026).
-        $review->status = ReviewStatus::forNewRating($rating);
-
-        try {
-            $review->save();
-        } catch (UniqueConstraintViolationException) {
-            // Two submits raced past the check above; the index held.
-            throw ReviewBlockedException::alreadyReviewed();
-        }
-
-        return $review;
+        return $this->writer->write($customer, [
+            'seller_id' => (int) $order->seller_id,
+            'item_id' => $itemId,
+            'order_id' => (int) $order->id,
+        ], $rating, $body, ReviewBlockedException::alreadyReviewed());
     }
 }

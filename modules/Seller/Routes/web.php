@@ -34,6 +34,7 @@ use Modules\Seller\Order\Livewire\OrderDetail;
 use Modules\Seller\Order\Livewire\RefundRequests;
 use Modules\Seller\Payout\Livewire\EarningsStatement;
 use Modules\Seller\Payout\Livewire\EarningsSummary;
+use Modules\Seller\Review\Livewire\ReviewList;
 use Modules\Seller\Shell\Livewire\Dashboard;
 use Modules\Seller\Store\Livewire\SalesCoverage;
 use Modules\Seller\Store\Livewire\StoreCreateForm;
@@ -203,6 +204,9 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
             Route::get('create', CouponForm::class)->name('create');
             Route::get('{id}/edit', CouponForm::class)->whereNumber('id')->name('edit');
         });
+
+        // Published reviews of the signed-in store, read-only. No {id}.
+        Route::get('reviews', ReviewList::class)->name('review.index');
 
         // The store's plan. No {id}: the store is CurrentStore, and a picked
         // plan is re-read as an active plan before anything is written.

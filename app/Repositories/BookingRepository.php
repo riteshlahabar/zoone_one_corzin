@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
 
 final class BookingRepository implements BookingRepositoryContract
 {
-    private const WITH = ['seller', 'service.category', 'package', 'events'];
+    private const WITH = ['seller', 'service.category', 'package', 'events', 'review'];
 
     public function earningsTotals(int $sellerId, ?\DateTimeInterface $from = null, ?\DateTimeInterface $to = null): EarningsTotals
     {
@@ -72,7 +72,7 @@ final class BookingRepository implements BookingRepositoryContract
 
     public function customerQuery(int $customerId, string $tab = 'all', string $sort = 'newest'): Builder
     {
-        $query = Booking::query()->forCustomer($customerId)->with(['seller', 'service']);
+        $query = Booking::query()->forCustomer($customerId)->with(['seller', 'service', 'review']);
 
         $this->applyCustomerTab($query, $tab);
 

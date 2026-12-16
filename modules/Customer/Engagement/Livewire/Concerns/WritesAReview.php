@@ -4,19 +4,22 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Engagement\Livewire\Concerns;
 
+use App\Actions\Engagement\SubmitBookingReviewAction;
 use App\Actions\Engagement\SubmitReviewAction;
 use App\Actions\Engagement\UpdateReviewAction;
 use App\Enums\ReviewStatus;
 use App\Exceptions\ReviewBlockedException;
+use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 
 /**
  * The write / edit review modal on Reviews & Ratings.
  *
  * The ids a submit acts on are #[Locked], so the browser cannot rewrite them
- * between opening the modal and saving it — and even so, SubmitReviewAction
- * re-resolves the order through the customer-scoped lookup, and an edit
+ * between opening the modal and saving it — and even so, the submit actions
+ * re-resolve the order or booking through the customer-scoped lookup, and an edit
  * re-loads the review through ReviewRepository::findForCustomer().
  */
 trait WritesAReview
@@ -30,6 +33,13 @@ trait WritesAReview
 
     #[Locked]
     public ?int $reviewItemId = null;
+
+    #[Locked]
+    public ?int $reviewBookingId = null;
+
+    /** My Bookings links here with ?booking=<id>; emptied once the form opened. */
+    #[Url(as: 'booking', except: '')]
+    public string $linkedBooking = '';
 
     #[Locked]
     public ?int $editingReviewId = null;
@@ -47,6 +57,39 @@ trait WritesAReview
         $this->reviewItemId = $itemId;
         $this->reviewSubject = mb_substr($subject, 0, 150);
         $this->modalOpen = true;
+    }
+
+    public function startBookingReview(int $bookingId): void
+    {
+        $this->resetReviewForm();
+        $booking = app(BookingRepositoryContract::class)->findForCustomer($bookingId, $this->customerId());
+
+        if ($booking?->review !== null) {
+            $this->editReview((int) $booking->review->id);
+
+            return;
+        }
+
+        if ($booking === null || ! $booking->awaitsReview()) {
+            $this->js("notify('That booking cannot be reviewed. Only completed bookings can be reviewed.')");
+
+            return;
+        }
+
+        $this->reviewBookingId = (int) $booking->id;
+        $this->reviewSubject = (string) $booking->service_name;
+        $this->modalOpen = true;
+    }
+
+    /** The address is the visitor's to type, so only a plain id is looked up. */
+    protected function openLinkedBooking(): void
+    {
+        $id = filter_var($this->linkedBooking, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $this->linkedBooking = '';
+
+        if ($id !== false) {
+            $this->startBookingReview($id);
+        }
     }
 
     public function editReview(int $reviewId): void
@@ -97,6 +140,13 @@ trait WritesAReview
 
     private function submitNew(): void
     {
+        if ($this->reviewBookingId !== null) {
+            app(SubmitBookingReviewAction::class)
+                ->handle($this->customer(), $this->reviewBookingId, $this->rating, trim($this->body));
+
+            return;
+        }
+
         if ($this->reviewOrderId === null || $this->reviewItemId === null) {
             throw ReviewBlockedException::notReviewable();
         }
@@ -148,6 +198,7 @@ trait WritesAReview
         $this->modalOpen = false;
         $this->reviewOrderId = null;
         $this->reviewItemId = null;
+        $this->reviewBookingId = null;
         $this->editingReviewId = null;
         $this->reviewSubject = '';
         $this->rating = 0;

@@ -138,10 +138,9 @@ final class BookingQuotationDisplaySmokeTest extends TestCase
             ->assertSee('Price on quotation')->assertDontSee(Money::fromPaise(0)->format());
     }
 
-    /** Reviews belong to delivered orders; no screen takes one for a booking. */
-    public function test_a_completed_booking_does_not_invite_a_review(): void
+    /** The invitation is on the customer's own booking (Booking::customerHint), never on a public page. */
+    public function test_a_public_service_page_does_not_invite_a_visitor_to_book_and_review(): void
     {
-        $this->assertStringNotContainsString('experience', BookingStatus::Completed->hint());
         $this->get(route('customer.services.show', ['id' => $this->service->id, 'tab' => 'reviews']))
             ->assertOk()->assertDontSee('book and review');
     }

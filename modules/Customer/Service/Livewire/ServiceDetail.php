@@ -8,7 +8,6 @@ use App\Actions\Booking\SendEnquiryAction;
 use App\Booking\SlotCalendar;
 use App\Exceptions\BookingBlockedException;
 use App\Repositories\Contracts\EnquiryRepositoryContract;
-use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Serviceability\ServiceabilityChecker;
 use App\Support\CustomerLocation;
@@ -19,6 +18,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Modules\Customer\Catalog\Livewire\Concerns\ShowsReviews;
 use Modules\Customer\Service\Support\BookingDraft;
 
 /**
@@ -35,6 +35,7 @@ final class ServiceDetail extends Component
 {
     use Concerns\ReportsBookingErrors;
     use Concerns\ResolvesPublicService;
+    use ShowsReviews;
 
     public int $serviceId;
 
@@ -186,18 +187,19 @@ final class ServiceDetail extends Component
         $this->enquirySent = true;
     }
 
-    public function render(ServiceRepositoryContract $services, ReviewRepositoryContract $reviews, SlotCalendar $calendar): View
+    public function render(ServiceRepositoryContract $services, SlotCalendar $calendar): View
     {
         $service = $this->service();
         $package = $service->packages->firstWhere('id', $this->packageId) ?? $service->packages->first();
         $day = $this->validDate();
+        $reviewData = $this->reviewData($service);
 
         return view('customer::service.detail', [
             'service' => $service,
             'package' => $package,
             'timeSlots' => $day === null ? [] : $calendar->slotsOn((int) $service->seller_id, $day, (int) $package->duration_max_minutes),
-            'rating' => $reviews->ratingForSeller((int) $service->seller_id),
-            'reviews' => $services->recentReviewsForSeller((int) $service->seller_id),
+            ...$reviewData,
+            'rating' => $reviewData['storeRating'],
             'related' => $services->relatedServices($service),
             'minDate' => IstDate::today()->format('Y-m-d'),
             'maxDate' => IstDate::today()->addDays(SlotCalendar::HORIZON_DAYS)->format('Y-m-d'),
