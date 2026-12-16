@@ -5,9 +5,9 @@
     {{-- Where the store stands today --}}
     <div class="row g-3">
         <div class="col-12">
-            <div class="card zo-subs-hero {{ $running ? 'is-on' : 'is-off' }}">
+            <div class="card panel-hero zo-subs-hero {{ $running ? 'is-on' : 'is-off' }}">
                 <div class="card-body d-flex flex-wrap align-items-center gap-4">
-                    <div class="zo-subs-hero-icon">
+                    <div class="panel-hero-icon">
                         <i class="fa-solid {{ $running ? 'fa-crown' : 'fa-lock' }}" aria-hidden="true"></i>
                     </div>
                     <div class="flex-grow-1">
@@ -101,7 +101,7 @@
             </div>
         @empty
             <div class="col-12">
-                <div class="card"><div class="card-body text-center f-light">No plans are on offer right now.</div></div>
+                <div class="card"><div class="card-body panel-empty">No plans are on offer right now.</div></div>
             </div>
         @endforelse
     </div>
@@ -198,17 +198,13 @@
         @endscript
     @endif
     <style>
-        .zo-subs-hero{border:0;color:#fff;overflow:hidden}
-        .zo-subs-hero.is-on{background:linear-gradient(120deg,#7366ff 0%,#40b8f5 100%)}
-        .zo-subs-hero.is-off{background:linear-gradient(120deg,#2c323f 0%,#7366ff 100%)}
         .zo-subs-hero h3,.zo-subs-hero p,.zo-subs-hero .f-light{color:#fff!important}
-        .zo-subs-hero-icon{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-size:26px;background:rgba(255,255,255,.18)}
         .zo-subs-pending{background:rgba(255,255,255,.95);border-radius:12px;padding:12px 16px}
         .zo-subs-pending p{color:#2c323f!important}
         .zo-plan{border:1px solid rgba(115,102,255,.15);transition:transform .15s ease,box-shadow .15s ease}
         .zo-plan:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(115,102,255,.15)}
-        .zo-plan.is-selected{border:2px solid #7366ff}
-        .zo-plan-price{font-size:28px;font-weight:700;color:#7366ff}
+        .zo-plan.is-selected{border:2px solid var(--theme-default)}
+        .zo-plan-price{font-size:28px;font-weight:700;color:var(--theme-default)}
         .zo-plan-desc{white-space:pre-line}
     </style>
 </div>

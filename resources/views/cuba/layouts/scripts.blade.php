@@ -19,4 +19,4 @@
      at the bottom corner — layout and settings — that let anyone repaint the
      panel from the browser. The panel has one look, set in code. --}}
 {{-- CRUD kit: first-invalid-field focus, confirm modal, re-init after Livewire swaps --}}
-<script src="{{ asset('assets/js/zooneone-crud.js') }}"></script>
+<script src="{{ asset('assets/js/zooneone-crud.js') }}?v={{ filemtime(public_path('assets/js/zooneone-crud.js')) }}"></script>

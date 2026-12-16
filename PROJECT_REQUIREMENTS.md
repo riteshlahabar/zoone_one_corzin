@@ -6420,3 +6420,4 @@ Cannot be fully tested yet: real Razorpay (keys), real email (SMTP), SMS OTP (pr
 
 - 16-12-2026: admin vendor creation (Add Vendor, point 62) is disabled at the owner's request; its menu entry, button and route are commented out, the code is kept. Vendors register at `/seller/register`.
 - 16-12-2026: the admin dashboard's "Newly registered vendors" card lists the 5 newest seller accounts waiting for approval, with or without a store; a vendor leaves it once approved or rejected. The vendor tiles now count seller accounts, so "Pending approvals" matches the Pending Approvals list.
+- 16-12-2026: every Admin and Seller panel screen shares one look: summary figures use the `<x-panel.stat-card>` component; cards, tables, badges and buttons are coloured in `public/assets/css/zooneone-panel.css`. Status colours stay on the enums.

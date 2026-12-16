@@ -73,7 +73,7 @@ class ReportsOverview extends Component
                     'hint' => $this->change($totals->commission->toPaise(), $previous->commission->toPaise())],
                 ['label' => 'Subscription revenue', 'value' => Money::fromPaise($subTotals['revenuePaise'])->format(), 'icon' => 'fa-crown', 'tone' => 'warning',
                     'hint' => $subTotals['running'].' plans running now'],
-                ['label' => 'Delivered orders', 'value' => number_format($totals->orders), 'icon' => 'fa-bag-shopping', 'tone' => 'secondary',
+                ['label' => 'Delivered orders', 'value' => number_format($totals->orders), 'icon' => 'fa-bag-shopping', 'tone' => 'pink',
                     'hint' => $this->change($totals->orders, $previous->orders)],
                 ['label' => 'Average order value', 'value' => $totals->averageOrderValue()->format(), 'icon' => 'fa-scale-balanced', 'tone' => 'dark'],
                 ['label' => 'Buyers', 'value' => number_format($customers['buyers']), 'icon' => 'fa-users', 'tone' => 'danger',

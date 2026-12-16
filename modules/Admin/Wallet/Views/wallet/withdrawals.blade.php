@@ -4,6 +4,14 @@
         @include('cuba.layouts.flash')
 
         @if ($deciding)
+            <h6 class="mb-2">{{ $deciding->seller->store_name }} wallet</h6>
+            <div class="statgrid">
+                <x-panel.stat-card label="Wallet balance" :value="$summary->balance->format()" icon="fa-wallet" tone="primary" />
+                <x-panel.stat-card label="Available" :value="$summary->available()->format()" icon="fa-circle-check" tone="success" />
+                <x-panel.stat-card label="On hold" :value="$summary->onHold->format()" icon="fa-hourglass-half" tone="warning" />
+                <x-panel.stat-card label="Pending withdrawals" :value="$summary->pendingWithdrawals->format()" icon="fa-money-bill-transfer" tone="info" />
+                <x-panel.stat-card label="Pending settlements" :value="$summary->pendingSettlements->format()" icon="fa-building-columns" tone="secondary" />
+            </div>
             <div class="row">
                 <div class="col-xl-7">
                     <div class="card">
@@ -30,13 +38,6 @@
                             @else
                                 <p class="txt-danger">This store has no bank details on file.</p>
                             @endif
-
-                            <p class="f-light f-12 mb-3">
-                                Wallet balance {{ $summary->balance->format() }} · on hold
-                                {{ $summary->onHold->format() }} · available {{ $summary->available()->format() }} · pending withdrawals
-                                {{ $summary->pendingWithdrawals->format() }} · pending settlements
-                                {{ $summary->pendingSettlements->format() }}
-                            </p>
 
                             @if ($deciding->status->isPending())
                                 <div class="row g-3">

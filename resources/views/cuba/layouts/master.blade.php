@@ -4,6 +4,8 @@
 <head>
     @include('cuba.layouts.head')
     @include('cuba.layouts.css')
+    {{-- The shared panel look: stat cards, tables, badges, buttons. Both panels, never the guest screens. --}}
+    <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-panel.css') }}?v={{ filemtime(public_path('assets/css/zooneone-panel.css')) }}">
     @stack('styles')
 </head>
 

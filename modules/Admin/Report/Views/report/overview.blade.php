@@ -30,8 +30,8 @@
                 <div class="card-header pb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <h5 class="mb-0 zo-panel-title">Daily trend</h5>
                     <div class="zo-legend f-12 f-light d-flex gap-3">
-                        <span><i style="background:#7366ff"></i>GMV</span>
-                        <span><i style="background:#54ba4a"></i>Platform revenue</span>
+                        <span><i style="background:#6558f0"></i>GMV</span>
+                        <span><i style="background:#3d9a34"></i>Platform revenue</span>
                     </div>
                 </div>
                 <div class="card-body">
@@ -79,7 +79,7 @@
                                 </div>
                             </div>
                         @empty
-                            <p class="f-light mb-0 text-center py-4">Nothing delivered in this window yet.</p>
+                            <p class="panel-empty mb-0">Nothing delivered in this window yet.</p>
                         @endforelse
                     </div>
                 </div>
@@ -88,22 +88,11 @@
     </div>
 
     <h5 class="mt-4 mb-3 zo-panel-title">All reports</h5>
-    <div class="row g-3">
+    <div class="statgrid">
         @foreach (\Modules\Admin\Report\ReportCatalog::all() as $report)
             @continue($report['key'] === 'overview')
-            <div class="col-xl-4 col-md-6">
-                <a href="{{ route($report['route']) }}" class="text-decoration-none" wire:navigate>
-                    <div class="card h-100 zo-report-card">
-                        <div class="card-body d-flex gap-3 align-items-start zo-tone-{{ $report['tone'] }}">
-                            <div class="zo-kpi-icon"><i class="fa-solid {{ $report['icon'] }}" aria-hidden="true"></i></div>
-                            <div>
-                                <h6 class="mb-1">{{ $report['label'] }}</h6>
-                                <p class="f-light mb-0 f-13">{{ $report['about'] }}</p>
-                            </div>
-                        </div>
-                    </div>
-                </a>
-            </div>
+            <x-panel.link-card :title="$report['label']" :about="$report['about']" :icon="$report['icon']"
+                :href="route($report['route'])" :tone="$report['tone']" />
         @endforeach
     </div>
 </div>

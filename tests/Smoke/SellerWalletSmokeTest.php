@@ -50,6 +50,24 @@ final class SellerWalletSmokeTest extends TestCase
         }
     }
 
+    /** The shared stat card (x-panel.stat-card) and its stylesheet: wallet, All Stores and dashboard. */
+    public function test_the_shared_stat_card_renders_on_the_seller_screens(): void
+    {
+        $this->creditWallet(123456700);
+        $this->actingAs($this->owner);
+
+        $this->get(route('seller.wallet.index'))->assertOk()
+            ->assertSee('assets/css/zooneone-panel.css?v=', false)
+            ->assertSeeInOrder(['statcard tone-success', 'Available to withdraw', '₹12,34,567.00', 'statcard tone-warning', 'On hold', 'statcard tone-info', 'Pending payouts'], false);
+
+        $this->get(route('seller.stores.index'))->assertOk()
+            ->assertSeeInOrder(['data-stat-card', 'Wallet balance across all stores', '₹12,34,567.00'], false);
+
+        $this->get(route('seller.dashboard'))->assertOk()
+            ->assertSee('assets/css/zooneone-panel.css?v=', false)
+            ->assertSeeInOrder(['data-stat-card', 'Waiting on you', 'data-stat-card', 'Trading right now', 'Earned this month'], false);
+    }
+
     /** COD: the store holds the cash, so it owes ZooneOne the commission — once. */
     public function test_a_cod_delivery_debits_the_commission_once(): void
     {

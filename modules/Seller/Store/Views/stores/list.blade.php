@@ -10,14 +10,18 @@
         </div>
     @endunless
 
+    @if ($rows->isNotEmpty())
+        <div class="statgrid">
+            <x-panel.stat-card label="Wallet balance across all stores" :value="$walletTotal->format()" icon="fa-wallet"
+                tone="success" hint="read-only total; each store has its own wallet and settlements" data-wallet-total />
+        </div>
+    @endif
+
     <div class="card">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
                 <h4 class="mb-0">All stores</h4>
                 <p class="f-light mb-0">One login for every store. Commission is set by ZooneOne.</p>
-                @if ($rows->isNotEmpty())
-                    <p class="mb-0 mt-1" data-wallet-total>Wallet balance across all stores: <strong>{{ $walletTotal->format() }}</strong> <span class="f-light f-12">(read-only total; each store has its own wallet and settlements)</span></p>
-                @endif
             </div>
             @if ($mayCreate)
                 <a class="btn btn-primary" href="{{ route('seller.stores.create') }}"><i class="fa-solid fa-plus me-1"></i> Add Store</a>
@@ -62,17 +66,19 @@
                             <td>
                                 <span class="badge badge-light-{{ $store->is_published ? 'success' : 'secondary' }}">{{ $store->is_published ? 'Published' : 'Unpublished' }}</span>
                             </td>
-                            <td class="text-end text-nowrap">
-                                <a class="btn btn-xs btn-outline-info" href="{{ route('seller.stores.show', ['id' => $store->id]) }}" title="View">View</a>
-                                <button type="button" class="btn btn-xs btn-outline-primary" wire:click="openStore({{ $store->id }}, 'edit')">Edit</button>
-                                <button type="button" class="btn btn-xs btn-outline-secondary" wire:click="openStore({{ $store->id }}, 'listings')">Manage Listings</button>
-                                <a class="btn btn-xs btn-{{ $store->is_published ? 'outline-warning' : 'success' }}" href="{{ route('seller.stores.show', ['id' => $store->id]) }}#publish">
-                                    {{ $store->is_published ? 'Unpublish' : 'Publish' }}
-                                </a>
+                            <td>
+                                <div class="panel-row-buttons">
+                                    <a class="btn btn-xs btn-outline-info" href="{{ route('seller.stores.show', ['id' => $store->id]) }}" title="View">View</a>
+                                    <button type="button" class="btn btn-xs btn-outline-primary" wire:click="openStore({{ $store->id }}, 'edit')">Edit</button>
+                                    <button type="button" class="btn btn-xs btn-outline-secondary" wire:click="openStore({{ $store->id }}, 'listings')">Manage Listings</button>
+                                    <a class="btn btn-xs btn-{{ $store->is_published ? 'outline-warning' : 'success' }}" href="{{ route('seller.stores.show', ['id' => $store->id]) }}#publish">
+                                        {{ $store->is_published ? 'Unpublish' : 'Publish' }}
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="9" class="text-center py-4 f-light">You have no stores yet.{{ $mayCreate ? ' Add your first store to start selling.' : '' }}</td></tr>
+                        <tr><td colspan="9" class="f-light">You have no stores yet.{{ $mayCreate ? ' Add your first store to start selling.' : '' }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

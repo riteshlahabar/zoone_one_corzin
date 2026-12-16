@@ -1,0 +1,246 @@
+/* The look shared by every Admin and Seller panel screen, on top of Cuba.
+   Loaded by cuba.layouts.master only, so sign-in and the storefront never see it.
+   Tones are Cuba's palette: --tone is for icons and borders (3:1 on white),
+   --tone-text is the same hue dark enough for text (4.5:1), --tone-soft a tint. */
+
+/* --- Tones --------------------------------------------------------------- */
+:root {
+    --theme-default: #6558f0; /* Cuba's #7366ff, darkened until white text on it reads */
+    --panel-muted: #5c5c73;
+    --panel-head: rgba(115, 102, 255, .11);
+    --panel-head-text: #35325f;
+    --panel-line: #e5e4f5;
+}
+
+.tone-primary, .badge-light-primary { --tone: #6558f0; --tone-soft: rgba(115, 102, 255, .14); --tone-text: #5546d6; }
+.tone-info, .badge-light-info { --tone: #0f86c9; --tone-soft: rgba(64, 184, 245, .16); --tone-text: #0a5f8f; }
+.tone-success, .badge-light-success { --tone: #3d9a34; --tone-soft: rgba(101, 193, 92, .17); --tone-text: #256b1f; }
+.tone-warning, .badge-light-warning { --tone: #c77700; --tone-soft: rgba(255, 184, 41, .2); --tone-text: #8a5200; }
+.tone-danger, .badge-light-danger { --tone: #e03e31; --tone-soft: rgba(252, 68, 56, .13); --tone-text: #b92318; }
+.tone-pink { --tone: #d6336c; --tone-soft: rgba(247, 49, 100, .12); --tone-text: #a91e50; }
+.tone-secondary, .badge-light-secondary, .badge-light-light { --tone: #5b6075; --tone-soft: rgba(91, 96, 117, .13); --tone-text: #4b5063; }
+.tone-dark, .badge-light-dark { --tone: #2c323f; --tone-soft: rgba(44, 50, 63, .13); --tone-text: #2c323f; }
+
+body.dark-only {
+    --panel-muted: rgba(255, 255, 255, .72);
+    --panel-head: rgba(115, 102, 255, .24);
+    --panel-head-text: #e4e2ff;
+    --panel-line: #374558;
+}
+
+body.dark-only :is(.tone-primary, .badge-light-primary) { --tone-text: #b3aaff; }
+body.dark-only :is(.tone-info, .badge-light-info) { --tone-text: #82d0fa; }
+body.dark-only :is(.tone-success, .badge-light-success) { --tone-text: #8ddb85; }
+body.dark-only :is(.tone-warning, .badge-light-warning) { --tone-text: #ffc85c; }
+body.dark-only :is(.tone-danger, .badge-light-danger) { --tone-text: #ff9c94; }
+body.dark-only .tone-pink { --tone-text: #ff9dbb; }
+body.dark-only :is(.tone-secondary, .badge-light-secondary, .badge-light-light) { --tone-text: #c3c6d4; }
+body.dark-only :is(.tone-dark, .badge-light-dark) { --tone: #4b5468; --tone-soft: rgba(255, 255, 255, .1); --tone-text: #d5d8e2; }
+
+/* --- Stat cards and link cards ------------------------------------------- */
+.statgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+@media (min-width: 1200px) {
+    /* Five and six cards sit three to a row, so none is left alone. */
+    .statgrid:has(> :nth-child(5):last-child),
+    .statgrid:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* Beside a side panel three cards do not fit a row: the last takes a full one. */
+.col-xl-8 .statgrid > :nth-child(3):last-child { grid-column: 1 / -1; }
+
+.statcard.card, .linkcard.card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    height: 100%;
+    margin: 0 !important; /* Cuba adds one on phones, which stretched the row */
+    padding: 18px 16px;
+    border: 0;
+    border-left: 4px solid var(--tone);
+    text-align: left;
+    text-decoration: none;
+    color: inherit;
+    background: linear-gradient(135deg, var(--tone-soft) 0%, transparent 70%), var(--white, #fff);
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.linkcard.card { align-items: flex-start; border-left: 0; background: var(--white, #fff); }
+
+:is(a, button).statcard:hover, .linkcard:hover { transform: translateY(-3px); box-shadow: 0 10px 24px var(--tone-soft); }
+:is(a, button).statcard:focus-visible, .linkcard:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+.statcard[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--tone); }
+
+.staticon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    font-size: 19px;
+    color: #fff;
+    background: var(--tone);
+}
+
+.statbody { display: block; min-width: 0; flex: 1 1 auto; }
+.statbody > span { display: block; }
+.statlabel { font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--panel-muted); }
+.statvalue { margin-top: 2px; font-size: 20px; font-weight: 600; line-height: 1.3; letter-spacing: 0; overflow-wrap: anywhere; color: var(--tone-text); }
+.statvalue.is-long { font-size: 17px; }
+.statvalue.is-longer { font-size: 15px; }
+.stathint { margin-top: 4px; font-size: 12px; line-height: 1.45; color: var(--panel-muted); }
+.statside { flex: none; margin-left: auto; }
+.linktitle { font-size: 15px; font-weight: 600; color: var(--panel-head-text); }
+
+/* --- Banner at the top of a screen ---------------------------------------- */
+.panel-hero.card { border: 0; color: #fff; background: linear-gradient(120deg, #5b4ce0 0%, #1b6aa5 100%); }
+.panel-hero.is-off { background: linear-gradient(120deg, #2c323f 0%, #5b4ce0 100%); }
+.panel-hero :is(h3, h4) { color: #fff; }
+.panel-hero .panel-hero-sub { color: rgba(255, 255, 255, .9); }
+
+.panel-hero-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 60px;
+    height: 60px;
+    border-radius: 18px;
+    font-size: 24px;
+    background: rgba(255, 255, 255, .18);
+}
+
+/* --- Cards: one accent bar at the edge of the header ----------------------- */
+.page-body .card > .card-header { padding: 16px 20px; background: linear-gradient(90deg, rgba(115, 102, 255, .07), transparent 60%); border-bottom: 1px solid var(--panel-line); }
+.page-body .card > .card-header.pb-0 { padding-bottom: 14px !important; }
+.page-body .card > .card-header::before { content: ""; position: absolute; left: 0; top: 18px; width: 4px; height: 24px; border-radius: 0 4px 4px 0; background: var(--theme-default); }
+.page-body .card > .card-footer { border-top: 1px solid var(--panel-line); }
+
+/* --- Tables ---------------------------------------------------------------- */
+.page-body .table > thead > tr > th,
+.page-body .table > thead.table-light > tr > th {
+    --bs-table-bg: transparent;
+    padding-top: 12px;
+    padding-bottom: 12px;
+    vertical-align: middle;
+    font-weight: 600;
+    color: var(--panel-head-text) !important;
+    background-color: var(--panel-head) !important;
+    border-bottom: 2px solid rgba(115, 102, 255, .35);
+    box-shadow: none;
+}
+
+.page-body .table > thead > tr > th:first-child { border-top-left-radius: 8px; }
+.page-body .table > thead > tr > th:last-child { border-top-right-radius: 8px; }
+.page-body .table > thead .btn-link { color: inherit !important; font-weight: 600 !important; }
+.page-body .table-hover > tbody > tr:hover > * { --bs-table-bg-state: rgba(115, 102, 255, .05); }
+.page-body .table td:is(.crud-date, .crud-datetime) { min-width: 112px; }
+.page-body .table td.crud-money { white-space: nowrap; }
+.page-body .table td.text-end { font-variant-numeric: tabular-nums; }
+
+/* An empty table, or .panel-empty outside one: an icon over the message. */
+.page-body tbody > tr:only-child > td.f-light[colspan]:only-child { padding: 28px 16px; text-align: center; }
+
+.page-body tbody > tr:only-child > td.f-light[colspan]:only-child::before,
+.panel-empty::before {
+    content: "\f01c";
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 10px;
+    border-radius: 50%;
+    font: 900 20px/1 "Font Awesome 6 Free";
+    color: var(--theme-default);
+    background: var(--panel-head);
+}
+
+.panel-empty { padding: 24px 16px; text-align: center; color: var(--panel-muted); }
+body.dark-only :is(.panel-empty, td.f-light[colspan])::before { color: #b3aaff !important; }
+
+/* --- Badges: the enum names the colour, this makes it readable -------------- */
+.badge[class*="badge-light-"] { padding: 5px 9px; font-weight: 600; color: var(--tone-text) !important; background-color: var(--tone-soft) !important; }
+
+/* --- Buttons --------------------------------------------------------------- */
+.btn-success, .btn-success:is(:hover, :focus, :disabled, .disabled) { color: #fff !important; background-color: #2e7d32 !important; border-color: #2e7d32 !important; }
+.btn-danger, .btn-danger:is(:hover, :focus, :disabled, .disabled) { color: #fff !important; background-color: #d93025 !important; border-color: #d93025 !important; }
+.btn-warning, .btn-warning:is(:hover, :focus, :active, :disabled, .disabled) { color: #3b2a00 !important; background-color: #ffb829 !important; border-color: #ffb829 !important; }
+.btn-info, .btn-info:is(:hover, :focus, :disabled, .disabled) { background-color: #0b79b7 !important; border-color: #0b79b7 !important; }
+:is(.btn-primary, .btn-success, .btn-danger, .btn-info):hover { filter: brightness(.93); }
+
+.btn-outline-primary { --line: #5a4ce6; }
+.btn-outline-secondary { --line: #5b6075; }
+.btn-outline-success { --line: #2e7d32; }
+.btn-outline-danger { --line: #d93025; }
+.btn-outline-info { --line: #0b79b7; }
+.btn-outline-warning { --line: #8a5200; }
+.btn[class*="btn-outline-"]:not(.btn-outline-light) { color: var(--line); border-color: var(--line); background-color: transparent; }
+.btn[class*="btn-outline-"]:not(.btn-outline-light):is(:hover, :active, .show) { color: #fff !important; border-color: var(--line) !important; background-color: var(--line) !important; }
+.btn-light { color: #3d3a66 !important; background-color: rgba(115, 102, 255, .1) !important; border-color: rgba(115, 102, 255, .18) !important; }
+.crud-filters .btn { min-height: 38px; }
+.btn .f-light { color: inherit !important; }
+
+/* Row buttons with words on them wrap onto a second line before the table scrolls. */
+.panel-row-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; min-width: 140px; }
+
+/* A stack of full-width links: long text wraps inside the card instead of pushing out of it. */
+.panel-linklist { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
+.panel-linklist .btn { gap: 12px; padding: 8px 14px; white-space: normal; text-align: left; }
+.panel-linklist .btn > :last-child { text-align: right; }
+
+/* A period switch shares the width of a phone instead of running off it. */
+@media (max-width: 575.98px) {
+    .page-body .btn-group[role="group"] { display: flex; flex-wrap: wrap; row-gap: 4px; width: 100%; }
+    .page-body .btn-group[role="group"] > .btn { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; letter-spacing: 0; }
+}
+
+/* --- Text, alerts and modals ------------------------------------------------ */
+.page-wrapper .f-light { color: var(--panel-muted) !important; }
+:is(.txt-success, .font-success, .text-success) { color: #256b1f !important; }
+:is(.txt-danger, .font-danger, .text-danger) { color: #c62a1f !important; }
+:is(.txt-warning, .font-warning, .text-warning) { color: #8a5200 !important; }
+:is(.txt-info, .font-info, .text-info) { color: #0a5f8f !important; }
+.text-primary { color: var(--theme-default) !important; }
+.alert-success.dark { background-color: #2e7d32; border-color: #2e7d32; }
+.alert-danger.dark { background-color: #c62f25; border-color: #c62f25; }
+.alert-primary.dark { background-color: #6558f0; border-color: #6558f0; }
+.alert-warning.dark, .alert-warning.dark :is(p, a:not(.btn)) { color: #3b2a00; }
+.modal-content { border: 0; border-radius: 14px; overflow: hidden; }
+.modal-header { border-bottom: 1px solid var(--panel-line); border-top: 4px solid var(--theme-default); background: rgba(115, 102, 255, .07); }
+
+/* --- Dark mode -------------------------------------------------------------- */
+body.dark-only .btn-outline-primary { --line: #b3aaff; }
+body.dark-only .btn-outline-secondary { --line: #c3c6d4; }
+body.dark-only .btn-outline-success { --line: #8ddb85; }
+body.dark-only .btn-outline-danger { --line: #ff9c94; }
+body.dark-only .btn-outline-info { --line: #82d0fa; }
+body.dark-only .btn-outline-warning { --line: #ffc85c; }
+body.dark-only .btn[class*="btn-outline-"]:not(.btn-outline-light):is(:hover, :active, .show) { color: #1d1e26 !important; }
+body.dark-only .btn-light { color: #e4e2ff !important; background-color: rgba(115, 102, 255, .26) !important; }
+body.dark-only :is(.txt-success, .font-success, .text-success) { color: #8ddb85 !important; }
+body.dark-only :is(.txt-danger, .font-danger, .text-danger) { color: #ff9c94 !important; }
+body.dark-only :is(.txt-warning, .font-warning, .text-warning) { color: #ffc85c !important; }
+body.dark-only :is(.txt-info, .font-info, .text-info) { color: #82d0fa !important; }
+body.dark-only .breadcrumb-item.active { color: #b3aaff !important; }
+body.dark-only .btn:disabled { color: #c3c6d4 !important; }
+body.dark-only :is(.txt-primary, .font-primary, .text-primary:not(.btn), .page-body a:not(.btn, .card, .zo-report-tab)) { color: #b3aaff !important; }
+
+/* --- Readable text where Cuba is too pale ------------------------------------ */
+.statcard a:not(.btn) { font-size: 12px; letter-spacing: 0; color: var(--tone-text) !important; text-decoration: underline; }
+.panel-hero .btn-outline-light { color: #fff !important; border-color: rgba(255, 255, 255, .7) !important; background-color: transparent !important; }
+.panel-hero .btn-outline-light:hover { background-color: rgba(255, 255, 255, .18) !important; }
+.panel-hero .zo-report-window { color: #fff; background: rgba(0, 0, 0, .18); }
+.page-header .profile-media p, .sidebar-wrapper .sidebar-main-title h6 { color: var(--panel-muted) !important; }
+.sidebar-wrapper .sidebar-link:not(.active) span:not(.badge), .sidebar-wrapper .sidebar-submenu a:not(.active) { color: var(--panel-muted) !important; }
+.sidebar-wrapper .sidebar-link.active span:not(.badge), .sidebar-wrapper .sidebar-submenu a.active { color: #5546d6 !important; }
+body.dark-only .sidebar-wrapper :is(.sidebar-link.active span:not(.badge), .sidebar-submenu a.active) { color: #b3aaff !important; }
+/* Cuba's light alerts stay light in dark mode, so their text stays dark. */
+body.dark-only .alert[class*="alert-light-"] :is(*, .f-light):not(.btn, .btn *, .badge) { color: #2c323f !important; }
+body.dark-only .alert[class*="alert-light-"] { color: #2c323f !important; }

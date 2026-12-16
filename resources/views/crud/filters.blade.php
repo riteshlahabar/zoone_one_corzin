@@ -1,9 +1,9 @@
 {{-- Search box plus one control per declared filter. --}}
-<div class="row g-2 align-items-end mb-3">
+<div class="row g-2 align-items-end mb-3 crud-filters">
     <div class="col-md-4">
         <label class="form-label f-light f-12 mb-1">Search</label>
         <div class="input-group">
-            <span class="input-group-text"><i data-feather="search" class="icon-14"></i></span>
+            <span class="input-group-text"><i class="fa-solid fa-magnifying-glass f-12" aria-hidden="true"></i></span>
             <input type="search" class="form-control" wire:model.live.debounce.400ms="search"
                 placeholder="{{ $config->searchPlaceholder }}">
         </div>

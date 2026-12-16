@@ -27,21 +27,12 @@
                     </div>
 
                     <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-4">
-                                <p class="f-light f-12 mb-1">Orders placed</p>
-                                <h5 class="mb-0">{{ $rows->total() }}</h5>
-                            </div>
-                            <div class="col-md-4">
-                                <p class="f-light f-12 mb-1">Addresses on file</p>
-                                <h5 class="mb-0">{{ $customer->addresses()->count() }}</h5>
-                            </div>
-                            <div class="col-md-4">
-                                <p class="f-light f-12 mb-1">Email verified</p>
-                                <h5 class="mb-0">
-                                    {{ $customer->email_verified_at ? IstDate::date($customer->email_verified_at) : 'No' }}
-                                </h5>
-                            </div>
+                        <div class="statgrid mb-0">
+                            <x-panel.stat-card label="Orders placed" :value="$rows->total()" icon="fa-bag-shopping" tone="primary" />
+                            <x-panel.stat-card label="Addresses on file" :value="$customer->addresses()->count()" icon="fa-location-dot" tone="info" />
+                            <x-panel.stat-card label="Email verified" icon="fa-envelope-circle-check"
+                                :value="$customer->email_verified_at ? IstDate::date($customer->email_verified_at) : 'No'"
+                                :tone="$customer->email_verified_at ? 'success' : 'warning'" />
                         </div>
                     </div>
                 </div>

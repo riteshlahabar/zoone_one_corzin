@@ -10,10 +10,7 @@
     </div>
     <div class="card-body">
         @if ($recentOrders->isEmpty())
-            <div class="text-center py-4">
-                <i class="fa-solid fa-box-open f-28 f-light d-block mb-2" aria-hidden="true"></i>
-                <p class="mb-0 f-light">No orders yet. New orders appear here as soon as they are placed.</p>
-            </div>
+            <div class="panel-empty">No orders yet. New orders appear here as soon as they are placed.</div>
         @else
             <div class="table-responsive">
                 <table class="table table-hover mb-0">
