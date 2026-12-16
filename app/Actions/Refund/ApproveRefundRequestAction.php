@@ -10,6 +10,7 @@ use App\Enums\RefundRequestStatus;
 use App\Exceptions\OrderTransitionDeniedException;
 use App\Exceptions\PaymentFailedException;
 use App\Exceptions\RefundBlockedException;
+use App\Models\Order;
 use App\Models\RefundRequest;
 use App\Models\User;
 use App\Support\IstDate;
@@ -37,6 +38,18 @@ final class ApproveRefundRequestAction
     public function __construct(private readonly RefundOrderAction $refundOrder) {}
 
     /**
+     * The single amount an order paid online can be refunded: the whole
+     * payment. Null for a cash order, where any amount up to the total may be
+     * approved. The review screen reads it too, so it states this same rule.
+     */
+    public function onlyAmountFor(Order $order): ?Money
+    {
+        $payment = $order->capturedPayment()->first();
+
+        return $payment === null ? null : Money::fromPaise((int) $payment->amount_paise);
+    }
+
+    /**
      * @throws RefundBlockedException
      * @throws OrderTransitionDeniedException
      * @throws PaymentFailedException
@@ -61,9 +74,9 @@ final class ApproveRefundRequestAction
                 throw RefundBlockedException::alreadySettled();
             }
 
-            $payment = $order->capturedPayment()->first();
+            $onlyAmount = $this->onlyAmountFor($order);
 
-            if ($payment !== null && $paise !== (int) $payment->amount_paise) {
+            if ($onlyAmount !== null && $paise !== $onlyAmount->toPaise()) {
                 throw RefundBlockedException::partialOnlinePayment();
             }
 

@@ -111,7 +111,10 @@ class RefundRequestReview extends Component
     {
         $request = $this->requestOrFail();
 
-        return view('admin::refund.show', ['request' => $request])->layoutData([
+        return view('admin::refund.show', [
+            'request' => $request,
+            'onlyAmount' => app(ApproveRefundRequestAction::class)->onlyAmountFor($request->order),
+        ])->layoutData([
             'pageTitle' => 'Refund request',
             'breadcrumbs' => [
                 ['label' => 'Refund requests', 'route' => 'admin.refund.index'],
@@ -149,15 +152,32 @@ class RefundRequestReview extends Component
             $action();
             session()->flash('success', $success);
         } catch (RefundBlockedException|OrderTransitionDeniedException|PaymentFailedException $e) {
+            // Still undecided: keep the form open, with the reason under the amount.
+            if ($this->mode === 'approve' && $this->requestOrFail()->isPending()) {
+                $this->addError('amountRupees', $e->getMessage());
+                $this->dispatch('crud-focus-invalid', field: 'amountRupees');
+
+                return;
+            }
+
             session()->flash('error', $e->getMessage());
         }
 
         $this->redirectRoute('admin.refund.show', ['id' => $this->requestId], navigate: true);
     }
 
-    /** The customer's requested amount, capped at the order total; the total when no lines were chosen. */
+    /**
+     * An order paid online has one possible amount. Otherwise the customer's
+     * requested amount, capped at the order total; the total when no lines were chosen.
+     */
     private function suggestedAmount(RefundRequest $request): Money
     {
+        $onlyAmount = app(ApproveRefundRequestAction::class)->onlyAmountFor($request->order);
+
+        if ($onlyAmount !== null) {
+            return $onlyAmount;
+        }
+
         $total = $request->order->grandTotal();
         $requested = $request->requestedAmount();
 

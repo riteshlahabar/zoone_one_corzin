@@ -86,8 +86,14 @@
                         <p class="f-light mb-0">Decided — nothing more to do.</p>
                     @elseif ($mode === '')
                         <p class="f-light mb-3">
-                            Approving marks the order Refunded. Cash orders are recorded only — hand the money back
-                            offline. A part refund is allowed up to the order total.
+                            Approving marks the order Refunded.
+                            @if ($onlyAmount)
+                                This order was paid online, so only a full refund of {{ $onlyAmount->format() }} is
+                                possible. A part refund is not available for online payments.
+                            @else
+                                This is a cash order: the refund is recorded here and you hand the money back yourself.
+                                A part refund is allowed, up to {{ $order->grandTotal()->format() }}.
+                            @endif
                         </p>
                         <div class="d-grid gap-2">
                             <button type="button" class="btn btn-success" wire:click="openMode('approve')">
@@ -115,7 +121,11 @@
                                     <input id="amountRupees" type="text" inputmode="decimal" class="form-control @error('amountRupees') is-invalid @enderror" wire:model="amountRupees">
                                     <small class="f-light">
                                         @if ($request->requestedAmount()) Customer asked for {{ $request->requestedAmount()->format() }}. @endif
-                                        At most {{ $order->grandTotal()->format() }}.
+                                        @if ($onlyAmount)
+                                            Paid online: the refund must be the full {{ $onlyAmount->format() }}.
+                                        @else
+                                            At most {{ $order->grandTotal()->format() }}.
+                                        @endif
                                     </small>
                                     @error('amountRupees') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                                 </div>
