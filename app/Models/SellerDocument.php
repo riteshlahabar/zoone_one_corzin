@@ -46,14 +46,14 @@ class SellerDocument extends Model
         return $this->verified_at === null && $this->rejected_at !== null;
     }
 
-    /**
-     * A seller may replace or withdraw a paper only while nobody has checked
-     * it. Once verified it is the record an approval was granted on, so the
-     * panel must not let it be swapped for something else.
-     */
-    public function isEditable(): bool
+    /** Where the paper stands, as the seller and admin screens both name it. */
+    public function statusLabel(): string
     {
-        return $this->verified_at === null;
+        return match (true) {
+            $this->isVerified() => 'Verified',
+            $this->isRejected() => 'Rejected',
+            default => 'Awaiting check',
+        };
     }
 
     public function isImage(): bool

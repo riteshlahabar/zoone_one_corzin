@@ -1,4 +1,4 @@
-{{-- Account → KYC. One "KYC documents" table (an Upload button per row) and
+{{-- Account → KYC. One "KYC documents" table (Add, View, Edit and Delete per row) and
      the bank details card below it. Reachable at every status: a pending store
      is sent here, because these uploads are what a review waits on. --}}
 @php
@@ -13,8 +13,8 @@
                     <h5 class="mb-0">KYC documents</h5>
                     <p class="f-light mb-0">
                         Upload each document separately — PDF, JPG or PNG, up to {{ (int) round($maxKilobytes / 1024) }} MB.
-                        <span class="text-danger">*</span> marks a required document. A verified document is locked;
-                        contact support if one is wrong.
+                        <span class="text-danger">*</span> marks a required document. You can edit or delete a
+                        document at any time; an edited document is checked again.
                     </p>
                 </div>
                 <div class="card-body p-0">
@@ -26,8 +26,7 @@
                                     <th>File</th>
                                     <th>Uploaded</th>
                                     <th>Status</th>
-                                    <th>View</th>
-                                    <th class="text-end">Upload</th>
+                                    <th class="text-end">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -64,33 +63,41 @@
                                                     <span class="d-block f-12 txt-danger">{{ $document->rejection_reason }}</span>
                                                 @endif
                                             @else
-                                                <span class="badge badge-light-warning">Pending</span>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            @if ($document !== null)
-                                                <a class="btn btn-sm btn-outline-info d-inline-flex align-items-center gap-1"
-                                                    href="{{ route('seller.kyc.document', ['document' => $document->id]) }}" target="_blank">
-                                                    <i data-feather="eye" class="icon-14"></i> View
-                                                </a>
-                                            @else
-                                                <span class="f-light">—</span>
+                                                <span class="badge badge-light-warning">{{ $document->statusLabel() }}</span>
                                             @endif
                                         </td>
                                         <td class="text-end">
-                                            @if ($document?->isVerified())
-                                                <span class="badge badge-light-success d-inline-flex align-items-center gap-1">
-                                                    <i data-feather="lock" class="icon-14"></i> Locked
-                                                </span>
-                                            @else
-                                                {{-- Once uploaded a document is locked to this row: it can only be replaced, never withdrawn. --}}
-                                                <button type="button" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
-                                                    data-kyc-action="{{ $document === null ? 'upload' : 'replace' }}"
-                                                    wire:click="openUpload('{{ $row['type']->value }}')">
-                                                    <i data-feather="{{ $document === null ? 'upload' : 'refresh-cw' }}" class="icon-14"></i>
-                                                    {{ $document === null ? 'Upload' : 'Replace' }}
-                                                </button>
-                                            @endif
+                                            <div class="d-inline-flex flex-nowrap gap-1">
+                                                @if ($document === null)
+                                                    <button type="button" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
+                                                        data-kyc-action="add" wire:click="openUpload('{{ $row['type']->value }}')"
+                                                        aria-label="Add {{ $row['type']->label() }}">
+                                                        <i data-feather="plus" class="icon-14"></i> Add
+                                                    </button>
+                                                @else
+                                                    <a class="btn btn-sm btn-outline-info d-inline-flex align-items-center gap-1" data-kyc-action="view"
+                                                        href="{{ route('seller.kyc.document', ['document' => $document->id]) }}" target="_blank"
+                                                        aria-label="View {{ $row['type']->label() }}">
+                                                        <i data-feather="eye" class="icon-14"></i> View
+                                                    </a>
+                                                    <button type="button" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
+                                                        data-kyc-action="edit" wire:click="openUpload('{{ $row['type']->value }}')"
+                                                        aria-label="Edit {{ $row['type']->label() }}">
+                                                        <i data-feather="edit-2" class="icon-14"></i> Edit
+                                                    </button>
+                                                    <button type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+                                                        data-kyc-action="delete"
+                                                        data-crud-confirm
+                                                        data-crud-title="Delete this document?"
+                                                        data-crud-message="{{ $row['type']->label() }} and its file will be deleted for good.{{ $row['type']->isRequired() ? ' It is a required document, so you will need to add it again.' : '' }}{{ $kyc->tradingRestsOn($account, $document) ? ' Your stores will be hidden from customers until a new one is verified.' : '' }}"
+                                                        data-crud-button="Delete"
+                                                        data-crud-action="delete"
+                                                        data-crud-id="{{ $document->id }}"
+                                                        aria-label="Delete {{ $row['type']->label() }}">
+                                                        <i data-feather="trash-2" class="icon-14"></i> Delete
+                                                    </button>
+                                                @endif
+                                            </div>
                                         </td>
                                     </tr>
                                 @endforeach
@@ -109,7 +116,7 @@
     </div>
 
     @if ($uploadingType !== null)
-        @include('seller-account::partials.kyc-upload-modal', ['type' => $uploadingType])
+        @include('seller-account::partials.kyc-upload-modal', ['type' => $uploadingType, 'editing' => $editing])
     @endif
 
     @include('crud.confirm-modal')

@@ -5,17 +5,20 @@ declare(strict_types=1);
 namespace App\Actions\Seller;
 
 use App\Enums\SellerDocumentType;
-use App\Exceptions\DocumentLockedException;
-use App\Models\Seller;
+use App\Enums\SellerEvent;
 use App\Models\SellerAccount;
 use App\Models\SellerDocument;
+use App\Models\User;
+use App\Repositories\Contracts\SellerDocumentRepositoryContract;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Throwable;
 
 /**
- * A seller uploading one KYC paper.
+ * A seller adding one KYC paper, or editing the one it has.
  *
  * Three rules live here rather than on the screen, so the API and any future
  * importer get them for nothing:
@@ -24,10 +27,11 @@ use RuntimeException;
  *     the private disk — `storage/app/private`, outside the webroot — so the
  *     client filename cannot pick the path, the extension or the collision.
  *     The name the seller sees is kept as data in `original_name`.
- *  2. **One live paper per type.** A re-upload replaces the unverified one it
- *     supersedes, file and row together, so the admin viewer never shows two
- *     PAN cards and has to guess which is current.
- *  3. **A verified paper is locked.** See DocumentLockedException.
+ *  2. **One live paper per type.** An edit replaces the paper it supersedes,
+ *     file and row together, whatever its status.
+ *  3. **An edited paper is unchecked.** It is a new row, never an update, so it
+ *     starts with no verification and no rejection — and an admin still
+ *     looking at the old one cannot verify a file they have not seen.
  *
  * Mime and size are validated by the caller — the screen declares them per
  * field so the seller gets a message against the input — and re-checked here
@@ -43,52 +47,74 @@ final class StoreSellerDocumentAction
 
     public const MAX_KILOBYTES = 4096;
 
-    /** @param  Seller|SellerAccount  $seller  KYC is the seller account's; a store stands for its account. */
-    public function handle(Seller|SellerAccount $seller, SellerDocumentType $type, UploadedFile $file): SellerDocument
+    public function __construct(
+        private readonly SellerDocumentRepositoryContract $documents,
+        private readonly RecordSellerEventAction $history,
+    ) {}
+
+    public function handle(SellerAccount $account, SellerDocumentType $type, UploadedFile $file, User $by): SellerDocument
     {
-        $accountId = $seller instanceof SellerAccount ? (int) $seller->id : (int) $seller->seller_account_id;
-        $existing = $this->existing($accountId, $type);
-
-        if ($existing?->isVerified() === true) {
-            throw DocumentLockedException::verified($type);
-        }
-
         $this->guardFile($file);
 
-        $path = $file->store("seller-documents/account-{$accountId}", 'local');
+        $path = $file->store("seller-documents/account-{$account->id}", 'local');
 
         if ($path === false) {
             throw new RuntimeException('The document could not be stored. Please try again.');
         }
 
-        return DB::transaction(function () use ($accountId, $type, $file, $path, $existing): SellerDocument {
-            $document = SellerDocument::query()->create([
-                'seller_account_id' => $accountId,
-                'type' => $type->value,
-                // Kept for display only, and basename-ed so a crafted name
-                // like "../../x" cannot read as a path anywhere downstream.
-                'original_name' => mb_substr(basename((string) $file->getClientOriginalName()), 0, 255),
-                'path' => $path,
-                'mime' => mb_substr((string) $file->getMimeType(), 0, 100),
-                'size_bytes' => (int) $file->getSize(),
-            ]);
+        try {
+            [$document, $replaced] = DB::transaction(
+                fn (): array => $this->swap((int) $account->id, $type, $file, $path, $by),
+            );
+        } catch (Throwable $e) {
+            Storage::disk('local')->delete($path);
 
-            if ($existing !== null) {
-                $this->discard($existing);
-            }
+            throw $e;
+        }
 
-            return $document;
-        });
+        // Only after the commit: a rolled-back edit must still have its old file.
+        Storage::disk('local')->delete($replaced->pluck('path')->all());
+
+        return $document;
     }
 
-    /** The paper this type currently holds, if any. */
-    private function existing(int $accountId, SellerDocumentType $type): ?SellerDocument
+    /** @return array{0: SellerDocument, 1: Collection<int, SellerDocument>} the new paper and those it replaced */
+    private function swap(int $accountId, SellerDocumentType $type, UploadedFile $file, string $path, User $by): array
     {
-        return SellerDocument::query()
-            ->where('seller_account_id', $accountId)
-            ->where('type', $type->value)
-            ->latest('id')
-            ->first();
+        $replaced = $this->documents->lockKyc($accountId, $type);
+
+        $document = SellerDocument::query()->create([
+            'seller_account_id' => $accountId,
+            'type' => $type->value,
+            // Kept for display only, and basename-ed so a crafted name
+            // like "../../x" cannot read as a path anywhere downstream.
+            'original_name' => mb_substr(basename((string) $file->getClientOriginalName()), 0, 255),
+            'path' => $path,
+            'mime' => mb_substr((string) $file->getMimeType(), 0, 100),
+            'size_bytes' => (int) $file->getSize(),
+        ]);
+
+        $replaced->each(fn (SellerDocument $paper) => $paper->delete());
+
+        $this->record($document, $replaced->first(), $by);
+
+        return [$document, $replaced];
+    }
+
+    private function record(SellerDocument $document, ?SellerDocument $before, User $by): void
+    {
+        $this->history->forAccount(
+            accountId: (int) $document->seller_account_id,
+            event: $before === null ? SellerEvent::KycDocumentUploaded : SellerEvent::KycDocumentReplaced,
+            by: $by,
+            meta: $before === null
+                ? ['document' => $document->type->label(), 'file' => $document->original_name]
+                : [
+                    'document' => $document->type->label(),
+                    'file' => ['old' => $before->original_name, 'new' => $document->original_name],
+                    'document_status' => ['old' => $before->statusLabel(), 'new' => $document->statusLabel()],
+                ],
+        );
     }
 
     /**
@@ -106,13 +132,5 @@ final class StoreSellerDocumentAction
         if ($file->getSize() > self::MAX_KILOBYTES * 1024) {
             throw new RuntimeException('That file is larger than 4 MB.');
         }
-    }
-
-    /** Row and file go together: an orphan file on a shared host is never cleaned up. */
-    private function discard(SellerDocument $document): void
-    {
-        Storage::disk('local')->delete($document->path);
-
-        $document->delete();
     }
 }

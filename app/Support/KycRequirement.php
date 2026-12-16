@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Enums\SellerDocumentType;
 use App\Models\Seller;
 use App\Models\SellerAccount;
+use App\Models\SellerDocument;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -88,6 +89,19 @@ final class KycRequirement
 
             $sellers->whereHas('documents', $verified);
         }
+    }
+
+    /**
+     * Would the account's stores stop selling if this paper were edited or
+     * deleted now? True for a verified compulsory paper of an approved
+     * account: the trading rule needs it verified, so the seller is told
+     * before confirming.
+     */
+    public function tradingRestsOn(SellerAccount $account, SellerDocument $document): bool
+    {
+        return $account->isApproved()
+            && $document->isVerified()
+            && in_array($document->type, $this->requiredFor($account), true);
     }
 
     public function isMet(Seller|SellerAccount $seller): bool
