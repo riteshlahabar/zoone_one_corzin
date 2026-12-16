@@ -25,6 +25,12 @@
                 <label class="form-label f-light f-12 mb-1">{{ $filter->label }}</label>
                 <input type="text" class="form-control" wire:model.live.debounce.400ms="filters.{{ $filter->key }}">
             </div>
+        @elseif ($filter->searchNoun !== null)
+            <div class="col-md-3">
+                <label class="form-label f-light f-12 mb-1" for="filter-{{ $filter->key }}">{{ $filter->label }}</label>
+                <x-panel.search-select :id="'filter-'.$filter->key" :label="$filter->label" :noun="$filter->searchNoun"
+                    :options="$filter->options" :placeholder="$filter->placeholder" wire:model.live="filters.{{ $filter->key }}" />
+            </div>
         @else
             <div class="col-md-3">
                 <label class="form-label f-light f-12 mb-1">{{ $filter->label }}</label>

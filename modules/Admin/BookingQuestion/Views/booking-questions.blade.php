@@ -9,9 +9,8 @@
                     <div class="card-header pb-0 d-flex gap-3 align-items-end flex-wrap">
                         <div style="min-width:260px">
                             <label class="form-label" for="qCategory">Service category</label>
-                            <select id="qCategory" class="form-select" wire:model.live="categoryId">
-                                @foreach ($categories as $category)<option value="{{ $category->id }}">{{ $category->name }}</option>@endforeach
-                            </select>
+                            <x-panel.search-select id="qCategory" label="Service category" noun="category"
+                                :options="$categories->pluck('name', 'id')->all()" wire:model.live="categoryId" />
                         </div>
                         <p class="f-light f-12 mb-0">Customers answer these when they book any service in this category.</p>
                     </div>

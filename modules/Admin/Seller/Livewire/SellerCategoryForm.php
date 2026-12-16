@@ -47,7 +47,7 @@ class SellerCategoryForm extends ResourceForm
             ->section('Category', [
                 Field::select('category_id', 'Marketplace category', $this->options())
                     ->required()->width(6)->disabled($hasItems)
-                    ->placeholder('Choose a category'),
+                    ->placeholder('Choose a category')->searchable('category'),
             ])
             ->submitLabel('Save category')
             ->cancelRoute('admin.seller.review', ['id' => $this->sellerId]);

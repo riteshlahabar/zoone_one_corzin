@@ -25,6 +25,12 @@
             <span class="input-group-text">{{ $field->prefix }}</span>
         @endif
 
+        @if ($field->searchNoun !== null)
+            <x-panel.search-select :id="$id" :label="$field->label" :noun="$field->searchNoun" :options="$field->options"
+                :placeholder="$field->placeholder ?? 'Select…'" :multiple="$field->type === FieldType::MultiSelect"
+                :required="$field->required" :invalid="$hasError" :disabled="$field->disabled"
+                :attributes="new \Illuminate\View\ComponentAttributeBag(['wire:model'.($field->live ? '.live' : '') => $model])" />
+        @else
         @switch ($field->type)
             @case(FieldType::Select)
                 <select id="{{ $id }}" class="form-select @error($model) is-invalid @enderror"
@@ -83,6 +89,7 @@
                     @if ($field->type === FieldType::Money) min="0" @endif
                     wire:model{{ $field->live ? '.live' : '' }}="{{ $model }}" @disabled($field->disabled)>
         @endswitch
+        @endif
 
         @if ($field->suffix)
             <span class="input-group-text">{{ $field->suffix }}</span>
@@ -90,7 +97,7 @@
     </div>
 
     @error($errorKey)
-        <div class="d-block invalid-feedback" data-crud-error>{{ $message }}</div>
+        <div class="d-block invalid-feedback" id="{{ $id }}-error" data-crud-error>{{ $message }}</div>
     @enderror
 
     @if ($field->hint && ! $hasError)

@@ -47,7 +47,7 @@ class BookingList extends DataTable
                 Filter::select('status', 'Status', BookingStatus::options()),
                 Filter::select('seller_id', 'Provider', app(SellerRepositoryContract::class)->sellerOptions()),
                 Filter::select('payment_method', 'Payment', [Booking::PAY_ONLINE => 'Online', Booking::PAY_AFTER_SERVICE => 'After service']),
-                Filter::select('category', 'Category', app(CatalogRepositoryContract::class)->rootCategoryOptions())->custom(),
+                Filter::select('category', 'Category', app(CatalogRepositoryContract::class)->rootCategoryOptions())->custom()->searchable('category'),
                 Filter::dateRange('starts_at', 'Scheduled'),
                 Filter::dateRange('created_at', 'Booked'),
             ])

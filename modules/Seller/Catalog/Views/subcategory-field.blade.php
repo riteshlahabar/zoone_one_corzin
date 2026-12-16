@@ -14,13 +14,8 @@
         @endif
     </div>
 @else
-    <select id="field-category_id" class="form-select @error('form.category_id') is-invalid @enderror"
-        wire:model.live="form.category_id">
-        <option value="">Choose…</option>
-        @foreach ($choices as $value => $label)
-            <option value="{{ $value }}">{{ $label }}</option>
-        @endforeach
-    </select>
+    <x-panel.search-select id="field-category_id" label="Subcategory" noun="subcategory" :options="$choices"
+        placeholder="Choose…" required :invalid="$errors->has('form.category_id')" wire:model.live="form.category_id" />
     <small class="form-text f-light d-block">
         Category: {{ $categoryName }}. Need another subcategory? Contact ZooneOne.
     </small>

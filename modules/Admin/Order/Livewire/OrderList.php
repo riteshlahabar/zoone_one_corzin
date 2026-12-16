@@ -64,7 +64,7 @@ class OrderList extends DataTable
                     'online_paid' => 'Paid online', 'online_unpaid' => 'Online — not paid', 'cod_due' => 'COD — to collect',
                     'cod_collected' => 'COD — collected', 'refunded' => 'Refunded',
                 ])->custom(),
-                Filter::select('category', 'Category', app(CatalogRepositoryContract::class)->rootCategoryOptions())->custom(),
+                Filter::select('category', 'Category', app(CatalogRepositoryContract::class)->rootCategoryOptions())->custom()->searchable('category'),
                 Filter::dateRange('placed_at', 'Placed'),
                 // The dashboard counts by creation, so an unpaid order is on both.
                 Filter::dateRange('created_at', 'Created'),

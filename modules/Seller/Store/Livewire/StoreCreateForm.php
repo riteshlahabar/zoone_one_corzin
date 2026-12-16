@@ -73,7 +73,7 @@ final class StoreCreateForm extends ResourceForm
                 Field::select('business_type', 'Business type', $this->typeOptions())->required()->width(6)->live()
                     ->hint('Product, Food or Service. It cannot be changed later.'),
                 Field::select('category_id', 'Marketplace category', $categories)->required()->width(6)->live()
-                    ->placeholder($categories === [] ? 'No categories yet' : 'Choose a category')
+                    ->placeholder($categories === [] ? 'No categories yet' : 'Choose a category')->searchable('category')
                     ->hint($type !== null && $categories === [] ? "ZooneOne has no {$type->label()} categories yet. Please contact ZooneOne support." : ''),
                 Field::view('subcategories_preview', 'Subcategories', 'seller-store::stores.create-subcategories'),
             ], 'What this store sells. Listings are filed under this category\'s subcategories.', 'fa-solid fa-shapes')

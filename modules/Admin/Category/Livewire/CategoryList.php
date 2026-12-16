@@ -69,7 +69,7 @@ class CategoryList extends DataTable
                 Column::text('image_path', 'Image path')->exportOnly(),
             ])
             ->filters([
-                ...($sub ? [Filter::select('parent_id', 'Marketplace category', $catalog->rootCategoryOptions())] : []),
+                ...($sub ? [Filter::select('parent_id', 'Marketplace category', $catalog->rootCategoryOptions())->searchable('category')] : []),
                 // A subcategory stores no business type of its own: it has its marketplace category's.
                 Filter::select('business_type', 'Business type', $catalog->businessTypeOptions())
                     ->on($sub ? 'parent.business_type' : 'business_type'),

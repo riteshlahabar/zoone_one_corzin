@@ -166,7 +166,8 @@ class HomeBannerForm extends ResourceForm
         $options = app(BannerLinkTargetRepositoryContract::class)->options($type);
 
         return [Field::select('link_target_id', $type->label(), $options)->required()->width(8)
-            ->placeholder($options === [] ? 'Nothing available to link to' : 'Choose…')];
+            ->placeholder($options === [] ? 'Nothing available to link to' : 'Choose…')
+            ->searchable(strtolower($type->label()))];
     }
 
     /** @return array<string, mixed> */

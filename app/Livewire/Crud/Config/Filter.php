@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Crud\Config;
 
+use App\Livewire\Crud\Config\Concerns\HasSearchableOptions;
 use App\Support\IstDate;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class Filter
 {
+    use HasSearchableOptions;
+
     public string $placeholder = 'All';
 
     /** @var array<int|string, string> */
