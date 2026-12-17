@@ -49,7 +49,15 @@
                         <option value="{{ $key }}" @selected($searchBox->group === $key)>{{ $label }}</option>
                     @endforeach
                 </select>
-                <button type="submit" class="btn primary" style="padding:9px 13px">Search</button>
+                {{-- Phones show the icon, wider screens the word: the row is too narrow for both. --}}
+                <button type="submit" class="btn primary searchgo" aria-label="Search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="6.5" />
+                        <path d="m16 16 4.5 4.5" />
+                    </svg>
+                    <b>Search</b>
+                </button>
             </form>
 
             {{--

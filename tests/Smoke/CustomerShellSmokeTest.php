@@ -150,6 +150,18 @@ final class CustomerShellSmokeTest extends TestCase
         $this->assertStringNotContainsString('zoone-demo-nav', $html);
     }
 
+    /** Phones show the search button as an icon only, so its name must not depend on the visible word. */
+    public function test_the_header_search_button_is_named_without_its_visible_word(): void
+    {
+        $html = (string) $this->get(route('customer.home'))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '/<button type="submit" class="[^"]*searchgo[^"]*" aria-label="Search">\s*<svg[^>]*aria-hidden="true"/',
+            $html,
+        );
+        $this->assertStringContainsString('<label class="sr-only" for="searchType">Search in</label>', $html);
+    }
+
     /** The shell's three files exist where the layout says they do. */
     public function test_the_shell_assets_are_published(): void
     {

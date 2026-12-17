@@ -230,19 +230,25 @@
                 max-width: 540px;
             }
 
+            /* Stacked, the panel sits above the form: it shrinks to a short
+               brand band so the form is on the first screen. */
             #account-login .visual,
             #account-otp-login .visual {
-                padding: 28px;
+                padding: 16px 26px;
             }
 
             #account-login .visual h1,
             #account-otp-login .visual h1 {
-                font-size: 28px;
+                font-size: 18px;
+                line-height: 1.3;
+                letter-spacing: -.4px;
+                margin: 0;
             }
 
-            .perks {
-                grid-template-columns: 1fr 1fr;
-                margin-top: 20px;
+            #account-login .visual :is(.kicker, p, .perks),
+            #account-otp-login .visual :is(.kicker, p, .perks),
+            .visual-foot {
+                display: none;
             }
 
             .formside {
@@ -253,11 +259,31 @@
         @media (max-width: 520px) {
             #account-login,
             #account-otp-login {
-                padding: 24px 13px 40px;
+                padding: 14px 13px 40px;
             }
 
-            .perks {
-                grid-template-columns: 1fr;
+            #account-login .visual,
+            #account-otp-login .visual {
+                padding: 12px 20px;
+            }
+
+            #account-login .visual h1,
+            #account-otp-login .visual h1 {
+                font-size: 16px;
+            }
+
+            .formside {
+                padding: 20px 20px 26px;
+            }
+
+            .formtop h2 {
+                font-size: 23px;
+                margin-bottom: 4px;
+            }
+
+            .formtop p,
+            .tabs {
+                margin-bottom: 16px;
             }
         }
     </style>
