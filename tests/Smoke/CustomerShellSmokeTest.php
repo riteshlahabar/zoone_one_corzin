@@ -156,7 +156,7 @@ final class CustomerShellSmokeTest extends TestCase
         $html = (string) $this->get(route('customer.home'))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression(
-            '/<button type="submit" class="[^"]*searchgo[^"]*" aria-label="Search">\s*<svg[^>]*aria-hidden="true"/',
+            '/<button type="submit" class="btn primary" aria-label="Search">\s*<svg[^>]*aria-hidden="true"/',
             $html,
         );
         $this->assertStringContainsString('<label class="sr-only" for="searchType">Search in</label>', $html);

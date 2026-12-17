@@ -69,9 +69,9 @@ img{max-width:100%}
 .search span{color:var(--muted)}
 .search input{border:0;outline:0;background:transparent;width:100%;font-size:14px;color:var(--ink)}
 .search select{border:0;border-left:1px solid var(--line);background:transparent;padding:0 7px;color:var(--muted);font-size:13px;outline:0}
-.searchgo{padding:9px 13px}
-.searchgo b{font-weight:inherit}
-.searchgo svg{display:none;width:18px;height:18px}
+.header .search .btn{padding:9px 13px}
+.header .search .btn b{font-weight:inherit}
+.header .search .btn svg{display:none;width:18px;height:18px}
 .search:focus-within{border-color:#9D8AD8;box-shadow:0 0 0 4px rgba(64,33,143,.08);background:var(--white)}
 .head-actions{display:flex;align-items:center;gap:17px}
 .iconbtn{border:0;background:none;color:var(--ink);font-size:19px;position:relative;padding:5px}
@@ -211,9 +211,9 @@ section{padding:68px 0}
     .header .search>span{display:none}
     .header .search select{width:84px;flex:none;padding:0 4px;text-overflow:ellipsis}
     @supports(field-sizing:content){.header .search select{width:auto;field-sizing:content}}
-    .searchgo{width:40px;flex:none;padding:0}
-    .searchgo b{display:none}
-    .searchgo svg{display:block}
+    .header .search .btn{width:40px;flex:none;padding:0}
+    .header .search .btn b{display:none}
+    .header .search .btn svg{display:block}
     .navline{display:none}
     .navline.open{display:block}
     .navline.open .nav{height:auto;flex-direction:column;align-items:flex-start;gap:0;padding:8px 17px}

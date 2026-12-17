@@ -50,7 +50,7 @@
                     @endforeach
                 </select>
                 {{-- Phones show the icon, wider screens the word: the row is too narrow for both. --}}
-                <button type="submit" class="btn primary searchgo" aria-label="Search">
+                <button type="submit" class="btn primary" aria-label="Search">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
                         stroke-linecap="round" aria-hidden="true">
                         <circle cx="11" cy="11" r="6.5" />
