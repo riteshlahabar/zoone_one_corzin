@@ -106,6 +106,50 @@ final class CustomerOrderHistorySmokeTest extends TestCase
         $screen->call('sortBy', 'commission_total_paise')->assertSet('sortColumn', 'grand_total_paise');
     }
 
+    /**
+     * The total is stored in the grand_total rupee column. Row order is what is
+     * asserted: SQLite reads an unknown quoted column as a constant, so a stale
+     * name raises no error here while MySQL answers 500.
+     */
+    public function test_total_paid_sorts_the_rows_and_the_export_both_ways(): void
+    {
+        $middle = $this->makePlacedOrder([[$this->item, 2]])->order_number;
+        $highest = $this->makePlacedOrder([[$this->item, 10]])->order_number;
+        $lowest = $this->makePlacedOrder([[$this->item, 1]])->order_number;
+
+        $expected = [
+            'desc' => [$highest, $middle, $lowest],
+            'asc' => [$lowest, $middle, $highest],
+        ];
+
+        foreach ($expected as $direction => $numbers) {
+            // Arriving by address, as a bookmarked or refreshed sort does.
+            $screen = Livewire::withQueryParams(['sort' => 'grand_total_paise', 'dir' => $direction])
+                ->actingAs($this->customer)
+                ->test(OrderHistory::class)
+                ->assertSet('sortDirection', $direction)
+                ->assertSeeInOrder($numbers);
+
+            $csv = $this->csvFrom($screen->call('export', 'csv'));
+            $inFile = array_map(fn (string $number): int|false => strpos($csv, $number), $numbers);
+
+            $this->assertNotContains(false, $inFile);
+            $this->assertSame(collect($inFile)->sort()->values()->all(), $inFile);
+        }
+    }
+
+    /** A hand-edited ?sort= never reaches ORDER BY; the newest order leads. */
+    public function test_an_undeclared_sort_in_the_address_falls_back_to_newest_first(): void
+    {
+        $older = $this->makePlacedOrder([[$this->item, 1]]);
+        $newer = $this->makePlacedOrder([[$this->item, 1]]);
+
+        Livewire::withQueryParams(['sort' => 'commission_total_paise', 'dir' => 'asc'])
+            ->actingAs($this->customer)
+            ->test(OrderHistory::class)
+            ->assertSeeInOrder([$newer->order_number, $older->order_number]);
+    }
+
     /** Nine orders, eight to a page: the ninth is a second query, not a scroll. */
     public function test_the_history_paginates_server_side(): void
     {

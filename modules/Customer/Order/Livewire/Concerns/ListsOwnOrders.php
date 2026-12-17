@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Customer\Order\Livewire\Concerns;
 
 use App\Enums\OrderStatus;
+use App\Livewire\Crud\Concerns\SortsRows;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\ExportHandler;
@@ -31,6 +32,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 trait ListsOwnOrders
 {
+    use SortsRows;
+
     /** Design tabs, mapped onto the statuses the domain actually has. */
     private const TABS = [
         'all' => 'All orders',
@@ -79,7 +82,7 @@ trait ListsOwnOrders
         $this->resetPage();
     }
 
-    /** Toggles direction on the active column, otherwise sorts the new one. */
+    /** As SortsRows::sortBy(), but a new column starts highest or newest first. */
     public function sortBy(string $key): void
     {
         $column = $this->historyConfig()->findColumn($key);
@@ -132,7 +135,7 @@ trait ListsOwnOrders
         $this->applyTab($query);
         $this->applyPeriod($query);
         $this->applySearch($query);
-        $this->applySort($query, $config);
+        $this->sortRows($query, $config);
 
         return $query;
     }
@@ -195,25 +198,5 @@ trait ListsOwnOrders
             $outer->where('order_number', 'like', LikePattern::contains($term))
                 ->orWhereHas('lines', fn (Builder $q) => $q->where('item_name', 'like', LikePattern::contains($term)));
         });
-    }
-
-    /**
-     * historyQuery() arrives ordered newest-id-first, so a chosen sort has to
-     * replace that order rather than queue behind it.
-     *
-     * The id tiebreaker is not decoration: placed_at and status tie constantly,
-     * and an unstable ORDER BY makes LIMIT/OFFSET pagination repeat and drop
-     * rows between pages.
-     */
-    private function applySort(Builder $query, TableConfig $config): void
-    {
-        $column = $config->findColumn($this->sortColumn);
-        $direction = $this->sortDirection === 'asc' ? 'asc' : 'desc';
-
-        $column === null || ! $column->sortable
-            ? $query->reorder($config->sortColumn, $config->sortDirection)
-            : $query->reorder($column->databaseColumn(), $direction);
-
-        $query->orderByDesc('orders.id');
     }
 }
