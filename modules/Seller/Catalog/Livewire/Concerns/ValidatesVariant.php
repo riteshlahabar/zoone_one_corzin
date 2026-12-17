@@ -6,16 +6,11 @@ namespace Modules\Seller\Catalog\Livewire\Concerns;
 
 use App\Enums\BusinessType;
 use App\Models\Item;
-use App\Pictures\PicturePurpose;
-use App\Pictures\PictureStore;
-use App\Rules\ProcessablePicture;
 
 /** The Variations card's rules, with one message per field and rule. */
 trait ValidatesVariant
 {
     private const MAX_RUPEES = 42949672;
-
-    private const IMAGE_MAX_KILOBYTES = PictureStore::MAX_KILOBYTES;
 
     /** @return array<string, mixed> */
     private function rules(Item $product): array
@@ -42,7 +37,7 @@ trait ValidatesVariant
             $rules["variant.options.{$attribute->id}"] = ['required', 'in:'.$attribute->options->pluck('id')->implode(',')];
         }
 
-        return [...$rules, 'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.self::IMAGE_MAX_KILOBYTES, new ProcessablePicture(PicturePurpose::ItemPhoto)]];
+        return [...$rules, ...$this->photoRules()];
     }
 
     /** @return array<string, string> */
@@ -61,10 +56,7 @@ trait ValidatesVariant
             'variant.sku.max' => 'Keep the SKU under 60 characters.',
             'variant.sku.prohibited' => 'A food portion has no SKU.',
             'variant.stock_qty.prohibited' => 'A food portion has no stock count.',
-            'image.mimes' => 'The variation image must be a JPG, PNG or WEBP image.',
-            'image.mimetypes' => 'The variation image must be a JPG, PNG or WEBP image.',
-            'image.max' => 'The variation image must be 10 MB or smaller.',
-            'image.file' => 'The variation image must be a JPG, PNG or WEBP image.',
+            ...$this->photoMessages(),
         ];
 
         foreach ($this->variationAttributes($product) as $attribute) {

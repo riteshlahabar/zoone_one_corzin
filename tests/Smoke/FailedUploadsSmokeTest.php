@@ -225,14 +225,14 @@ final class FailedUploadsSmokeTest extends TestCase
     {
         $this->item->forceFill(['product_type' => 'variable'])->save();
         $pdf = UploadedFile::fake()->create('scan.pdf', 20, 'application/pdf');
-        $words = 'The variation image must be a JPG, PNG or WEBP image.';
+        $words = '"scan.pdf" must be a JPG, PNG or WEBP image.';
 
         Livewire::actingAs($this->owner)->test(ItemVariants::class, ['itemId' => $this->item->id])
             ->call('add')
-            ->set('image', $pdf)->assertHasErrors('image')->assertSee($words)->assertSeeHtml('data-clear-upload')
-            ->call('save')->assertHasErrors('image')
-            ->call('clearFailedUpload', 'image')->assertHasNoErrors('image')->assertSet('image', null)
-            ->set('image', UploadedFile::fake()->image('ok.jpg', 60, 60))->assertHasNoErrors('image')->assertSeeHtml('alt="New image"');
+            ->set('incomingPhotos', [$pdf])->assertHasErrors('incomingPhotos')->assertSee($words)->assertSeeHtml('data-clear-upload')
+            ->call('save')->assertHasErrors('incomingPhotos')
+            ->call('clearFailedUpload', 'incomingPhotos')->assertHasNoErrors('incomingPhotos')->assertSet('photoOrder', [])
+            ->set('incomingPhotos', [UploadedFile::fake()->image('ok.jpg', 60, 60)])->assertHasNoErrors('incomingPhotos')->assertSeeHtml('alt="ok.jpg"');
     }
 
     /** Put straight into the tiles, past the picker that checks each file. */

@@ -1,19 +1,22 @@
-{{-- Item photos (HandlesItemPhotos) on the product and service forms. Nothing is stored until the form
+{{-- Item photos (HandlesItemPhotos) on the product and service forms, and on one
+     variation in the Variations card, which shares the page with the product's
+     own photos and so passes $idPrefix and $saveWith. Nothing is stored until the form
      is saved. Drag a tile, or use the arrows, to reorder; the first tile is
      the cover. Each tile has Replace and Remove (applied when the form is
      saved), and the Upload button adds photos up to the limit.
      Drag-and-drop is Alpine (bundled with Livewire) and posts only tokens,
      never paths. --}}
 @php($tiles = $this->photoTiles())
+@php($idPrefix ??= '')
 <div data-crud-field="incomingPhotos">
-    @include('crud.image-upload-button', ['id' => 'field-photos', 'model' => 'incomingPhotos', 'hasImage' => false,
+    @include('crud.image-upload-button', ['id' => $idPrefix.'field-photos', 'model' => 'incomingPhotos', 'hasImage' => false,
         'multiple' => true, 'invalid' => $errors->has('incomingPhotos') || $errors->has('photoOrder'),
         'disabled' => count($tiles) >= \App\Actions\Catalog\SaveItemPhotosAction::MAX])
     @foreach (array_merge($errors->get('incomingPhotos'), $errors->get('photoOrder')) as $message)
         <div class="invalid-feedback d-block">{{ $message }}</div>
     @endforeach
     <small class="form-text f-light d-block">{{ count($tiles) }} of {{ \App\Actions\Catalog\SaveItemPhotosAction::MAX }} photos.
-        Photos are saved when you save the form.</small>
+        Photos are saved when you save the {{ $saveWith ?? 'form' }}.</small>
 </div>
 
 @if ($tiles !== [])
@@ -31,7 +34,7 @@
                 } dragging = null">
                 <div class="position-relative">
                     @if ($tile['url'])
-                        <x-viewer.thumb :src="$tile['url']" :title="$tile['name']" group="item-photos" link-class="w-100" class="img-fluid rounded"
+                        <x-viewer.thumb :src="$tile['url']" :title="$tile['name']" :group="$idPrefix.'item-photos'" link-class="w-100" class="img-fluid rounded"
                             style="height: 110px; width: 100%; object-fit: cover" />
                     @else
                         <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 110px">
@@ -51,7 +54,7 @@
                         <i class="fa-solid fa-arrow-right"></i></button>
                 </div>
                 <div class="mt-1">
-                    @include('crud.image-upload-button', ['id' => 'replace-photo-'.$tile['token'],
+                    @include('crud.image-upload-button', ['id' => $idPrefix.'replace-photo-'.$tile['token'],
                         'model' => 'replacementPhotos.'.$tile['token'], 'hasImage' => true,
                         'invalid' => $errors->has('newPhotos.'.$tile['token'])])
                 </div>

@@ -8,7 +8,7 @@
             <p class="f-light mb-0">
                 @if ($variable)
                     Each variation is one combination of {{ $axes->pluck('name')->implode(', ') ?: 'options' }},
-                    with its own price, stock, SKU and optional image.
+                    with its own price, stock, SKU and optional photos.
                 @else
                     Added before variable products existed. Each has its own price and stock.
                 @endif
@@ -34,7 +34,7 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        @if ($variable)<th>Image</th>@endif
+                        @if ($variable)<th>Photos</th>@endif
                         <th>{{ $variable ? 'Variation' : 'Option' }}</th>
                         <th class="text-end">Original</th>
                         <th class="text-end">Price</th>
@@ -68,9 +68,12 @@
                             @if ($variable)
                                 <td>
                                     @if ($url = \App\Support\ItemPhotoUrl::for($row->image_path))
-                                        <x-viewer.thumb :src="$url" :title="$row->unit_label" group="variations" width="40" height="40" class="rounded object-fit-cover" />
+                                        <span class="d-inline-flex align-items-center gap-1">
+                                            <x-viewer.thumb :src="$url" :title="$row->unit_label" group="variations" width="40" height="40" class="rounded object-fit-cover" />
+                                            @if ($row->images->isNotEmpty())<span class="f-light f-12">+{{ $row->images->count() }}</span>@endif
+                                        </span>
                                     @else
-                                        <span class="f-light f-12">Main image</span>
+                                        <span class="f-light f-12">Main photos</span>
                                     @endif
                                 </td>
                             @endif
@@ -150,24 +153,11 @@
                         </div>
                     @endforeach
                     @if ($variable)
-                        <div class="col-md-6" data-crud-field="variant-image">
-                            <label class="form-label" for="variant-image">Variation image</label>
-                            <div class="d-flex align-items-center gap-3">
-                                @if ($image instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile && $image->isPreviewable() && ! $errors->has('image'))
-                                    <x-viewer.thumb :src="$image->temporaryUrl()" title="New image" width="64" height="64" class="rounded object-fit-cover" />
-                                @elseif ($currentImage && ! $removeImage)
-                                    <x-viewer.thumb :src="$currentImage" title="Current image" width="64" height="64" class="rounded object-fit-cover" />
-                                    <button type="button" class="btn btn-sm btn-outline-danger" wire:click="$set('removeImage', true)">Remove</button>
-                                @elseif ($currentImage && $removeImage)
-                                    <span class="f-light f-12">Image will be removed.</span>
-                                    <button type="button" class="btn btn-sm btn-light" wire:click="$set('removeImage', false)">Undo</button>
-                                @endif
-                                <input id="variant-image" type="file" accept="image/jpeg,image/png,image/webp"
-                                    class="form-control @error('image') is-invalid @enderror" wire:model="image">
-                            </div>
-                            <small class="form-text f-light d-block">Optional. JPG, PNG or WebP. {{ \App\Pictures\PictureStore::HINT }} Without one, the main image is shown.</small>
-                            @error('image')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                            @include('crud.clear-failed-upload', ['model' => 'image'])
+                        <div class="col-12">
+                            <label class="form-label" for="variant-field-photos">Variation photos</label>
+                            <small class="form-text f-light d-block mt-0 mb-2">Optional. JPG, PNG or WebP. {{ \App\Pictures\PictureStore::HINT }}
+                                The first photo is its cover. Without any, the main photos are shown.</small>
+                            @include('seller-catalog::photos-field', ['idPrefix' => 'variant-', 'saveWith' => 'variation'])
                         </div>
                     @endif
                     <div class="col-12">

@@ -13,8 +13,11 @@
     var HIGHLIGHT_CLASS = 'crud-field-invalid';
     var HIGHLIGHT_MS = 2200;
 
-    function focusInvalidField(fieldKey) {
-        var wrapper = document.querySelector('[data-crud-field="' + fieldKey + '"]');
+    // Two components on one page may share a field name (product and variation
+    // photos), so the one that reported the error is searched first.
+    function focusInvalidField(fieldKey, component) {
+        var selector = '[data-crud-field="' + fieldKey + '"]';
+        var wrapper = (component && component.querySelector && component.querySelector(selector)) || document.querySelector(selector);
 
         if (!wrapper) {
             return;
@@ -42,7 +45,7 @@
         var field = event.detail && event.detail.field;
 
         if (field) {
-            focusInvalidField(field);
+            focusInvalidField(field, event.target);
         }
     });
 

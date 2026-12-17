@@ -12,6 +12,7 @@ use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\ItemKind;
 use App\Enums\ServicePriceType;
 use App\Exceptions\BookingBlockedException;
+use App\Livewire\Concerns\SavesPicturesWithRecord;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
@@ -39,7 +40,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\ValidatesServiceForm;
 final class ServiceForm extends ResourceForm
 {
     use HandlesItemAttributes, HandlesItemPhotos;
-    use LoadsOwnCatalogItem, PicksSubcategory, ValidatesServiceForm;
+    use LoadsOwnCatalogItem, PicksSubcategory, SavesPicturesWithRecord, ValidatesServiceForm;
 
     public ?int $itemId = null;
 

@@ -21,8 +21,8 @@ trait BuildsDetailView
     private const STORE_STRIP = 4;
 
     /**
-     * The cover image, then the gallery rows, in position order — led by the
-     * chosen variation's own photo when it has one. A stored
+     * The cover image, then the gallery rows, in position order — led by all
+     * of the chosen variation's own photos, its cover first. A stored
      * value reaches an <img src> only through ItemPhotoUrl: an http(s) URL or
      * one of our own uploads on the public disk, so it can never become a
      * javascript: or data: URI or point outside that folder. Empty when there is no photo
@@ -30,10 +30,11 @@ trait BuildsDetailView
      *
      * @return list<string>
      */
-    private function photos(Item $item, ?string $variantPath = null): array
+    private function photos(Item $item, ?Item $variation = null): array
     {
-        $paths = collect([$variantPath, $item->image_path])
-            ->merge($item->images->pluck('path'))
+        $paths = collect([$variation, $item])
+            ->filter()
+            ->flatMap(fn (Item $row): array => [$row->image_path, ...$row->images->pluck('path')->all()])
             ->map(fn ($path): ?string => is_string($path) ? ItemPhotoUrl::for($path) : null)
             ->filter()
             ->unique()

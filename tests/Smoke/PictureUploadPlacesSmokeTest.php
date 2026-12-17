@@ -9,7 +9,6 @@ use App\Actions\Banner\SaveHomeBannerAction;
 use App\Actions\Catalog\Data\ItemPhotoReplacement;
 use App\Actions\Catalog\SaveCategoryImageAction;
 use App\Actions\Catalog\SaveItemPhotosAction;
-use App\Actions\Catalog\SaveVariantImageAction;
 use App\Actions\Coupon\SaveCouponImageAction;
 use App\Actions\Seller\Data\StoreStorefrontData;
 use App\Actions\Seller\StoreFssaiAction;
@@ -115,7 +114,7 @@ final class PictureUploadPlacesSmokeTest extends TestCase
         $this->assertNotNull($coupon->imageUrl());
     }
 
-    public function test_item_and_variation_photos_are_reduced(): void
+    public function test_item_photos_are_reduced(): void
     {
         $item = $this->makePublishedItem();
         $photos = app(SaveItemPhotosAction::class);
@@ -126,9 +125,6 @@ final class PictureUploadPlacesSmokeTest extends TestCase
         $photos->handle($item, [new ItemPhotoReplacement($cover, $this->photo())]);
         $this->assertReduced('public', $item->refresh()->image_path, 1600);
         $this->assertCount(1, Storage::disk('public')->allFiles());
-
-        app(SaveVariantImageAction::class)->handle($item, $this->photo());
-        $this->assertReduced('public', $item->refresh()->image_path, 1600);
     }
 
     public function test_private_pictures_are_reduced_and_stay_private(): void

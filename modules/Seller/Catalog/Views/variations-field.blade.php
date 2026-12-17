@@ -21,66 +21,54 @@
     </div>
 @else
     @error('newVariants')<div class="alert alert-light-danger py-2" data-crud-field="newVariants">{{ $message }}</div>@enderror
-    <div class="table-responsive">
-        @if ($newVariants !== [])
-            <table class="table align-middle mb-2">
-                <thead class="table-light">
-                    <tr>
-                        @foreach ($axes as $attribute)
-                            <th>{{ $attribute->name }} <span class="text-danger">*</span></th>
-                        @endforeach
-                        <th>Original price (₹)</th>
-                        <th>Selling price (₹) <span class="text-danger">*</span></th>
-                        @unless ($food)
-                            <th>Stock <span class="text-danger">*</span></th>
-                            <th>SKU</th>
-                        @endunless
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($newVariants as $i => $row)
-                        <tr wire:key="new-variation-{{ $i }}">
-                            @foreach ($axes as $attribute)
-                                @php($name = "newVariants.{$i}.options.{$attribute->id}")
-                                <td data-crud-field="{{ $name }}">
-                                    <select class="form-select form-select-sm @error($name) is-invalid @enderror"
-                                        aria-label="{{ $attribute->name }}" wire:model="{{ $name }}">
-                                        <option value="">Choose…</option>
-                                        @foreach ($attribute->options as $option)
-                                            <option value="{{ $option->id }}">{{ $option->value }}</option>
-                                        @endforeach
-                                    </select>
-                                    @error($name)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                                </td>
+    @foreach ($newVariants as $i => $row)
+        <div class="border rounded p-3 mb-3" wire:key="new-variation-{{ $row['key'] ?? $i }}">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                <h6 class="f-w-600 mb-0">{{ $food ? 'Portion' : 'Variation' }} {{ $i + 1 }}</h6>
+                <button type="button" class="btn btn-sm btn-outline-danger"
+                    wire:click="removeVariantRow({{ $i }})" aria-label="Remove this variation">
+                    <i class="fa-solid fa-trash-can"></i> Remove
+                </button>
+            </div>
+            <div class="row g-2">
+                @foreach ($axes as $attribute)
+                    @php($name = "newVariants.{$i}.options.{$attribute->id}")
+                    <div class="col-6 col-md-4 col-xl" data-crud-field="{{ $name }}">
+                        <label class="form-label mb-1" for="{{ $name }}">{{ $attribute->name }} <span class="text-danger">*</span></label>
+                        <select id="{{ $name }}" class="form-select form-select-sm @error($name) is-invalid @enderror" wire:model="{{ $name }}">
+                            <option value="">Choose…</option>
+                            @foreach ($attribute->options as $option)
+                                <option value="{{ $option->id }}">{{ $option->value }}</option>
                             @endforeach
-                            @foreach ($food ? [['compare_at_rupees', 'number', 'Optional', 'Original price'], ['price_rupees', 'number', '0.00', 'Selling price']]
-                                : [['compare_at_rupees', 'number', 'Optional', 'Original price'], ['price_rupees', 'number', '0.00', 'Selling price'], ['stock_qty', 'number', '0', 'Stock'], ['sku', 'text', 'Optional', 'SKU']] as [$key, $type, $ph, $label])
-                                @php($name = "newVariants.{$i}.{$key}")
-                                <td data-crud-field="{{ $name }}">
-                                    <input type="{{ $type }}" placeholder="{{ $ph }}" aria-label="{{ $label }}"
-                                        @if ($type === 'number') min="0" step="{{ $key === 'stock_qty' ? '1' : '0.01' }}" @endif
-                                        class="form-control form-control-sm @error($name) is-invalid @enderror"
-                                        wire:model="{{ $name }}">
-                                    @error($name)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                                </td>
-                            @endforeach
-                            <td class="text-end">
-                                <button type="button" class="btn btn-sm btn-outline-danger"
-                                    wire:click="removeVariantRow({{ $i }})" aria-label="Remove this variation">
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @endif
-    </div>
+                        </select>
+                        @error($name)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    </div>
+                @endforeach
+                @foreach (array_filter([
+                    ['compare_at_rupees', 'number', 'Optional', 'Original price (₹)', false],
+                    ['price_rupees', 'number', '0.00', 'Selling price (₹)', true],
+                    $food ? null : ['stock_qty', 'number', '0', 'Stock', true],
+                    $food ? null : ['sku', 'text', 'Optional', 'SKU', false],
+                ]) as [$key, $type, $ph, $label, $required])
+                    @php($name = "newVariants.{$i}.{$key}")
+                    <div class="col-6 col-md-4 col-xl" data-crud-field="{{ $name }}">
+                        <label class="form-label mb-1" for="{{ $name }}">{{ $label }} @if ($required)<span class="text-danger">*</span>@endif</label>
+                        <input id="{{ $name }}" type="{{ $type }}" placeholder="{{ $ph }}"
+                            @if ($type === 'number') min="0" step="{{ $key === 'stock_qty' ? '1' : '0.01' }}" @endif
+                            class="form-control form-control-sm @error($name) is-invalid @enderror"
+                            wire:model="{{ $name }}">
+                        @error($name)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    </div>
+                @endforeach
+            </div>
+            @include('seller-catalog::variation-photos', ['key' => $row['key'] ?? '', 'tiles' => $this->variationPhotoTiles($row),
+                'countError' => $errors->first("newVariants.{$i}.photos")])
+        </div>
+    @endforeach
     <button type="button" class="btn btn-outline-primary btn-sm" wire:click="addVariantRow">
         <i class="fa-solid fa-plus me-1"></i> Add a variation
     </button>
     <small class="form-text f-light d-block mt-1">
-        {{ $food ? 'Add each portion you serve, such as Half and Full, with its own price.' : 'Add only the combinations you sell.' }} A photo for each variation can be added after saving.
+        {{ $food ? 'Add each portion you serve, such as Half and Full, with its own price.' : 'Add only the combinations you sell.' }} Photos are optional: up to {{ \App\Actions\Catalog\SaveItemPhotosAction::MAX }} for each, JPG, PNG or WebP, 10 MB each. A variation without photos shows the product photos.
     </small>
 @endif

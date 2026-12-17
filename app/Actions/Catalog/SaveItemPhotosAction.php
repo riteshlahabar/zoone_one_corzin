@@ -17,14 +17,15 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Writes a product's photos in the order the seller chose: the first becomes
- * the cover (`items.image_path`), the rest become `item_images` rows by
+ * Writes the photos of a product, service or variation in the order the
+ * seller chose: the first becomes the cover (`items.image_path`), the rest become `item_images` rows by
  * position. New files go to the public disk (public/uploads) under
  * `products/{sellerId}/` or `services/{sellerId}/` with a random name.
  *
  * Each current photo comes back kept (its path), replaced (an
  * ItemPhotoReplacement naming it) or not at all (removed). A replaced or
- * removed photo's file is deleted — it belongs to this item only.
+ * removed photo's file is deleted once the save is final, unless another
+ * item still uses it.
  *
  * Current photos are read from the database here — a path sent from a
  * browser can never attach, replace or delete any other file.
@@ -33,7 +34,10 @@ final class SaveItemPhotosAction
 {
     public const MAX = 8;
 
-    public function __construct(private readonly PictureStore $pictures) {}
+    public function __construct(
+        private readonly PictureStore $pictures,
+        private readonly DeleteUnusedItemPhotosAction $cleanup,
+    ) {}
 
     /** @param  list<string|UploadedFile|ItemPhotoReplacement>  $ordered  kept paths, replacements and new uploads, cover first */
     public function handle(Item $item, array $ordered): void
@@ -61,6 +65,9 @@ final class SaveItemPhotosAction
                 $paths[] = $path;
             }
 
+            // A caller saving several items at once may still undo this one.
+            DB::afterRollBack(fn () => $disk->delete($written));
+
             DB::transaction(function () use ($item, $paths): void {
                 $item->forceFill(['image_path' => $paths[0] ?? null])->save();
 
@@ -77,13 +84,7 @@ final class SaveItemPhotosAction
             throw $e;
         }
 
-        // Only our own uploads for this store are files to delete; an old
-        // http(s) URL simply stops being referenced.
-        $gone = array_filter(
-            array_diff($current, $paths),
-            fn (string $path): bool => ItemPhotoUrl::isStored($path, $sellerId),
-        );
-        $disk->delete(array_values($gone));
+        DB::afterCommit(fn () => $this->cleanup->handle(array_diff($current, $paths), $sellerId));
 
         $item->unsetRelation('images');
     }

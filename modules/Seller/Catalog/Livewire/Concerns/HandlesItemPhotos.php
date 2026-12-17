@@ -6,22 +6,21 @@ namespace Modules\Seller\Catalog\Livewire\Concerns;
 
 use App\Actions\Catalog\Data\ItemPhotoReplacement;
 use App\Actions\Catalog\SaveItemPhotosAction;
-use App\Livewire\Concerns\SavesPicturesWithRecord;
 use App\Livewire\Concerns\WithGuardedUploads;
 use App\Models\Item;
-use App\Pictures\PicturePurpose;
-use App\Pictures\PictureStore;
-use App\Rules\ProcessablePicture;
 use App\Support\ItemPhotoUrl;
 use Illuminate\Http\UploadedFile;
 use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
- * The Photos section of the seller item form: pick several files, see
- * thumbnails, reorder and choose the cover (always the first). Each tile can
+ * The Photos section of the seller item and service forms, and of one
+ * variation in the Variations card: pick several files, see thumbnails,
+ * reorder and choose the cover (always the first). Each tile can
  * be replaced (the file swaps in place) or removed (rule 5); an old or
  * removed file is deleted on save.
+ * The variation rows of the Add item screen use its checks and its file
+ * store too (CollectsNewVariantPhotos).
  * Nothing is stored until the form is saved; SaveItemPhotosAction then
  * writes files and rows.
  *
@@ -31,11 +30,7 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
  */
 trait HandlesItemPhotos
 {
-    use SavesPicturesWithRecord, WithGuardedUploads;
-
-    private const PHOTO_MIMES = 'jpg,jpeg,png,webp';
-
-    private const PHOTO_MAX_KB = PictureStore::MAX_KILOBYTES;
+    use ValidatesItemPhotos, WithGuardedUploads;
 
     /** @var array<string, string> token => stored path */
     #[Locked]
@@ -67,18 +62,37 @@ trait HandlesItemPhotos
         }
     }
 
-    /** Each chosen file is checked on its own, so one bad file names itself. */
+    private function resetPhotos(): void
+    {
+        $this->reset('storedPhotos', 'newPhotos', 'replacementPhotos', 'photoOrder', 'incomingPhotos', 'failedUploads');
+    }
+
     public function updatedIncomingPhotos(): void
     {
-        $this->resetValidation('incomingPhotos');
+        $files = $this->incomingPhotos;
+        $this->incomingPhotos = [];
+        $this->photoOrder = $this->takePhotos($files, $this->photoOrder, 'incomingPhotos');
+    }
+
+    /**
+     * Each chosen file is checked on its own, so one bad file names itself
+     * under $field, the input it was chosen in.
+     *
+     * @param  array<int, mixed>  $files
+     * @param  list<string>  $order  the tokens already there
+     * @return list<string> with the accepted files added at the end
+     */
+    private function takePhotos(array $files, array $order, string $field): array
+    {
+        $this->resetValidation($field);
         $problems = [];
         $refused = [];
 
-        foreach ($this->incomingPhotos as $file) {
+        foreach ($files as $file) {
             $name = $file instanceof UploadedFile ? $file->getClientOriginalName() : 'That file';
 
-            if (count($this->photoOrder) >= SaveItemPhotosAction::MAX) {
-                $problems[] = "\"{$name}\" was not added: an item can have at most ".SaveItemPhotosAction::MAX.' photos.';
+            if (count($order) >= SaveItemPhotosAction::MAX) {
+                $problems[] = "\"{$name}\" was not added: you can add at most ".SaveItemPhotosAction::MAX.' photos.';
 
                 continue;
             }
@@ -93,23 +107,23 @@ trait HandlesItemPhotos
 
             $token = 'n'.(++$this->photoCounter);
             $this->newPhotos[$token] = $file;
-            $this->photoOrder[] = $token;
+            $order[] = $token;
         }
 
-        $this->incomingPhotos = [];
-
         foreach ($problems as $problem) {
-            $this->addError('incomingPhotos', $problem);
+            $this->addError($field, $problem);
         }
 
         // A refused file holds the save back until it is replaced or removed.
         if ($refused !== []) {
-            $this->failUpload('incomingPhotos', implode(' ', $refused));
+            $this->failUpload($field, implode(' ', $refused));
         }
 
         if ($problems !== []) {
-            $this->dispatch('crud-focus-invalid', field: 'incomingPhotos');
+            $this->dispatch('crud-focus-invalid', field: $field);
         }
+
+        return $order;
     }
 
     /**
@@ -183,9 +197,18 @@ trait HandlesItemPhotos
     /** @return list<array{token: string, url: ?string, name: string}> for the view */
     public function photoTiles(): array
     {
+        return $this->tilesFor($this->photoOrder);
+    }
+
+    /**
+     * @param  list<string>  $order
+     * @return list<array{token: string, url: ?string, name: string}>
+     */
+    private function tilesFor(array $order): array
+    {
         $tiles = [];
 
-        foreach ($this->photoOrder as $token) {
+        foreach ($order as $token) {
             if (($this->newPhotos[$token] ?? null) instanceof UploadedFile) {
                 $file = $this->newPhotos[$token];
                 $tiles[] = ['token' => $token, 'url' => $file instanceof TemporaryUploadedFile && $file->isPreviewable() ? $file->temporaryUrl() : null,
@@ -217,51 +240,16 @@ trait HandlesItemPhotos
         return $token === false ? 'incomingPhotos' : 'newPhotos.'.$token;
     }
 
-    /** @return array<string, mixed> */
-    private function photoRules(): array
-    {
-        return [
-            'photoOrder' => ['array', 'max:'.SaveItemPhotosAction::MAX],
-            'newPhotos.*' => $this->photoFileRule(),
-        ];
-    }
-
-    /** @return array<string, string> */
-    private function photoMessages(): array
-    {
-        return [
-            'photoOrder.max' => 'An item can have at most '.SaveItemPhotosAction::MAX.' photos.',
-            ...collect($this->photoFileMessages('This photo'))
-                ->mapWithKeys(fn (string $text, string $key) => [str_replace('photo.', 'newPhotos.*.', $key) => $text])
-                ->all(),
-        ];
-    }
-
-    /** @return list<mixed> */
-    private function photoFileRule(): array
-    {
-        return ['file', 'mimes:'.self::PHOTO_MIMES, 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.self::PHOTO_MAX_KB, new ProcessablePicture(PicturePurpose::ItemPhoto)];
-    }
-
-    /** @return array<string, string> */
-    private function photoFileMessages(string $name): array
-    {
-        $type = "\"{$name}\" must be a JPG, PNG or WEBP image.";
-
-        return [
-            'photo.file' => "\"{$name}\" did not upload. Try choosing it again.",
-            'photo.mimes' => $type,
-            'photo.mimetypes' => $type,
-            'photo.max' => "\"{$name}\" is larger than 10 MB. Choose a smaller photo.",
-        ];
-    }
-
-    /** Called after the item is saved: cover first, then the rest. */
-    private function persistPhotos(Item $item): void
+    /**
+     * Called after the item is saved: cover first, then the rest.
+     *
+     * @param  list<string>|null  $order  a variation row's tokens; the Photos section's when null
+     */
+    private function persistPhotos(Item $item, ?array $order = null): void
     {
         $ordered = [];
 
-        foreach ($this->photoOrder as $token) {
+        foreach ($order ?? $this->photoOrder as $token) {
             $stored = $this->storedPhotos[$token] ?? null;
             $upload = $this->newPhotos[$token] ?? null;
 

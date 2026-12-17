@@ -5,8 +5,8 @@
     built by Concerns\BuildsDetailView. One photo draws no rail; none draws the
     neutral placeholder. Switching photos is client-side only (Alpine, bundled
     with Livewire) and wire:ignore keeps a re-render from resetting it. The key
-    is the photo list: choosing a variation with its own photo leads the list
-    with it, so the gallery is redrawn on that photo, and back again.
+    is the photo list: choosing a variation with its own photos leads the list
+    with them, so the gallery is redrawn on its cover, and back again.
 --}}
 @php($shots = $photos === [] ? [asset('assets/customer/placeholder.svg')] : $photos)
 

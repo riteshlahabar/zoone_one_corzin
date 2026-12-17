@@ -8,38 +8,38 @@ use App\Actions\Catalog\Data\VariantData;
 use App\Actions\Catalog\DeleteItemVariantAction;
 use App\Actions\Catalog\SaveItemAttributeValuesAction;
 use App\Actions\Catalog\SaveItemVariantAction;
-use App\Actions\Catalog\SaveVariantImageAction;
 use App\Enums\BusinessType;
 use App\Exceptions\DeleteBlockedException;
-use App\Livewire\Concerns\WithGuardedUploads;
 use App\Models\CatalogAttribute;
 use App\Models\Item;
 use App\Repositories\Contracts\ItemRepositoryContract;
-use App\Support\ItemPhotoUrl;
 use Illuminate\Contracts\View\View;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesVariant;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
  * The Variations card under the item form. A Variable product's variations
  * are combinations of its subcategory's variation attributes, each with its
- * own original price, selling price, stock, SKU and optional image. A Simple
- * product's older size or pack variants keep working as before.
+ * own original price, selling price, stock, SKU and optional photos, the
+ * first being its cover (HandlesItemPhotos). A Simple product's older size or pack variants keep working as before.
  */
 final class ItemVariants extends Component
 {
+    use HandlesItemPhotos;
     use ValidatesVariant;
-    use WithGuardedUploads;
 
+    #[Locked]
     public int $itemId;
 
     public bool $showForm = false;
 
+    #[Locked]
     public ?int $editingId = null;
 
     /** @var array{type: string, text: string}|null */
@@ -47,11 +47,6 @@ final class ItemVariants extends Component
 
     /** @var array<string, mixed> */
     public array $variant = [];
-
-    /** @var UploadedFile|null A new image for the variation being edited. */
-    public $image = null;
-
-    public bool $removeImage = false;
 
     public function mount(int $itemId): void
     {
@@ -67,9 +62,8 @@ final class ItemVariants extends Component
         return view('seller-catalog::variants', [
             'product' => $product,
             'food' => $product->businessType() === BusinessType::Food,
-            'variants' => $product->variants()->with('attributeValues.option')->get(),
+            'variants' => $product->variants()->with(['attributeValues.option', 'images'])->get(),
             'axes' => $this->variationAttributes($product),
-            'currentImage' => $this->editingId === null ? null : ItemPhotoUrl::for($this->ownVariant($this->editingId)?->image_path),
         ]);
     }
 
@@ -99,18 +93,8 @@ final class ItemVariants extends Component
             'stock_qty' => $variant->stock_qty === null ? '' : (string) $variant->stock_qty,
             'is_in_stock' => (bool) $variant->is_in_stock,
         ];
+        $this->loadPhotos($variant);
         $this->showForm = true;
-    }
-
-    public function updatedImage(): void
-    {
-        $this->removeImage = false;
-        $product = $this->productOrFail();
-
-        // Said as soon as the file is picked; save() checks it again.
-        if ($product->isVariable()) {
-            $this->validateOnly('image', $this->rules($product), $this->messages($product));
-        }
     }
 
     public function cancel(): void
@@ -124,8 +108,16 @@ final class ItemVariants extends Component
         $product = $this->productOrFail();
         $existing = $this->editingId === null ? null : $this->ownVariant($this->editingId);
 
+        // Removed in another tab since it was opened.
+        if ($this->editingId !== null && $existing === null) {
+            $this->notice('danger', 'That variation is no longer on this product.');
+            $this->resetVariant();
+
+            return;
+        }
+
         $validator = $this->guardUploads(validator(
-            ['variant' => $this->variant, 'image' => $this->image],
+            ['variant' => $this->variant, 'photoOrder' => $this->photoOrder, 'newPhotos' => $this->newPhotos],
             $this->rules($product),
             $this->messages($product),
         ));
@@ -138,12 +130,12 @@ final class ItemVariants extends Component
         }
 
         try {
-            // All or nothing: a refused image leaves no variation behind.
+            // All or nothing: a refused photo leaves no variation behind.
             $saved = DB::transaction(function () use ($product, $existing): Item {
                 $saved = app(SaveItemVariantAction::class)->handle($product, VariantData::fromArray($this->variant), $existing);
 
                 if ($product->isVariable()) {
-                    app(SaveVariantImageAction::class)->handle($saved, $this->image instanceof UploadedFile ? $this->image : null, $this->removeImage);
+                    $this->persistPhotos($saved);
                 }
 
                 return $saved;
@@ -178,11 +170,6 @@ final class ItemVariants extends Component
         }
     }
 
-    protected function uploadLimits(): array
-    {
-        return ['image' => self::IMAGE_MAX_KILOBYTES];
-    }
-
     /** @return Collection<int, CatalogAttribute> */
     private function variationAttributes(Item $product): Collection
     {
@@ -210,8 +197,9 @@ final class ItemVariants extends Component
             }
         }
 
-        if (in_array('image', $failed, true)) {
-            $this->dispatch('crud-focus-invalid', field: 'variant-image');
+        // What is left is the photo input or one of its tiles.
+        if ($failed !== []) {
+            $this->dispatch('crud-focus-invalid', field: str_replace('photoOrder', 'incomingPhotos', $failed[0]));
         }
     }
 
@@ -225,8 +213,7 @@ final class ItemVariants extends Component
         $this->variant = ['label' => '', 'options' => [], 'compare_at_rupees' => '', 'price_rupees' => '', 'sku' => '', 'stock_qty' => '', 'is_in_stock' => true];
         $this->editingId = null;
         $this->showForm = false;
-        $this->reset('image', 'failedUploads');
-        $this->removeImage = false;
+        $this->resetPhotos();
         $this->resetValidation();
     }
 

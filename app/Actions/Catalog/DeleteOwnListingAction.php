@@ -11,9 +11,7 @@ use App\Models\Item;
 use App\Models\ItemImage;
 use App\Models\OrderLine;
 use App\Models\Review;
-use App\Support\ItemPhotoUrl;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Permanently deletes a seller's product, food item or service (decision
@@ -24,6 +22,8 @@ use Illuminate\Support\Facades\Storage;
  */
 final class DeleteOwnListingAction
 {
+    public function __construct(private readonly DeleteUnusedItemPhotosAction $photos) {}
+
     public function handle(Item $listing): void
     {
         if ($listing->parent_item_id !== null) {
@@ -52,13 +52,6 @@ final class DeleteOwnListingAction
             $listing->delete();
         });
 
-        foreach ($paths as $path) {
-            $stillUsed = Item::query()->where('image_path', $path)->exists()
-                || ItemImage::query()->where('path', $path)->exists();
-
-            if (! $stillUsed && ItemPhotoUrl::isStored((string) $path)) {
-                Storage::disk('public')->delete((string) $path);
-            }
-        }
+        $this->photos->handle($paths, (int) $listing->seller_id);
     }
 }

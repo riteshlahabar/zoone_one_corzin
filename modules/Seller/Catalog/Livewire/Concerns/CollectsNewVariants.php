@@ -17,28 +17,36 @@ use Illuminate\Validation\Rule;
 /**
  * The variations of a new Variable product, entered on the Add item screen so
  * the product is saved with them. Each row is one combination of the
- * subcategory's variation attributes with its own price, stock and SKU. On
- * Edit the Variations card below the form does this job.
+ * subcategory's variation attributes with its own price, stock, SKU and
+ * photos (CollectsNewVariantPhotos). On Edit the Variations card below the
+ * form does this job.
  */
 trait CollectsNewVariants
 {
     private const MAX_NEW_VARIANTS = 20;
 
-    /** @var list<array{options: array<int|string, string>, compare_at_rupees: string, price_rupees: string, stock_qty: string, sku: string}> */
+    /** @var list<array{key: string, photos: list<string>, options: array<int|string, string>, compare_at_rupees: string, price_rupees: string, stock_qty: string, sku: string}> */
     public array $newVariants = [];
 
     public function addVariantRow(): void
     {
         if (count($this->newVariants) < self::MAX_NEW_VARIANTS) {
-            $this->newVariants[] = ['options' => [], 'compare_at_rupees' => '', 'price_rupees' => '', 'stock_qty' => '', 'sku' => ''];
+            $this->newVariants[] = ['key' => $this->nextVariantKey(), 'photos' => [], 'options' => [], 'compare_at_rupees' => '', 'price_rupees' => '', 'stock_qty' => '', 'sku' => ''];
         }
     }
 
     public function removeVariantRow(int $index): void
     {
+        if (! isset($this->newVariants[$index])) {
+            return;
+        }
+
+        $this->forgetVariantPhotos($this->newVariants[$index]);
         unset($this->newVariants[$index]);
         $this->newVariants = array_values($this->newVariants);
+        // Field errors go by row number, which has just moved.
         $this->resetValidation();
+        $this->showFailedVariantPhotos();
     }
 
     /** On Edit: how many variations the product has, for the pointer to its card. */
@@ -88,6 +96,7 @@ trait CollectsNewVariants
                 'newVariants.*.stock_qty' => ['required', 'integer', 'min:0', 'max:1000000'],
                 'newVariants.*.sku' => ['nullable', 'string', 'max:60', 'distinct:ignore_case', $this->skuFreeRule()],
             ]),
+            ...$this->variantPhotoRules(),
         ];
 
         $axes = $this->variationAttributes();
@@ -122,6 +131,7 @@ trait CollectsNewVariants
             'newVariants.*.options.array' => 'Choose only the listed variation options.',
             'newVariants.*.stock_qty.prohibited' => 'A food portion has no stock count.',
             'newVariants.*.sku.prohibited' => 'A food portion has no SKU.',
+            ...$this->variantPhotoMessages(),
         ];
 
         foreach ($this->variationAttributes() as $attribute) {
@@ -178,7 +188,8 @@ trait CollectsNewVariants
         }
 
         foreach ($this->newVariants as $row) {
-            app(SaveItemVariantAction::class)->handle($product, VariantData::fromArray([...$row, 'is_in_stock' => true]));
+            $variant = app(SaveItemVariantAction::class)->handle($product, VariantData::fromArray([...$row, 'is_in_stock' => true]));
+            $this->persistVariantPhotos($variant, $row);
         }
 
         $this->newVariants = [];

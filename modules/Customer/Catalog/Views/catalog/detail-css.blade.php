@@ -113,8 +113,8 @@
 
 /* --- Gallery rail, compare-at price, store line, returns --------------- */
 .gallery.has-thumbs{display:grid;grid-template-columns:78px 1fr;gap:12px}
-.thumbs{display:flex;flex-direction:column;gap:10px}
-.thumb{border:1px solid var(--line);background:var(--white);border-radius:14px;padding:5px;cursor:pointer;height:76px}
+.thumbs{display:flex;flex-direction:column;gap:10px;max-height:480px;overflow:auto}
+.thumb{border:1px solid var(--line);background:var(--white);border-radius:14px;padding:5px;cursor:pointer;height:76px;flex:none}
 .thumb.active{border:2px solid var(--orange)}
 .thumb img{width:100%;height:100%;object-fit:contain}
 .old-price{text-decoration:line-through;color:var(--muted);font-size:16px}

@@ -7,15 +7,17 @@ namespace App\Actions\Catalog;
 use App\Exceptions\DeleteBlockedException;
 use App\Models\Item;
 use App\Models\OrderLine;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Removes one variation. Refused once it has been ordered: order history
- * points at the row. Its own image file goes with it.
+ * points at the row. Its own photo files go with it.
  */
 final class DeleteItemVariantAction
 {
-    public function __construct(private readonly SyncItemVariantsAction $sync) {}
+    public function __construct(
+        private readonly SyncItemVariantsAction $sync,
+        private readonly DeleteUnusedItemPhotosAction $photos,
+    ) {}
 
     public function handle(Item $variant): void
     {
@@ -25,13 +27,11 @@ final class DeleteItemVariantAction
             throw DeleteBlockedException::because('option', [str('order')->plural($orders)->toString() => $orders]);
         }
 
-        $image = $variant->image_path;
+        $paths = $variant->images()->pluck('path')->push($variant->image_path)->all();
         $product = $variant->parent;
         $variant->delete();
 
-        if ($image !== null && ! Item::query()->where('image_path', $image)->exists()) {
-            Storage::disk('public')->delete($image);
-        }
+        $this->photos->handle($paths, (int) $variant->seller_id);
 
         if ($product !== null) {
             $this->sync->handle($product);
