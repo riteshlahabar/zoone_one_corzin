@@ -7,10 +7,12 @@ namespace App\Repositories;
 use App\Enums\BookingStatus;
 use App\Enums\CouponAppliesTo;
 use App\Enums\OrderStatus;
+use App\Enums\SellerStatus;
 use App\Models\Booking;
 use App\Models\Coupon;
 use App\Models\CouponRedemption;
 use App\Models\Order;
+use App\Models\Seller;
 use App\Repositories\Concerns\FiltersLiveCoupons;
 use App\Repositories\Contracts\CouponRepositoryContract;
 use DateTimeInterface;
@@ -120,5 +122,15 @@ final class CouponRepository implements CouponRepositoryContract
     public function find(int $id): ?Coupon
     {
         return Coupon::query()->find($id);
+    }
+
+    public function storeOptions(): array
+    {
+        return Seller::query()
+            ->approved()
+            ->whereHas('account', fn (Builder $account) => $account->where('status', SellerStatus::Approved->value))
+            ->orderBy('store_name')
+            ->pluck('store_name', 'id')
+            ->all();
     }
 }

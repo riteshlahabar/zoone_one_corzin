@@ -6,6 +6,7 @@ namespace Modules\Seller\Marketing\Livewire;
 
 use App\Actions\Coupon\Data\CouponData;
 use App\Actions\Coupon\SaveCouponAction;
+use App\Coupon\CouponRules;
 use App\Enums\CouponAppliesTo;
 use App\Enums\CouponType;
 use App\Livewire\Crud\Concerns\WithCrudImport;

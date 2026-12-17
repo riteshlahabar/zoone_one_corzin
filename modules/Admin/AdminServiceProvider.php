@@ -20,6 +20,7 @@ use Modules\Admin\Cms\Livewire\CmsPageForm;
 use Modules\Admin\Cms\Livewire\CmsPageList;
 use Modules\Admin\Commission\Livewire\CommissionSlabForm;
 use Modules\Admin\Commission\Livewire\CommissionSlabList;
+use Modules\Admin\Coupon\Livewire\StoreCouponForm;
 use Modules\Admin\Customer\Livewire\CustomerDetail;
 use Modules\Admin\Customer\Livewire\CustomerList;
 use Modules\Admin\Dashboard\Livewire\Dashboard;
@@ -123,6 +124,7 @@ class AdminServiceProvider extends ServiceProvider
         'admin.plan-coupon-list' => PlanCouponList::class,
         'admin.plan-coupon-form' => PlanCouponForm::class,
         'admin.plan-coupon-uses' => PlanCouponUses::class,
+        'admin.store-coupon-form' => StoreCouponForm::class,
         'admin.seller-subscription-list' => SellerSubscriptionList::class,
         'admin.seller-subscription-review' => SellerSubscriptionReview::class,
         'admin.store-revenue-form' => StoreRevenueForm::class,

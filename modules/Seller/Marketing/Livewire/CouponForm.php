@@ -6,8 +6,10 @@ namespace Modules\Seller\Marketing\Livewire;
 
 use App\Actions\Coupon\Data\CouponData;
 use App\Actions\Coupon\SaveCouponAction;
+use App\Coupon\CouponRules;
 use App\Enums\CouponAppliesTo;
 use App\Enums\CouponType;
+use App\Livewire\Concerns\HandlesCouponImage;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
@@ -19,7 +21,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
-use Modules\Seller\Marketing\Livewire\Concerns\HandlesCouponImage;
 use Modules\Seller\Shell\CurrentStore;
 
 /**

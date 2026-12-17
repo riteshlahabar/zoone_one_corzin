@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Modules\Seller\Marketing\Livewire;
+namespace App\Coupon;
 
 use App\Enums\CouponAppliesTo;
 use App\Enums\CouponType;
 
 /**
- * Coupon rules and messages, shared by the form and the import. The form
+ * Coupon rules and messages, shared by the seller and admin forms and the import. The form
  * posts date-times from a datetime-local input (Y-m-d\TH:i); an import row
  * uses the display format, dd-mm-yyyy HH:mm, which is also what export writes.
  */

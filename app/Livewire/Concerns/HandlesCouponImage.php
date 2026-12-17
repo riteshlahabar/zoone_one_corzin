@@ -2,11 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\Seller\Marketing\Livewire\Concerns;
+namespace App\Livewire\Concerns;
 
 use App\Actions\Coupon\SaveCouponImageAction;
-use App\Livewire\Concerns\SavesPicturesWithRecord;
-use App\Livewire\Concerns\WithGuardedUploads;
 use App\Livewire\Crud\Config\Field;
 use App\Models\Coupon;
 use App\Pictures\PicturePurpose;
@@ -18,7 +16,7 @@ use Illuminate\Http\UploadedFile;
 use Livewire\Attributes\Locked;
 
 /**
- * The optional offer image on CouponForm: upload into form.image, preview,
+ * The optional offer image on the seller and admin coupon forms: upload into form.image, preview,
  * replace or remove (rule 5), through crud.image-field.
  * Nothing is stored until the form is saved; the file is validated here by
  * mime and size and re-checked by SaveCouponImageAction.

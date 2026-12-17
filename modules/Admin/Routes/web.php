@@ -20,6 +20,7 @@ use Modules\Admin\Cms\Livewire\CmsPageList;
 use Modules\Admin\Commission\Livewire\CommissionSlabForm;
 use Modules\Admin\Commission\Livewire\CommissionSlabList;
 use Modules\Admin\Coupon\Livewire\SellerCouponList;
+use Modules\Admin\Coupon\Livewire\StoreCouponForm;
 use Modules\Admin\Customer\Livewire\CustomerDetail;
 use Modules\Admin\Customer\Livewire\CustomerList;
 use Modules\Admin\Dashboard\Livewire\Dashboard;
@@ -269,11 +270,11 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('create', HomeBannerForm::class)->name('create');
             Route::get('{id}/edit', HomeBannerForm::class)->whereNumber('id')->name('edit');
         });
-        // Customer reviews: 1–3★ wait here for a decision; any review can be
-        // hidden, but only for a listed reason.
-        // Seller coupons: read-only list, export, deactivate for abuse. No {id} route.
+        // Store coupons: list, export, deactivate for abuse, create for a store. No {id} route.
         Route::get('coupons', SellerCouponList::class)->name('coupon.index');
+        Route::get('coupons/create', StoreCouponForm::class)->name('coupon.create');
 
+        // Customer reviews: 1–3★ wait here for a decision; hidden only for a listed reason.
         Route::prefix('reviews')->name('review.')->group(function (): void {
             Route::get('/', ReviewList::class)->name('index');
             Route::get('{id}', ReviewModeration::class)->whereNumber('id')->name('show');

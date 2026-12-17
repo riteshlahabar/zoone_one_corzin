@@ -21,8 +21,9 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 
 /**
- * Every store's coupons, read-only, with one lever: deactivate for abuse,
- * and lift that block again.
+ * Every store's coupons. An admin can create one for a store (StoreCouponForm),
+ * deactivate one for abuse and lift that block again; editing stays with the
+ * seller.
  * Behind EnsureAdmin (also re-run on every Livewire call), and the actions
  * themselves refuse a non-admin.
  *
@@ -71,7 +72,8 @@ final class SellerCouponList extends DataTable
             ])
             ->defaultSort('created_at', 'desc')
             ->searchPlaceholder('Store, code or title…')
-            ->emptyMessage('No seller has created a coupon yet.')
+            ->emptyMessage('No store coupons yet. Create one for a store.')
+            ->createButton('New store coupon', 'admin.coupon.create')
             ->exportAs('seller-coupons');
     }
 

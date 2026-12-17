@@ -16,8 +16,8 @@ use Illuminate\Database\Eloquent\Collection;
 /**
  * Seller coupon queries. Seller screens call only the *ForSeller methods, and
  * the customer side looks a code up only inside the basket's or booking's own
- * store, so a code from store A can never match store B. adminQuery() and
- * find() are unscoped and admin-only.
+ * store, so a code from store A can never match store B. adminQuery(),
+ * find() and storeOptions() are unscoped and admin-only.
  */
 interface CouponRepositoryContract
 {
@@ -62,4 +62,7 @@ interface CouponRepositoryContract
     public function adminQuery(): Builder;
 
     public function find(int $id): ?Coupon;
+
+    /** @return array<int, string> id => name of every approved store of an approved seller, for the admin's coupon form. */
+    public function storeOptions(): array;
 }
