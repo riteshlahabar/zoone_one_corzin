@@ -1,7 +1,7 @@
 {{--
     `/book/{id}/time` — step 3. Content is the <main> of
     `zoone_one_service_date_time.html`, scoped to #bookingSlot. Days are the
-    provider's working weekdays inside the booking horizon; slots are live.
+    dates the provider has slots on, inside the booking horizon; slots are live.
 --}}
 <main id="bookingSlot" class="wrap">
     <div class="breadcrumb">

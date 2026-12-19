@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Booking;
 
+use App\Models\ProviderSlot;
 use App\Repositories\Contracts\BookingRepositoryContract;
-use App\Repositories\Contracts\ProviderSlotRepositoryContract;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 
 /**
  * Which start times a provider can still take on a day.
@@ -15,7 +16,8 @@ use Carbon\CarbonImmutable;
  * A slot is free when the number of slot-holding bookings that overlap
  * [start, start + package max duration) is below the slot's capacity. The
  * max is what blocks, so a job that runs long cannot double-book the
- * provider. Times in the template are IST wall clock; database values go
+ * provider. Which slots a date has comes from SlotResolver. Slot times are
+ * IST wall clock; database values go
  * through StoredTime (the app timezone) so they read back as the same instant.
  */
 final class SlotCalendar
@@ -27,12 +29,12 @@ final class SlotCalendar
     public const HORIZON_DAYS = 60;
 
     public function __construct(
-        private readonly ProviderSlotRepositoryContract $slots,
+        private readonly SlotResolver $resolver,
         private readonly BookingRepositoryContract $bookings,
     ) {}
 
     /**
-     * Every template slot on an IST date, each marked free or taken.
+     * Every open slot on an IST date, each marked free or taken.
      *
      * @return list<array{time: string, label: string, period: string, available: bool, starts_at: CarbonImmutable}>
      */
@@ -44,7 +46,7 @@ final class SlotCalendar
             return [];
         }
 
-        $template = $this->slots->forWeekday($sellerId, $day->isoWeekday());
+        $template = $this->resolver->openOn($sellerId, $day);
 
         if ($template->isEmpty()) {
             return [];
@@ -90,10 +92,17 @@ final class SlotCalendar
         return false;
     }
 
-    /** @return list<int> ISO weekdays with at least one template slot */
-    public function workingWeekdays(int $sellerId): array
+    /** @return list<string> the dates (Y-m-d) of a range with an open slot, inside the horizon */
+    public function openDates(int $sellerId, CarbonImmutable $from, CarbonImmutable $to): array
     {
-        return $this->slots->workingWeekdays($sellerId);
+        $today = IstDate::today();
+        $from = $from->max($today);
+        $to = $to->min($today->addDays(self::HORIZON_DAYS));
+
+        return array_keys(array_filter(
+            $from > $to ? [] : $this->resolver->between($sellerId, $from, $to),
+            fn (Collection $slots): bool => $slots->contains(fn (ProviderSlot $slot): bool => $slot->is_active),
+        ));
     }
 
     public function isWithinHorizon(CarbonImmutable $istDay): bool

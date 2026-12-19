@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Booking\Concerns;
+
+use App\Booking\SlotBookings;
+use App\Booking\SlotResolver;
+use App\Exceptions\BookingBlockedException;
+use App\Models\ProviderSlot;
+use App\Support\IstDate;
+use Carbon\CarbonImmutable;
+use Closure;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * What every change to one slot shares: the provider's row is locked, and the
+ * slot is looked up among that provider's own slots of the shown date, so
+ * another store's id, or a date the slot is not on, finds nothing.
+ */
+trait ChangesProviderSlots
+{
+    public function __construct(
+        private readonly SlotResolver $resolver,
+        private readonly SlotBookings $bookings,
+    ) {}
+
+    /**
+     * @template T
+     *
+     * @param  Closure(ProviderSlot): T  $change
+     * @return T
+     */
+    private function change(int $sellerId, int $slotId, CarbonImmutable $day, Closure $change): mixed
+    {
+        return DB::transaction(function () use ($sellerId, $slotId, $day, $change): mixed {
+            DB::table('sellers')->where('id', $sellerId)->lockForUpdate()->first();
+
+            $slot = $day < IstDate::today()
+                ? null
+                : $this->resolver->on($sellerId, $day)->firstWhere('id', $slotId);
+
+            return $change($slot ?? throw new BookingBlockedException('That slot no longer exists.', 'slot'));
+        });
+    }
+
+    /** The row to change for one date only: a repeating slot gets its own row for it. */
+    private function rowForDate(ProviderSlot $slot, CarbonImmutable $day): ProviderSlot
+    {
+        if (! $slot->repeats()) {
+            return $slot;
+        }
+
+        return new ProviderSlot([
+            ...$slot->only(['seller_id', 'weekday', 'starts_at', 'capacity', 'is_active']),
+            'slot_date' => $day->format('Y-m-d'),
+            'replaces_slot_id' => $slot->id,
+        ]);
+    }
+
+    /** @param ?CarbonImmutable $day null for every date of a repeating slot */
+    private function refuseWhenBooked(ProviderSlot $slot, ?CarbonImmutable $day, string $advice): void
+    {
+        $count = $this->bookings->count((int) $slot->seller_id, $slot, $day);
+
+        if ($count > 0) {
+            $bookings = $count.' '.($count === 1 ? 'booking' : 'bookings');
+
+            throw new BookingBlockedException("This slot has {$bookings} still to come. {$advice}", 'slot');
+        }
+    }
+}

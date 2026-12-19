@@ -16,8 +16,8 @@ use Livewire\Component;
 use Modules\Customer\Service\Support\BookingDraft;
 
 /**
- * `/book/{id}/time` — step 3: a month calendar of the provider's working
- * days and the live slots of the chosen day. A slot is free when fewer
+ * `/book/{id}/time` — step 3: a month calendar of the dates the provider
+ * has slots on and the live slots of the chosen day. A slot is free when fewer
  * bookings than its capacity overlap the package's longest duration.
  */
 #[Layout('customer::layouts.app')]
@@ -118,7 +118,6 @@ final class BookingSlot extends Component
     {
         $service = $this->service();
         $package = $service->packages->firstWhere('id', $draft->packageId($service->id)) ?? $service->packages->first();
-        $working = $calendar->workingWeekdays((int) $service->seller_id);
         $day = $this->parseDay($this->date);
         $addressId = $draft->get($service->id)['address_id'] ?? null;
 
@@ -126,7 +125,7 @@ final class BookingSlot extends Component
             'service' => $service,
             'package' => $package,
             'monthStart' => $this->monthStart(),
-            'days' => $this->days($calendar, $working),
+            'days' => $this->days($calendar, (int) $service->seller_id),
             'timeSlots' => $day === null ? [] : $calendar->slotsOn((int) $service->seller_id, $day, (int) $package->duration_max_minutes),
             'chosenDay' => $day,
             'rating' => $reviews->ratingForSeller((int) $service->seller_id),
@@ -135,16 +134,17 @@ final class BookingSlot extends Component
     }
 
     /** @return list<?array{date: string, day: int, open: bool}> null pads the first week */
-    private function days(SlotCalendar $calendar, array $working): array
+    private function days(SlotCalendar $calendar, int $sellerId): array
     {
         $start = $this->monthStart();
+        $open = $calendar->openDates($sellerId, $start, $start->endOfMonth()->startOfDay());
         $cells = array_fill(0, $start->isoWeekday() - 1, null);
 
         for ($d = $start; $d->month === $start->month; $d = $d->addDay()) {
             $cells[] = [
                 'date' => $d->format('Y-m-d'),
                 'day' => $d->day,
-                'open' => $calendar->isWithinHorizon($d) && in_array($d->isoWeekday(), $working, true),
+                'open' => in_array($d->format('Y-m-d'), $open, true),
             ];
         }
 

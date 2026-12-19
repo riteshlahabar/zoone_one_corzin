@@ -9,17 +9,32 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One start time in a provider's weekly template: on `weekday` (ISO 1–7) a
- * job may start at `starts_at` (IST wall clock), `capacity` jobs at once.
+ * One start time of a provider: `capacity` jobs at once may start at
+ * `starts_at` (IST wall clock), either on one `slot_date` or, without one,
+ * every `weekday` (ISO 1–7) from `starts_on` to `ends_on`.
+ *
+ * Which rows apply on a date is decided by App\Booking\SlotResolver only.
+ * The dates stay plain Y-m-d strings: they are IST days, not instants.
  */
-#[Fillable(['seller_id', 'weekday', 'starts_at', 'capacity'])]
+#[Fillable([
+    'seller_id', 'weekday', 'slot_date', 'starts_on', 'ends_on',
+    'starts_at', 'capacity', 'is_active', 'is_removed', 'replaces_slot_id',
+])]
 class ProviderSlot extends Model
 {
+    public const WEEKDAYS = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['is_active' => true, 'is_removed' => false];
+
     protected function casts(): array
     {
         return [
             'weekday' => 'integer',
             'capacity' => 'integer',
+            'is_active' => 'boolean',
+            'is_removed' => 'boolean',
+            'replaces_slot_id' => 'integer',
         ];
     }
 
@@ -28,9 +43,19 @@ class ProviderSlot extends Model
         return $this->belongsTo(Seller::class);
     }
 
+    public function repeats(): bool
+    {
+        return $this->slot_date === null;
+    }
+
     /** "09:00" — the wall-clock start without seconds. */
     public function startLabel(): string
     {
         return substr((string) $this->starts_at, 0, 5);
+    }
+
+    public function weekdayLabel(): string
+    {
+        return self::WEEKDAYS[$this->weekday] ?? '';
     }
 }

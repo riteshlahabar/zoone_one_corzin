@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Booking\StoredTime;
 use App\Enums\BookingEventKind;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
@@ -145,6 +146,25 @@ final class BookingRepository implements BookingRepositoryContract
             ->where('ends_at', '>', $from)
             ->when($ignoreBookingId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreBookingId))
             ->get(['id', 'starts_at', 'ends_at']);
+    }
+
+    public function upcomingStarts(int $sellerId): Collection
+    {
+        $now = StoredTime::now();
+        $columns = ['starts_at', 'reschedule_starts_at', 'proposed_starts_at'];
+
+        return Booking::query()
+            ->forSeller($sellerId)
+            ->inStatuses(BookingStatus::upcoming())
+            ->where(fn (Builder $q) => $q->where('starts_at', '>=', $now)
+                ->orWhere('reschedule_starts_at', '>=', $now)
+                ->orWhere('proposed_starts_at', '>=', $now))
+            ->get(['id', ...$columns])
+            ->toBase()
+            ->flatMap(fn (Booking $booking): array => array_map(fn (string $column) => $booking->{$column}, $columns))
+            ->filter(fn (mixed $at): bool => $at !== null && $at >= $now)
+            ->map(fn (mixed $at): CarbonImmutable => CarbonImmutable::instance($at))
+            ->values();
     }
 
     public function referenceExists(string $reference): bool

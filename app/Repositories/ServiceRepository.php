@@ -12,6 +12,7 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Models\Review;
 use App\Models\Seller;
+use App\Repositories\Contracts\ProviderSlotRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Support\IstDate;
 use App\Support\LikePattern;
@@ -87,11 +88,9 @@ final class ServiceRepository implements ServiceRepositoryContract
 
         if (($filters['today'] ?? false) === true) {
             $query->where('sellers.is_open', true)
-                ->whereExists(function ($slots): void {
-                    $slots->selectRaw('1')->from('provider_slots')
-                        ->whereColumn('provider_slots.seller_id', 'sellers.id')
-                        ->where('provider_slots.weekday', IstDate::now()->isoWeekday());
-                });
+                ->whereExists(app(ProviderSlotRepositoryContract::class)
+                    ->openOnQuery(IstDate::today()->format('Y-m-d'), IstDate::today()->isoWeekday())
+                    ->whereColumn('provider_slots.seller_id', 'sellers.id'));
         }
 
         return match ($sort) {

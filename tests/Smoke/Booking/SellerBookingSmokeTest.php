@@ -161,11 +161,15 @@ final class SellerBookingSmokeTest extends TestCase
         $this->actingAs($this->owner);
 
         Livewire::test(SlotSchedule::class)
-            ->set('rows', [['weekday' => 1, 'time' => '10:00', 'capacity' => 2]])
-            ->call('copyMondayToAll')
-            ->call('save')
+            ->set('form.weekly', true)
+            ->set('form.days', range(1, 7))
+            ->set('form.from_time', '10:00')
+            ->set('form.to_time', '11:00')
+            ->set('form.capacity', 2)
+            ->call('create')
             ->assertHasNoErrors();
-        $this->assertDatabaseCount('provider_slots', 7);
+        // The 21 repeating slots of the set-up, and one a day more.
+        $this->assertDatabaseCount('provider_slots', 28);
 
         Livewire::test(ServicePackages::class, ['serviceId' => $this->service->id])
             ->set('form.name', 'Kitchen only')

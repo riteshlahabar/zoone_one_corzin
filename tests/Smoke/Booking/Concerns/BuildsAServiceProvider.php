@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Smoke\Booking\Concerns;
 
 use App\Actions\Booking\Data\ServicePackageData;
-use App\Actions\Booking\SaveProviderSlotsAction;
 use App\Actions\Booking\SaveServicePackageAction;
 use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\PublishOwnItemAction;
@@ -18,6 +17,7 @@ use App\Models\Address;
 use App\Models\Booking;
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\ProviderSlot;
 use App\Models\User;
 use Tests\Smoke\Concerns\BuildsASellerStore;
 
@@ -74,13 +74,11 @@ trait BuildsAServiceProvider
         $this->basic = $save->handle($this->service, $this->package('Basic', '1499', '1999', 120, 180));
         $this->deep = $save->handle($this->service, $this->package('Premium', '3499', null, 240, 300));
 
-        $rows = [];
         foreach (range(1, 7) as $day) {
             foreach (['09:00', '13:00', '17:00'] as $time) {
-                $rows[] = ['weekday' => $day, 'time' => $time, 'capacity' => 1];
+                ProviderSlot::query()->create(['seller_id' => $this->store->id, 'weekday' => $day, 'starts_at' => $time.':00', 'capacity' => 1]);
             }
         }
-        app(SaveProviderSlotsAction::class)->handle($this->store->id, $rows);
 
         $this->customer = User::query()->create([
             'name' => 'Asha Customer', 'email' => "{$prefix}-customer@zooneone.test", 'phone' => '9811122233',
