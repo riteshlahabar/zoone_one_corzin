@@ -20,11 +20,16 @@ final class AddBookingToReviewsMigrationSmokeTest extends TestCase
 
     public function test_up_adds_the_approved_column_and_down_keeps_every_review(): void
     {
+        // Shop reviews (500001) later moved the unique index on to booking + item: step back to this migration's own shape.
+        $shopReviews = require database_path('migrations/2026_12_21_500001_add_shop_reviews_to_reviews.php');
+        $shopReviews->down();
         $this->assertTheColumn();
 
         $this->buildServiceProvider('review-migration');
-        app(SubmitBookingReviewAction::class)
-            ->handle($this->customer, (int) $this->completedBooking()->id, 5, 'Kept through a rollback.');
+        $booking = $this->completedBooking();
+        $shopReviews->up();
+        app(SubmitBookingReviewAction::class)->handle($this->customer, (int) $booking->id, 5, 'Kept through a rollback.');
+        $shopReviews->down();
         $migration = require database_path('migrations/2026_12_18_100010_add_booking_to_reviews.php');
 
         $migration->down();
@@ -35,6 +40,11 @@ final class AddBookingToReviewsMigrationSmokeTest extends TestCase
         $migration->up();
         $this->assertTheColumn();
         $this->assertSame(1, DB::table('reviews')->count());
+
+        $shopReviews->up();
+        $this->assertTrue(Schema::hasIndex('reviews', 'reviews_store_key_unique'));
+        $this->assertTrue(Schema::hasIndex('reviews', 'reviews_booking_item_unique'));
+        $this->assertFalse(Schema::hasIndex('reviews', 'reviews_booking_unique'));
     }
 
     private function assertTheColumn(): void
