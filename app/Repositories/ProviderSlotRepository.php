@@ -23,17 +23,6 @@ final class ProviderSlotRepository implements ProviderSlotRepositoryContract
             ->get();
     }
 
-    public function repeatingExists(int $sellerId, int $weekday, string $time, ?string $from, ?string $to, ?int $exceptId = null): bool
-    {
-        return ProviderSlot::query()
-            ->where('seller_id', $sellerId)
-            ->where('weekday', $weekday)
-            ->where('starts_at', $time.':00')
-            ->where(fn (Builder $q) => $this->repeatingIn($q, $from, $to))
-            ->when($exceptId !== null, fn (Builder $q) => $q->whereKeyNot($exceptId))
-            ->exists();
-    }
-
     public function openOnQuery(string $date, int $weekday): Builder
     {
         return ProviderSlot::query()
@@ -52,13 +41,13 @@ final class ProviderSlotRepository implements ProviderSlotRepositoryContract
                                 ->whereColumn('own.starts_at', 'provider_slots.starts_at'))))));
     }
 
-    /** Repeating rows whose period touches [from, to]; null is an open end. */
-    private function repeatingIn(Builder $query, ?string $from, ?string $to): Builder
+    /** Repeating rows whose period touches [from, to]. */
+    private function repeatingIn(Builder $query, string $from, string $to): Builder
     {
         return $query->whereNull('provider_slots.slot_date')
-            ->when($to !== null, fn (Builder $q) => $q->where(fn (Builder $b) => $b
-                ->whereNull('provider_slots.starts_on')->orWhere('provider_slots.starts_on', '<=', $to)))
-            ->when($from !== null, fn (Builder $q) => $q->where(fn (Builder $b) => $b
-                ->whereNull('provider_slots.ends_on')->orWhere('provider_slots.ends_on', '>=', $from)));
+            ->where(fn (Builder $b) => $b
+                ->whereNull('provider_slots.starts_on')->orWhere('provider_slots.starts_on', '<=', $to))
+            ->where(fn (Builder $b) => $b
+                ->whereNull('provider_slots.ends_on')->orWhere('provider_slots.ends_on', '>=', $from));
     }
 }

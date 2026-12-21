@@ -98,7 +98,7 @@ final class IstDateTest extends TestCase
     {
         $slot = new ProviderSlot(['starts_at' => '14:30:00']);
 
-        $this->assertSame(['14:30', '02:30 PM'], [$slot->startLabel(), $slot->timeLabel()]);
+        $this->assertSame(['14:30', '02:30 PM'], [$slot->startLabel(), ProviderSlot::clock($slot->startLabel())]);
         $this->assertSame('02:30 PM', IstDate::time(CarbonImmutable::parse('2026-12-21 14:30', IstDate::TIMEZONE)));
     }
 }

@@ -67,7 +67,7 @@ trait BuildsAServiceProvider
             'description' => 'Kitchen, bathrooms and every room.',
             'price_rupees' => '1499.00',
         ]));
-        // A service before it is published: only a product waits for approval.
+        // A service before it is published: only products wait for approval.
         $service->forceFill(['kind' => ItemKind::Service->value, 'visit_fee_paise' => 4900])->save();
         $this->service = app(PublishOwnItemAction::class)->handle($service, $moderator);
 

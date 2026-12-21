@@ -83,12 +83,20 @@ interface BookingRepositoryContract
     public function slotLoad(int $sellerId, CarbonImmutable $from, CarbonImmutable $to, ?int $ignoreBookingId = null): Collection;
 
     /**
-     * Start times still to come that live bookings hold or wait for: the booked
+     * The same bookings with reference, status and customer name, earliest
+     * first, for the provider's own slot list.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function liveBetween(int $sellerId, CarbonImmutable $from, CarbonImmutable $to): Collection;
+
+    /**
+     * Start times from today on that live bookings hold or wait for: the booked
      * time, a requested new time and a proposed one.
      *
      * @return Collection<int, CarbonImmutable>
      */
-    public function upcomingStarts(int $sellerId): Collection;
+    public function liveStarts(int $sellerId): Collection;
 
     public function referenceExists(string $reference): bool;
 
