@@ -2,8 +2,7 @@
     `/stores/{id}` — one store's public profile.
 
     Content is the <main> of `zoone_one_vendor_store_profile.html` only; the
-    shell owns the header, footer and toast. The design's Offers and Services
-    tabs and its Follow button are not here.
+    shell owns the header, footer and toast. No Follow button here.
 --}}
 <main id="storeProfile" class="wrap">
     <div class="breadcrumb">

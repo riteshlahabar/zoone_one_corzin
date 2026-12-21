@@ -13,6 +13,7 @@ use App\Models\Review;
 use App\Models\ReviewPrompt;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Session;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
@@ -111,6 +112,15 @@ final class ReviewPopupSmokeTest extends TestCase
         $this->actingAs($this->customer)->get(route('customer.orders'))->assertOk()->assertSee('Rate & Review');
         $this->get(route('customer.order', ['id' => $this->order->id]))->assertOk()->assertSee('Rate & Review');
         $this->popup()->dispatch('rate-purchase', source: 'order', id: $this->order->id)->assertSet('open', true);
+    }
+
+    public function test_pages_and_deliveries_survive_a_table_not_migrated_yet(): void
+    {
+        Schema::drop('review_prompts');
+        Session::flush();
+
+        $this->actingAs($this->customer)->get(route('customer.home'))->assertOk();
+        $this->assertSame(OrderStatus::Delivered, $this->deliveredOrder()->status);
     }
 
     public function test_guests_sellers_and_quiet_pages_are_never_asked(): void
