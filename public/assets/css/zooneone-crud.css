@@ -73,7 +73,23 @@
    The wordmark is 3:1, so 35px tall lands at about 105px wide. */
 .zo-panel-brand {
     display: block;
+    /* The credit's 14px come out of the head's padding, so its height stays. */
+    margin: -7px 0;
     line-height: 0;
+}
+
+/* The credit under the logo, on the guest cards and in the sidebar head. */
+.powered-by {
+    display: block;
+    padding-top: 3px;
+    font-size: 10px;
+    line-height: 11px;
+    color: #5f6675;
+    white-space: nowrap;
+}
+
+body.dark-only .powered-by {
+    color: #b4bac6;
 }
 
 .zo-panel-brand img {

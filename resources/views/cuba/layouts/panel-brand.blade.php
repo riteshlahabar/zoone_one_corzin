@@ -9,7 +9,10 @@
 
      One file rather than a for-light/for-dark pair — navy and orange on white
      reads on both panel themes. --}}
-<a class="zo-panel-brand" href="{{ route($panelHome ?? 'admin.dashboard') }}" aria-label="{{ \App\Support\BusinessName::current() }}">
-    <img src="{{ \App\Support\BrandImages::logoUrl(\App\Support\BrandImages::BUNDLED_PANEL_LOGO) }}"
-        alt="{{ \App\Support\BusinessName::current() }}" decoding="async">
-</a>
+<div class="zo-panel-brand">
+    <a class="d-block" href="{{ route($panelHome ?? 'admin.dashboard') }}" aria-label="{{ \App\Support\BusinessName::current() }}">
+        <img src="{{ \App\Support\BrandImages::logoUrl(\App\Support\BrandImages::BUNDLED_PANEL_LOGO) }}"
+            alt="{{ \App\Support\BusinessName::current() }}" decoding="async">
+    </a>
+    <x-brand.powered-by />
+</div>

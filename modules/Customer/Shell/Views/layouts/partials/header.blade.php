@@ -22,10 +22,13 @@
 <header class="header">
     <div class="wrap">
         <div class="head">
-            <a class="brand brand-logo" href="{{ route('customer.home') }}" aria-label="{{ $business->business_name }} home">
-                <img src="{{ \App\Support\BrandImages::logoUrl() }}"
-                    alt="{{ $business->business_name }}">
-            </a>
+            <div class="brand-logo">
+                <a class="brand" href="{{ route('customer.home') }}" aria-label="{{ $business->business_name }} home">
+                    <img src="{{ \App\Support\BrandImages::logoUrl() }}"
+                        alt="{{ $business->business_name }}">
+                </a>
+                <x-brand.powered-by />
+            </div>
 
             {{--
                 Real, as of 06-12-2026. The design's own button opened a

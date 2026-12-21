@@ -11,6 +11,9 @@
      wordmark reads on it directly.
 
      Optional: $href — where the mark links. Defaults to the storefront. --}}
-<a class="logo zo-brand" href="{{ $href ?? url('/') }}" aria-label="{{ \App\Support\BusinessName::current() }}">
-    <img src="{{ \App\Support\BrandImages::logoUrl() }}" alt="{{ \App\Support\BusinessName::current() }}" decoding="async">
-</a>
+<div class="logo zo-brand">
+    <a class="d-block" href="{{ $href ?? url('/') }}" aria-label="{{ \App\Support\BusinessName::current() }}">
+        <img src="{{ \App\Support\BrandImages::logoUrl() }}" alt="{{ \App\Support\BusinessName::current() }}" decoding="async">
+    </a>
+    <x-brand.powered-by />
+</div>

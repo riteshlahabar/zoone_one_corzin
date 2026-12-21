@@ -16,14 +16,17 @@
 
 <body>
     <header class="top">
-        <a class="brand" href="{{ route('customer.home') }}">
-            {{-- An uploaded logo stands in for the design's letter mark and name. --}}
-            @if (\App\Support\BrandImages::hasLogo())
-                <img src="{{ \App\Support\BrandImages::logoUrl() }}" alt="{{ \App\Support\BusinessName::current() }}">
-            @else
-                <span class="mark">{{ mb_strtoupper(mb_substr(\App\Support\BusinessName::current(), 0, 1)) }}</span>{{ \App\Support\BusinessName::current() }}
-            @endif
-        </a>
+        <div>
+            <a class="brand" href="{{ route('customer.home') }}">
+                {{-- An uploaded logo stands in for the design's letter mark and name. --}}
+                @if (\App\Support\BrandImages::hasLogo())
+                    <img src="{{ \App\Support\BrandImages::logoUrl() }}" alt="{{ \App\Support\BusinessName::current() }}">
+                @else
+                    <span class="mark">{{ mb_strtoupper(mb_substr(\App\Support\BusinessName::current(), 0, 1)) }}</span>{{ \App\Support\BusinessName::current() }}
+                @endif
+            </a>
+            <x-brand.powered-by />
+        </div>
         <div class="topright">Customer? <a href="{{ route('customer.login') }}">Customer login</a></div>
     </header>
 

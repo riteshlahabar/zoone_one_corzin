@@ -12,11 +12,14 @@
     <div class="wrap">
         <div class="footergrid">
             <div>
-                <a class="brand brand-logo footer-brand-logo" href="{{ route('customer.home') }}"
-                    aria-label="{{ $business->business_name }} home">
-                    <img src="{{ \App\Support\BrandImages::logoUrl() }}"
-                        alt="{{ $business->business_name }}">
-                </a>
+                <div class="brand-logo footer-brand-logo">
+                    <a class="brand" href="{{ route('customer.home') }}"
+                        aria-label="{{ $business->business_name }} home">
+                        <img src="{{ \App\Support\BrandImages::logoUrl() }}"
+                            alt="{{ $business->business_name }}">
+                    </a>
+                    <x-brand.powered-by />
+                </div>
                 <p style="max-width:290px">Discover local stores, shop products, book services and explore
                     useful places — all in one place.</p>
 
