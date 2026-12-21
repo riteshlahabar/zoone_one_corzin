@@ -13,7 +13,7 @@ final class BusinessSettingsRules
 {
     public const LOGO_MAX_KILOBYTES = PictureStore::MAX_KILOBYTES;
 
-    public const FAVICON_MAX_KILOBYTES = 256;
+    public const FAVICON_MAX_KILOBYTES = PictureStore::MAX_KILOBYTES;
 
     /** @return array<string, list<mixed>> */
     public static function rules(): array
@@ -37,7 +37,7 @@ final class BusinessSettingsRules
             'form.maintenance_message' => ['nullable', 'string', 'max:500'],
             // No SVG: an SVG can carry script, and the logo is served from this origin.
             'logo' => ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg,webp', 'mimetypes:image/png,image/jpeg,image/webp', 'max:'.self::LOGO_MAX_KILOBYTES, new ProcessablePicture(PicturePurpose::BusinessLogo)],
-            'favicon' => ['nullable', 'file', 'image', 'mimes:png', 'mimetypes:image/png', 'max:'.self::FAVICON_MAX_KILOBYTES, 'dimensions:min_width=16,min_height=16,max_width=512,max_height=512'],
+            'favicon' => ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg', 'mimetypes:image/png,image/jpeg', 'max:'.self::FAVICON_MAX_KILOBYTES, 'dimensions:min_width=16,min_height=16', new ProcessablePicture(PicturePurpose::Favicon)],
         ];
     }
 
@@ -74,11 +74,12 @@ final class BusinessSettingsRules
             'logo.mimes' => 'The logo must be a PNG, JPG or WebP file.',
             'logo.mimetypes' => 'The logo must be a PNG, JPG or WebP file.',
             'logo.max' => 'The logo must be 10 MB or smaller.',
-            'favicon.image' => 'The favicon must be a PNG image.',
-            'favicon.mimes' => 'The favicon must be a PNG file.',
-            'favicon.mimetypes' => 'The favicon must be a PNG file.',
-            'favicon.max' => 'The favicon must be 256 KB or smaller.',
-            'favicon.dimensions' => 'The favicon must be between 16 and 512 pixels on each side.',
+            'favicon.file' => 'The favicon did not upload. Choose the file again.',
+            'favicon.image' => 'The favicon must be a PNG or JPG image.',
+            'favicon.mimes' => 'The favicon must be a PNG or JPG file.',
+            'favicon.mimetypes' => 'The favicon must be a PNG or JPG file.',
+            'favicon.max' => 'The favicon must be 10 MB or smaller.',
+            'favicon.dimensions' => 'The favicon must be at least 16 pixels on each side.',
         ];
     }
 }

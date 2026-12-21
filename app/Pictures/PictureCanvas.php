@@ -96,6 +96,21 @@ final class PictureCanvas
         return false;
     }
 
+    /** The whole picture centred on a square as wide as its longest side, never stretched or cropped. */
+    public function square(GdImage $image, bool $white): GdImage
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $side = max($width, $height);
+        $page = imagecreatetruecolor($side, $side);
+        // Off, so the picture's own transparency is copied and not drawn over the page.
+        imagealphablending($page, false);
+        imagefilledrectangle($page, 0, 0, $side, $side, $white ? 0xFFFFFF : 0x7FFFFFFF);
+        imagecopy($page, $image, intdiv($side - $width, 2), intdiv($side - $height, 2), 0, 0, $width, $height);
+
+        return $page;
+    }
+
     public function onWhite(GdImage $image): GdImage
     {
         $page = imagecreatetruecolor(imagesx($image), imagesy($image));
