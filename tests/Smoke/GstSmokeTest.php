@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
+use App\Actions\Gst\DeleteGstRateAction;
 use App\Actions\Order\Data\PlaceOrderData;
 use App\Actions\Order\PlaceOrderAction;
 use App\Enums\UserRole;
+use App\Exceptions\DeleteBlockedException;
 use App\Models\GstRate;
 use App\Models\Item;
 use App\Models\User;
+use App\Support\GstRateResolver;
 use App\Support\GstSplit;
 use App\Support\GstSupply;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -86,12 +89,51 @@ final class GstSmokeTest extends TestCase
 
     public function test_category_default_applies_and_no_gstin_means_no_gst(): void
     {
-        $this->category->forceFill(['default_gst_rate_id' => $this->rate(500)->id])->save();
+        $this->marketplaceCategory->forceFill(['default_gst_rate_id' => $this->rate(500)->id])->save();
 
         $this->assertSame(0, $this->placeOrder()->gst_total_paise, 'A store without GSTIN charges no GST.');
 
         $this->store->account->forceFill(['gstin' => '27ABCDE1234F1Z5'])->save();
         $this->assertSame(500, $this->placeOrder()->lines->first()->gst_rate_bps);
+    }
+
+    public function test_the_marketplace_category_rate_comes_before_an_old_subcategory_rate(): void
+    {
+        $this->store->account->forceFill(['gstin' => '27ABCDE1234F1Z5'])->save();
+        $this->category->forceFill(['default_gst_rate_id' => $this->rate(1800)->id])->save();
+        $this->assertSame(1800, $this->resolvedBps(), 'Used while the marketplace category has no rate.');
+
+        $this->marketplaceCategory->forceFill(['default_gst_rate_id' => $this->rate(500)->id])->save();
+        $this->assertSame(500, $this->resolvedBps());
+
+        $this->marketplaceCategory->forceFill(['default_gst_rate_id' => $this->rate(0)->id])->save();
+        $this->assertSame(0, $this->resolvedBps(), 'A chosen 0% is a rate, not a missing one.');
+
+        $this->item->forceFill(['gst_rate_id' => $this->rate(4000)->id])->save();
+        $this->assertSame(4000, $this->resolvedBps());
+    }
+
+    public function test_an_item_directly_in_a_marketplace_category_uses_its_rate(): void
+    {
+        $this->store->account->forceFill(['gstin' => '27ABCDE1234F1Z5'])->save();
+        $this->marketplaceCategory->forceFill(['default_gst_rate_id' => $this->rate(500)->id])->save();
+        $this->item->forceFill(['category_id' => $this->marketplaceCategory->id])->save();
+
+        $this->assertSame(500, $this->resolvedBps());
+    }
+
+    public function test_a_rate_still_stored_on_a_subcategory_cannot_be_deleted(): void
+    {
+        $this->category->forceFill(['default_gst_rate_id' => $this->rate(1800)->id])->save();
+
+        $this->expectException(DeleteBlockedException::class);
+        app(DeleteGstRateAction::class)->handle($this->rate(1800));
+    }
+
+    /** Read afresh, so no relation loaded earlier hides a change. */
+    private function resolvedBps(): int
+    {
+        return app(GstRateResolver::class)->bpsFor($this->item->fresh(), $this->store->fresh());
     }
 
     public function test_invoice_downloads_for_its_owners_only(): void

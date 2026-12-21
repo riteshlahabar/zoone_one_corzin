@@ -12,6 +12,7 @@ use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\GstRateRepositoryContract;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use Livewire\Attributes\Layout;
@@ -23,8 +24,9 @@ use Modules\Admin\Category\Livewire\Concerns\HandlesCategoryImage;
  * Menu 2 — create and edit a marketplace category or a subcategory.
  *
  * A marketplace category has a business type and no parent. A subcategory has
- * a marketplace category, whose business type it inherits. A new record takes
- * its level from the route, an existing one from itself; neither can change it.
+ * a marketplace category, whose business type and default GST rate it uses. A
+ * new record takes its level from the route, an existing one from itself;
+ * neither can change it.
  */
 #[Layout('cuba.layouts.master')]
 class CategoryForm extends ResourceForm
@@ -83,8 +85,7 @@ class CategoryForm extends ResourceForm
                 $this->levelField(),
                 Field::text('name', 'Name')->required()->width(4),
                 Field::number('sort_order', 'Sort order')->required()->width(4),
-                Field::select('default_gst_rate_id', 'Default GST rate', app(GstRateRepositoryContract::class)->options())->width(4)
-                    ->placeholder('None (0%)')->hint('Used for products whose seller picked no GST rate.'),
+                ...$this->gstFields(),
                 Field::checkbox('is_active', 'Active')->width(4),
                 Field::view('image', 'Image', 'admin::category.image-field')->width(6),
             ])
@@ -106,20 +107,35 @@ class CategoryForm extends ResourceForm
                 ->hint('Product, Food or Service. Its subcategories inherit it.');
     }
 
+    /**
+     * GST is asked for on a marketplace category only; its subcategories use it.
+     *
+     * @return list<Field>
+     */
+    private function gstFields(): array
+    {
+        return $this->level->isSubcategory() ? [] : [
+            Field::select('default_gst_rate_id', 'Default GST rate', app(GstRateRepositoryContract::class)->options())->width(4)
+                ->placeholder('None (0%)')
+                ->hint('Used for products whose seller picked no GST rate, in this category and all its subcategories.'),
+        ];
+    }
+
     protected function rules(): array
     {
         return [
             ...($this->level->isSubcategory() ? [
                 'form.parent_id' => ['required', 'integer', Rule::exists('categories', 'id')->whereNull('parent_id')],
                 'form.business_type' => ['prohibited'],
+                'form.default_gst_rate_id' => ['prohibited'],
             ] : [
                 'form.business_type' => ['required', 'in:product,food,service'],
                 'form.parent_id' => ['prohibited'],
+                'form.default_gst_rate_id' => ['nullable', 'integer', 'exists:gst_rates,id'],
             ]),
             'form.name' => ['required', 'string', 'max:120'],
             'form.sort_order' => ['required', 'integer', 'min:0', 'max:65535'],
             'form.is_active' => ['boolean'],
-            'form.default_gst_rate_id' => ['nullable', 'integer', 'exists:gst_rates,id'],
             ...$this->imageRules(),
         ];
     }
@@ -140,20 +156,32 @@ class CategoryForm extends ResourceForm
             'form.sort_order.integer' => 'The sort order must be a whole number.',
             'form.sort_order.min' => 'The sort order cannot be negative.',
             'form.default_gst_rate_id.exists' => 'Choose one of the listed GST rates.',
+            'form.default_gst_rate_id.prohibited' => 'A subcategory takes its GST rate from its marketplace category.',
             ...$this->imageMessages(),
         ];
+    }
+
+    /**
+     * 'prohibited' lets an empty value through, and an empty GST key would wipe
+     * a rate saved earlier on a subcategory. Without the key it is left alone.
+     */
+    private function categoryData(): CategoryData
+    {
+        return CategoryData::fromArray(
+            $this->level->isSubcategory() ? Arr::except($this->form, 'default_gst_rate_id') : $this->form,
+        );
     }
 
     protected function persist(): ?string
     {
         try {
             if ($this->categoryId === null) {
-                $record = app(CreateCategoryAction::class)->handle(CategoryData::fromArray($this->form));
+                $record = app(CreateCategoryAction::class)->handle($this->categoryData());
                 session()->flash('success', "\"{$record->name}\" was created.");
             } else {
                 $record = app(CatalogRepositoryContract::class)->findCategory($this->categoryId);
                 abort_if($record === null, 404);
-                app(UpdateCategoryAction::class)->handle($record, CategoryData::fromArray($this->form));
+                app(UpdateCategoryAction::class)->handle($record, $this->categoryData());
                 session()->flash('success', "\"{$record->name}\" was updated.");
             }
 
