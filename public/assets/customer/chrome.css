@@ -43,9 +43,7 @@ img{max-width:100%}
 .brand-logo{--logo-w:232px;width:var(--logo-w);min-width:var(--logo-w);height:62px;display:grid;grid-template-columns:max-content;align-content:center;justify-content:start}
 .brand-logo .brand{display:block}
 .brand-logo img{display:block;width:auto;height:auto;max-width:var(--logo-w);max-height:62px;object-fit:contain;object-position:left center}
-.powered-by{font-size:10px;line-height:10px;font-weight:500;color:var(--muted);white-space:nowrap;text-align:right}
-/* The bundled picture's tagline stops 13.6% short of its right edge. */
-.brand:has(img[src*="zoone-one-logo"])+.powered-by{padding-right:13.6%}
+.powered-by{--credit-nudge:1px;font-size:10px;line-height:10px;font-weight:500;color:var(--muted);white-space:nowrap;text-align:right}
 .footer .powered-by{color:#B8B2CC}
 .locbtn{border:1px solid var(--line);background:var(--white);border-radius:var(--radius-sm);padding:9px 13px;display:flex;align-items:center;gap:10px;text-align:left;min-width:180px}
 .locicon,.qicon{width:32px;height:32px;border-radius:10px;background:var(--purple-soft);color:var(--purple);display:grid;place-items:center;font-size:17px}
@@ -235,7 +233,8 @@ section{padding:68px 0}
 }
 @media(max-width:430px){
     .brand-logo{--logo-w:104px}
-    .powered-by{font-size:9px}
+    /* Narrow enough to stand clear of the mark left of the tagline. */
+    .powered-by{--credit-nudge:0px;font-size:7px}
     .head-actions{gap:2px}
     .head-actions .iconbtn{padding:4px 3px}
     .head{gap:8px}
@@ -243,6 +242,7 @@ section{padding:68px 0}
 }
 @media(max-width:340px){
     .brand-logo{--logo-w:88px}
+    .powered-by{font-size:6px}
     .head{gap:6px}
     .footergrid{grid-template-columns:1fr}
 }
