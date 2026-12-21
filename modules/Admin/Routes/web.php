@@ -98,9 +98,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         ->name('logout');
 
     Route::middleware([EnsureAdmin::class, ShareAdminNavigation::class])->group(function (): void {
-
         Route::get('/', Dashboard::class)->name('dashboard');
         require __DIR__.'/product-approvals.php';
+        require __DIR__.'/selling-units.php';
 
         // Menu 2 — marketplace categories and subcategories: the same two
         // screens, with the level fixed by the route.

@@ -52,6 +52,7 @@ use App\Repositories\Contracts\SellerHolidayRepositoryContract;
 use App\Repositories\Contracts\SellerLedgerRepositoryContract;
 use App\Repositories\Contracts\SellerPasswordResetRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Repositories\Contracts\SellingUnitRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Repositories\Contracts\StoredPictureRepositoryContract;
@@ -116,6 +117,7 @@ class RepositoryServiceProvider extends ServiceProvider
         SellerHolidayRepositoryContract::class => SellerHolidayRepository::class,
         SellerPasswordResetRepositoryContract::class => SellerPasswordResetRepository::class,
         SellerRepositoryContract::class => SellerRepository::class,
+        SellingUnitRepositoryContract::class => SellingUnitRepository::class,
         ServiceRepositoryContract::class => ServiceRepository::class,
         ServingStoreRepositoryContract::class => ServingStoreRepository::class,
         StorefrontSearchRepositoryContract::class => StorefrontSearchRepository::class,
