@@ -27,7 +27,7 @@
             <div class="tab-panel" role="tabpanel" id="description">
                 <h3>About {{ $item->name }}</h3>
                 @if ($item->description)
-                    <p>{{ $item->description }}</p>
+                    <p style="white-space:pre-line">{{ $item->description }}</p>
                 @else
                     <p>{{ $seller->store_name }} has not added a description for this item yet.</p>
                 @endif

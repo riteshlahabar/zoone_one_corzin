@@ -34,7 +34,9 @@ final class SlotCalendar
     ) {}
 
     /**
-     * Every open slot on an IST date, each marked free or taken.
+     * Every open slot on an IST date that can still be booked in time, each
+     * marked free or full. One that has passed, or starts inside the minimum
+     * notice, is left out: it is not full, it is simply gone.
      *
      * @return list<array{time: string, label: string, period: string, available: bool, starts_at: CarbonImmutable}>
      */
@@ -58,11 +60,16 @@ final class SlotCalendar
             StoredTime::of($day->endOfDay()->addMinutes($durationMaxMinutes)),
             $ignoreBookingId,
         );
-        $earliest = IstDate::now()->addMinutes(self::LEAD_MINUTES);
+        $earliest = $this->earliestStart();
         $result = [];
 
         foreach ($template as $slot) {
-            $start = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $day->format('Y-m-d').' '.$this->hms((string) $slot->starts_at), IstDate::TIMEZONE);
+            $start = $this->startOf($slot, $day->format('Y-m-d'));
+
+            if ($start < $earliest) {
+                continue;
+            }
+
             $end = $start->addMinutes($durationMaxMinutes);
             $overlapping = $load->filter(fn ($b): bool => $b->starts_at < $end && $b->ends_at > $start)->count();
 
@@ -70,7 +77,7 @@ final class SlotCalendar
                 'time' => $start->format('H:i'),
                 'label' => $start->format('h:i A'),
                 'period' => $this->period((int) $start->format('H')),
-                'available' => $start >= $earliest && $overlapping < (int) $slot->capacity,
+                'available' => $overlapping < (int) $slot->capacity,
                 'starts_at' => StoredTime::of($start),
             ];
         }
@@ -92,16 +99,20 @@ final class SlotCalendar
         return false;
     }
 
-    /** @return list<string> the dates (Y-m-d) of a range with an open slot, inside the horizon */
+    /** @return list<string> the dates (Y-m-d) of a range with an open slot still ahead, inside the horizon */
     public function openDates(int $sellerId, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $today = IstDate::today();
         $from = $from->max($today);
         $to = $to->min($today->addDays(self::HORIZON_DAYS));
+        $earliest = $this->earliestStart();
 
         return array_keys(array_filter(
             $from > $to ? [] : $this->resolver->between($sellerId, $from, $to),
-            fn (Collection $slots): bool => $slots->contains(fn (ProviderSlot $slot): bool => $slot->is_active),
+            fn (Collection $slots, string $date): bool => $slots->contains(
+                fn (ProviderSlot $slot): bool => $slot->is_active && $this->startOf($slot, $date) >= $earliest,
+            ),
+            ARRAY_FILTER_USE_BOTH,
         ));
     }
 
@@ -111,6 +122,16 @@ final class SlotCalendar
 
         return $istDay->greaterThanOrEqualTo($today)
             && $istDay->lessThanOrEqualTo($today->addDays(self::HORIZON_DAYS));
+    }
+
+    private function earliestStart(): CarbonImmutable
+    {
+        return IstDate::now()->addMinutes(self::LEAD_MINUTES);
+    }
+
+    private function startOf(ProviderSlot $slot, string $date): CarbonImmutable
+    {
+        return CarbonImmutable::createFromFormat('Y-m-d H:i:s', $date.' '.$this->hms((string) $slot->starts_at), IstDate::TIMEZONE);
     }
 
     private function hms(string $time): string

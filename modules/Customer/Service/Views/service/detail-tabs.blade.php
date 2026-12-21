@@ -20,7 +20,7 @@
 @elseif ($tab === 'about')
     <div class="tab-content">
         <h3>What this service includes</h3>
-        <p>{{ $service->description ?: 'The provider will confirm the exact inclusions for your chosen package.' }}</p>
+        <p style="white-space:pre-line">{{ $service->description ?: 'The provider will confirm the exact inclusions for your chosen package.' }}</p>
         {{-- The subcategory's dynamic attributes as the provider filled them; empty ones are left out. --}}
         @php($specs = $service->specificationRows())
         @if ($specs !== [])
