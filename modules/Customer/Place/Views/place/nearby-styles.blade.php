@@ -27,6 +27,7 @@
         #nearbyPlaces .map-empty{display:grid;place-content:center;height:100%;padding:30px;text-align:center;font-size:13px;color:var(--muted)}
         #nearbyPlaces .map-empty b{display:block;font-family:var(--font-display);font-size:17px;color:var(--navy);margin-bottom:6px}
 
+        #nearbyPlaces .results{scroll-margin-top:var(--sticky-top)}
         #nearbyPlaces .toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--white);box-shadow:var(--shadow-sm)}
         #nearbyPlaces .toolbar .field{margin:0;min-width:160px}
         #nearbyPlaces .toolbar select{height:40px;font-size:13px;color:var(--muted)}
@@ -74,7 +75,7 @@
             #nearbyPlaces .hero h1{font-size:32px}
             #nearbyPlaces .place{grid-template-columns:1fr}
             #nearbyPlaces .place-img{min-height:160px}
-            #nearbyPlaces .toolbar .field{min-width:0;flex:1}
+            #nearbyPlaces .toolbar .field{min-width:0;flex:1 1 130px}
             #nearbyPlaces .trust{flex-direction:column;align-items:flex-start}
             #nearbyPlaces .pager{justify-content:center}
         }
