@@ -63,7 +63,10 @@ final class SaveApprovedProductAction
                 $live->update($split['now']);
             }
 
-            return new SavedChange($split['now'] !== [], $this->write->handle($live, $change));
+            // Linking the same text to a unit is nothing to tell the seller about.
+            $appliedNow = array_diff_key($split['now'], array_flip(ApprovalRules::UNIT)) !== [];
+
+            return new SavedChange($appliedNow, $this->write->handle($live, $change));
         });
     }
 

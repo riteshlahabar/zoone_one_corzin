@@ -62,6 +62,8 @@ use Modules\Admin\Seller\Livewire\SellerListings;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
 use Modules\Admin\Seller\Livewire\StoreRevenueForm;
+use Modules\Admin\SellingUnit\Livewire\SellingUnitForm;
+use Modules\Admin\SellingUnit\Livewire\SellingUnitList;
 use Modules\Admin\Setting\Livewire\BusinessSettingsForm;
 use Modules\Admin\Setting\Livewire\MailSettingsForm;
 use Modules\Admin\Setting\Livewire\ReviewSettingsForm;
@@ -94,6 +96,8 @@ class AdminServiceProvider extends ServiceProvider
         'admin.category-form' => CategoryForm::class,
         'admin.attribute-list' => AttributeList::class,
         'admin.attribute-form' => AttributeForm::class,
+        'admin.selling-unit-list' => SellingUnitList::class,
+        'admin.selling-unit-form' => SellingUnitForm::class,
         'admin.product-approval-list' => ProductApprovalList::class,
         'admin.product-approval-review' => ProductApprovalReview::class,
         'admin.seller-list' => SellerList::class,

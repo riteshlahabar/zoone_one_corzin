@@ -96,6 +96,12 @@ final class AdminMenu
                 'icon' => 'form',
                 'active' => 'admin.attribute.*',
             ],
+            [
+                'label' => 'Selling Units',
+                'route' => 'admin.selling-unit.index',
+                'icon' => 'package',
+                'active' => 'admin.selling-unit.*',
+            ],
 
             ['heading' => 'Subscription Management'],
             [

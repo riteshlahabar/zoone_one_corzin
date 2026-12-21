@@ -12,6 +12,7 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Models\Seller;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Repositories\Contracts\SellingUnitRepositoryContract;
 use App\Support\SellerItemKinds;
 use InvalidArgumentException;
 
@@ -72,7 +73,10 @@ final class UpsertItemAction
         // Only a product can be variable; a service is always simple.
         if (($attributes['kind'] ?? $item?->kind) === ItemKind::Service) {
             $attributes['product_type'] = ProductType::Simple;
+            $attributes['unit_quantity'] = $attributes['selling_unit_id'] = null;
         }
+
+        $this->assertUnit($attributes);
 
         return $attributes;
     }
@@ -174,6 +178,22 @@ final class UpsertItemAction
         $sku = $attributes['sku'] ?? null;
         if ($sku !== null && app(ItemRepositoryContract::class)->skuTaken((string) $sku, (int) $attributes['seller_id'], $item?->id)) {
             throw new InvalidArgumentException('Another product or variation of your store already uses this SKU.');
+        }
+    }
+
+    /**
+     * Whether this seller may choose the unit is UnitChoices' to say. Here a
+     * change approved after admin switched the unit off must still apply.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function assertUnit(array $attributes): void
+    {
+        $unitId = $attributes['selling_unit_id'];
+
+        if (($unitId === null) !== ($attributes['unit_quantity'] === null)
+            || ($unitId !== null && app(SellingUnitRepositoryContract::class)->find($unitId) === null)) {
+            throw new InvalidArgumentException('Its selling unit is incomplete or no longer exists. Choose the quantity and unit again.');
         }
     }
 

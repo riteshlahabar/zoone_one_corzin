@@ -58,7 +58,7 @@ final readonly class ProposedChange
 
         return new self(
             // Only columns the admin is shown can ever be applied.
-            fields: array_intersect_key((array) ($stored['fields'] ?? []), ApprovalRules::LABELS),
+            fields: ApprovalRules::applicable((array) ($stored['fields'] ?? [])),
             attributes: is_array($stored['attributes'] ?? null) ? $stored['attributes'] : null,
             removeStale: (bool) ($stored['remove_stale'] ?? false),
             photos: is_array($stored['photos'] ?? null) ? self::paths($stored['photos']) : null,
