@@ -130,12 +130,17 @@ final class NearbyPlaces extends Component
     public function render(): View
     {
         $pincode = $this->locationPincode();
+        $point = app(CustomerLocation::class)->point();
         $category = $this->chosenCategory();
         $shared = [
             'locationLabel' => $pincode,
             'radii' => Arr::sort(NearbyPlaceRepositoryContract::RADII_KM),
-            // The chosen tab stays, so a smaller distance never takes it away from under the customer.
-            'tabs' => app(NearbyListing::class)->categories($pincode, $this->radius(), $category?->id),
+            'km' => $this->radius(),
+            // Whether distances can be measured: no without a location too.
+            'measured' => $point !== null,
+            'centre' => PlacePins::centre($point),
+            // The chosen tab stays even when it has nothing, so a link to it opens it.
+            'tabs' => app(NearbyListing::class)->categories($category?->id),
         ];
 
         if ($this->type === self::STORES) {
@@ -169,20 +174,19 @@ final class NearbyPlaces extends Component
     /** @return array<string, mixed> */
     private function storeData(?string $pincode): array
     {
-        $places = app(NearbyPlaceRepositoryContract::class)->page([
+        $found = app(NearbyPlaceRepositoryContract::class)->page([
             'pincode' => $pincode,
             'search' => $this->search,
             'business_type' => $this->businessType,
             'within_km' => $this->withinKm,
             'open_now' => $this->openNow,
             'sort' => $this->sort,
-        ], self::PER_PAGE, max(1, $this->getPage()));
+        ], self::PER_PAGE, $this->getPage());
 
         return [
-            'places' => $places,
-            'pins' => $places->getCollection()->flatMap(fn ($place): array => PlacePins::forStore($place))->all(),
-            'centre' => PlacePins::centre(app(CustomerLocation::class)->point()),
-            'measured' => $pincode === null || app(CustomerLocation::class)->point() !== null,
+            'found' => $found,
+            'pins' => $found->rows->getCollection()->flatMap(fn ($place): array => PlacePins::forStore($place))->all(),
+            'filtered' => $this->openNow || $this->businessType !== '' || trim($this->search) !== '',
             'verticals' => app(CatalogRepositoryContract::class)->activeBusinessTypes(),
             'sortOptions' => NearbyPlaceRepositoryContract::SORTS,
         ];

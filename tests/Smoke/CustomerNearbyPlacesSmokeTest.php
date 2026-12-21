@@ -6,6 +6,7 @@ namespace Tests\Smoke;
 
 use App\Enums\SellerStatus;
 use App\Models\Seller;
+use App\Places\NearbyReach;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
 use App\Support\CustomerLocation;
 use Database\Seeders\PincodeSeeder;
@@ -69,12 +70,14 @@ final class CustomerNearbyPlacesSmokeTest extends TestCase
             ->assertSee('away');
     }
 
-    public function test_a_far_pincode_finds_nothing_within_the_radius(): void
+    public function test_a_far_pincode_gets_the_nearest_store_further_away(): void
     {
         $page = app(NearbyPlaceRepositoryContract::class)
             ->page(['pincode' => self::FAR, 'within_km' => 25], 8, 1);
 
-        $this->assertSame(0, $page->total());
+        $this->assertSame(NearbyReach::Further, $page->reach);
+        $this->assertSame(1, $page->rows->total());
+        $this->assertGreaterThan(1000, $page->nearestKm);
     }
 
     public function test_an_unknown_radius_falls_back_to_the_default(): void
@@ -82,8 +85,8 @@ final class CustomerNearbyPlacesSmokeTest extends TestCase
         $page = app(NearbyPlaceRepositoryContract::class)
             ->page(['pincode' => self::NEAR, 'within_km' => 99999], 8, 1);
 
-        $this->assertSame(1, $page->total());
-        $this->assertNotNull($page->items()[0]->distanceKm);
+        $this->assertSame([NearbyReach::Near, 1], [$page->reach, $page->rows->total()]);
+        $this->assertNotNull($page->rows->items()[0]->distanceKm);
     }
 
     public function test_crafted_filters_are_refused_with_their_own_messages(): void

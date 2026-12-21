@@ -7,9 +7,10 @@ namespace App\Repositories\Contracts;
 use App\Models\Place;
 use App\Serviceability\AroundPincode;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 
-/** Nearby places the admin added. Only findListed(), around() and categoryIds() are for the storefront. */
+/** Nearby places the admin added. The storefront reads all but listQuery() and find(). */
 interface PlaceRepositoryContract
 {
     /** Every place, with its hours, category_name and subcategory_name, for the admin list and its export. */
@@ -21,12 +22,38 @@ interface PlaceRepositoryContract
     public function findListed(int $id): ?Place;
 
     /**
-     * Places customers may see near a pincode, unsorted, each with its hours and categories.
+     * Places customers may see near a pincode, unsorted, each with its hours
+     * and categories: the nearest, at most one more than App\Places\NearbyPage::CAP.
      *
+     * @param  array{search?: string, open_now?: bool, category_id?: ?int}  $filters
      * @return Collection<int, Place>
      */
-    public function around(AroundPincode $around, ?int $categoryId = null, string $search = ''): Collection;
+    public function around(AroundPincode $around, array $filters = []): Collection;
 
-    /** @return list<int> the marketplace categories of the places in the area, or of all of them */
-    public function categoryIds(?AroundPincode $around): array;
+    /**
+     * As around(), however far away they are.
+     *
+     * @param  array{search?: string, open_now?: bool, category_id?: ?int}  $filters
+     * @return Collection<int, Place>
+     */
+    public function nearest(AroundPincode $around, array $filters = []): Collection;
+
+    /**
+     * id, name and is_store (0) of every place customers may see, unordered,
+     * for a union with the stores' names().
+     *
+     * @param  array{search?: string, open_now?: bool, category_id?: ?int}  $filters
+     */
+    public function names(array $filters): QueryBuilder;
+
+    /**
+     * Those of the given ids customers may see, unsorted, as around() loads them.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, Place>
+     */
+    public function byIds(array $ids): Collection;
+
+    /** @return list<int> the marketplace categories of every place customers may see */
+    public function categoryIds(): array;
 }
