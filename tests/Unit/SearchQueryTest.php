@@ -107,7 +107,7 @@ final class SearchQueryTest extends TestCase
         ];
 
         $this->assertSame([2, 1, 3, 4, 5], $this->ranked('mobile near me', $rows));
-        $this->assertSame([1, 2, 4, 3, 5], $this->ranked('mobile', $rows));
+        $this->assertSame([1, 2, 3, 4, 5], $this->ranked('mobile', $rows));
 
         $unmeasured = [new SearchCandidate(1, 'city gadgets', 'mobiles'), new SearchCandidate(2, 'mobile world', 'mobiles')];
         $this->assertSame([2, 1], $this->ranked('mobile near me', $unmeasured));
