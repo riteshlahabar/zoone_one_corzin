@@ -10,7 +10,7 @@
         <td>
             @if ($url)
                 <span class="d-inline-flex align-items-center gap-1">
-                    <x-viewer.thumb :src="$url" :title="$entry['label']" group="variations" width="40" height="40" class="rounded object-fit-cover" />
+                    <x-viewer.thumb :src="$url" :small="ItemPhotoUrl::small($entry['photos'][0])" :title="$entry['label']" group="variations" width="40" height="40" class="rounded object-fit-cover" />
                     @if (count($entry['photos']) > 1)<span class="f-light f-12">+{{ count($entry['photos']) - 1 }}</span>@endif
                 </span>
             @else

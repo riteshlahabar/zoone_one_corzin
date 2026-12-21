@@ -4,7 +4,7 @@
     Expects: $provider (Seller with from_price_paise), $services, $rating, $distance
 --}}
 @php($first = $services[0] ?? null)
-@php($cover = collect($services)->map(fn ($s) => \App\Support\ItemPhotoUrl::for($s['image_path'] ?? null))->filter()->first())
+@php($cover = collect($services)->lazy()->map(fn ($s) => \App\Support\ItemPhotoUrl::small($s['image_path'] ?? null))->filter()->first())
 <article class="provider">
     <div class="provider-img">
         <img src="{{ $cover ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $provider->store_name }}" loading="lazy">

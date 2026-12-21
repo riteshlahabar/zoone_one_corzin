@@ -52,7 +52,7 @@
             @foreach ($categories as $category)
                 <button type="button" @class(['cat', 'active' => $businessType === $category->id])
                     wire:click="selectCategory('{{ $category->id }}')">
-                    <img class="ico" src="{{ \App\Support\CategoryImageUrl::orPlaceholder($category->image_path) }}" alt="" aria-hidden="true"> {{ $category->name }}
+                    <img class="ico" src="{{ \App\Support\CategoryImageUrl::smallOrPlaceholder($category->image_path) }}" alt="" aria-hidden="true"> {{ $category->name }}
                 </button>
             @endforeach
         </div>

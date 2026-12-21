@@ -15,9 +15,11 @@
     </div>
 
     <section class="storecover">
-        {{-- The seller's cover; the neutral placeholder when it has none. --}}
-        <img src="{{ $store->coverUrl() ?? asset('assets/customer/placeholder.svg') }}"
-            alt="{{ $store->store_name }} storefront">
+        {{-- The seller's cover, its small copy on phones; the neutral placeholder when it has none. --}}
+        @php([$cover, $smallCover] = [$store->coverUrl(), $store->smallCoverUrl()])
+        <img src="{{ $cover ?? asset('assets/customer/placeholder.svg') }}"
+            @if ($smallCover !== $cover) srcset="{{ $smallCover }} 800w, {{ $cover }} 1920w" sizes="(max-width: 1280px) 100vw, 1224px" @endif
+            alt="{{ $store->store_name }} storefront" fetchpriority="high">
         <div class="covercopy">
             <span>LOCAL BUSINESS &bull; {{ mb_strtoupper(\App\Support\BusinessName::current()) }}</span>
             <h1>{{ $store->store_name }}</h1>
@@ -27,7 +29,7 @@
 
     <div class="profile-card">
         @if ($store->logoUrl())
-            <img class="brandmark" src="{{ $store->logoUrl() }}" alt="{{ $store->store_name }} logo">
+            <img class="brandmark" src="{{ $store->smallLogoUrl() }}" alt="{{ $store->store_name }} logo">
         @else
             <span class="brandmark" aria-hidden="true">{{ mb_strtoupper(mb_substr($store->store_name, 0, 1)) }}</span>
         @endif
@@ -123,7 +125,7 @@
                                 @endif
                                 <article class="product">
                                     {{-- The item's own image URL, else the neutral placeholder. --}}
-                                    @php($photo = (string) (\App\Support\ItemPhotoUrl::for($item->image_path) ?? ''))
+                                    @php($photo = (string) (\App\Support\ItemPhotoUrl::small($item->image_path) ?? ''))
                                     @php($itemUrl = $item->publicUrl())
                                     @php($tag = \App\Support\PriceTag::for($item))
                                     <a href="{{ $itemUrl }}" wire:navigate tabindex="-1" aria-hidden="true">

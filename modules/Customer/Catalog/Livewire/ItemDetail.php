@@ -15,6 +15,7 @@ use App\Models\Item;
 use App\Models\User;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\CustomerLocation;
+use App\Support\ItemPhotoUrl;
 use App\Support\OrderQuantityLimit;
 use App\Support\Pincode;
 use Illuminate\Contracts\View\View;
@@ -116,7 +117,8 @@ final class ItemDetail extends Component
             'selected' => $selected,
             'soldOut' => ! $item->isOnSale(),
             // Until the customer picks an option the gallery is the product's own.
-            'photos' => $this->photos($item, $this->optionId === null ? null : $selected),
+            'photos' => array_values($photos = $this->photos($item, $this->optionId === null ? null : $selected)),
+            'thumbs' => array_map(ItemPhotoUrl::small(...), array_keys($photos)),
             'compareAt' => $this->compareAt($selected),
             'related' => app(ItemRepositoryContract::class)->relatedPubliclyListed($item, 4, app(CustomerLocation::class)->pincode()),
             'storeItems' => $this->moreFromStore($item),

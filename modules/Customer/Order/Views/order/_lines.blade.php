@@ -23,7 +23,7 @@
     @php $refund = $order->refundGiven(); @endphp
     @foreach ($order->lines as $line)
         <div class="item">
-            @include('customer::order._thumb', ['photo' => \App\Support\ItemPhotoUrl::forItem($line->item), 'name' => $line->item_name])
+            @include('customer::order._thumb', ['photo' => \App\Support\ItemPhotoUrl::smallForItem($line->item), 'name' => $line->item_name])
             <div class="info">
                 <b>{{ $line->item_name }}</b>
                 <small>{{ $line->unit_label }} &middot; Qty {{ $line->quantity }} &middot; {{ $line->unitPrice() }} each</small>

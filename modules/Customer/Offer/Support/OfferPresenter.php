@@ -20,7 +20,7 @@ use App\Support\Money;
 final class OfferPresenter
 {
     /**
-     * The card / hero picture: the offer's own image, else the store's
+     * The offer page's picture: the offer's own image, else the store's
      * cover, else the neutral placeholder.
      */
     public static function image(Coupon $coupon, ?Seller $store = null): string
@@ -28,6 +28,12 @@ final class OfferPresenter
         $store ??= $coupon->seller;
 
         return $coupon->imageUrl() ?? $store?->coverUrl() ?? asset('assets/customer/placeholder.svg');
+    }
+
+    /** The same picture for a card: the small copy when there is one. */
+    public static function cardImage(Coupon $coupon): string
+    {
+        return $coupon->smallImageUrl() ?? $coupon->seller?->smallCoverUrl() ?? asset('assets/customer/placeholder.svg');
     }
 
     /** "30% OFF" / "₹100 OFF". */

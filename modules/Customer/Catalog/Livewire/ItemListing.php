@@ -64,7 +64,7 @@ final class ItemListing extends Component
         return view('customer::catalog.listing', [
             'shelf' => $category,
             // Only marketplace categories have an image: a subcategory shows its category's.
-            'heroImage' => CategoryImageUrl::orPlaceholder(($category->parent ?? $category)->image_path),
+            'heroImage' => CategoryImageUrl::smallOrPlaceholder(($category->parent ?? $category)->image_path),
             'subcategories' => $category->children,
             'items' => $this->listedItems(),
             'locationLabel' => $this->locationPincode(),

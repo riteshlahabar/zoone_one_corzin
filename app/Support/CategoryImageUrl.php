@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Pictures\SmallCopy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
@@ -32,6 +33,17 @@ final class CategoryImageUrl
     public static function orPlaceholder(?string $path): string
     {
         return self::for($path) ?? asset(self::PLACEHOLDER);
+    }
+
+    /** For a tile or icon: the small copy, or the full image while it has none. */
+    public static function small(?string $path): ?string
+    {
+        return self::isStored($path) ? SmallCopy::url((string) $path) : null;
+    }
+
+    public static function smallOrPlaceholder(?string $path): string
+    {
+        return self::small($path) ?? asset(self::PLACEHOLDER);
     }
 
     public static function isStored(?string $path): bool

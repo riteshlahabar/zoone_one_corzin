@@ -6,6 +6,7 @@ namespace App\Support;
 
 use App\Enums\ItemKind;
 use App\Models\Item;
+use App\Pictures\SmallCopy;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -39,6 +40,21 @@ final class ItemPhotoUrl
         }
 
         return self::isStored($path) ? Storage::disk('public')->url($path) : null;
+    }
+
+    /** For a list or card: the small copy, or the full photo while it has none. */
+    public static function small(?string $path): ?string
+    {
+        $path = trim((string) $path);
+
+        return self::isStored($path) ? SmallCopy::url($path) : self::for($path);
+    }
+
+    /** forItem() for a list or card. */
+    public static function smallForItem(?Item $item): ?string
+    {
+        return self::small($item?->image_path)
+            ?? ($item !== null && $item->relationLoaded('parent') ? self::small($item->parent?->image_path) : null);
     }
 
     /**

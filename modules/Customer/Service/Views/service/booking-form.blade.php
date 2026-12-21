@@ -47,7 +47,7 @@
             </div>
 
             <div class="service-card">
-                <img src="{{ \App\Support\ItemPhotoUrl::for($service->image_path) ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $service->name }}">
+                <img src="{{ \App\Support\ItemPhotoUrl::small($service->image_path) ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $service->name }}">
                 <div class="service-info">
                     <div class="category">{{ mb_strtoupper($service->category?->name ?? '') }}</div>
                     <h3>{{ $service->name }}</h3>

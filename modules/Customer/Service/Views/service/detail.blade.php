@@ -9,8 +9,9 @@
     $placeholder = asset('assets/customer/placeholder.svg');
     $safe = static fn (?string $p): ?string => \App\Support\ItemPhotoUrl::for($p);
     // Cover (image_path) first, then the gallery rows by position.
-    $photos = collect([$service->image_path])->merge($service->images->pluck('path'))
-        ->map($safe)->filter()->unique()->values();
+    $paths = collect([$service->image_path])->merge($service->images->pluck('path'))
+        ->filter($safe)->unique()->values();
+    $photos = $paths->map($safe);
     if ($photos->isEmpty()) { $photos = collect([$placeholder]); }
     $duration = \App\Support\ServiceDuration::across($service->packages);
     $price = \App\Support\Money::fromPaise((int) $package->price_paise);
@@ -57,7 +58,7 @@
                         <div class="thumbs">
                             @foreach ($photos as $photo)
                                 <button type="button" :class="photo === @js($photo) && 'active'" x-on:click="photo = @js($photo)">
-                                    <img src="{{ $photo }}" alt="{{ $service->name }} photo {{ $loop->iteration }}" loading="lazy"></button>
+                                    <img src="{{ \App\Support\ItemPhotoUrl::small($paths[$loop->index]) }}" alt="{{ $service->name }} photo {{ $loop->iteration }}" loading="lazy"></button>
                             @endforeach
                         </div>
                     @endif
@@ -131,7 +132,7 @@
             <div class="related">
                 @foreach ($related as $other)
                     <a class="related-card" href="{{ route('customer.services.show', ['id' => $other->id]) }}" wire:navigate>
-                        <img src="{{ $safe($other->image_path) ?? $placeholder }}" alt="{{ $other->name }}" loading="lazy">
+                        <img src="{{ \App\Support\ItemPhotoUrl::small($other->image_path) ?? $placeholder }}" alt="{{ $other->name }}" loading="lazy">
                         <div><b>{{ $other->name }}</b>
                             <small>From {{ \App\Support\Money::fromPaise((int) $other->packages->min('price_paise'))->format() }} &middot; {{ $other->seller?->store_name }}</small></div>
                     </a>

@@ -108,7 +108,7 @@
                         <div class="orderbody">
                             {{-- The first line with a photo, then the store's logo, then its letter. --}}
                             @include('customer::order._thumb', [
-                                'photo' => $order->lines->map(fn ($line) => \App\Support\ItemPhotoUrl::forItem($line->item))->filter()->first() ?? $order->seller->logoUrl(),
+                                'photo' => $order->lines->lazy()->map(fn ($line) => \App\Support\ItemPhotoUrl::smallForItem($line->item))->filter()->first() ?? $order->seller->smallLogoUrl(),
                                 'name' => $order->seller->store_name,
                             ])
                             <div class="productinfo">

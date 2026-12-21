@@ -71,7 +71,7 @@
                 <button type="button" @class(['type-tab', 'active' => $type === $tab->slug]) title="{{ $tab->name }}"
                     wire:click="selectType('{{ $tab->slug }}')" wire:key="tab-{{ $tab->id }}">
                     <span class="type-icon" aria-hidden="true">
-                        @if ($image = \App\Support\CategoryImageUrl::for($tab->image_path))
+                        @if ($image = \App\Support\CategoryImageUrl::small($tab->image_path))
                             <img src="{{ $image }}" alt="" loading="lazy">
                         @else
                             &#10022;

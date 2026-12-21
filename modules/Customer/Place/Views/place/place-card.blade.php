@@ -7,7 +7,7 @@
 @php($store = $place->store)
 <article class="place" wire:key="place-{{ $store->id }}">
     <div class="place-img">
-        <img src="{{ $store->coverUrl() ?? asset('assets/customer/placeholder.svg') }}"
+        <img src="{{ $store->smallCoverUrl() ?? asset('assets/customer/placeholder.svg') }}"
             alt="{{ $store->store_name }}" loading="lazy">
         @if ($store->isOpenNow())
             <span class="badge">OPEN NOW</span>

@@ -11,7 +11,7 @@
 --}}
 <article class="store">
     <div class="cover">
-        <img src="{{ $store->coverUrl() ?? asset('assets/customer/placeholder.svg') }}"
+        <img src="{{ $store->smallCoverUrl() ?? asset('assets/customer/placeholder.svg') }}"
             alt="{{ $store->store_name }} storefront" loading="lazy">
         <span class="cover-badge">&check; VERIFIED STORE</span>
     </div>
@@ -19,7 +19,7 @@
     <div class="store-content">
         <div class="store-heading">
             @if ($store->logoUrl())
-                <img class="storelogo" src="{{ $store->logoUrl() }}" alt="{{ $store->store_name }} logo" loading="lazy">
+                <img class="storelogo" src="{{ $store->smallLogoUrl() }}" alt="{{ $store->store_name }} logo" loading="lazy">
             @else
                 <span class="storelogo" aria-hidden="true">{{ mb_strtoupper(mb_substr($store->store_name, 0, 1)) }}</span>
             @endif

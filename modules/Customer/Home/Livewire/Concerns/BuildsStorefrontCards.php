@@ -57,7 +57,7 @@ trait BuildsStorefrontCards
                 $tiles[] = [
                     'name' => (string) $category->name,
                     'label' => Str::upper((string) $vertical->name),
-                    'photo' => CategoryImageUrl::orPlaceholder($category->image_path),
+                    'photo' => CategoryImageUrl::smallOrPlaceholder($category->image_path),
                     'url' => $isService
                         ? route('customer.services.category', ['category' => $category->slug])
                         : route('customer.catalog', ['category' => $category->slug]),
@@ -91,7 +91,7 @@ trait BuildsStorefrontCards
                 $tiles[] = [
                     'name' => (string) $category->name,
                     'label' => Str::upper((string) $vertical->name),
-                    'photo' => CategoryImageUrl::orPlaceholder($category->image_path),
+                    'photo' => CategoryImageUrl::smallOrPlaceholder($category->image_path),
                     'url' => route('customer.services.category', ['category' => $category->slug]),
                 ];
             }
@@ -166,7 +166,7 @@ trait BuildsStorefrontCards
                 'vertical' => (string) ($store->category?->name ?? ''),
                 'city' => (string) $store->city,
                 'isOpen' => $store->isOpenNow(),
-                'photo' => $store->coverUrl() ?? self::placeholder(),
+                'photo' => $store->smallCoverUrl() ?? self::placeholder(),
                 'url' => route('customer.store', ['id' => (int) $store->id]),
                 'rating' => $topRated
                     ? number_format((float) $store->reviews_avg, 1).' ('.(int) $store->reviews_total.' '.Str::plural('review', (int) $store->reviews_total).')'
@@ -182,7 +182,7 @@ trait BuildsStorefrontCards
         $stored = trim((string) $stored);
 
         if (ItemPhotoUrl::isStored($stored)) {
-            return (string) ItemPhotoUrl::for($stored);
+            return (string) ItemPhotoUrl::small($stored);
         }
 
         return $stored !== '' && Str::startsWith($stored, ['https://', '/'])

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Pictures\SmallCopy;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -20,6 +21,14 @@ final class BannerImagePath
     public static function isSafe(?string $path): bool
     {
         return is_string($path) && preg_match('#\A'.self::DIR.'/[A-Za-z0-9_-]{1,100}\.(?:jpe?g|png|webp)\z#', $path) === 1;
+    }
+
+    /** URL of the phone-width copy; null while there is none, and the caller shows the banner itself. */
+    public static function smallUrl(?string $path): ?string
+    {
+        $copy = self::isSafe($path) ? SmallCopy::existing((string) $path) : null;
+
+        return $copy === null ? null : Storage::disk('public')->url($copy);
     }
 
     /** Public URL of a safe path, else the storefront placeholder. */
