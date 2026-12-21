@@ -36,7 +36,6 @@ final readonly class StoreWords
         public bool $countsStock = true,
         public string $emptyList = 'Your catalog is empty. Add an item, or import a file.',
         public string $emptyBoard = 'Nothing on sale yet. Add an item and it appears here once ZooneOne approves it.',
-        public string $zone = 'Delivery zone',
         public string $orders = 'orders',
     ) {}
 
@@ -68,7 +67,6 @@ final readonly class StoreWords
                 areas: $type->areasLabel(),
                 addItem: 'Add service',
                 noun: 'service',
-                zone: 'Shop location',
                 orders: 'bookings',
             ),
         };

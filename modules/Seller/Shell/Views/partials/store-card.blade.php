@@ -11,7 +11,7 @@
         <div class="d-flex gap-3 mb-3">
             <i class="fa-solid fa-location-dot font-primary mt-1" aria-hidden="true"></i>
             <p class="mb-0">
-                {{ $seller->address_line }}, {{ $seller->city }}, {{ $seller->state }} {{ $seller->pincode }}
+                {{ \App\Support\StoreAddress::line($seller) }}
             </p>
         </div>
         <div class="d-flex gap-3">

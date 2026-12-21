@@ -28,6 +28,7 @@ final readonly class StoreData
         public string $pincode,
         public DeliveryType $deliveryType,
         public ?string $fssai,
+        public ?string $district = null,
     ) {}
 
     /** @param  array<string, mixed>  $input */
@@ -53,6 +54,7 @@ final readonly class StoreData
             pincode: trim((string) $input['pincode']),
             deliveryType: $delivery ?? DeliveryType::Seller,
             fssai: $blank($input['fssai'] ?? null),
+            district: $blank($input['district'] ?? null),
         );
     }
 }
