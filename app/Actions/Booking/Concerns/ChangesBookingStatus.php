@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Booking\Concerns;
 
 use App\Actions\Coupon\ReleaseCouponRedemptionAction;
+use App\Actions\Engagement\OpenReviewPromptAction;
 use App\Actions\Payment\RefundBookingPaymentAction;
 use App\Actions\Wallet\RecordBookingCompletionAction;
 use App\Booking\StoredTime;
@@ -67,6 +68,7 @@ trait ChangesBookingStatus
             // completed — written in the same transaction as the status.
             if ($target === BookingStatus::Completed) {
                 app(RecordBookingCompletionAction::class)->handle($booking->refresh());
+                app(OpenReviewPromptAction::class)->handle($booking);
             }
 
             // A cancelled or declined booking gives its coupon use back.

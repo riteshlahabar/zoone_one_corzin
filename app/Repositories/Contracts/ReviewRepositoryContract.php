@@ -21,7 +21,8 @@ use Illuminate\Database\Eloquent\Builder;
 interface ReviewRepositoryContract
 {
     /**
-     * One store's live average plus the count behind it. An unrated store
+     * One store's public rating: the average of every published review it has,
+     * of the shop itself and of what it sold, and the count behind it. An unrated store
      * comes back as SellerRating::none(), never null, so a card never has to
      * null-check before formatting.
      */
@@ -35,6 +36,12 @@ interface ReviewRepositoryContract
      *                                  is present, unrated ones as none()
      */
     public function ratingsForSellers(array $sellerIds): array;
+
+    /** The reviews of the shop itself only, for its own page beside the public rating. */
+    public function shopRatingForSeller(int $sellerId): SellerRating;
+
+    /** The published words about the shop itself, newest first. Paginate the result. */
+    public function shopCommentsForSeller(int $sellerId): Builder;
 
     /** One item's average, for a product or service detail page. */
     public function ratingForItem(int $itemId): SellerRating;
@@ -68,7 +75,7 @@ interface ReviewRepositoryContract
     /** Whether this line already has a review, so submit cannot double up. */
     public function existsForOrderItem(int $customerId, int $orderId, int $itemId): bool;
 
-    /** Whether this booking already has its one review. */
+    /** Whether this booking's service already has its one review. */
     public function existsForBooking(int $bookingId): bool;
 
     /** One product's or service's public reviews, newest first. Paginate the result. */

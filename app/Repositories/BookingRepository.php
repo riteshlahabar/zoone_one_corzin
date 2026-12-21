@@ -73,7 +73,7 @@ final class BookingRepository implements BookingRepositoryContract
 
     public function customerQuery(int $customerId, string $tab = 'all', string $sort = 'newest'): Builder
     {
-        $query = Booking::query()->forCustomer($customerId)->with(['seller', 'service', 'review']);
+        $query = Booking::query()->forCustomer($customerId)->with(['seller', 'service', 'review', 'reviews']);
 
         $this->applyCustomerTab($query, $tab);
 

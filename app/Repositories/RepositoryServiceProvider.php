@@ -40,6 +40,7 @@ use App\Repositories\Contracts\ProviderSlotRepositoryContract;
 use App\Repositories\Contracts\RecentlyViewedRepositoryContract;
 use App\Repositories\Contracts\RefundRequestRepositoryContract;
 use App\Repositories\Contracts\ReportRepositoryContract;
+use App\Repositories\Contracts\ReviewPromptRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\ReviewSettingRepositoryContract;
 use App\Repositories\Contracts\SellerAccountEventRepositoryContract;
@@ -109,6 +110,7 @@ class RepositoryServiceProvider extends ServiceProvider
         RecentlyViewedRepositoryContract::class => RecentlyViewedRepository::class,
         RefundRequestRepositoryContract::class => RefundRequestRepository::class,
         ReportRepositoryContract::class => ReportRepository::class,
+        ReviewPromptRepositoryContract::class => ReviewPromptRepository::class,
         ReviewRepositoryContract::class => ReviewRepository::class,
         SellerActivityRepositoryContract::class => SellerActivityRepository::class,
         SellerCoverageRepositoryContract::class => SellerCoverageRepository::class,
