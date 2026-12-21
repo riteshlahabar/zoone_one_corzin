@@ -7,6 +7,7 @@ namespace App\Repositories\Contracts;
 use App\Models\Payout;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * Settlement queries. The admin ledger and the statement screen depend on this
@@ -47,6 +48,13 @@ interface PayoutRepositoryContract
 
     /** What is owed across every pending settlement, for the ledger header. */
     public function pendingTotal(): Money;
+
+    /**
+     * The settlements that have waited longest to be paid, store loaded.
+     *
+     * @return Collection<int, Payout>
+     */
+    public function oldestPending(int $limit): Collection;
 
     /**
      * What is owed to one store across its pending settlements. Scoped by the

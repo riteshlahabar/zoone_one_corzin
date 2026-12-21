@@ -12,6 +12,7 @@ use App\Repositories\Contracts\RefundRequestRepositoryContract;
 use App\Support\Money;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 final class RefundRequestRepository implements RefundRequestRepositoryContract
 {
@@ -74,9 +75,29 @@ final class RefundRequestRepository implements RefundRequestRepositoryContract
 
     public function pendingCount(): int
     {
-        return RefundRequest::query()
-            ->where('status', RefundRequestStatus::Pending->value)
-            ->count();
+        return $this->pending()->count();
+    }
+
+    public function pendingFigure(): Money
+    {
+        // Worked out per request (RefundQuote), so read in batches, not summed in SQL.
+        return Money::fromPaise((int) $this->withRequested($this->pending()->with([...self::QUOTED, 'lines']))
+            ->lazyById(200)
+            ->sum(fn (RefundRequest $request): int => (int) $request->refund_figure_paise));
+    }
+
+    public function oldestPending(int $limit): Collection
+    {
+        return $this->withRequested($this->pending()->with([...self::QUOTED, 'lines', 'seller:id,seller_account_id,is_published,store_name']))
+            ->oldest('created_at')
+            ->oldest('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    private function pending(): Builder
+    {
+        return RefundRequest::query()->where('status', RefundRequestStatus::Pending->value);
     }
 
     /** requested_paise = sum of the selected lines' snapshots (null: no lines). */

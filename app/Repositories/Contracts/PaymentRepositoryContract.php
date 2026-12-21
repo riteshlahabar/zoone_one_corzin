@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Repositories\Contracts;
 
+use App\Enums\OrderStatus;
 use App\Models\Payment;
+use App\Support\Money;
 
 /**
  * Payment lookups. The first two serve the gateway callback: a webhook arrives
@@ -33,4 +35,13 @@ interface PaymentRepositoryContract
      * captured (or captured and refunded) over any later attempt that was not.
      */
     public function decisiveForBooking(int $bookingId): ?Payment;
+
+    /**
+     * Orders the admin may still refund (TransitionTable: cancelled and
+     * rejected) whose online payment is captured and not sent back — left
+     * when the automatic refund failed. Every store's; admin only.
+     *
+     * @return list<array{status: OrderStatus, count: int, amount: Money}>
+     */
+    public function heldOnStoppedOrders(): array;
 }

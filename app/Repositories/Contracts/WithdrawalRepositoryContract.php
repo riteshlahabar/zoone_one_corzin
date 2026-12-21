@@ -23,5 +23,8 @@ interface WithdrawalRepositoryContract
     /** Requested and not yet decided — already spoken for in the balance. */
     public function pendingTotalForSeller(int $sellerId): Money;
 
+    /** Asked for across every store and not yet decided. Admin only. */
+    public function pendingTotal(): Money;
+
     public function pendingCount(): int;
 }

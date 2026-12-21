@@ -8,6 +8,7 @@ use App\Models\RefundRequest;
 use App\Support\Money;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * Refund request reads. The admin methods are unscoped (EnsureAdmin is the
@@ -39,4 +40,15 @@ interface RefundRequestRepositoryContract
 
     /** Requests waiting on an admin decision — the sidebar badge. */
     public function pendingCount(): int;
+
+    /** What approving every waiting request now would give back; none of it is approved yet. */
+    public function pendingFigure(): Money;
+
+    /**
+     * The requests that have waited longest, with their order, store and what
+     * RefundRequest::refundFigure() reads.
+     *
+     * @return Collection<int, RefundRequest>
+     */
+    public function oldestPending(int $limit): Collection;
 }

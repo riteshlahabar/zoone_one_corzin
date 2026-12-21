@@ -138,7 +138,6 @@ final class DashboardRepository implements DashboardRepositoryContract
             'commission' => $commission,
             'subscriptions' => $subscriptions,
             'platform' => $commission->add($subscriptions),
-            'pendingSettlement' => $this->sum(Payout::query()->where('status', PayoutStatus::Pending->value), 'net'),
             'settled' => $this->sum(Payout::query()->where('status', PayoutStatus::Paid->value)->whereBetween('paid_at', [$from, $to]), 'net'),
             'refunds' => $this->sum(RefundRequest::query()
                 ->whereIn('status', [RefundRequestStatus::Approved->value, RefundRequestStatus::Resolved->value])
