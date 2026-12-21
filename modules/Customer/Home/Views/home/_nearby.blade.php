@@ -43,7 +43,7 @@
 
         foreach ($nearbyMap['categories'] as $category) {
             $places[] = [
-                'image' => \App\Support\CategoryImageUrl::for($category->image_path),
+                'image' => \App\Support\CategoryImageUrl::small($category->image_path),
                 'title' => $category->name,
                 'text' => $locationLabel === null ? 'Choose your location to see what is close' : 'Places and stores around you',
                 'type' => $category->slug,

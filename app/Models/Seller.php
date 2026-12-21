@@ -12,12 +12,11 @@ use App\Enums\SellerStatus;
 use App\Enums\SubscriptionStatus;
 use App\Models\Concerns\HasMapLocation;
 use App\Models\Concerns\HasSalesCoverage;
+use App\Models\Concerns\HasStoreImages;
 use App\Models\Concerns\StoresRupees;
 use App\Support\IstDate;
 use App\Support\KycRequirement;
 use App\Support\Money;
-use App\Support\StoreImagePath;
-use App\Support\StoreShopPhoto;
 use App\Support\SubscriptionGate;
 use App\Support\TradingHours;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -58,6 +57,7 @@ class Seller extends Model
 
     use HasMapLocation;
     use HasSalesCoverage;
+    use HasStoreImages;
 
     /**
      * A new store is Pending before it ever reaches the database. The column
@@ -264,18 +264,6 @@ class Seller extends Model
         return $this->is_open
             && $this->status->canTrade()
             && $this->tradingHours()->isOpen();
-    }
-
-    public function logoUrl(): ?string
-    {
-        return StoreImagePath::url($this->logo_path, (int) $this->getKey());
-    }
-
-    /** The Storefront cover, else the KYC shop photograph (placeholder when neither exists). */
-    public function coverUrl(): ?string
-    {
-        return StoreImagePath::url($this->cover_path, (int) $this->getKey())
-            ?? StoreShopPhoto::url((int) $this->getKey());
     }
 
     /** Whole days since the owner last opened the seller panel; null if never. */

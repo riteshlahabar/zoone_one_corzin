@@ -3,7 +3,7 @@
      ItemPhotoUrl (http(s) or our own upload), so it can never become a
      javascript: or data: URI.
      Expects: $item --}}
-@php($url = \App\Support\ItemPhotoUrl::for($item?->image_path))
+@php($url = \App\Support\ItemPhotoUrl::small($item?->image_path))
 @if ($url !== null)
     <img src="{{ $url }}" alt="{{ $item->name }}" loading="lazy">
 @else

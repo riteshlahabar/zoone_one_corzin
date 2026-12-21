@@ -18,7 +18,8 @@ use RuntimeException;
  * deleted from the old folder only after it is written to the new one, and
  * a row is re-pointed only when its file is really at the new path. Rows
  * with an unrecognised or missing file are counted and left untouched.
- * Dry run: counts what would happen, writes nothing.
+ * Dry run: counts what would happen, writes nothing. The old folder is from
+ * before small copies: `pictures:make-small` adds them afterwards.
  */
 final class MigratePublicUploadsAction
 {

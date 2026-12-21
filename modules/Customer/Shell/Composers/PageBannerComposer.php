@@ -34,9 +34,10 @@ final class PageBannerComposer
         // A path our own upload did not write shows no banner, not a placeholder.
         $view->with('pageBanner', BannerImagePath::isSafe($banner['image_path'] ?? null) ? [
             'src' => BannerImagePath::urlOrPlaceholder($banner['image_path']),
+            // Phones get a small copy: of the mobile picture, or of the desktop one.
             'mobile_src' => BannerImagePath::isSafe($banner['mobile_image_path'])
-                ? BannerImagePath::urlOrPlaceholder($banner['mobile_image_path'])
-                : null,
+                ? BannerImagePath::smallUrl($banner['mobile_image_path']) ?? BannerImagePath::urlOrPlaceholder($banner['mobile_image_path'])
+                : BannerImagePath::smallUrl($banner['image_path']),
         ] : null);
     }
 }

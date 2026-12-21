@@ -10,7 +10,7 @@
             wire:click="selectStore({{ $store->id }})" aria-pressed="{{ $selected ? 'true' : 'false' }}"
             title="{{ $store->store_name }}" @disabled($row['blocked'] !== null)>
             @if ($store->logoUrl())
-                <img class="staticon object-fit-cover" src="{{ $store->logoUrl() }}" alt="" width="36" height="36">
+                <img class="staticon object-fit-cover" src="{{ $store->smallLogoUrl() }}" alt="" width="36" height="36">
             @else
                 <span class="staticon"><i class="fa-solid fa-store" aria-hidden="true"></i></span>
             @endif

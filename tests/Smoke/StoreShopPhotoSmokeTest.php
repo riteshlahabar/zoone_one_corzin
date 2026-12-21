@@ -44,9 +44,9 @@ final class StoreShopPhotoSmokeTest extends TestCase
 
     public function test_a_store_without_a_cover_uses_its_shop_photograph(): void
     {
-        $this->paper(SellerDocumentType::ShopPhoto, 'image/png', 'shop.png');
+        $paper = $this->paper(SellerDocumentType::ShopPhoto, 'image/png', 'shop.png');
 
-        $url = route('customer.store.photo', ['id' => $this->store->id]);
+        $url = route('customer.store.photo', ['id' => $this->store->id, 'v' => $paper->id]);
         $this->assertSame($url, $this->store->fresh()->coverUrl());
 
         $this->get(route('customer.store', ['id' => $this->store->id]))->assertOk()->assertSee($url, false);
@@ -55,6 +55,26 @@ final class StoreShopPhotoSmokeTest extends TestCase
         $this->assertSame('image/png', $response->headers->get('Content-Type'));
         $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
         $this->assertSame('bytes-shop.png', $response->streamedContent());
+    }
+
+    public function test_a_browser_keeps_the_photo_but_never_past_the_checks(): void
+    {
+        $paper = $this->paper(SellerDocumentType::ShopPhoto, 'image/png', 'shop.png');
+        $plain = route('customer.store.photo', ['id' => $this->store->id]);
+
+        $versioned = $this->get($plain.'?v='.$paper->id)->assertOk();
+        $this->assertStringContainsString('max-age=2592000', (string) $versioned->headers->get('Cache-Control'));
+        $this->assertStringContainsString('private', (string) $versioned->headers->get('Cache-Control'));
+
+        // Any other address is asked for each time, and answered without the file.
+        $first = $this->get($plain.'?v=0')->assertOk();
+        $this->assertStringContainsString('no-cache', (string) $first->headers->get('Cache-Control'));
+        $etag = ['If-None-Match' => (string) $first->headers->get('ETag')];
+        $this->get($plain, $etag)->assertStatus(304);
+
+        // The checks come first: a store that stopped trading gives nothing, whatever the browser holds.
+        $this->store->forceFill(['status' => SellerStatus::Pending->value])->save();
+        $this->get($plain, $etag)->assertRedirect(asset('assets/customer/placeholder.svg'));
     }
 
     public function test_a_set_cover_still_wins(): void

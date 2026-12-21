@@ -7,6 +7,7 @@ namespace App\Actions\Catalog;
 use App\Models\Category;
 use App\Pictures\PicturePurpose;
 use App\Pictures\PictureStore;
+use App\Pictures\SmallCopy;
 use App\Support\CategoryImageUrl;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -45,7 +46,7 @@ final class SaveCategoryImageAction
         $record->forceFill(['image_path' => $path])->save();
 
         if (CategoryImageUrl::isStored($old) && $old !== $record->image_path) {
-            $disk->delete($old);
+            $disk->delete(SmallCopy::with($old));
         }
     }
 
@@ -57,7 +58,7 @@ final class SaveCategoryImageAction
         $record->forceFill(['image_path' => null])->save();
 
         if (CategoryImageUrl::isStored($old)) {
-            Storage::disk('public')->delete($old);
+            Storage::disk('public')->delete(SmallCopy::with($old));
         }
     }
 }

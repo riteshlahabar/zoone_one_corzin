@@ -23,7 +23,7 @@
     <div class="vendor">
         @foreach ($priced->lines as $line)
             <div class="product" wire:key="line-{{ $line->cartLineId }}">
-                @php($photo = \App\Support\ItemPhotoUrl::forItem($line->item))
+                @php($photo = \App\Support\ItemPhotoUrl::smallForItem($line->item))
                 @if ($photo !== null)
                     <img class="thumb" src="{{ $photo }}" alt="{{ $line->item->name }}" loading="lazy">
                 @else

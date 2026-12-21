@@ -18,11 +18,6 @@
     // The breadcrumb's business type: Product, Food or Service.
     $vertical = $category?->businessType();
     $placeholder = asset('assets/customer/placeholder.svg');
-
-    // A stored image_path reaches an <img src> only through ItemPhotoUrl
-    // (an http(s) URL or our own upload), so it can never become a
-    // javascript: or data: URI. Anything else falls back to the placeholder.
-    $imageUrl = static fn (?string $path): string => \App\Support\ItemPhotoUrl::for($path) ?? $placeholder;
 @endphp
 
 @push('styles')
@@ -157,7 +152,7 @@
 
                     <div class="seller-box">
                         @if ($seller->logoUrl())
-                            <img class="seller-avatar is-logo" src="{{ $seller->logoUrl() }}" alt="{{ $seller->store_name }} logo" loading="lazy">
+                            <img class="seller-avatar is-logo" src="{{ $seller->smallLogoUrl() }}" alt="{{ $seller->store_name }} logo" loading="lazy">
                         @else
                             <span class="seller-avatar">{{ mb_strtoupper(mb_substr($seller->store_name, 0, 2)) }}</span>
                         @endif

@@ -8,7 +8,7 @@
 @php($P = \Modules\Customer\Offer\Support\OfferPresenter::class)
 <article class="deal">
     <div class="deal-img">
-        <img src="{{ $P::image($offer) }}" alt="{{ $offer->title }} — {{ $offer->seller->store_name }}" loading="lazy">
+        <img src="{{ $P::cardImage($offer) }}" alt="{{ $offer->title }} — {{ $offer->seller->store_name }}" loading="lazy">
         <span class="discount">{{ $P::badge($offer) }}</span>
     </div>
     <div class="deal-body">
@@ -17,7 +17,7 @@
         <div class="deal-desc">{{ $P::summary($offer) }} {{ $P::appliesTo($offer) }}.</div>
         <div class="merchant">
             @if ($offer->seller->logoUrl())
-                <img src="{{ $offer->seller->logoUrl() }}" alt="" loading="lazy">
+                <img src="{{ $offer->seller->smallLogoUrl() }}" alt="" loading="lazy">
             @else
                 <span class="initial" aria-hidden="true">{{ mb_strtoupper(mb_substr($offer->seller->store_name, 0, 1)) }}</span>
             @endif

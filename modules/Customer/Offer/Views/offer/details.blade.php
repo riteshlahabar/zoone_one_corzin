@@ -78,7 +78,7 @@
 
             <div class="panel business">
                 @if ($store->logoUrl())
-                    <img src="{{ $store->logoUrl() }}" alt="{{ $store->store_name }} logo">
+                    <img src="{{ $store->smallLogoUrl() }}" alt="{{ $store->store_name }} logo">
                 @else
                     <span class="initial" aria-hidden="true">{{ mb_strtoupper(mb_substr($store->store_name, 0, 1)) }}</span>
                 @endif

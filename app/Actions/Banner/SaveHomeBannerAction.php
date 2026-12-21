@@ -9,6 +9,7 @@ use App\Models\HomeBanner;
 use App\Pictures\PicturePurpose;
 use App\Pictures\PictureStore;
 use App\Pictures\ReducedPicture;
+use App\Pictures\SmallCopy;
 use App\Repositories\Contracts\HomeBannerRepositoryContract;
 use App\Support\BannerImagePath;
 use Illuminate\Http\UploadedFile;
@@ -72,7 +73,7 @@ final class SaveHomeBannerAction
 
         foreach ($old as $path) {
             if (BannerImagePath::isSafe($path) && ! in_array($path, [$banner->image_path, $banner->mobile_image_path], true)) {
-                Storage::disk(self::DISK)->delete($path);
+                Storage::disk(self::DISK)->delete(SmallCopy::with($path));
             }
         }
 

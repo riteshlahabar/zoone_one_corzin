@@ -35,7 +35,7 @@
                 <div class="panel-head"><div><h2>Service details</h2><p class="sub">The service you have selected</p></div>
                     <a class="edit" href="{{ route('customer.book', ['id' => $service->id]) }}" wire:navigate>Edit details</a></div>
                 <div class="service">
-                    <img src="{{ \App\Support\ItemPhotoUrl::for($service->image_path) ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $service->name }}">
+                    <img src="{{ \App\Support\ItemPhotoUrl::small($service->image_path) ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $service->name }}">
                     <div><strong>{{ $service->name }} &middot; {{ $package->name }}</strong>
                         <small>{{ $service->category?->name }}{{ $answers !== [] ? ' · '.implode(' · ', $answers) : '' }} &middot; {{ $location->label() }}</small>
                         <span class="tag">{{ mb_strtoupper($duration->label()) }}</span></div>

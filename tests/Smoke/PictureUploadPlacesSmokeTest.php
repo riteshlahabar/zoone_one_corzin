@@ -123,7 +123,7 @@ final class PictureUploadPlacesSmokeTest extends TestCase
 
         $photos->handle($item, [new ItemPhotoReplacement($cover, $this->photo())]);
         $this->assertReduced('public', $item->refresh()->image_path, 1600);
-        $this->assertCount(1, Storage::disk('public')->allFiles());
+        $this->assertCount(2, Storage::disk('public')->allFiles(), 'The photo and its small copy; the replaced pair is gone.');
     }
 
     public function test_private_pictures_are_reduced_and_stay_private(): void

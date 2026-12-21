@@ -142,7 +142,7 @@ final class OfferImagesSmokeTest extends TestCase
         );
         $image = (string) $coupon->refresh()->imageUrl();
         $this->assertNotSame('', $image);
-        $this->get(route('customer.offers'))->assertOk()->assertSee($image, false)->assertDontSee($cover, false);
+        $this->get(route('customer.offers'))->assertOk()->assertSee((string) $coupon->smallImageUrl(), false)->assertDontSee($cover, false);
         $this->get(route('customer.offer', $coupon->id))->assertOk()->assertSee($image, false);
     }
 

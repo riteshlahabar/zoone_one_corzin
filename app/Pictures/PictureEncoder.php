@@ -24,7 +24,11 @@ final class PictureEncoder
 
     private const SHRINK = 0.85;
 
-    public function __construct(private readonly PictureCanvas $canvas) {}
+    /** Qualities tried for a small copy; the last is used whatever its size. */
+    private const SMALL_QUALITIES = [80, 72, 64, 56];
+
+    /** @param  bool|null  $webp  can GD write WebP? Null asks this server. */
+    public function __construct(private readonly PictureCanvas $canvas, private readonly ?bool $webp = null) {}
 
     public function encode(GdImage $image, int $sourceType, PicturePurpose $purpose, int $maxBytes = self::MAX_BYTES): ReducedPicture
     {
@@ -43,6 +47,30 @@ final class PictureEncoder
         }
 
         return $this->lossy($image, $webp ? 'webp' : 'jpg', $purpose, $maxBytes);
+    }
+
+    /**
+     * The small copy: WebP, which keeps transparency, or without it a PNG for
+     * a transparent picture and a JPG for any other. Never made smaller than
+     * it was drawn.
+     */
+    public function encodeSmall(GdImage $image, PicturePurpose $purpose): ReducedPicture
+    {
+        $webp = $this->webp ?? (function_exists('imagewebp') && (imagetypes() & IMG_WEBP) !== 0);
+
+        if (! $webp && $this->canvas->hasTransparency($image)) {
+            return $this->result($image, $this->write($image, 'png', 9), 'png');
+        }
+
+        $extension = $webp ? 'webp' : 'jpg';
+
+        foreach (self::SMALL_QUALITIES as $quality) {
+            if (strlen($bytes = $this->write($image, $extension, $quality)) <= $purpose->smallBytes()) {
+                break;
+            }
+        }
+
+        return $this->result($image, $bytes, $extension);
     }
 
     private function lossy(GdImage $image, string $extension, PicturePurpose $purpose, int $maxBytes): ReducedPicture

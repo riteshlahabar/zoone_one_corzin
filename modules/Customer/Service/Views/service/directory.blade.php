@@ -48,7 +48,7 @@
             <div class="category-row">
                 @foreach ($categories as $category)
                     <a class="cat" href="{{ route('customer.services.category', ['category' => $category->slug]) }}" wire:navigate>
-                        <img class="cat-icon" src="{{ \App\Support\CategoryImageUrl::orPlaceholder($category->image_path) }}" alt="" loading="lazy">
+                        <img class="cat-icon" src="{{ \App\Support\CategoryImageUrl::smallOrPlaceholder($category->image_path) }}" alt="" loading="lazy">
                         <b>{{ $category->name }}</b>
                     </a>
                 @endforeach

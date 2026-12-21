@@ -54,7 +54,7 @@
                         $list = $servicesBySeller[(int) $provider->id] ?? [];
                         $rating = $facts['ratings'][(int) $provider->id] ?? null;
                         $distance = $facts['distances'][(int) $provider->id] ?? null;
-                        $cover = collect($list)->map(fn ($s) => \App\Support\ItemPhotoUrl::for($s['image_path'] ?? null))->filter()->first();
+                        $cover = collect($list)->lazy()->map(fn ($s) => \App\Support\ItemPhotoUrl::small($s['image_path'] ?? null))->filter()->first();
                     @endphp
                     <article class="provider">
                         <div class="photo">

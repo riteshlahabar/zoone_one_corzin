@@ -14,7 +14,7 @@
     <div class="wrap">
         <div class="sectionhead">
             <div class="vertical-head">
-            <img class="vertical-thumb" src="{{ \App\Support\CategoryImageUrl::orPlaceholder($vertical->image_path) }}"
+            <img class="vertical-thumb" src="{{ \App\Support\CategoryImageUrl::smallOrPlaceholder($vertical->image_path) }}"
                 alt="{{ $vertical->name }}" loading="lazy">
             <div>
                 <div class="kicker">{{ $vertical->name }} &middot; {{ $vertical->rootCategories->count() }} {{ Str::plural('category', $vertical->rootCategories->count()) }}</div>
@@ -34,7 +34,7 @@
                     <a class="cat-card tone-{{ $loop->index % 3 }}"
                         href="{{ route('customer.catalog', ['category' => $category->slug]) }}">
                         {{-- Admin-uploaded image (own stored paths only), else the placeholder. --}}
-                        <img src="{{ \App\Support\CategoryImageUrl::orPlaceholder($category->image_path) }}"
+                        <img src="{{ \App\Support\CategoryImageUrl::smallOrPlaceholder($category->image_path) }}"
                             alt="{{ $category->name }}" loading="lazy">
 
                         <div class="cat-info">

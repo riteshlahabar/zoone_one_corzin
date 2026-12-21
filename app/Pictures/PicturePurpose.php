@@ -38,6 +38,35 @@ enum PicturePurpose
         };
     }
 
+    /**
+     * Longest side of the small copy lists and cards show; null = no copy
+     * (private pictures, logo and favicon of the business). About one and a
+     * half to two times the widest card: product, category and offer cards
+     * are up to 395 px wide, store cards 460, store logos 76 (220 on a
+     * favourite), and a banner fills a phone or a 565 px frame.
+     */
+    public function smallSide(): ?int
+    {
+        return match ($this) {
+            self::ItemPhoto, self::Category, self::Coupon => 600,
+            self::StoreCover => 800,
+            self::StoreLogo => 320,
+            self::BannerDesktop, self::BannerMobile => 960,
+            default => null,
+        };
+    }
+
+    /** What a small copy should stay under; a very detailed photo may go over it. */
+    public function smallBytes(): int
+    {
+        return match ($this) {
+            self::BannerDesktop, self::BannerMobile => 110_000,
+            self::StoreCover => 80_000,
+            self::StoreLogo => 25_000,
+            default => 55_000,
+        };
+    }
+
     /** @return array{0: int, 1: int} JPG/WebP quality tried first, and the lowest before the picture is made smaller instead */
     public function qualityRange(): array
     {

@@ -59,7 +59,7 @@ trait BuildsListingCards
         $path = trim((string) $path);
 
         if (ItemPhotoUrl::isStored($path)) {
-            return (string) ItemPhotoUrl::for($path);
+            return (string) ItemPhotoUrl::small($path);
         }
 
         return Str::startsWith($path, ['https://', '/']) ? $path : asset('assets/customer/placeholder.svg');

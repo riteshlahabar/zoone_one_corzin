@@ -8,6 +8,7 @@ use App\Actions\Catalog\Data\ItemPhotoReplacement;
 use App\Enums\ItemKind;
 use App\Pictures\PicturePurpose;
 use App\Pictures\PictureStore;
+use App\Pictures\SmallCopy;
 use App\Support\ItemPhotoUrl;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -57,13 +58,13 @@ final class StoreItemPhotosAction
                 $paths[] = $path;
             }
         } catch (Throwable $e) {
-            $disk->delete($written);
+            $disk->delete(SmallCopy::with($written));
 
             throw $e;
         }
 
         // A caller saving several things at once may still undo this one.
-        DB::afterRollBack(fn () => $disk->delete($written));
+        DB::afterRollBack(fn () => $disk->delete(SmallCopy::with($written)));
 
         return $paths;
     }

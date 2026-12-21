@@ -7,6 +7,7 @@ namespace App\Actions\Coupon;
 use App\Models\Coupon;
 use App\Pictures\PicturePurpose;
 use App\Pictures\PictureStore;
+use App\Pictures\SmallCopy;
 use App\Support\OfferImagePath;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -47,7 +48,7 @@ final class SaveCouponImageAction
         $coupon->forceFill(['image_path' => $next])->save();
 
         if ($current !== null && $current !== $next && OfferImagePath::isSafe($current, $sellerId)) {
-            Storage::disk('public')->delete($current);
+            Storage::disk('public')->delete(SmallCopy::with($current));
         }
 
         return $coupon;
