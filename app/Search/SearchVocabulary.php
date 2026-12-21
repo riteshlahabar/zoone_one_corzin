@@ -57,32 +57,37 @@ final class SearchVocabulary
     ];
 
     /**
-     * Other words for one the shopper typed.
+     * Other words for one the shopper typed: those that mean the same or
+     * less (`same`), and for a kind the wider words (`broader`).
      *
      * @param  list<string>  $forms  the typed word and its simpler forms
-     * @return list<string>
+     * @return array{same: list<string>, broader: list<string>}
      */
     public static function synonymsOf(array $forms): array
     {
-        $found = [];
+        $same = $broader = [];
 
         foreach (self::SYNONYMS as $group) {
             $any = array_map(SearchText::fold(...), $group['any']);
             $kinds = array_map(fn (string $kind): array => array_map(SearchText::fold(...), explode('|', $kind)), $group['kinds'] ?? []);
 
             if (array_intersect($forms, $any) !== []) {
-                $found = [...$found, ...$any, ...array_merge(...$kinds)];
+                $same = [...$same, ...$any, ...array_merge(...$kinds)];
 
                 continue;
             }
 
             foreach ($kinds as $spellings) {
                 if (array_intersect($forms, $spellings) !== []) {
-                    $found = [...$found, ...$spellings, ...$any];
+                    $same = [...$same, ...$spellings];
+                    $broader = [...$broader, ...$any];
                 }
             }
         }
 
-        return array_values(array_diff(array_unique($found), $forms));
+        return [
+            'same' => array_values(array_diff(array_unique($same), $forms)),
+            'broader' => array_values(array_diff(array_unique($broader), $forms, $same)),
+        ];
     }
 }

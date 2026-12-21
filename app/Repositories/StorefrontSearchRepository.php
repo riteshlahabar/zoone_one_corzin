@@ -62,7 +62,7 @@ final class StorefrontSearchRepository implements StorefrontSearchRepositoryCont
         }
 
         $pincode = Pincode::isValid((string) $pincode) ? $pincode : null;
-        $ranked = SearchRanker::rank($query, $this->candidatesOf($group, $query, $all, $pincode), $all);
+        $ranked = SearchRanker::rank($query, $this->candidatesOf($group, $query, $all, $pincode), $all, BusinessType::tryFrom($group) !== null);
         $hits = collect($ranked['hits'])->forPage($page, $perPage);
         $ids = $hits->pluck('id')->all();
         $cards = $ids === [] ? new Collection : $this->cards($group)->whereKey($ids)->get()->keyBy('id');

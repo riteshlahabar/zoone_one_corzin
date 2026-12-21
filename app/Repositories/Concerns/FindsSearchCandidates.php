@@ -49,7 +49,8 @@ trait FindsSearchCandidates
             ->map(fn (Item $item): SearchCandidate => new SearchCandidate(
                 (int) $item->id,
                 SearchText::fold($item->name),
-                $categories->text($item->category_id),
+                $categories->name($item->category_id),
+                $categories->marketplace($item->category_id),
                 SearchText::fold((string) $item->seller?->store_name),
                 SearchText::join(...array_values($item->seller?->only(self::STORE_AREA) ?? [])),
                 distanceKm: $around?->distanceTo($item->seller?->lat, $item->seller?->lng),
@@ -83,10 +84,10 @@ trait FindsSearchCandidates
                 (int) $store->id,
                 SearchText::fold($store->store_name),
                 $categories->text($store->category_id, ...$store->extraCategories->modelKeys()),
-                implode(' | ', $sold[(int) $store->id] ?? []),
-                SearchText::join(...array_values($store->only(self::STORE_AREA))),
-                $serving === null || isset($serving[(int) $store->id]),
-                $around?->distanceTo($store->lat, $store->lng),
+                other: implode(' | ', $sold[(int) $store->id] ?? []),
+                area: SearchText::join(...array_values($store->only(self::STORE_AREA))),
+                reaches: $serving === null || isset($serving[(int) $store->id]),
+                distanceKm: $around?->distanceTo($store->lat, $store->lng),
             ));
     }
 

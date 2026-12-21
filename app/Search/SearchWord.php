@@ -26,16 +26,18 @@ final readonly class SearchWord
 
     /**
      * @param  list<string>  $forms
-     * @param  list<string>  $synonyms
+     * @param  list<string>  $synonyms  words that mean the same
+     * @param  list<string>  $broader  wider words, "clothing" for "saree"
      */
     public function __construct(
         public array $forms,
         public array $synonyms,
+        public array $broader = [],
         private bool $wholeWord = false,
     ) {}
 
-    /** How it is found in folded text: START, SYNONYM, INSIDE, or null when it is not. */
-    public function strengthIn(string $text): ?int
+    /** How it is found in folded text: START, SYNONYM (a broader word too, unless left out), INSIDE, or null when it is not. */
+    public function strengthIn(string $text, bool $broader = true): ?int
     {
         $text = ' '.$text.' ';
         $end = $this->wholeWord ? ' ' : '';
@@ -46,7 +48,7 @@ final readonly class SearchWord
             }
         }
 
-        foreach ($this->synonyms as $synonym) {
+        foreach ($broader ? [...$this->synonyms, ...$this->broader] : $this->synonyms as $synonym) {
             if (str_contains($text, ' '.$synonym)) {
                 return self::SYNONYM;
             }
@@ -64,7 +66,7 @@ final readonly class SearchWord
     /** @return list<string> LIKE patterns, wildcards escaped, for bindings */
     public function patterns(): array
     {
-        $needles = [...$this->forms, ...$this->synonyms];
+        $needles = [...$this->forms, ...$this->synonyms, ...$this->broader];
         $patterns = [];
 
         foreach (array_unique($needles) as $needle) {
@@ -76,7 +78,8 @@ final readonly class SearchWord
             }
 
             array_push($patterns, ...(mb_strlen($needle) >= self::INSIDE_LENGTH
-                ? [LikePattern::contains($needle)]
+                // The space of "d souza" stands for any one character: ', ’, - or a space.
+                ? [str_replace(' ', '_', LikePattern::contains($needle))]
                 : [LikePattern::startsWith($needle), LikePattern::contains(' '.$needle)]));
         }
 

@@ -88,6 +88,51 @@ final class SearchQueryTest extends TestCase
         $this->assertSame([3, 1], $this->ranked('nashik', [$pune, $nashik, $kettle]));
     }
 
+    public function test_a_generic_word_names_the_group_to_show_first(): void
+    {
+        $this->assertTrue(SearchQuery::fromText('clothing shop near me')->names('store'));
+        $this->assertTrue(SearchQuery::fromText('ac service')->names('service'));
+        $this->assertFalse(SearchQuery::fromText('salon near me')->names('store'));
+        $this->assertFalse(SearchQuery::fromText('near me')->names('store'));
+    }
+
+    public function test_near_me_puts_distance_first_but_only_among_close_matches(): void
+    {
+        $rows = [
+            new SearchCandidate(1, 'mobile world', 'mobiles', distanceKm: 9.0),
+            new SearchCandidate(2, 'city gadgets', 'mobiles', distanceKm: 1.0),
+            new SearchCandidate(3, 'corner store', 'grocery', other: 'mobile cover', distanceKm: 0.1),
+            new SearchCandidate(4, 'shree automobiles', 'garage', distanceKm: 0.2),
+            new SearchCandidate(5, 'mobile hub', 'mobiles', reaches: false, distanceKm: 0.1),
+        ];
+
+        $this->assertSame([2, 1, 3, 4, 5], $this->ranked('mobile near me', $rows));
+        $this->assertSame([1, 2, 3, 4, 5], $this->ranked('mobile', $rows));
+
+        $unmeasured = [new SearchCandidate(1, 'city gadgets', 'mobiles'), new SearchCandidate(2, 'mobile world', 'mobiles')];
+        $this->assertSame([2, 1], $this->ranked('mobile near me', $unmeasured));
+    }
+
+    public function test_an_apostrophe_may_be_left_out(): void
+    {
+        foreach (['dsouza', 'd souza', "D'Souza", 'D’Souza'] as $typed) {
+            $this->assertNotNull(SearchQuery::fromText($typed)->words[0]->strengthIn(SearchText::fold("D'Souza Bakery")), $typed);
+        }
+
+        $this->assertContains('%d_souza%', SearchQuery::fromText('dsouza')->words[0]->patterns());
+    }
+
+    public function test_items_of_the_wider_category_show_only_when_nothing_closer_does(): void
+    {
+        $saree = new SearchCandidate(1, 'paithani silk', 'sarees', 'fashion');
+        $belt = new SearchCandidate(2, 'leather belt', 'belts', 'fashion');
+
+        $items = fn (string $text, array $rows): array => array_column(SearchRanker::rank(SearchQuery::fromText($text), $rows, ownOnly: true)['hits'], 'id');
+        $this->assertSame([1], $items('saree', [$belt, $saree]));
+        $this->assertSame([2], $items('saree', [$belt]));
+        $this->assertCount(2, $items('fashion', [$belt, $saree]));
+    }
+
     /**
      * @param  list<SearchCandidate>  $candidates
      * @return list<int>

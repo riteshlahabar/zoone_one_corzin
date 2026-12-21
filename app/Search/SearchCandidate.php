@@ -8,6 +8,8 @@ namespace App\Search;
 final readonly class SearchCandidate
 {
     /**
+     * @param  string  $category  its own category; every one of a store's
+     * @param  string  $marketplace  the category above an item's own
      * @param  string  $other  what it sells, or who sells it
      * @param  string  $area  its address
      * @param  bool  $reaches  a store that sells to the customer, or a place close to them
@@ -16,6 +18,7 @@ final readonly class SearchCandidate
         public int $id,
         public string $name,
         public string $category = '',
+        public string $marketplace = '',
         public string $other = '',
         public string $area = '',
         public bool $reaches = true,
