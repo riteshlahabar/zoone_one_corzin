@@ -22,9 +22,9 @@
             <div class="back-btn"><i class="fa-solid fa-angle-left"></i></div>
         </div>
         <div class="logo-icon-wrapper">
-            <a href="{{ route($panelHome ?? 'admin.dashboard') }}" aria-label="ZOONE ONE">
-                <img class="zo-panel-icon" src="{{ asset('assets/brand/zoone-one-icon-180.png') }}"
-                    alt="ZOONE ONE">
+            <a href="{{ route($panelHome ?? 'admin.dashboard') }}" aria-label="{{ \App\Support\BusinessName::current() }}">
+                <img class="zo-panel-icon" src="{{ \App\Support\BrandImages::panelIconUrl() }}"
+                    alt="{{ \App\Support\BusinessName::current() }}">
             </a>
         </div>
 

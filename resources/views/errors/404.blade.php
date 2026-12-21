@@ -4,7 +4,7 @@
      case; an uploaded logo that cannot be streamed gives way to it too. --}}
 @php
     $business = \App\Support\BusinessName::current();
-    $logo = app(\App\Repositories\Contracts\BusinessSettingRepositoryContract::class)->current()->logoUrl();
+    $logo = \App\Support\BrandImages::logoUrl();
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -14,13 +14,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
     <title>Page not found | {{ $business }}</title>
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <x-brand.icons />
     <link rel="stylesheet" href="{{ asset('assets/customer/tokens.css') }}">
     <style>
         * { box-sizing: border-box }
         body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font-family: var(--font-body) }
         .nf-top { background: var(--white); border-bottom: 1px solid var(--line); padding: 14px 20px; text-align: center }
-        .nf-top img { height: 48px; width: auto; max-width: 100%; display: inline-block; vertical-align: middle }
+        .nf-top img { height: 48px; width: auto; max-width: 100%; object-fit: contain; display: inline-block; vertical-align: middle }
         .nf-main { flex: 1; display: grid; place-items: center; padding: 32px 16px }
         .nf-card { width: 100%; max-width: 520px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 40px 28px; text-align: center }
         .nf-code { font: 800 56px/1 var(--font-display); color: var(--purple); margin: 0 0 12px }
@@ -35,7 +35,7 @@
     <header class="nf-top">
         <a href="{{ url('/') }}" aria-label="{{ $business }} home">
             <img src="{{ $logo }}" alt="{{ $business }}"
-                onerror="this.onerror=null;this.src='{{ asset(\App\Models\BusinessSetting::BUNDLED_LOGO) }}'"></a>
+                onerror="this.onerror=null;this.src='{{ asset(\App\Support\BrandImages::BUNDLED_LOGO) }}'"></a>
     </header>
     <main class="nf-main">
         <div class="nf-card">

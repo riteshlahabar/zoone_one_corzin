@@ -14,7 +14,7 @@ use App\Livewire\Concerns\SavesPicturesWithRecord;
 use App\Livewire\Crud\ResourceForm;
 use App\Models\Item;
 use App\Support\ItemSlug;
-use App\Support\SpecificationList;
+use App\Support\SpecificationText;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Modules\Seller\Catalog\Livewire\Concerns\BuildsItemFormConfig;
@@ -254,7 +254,7 @@ final class ItemForm extends ResourceForm
             // A food item never carries a SKU or stock count back into its form.
             'sku' => $this->foodForm() ? '' : ($item->sku ?? ''),
             'description' => $item->description ?? '',
-            'specifications' => SpecificationList::toText($item->specifications),
+            'specifications' => SpecificationText::forEditor($item->specifications),
             'return_policy' => $item->return_policy ?? '',
             'is_in_stock' => (bool) $item->is_in_stock,
             'stock_qty' => $item->stock_qty === null || $this->foodForm() ? '' : (string) $item->stock_qty,

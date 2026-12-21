@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Storage;
  * served by the storefront's brand-logo route — no `storage:link` needed on
  * shared hosting, and the file name is never chosen by the uploader. The old
  * file is deleted once the new one is stored, or when the logo is removed
- * (rule 5) — the storefront then shows the business name.
+ * (rule 5) — the bundled logo then shows.
  */
 final class SaveBusinessSettingsAction
 {
@@ -55,6 +55,9 @@ final class SaveBusinessSettingsAction
 
         $row->save();
 
+        // Before the old files go, so no page still points at a deleted one.
+        $this->settings->forget();
+
         if ($oldLogo !== null && $oldLogo !== $row->logo_path) {
             Storage::disk('local')->delete($oldLogo);
         }
@@ -63,13 +66,12 @@ final class SaveBusinessSettingsAction
             Storage::disk('local')->delete($oldFavicon);
         }
 
-        $this->settings->forget();
-
         Log::info('Business settings saved.', [
             'admin_id' => auth()->id(),
             'seller_signup_enabled' => $row->seller_signup_enabled,
             'maintenance_enabled' => $row->maintenance_enabled,
             'logo_changed' => $oldLogo !== $row->logo_path,
+            'favicon_changed' => $oldFavicon !== $row->favicon_path,
         ]);
 
         return $row;

@@ -97,6 +97,16 @@
 .spec{overflow-wrap:anywhere;border:1px solid var(--line);border-radius:14px;padding:15px;background:var(--surface)}
 .spec b{display:block;color:var(--navy);font-size:12px;margin-bottom:4px}
 .spec span{color:var(--muted);font-size:13px;white-space:pre-line}
+.spec-text{margin-top:16px;overflow-wrap:anywhere}
+.spec-text p,.spec-text ul,.spec-text ol{margin:0 0 10px}
+.spec-text p:empty{display:none}
+.spec-text h3{font-size:16px;margin:16px 0 6px}
+.spec-text ul,.spec-text ol{padding-left:22px}
+.spec-text ul{list-style:disc}
+.spec-text ol{list-style:decimal}
+.spec-text li{display:list-item}
+.spec-text li>ul,.spec-text li>ol{margin-bottom:0}
+.spec-text strong,.spec-text b{color:var(--navy);font-weight:700}
 
 /* --- You may also like ------------------------------------------------- */
 .related{padding:20px 0 65px;background:var(--surface)}

@@ -23,7 +23,7 @@
     <div class="wrap">
         <div class="head">
             <a class="brand brand-logo" href="{{ route('customer.home') }}" aria-label="{{ $business->business_name }} home">
-                <img src="{{ $business->logoUrl() }}"
+                <img src="{{ \App\Support\BrandImages::logoUrl() }}"
                     alt="{{ $business->business_name }}">
             </a>
 

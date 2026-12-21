@@ -6,6 +6,7 @@ namespace Tests\Smoke;
 
 use App\Models\BusinessSetting;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
+use App\Support\BrandImages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Admin\Order\Livewire\OrderList;
@@ -67,7 +68,7 @@ final class FinalChromeRoundSmokeTest extends TestCase
 
     public function test_the_404_page_shows_the_uploaded_logo(): void
     {
-        $bundled = asset(BusinessSetting::BUNDLED_LOGO);
+        $bundled = asset(BrandImages::BUNDLED_LOGO);
         $this->get('/no-such-page')->assertNotFound()->assertSee('<img src="'.$bundled.'"', false);
 
         BusinessSetting::query()->create(['business_name' => 'Test Bazaar', 'logo_path' => 'business/logo.webp']);
@@ -75,7 +76,7 @@ final class FinalChromeRoundSmokeTest extends TestCase
 
         // A logo that cannot be streamed gives way to the bundled one.
         $this->get('/no-such-page')->assertNotFound()
-            ->assertSee('<img src="'.route('customer.brand.logo').'"', false)
+            ->assertSee('<img src="'.BrandImages::logoUrl().'"', false)
             ->assertSee("this.src='{$bundled}'", false);
     }
 }

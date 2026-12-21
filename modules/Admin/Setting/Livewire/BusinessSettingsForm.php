@@ -13,6 +13,7 @@ use App\Livewire\Crud\ResourceForm;
 use App\Models\BusinessSetting;
 use App\Pictures\PictureStore;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
+use App\Support\BrandImages;
 use Livewire\Attributes\Layout;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
@@ -60,7 +61,7 @@ class BusinessSettingsForm extends ResourceForm
             ->section('Business', [
                 Field::text('business_name', 'Business name')->required()->width(6),
                 Field::view('logo', 'Logo', 'crud.image-field')->width(6)
-                    ->hint('Optional. PNG, JPG or WebP. '.PictureStore::HINT.' Without a logo the storefront shows the business name.'),
+                    ->hint('Optional. PNG, JPG or WebP. '.PictureStore::HINT.' Shown on the storefront, both panels and the sign-in pages; without one the ZOONE ONE logo is used.'),
                 Field::view('favicon', 'Favicon', 'crud.image-field')->width(6)
                     ->hint('Optional. Square PNG, 16–512 px, up to 256 KB. Shown in browser tabs; without one the ZOONE ONE icon is used.'),
                 Field::textarea('address', 'Address')->rows(2),
@@ -111,7 +112,7 @@ class BusinessSettingsForm extends ResourceForm
         if ($key === 'favicon') {
             return [
                 'model' => 'favicon',
-                'saved' => $this->hasFavicon ? route('customer.brand.favicon') : null,
+                'saved' => $this->hasFavicon ? BrandImages::faviconUrl() : null,
                 'removeFlag' => $this->hasFavicon ? 'removeImages.favicon' : null,
                 'shape' => 'width:32px;height:32px',
             ];
@@ -119,8 +120,9 @@ class BusinessSettingsForm extends ResourceForm
 
         return [
             'model' => 'logo',
-            'saved' => $this->hasLogo ? route('customer.brand.logo') : null,
+            'saved' => $this->hasLogo ? BrandImages::logoUrl() : null,
             'removeFlag' => $this->hasLogo ? 'removeImages.logo' : null,
+            'fit' => 'contain',
             'shape' => 'max-height:48px;max-width:180px;width:auto;height:48px',
         ];
     }
@@ -150,7 +152,7 @@ class BusinessSettingsForm extends ResourceForm
             (bool) $this->removeImages['favicon'],
         );
 
-        session()->flash('success', 'Business settings saved. The storefront uses them straight away.');
+        session()->flash('success', 'Business settings saved. The site uses them straight away.');
 
         return route('admin.setting.business');
     }

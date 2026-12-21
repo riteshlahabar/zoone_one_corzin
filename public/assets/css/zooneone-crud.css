@@ -54,6 +54,9 @@
     display: block;
     width: 100%;
     height: auto;
+    /* A square or tall upload fits here too; the bundled mark is 89px tall. */
+    max-height: 110px;
+    object-fit: contain;
 }
 
 @media (max-width: 575.98px) {
@@ -76,13 +79,16 @@
 .zo-panel-brand img {
     width: auto;
     height: 35px;
-    max-width: 100%;
+    max-width: min(100%, 180px);
+    object-fit: contain;
+    object-position: left center;
 }
 
 /* The collapsed rail shows the Z alone, in logo-icon.png's 35px slot. */
 .zo-panel-icon {
     width: 35px;
     height: 35px;
+    object-fit: contain;
 }
 
 /* --- Feather icons beside button labels --------------------------------- */

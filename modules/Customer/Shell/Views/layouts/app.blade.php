@@ -21,11 +21,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    {{-- The ZOONE ONE "Z", cropped from the client wordmark. favicon.ico holds
-         16/32/48; the PNG wins wherever a browser prefers one. --}}
-    <link rel="icon" href="{{ filled(app(\App\Repositories\Contracts\BusinessSettingRepositoryContract::class)->current()->favicon_path ?? null) ? route('customer.brand.favicon') : asset('favicon.ico') }}" sizes="any">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('assets/brand/zoone-one-icon-32.png') }}">
-    <link rel="apple-touch-icon" href="{{ asset('assets/brand/zoone-one-icon-180.png') }}">
+    <x-brand.icons />
 
     <title>{{ isset($title) ? $title.' | '.\App\Support\BusinessName::current() : \App\Support\BusinessName::current().' — Discover Offers. Shop Smart.' }}</title>
 
