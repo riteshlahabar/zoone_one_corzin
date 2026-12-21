@@ -96,7 +96,10 @@ final class SearchableCategorySelectSmokeTest extends TestCase
 
         $this->assertSearchable(Livewire::test(ItemList::class)->html(), 'filter-category_id', 'filters.category_id', 'subcategory');
         $this->assertSearchable(Livewire::test(ItemForm::class)->html(), 'field-category_id', 'form.category_id', 'subcategory');
-        $this->assertSearchable(Livewire::test(StoreView::class, ['id' => $this->store->id])->html(), 'addCategoryId', 'addCategoryId', 'category');
+        // The store page lists the categories only; another active one of the type (Books) is not offered.
+        Livewire::test(StoreView::class, ['id' => $this->store->id])
+            ->assertSee($this->marketplaceCategory->name)
+            ->assertDontSee('Add a category')->assertDontSeeHtml('addCategory');
         $this->assertSearchable(Livewire::test(StoreCreateForm::class)->html(), 'field-category_id', 'form.category_id', 'category');
 
         $this->marketplaceCategory->forceFill(['business_type' => BusinessType::Service->value])->save();

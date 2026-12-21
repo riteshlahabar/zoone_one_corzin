@@ -44,7 +44,7 @@
                 </div>
             </div>
 
-            {{-- Requirements 3.4–3.9: categories and their subcategories; add or remove. --}}
+            {{-- Requirements 3.4–3.9: categories and their subcategories; an extra one can be removed. --}}
             <div class="card" data-store-categories>
                 <div class="card-header"><h5 class="mb-0">Categories</h5></div>
                 <div class="card-body">
@@ -61,14 +61,6 @@
                             <p class="f-12 f-light mb-0 mt-1">Subcategories: {{ implode(', ', $row['subcategories']) ?: 'none yet' }} · {{ $row['listings'] }} {{ Str::plural('listing', $row['listings']) }}</p>
                         </div>
                     @endforeach
-                    @if ($addable !== [])
-                        <form wire:submit="addCategory" class="d-flex gap-2 mt-2" novalidate>
-                            <x-panel.search-select id="addCategoryId" label="Add a category" noun="category" :options="$addable" small
-                                placeholder="Add a category…" :invalid="$errors->has('addCategoryId')" wire:model="addCategoryId" data-add-category />
-                            <button type="submit" class="btn btn-primary btn-sm">Add</button>
-                        </form>
-                        @error('addCategoryId') <div class="invalid-feedback d-block" id="addCategoryId-error">{{ $message }}</div> @enderror
-                    @endif
                 </div>
             </div>
 
