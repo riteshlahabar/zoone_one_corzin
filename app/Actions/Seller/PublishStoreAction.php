@@ -56,6 +56,7 @@ final class PublishStoreAction
         if ($remaining > 0) {
             throw new InvalidArgumentException(
                 "Add {$remaining} more ".$this->listings->noun($store, $remaining).' to unlock publishing and make your store available to customers.'
+                    .$this->listings->waitingNote($store)
             );
         }
 

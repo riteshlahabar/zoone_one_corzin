@@ -33,6 +33,7 @@ final class StoreLaunchStatus
             ? "add {$remaining} more ".$this->listings->noun($store, $remaining).', then publish your store'
             : 'publish your store';
 
-        return "Your store is not published yet, so customers cannot see it. Next step: {$step} under Store Management → All Stores.";
+        return "Your store is not published yet, so customers cannot see it. Next step: {$step} under Store Management → All Stores."
+            .($remaining > 0 ? $this->listings->waitingNote($store) : '');
     }
 }

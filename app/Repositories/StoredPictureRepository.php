@@ -8,6 +8,7 @@ use App\Pictures\DocumentStore;
 use App\Pictures\ReducedPicture;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use App\Repositories\Contracts\HomeBannerRepositoryContract;
+use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 use App\Repositories\Contracts\StoredPictureRepositoryContract;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -23,6 +24,7 @@ final class StoredPictureRepository implements StoredPictureRepositoryContract
     public function __construct(
         private readonly HomeBannerRepositoryContract $banners,
         private readonly BusinessSettingRepositoryContract $settings,
+        private readonly ProductApprovalRepositoryContract $approvals,
     ) {}
 
     public function targets(): array
@@ -73,7 +75,8 @@ final class StoredPictureRepository implements StoredPictureRepositoryContract
             }
         }
 
-        return false;
+        // A product change waiting for approval names its photos inside its JSON.
+        return $this->approvals->proposesPhoto($path);
     }
 
     public function forgetCached(): void

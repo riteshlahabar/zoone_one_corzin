@@ -45,7 +45,8 @@ final class SaveItemVariantAction
             'price_paise' => $data->price->toPaise(),
             'compare_at_price_paise' => $data->originalPrice?->toPaise(),
             'sku' => $data->sku,
-            'stock_qty' => $food ? null : ($data->stockQty ?? 0),
+            // An older variation that was never counted stays so.
+            'stock_qty' => $food || ($variant !== null && $variant->stock_qty === null) ? $data->stockQty : ($data->stockQty ?? 0),
             'is_in_stock' => $data->isInStock,
         ];
 

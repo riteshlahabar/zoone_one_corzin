@@ -11,18 +11,23 @@ use App\Models\Item;
 use App\Models\ItemImage;
 use App\Models\OrderLine;
 use App\Models\Review;
+use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Permanently deletes a seller's product, food item or service (decision
  * #43): only one that was never ordered, booked or reviewed, together with
  * its variations or packages. It leaves every cart, and its photos are
- * deleted once no other listing uses them. Anything with history can only
+ * deleted once no other listing uses them. A change waiting for approval goes
+ * with it. Anything with history can only
  * be unpublished, so orders, bookings and financial records stay intact.
  */
 final class DeleteOwnListingAction
 {
-    public function __construct(private readonly DeleteUnusedItemPhotosAction $photos) {}
+    public function __construct(
+        private readonly DeleteUnusedItemPhotosAction $photos,
+        private readonly ProductApprovalRepositoryContract $approvals,
+    ) {}
 
     public function handle(Item $listing): void
     {
@@ -42,11 +47,15 @@ final class DeleteOwnListingAction
             throw DeleteBlockedException::because('listing', array_filter($history));
         }
 
+        $change = $this->approvals->changeOf((int) $listing->id);
+
         $paths = Item::query()->whereIn('id', $ids)->whereNotNull('image_path')->pluck('image_path')
             ->merge(ItemImage::query()->whereIn('item_id', $ids)->pluck('path'))
+            ->merge($change?->change()->photoPaths() ?? [])
             ->unique()->values();
 
-        DB::transaction(function () use ($ids, $listing): void {
+        DB::transaction(function () use ($ids, $listing, $change): void {
+            $change?->delete();
             CartLine::query()->whereIn('item_id', $ids)->delete();
             Item::query()->where('parent_item_id', $listing->id)->get()->each->delete();
             $listing->delete();

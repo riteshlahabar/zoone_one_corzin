@@ -11,6 +11,7 @@ use App\Models\BusinessSetting;
 use App\Models\Item;
 use App\Models\Seller;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
+use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 
 /**
  * Requirements 10–11: how many eligible listings a store has against the
@@ -19,12 +20,15 @@ use App\Repositories\Contracts\BusinessSettingRepositoryContract;
  * Counted: the store's own complete listings of its business type — products
  * and food items, or services — one per listing (a product with variations
  * counts once). Not counted: deleted rows (deletion is permanent), incomplete
- * drafts, listings ZooneOne withdrew, and anything of another store.
+ * drafts, products ZooneOne has not approved yet, listings it withdrew, and anything of another store.
  * Unavailable or out-of-stock listings do count (answer 3).
  */
 final class StoreListingCount
 {
-    public function __construct(private readonly BusinessSettingRepositoryContract $settings) {}
+    public function __construct(
+        private readonly BusinessSettingRepositoryContract $settings,
+        private readonly ProductApprovalRepositoryContract $approvals,
+    ) {}
 
     public function required(): int
     {
@@ -49,6 +53,14 @@ final class StoreListingCount
     public function remaining(Seller $store): int
     {
         return max(0, $this->required() - $this->current($store));
+    }
+
+    /** " 2 products are waiting for ZooneOne's approval.", or nothing: why listings already added do not count yet. */
+    public function waitingNote(Seller $store): string
+    {
+        $waiting = $this->approvals->newCountForSeller((int) $store->id);
+
+        return $waiting === 0 ? '' : " {$waiting} ".$this->noun($store, $waiting).($waiting === 1 ? ' is' : ' are')." waiting for ZooneOne's approval and will count once approved.";
     }
 
     /** "products", "food items" or "services", for the messages. */

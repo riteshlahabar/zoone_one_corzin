@@ -7,6 +7,7 @@ namespace App\Actions\Catalog;
 use App\Exceptions\DeleteBlockedException;
 use App\Models\Item;
 use App\Models\OrderLine;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Removes one variation. Refused once it has been ordered: order history
@@ -31,7 +32,7 @@ final class DeleteItemVariantAction
         $product = $variant->parent;
         $variant->delete();
 
-        $this->photos->handle($paths, (int) $variant->seller_id);
+        DB::afterCommit(fn () => $this->photos->handle($paths, (int) $variant->seller_id));
 
         if ($product !== null) {
             $this->sync->handle($product);
