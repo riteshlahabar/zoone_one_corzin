@@ -80,7 +80,7 @@ final class ListingLifecycleSmokeTest extends TestCase
 
         $form = Livewire::actingAs($this->owner)->test(ItemForm::class)
             ->set('form.category_id', (string) $subcategory->id)
-            ->set('form.name', 'Alphonso')->set('form.unit_label', '1 kg')
+            ->set('form.name', 'Alphonso')->set('form.unit_quantity', '1')->set('form.selling_unit_id', $this->unitId('kg'))
             ->set('form.price_rupees', '300')->set('form.compare_at_rupees', '250')
             ->set('form.stock_qty', '5')->set('form.sku', 'MANGO-1')
             ->call('submit')
@@ -105,7 +105,7 @@ final class ListingLifecycleSmokeTest extends TestCase
         // The SKU is unique within the store.
         Livewire::actingAs($this->owner)->test(ItemForm::class)
             ->set('form.category_id', (string) $other->id)
-            ->set('form.name', 'Kesar')->set('form.unit_label', '1 kg')
+            ->set('form.name', 'Kesar')->set('form.unit_quantity', '1')->set('form.selling_unit_id', $this->unitId('kg'))
             ->set('form.price_rupees', '200')->set('form.stock_qty', '5')->set('form.sku', 'mango-1')
             ->call('submit')
             ->assertHasErrors(['form.sku']);

@@ -6,9 +6,11 @@ namespace Tests\Smoke\Concerns;
 
 use App\Models\Category;
 use App\Models\Seller;
+use App\Models\SellingUnit;
 
 /**
- * The admin subcategory the item and service forms pick from (rules 10–12):
+ * What the item form picks from admin's lists: a selling unit, and the
+ * subcategory it shares with the service form (rules 10–12):
  * a child of the store's registered marketplace category. Defaults to
  * $this->store.
  *
@@ -39,5 +41,11 @@ trait MakesSubcategories
             ['parent_id' => $root->id, 'name' => $wanted],
             ['slug' => str($wanted)->slug().'-'.$root->id, 'sort_order' => 0, 'is_active' => true],
         );
+    }
+
+    /** A seeded selling unit, as the form posts it. */
+    private function unitId(string $shortName): string
+    {
+        return (string) SellingUnit::query()->where('short_name', $shortName)->sole()->id;
     }
 }

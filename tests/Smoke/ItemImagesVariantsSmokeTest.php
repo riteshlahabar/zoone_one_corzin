@@ -44,7 +44,7 @@ final class ItemImagesVariantsSmokeTest extends TestCase
         return Livewire::actingAs($this->owner)->test(ItemForm::class)
             ->set('form.category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.name', $name)
-            ->set('form.unit_label', '1 kg')
+            ->set('form.unit_quantity', '1')->set('form.selling_unit_id', $this->unitId('kg'))
             ->set('form.price_rupees', '120')
             ->set('form.stock_qty', '20');
     }

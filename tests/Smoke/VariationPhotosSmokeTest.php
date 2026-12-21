@@ -184,7 +184,7 @@ final class VariationPhotosSmokeTest extends TestCase
         $this->addForm(['Black'])
             ->set('variationPhotos.r1', [$this->jpg(41), UploadedFile::fake()->create('scan.gif', 5, 'image/gif')])
             ->set('form.product_type', 'simple')
-            ->set('form.unit_label', '1 piece')->set('form.price_rupees', '90')->set('form.stock_qty', '3')
+            ->set('form.unit_quantity', '1')->set('form.selling_unit_id', $this->unitId('piece'))->set('form.price_rupees', '90')->set('form.stock_qty', '3')
             ->call('submit')->assertHasNoErrors();
 
         $this->assertSame([], Storage::disk('public')->allFiles());
