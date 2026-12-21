@@ -19,7 +19,7 @@
                 <button type="button" class="slot {{ $time === $slot['time'] ? 'active' : '' }}" wire:click="selectSlot('{{ $slot['time'] }}')"
                     @disabled(! $slot['available'])>{{ $slot['label'] }}</button>
             @empty
-                <span class="empty-slots">No slots on this day. Try another date.</span>
+                <span class="empty-slots">No slots left on this day. Try another date.</span>
             @endforelse
         </div>
         @error('time') <span class="field-error">{{ $message }}</span> @enderror

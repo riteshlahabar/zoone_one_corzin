@@ -27,7 +27,7 @@
 #serviceDetail .service-title{font-size:29px;line-height:1.2;letter-spacing:-.8px;color:var(--navy);margin:0 0 10px}
 #serviceDetail .meta{display:flex;gap:13px;flex-wrap:wrap;color:var(--muted);font-size:12px}
 #serviceDetail .rating{color:#e58a00;font-weight:850}
-#serviceDetail .intro{font-size:14px;line-height:1.75;color:#68708a;margin:17px 0 22px}
+#serviceDetail .intro{font-size:14px;line-height:1.75;color:#68708a;margin:17px 0 22px;white-space:pre-line}
 #serviceDetail .chips{display:flex;gap:8px;flex-wrap:wrap}
 #serviceDetail .chip{background:#f2effb;color:var(--purple);padding:8px 11px;border-radius:8px;font-size:11px;font-weight:750}
 #serviceDetail .booking-card{border:1px solid var(--line);border-radius:20px;padding:22px;background:#fff;box-shadow:var(--shadow);position:sticky;top:var(--sticky-top)}

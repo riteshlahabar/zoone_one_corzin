@@ -69,6 +69,14 @@ final class CustomerProductSmokeTest extends TestCase
             ->assertDontSee('zoone-demo-nav');
     }
 
+    public function test_the_description_keeps_the_sellers_line_breaks_and_stays_escaped(): void
+    {
+        $this->item->forceFill(['description' => "First line\n<b>Second</b> line"])->save();
+
+        Livewire::test(ItemDetail::class, ['id' => $this->item->id])
+            ->assertSeeHtml("<p style=\"white-space:pre-line\">First line\n&lt;b&gt;Second&lt;/b&gt; line</p>");
+    }
+
     public function test_the_page_links_to_the_store_and_the_category_rather_than_a_hand_written_url(): void
     {
         $this->get(route('customer.item', ['id' => $this->item->id]))
