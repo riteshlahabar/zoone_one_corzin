@@ -19,7 +19,10 @@
                         <h1>My Wishlist</h1>
                         <p>Your saved picks, all in one place. Come back whenever you're ready.</p>
                     </div>
-                    <span class="eg-count">{{ $total }} SAVED {{ $total === 1 ? 'ITEM' : 'ITEMS' }}</span>
+                    <div class="eg-headside">
+                        <a class="btn light" href="{{ route('customer.account.favourite-stores') }}">Favourite stores &rarr;</a>
+                        <span class="eg-count">{{ $total }} SAVED {{ $total === 1 ? 'ITEM' : 'ITEMS' }}</span>
+                    </div>
                 </div>
 
                 @include('customer::engagement.toolbar', [

@@ -75,6 +75,29 @@ final class ReviewRepository implements ReviewRepositoryContract
         return $ratings;
     }
 
+    public function shopRatingForSeller(int $sellerId): SellerRating
+    {
+        return SellerRating::fromAggregate(
+            Review::query()
+                ->forSeller($sellerId)
+                ->about('store')
+                ->published()
+                ->selectRaw(self::AGGREGATE)
+                ->first()
+        );
+    }
+
+    public function shopCommentsForSeller(int $sellerId): Builder
+    {
+        return Review::query()
+            ->forSeller($sellerId)
+            ->about('store')
+            ->published()
+            ->where('body', '!=', '')
+            ->with('customer:id,name')
+            ->ordered();
+    }
+
     public function ratingForItem(int $itemId): SellerRating
     {
         return SellerRating::fromAggregate(
@@ -173,7 +196,7 @@ final class ReviewRepository implements ReviewRepositoryContract
 
     public function existsForBooking(int $bookingId): bool
     {
-        return Review::query()->where('booking_id', $bookingId)->exists();
+        return Review::query()->where('booking_id', $bookingId)->whereNotNull('item_id')->exists();
     }
 
     public function publishedForItem(int $itemId): Builder

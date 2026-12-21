@@ -114,7 +114,7 @@
                             <div class="productinfo">
                                 <strong>{{ $order->seller->store_name }}</strong>
                                 <small>
-                                    {{ $order->delivery_type->label() }}
+                                    {{ $order->delivery_type->customerLabel() }}
                                     @if ($order->delivered_at)
                                         <br>Delivered {{ \App\Support\IstDate::dateTime($order->delivered_at) }} IST
                                     @elseif ($order->needsDeliveryAddress() && filled($order->delivery_city))
@@ -137,6 +137,7 @@
                             </div>
                             <div class="actions">
                                 <a class="btn light" href="{{ route('customer.order', ['id' => $order->id]) }}">View details</a>
+                                @include('customer::engagement.rate-button', ['checklist' => \App\Support\Review\ReviewChecklist::of($order), 'class' => 'btn light'])
                                 @if ($order->canBePaidNow())
                                     {{-- Requirement 7.1: finish the payment within 30 minutes. --}}
                                     <a class="btn primary" href="{{ route('customer.pay', ['reference' => $order->checkout_reference]) }}" data-pay-link>Pay now</a>

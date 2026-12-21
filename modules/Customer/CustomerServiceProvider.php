@@ -75,6 +75,7 @@ final class CustomerServiceProvider extends ServiceProvider
         // Stores
         'customer.store.store-directory' => 'Modules\Customer\Store\Livewire\StoreDirectory',
         'customer.store.store-profile' => 'Modules\Customer\Store\Livewire\StoreProfile',
+        'customer.store.store-offers' => 'Modules\Customer\Store\Livewire\StoreOffers',
 
         // Offers & Deals — live seller coupons
         'customer.offer.offer-list' => 'Modules\Customer\Offer\Livewire\OfferList',
@@ -100,6 +101,8 @@ final class CustomerServiceProvider extends ServiceProvider
         'customer.engagement.wishlist' => 'Modules\Customer\Engagement\Livewire\Wishlist',
         'customer.engagement.favourite-stores' => 'Modules\Customer\Engagement\Livewire\FavouriteStores',
         'customer.engagement.recently-viewed' => 'Modules\Customer\Engagement\Livewire\RecentlyViewed',
+        // Nested in the layout: the popup after an order arrives, and the form behind every Rate & Review button.
+        'customer.engagement.review-popup' => 'Modules\Customer\Engagement\Livewire\ReviewPopup',
         'customer.engagement.reviews-ratings' => 'Modules\Customer\Engagement\Livewire\ReviewsRatings',
 
         // Support — lane B

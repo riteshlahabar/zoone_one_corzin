@@ -8,6 +8,7 @@ use App\Models\Seller;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Support\DeliveryText;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -28,9 +29,7 @@ use Modules\Customer\Shell\PendingCoupon;
  * the row before any gate. The store is re-resolved on every render, not only
  * on mount, so a store suspended mid-session stops being readable at once.
  *
- * The design's reviews, offers, services and follow affordances are absent:
- * there is no reviews, offers or bookings table in the domain and inventing
- * one would be speculative. See docs/map/customer-stores.md.
+ * The design's offers, services and follow affordances are absent. See docs/map/customer-stores.md.
  */
 #[Layout('customer::layouts.app')]
 final class StoreProfile extends Component
@@ -40,7 +39,9 @@ final class StoreProfile extends Component
 
     public const PER_PAGE = 9;
 
-    public const TABS = ['products' => 'Products', 'about' => 'About'];
+    public const TABS = ['products' => 'Products', 'reviews' => 'Reviews', 'about' => 'About'];
+
+    public const COMMENTS_PER_PAGE = 5;
 
     #[Locked]
     public int $storeId = 0;
@@ -64,19 +65,28 @@ final class StoreProfile extends Component
     {
         $this->tab = array_key_exists($tab, self::TABS) ? $tab : 'products';
         $this->resetPage();
+        $this->resetPage('comments');
     }
 
     public function render(): View
     {
         $store = $this->store();
         $items = app(ItemRepositoryContract::class);
+        $reviews = app(ReviewRepositoryContract::class);
 
         return view('customer::store.profile', [
             'store' => $store,
             'shelf' => $items->publicShelfForSeller($this->storeId)->paginate(self::PER_PAGE),
             'shelfCount' => $items->sellableCountForSeller($this->storeId),
             'reach' => $this->deliveryReach($store),
-            'rating' => app(ReviewRepositoryContract::class)->ratingForSeller($this->storeId),
+            'rating' => $reviews->ratingForSeller($this->storeId),
+            ...($this->tab === 'reviews' ? [
+                'shopRating' => $reviews->shopRatingForSeller($this->storeId),
+                'comments' => $reviews->shopCommentsForSeller($this->storeId)
+                    ->paginate(self::COMMENTS_PER_PAGE, ['*'], 'comments'),
+            ] : []),
+            'takesOrders' => DeliveryText::appliesTo($store),
+            'delivers' => DeliveryText::appliesTo($store) && $store->delivery_type->allowsDelivery(),
         ])->title($store->store_name);
     }
 

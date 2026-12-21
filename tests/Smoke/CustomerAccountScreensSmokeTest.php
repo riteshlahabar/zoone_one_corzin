@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Customer\Account\Livewire\LoginRegister;
+use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\TestCase;
 
@@ -21,7 +22,7 @@ use Tests\TestCase;
  * sign-in and registration together as the design has them.
  *
  * The gate tests go through the HTTP kernel rather than actingAs() alone,
- * because EnsureCustomer writes `url.intended` to the session and a component
+ * because EnsureCustomer writes the return page to the session and a component
  * test would never notice if the session were missing from the stack.
  *
  * Throttling, the credentials array and session regeneration mirror
@@ -50,7 +51,7 @@ final class CustomerAccountScreensSmokeTest extends TestCase
             $this->get(route($name))->assertRedirect(route('customer.login'));
         }
 
-        $this->assertSame(route('customer.account.addresses'), session('url.intended'));
+        $this->assertSame(route('customer.account.addresses'), app(ReturnAfterSignIn::class)->take());
     }
 
     public function test_the_sign_in_screen_renders_for_a_guest_without_the_design_chrome(): void

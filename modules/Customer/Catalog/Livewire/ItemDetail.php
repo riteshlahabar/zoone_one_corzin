@@ -21,6 +21,9 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
+use Modules\Customer\Shell\SignIn\PendingPurchase;
+use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -79,6 +82,7 @@ final class ItemDetail extends Component
         }
 
         $this->recordView($item);
+        $this->showSignInNotice();
 
         // The header's pincode is checked up front, the way a marketplace
         // says "Delivers to …" before anyone asks.
@@ -193,9 +197,15 @@ final class ItemDetail extends Component
         $customer = $this->signedInCustomer();
 
         if ($customer === null) {
-            // The route is public but the basket is not. Remember the item so
-            // EnsureCustomer's own intended-url flow brings them back here.
-            session()->put('url.intended', route('customer.item', ['id' => $this->itemId]));
+            // The route is public but the basket is not: the sign-in finishes
+            // this purchase, then opens checkout or comes back here.
+            app(ReturnAfterSignIn::class)->rememberThisPage(route('customer.item', ['id' => $this->itemId]));
+            app(PendingPurchase::class)->remember(
+                $this->itemId,
+                $option->is($item) ? null : (int) $option->id,
+                $this->quantity,
+                $thenCheckout,
+            );
             $this->redirectRoute('customer.login', navigate: false);
 
             return;
@@ -221,6 +231,18 @@ final class ItemDetail extends Component
         $this->announce($item->hasVariants()
             ? "{$item->name} ({$option->unit_label}) is in your basket."
             : "{$item->name} is in your basket.");
+    }
+
+    /** What became of the purchase a sign-in just finished; the layout toasts it. */
+    private function showSignInNotice(): void
+    {
+        $notice = session(ContinueAfterSignIn::NOTICE);
+
+        if ($notice !== null) {
+            $this->notice = $notice['message'];
+            $this->noticeFailed = $notice['failed'];
+            $this->optionId = $notice['option'];
+        }
     }
 
     private function announce(string $message, bool $failed = false): void

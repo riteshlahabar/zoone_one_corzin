@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Modules\Customer\Checkout\Livewire\Concerns;
 
 use App\Coupon\BasketCoupon;
+use App\Enums\CouponAppliesTo;
 use App\Enums\DeliveryType;
 use App\Models\Cart;
 use App\Pricing\CartPricer;
 use App\Repositories\Contracts\CartRepositoryContract;
+use App\Repositories\Contracts\CouponRepositoryContract;
+use App\Support\IstDate;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -115,6 +118,8 @@ trait ChecksOutEveryBasket
 
             $stores[] = [
                 'cart' => $cart, 'priced' => $priced, 'coupon' => $coupon, 'discount' => $discount,
+                'offers' => app(CouponRepositoryContract::class)
+                    ->liveForSeller((int) $cart->seller_id, IstDate::now(), CouponAppliesTo::Products),
                 'payable' => $payable, 'type' => $type, 'options' => $this->fulfilmentOptions($cart),
                 'ready' => $storeReady,
             ];

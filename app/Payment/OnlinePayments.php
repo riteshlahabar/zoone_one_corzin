@@ -9,6 +9,7 @@ use App\Payment\Gateways\RazorpayGateway;
 use App\Payment\Gateways\SimulatedGateway;
 use App\Payment\Razorpay\RazorpayClient;
 use App\Support\BusinessName;
+use App\Support\Money;
 
 /**
  * Is online payment switched on, and what does the browser need to open it?
@@ -19,6 +20,9 @@ use App\Support\BusinessName;
  */
 final class OnlinePayments
 {
+    /** Razorpay refuses an order below ₹1. */
+    private const MIN_PAISE = 100;
+
     public function __construct(private readonly RazorpayClient $razorpay) {}
 
     public function driver(): string
@@ -33,6 +37,12 @@ final class OnlinePayments
             RazorpayGateway::KEY => $this->razorpay->isConfigured(),
             default => false,
         };
+    }
+
+    /** Online payment is on and this total is large enough for the gateway to take. */
+    public function canCollect(Money $total): bool
+    {
+        return $this->available() && $total->toPaise() >= self::MIN_PAISE;
     }
 
     public function isSimulated(): bool

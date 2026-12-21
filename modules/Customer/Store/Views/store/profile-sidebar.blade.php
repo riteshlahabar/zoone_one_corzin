@@ -11,7 +11,7 @@
     Nothing from KYC, commission or payouts is available on this model: the
     repository does not even select those columns.
 
-    Expects: $store, $reach
+    Expects: $store, $reach, $delivers
 --}}
 <aside class="sidecols">
     <div class="sidepanel">
@@ -64,7 +64,7 @@
         @endif
         <div class="contactline">
             <i aria-hidden="true">&#9635;</i>
-            <span>Delivers to {{ app(\App\Support\CoverageSummary::class)->for($store) }}</span>
+            <span>{{ $delivers ? 'Delivers to' : 'Serves' }} {{ app(\App\Support\CoverageSummary::class)->for($store) }}</span>
         </div>
     </div>
 
@@ -73,8 +73,8 @@
             <h3>Your address</h3>
             <div class="reachline {{ $reach['serviceable'] ? 'yes' : 'no' }}">
                 {{ $reach['serviceable']
-                    ? 'This store delivers to “'.$reach['label'].'”.'
-                    : 'This store does not deliver to “'.$reach['label'].'” yet.' }}
+                    ? 'This store '.($delivers ? 'delivers to' : 'serves').' “'.$reach['label'].'”.'
+                    : 'This store does not '.($delivers ? 'deliver to' : 'serve').' “'.$reach['label'].'” yet.' }}
             </div>
             @if ($reach['distance'] !== null)
                 <div class="address">About {{ $reach['distance'] }} from that address.</div>

@@ -59,16 +59,22 @@
                         'sorts' => $sorts,
                     ])
 
+                    @if ($ofOrder !== '')
+                        <p class="sub">Showing the reviews of one order. <button type="button" class="btn light" wire:click="$set('ofOrder', '')">Show all</button></p>
+                    @endif
+
                     @forelse ($rows as $review)
                         <article class="rv-review" wire:key="review-{{ $review->id }}">
                             <div class="rv-reviewhead">
                                 <div>
                                     <strong>{{ $review->item?->name ?? $review->seller?->store_name }}</strong>
-                                    <small>{{ $review->seller?->store_name }} &middot; {{ IstDate::date($review->created_at) }}</small>
+                                    <small>{{ $review->isOfShop() ? 'Shop review' : $review->seller?->store_name }} &middot; {{ IstDate::date($review->created_at) }}</small>
                                 </div>
                                 <span class="rv-stars" aria-label="{{ $review->rating }} out of 5">{{ str_repeat('★', (int) $review->rating) }}{{ str_repeat('☆', 5 - (int) $review->rating) }}</span>
                             </div>
-                            <p>{{ $review->body }}</p>
+                            @if (filled($review->body))
+                                <p>{{ $review->body }}</p>
+                            @endif
                             <div class="rv-reviewfoot">
                                 <small>{{ $review->booking ? 'Booking '.$review->booking->reference : 'Order '.($review->order?->order_number ?? '—') }}
                                     @if ($review->status !== \App\Enums\ReviewStatus::Published)

@@ -32,9 +32,11 @@
             <div class="formtop">
                 <h2>{{ $mode === 'register' ? 'Create your account' : 'Welcome back' }}</h2>
                 <p>
-                    {{ $mode === 'register'
-                        ? 'A few details and you are ready to shop.'
-                        : 'Sign in to continue exploring '.\App\Support\BusinessName::current().'.' }}
+                    {{ match (true) {
+                        $buying => 'Sign in or register to continue with your purchase.',
+                        $mode === 'register' => 'A few details and you are ready to shop.',
+                        default => 'Sign in to continue exploring '.\App\Support\BusinessName::current().'.',
+                    } }}
                 </p>
             </div>
 

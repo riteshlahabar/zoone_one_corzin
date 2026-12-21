@@ -9,11 +9,13 @@ use App\Enums\CouponType;
 use App\Models\Coupon;
 use App\Models\Seller;
 use App\Repositories\Concerns\FiltersLiveCoupons;
+use App\Repositories\Concerns\MatchesSearchWords;
 use App\Repositories\Contracts\OfferRepositoryContract;
-use App\Support\LikePattern;
 use Carbon\CarbonImmutable;
+use Closure;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Live seller coupons for the storefront Offers pages. See the contract.
@@ -27,6 +29,7 @@ use Illuminate\Database\Eloquent\Builder;
 final class OfferRepository implements OfferRepositoryContract
 {
     use FiltersLiveCoupons;
+    use MatchesSearchWords;
 
     /** Discount as basis points of the order (percent × 100), as one SQL expression. */
     private const DISCOUNT_BPS = 'CASE WHEN coupons.type = ? THEN coupons.percent_off * 100 '
@@ -55,6 +58,25 @@ final class OfferRepository implements OfferRepositoryContract
             ->first();
     }
 
+    public function liveForStore(int $sellerId, DateTimeInterface $now): Collection
+    {
+        return $this->bestFirst([$sellerId], $now);
+    }
+
+    public function bestForStores(array $sellerIds, DateTimeInterface $now): Collection
+    {
+        return $sellerIds === []
+            ? new Collection
+            : $this->bestFirst($sellerIds, $now)->unique('seller_id')->keyBy('seller_id');
+    }
+
+    /** @param  list<int>  $sellerIds */
+    private function bestFirst(array $sellerIds, DateTimeInterface $now): Collection
+    {
+        // The caller already holds the stores, so they are not loaded again.
+        return $this->liveOffersQuery([], 'discount', $sellerIds, $now)->setEagerLoads([])->get();
+    }
+
     /** Live coupons of trading stores, narrowed to $sellerIds when a location is set. */
     private function visible(?array $sellerIds, DateTimeInterface $now): Builder
     {
@@ -72,10 +94,8 @@ final class OfferRepository implements OfferRepositoryContract
         $vertical = BusinessType::tryFrom((string) ($filters['business_type'] ?? ''));
 
         if ($search !== '') {
-            $like = LikePattern::contains($search);
-            $query->where(fn (Builder $q) => $q
-                ->where('title', 'like', $like)
-                ->orWhereHas('seller', fn (Builder $s) => $s->where('store_name', 'like', $like)));
+            $this->whereEveryWord($query, $search, ['title'], fn (Builder $any, Closure $match) => $any
+                ->orWhereHas('seller', fn (Builder $s) => $s->where(fn (Builder $name) => $match($name, 'store_name'))));
         }
 
         if ($vertical !== null) {

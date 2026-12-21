@@ -22,7 +22,7 @@
             </div>
 
             <div class="field" data-field="body">
-                <label for="rv-body">Your review<span class="req">*</span></label>
+                <label for="rv-body">Your review{{ $bodyOptional ? ' (optional)' : '' }}<span class="req" @if ($bodyOptional) hidden @endif>*</span></label>
                 <textarea id="rv-body" rows="5" maxlength="2000" wire:model="body"
                     placeholder="What did you like? What could be better?"></textarea>
                 @error('body')

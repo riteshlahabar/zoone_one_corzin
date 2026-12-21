@@ -14,6 +14,7 @@
         ['customer.orders', 'My orders'],
         ['customer.bookings', 'My bookings'],
         ['customer.account.wishlist', 'Wishlist'],
+        ['customer.account.favourite-stores', 'Favourite stores'],
         ['customer.account.addresses', 'Addresses'],
         ['customer.account.security', 'Security'],
         ['customer.account.help', 'Help & Support'],

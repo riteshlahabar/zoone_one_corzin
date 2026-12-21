@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use Modules\Customer\Engagement\Livewire\ReviewPopup;
 use Modules\Customer\Engagement\Livewire\ReviewsRatings;
 use Modules\Customer\Service\Livewire\ServiceDetail;
 use Tests\Smoke\Booking\Concerns\BuildsAServiceProvider;
@@ -134,17 +135,23 @@ final class BookingReviewScreenSmokeTest extends TestCase
         $this->actingAs($this->customer);
 
         foreach ([route('customer.bookings'), route('customer.booking', ['id' => $booking->id])] as $url) {
-            $this->get($url)->assertOk()->assertSee('Write a review')->assertSee('Share your experience')
-                ->assertSee($this->reviewLink($booking), false)->assertDontSee($this->reviewLink($upcoming), false);
+            $this->get($url)->assertOk()->assertSee('Rate & Review')->assertSee('Share your experience')
+                ->assertSee("source: 'booking', id: {$booking->id} ", false)->assertDontSee("source: 'booking', id: {$upcoming->id} ", false);
         }
-        $this->get(route('customer.booking', ['id' => $upcoming->id]))->assertDontSee('Write a review');
+        $this->get(route('customer.booking', ['id' => $upcoming->id]))->assertDontSee('Rate & Review');
         $this->get($this->reviewLink($booking))->assertOk()->assertSee('rv-modal', false)->assertSee('Write a review');
 
         $this->review($booking);
+        $this->get(route('customer.bookings'))->assertSee('Rate & Review'); // the shop is still to rate
+
+        Livewire::actingAs($this->customer)->test(ReviewPopup::class)
+            ->dispatch('rate-purchase', source: 'booking', id: $booking->id)
+            ->assertSee('How was your service?')->set('ratings.store', '5')->call('submit')->assertHasNoErrors();
+        $this->assertSame(2, $booking->reviews()->count());
 
         foreach ([route('customer.bookings'), route('customer.booking', ['id' => $booking->id])] as $url) {
-            $this->get($url)->assertOk()->assertDontSee('Write a review')->assertDontSee('Share your experience')
-                ->assertSee('Edit your review');
+            $this->get($url)->assertOk()->assertDontSee('Rate & Review')->assertDontSee('Share your experience')
+                ->assertSee('Reviewed')->assertSee($this->reviewLink($booking), false);
         }
         $this->page(['booking' => (string) $booking->id])->assertSet('modalOpen', true)->assertSet('body', self::BODY)
             ->assertSee('Edit your review');

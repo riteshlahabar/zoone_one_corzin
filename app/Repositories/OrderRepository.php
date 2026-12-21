@@ -92,6 +92,7 @@ final class OrderRepository implements OrderRepositoryContract
         return $orders->with([
             ...self::LINE_PHOTOS,
             'seller:id,seller_account_id,is_published,store_name,slug,logo_path',
+            'reviews:id,order_id,item_id,rating',
         ]);
     }
 

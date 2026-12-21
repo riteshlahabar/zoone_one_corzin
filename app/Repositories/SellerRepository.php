@@ -12,19 +12,21 @@ use App\Models\CommissionSlab;
 use App\Models\Seller;
 use App\Models\SellerAccount;
 use App\Repositories\Concerns\FiltersOpenRightNow;
+use App\Repositories\Concerns\MatchesSearchWords;
 use App\Repositories\Contracts\CommissionRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Support\BusinessName;
 use App\Support\IstDate;
-use App\Support\LikePattern;
 use App\Support\Pincode;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 final class SellerRepository implements SellerRepositoryContract
 {
     use FiltersOpenRightNow;
+    use MatchesSearchWords;
 
     /** What Seller::isOpenNow() reads, eager-loaded so a card grid is not N+1. */
     public const HOURS = ['weeklyHours', 'upcomingHolidays'];
@@ -138,7 +140,8 @@ final class SellerRepository implements SellerRepositoryContract
             ->trading()
             ->select(self::PUBLIC_COLUMNS)
             ->with(['category:id,name,parent_id,business_type', ...self::HOURS])
-            ->when($search !== '', fn (Builder $q) => $this->matchNameCityOrPincode($q, $search))
+            ->when($search !== '', fn (Builder $q) => $this->whereEveryWord($q, $search, ['store_name', 'city', 'pincode'],
+                fn (Builder $any, Closure $match) => $any->orWhereHas('category', fn (Builder $c) => $c->where(fn (Builder $name) => $match($name, 'categories.name')))))
             ->when($type !== null, fn (Builder $q) => $q->ofBusinessType($type))
             // Mirrors DeliveryType::allowsDelivery() / allowsPickup(), so a
             // store offering both stays in either list.
@@ -181,18 +184,6 @@ final class SellerRepository implements SellerRepositoryContract
             'newest' => 'Newest on '.BusinessName::current(),
             'delivery_fee' => 'Lowest delivery fee',
         ];
-    }
-
-    /** Bound LIKE, never interpolated. Escapes the wildcards a shopper may type. */
-    private function matchNameCityOrPincode(Builder $query, string $search): void
-    {
-        $term = LikePattern::contains($search);
-
-        $query->where(function (Builder $q) use ($term): void {
-            $q->where('store_name', 'like', $term)
-                ->orWhere('city', 'like', $term)
-                ->orWhere('pincode', 'like', $term);
-        });
     }
 
     public function slugExists(string $slug, ?int $ignoreId = null): bool

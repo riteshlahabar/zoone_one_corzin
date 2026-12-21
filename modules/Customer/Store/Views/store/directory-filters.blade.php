@@ -41,7 +41,7 @@
             <input type="radio" wire:model.live="fulfilment" value="delivery"> Store delivers to you
         </label>
         <label class="check">
-            <input type="radio" wire:model.live="fulfilment" value="pickup"> You collect in store
+            <input type="radio" wire:model.live="fulfilment" value="pickup"> Self Pickup
         </label>
         @error('fulfilment')
             <span class="field-error">{{ $message }}</span>

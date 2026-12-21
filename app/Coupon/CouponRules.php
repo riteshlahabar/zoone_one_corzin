@@ -45,9 +45,9 @@ final class CouponRules
         $p = $prefix;
 
         return [
-            "{$p}code.required" => 'Enter the code customers will type, e.g. SAVE50.',
-            "{$p}code.regex" => 'Use 4 to 20 capital letters and digits only, no spaces, e.g. DIWALI20.',
-            "{$p}code.unique" => 'Your store already has a coupon with this code.',
+            "{$p}code.required" => 'Enter the coupon code customers will type, e.g. SAVE50.',
+            "{$p}code.regex" => 'The coupon code must be 4 to 20 capital letters and digits, no spaces, e.g. DIWALI20.',
+            "{$p}code.unique" => 'Your store already uses this coupon code. Choose another one.',
             "{$p}title.required" => 'Give the offer a short title customers will see, e.g. "₹50 off your first order".',
             "{$p}title.max" => 'Keep the title under 80 characters.',
             "{$p}type.required" => 'Choose percent off or flat ₹ off.',
