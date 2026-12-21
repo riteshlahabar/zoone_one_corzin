@@ -7,6 +7,7 @@
                     removal on save (e.g. 'removeImages.logo'), or null when the
                     image may only be replaced
        shape      — CSS width/height for the thumbnail
+       fit        — 'contain' shows the whole picture; 'cover' (default) fills the box
      Errors and the hint come from the surrounding form field. --}}
 @php
     $state = $this->imageFieldState($field->key);
@@ -18,14 +19,15 @@
         && ! $errors->has($model) ? $picked->temporaryUrl() : null;
     $savedUrl = $removing ? null : $state['saved'];
     $shape = $state['shape'] ?? 'width:96px;height:96px';
+    $fit = $state['fit'] ?? 'cover';
 @endphp
 <div class="w-100">
     <div class="d-flex align-items-center gap-3 mb-2 flex-wrap">
         @if ($newUrl)
-            <x-viewer.thumb :src="$newUrl" :title="'New '.strtolower($field->label)" class="rounded border" style="{{ $shape }};object-fit:cover" />
+            <x-viewer.thumb :src="$newUrl" :title="'New '.strtolower($field->label)" class="rounded border" style="{{ $shape }};object-fit:{{ $fit }}" />
             <span class="f-12">New image — saved when you save the form.</span>
         @elseif ($savedUrl)
-            <x-viewer.thumb :src="$savedUrl" :title="'Current '.strtolower($field->label)" class="rounded border" style="{{ $shape }};object-fit:cover" />
+            <x-viewer.thumb :src="$savedUrl" :title="'Current '.strtolower($field->label)" class="rounded border" style="{{ $shape }};object-fit:{{ $fit }}" />
             @if ($removeFlag !== null)
                 <button type="button" class="btn btn-sm btn-outline-danger" wire:click="$set('{{ $removeFlag }}', true)">Remove</button>
             @endif

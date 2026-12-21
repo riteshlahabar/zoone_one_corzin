@@ -9,15 +9,21 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Vendor Login & Registration' }} | {{ \App\Support\BusinessName::current() }}</title>
-    {{-- Requirement 11.4: the favicon from Business settings, else the bundled one. --}}
-    <link rel="icon" href="{{ filled(app(\App\Repositories\Contracts\BusinessSettingRepositoryContract::class)->current()->favicon_path ?? null) ? route('customer.brand.favicon') : asset('favicon.ico') }}" sizes="any">
+    <x-brand.icons />
     <link rel="stylesheet" href="{{ asset('assets/seller-auth/partner.css') }}?v={{ filemtime(public_path('assets/seller-auth/partner.css')) }}">
     @livewireStyles
 </head>
 
 <body>
     <header class="top">
-        <a class="brand" href="{{ route('customer.home') }}"><span class="mark">{{ mb_strtoupper(mb_substr(\App\Support\BusinessName::current(), 0, 1)) }}</span>{{ \App\Support\BusinessName::current() }}</a>
+        <a class="brand" href="{{ route('customer.home') }}">
+            {{-- An uploaded logo stands in for the design's letter mark and name. --}}
+            @if (\App\Support\BrandImages::hasLogo())
+                <img src="{{ \App\Support\BrandImages::logoUrl() }}" alt="{{ \App\Support\BusinessName::current() }}">
+            @else
+                <span class="mark">{{ mb_strtoupper(mb_substr(\App\Support\BusinessName::current(), 0, 1)) }}</span>{{ \App\Support\BusinessName::current() }}
+            @endif
+        </a>
         <div class="topright">Customer? <a href="{{ route('customer.login') }}">Customer login</a></div>
     </header>
 

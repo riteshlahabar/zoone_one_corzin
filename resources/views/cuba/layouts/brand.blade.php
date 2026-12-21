@@ -1,4 +1,4 @@
-{{-- The ZOONE ONE wordmark above the three guest cards: admin sign-in, seller
+{{-- The logo from Business settings, else the ZOONE ONE wordmark, above the three guest cards: admin sign-in, seller
      sign-in and seller registration.
 
      One copy, because all three pointed at `assets/images/logo/login.png`,
@@ -11,7 +11,6 @@
      wordmark reads on it directly.
 
      Optional: $href — where the mark links. Defaults to the storefront. --}}
-<a class="logo zo-brand" href="{{ $href ?? url('/') }}" aria-label="ZOONE ONE">
-    <img src="{{ asset('assets/customer/zoone-one-logo.webp') }}" alt="ZOONE ONE"
-        width="2048" height="682" decoding="async">
+<a class="logo zo-brand" href="{{ $href ?? url('/') }}" aria-label="{{ \App\Support\BusinessName::current() }}">
+    <img src="{{ \App\Support\BrandImages::logoUrl() }}" alt="{{ \App\Support\BusinessName::current() }}" decoding="async">
 </a>

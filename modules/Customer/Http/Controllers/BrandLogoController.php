@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Customer\Http\Controllers;
 
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
+use App\Support\BrandImages;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -18,13 +20,19 @@ final class BrandLogoController
 {
     public function __invoke(BusinessSettingRepositoryContract $settings): Response
     {
-        return $this->stream($settings->current()->logo_path, asset('assets/customer/zoone-one-logo.webp'), 'logo');
+        return $this->stream($settings->current()->logo_path, asset(BrandImages::BUNDLED_LOGO), 'logo');
     }
 
     /** Requirement 11.4: the favicon set in Business settings, else the bundled one. */
     public function favicon(BusinessSettingRepositoryContract $settings): Response
     {
-        return $this->stream($settings->current()->favicon_path ?? null, asset('favicon.ico'), 'favicon');
+        return $this->stream($settings->current()->favicon_path ?? null, asset(BrandImages::BUNDLED_FAVICON), 'favicon');
+    }
+
+    /** `/favicon.ico`, asked for by browsers on pages that name no icon. */
+    public function rootFavicon(): RedirectResponse
+    {
+        return redirect()->to(BrandImages::faviconUrl());
     }
 
     private function stream(?string $path, string $fallback, string $name): Response
@@ -35,8 +43,13 @@ final class BrandLogoController
             return redirect()->to($fallback);
         }
 
+        // The versioned URL changes with each upload, so it may be kept for
+        // good. Any other URL is asked for again every time. Private: the
+        // response passes through the session.
+        $current = request()->query('v') === BrandImages::version($path);
+
         return $disk->response($path, $name, [
-            'Cache-Control' => 'public, max-age=300',
+            'Cache-Control' => $current ? 'private, max-age=31536000, immutable' : 'private, no-cache',
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; sandbox",
         ], 'inline');

@@ -1,7 +1,7 @@
-{{-- The ZOONE ONE mark in the panel chrome: the sidebar head and the header's
+{{-- The logo from Business settings, else the ZOONE ONE mark, in the panel chrome: the sidebar head and the header's
      mobile logo. Replaces Cuba's demo logo.png / logo_dark.png.
 
-     The COMPACT lockup, not the full wordmark the storefront and the guest
+     The bundled mark is the COMPACT lockup, not the full wordmark the storefront and the guest
      screens use. Cuba's own logo is 121x35 and the sidebar head's padding is
      built around a ~35px mark; at that height the wordmark's tagline renders
      about four pixels tall and reads as a grey smudge. assets/brand builds the
@@ -9,7 +9,7 @@
 
      One file rather than a for-light/for-dark pair — navy and orange on white
      reads on both panel themes. --}}
-<a class="zo-panel-brand" href="{{ route($panelHome ?? 'admin.dashboard') }}" aria-label="ZOONE ONE">
-    <img src="{{ asset('assets/brand/zoone-one-lockup.webp') }}" alt="ZOONE ONE"
-        width="1231" height="300" decoding="async">
+<a class="zo-panel-brand" href="{{ route($panelHome ?? 'admin.dashboard') }}" aria-label="{{ \App\Support\BusinessName::current() }}">
+    <img src="{{ \App\Support\BrandImages::logoUrl(\App\Support\BrandImages::BUNDLED_PANEL_LOGO) }}"
+        alt="{{ \App\Support\BusinessName::current() }}" decoding="async">
 </a>

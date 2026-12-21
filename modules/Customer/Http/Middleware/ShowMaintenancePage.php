@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Admin → Business settings → maintenance switch. Wraps only the storefront
  * route group, so /admin and /seller never pass through here. A signed-in
  * admin still sees the storefront, to check it before switching back. The
- * brand logo stays reachable for the maintenance page itself.
+ * brand logo and favicon stay reachable for the maintenance page itself.
  */
 final class ShowMaintenancePage
 {
@@ -25,7 +25,7 @@ final class ShowMaintenancePage
         $setting = $this->settings->current();
 
         if (! $setting->maintenance_enabled
-            || $request->routeIs('customer.brand.logo')
+            || $request->routeIs('customer.brand.*')
             || $request->user()?->role === UserRole::Admin) {
             return $next($request);
         }

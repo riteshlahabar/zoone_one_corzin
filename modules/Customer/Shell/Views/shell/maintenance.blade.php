@@ -11,7 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
     <title>{{ $business->business_name }} — back shortly</title>
-    <link rel="icon" href="{{ filled(app(\App\Repositories\Contracts\BusinessSettingRepositoryContract::class)->current()->favicon_path ?? null) ? route('customer.brand.favicon') : asset('favicon.ico') }}" sizes="any">
+    <x-brand.icons />
     <link rel="stylesheet" href="{{ asset('assets/customer/tokens.css') }}">
     <style>
         body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg, #f6f4fb);font-family:'DM Sans',system-ui,sans-serif}
@@ -25,7 +25,7 @@
 
 <body>
     <main class="mt-card">
-        <img src="{{ route('customer.brand.logo') }}" alt="{{ $business->business_name }}">
+        <img src="{{ \App\Support\BrandImages::logoUrl() }}" alt="{{ $business->business_name }}">
         <h1>We'll be back shortly</h1>
         <p>{{ $business->maintenanceText() }}</p>
         @if (filled($business->support_email))

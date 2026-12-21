@@ -18,9 +18,6 @@ class BusinessSetting extends Model
 {
     public const DEFAULT_MAINTENANCE_MESSAGE = 'We are making a few improvements and will be back shortly. Thank you for your patience.';
 
-    /** The brand's own logo, part of the application. */
-    public const BUNDLED_LOGO = 'assets/customer/zoone-one-logo.webp';
-
     public const DEFAULTS = [
         'business_name' => 'ZOONE ONE',
         'logo_path' => null,
@@ -64,11 +61,5 @@ class BusinessSetting extends Model
         ];
 
         return array_filter($links, fn (?string $url): bool => filled($url));
-    }
-
-    /** The uploaded logo, or the bundled one until there is one. */
-    public function logoUrl(): string
-    {
-        return $this->logo_path ? route('customer.brand.logo') : asset(self::BUNDLED_LOGO);
     }
 }
