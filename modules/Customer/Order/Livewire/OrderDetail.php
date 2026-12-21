@@ -6,8 +6,10 @@ namespace Modules\Customer\Order\Livewire;
 
 use App\Support\Refund\RefundableProducts;
 use App\Support\RefundWindow;
+use App\Support\Review\ReviewChecklist;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -21,6 +23,7 @@ use Livewire\Component;
  * (OrderReturns); this screen links there and shows each request's status.
  */
 #[Layout('customer::layouts.app')]
+#[On('purchase-reviewed')]
 #[Title('Order details')]
 final class OrderDetail extends Component
 {
@@ -38,6 +41,7 @@ final class OrderDetail extends Component
             'refundable' => $window->isOpen($order) && RefundableProducts::of($order) !== [],
             'refundWindowDays' => $window->days(),
             'order' => $order,
+            'checklist' => ReviewChecklist::of($order),
             'trail' => $this->statusTrail($order),
             'stopped' => $this->isStopped($order->status),
             'tone' => $this->statusTone($order->status),

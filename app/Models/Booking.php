@@ -11,6 +11,7 @@ use App\Enums\ItemKind;
 use App\Enums\ServiceLocation;
 use App\Enums\ServicePriceType;
 use App\Models\Concerns\EarnsCommission;
+use App\Models\Concerns\HasReviews;
 use App\Models\Concerns\StoresRupees;
 use App\Support\IstDate;
 use App\Support\Money;
@@ -43,6 +44,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Booking extends Model
 {
     use EarnsCommission;
+    use HasReviews;
     use StoresRupees;
 
     /** When its commission is earned (EarnsCommission). */
@@ -123,12 +125,13 @@ class Booking extends Model
         return $this->hasMany(BookingEvent::class)->orderBy('id');
     }
 
+    /** The service's own review; the shop's is the other row in reviews(). */
     public function review(): HasOne
     {
-        return $this->hasOne(Review::class);
+        return $this->hasOne(Review::class)->whereNotNull('item_id');
     }
 
-    /** Completed, and its customer has not written the one review it takes. */
+    /** Completed, and its customer has not reviewed the service yet. */
     public function awaitsReview(): bool
     {
         return $this->status === BookingStatus::Completed && $this->review === null;

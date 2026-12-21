@@ -17,8 +17,8 @@ use Livewire\Attributes\Layout;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
- * The published reviews of the signed-in store, with the order or booking
- * each one is about. Read-only: publishing and hiding belong to the admin,
+ * The published reviews of the signed-in store — of the shop itself, its
+ * products and its services — with the order or booking each came from. Read-only: publishing and hiding belong to the admin,
  * and a review waiting for the admin's check, or hidden, is not shown here.
  */
 #[Layout('cuba.layouts.master')]
@@ -33,6 +33,7 @@ final class ReviewList extends DataTable
     {
         return TableConfig::make('Customer reviews')
             ->columns([
+                Column::text('subject_label', 'Type'),
                 Column::text('item.name', 'Product or service')->clamp()->searchable(),
                 Column::text('order.order_number', 'Order')->under('item.name', 'Order')->searchable(),
                 Column::text('booking.reference', 'Booking')->under('item.name', 'Booking')->searchable(),

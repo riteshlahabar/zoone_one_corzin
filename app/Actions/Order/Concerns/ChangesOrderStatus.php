@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Order\Concerns;
 
+use App\Actions\Engagement\OpenReviewPromptAction;
 use App\Enums\OrderActor;
 use App\Enums\OrderStatus;
 use App\Exceptions\OrderTransitionDeniedException;
@@ -68,6 +69,11 @@ trait ChangesOrderStatus
                 'reason' => $reason,
                 'created_at' => $now,
             ]);
+
+            // Delivered covers a pickup order too: it is the status the hand-over ends in.
+            if ($target === OrderStatus::Delivered) {
+                app(OpenReviewPromptAction::class)->handle($order);
+            }
         });
 
         return $order->refresh();

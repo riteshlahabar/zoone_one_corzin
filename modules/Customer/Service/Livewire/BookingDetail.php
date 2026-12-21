@@ -11,10 +11,12 @@ use App\Exceptions\BookingBlockedException;
 use App\Exceptions\BookingTransitionDeniedException;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /** `/bookings/{id}…` — read-only view of one of the customer's own bookings. */
 #[Layout('customer::layouts.app')]
+#[On('purchase-reviewed')]
 final class BookingDetail extends Component
 {
     use Concerns\ResolvesCustomerBooking;

@@ -11,6 +11,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -22,6 +23,7 @@ use Livewire\WithPagination;
  * Every row comes from BookingRepository::customerQuery(Auth::id()).
  */
 #[Layout('customer::layouts.app')]
+#[On('purchase-reviewed')]
 #[Title('My Bookings')]
 final class MyBookings extends Component
 {

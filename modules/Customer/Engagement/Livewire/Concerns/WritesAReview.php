@@ -44,6 +44,10 @@ trait WritesAReview
     #[Locked]
     public ?int $editingReviewId = null;
 
+    /** A shop review, or one given as stars only, may stay without words. */
+    #[Locked]
+    public bool $bodyOptional = false;
+
     public string $reviewSubject = '';
 
     public int $rating = 0;
@@ -104,6 +108,7 @@ trait WritesAReview
 
         $this->resetReviewForm();
         $this->editingReviewId = (int) $review->id;
+        $this->bodyOptional = $review->isOfShop() || blank($review->body);
         $this->reviewSubject = (string) ($review->item?->name ?? $review->seller?->store_name ?? 'Your review');
         $this->rating = (int) $review->rating;
         $this->body = (string) $review->body;
@@ -177,7 +182,9 @@ trait WritesAReview
     {
         return [
             'rating' => ['required', 'integer', 'between:1,5'],
-            'body' => ['required', 'string', 'min:10', 'max:2000'],
+            'body' => $this->bodyOptional
+                ? ['nullable', 'string', 'max:2000']
+                : ['required', 'string', 'min:10', 'max:2000'],
         ];
     }
 
@@ -200,6 +207,7 @@ trait WritesAReview
         $this->reviewItemId = null;
         $this->reviewBookingId = null;
         $this->editingReviewId = null;
+        $this->bodyOptional = false;
         $this->reviewSubject = '';
         $this->rating = 0;
         $this->body = '';

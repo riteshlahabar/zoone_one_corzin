@@ -53,6 +53,8 @@
 
     @include('customer::layouts.partials.footer')
 
+    @include('customer::engagement.review-popup-mount')
+
     {{-- The shell owns the toast element; any page calls notify('…'). --}}
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

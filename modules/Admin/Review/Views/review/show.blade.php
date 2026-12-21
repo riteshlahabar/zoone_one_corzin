@@ -10,7 +10,7 @@
             <div class="card">
                 <div class="card-header pb-0 d-flex justify-content-between align-items-start flex-wrap gap-2">
                     <div>
-                        <h4 class="mb-1">{{ $review->item?->name ?? 'Store review' }}</h4>
+                        <h4 class="mb-1">{{ $review->item?->name ?? 'Shop review' }}</h4>
                         <p class="f-light mb-0">{{ $review->seller?->store_name }} · written {{ IstDate::dateTime($review->created_at) }} IST</p>
                     </div>
                     <span class="badge badge-light-{{ $review->status->colour() }} f-14">{{ $review->status->label() }}</span>
@@ -19,7 +19,7 @@
                     <p class="mb-2 f-18 text-warning" aria-label="{{ $review->rating }} out of 5">
                         {{ str_repeat('★', $review->rating) }}<span class="f-light">{{ str_repeat('☆', 5 - $review->rating) }}</span>
                     </p>
-                    <p class="mb-4" style="white-space:pre-line">{{ $review->body }}</p>
+                    <p class="mb-4" style="white-space:pre-line">{{ filled($review->body) ? $review->body : 'No comment, stars only.' }}</p>
 
                     <div class="row g-3">
                         @foreach ([

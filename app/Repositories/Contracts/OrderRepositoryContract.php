@@ -53,7 +53,7 @@ interface OrderRepositoryContract
      */
     public function historyQuery(int $customerId): Builder;
 
-    /** The same orders with what their thumbnails need: line photos and the store's logo. */
+    /** The same orders with what a card needs: line photos, the store's logo and what is reviewed already. */
     public function withPhotos(Builder $orders): Builder;
 
     /** The seller queue: everything still moving, oldest first. */
