@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Modules\Customer\Shell\Concerns\AppliesCoupons;
 
 /**
  * The basket screen — one card per store, because one cart is one store.
@@ -30,7 +31,7 @@ use Livewire\Component;
 #[Title('Shopping Cart')]
 final class CartPage extends Component
 {
-    use Concerns\AppliesCoupons;
+    use AppliesCoupons;
     use Concerns\EditsCartLines;
     use Concerns\PricesTheBaskets;
 

@@ -58,7 +58,7 @@ final class BasketCoupon
 
         if ($quote !== null && ! $quote->applies()) {
             throw new CheckoutBlockedException(
-                "Coupon {$quote->coupon->code}: {$quote->problem} Remove it in your basket to order without it."
+                "Coupon {$quote->coupon->code}: {$quote->problem} Remove the coupon to order without it."
             );
         }
 
@@ -80,7 +80,7 @@ final class BasketCoupon
         try {
             $this->redeem->handle($order, $quote);
         } catch (CouponRejectedException $e) {
-            throw new CheckoutBlockedException("Coupon {$quote->coupon->code}: {$e->getMessage()} Remove it in your basket.");
+            throw new CheckoutBlockedException("Coupon {$quote->coupon->code}: {$e->getMessage()} Remove the coupon to order without it.");
         }
     }
 
