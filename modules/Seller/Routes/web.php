@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Modules\Seller\Account\Http\Controllers\KycDocumentController;
+use Modules\Seller\Account\Http\Controllers\ShopQrDownloadController;
 use Modules\Seller\Account\Livewire\AccountProfileForm;
 use Modules\Seller\Account\Livewire\KycDocuments;
+use Modules\Seller\Account\Livewire\ShopQrCode;
 use Modules\Seller\Auth\Livewire\ApprovalStatus;
 use Modules\Seller\Auth\Livewire\ForgotPassword;
 use Modules\Seller\Auth\Livewire\Login;
@@ -207,6 +209,11 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
 
         // Published reviews of the signed-in store, read-only. No {id}.
         Route::get('reviews', ReviewList::class)->name('review.index');
+
+        // Account → Shop QR Code. No {id}: the page and both files are CurrentStore's.
+        Route::get('shop-qr', ShopQrCode::class)->name('shop-qr');
+        Route::get('shop-qr/png', [ShopQrDownloadController::class, 'png'])->name('shop-qr.png');
+        Route::get('shop-qr/pdf', [ShopQrDownloadController::class, 'pdf'])->name('shop-qr.pdf');
 
         // The store's plan. No {id}: the store is CurrentStore, and a picked
         // plan is re-read as an active plan before anything is written.
