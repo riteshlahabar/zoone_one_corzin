@@ -36,7 +36,7 @@
 
         <div class="meta">
             <span>&#8982; {{ $store->city }} &middot; {{ $store->pincode }}</span>
-            <span>&#9635; {{ $store->delivery_type->label() }}</span>
+            <span>&#9635; {{ $store->delivery_type->customerLabel() }}</span>
             {{-- Weekly hours are IST times-of-day, not dates: no conversion. --}}
             <span>&#9711; {{ $store->tradingHours()->todayLabel() }}</span>
             <span>&#9201; Ready in ~{{ $store->prep_minutes }} min</span>
@@ -45,11 +45,7 @@
         <div class="moneyline">
             <span>Minimum order <b>{{ $store->minOrder()->format() }}</b></span>
             <span>
-                @if ($store->deliveryFee()->isZero())
-                    <b class="freefee">Free delivery</b>
-                @else
-                    Delivery <b>{{ $store->deliveryFee()->format() }}</b>
-                @endif
+                <b @class(['freefee' => $store->deliveryFee()->isZero()])>{{ \App\Support\DeliveryText::forStore($store) }}</b>
             </span>
         </div>
 

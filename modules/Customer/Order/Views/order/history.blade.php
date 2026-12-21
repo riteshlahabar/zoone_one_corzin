@@ -114,7 +114,7 @@
                             <div class="productinfo">
                                 <strong>{{ $order->seller->store_name }}</strong>
                                 <small>
-                                    {{ $order->delivery_type->label() }}
+                                    {{ $order->delivery_type->customerLabel() }}
                                     @if ($order->delivered_at)
                                         <br>Delivered {{ \App\Support\IstDate::dateTime($order->delivered_at) }} IST
                                     @elseif ($order->needsDeliveryAddress() && filled($order->delivery_city))

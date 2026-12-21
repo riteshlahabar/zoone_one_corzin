@@ -31,9 +31,7 @@
             </div>
         </div>
         <span class="delivery">
-            {{ $priced->deliveryType->label() }}
-            &middot;
-            {{ $priced->deliveryFee->isZero() ? 'No fee' : $priced->deliveryFee->format() }}
+            {{ \App\Support\DeliveryText::forStore($priced->seller) }}
         </span>
     </div>
 

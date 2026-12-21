@@ -13,7 +13,7 @@
     <div class="vendorhead">
         <div>
             <div class="vendorname">{{ $order->seller->store_name }}</div>
-            <small>Order {{ $order->order_number }} &middot; {{ $order->delivery_type->label() }}</small>
+            <small>Order {{ $order->order_number }} &middot; {{ $order->delivery_type->customerLabel() }}</small>
         </div>
         @if (Route::has('customer.store'))
             <a class="textlink" href="{{ route('customer.store', ['id' => $order->seller_id]) }}">Visit store &rarr;</a>

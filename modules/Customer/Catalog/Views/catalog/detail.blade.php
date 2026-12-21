@@ -94,13 +94,7 @@
                     </div>
                     <div class="tax-note">
                         Inclusive of all taxes &middot;
-                        @if (! $seller->delivery_type->allowsDelivery())
-                            collect your order from the store
-                        @elseif ($seller->deliveryFee()->isZero())
-                            free delivery
-                        @else
-                            delivery is charged at checkout
-                        @endif
+                        {{ \App\Support\DeliveryText::forStore($seller) }}
                     </div>
 
                     @if ($soldOut)

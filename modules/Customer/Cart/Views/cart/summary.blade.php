@@ -16,7 +16,7 @@
     </div>
     <div class="line">
         <span>Delivery charges</span>
-        <b>{{ $rollup['deliveryFee']->isZero() ? 'FREE' : $rollup['deliveryFee']->format() }}</b>
+        <b>{{ \App\Support\DeliveryText::total(array_column(array_column($baskets, 'priced'), 'deliveryType'), $rollup['deliveryFee']) }}</b>
     </div>
     @unless ($rollup['discount']->isZero())
         <div class="line discount">

@@ -10,21 +10,17 @@
         <i class="radio"></i>
         <span>
             @if ($option === \App\Enums\DeliveryType::Pickup)
-                <strong>Collect it yourself</strong>
+                <strong>{{ \App\Support\DeliveryText::PICKUP }}</strong>
                 <small>
                     Pick it up at {{ $cart->seller->address_line }},
-                    {{ $cart->seller->city }} {{ $cart->seller->pincode }} — no delivery fee.
+                    {{ $cart->seller->city }} {{ $cart->seller->pincode }}.
                     Usually ready in about {{ $cart->seller->prep_minutes }} min.
                 </small>
             @else
                 <strong>{{ $cart->seller->store_name }} delivers it</strong>
                 <small>
                     Delivered from the store to your address.
-                    @if ($cart->seller->deliveryFee()->isZero())
-                        This store delivers free.
-                    @else
-                        Delivery fee {{ $cart->seller->deliveryFee()->format() }}.
-                    @endif
+                    {{ \App\Support\DeliveryText::option($option, $cart->seller) }}.
                 </small>
             @endif
         </span>

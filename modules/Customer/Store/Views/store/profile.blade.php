@@ -36,7 +36,7 @@
                 {{ $store->store_name }}
                 <span class="verified">&check; VERIFIED BY {{ mb_strtoupper(\App\Support\BusinessName::current()) }}</span>
             </h2>
-            <p>{{ $store->category?->name }} &middot; {{ $store->delivery_type->label() }}</p>
+            <p>{{ $store->category?->name }} &middot; {{ $store->delivery_type->customerLabel() }}</p>
         </div>
 
         <div class="stats">
@@ -53,8 +53,8 @@
                 <span>Minimum order</span>
             </div>
             <div class="stat">
-                <b>{{ $store->deliveryFee()->isZero() ? 'Free' : $store->deliveryFee()->format() }}</b>
-                <span>Delivery</span>
+                <b>{{ \App\Support\DeliveryText::offer($store) }}</b>
+                <span>{{ \App\Support\DeliveryText::pickupNote($store) ?? 'How you get it' }}</span>
             </div>
             <div class="stat">
                 <b>~{{ $store->prep_minutes }} min</b>
@@ -84,7 +84,7 @@
         </span>
         <span>&#8982; {{ $store->city }}, {{ $store->state }} {{ $store->pincode }}</span>
         <span>&#9711; Today: {{ $store->tradingHours()->todayLabel() }} IST</span>
-        <span>&#9635; <b>{{ $store->delivery_type->label() }}</b></span>
+        <span>&#9635; <b>{{ $store->delivery_type->customerLabel() }}</b></span>
     </div>
 
     <div class="content-layout">
@@ -167,7 +167,7 @@
                         </div>
                         <div class="aboutbox">
                             <b>How you get your order</b>
-                            <span>{{ $store->delivery_type->label() }}</span>
+                            <span>{{ $store->delivery_type->customerLabel() }}</span>
                         </div>
                         <div class="aboutbox">
                             <b>Delivery area</b>

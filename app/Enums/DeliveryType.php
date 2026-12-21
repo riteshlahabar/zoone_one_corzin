@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 use App\Enums\Concerns\HasOptions;
+use App\Support\DeliveryText;
 
 /**
  * Who moves the order. v1 has no fleet, so the only options are the seller
@@ -26,6 +27,16 @@ enum DeliveryType: string
             self::Seller => 'Seller delivers',
             self::Pickup => 'Customer pickup',
             self::Both => 'Seller delivers or pickup',
+        };
+    }
+
+    /** The same choice in the customer's words; label() stays the seller's and admin's. */
+    public function customerLabel(): string
+    {
+        return match ($this) {
+            self::Seller => 'Seller delivers',
+            self::Pickup => DeliveryText::PICKUP,
+            self::Both => 'Seller delivers or '.DeliveryText::PICKUP,
         };
     }
 
