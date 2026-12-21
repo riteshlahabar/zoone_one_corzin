@@ -24,6 +24,9 @@ enum FieldType: string
 
     case Textarea = 'textarea';
 
+    /** Text with a small formatting toolbar; the value is HTML and must be cleaned on save. */
+    case RichText = 'rich-text';
+
     case Checkbox = 'checkbox';
 
     case Date = 'date';

@@ -37,11 +37,11 @@
         @if ($activeTab === 'specifications')
             <div class="tab-panel" role="tabpanel" id="specifications">
                 <div class="spec-grid">
-                    {{-- Point 24: the subcategory's dynamic attributes first, then the seller's own lines. --}}
+                    {{-- Point 24: the subcategory's dynamic attributes first, then the seller's older label and value rows. --}}
                     @foreach ($item->specificationRows() as $spec)
                         <div class="spec"><b>{{ $spec['label'] }}</b><span>{{ $spec['value'] }}</span></div>
                     @endforeach
-                    @foreach ($item->specifications ?? [] as $spec)
+                    @foreach (\App\Support\SpecificationText::rows($item->specifications) as $spec)
                         <div class="spec"><b>{{ $spec['label'] }}</b><span>{{ $spec['value'] }}</span></div>
                     @endforeach
                     <div class="spec"><b>Sold as</b><span>{{ $selected->unit_label }}</span></div>
@@ -65,6 +65,11 @@
                         <b>Listed on</b><span>{{ \App\Support\IstDate::date($item->created_at) }}</span>
                     </div>
                 </div>
+                {{-- The seller's own formatted text. Unescaped only because html() has just cleaned it. --}}
+                @php($specText = \App\Support\SpecificationText::html($item->specifications))
+                @if ($specText !== '')
+                    <div class="spec-text">{!! $specText !!}</div>
+                @endif
             </div>
         @endif
 

@@ -8,6 +8,7 @@
     <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-panel.css') }}?v={{ filemtime(public_path('assets/css/zooneone-panel.css')) }}">
     <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-documents.css') }}?v={{ filemtime(public_path('assets/css/zooneone-documents.css')) }}">
     <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-search-select.css') }}?v={{ filemtime(public_path('assets/css/zooneone-search-select.css')) }}">
+    <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-rich-text.css') }}?v={{ filemtime(public_path('assets/css/zooneone-rich-text.css')) }}">
     <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-viewer.css') }}?v={{ filemtime(public_path('assets/css/zooneone-viewer.css')) }}">
     @stack('styles')
 </head>
@@ -62,8 +63,8 @@
     </div>
 
     @include('cuba.layouts.scripts')
-    {{-- Dropdowns and lists with a search box (x-panel.search-select, x-panel.filter-list) --}}
-    @foreach (['zooneone-search-text', 'zooneone-search-select', 'zooneone-filter-list'] as $script)
+    {{-- Dropdowns and lists with a search box (x-panel.search-select, x-panel.filter-list), and the formatting text box (x-panel.rich-text) --}}
+    @foreach (['zooneone-search-text', 'zooneone-search-select', 'zooneone-filter-list', 'zooneone-rich-text-clean', 'zooneone-rich-text'] as $script)
         <script src="{{ asset("assets/js/{$script}.js") }}?v={{ filemtime(public_path("assets/js/{$script}.js")) }}"></script>
     @endforeach
     {{-- Pictures and PDFs open in one popup on the page (links with data-viewer). --}}

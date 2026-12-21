@@ -57,6 +57,12 @@
                     wire:model{{ $field->live ? '.live' : '' }}="{{ $model }}" @disabled($field->disabled)></textarea>
             @break
 
+            @case(FieldType::RichText)
+                <x-panel.rich-text :id="$id" :label="$field->label" :rows="$field->rows" :placeholder="$field->placeholder"
+                    :value="(string) data_get($this, $model)" :required="$field->required" :invalid="$hasError" :disabled="$field->disabled"
+                    :attributes="new \Illuminate\View\ComponentAttributeBag(['wire:model'.($field->live ? '.live' : '') => $model])" />
+            @break
+
             @case(FieldType::Checkbox)
                 <div class="form-check form-switch mt-4">
                     <input id="{{ $id }}" class="form-check-input @error($model) is-invalid @enderror"
