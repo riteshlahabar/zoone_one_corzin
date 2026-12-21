@@ -3,10 +3,11 @@
      change waits. --}}
 @php
     $state = $this->approvalState();
+    $product = $this->words()->product;
 @endphp
 @if ($state === null)
     <div class="alert alert-light-primary mb-0">
-        ZooneOne checks every new product with its details and photos. Customers see it once it is approved.
+        ZooneOne checks every new {{ $product }} with its details and photos. Customers see it once it is approved.
     </div>
 @else
     @php
@@ -24,7 +25,7 @@
 
     @if (filled($item->rejection_reason))
         <div class="alert alert-light-danger mb-2" data-rejection-reason>
-            <p class="mb-1 f-w-600">{{ $request === null ? 'ZooneOne rejected this product' : 'ZooneOne rejected your last change' }}</p>
+            <p class="mb-1 f-w-600">{{ $request === null ? "ZooneOne rejected this {$product}" : 'ZooneOne rejected your last change' }}</p>
             <p class="mb-1 text-break" style="white-space: pre-line">{{ $item->rejection_reason }}</p>
             <p class="mb-0 f-12">
                 {{ $request === null
@@ -51,11 +52,11 @@
 
     <p class="f-light mb-0">
         @if ($item->isApprovedProduct())
-            Changes to the name, photos or details go to ZooneOne for approval. Customers see the current version until then. Price and stock change at once.
+            Changes to the name, photos or details go to ZooneOne for approval. Customers see the current version until then. Price and {{ $this->words()->countsStock ? 'stock' : 'availability' }} change at once.
         @elseif ($item->isNewForApproval())
-            ZooneOne is checking this product. You can still change it. Customers see it once it is approved.
+            ZooneOne is checking this {{ $product }}. You can still change it. Customers see it once it is approved.
         @elseif (! filled($item->rejection_reason))
-            Saving sends this product to ZooneOne for approval. Customers see it once it is approved.
+            Saving sends this {{ $product }} to ZooneOne for approval. Customers see it once it is approved.
         @endif
     </p>
 @endif

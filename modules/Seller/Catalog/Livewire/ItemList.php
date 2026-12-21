@@ -62,7 +62,7 @@ final class ItemList extends OwnCatalogTable
             ->columns([
                 Column::view('image_path', 'Image', 'crud.item-thumb')->notExportable(),
                 Column::text('name', ucfirst($words->noun))->clamp()->sortable()->searchable(),
-                Column::text('sku', 'SKU')->under('name', 'SKU')->searchable(),
+                $this->skuColumn(),
                 Column::text('category.name', 'Subcategory')->under('name')->searchable(),
                 Column::text('unit_label', 'Unit')->under('price_paise', 'per'),
                 Column::money('price_paise', 'Price')->sortable(),
@@ -137,6 +137,14 @@ final class ItemList extends OwnCatalogTable
         return $this->words()->countsStock
             ? [Column::number('stock_total', 'Qty')->sortable()->notExportable(), $available->under('stock_total', 'In stock:')]
             : [$available];
+    }
+
+    /** A dish has no SKU, so it only keeps its place in the file. */
+    private function skuColumn(): Column
+    {
+        $sku = Column::text('sku', 'SKU');
+
+        return $this->words()->countsStock ? $sku->under('name', 'SKU')->searchable() : $sku->exportOnly();
     }
 
     /** The kit's table, with the plan notice above it while publishing is gated. */

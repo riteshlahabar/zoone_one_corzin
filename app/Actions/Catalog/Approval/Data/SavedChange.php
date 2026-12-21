@@ -17,7 +17,7 @@ final readonly class SavedChange
 
     public function message(string $name): string
     {
-        $now = $this->appliedNow ? ' Price, stock and order settings changed at once.' : '';
+        $now = $this->appliedNow ? ' Price, availability and order settings changed at once.' : '';
 
         return match ($this->outcome) {
             ChangeOutcome::Sent => "Your changes to \"{$name}\" were sent to ZooneOne for approval. Customers see the current version until then.{$now}",

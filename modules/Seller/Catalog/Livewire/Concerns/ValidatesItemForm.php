@@ -76,12 +76,12 @@ trait ValidatesItemForm
             'form.compare_at_rupees.numeric' => 'The original price must be a number, such as 299.',
             'form.compare_at_rupees.min' => 'A price cannot be negative.',
             'form.sku.max' => 'Keep the SKU under 60 characters.',
-            'form.sku.prohibited' => 'A food item has no SKU.',
-            'form.stock_qty.prohibited' => 'A food item has no stock count: mark it available or unavailable.',
+            'form.sku.prohibited' => 'A dish has no SKU.',
+            'form.stock_qty.prohibited' => 'A dish has no stock count: mark it available or not available.',
             'form.prep_minutes.integer' => 'Enter the preparation time in whole minutes, such as 20.',
             'form.prep_minutes.min' => 'The preparation time must be at least 1 minute.',
             'form.prep_minutes.max' => 'The preparation time cannot exceed 240 minutes.',
-            'form.prep_minutes.prohibited' => 'Only a food item has a preparation time.',
+            'form.prep_minutes.prohibited' => 'Only a dish has a preparation time.',
         ];
     }
 
@@ -152,13 +152,13 @@ trait ValidatesItemForm
                 ->placeholder($food
                     ? 'Paneer cubes cooked in a buttery tomato gravy, served with two rotis.'
                     : 'Fresh, crisp capsicum picked this morning from farms near Nashik.')
-                ->hint('Optional, but items with a description sell better.'),
+                ->hint('Optional, but '.str($this->words()->noun)->plural().' with a description sell better.'),
             Field::richText('specifications', 'Other specifications')->width(6)->rows(6)
                 ->placeholder($food
                     ? "Serves: 1 person\nSpice level: Medium\nContains: Milk, nuts"
                     : "Brand: Farm Fresh\nWeight: 500 g\nOrigin: Nashik")
                 ->hint('Optional, besides the specifications above. Type or paste anything; the buttons format it.'),
-            Field::textarea('return_policy', 'Return policy for this item')->width(6)->rows(3)
+            Field::textarea('return_policy', 'Return policy for this '.$this->words()->noun)->width(6)->rows(3)
                 ->placeholder('Not returnable — perishable')
                 ->hint('Optional. Left blank, your store return policy (My Store → Profile) is shown.'),
         ];

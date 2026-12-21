@@ -24,6 +24,8 @@ final readonly class StoreWords
         public string $board = 'Stock & price',
         public string $listTitle = 'My catalog',
         public string $noun = 'item',
+        // What the item form and its approval notes call one.
+        public string $product = 'product',
         public string $inCatalog = 'in your catalog',
         public string $available = 'in stock',
         public string $unavailable = 'out of stock',
@@ -48,6 +50,7 @@ final readonly class StoreWords
                 board: 'Price & availability',
                 listTitle: 'All dishes',
                 noun: 'dish',
+                product: 'dish',
                 inCatalog: 'on your menu',
                 available: 'available',
                 unavailable: 'not available',
@@ -57,6 +60,7 @@ final readonly class StoreWords
                 emptyBoard: 'Nothing on sale yet. Add a dish and it appears here once ZooneOne approves it.',
             ),
             BusinessType::Service => new self(
+                addItem: 'Add service',
                 noun: 'service',
                 zone: 'Shop location',
                 orders: 'bookings',
