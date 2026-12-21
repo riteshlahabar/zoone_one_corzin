@@ -72,12 +72,10 @@ final class TableBookingRulesSmokeTest extends TestCase
 
     public function test_the_seller_answers_and_a_changed_time_waits_again(): void
     {
-        $this->assertSame(TableBookingStatus::Confirmed, $this->book('2026-12-22 12:00')->status);
-        $this->confirms(auto: false);
         $booking = $this->book('2026-12-23 12:00');
         $this->assertSame(TableBookingStatus::Requested, $booking->status);
 
-        app(AcceptTableBookingAction::class)->handle($booking);
+        $this->assertSame(TableBookingStatus::Confirmed, app(AcceptTableBookingAction::class)->handle($booking)->status);
         $changed = app(ChangeTableBookingTimeAction::class)->handle($booking->refresh(), $this->at('2026-12-23 13:00'));
         $this->assertSame(TableBookingStatus::Requested, $changed->status);
         $this->assertSame('T1', $changed->table_name, 'Its own old time does not stand in its way.');
@@ -89,7 +87,6 @@ final class TableBookingRulesSmokeTest extends TestCase
 
     public function test_an_unanswered_request_expires_and_frees_the_table(): void
     {
-        $this->confirms(auto: false);
         $booking = $this->book('2026-12-21 12:00');
         $this->travelTo($this->at('2026-12-21 12:01'));
 
@@ -103,7 +100,7 @@ final class TableBookingRulesSmokeTest extends TestCase
     public function test_the_customer_cancels_until_an_hour_before(): void
     {
         $booking = $this->book('2026-12-21 13:00');
-        $late = $this->book('2026-12-21 12:00', 4);
+        $late = app(AcceptTableBookingAction::class)->handle($this->book('2026-12-21 12:00', 4));
         app(CancelTableBookingAction::class)->handle($booking);
         $this->assertSame('T1', $this->book('2026-12-21 13:00')->table_name);
 

@@ -32,7 +32,7 @@ trait SetsUpARestaurant
     /** @var array<string, DiningTable> */
     private array $tables = [];
 
-    private function setUpRestaurant(bool $auto = true): void
+    private function setUpRestaurant(): void
     {
         $this->travelTo($this->at('2026-12-21 10:00'));
         $this->buildApprovedStore('restaurant', BusinessType::Food);
@@ -42,13 +42,13 @@ trait SetsUpARestaurant
             $this->tables[$name] = app(SaveDiningTableAction::class)->handle($this->store->id, new DiningTableData($name, $seats, DiningArea::Indoor, true));
         }
 
-        $this->confirms($auto);
+        $this->takeBookings();
     }
 
-    private function confirms(bool $auto, bool $enabled = true): void
+    private function takeBookings(bool $enabled = true): void
     {
         $day = [['opens' => '12:00', 'closes' => '15:00'], ['opens' => '19:00', 'closes' => '23:00']];
-        app(SaveTableBookingSetupAction::class)->handle($this->store->id, new TableBookingSettings($enabled, $auto, 90), array_fill(1, 6, $day));
+        app(SaveTableBookingSetupAction::class)->handle($this->store->id, new TableBookingSettings($enabled, 90), array_fill(1, 6, $day));
     }
 
     private function book(string $when, int $guests = 2, ?User $diner = null): TableBooking

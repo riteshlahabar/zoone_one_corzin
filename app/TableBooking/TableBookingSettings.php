@@ -6,7 +6,7 @@ namespace App\TableBooking;
 
 use App\Models\TableBookingSetting;
 
-/** One restaurant's table booking switches, with the limits that are the same for all. */
+/** One restaurant's table booking settings, with the limits that are the same for all. */
 final readonly class TableBookingSettings
 {
     /** How far ahead a table can be booked. */
@@ -25,14 +25,13 @@ final readonly class TableBookingSettings
 
     public function __construct(
         public bool $enabled = false,
-        public bool $autoConfirm = false,
         public int $holdMinutes = self::DEFAULT_HOLD_MINUTES,
     ) {}
 
     /** A restaurant that never saved any takes no table bookings. */
     public static function fromRow(?TableBookingSetting $row): self
     {
-        return $row === null ? new self : new self($row->is_enabled, $row->auto_confirm, $row->hold_minutes);
+        return $row === null ? new self : new self($row->is_enabled, $row->hold_minutes);
     }
 
     /** "1 hour 30 minutes" */

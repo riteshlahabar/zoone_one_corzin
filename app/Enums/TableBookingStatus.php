@@ -29,7 +29,7 @@ enum TableBookingStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Requested => 'Waiting for the restaurant',
+            self::Requested => 'Waiting for the restaurant to accept',
             self::Confirmed => 'Confirmed',
             self::Arrived => 'Arrived',
             self::Completed => 'Completed',

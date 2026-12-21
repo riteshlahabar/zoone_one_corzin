@@ -64,6 +64,8 @@ final class TableBookingDetail extends Component
             return;
         }
 
+        $this->resetValidation();
+
         try {
             match ($status) {
                 TableBookingStatus::Confirmed => app(AcceptTableBookingAction::class)->handle($booking),

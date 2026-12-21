@@ -38,7 +38,6 @@ final class SaveTableBookingSetupAction
             $this->lockStore($sellerId);
             TableBookingSetting::query()->updateOrCreate(['seller_id' => $sellerId], [
                 'is_enabled' => $settings->enabled,
-                'auto_confirm' => $settings->autoConfirm,
                 'hold_minutes' => $settings->holdMinutes,
             ]);
             TableBookingSession::query()->where('seller_id', $sellerId)->delete();

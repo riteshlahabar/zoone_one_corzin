@@ -1,4 +1,4 @@
-{{-- `/table-bookings/{id}`. Expects: $booking, $canCancel, $canChange, $tooLate, $asksAgain, $availability, $minDate, $maxDate --}}
+{{-- `/table-bookings/{id}`. Expects: $booking, $canCancel, $canChange, $tooLate, $availability, $minDate, $maxDate --}}
 @php
     use App\Enums\TableBookingStatus;
     use App\Support\IstDate;
@@ -43,7 +43,7 @@
                 <form class="panel" wire:submit="changeTime" novalidate>
                     <h2>Choose a new time</h2>
                     @include('customer::table-booking.time-picker', ['phone' => $booking->seller->phone])
-                    @if ($asksAgain)<p class="notice">Your current time is given up, and the restaurant has to accept the new one.</p>@endif
+                    <p class="notice">Your current time is given up, and the restaurant has to accept the new one.</p>
                     <div class="actions">
                         <button type="submit" class="btn primary" wire:loading.attr="disabled" wire:target="changeTime">Save new time</button>
                         <button type="button" class="btn light" wire:click="stopChanging">Keep current time</button>

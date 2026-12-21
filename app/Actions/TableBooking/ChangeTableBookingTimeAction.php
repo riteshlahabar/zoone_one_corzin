@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The customer moves a booking to another free time. It gets a table afresh,
- * as a new booking would, and waits for the restaurant again when that one
- * accepts each booking itself. The old time is given up at once.
+ * as a new booking would, and waits for the restaurant to accept it
+ * again. The old time is given up at once.
  */
 final class ChangeTableBookingTimeAction
 {
@@ -62,7 +62,7 @@ final class ChangeTableBookingTimeAction
                 'starts_at' => StoredTime::of($startsAt),
                 'ends_at' => StoredTime::of($startsAt->addMinutes($settings->holdMinutes)),
             ])->forceFill([
-                'status' => ($settings->autoConfirm ? TableBookingStatus::Confirmed : TableBookingStatus::Requested)->value,
+                'status' => TableBookingStatus::Requested->value,
             ])->save();
 
             return $row;

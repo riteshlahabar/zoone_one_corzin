@@ -20,7 +20,6 @@ return new class extends Migration
             $table->id();
             $table->foreignId('seller_id')->unique()->constrained()->cascadeOnDelete();
             $table->boolean('is_enabled')->default(false);
-            $table->boolean('auto_confirm')->default(false);
             $table->unsignedSmallInteger('hold_minutes')->default(90);
             $table->timestamps();
         });

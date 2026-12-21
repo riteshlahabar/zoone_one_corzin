@@ -7,7 +7,6 @@ namespace Modules\Customer\TableBooking\Livewire;
 use App\Actions\TableBooking\Data\PlaceTableBookingData;
 use App\Actions\TableBooking\PlaceTableBookingAction;
 use App\Actions\TableBooking\SaveDiningTableAction;
-use App\Enums\TableBookingStatus;
 use App\Exceptions\TableBookingRefusedException;
 use App\Models\Seller;
 use App\Repositories\Contracts\TableBookingSetupRepositoryContract;
@@ -86,9 +85,7 @@ final class BookTable extends Component
             return;
         }
 
-        session()->flash('table_booking_done', $booking->status === TableBookingStatus::Confirmed
-            ? 'Your table is booked.'
-            : 'Your request was sent. The restaurant will accept or reject it; you see the answer here.');
+        session()->flash('table_booking_done', 'Your request was sent. The restaurant will accept or reject it; you see the answer here.');
         $this->redirectRoute('customer.table.show', ['id' => $booking->id], navigate: true);
     }
 

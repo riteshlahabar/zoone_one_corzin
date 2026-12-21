@@ -25,7 +25,7 @@ trait FillsTableBookingRows
         $restaurant = $this->storeIn(SellerStatus::Approved, $root, 'Masala House');
         $this->restaurantOwner = User::query()->findOrFail($restaurant->user_id);
 
-        $this->row('table_booking_settings', ['seller_id' => $restaurant->id, 'is_enabled' => true, 'auto_confirm' => false, 'hold_minutes' => 90]);
+        $this->row('table_booking_settings', ['seller_id' => $restaurant->id, 'is_enabled' => true, 'hold_minutes' => 90]);
         $this->row('table_booking_closures', ['seller_id' => $restaurant->id, 'closed_on' => now()->addDays(20)->toDateString(), 'note' => 'Private party']);
 
         foreach (range(1, 7) as $weekday) {

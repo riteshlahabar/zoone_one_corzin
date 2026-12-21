@@ -29,7 +29,7 @@ final class TableBookingScreensSmokeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->setUpRestaurant(auto: false);
+        $this->setUpRestaurant();
     }
 
     public function test_a_customer_books_from_the_store_page(): void
@@ -56,7 +56,7 @@ final class TableBookingScreensSmokeTest extends TestCase
 
     public function test_the_button_and_page_are_gone_when_bookings_are_off(): void
     {
-        $this->confirms(auto: true, enabled: false);
+        $this->takeBookings(enabled: false);
 
         $this->get(route('customer.store', ['id' => $this->store->id]))->assertOk()->assertDontSeeText('Book a Table');
         $this->actingAs($this->diner)->get(route('customer.table.book', ['id' => $this->store->id]))->assertNotFound();

@@ -13,7 +13,7 @@
             <form class="card" wire:submit="save" novalidate>
                 <div class="card-header pb-0">
                     <h4 class="mb-1">Timings &amp; settings</h4>
-                    <p class="f-light mb-0">Booking a table is free for your customers. <a href="{{ route('seller.table-booking.tables') }}" wire:navigate>Manage your tables</a></p>
+                    <p class="f-light mb-0">Booking a table is free for your customers. You accept or reject each booking. <a href="{{ route('seller.table-booking.tables') }}" wire:navigate>Manage your tables</a></p>
                 </div>
                 <div class="card-body">
                     <div class="mb-4" data-crud-field="enabled">
@@ -22,19 +22,6 @@
                             <label class="form-check-label" for="enabled">Take table bookings</label>
                         </div>
                         @error('enabled')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                    </div>
-
-                    <div class="mb-4" data-crud-field="confirmation">
-                        <span class="form-label d-block">Confirmation <span class="text-danger" aria-hidden="true">*</span></span>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" id="confirm-accept" value="accept" wire:model="confirmation">
-                            <label class="form-check-label" for="confirm-accept">I accept or reject each booking</label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" id="confirm-auto" value="auto" wire:model="confirmation">
-                            <label class="form-check-label" for="confirm-auto">Confirm automatically when a table is free</label>
-                        </div>
-                        @error('confirmation')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="mb-4" data-crud-field="holdMinutes">

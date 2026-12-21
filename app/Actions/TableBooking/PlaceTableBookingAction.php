@@ -18,9 +18,8 @@ use App\TableBooking\TableCalendar;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Books the smallest free table that seats the party. Confirmed at once when
- * the restaurant chose so, otherwise it waits for the restaurant's answer; the
- * table is held either way. Free of charge: no payment is ever involved.
+ * Books the smallest free table that seats the party. The table is held while
+ * the booking waits for the restaurant to accept it. Free of charge.
  */
 final class PlaceTableBookingAction
 {
@@ -63,7 +62,7 @@ final class PlaceTableBookingAction
                 'note' => $note === '' ? null : mb_substr($note, 0, 300),
             ]);
             $booking->forceFill([
-                'status' => ($settings->autoConfirm ? TableBookingStatus::Confirmed : TableBookingStatus::Requested)->value,
+                'status' => TableBookingStatus::Requested->value,
             ])->save();
 
             return $booking;

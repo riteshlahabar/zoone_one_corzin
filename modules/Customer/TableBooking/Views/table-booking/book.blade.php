@@ -34,15 +34,15 @@
                 <textarea id="note" rows="3" maxlength="300" placeholder="Birthday, high chair, window seat…" wire:model="note"></textarea>
                 @error('note')<span class="field-error">{{ $message }}</span>@enderror
             </div>
-            <button type="submit" class="btn primary full" wire:loading.attr="disabled" wire:target="book">{{ $settings->autoConfirm ? 'Book table' : 'Send request' }}</button>
+            <p class="lead">Booking a table is free. You order your food at the restaurant.</p>
+            <button type="submit" class="btn primary full" wire:loading.attr="disabled" wire:target="book">Send request</button>
         </form>
 
         <aside>
             <div class="panel">
                 <h2>Good to know</h2>
                 <ul class="tips">
-                    <li>Booking a table is free.</li>
-                    <li>{{ $settings->autoConfirm ? 'Your table is confirmed at once.' : 'The restaurant accepts each booking itself. Your table is held until it answers.' }}</li>
+                    <li>The restaurant accepts each booking itself. Your table is held until it answers.</li>
                     <li>The table is yours for {{ TableBookingSettings::durationLabel($settings->holdMinutes) }}.</li>
                     <li>You can cancel or change the time until {{ TableBookingSettings::cutoffLabel() }} before.</li>
                 </ul>

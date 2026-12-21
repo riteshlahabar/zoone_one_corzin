@@ -19,9 +19,9 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
- * Table Bookings → Timings & settings: the switch, how bookings are confirmed,
- * how long a table is held, the week's sessions and the closed dates. No {id}:
- * the store is always the open one.
+ * Table Bookings → Timings & settings: the switch, how long a table is held,
+ * the week's sessions and the closed dates. No {id}: the store is always the
+ * open one.
  */
 #[Layout('cuba.layouts.master')]
 final class TableBookingSetup extends Component
@@ -33,9 +33,6 @@ final class TableBookingSetup extends Component
 
     public bool $enabled = false;
 
-    /** "accept" each one, or "auto". */
-    public string $confirmation = 'accept';
-
     public string $holdMinutes = '';
 
     /** @var array<int, list<array{opens: string, closes: string}>> by ISO weekday */
@@ -45,7 +42,6 @@ final class TableBookingSetup extends Component
     {
         $settings = $setup->settings($this->storeId());
         $this->enabled = $settings->enabled;
-        $this->confirmation = $settings->autoConfirm ? 'auto' : 'accept';
         $this->holdMinutes = (string) $settings->holdMinutes;
         $saved = $setup->sessions($this->storeId())->groupBy('weekday');
 
@@ -90,17 +86,15 @@ final class TableBookingSetup extends Component
         $this->sessions = $this->week();
         $this->validateAndFocus([
             'enabled' => ['boolean'],
-            'confirmation' => ['required', Rule::in(['accept', 'auto'])],
             'holdMinutes' => ['required', Rule::in(TableBookingSettings::HOLD_OPTIONS)],
         ], [
-            'confirmation.*' => 'Choose how bookings are confirmed.',
             'holdMinutes.*' => 'Choose how long a table is held.',
         ], fn (): array => SessionTimes::problems($this->sessions, (int) $this->holdMinutes));
 
         $storeId = $this->storeId();
 
         try {
-            $save->handle($storeId, new TableBookingSettings($this->enabled, $this->confirmation === 'auto', (int) $this->holdMinutes), $this->sessions);
+            $save->handle($storeId, new TableBookingSettings($this->enabled, (int) $this->holdMinutes), $this->sessions);
         } catch (TableBookingRefusedException $e) {
             $this->addError($e->field, $e->getMessage());
             $this->dispatch('crud-focus-invalid', field: $e->field);
