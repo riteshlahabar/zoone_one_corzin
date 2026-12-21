@@ -1,0 +1,16 @@
+/* The Back button in the title strip of every panel screen (cuba.layouts.breadcrumb).
+   It keeps its size; the title beside it wraps instead. The long selectors
+   outrank Cuba's own, which stack the strip on a phone. */
+.page-wrapper .page-body-wrapper .page-title > .row .zo-title.col-6 { display: flex; align-items: center; gap: 14px; }
+.page-title .zo-title h3 { min-width: 0; overflow-wrap: anywhere; }
+.page-title .zo-back { flex: none; }
+
+/* On a phone the title takes the whole line and the breadcrumb goes below it. */
+@media (max-width: 575.98px) {
+    .page-wrapper .page-body-wrapper .page-title > .row > .col-6 { width: 100%; }
+}
+
+/* Not on paper: a button cannot be pressed there. */
+@media print {
+    .page-title .zo-back { display: none; }
+}

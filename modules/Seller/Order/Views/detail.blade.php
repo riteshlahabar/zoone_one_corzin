@@ -248,9 +248,6 @@
                     </div>
                 </div>
             @endif
-
-            <a href="{{ route('seller.order.incoming') }}" class="btn btn-link p-0" wire:navigate>&larr; Back to
-                orders</a>
         </div>
     </div>
 </div>

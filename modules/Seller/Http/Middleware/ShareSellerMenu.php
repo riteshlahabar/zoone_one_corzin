@@ -25,9 +25,13 @@ final class ShareSellerMenu
     {
         $seller = app(CurrentStore::class)->get();
 
+        $mayTrade = $seller !== null && app(SellerPanelAccess::class)->allowsStore($seller);
+
         View::share([
-            'panelMenu' => $this->menu->for($seller, $seller !== null && app(SellerPanelAccess::class)->allowsStore($seller)),
+            'panelMenu' => $this->menu->for($seller, $mayTrade),
             'panelHome' => 'seller.dashboard',
+            // The Back button's last resort: the dashboard is closed until the store may trade.
+            'panelBackHome' => $mayTrade ? 'seller.dashboard' : 'seller.status',
             'panelTitle' => 'Seller',
             'panelLabel' => $seller?->store_name ?? 'Seller panel',
             'logoutRoute' => 'seller.logout',

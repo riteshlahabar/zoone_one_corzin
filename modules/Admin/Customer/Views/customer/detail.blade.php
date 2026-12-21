@@ -61,10 +61,6 @@
                         </div>
                     </div>
                 @endunless
-
-                <a href="{{ route('admin.customer.index') }}" class="btn btn-link p-0" wire:navigate>
-                    ← Back to customers
-                </a>
             </div>
         </div>
     </div>

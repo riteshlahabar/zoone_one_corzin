@@ -10,6 +10,7 @@
     <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-search-select.css') }}?v={{ filemtime(public_path('assets/css/zooneone-search-select.css')) }}">
     <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-rich-text.css') }}?v={{ filemtime(public_path('assets/css/zooneone-rich-text.css')) }}">
     <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-viewer.css') }}?v={{ filemtime(public_path('assets/css/zooneone-viewer.css')) }}">
+    <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/zooneone-back.css') }}?v={{ filemtime(public_path('assets/css/zooneone-back.css')) }}">
     @stack('styles')
 </head>
 
@@ -63,6 +64,8 @@
     </div>
 
     @include('cuba.layouts.scripts')
+    {{-- The Back button in the title strip (cuba.layouts.breadcrumb) --}}
+    <script src="{{ asset('assets/js/zooneone-back.js') }}?v={{ filemtime(public_path('assets/js/zooneone-back.js')) }}"></script>
     {{-- Dropdowns and lists with a search box (x-panel.search-select, x-panel.filter-list), and the formatting text box (x-panel.rich-text) --}}
     @foreach (['zooneone-search-text', 'zooneone-search-select', 'zooneone-filter-list', 'zooneone-rich-text-clean', 'zooneone-rich-text'] as $script)
         <script src="{{ asset("assets/js/{$script}.js") }}?v={{ filemtime(public_path("assets/js/{$script}.js")) }}"></script>

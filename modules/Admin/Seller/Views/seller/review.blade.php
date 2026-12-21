@@ -166,12 +166,6 @@
                         </div>
                     @endif
                 </div>
-
-                <div class="card-footer">
-                    <a href="{{ route('admin.seller.index') }}" class="btn btn-link p-0" wire:navigate>
-                        ← Back to sellers
-                    </a>
-                </div>
             </div>
 
             {{-- Settings an admin may change on an existing store. --}}

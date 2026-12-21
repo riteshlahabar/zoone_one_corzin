@@ -100,10 +100,6 @@
                         @endif
                     </div>
                 </div>
-
-                <a href="{{ route('admin.payout.index') }}" class="btn btn-link p-0" wire:navigate>
-                    ← Back to settlements
-                </a>
             </div>
         </div>
     </div>
