@@ -1,0 +1,63 @@
+/* The formatting text box: x-panel.rich-text. The editor is Cuba's .form-control,
+   so it follows its dark mode and its error state. */
+
+zo-rich-text { display: block; min-width: 0; }
+/* The script has taken over: the plain textarea is kept for Livewire only. */
+zo-rich-text:defined > textarea { display: none; }
+zo-rich-text:not(:defined) > [data-rich-ui] { display: none; }
+
+.zo-rich-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 5px;
+    border: 1px solid var(--panel-line);
+    border-bottom: 0;
+    border-radius: 6px 6px 0 0;
+    background: rgba(115, 102, 255, .06);
+}
+
+.zo-rich-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    color: inherit;
+    background: transparent;
+}
+
+.zo-rich-btn:hover { background: rgba(115, 102, 255, .14); }
+.zo-rich-btn[aria-pressed="true"] { color: #fff; background: var(--theme-default, #7366ff); }
+.zo-rich-btn:focus-visible { outline: 2px solid var(--theme-default, #7366ff); outline-offset: 1px; }
+.zo-rich-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.zo-rich-editor.form-control {
+    height: auto;
+    max-height: 420px;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    border-radius: 0 0 6px 6px;
+}
+
+.zo-rich-editor.is-blank::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: #8b90a0;
+    font-style: italic;
+    opacity: .75;
+    white-space: pre-line;
+    pointer-events: none;
+}
+
+/* Cuba takes the markers off every list and sets its own heading sizes. */
+.zo-rich-editor p { margin: 0 0 8px; font-size: inherit; }
+.zo-rich-editor h3 { margin: 10px 0 6px; font-size: 17px; font-weight: 700; }
+.zo-rich-editor ul, .zo-rich-editor ol { margin: 0 0 8px; padding-left: 24px; }
+.zo-rich-editor ul { list-style: disc; }
+.zo-rich-editor ol { list-style: decimal; }
+.zo-rich-editor li { display: list-item; }
+.zo-rich-editor strong, .zo-rich-editor b { font-weight: 700; }

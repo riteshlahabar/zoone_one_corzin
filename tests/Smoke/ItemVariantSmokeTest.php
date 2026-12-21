@@ -163,18 +163,18 @@ final class ItemVariantSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class, ['id' => $this->product->id])
             ->set('form.category_id', (string) $this->ownCategory($this->category)->id)
-            ->set('form.specifications', "Origin: Nashik\nGrade: A")
+            ->set('form.specifications', '<p onclick="x()"><strong>Origin:</strong> Nashik</p><script>alert(1)</script><ul><li>Grade A</li></ul>')
             ->call('submit')
             ->assertHasNoErrors();
 
         $this->assertSame(
-            [['label' => 'Origin', 'value' => 'Nashik'], ['label' => 'Grade', 'value' => 'A']],
+            ['html' => '<p><strong>Origin:</strong> Nashik</p><ul><li>Grade A</li></ul>'],
             $this->product->refresh()->specifications,
         );
 
         Livewire::test(ItemDetail::class, ['id' => $this->product->id])
             ->call('selectTab', 'specifications')
-            ->assertSee('Nashik')
+            ->assertSeeHtml('<strong>Origin:</strong> Nashik')
             ->call('selectTab', 'delivery')
             ->assertSee('Store wide: replace damaged goods at delivery.');
 
@@ -186,11 +186,24 @@ final class ItemVariantSmokeTest extends TestCase
             ->assertDontSee('Store wide');
     }
 
-    public function test_a_malformed_specification_line_is_reported_on_its_field(): void
+    public function test_older_specification_rows_still_show_and_open_as_text(): void
+    {
+        $this->product->forceFill(['specifications' => [['label' => 'Pack', 'value' => '1 < 2 kg']]])->save();
+
+        Livewire::test(ItemDetail::class, ['id' => $this->product->id])
+            ->call('selectTab', 'specifications')
+            ->assertSeeHtml('<b>Pack</b><span>1 &lt; 2 kg</span>');
+
+        Livewire::actingAs($this->owner)
+            ->test(ItemForm::class, ['id' => $this->product->id])
+            ->assertSet('form.specifications', '<p><strong>Pack:</strong> 1 &lt; 2 kg</p>');
+    }
+
+    public function test_specifications_that_are_too_long_are_reported_on_their_field(): void
     {
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class, ['id' => $this->product->id])
-            ->set('form.specifications', "Origin: Nashik\njust words")
+            ->set('form.specifications', '<p>'.str_repeat('a', 5001).'</p>')
             ->call('submit')
             ->assertHasErrors(['form.specifications']);
     }

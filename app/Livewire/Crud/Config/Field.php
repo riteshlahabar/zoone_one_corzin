@@ -37,7 +37,7 @@ final class Field
     /** step attribute for a number or money input, so decimals are typeable. */
     public ?string $step = null;
 
-    /** Rows for a textarea. */
+    /** Rows for a textarea or a rich text box. */
     public int $rows = 3;
 
     /** wire:ignore wrapper, for a field driven by a jQuery widget. */
@@ -117,6 +117,18 @@ final class Field
     public static function textarea(string $key, string $label): self
     {
         $field = new self($key, $label, FieldType::Textarea);
+        $field->width = 12;
+
+        return $field;
+    }
+
+    /**
+     * A text box with bold, italic, underline, heading and list buttons. The
+     * value is HTML from the browser: clean it with HtmlSanitizer on save.
+     */
+    public static function richText(string $key, string $label): self
+    {
+        $field = new self($key, $label, FieldType::RichText);
         $field->width = 12;
 
         return $field;

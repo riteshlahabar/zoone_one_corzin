@@ -7,7 +7,7 @@ namespace Modules\Seller\Catalog\Livewire\Concerns;
 use App\Enums\ProductType;
 use App\Livewire\Crud\Config\Field;
 use App\Repositories\Contracts\ItemRepositoryContract;
-use App\Support\SpecificationList;
+use App\Support\SpecificationText;
 use Closure;
 use Illuminate\Validation\Rule;
 
@@ -35,7 +35,7 @@ trait ValidatesItemForm
             // Decisions #51 and #58: a food item has no SKU or stock count.
             ...($this->foodForm() ? ['form.sku' => ['prohibited'], 'form.stock_qty' => ['prohibited']] : []),
             'form.description' => ['nullable', 'string', 'max:2000'],
-            'form.specifications' => ['nullable', 'string', 'max:5000', $this->specificationRule()],
+            'form.specifications' => ['bail', 'nullable', 'string', 'max:'.SpecificationText::MAX_HTML, $this->specificationRule()],
             'form.return_policy' => ['nullable', 'string', 'max:500'],
             'form.is_in_stock' => ['boolean'],
             'form.gst_rate_id' => ['nullable', Rule::exists('gst_rates', 'id')->where('is_active', true)],
@@ -60,7 +60,7 @@ trait ValidatesItemForm
             'form.price_rupees.min' => 'A price cannot be negative.',
             'form.price_rupees.max' => 'That price is too high.',
             'form.description.max' => 'Keep the description under 2000 characters.',
-            'form.specifications.max' => 'Keep the specifications under 5000 characters.',
+            'form.specifications.max' => 'There is too much text and formatting here. Shorten it or remove some formatting.',
             'form.return_policy.max' => 'Keep the return policy under 500 characters.',
             'form.gst_rate_id.exists' => 'Choose one of the listed GST rates.',
             'form.stock_qty.required' => 'Enter how many you have in stock. Enter 0 if none.',
@@ -153,11 +153,11 @@ trait ValidatesItemForm
                     ? 'Paneer cubes cooked in a buttery tomato gravy, served with two rotis.'
                     : 'Fresh, crisp capsicum picked this morning from farms near Nashik.')
                 ->hint('Optional, but items with a description sell better.'),
-            Field::textarea('specifications', 'Other specifications')->width(6)->rows(6)
+            Field::richText('specifications', 'Other specifications')->width(6)->rows(6)
                 ->placeholder($food
                     ? "Serves: 1 person\nSpice level: Medium\nContains: Milk, nuts"
                     : "Brand: Farm Fresh\nWeight: 500 g\nOrigin: Nashik")
-                ->hint('Optional, besides the specifications above. One per line as "Label: Value".'),
+                ->hint('Optional, besides the specifications above. Type or paste anything; the buttons format it.'),
             Field::textarea('return_policy', 'Return policy for this item')->width(6)->rows(3)
                 ->placeholder('Not returnable — perishable')
                 ->hint('Optional. Left blank, your store return policy (My Store → Profile) is shown.'),
@@ -167,10 +167,8 @@ trait ValidatesItemForm
     private function specificationRule(): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
-            $problem = SpecificationList::problem((string) $value);
-
-            if ($problem !== null) {
-                $fail($problem);
+            if (SpecificationText::length((string) $value) > SpecificationText::MAX_TEXT) {
+                $fail('Keep the specifications to '.SpecificationText::MAX_TEXT.' characters or fewer.');
             }
         };
     }

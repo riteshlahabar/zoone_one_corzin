@@ -6,7 +6,7 @@ namespace App\Actions\Catalog\Data;
 
 use App\Enums\ItemKind;
 use App\Support\Money;
-use App\Support\SpecificationList;
+use App\Support\SpecificationText;
 use Illuminate\Support\Str;
 
 /**
@@ -73,8 +73,7 @@ final readonly class ItemData
         }
 
         if (array_key_exists('specifications', $input)) {
-            $rows = SpecificationList::parse((string) $input['specifications']);
-            $optional['specifications'] = $rows === [] ? null : $rows;
+            $optional['specifications'] = SpecificationText::fromInput((string) $input['specifications']);
         }
 
         if (array_key_exists('gst_rate_id', $input)) {

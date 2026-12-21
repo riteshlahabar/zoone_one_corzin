@@ -9,7 +9,7 @@ use DOMElement;
 use DOMNode;
 
 /**
- * Whitelist HTML cleaner for admin-written content pages. No package: PHP's
+ * Whitelist HTML cleaner for admin- and seller-written text. No package: PHP's
  * DOM parses the markup the way a browser would, then every node that is not
  * on the list goes.
  *
@@ -19,6 +19,7 @@ use DOMNode;
  *    `jav&#x61;script:` is caught.
  *  - Dangerous containers (script, style, iframe, svg, form…) are dropped with
  *    their content; any other unknown tag is unwrapped and its text kept.
+ *  - A caller may pass a shorter list of allowed tags, never a longer one.
  *  - Comments and processing instructions are dropped.
  *
  * Output is re-serialised by DOM, so text is always escaped.
@@ -38,7 +39,8 @@ final class HtmlSanitizer
 
     private const SAFE_HREF = '~^(https?://|mailto:|tel:|/(?![/\\\\])|#)~i';
 
-    public static function clean(string $html): string
+    /** @param  list<string>  $allowed */
+    public static function clean(string $html, array $allowed = self::ALLOWED): string
     {
         if (trim($html) === '') {
             return '';
@@ -59,7 +61,7 @@ final class HtmlSanitizer
             return '';
         }
 
-        self::cleanChildren($body);
+        self::cleanChildren($body, array_values(array_intersect($allowed, self::ALLOWED)));
 
         $out = '';
         foreach ($body->childNodes as $child) {
@@ -69,7 +71,8 @@ final class HtmlSanitizer
         return trim($out);
     }
 
-    private static function cleanChildren(DOMNode $node): void
+    /** @param  list<string>  $allowed */
+    private static function cleanChildren(DOMNode $node, array $allowed): void
     {
         foreach (iterator_to_array($node->childNodes) as $child) {
             if ($child->nodeType === XML_TEXT_NODE) {
@@ -90,9 +93,9 @@ final class HtmlSanitizer
                 continue;
             }
 
-            self::cleanChildren($child);
+            self::cleanChildren($child, $allowed);
 
-            if (in_array($tag, self::ALLOWED, true)) {
+            if (in_array($tag, $allowed, true)) {
                 self::cleanAttributes($child, $tag);
 
                 continue;
