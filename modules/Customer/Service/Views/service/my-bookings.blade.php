@@ -73,7 +73,7 @@
                         </article>
                     @empty
                         <div class="empty">
-                            <h3>{{ $search !== '' ? 'No booking matches that search' : 'No bookings yet' }}</h3>
+                            <h3>{{ $search !== '' ? 'No booking matches that search' : 'No service bookings yet' }}</h3>
                             <p>Book a local professional and your appointments will show here.</p>
                             <a class="btn primary" href="{{ route('customer.services') }}" wire:navigate>Browse services</a>
                         </div>
