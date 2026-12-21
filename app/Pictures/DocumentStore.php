@@ -29,11 +29,12 @@ final class DocumentStore
     public function __construct(private readonly PictureStore $pictures) {}
 
     /**
+     * @param  PicturePurpose  $purpose  ShopPhoto for the shop photograph only: it gets a small copy, no other paper does
      * @return array{original_name: string, path: string, mime: string, size_bytes: int} columns of seller_documents
      *
      * @throws RuntimeException with a message for the seller
      */
-    public function store(UploadedFile $file, string $folder): array
+    public function store(UploadedFile $file, string $folder, PicturePurpose $purpose = PicturePurpose::Document): array
     {
         // Guessed from the content, so a .php renamed to .pdf is refused here too.
         $extension = strtolower((string) $file->guessExtension());
@@ -50,7 +51,7 @@ final class DocumentStore
             return ['original_name' => $name, ...$this->storePdf($file, $folder)];
         }
 
-        $picture = $this->pictures->prepare($file, PicturePurpose::Document);
+        $picture = $this->pictures->prepare($file, $purpose);
 
         return [
             'original_name' => self::nameFor($name, $picture),

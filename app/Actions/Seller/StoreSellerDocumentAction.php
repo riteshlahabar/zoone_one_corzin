@@ -10,7 +10,9 @@ use App\Models\SellerAccount;
 use App\Models\SellerDocument;
 use App\Models\User;
 use App\Pictures\DocumentStore;
+use App\Pictures\PicturePurpose;
 use App\Pictures\PictureStore;
+use App\Pictures\SmallCopy;
 use App\Repositories\Contracts\SellerDocumentRepositoryContract;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -64,20 +66,24 @@ final class StoreSellerDocumentAction
             throw new RuntimeException('That is not a document type ZooneOne asks for.');
         }
 
-        $stored = $this->files->store($file, "seller-documents/account-{$account->id}");
+        $stored = $this->files->store(
+            $file,
+            "seller-documents/account-{$account->id}",
+            $type === SellerDocumentType::ShopPhoto ? PicturePurpose::ShopPhoto : PicturePurpose::Document,
+        );
 
         try {
             [$document, $replaced] = DB::transaction(
                 fn (): array => $this->swap((int) $account->id, $type, $stored, $by),
             );
         } catch (Throwable $e) {
-            Storage::disk('local')->delete($stored['path']);
+            Storage::disk('local')->delete(SmallCopy::with($stored['path'], 'local'));
 
             throw $e;
         }
 
         // Only after the commit: a rolled-back edit must still have its old file.
-        Storage::disk('local')->delete($replaced->pluck('path')->all());
+        Storage::disk('local')->delete(SmallCopy::with($replaced->pluck('path'), 'local'));
 
         return $document;
     }

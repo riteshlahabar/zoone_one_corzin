@@ -8,6 +8,7 @@ use App\Enums\SellerDocumentType;
 use App\Models\SellerAccount;
 use App\Models\SellerDocument;
 use App\Repositories\Contracts\SellerDocumentRepositoryContract;
+use App\Support\StoreShopPhoto;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -28,6 +29,16 @@ final class SellerDocumentRepository implements SellerDocumentRepositoryContract
         SellerAccount::query()->whereKey($accountId)->lockForUpdate()->firstOrFail();
 
         return $this->kyc($accountId)->where('type', $type->value)->latest('id')->get();
+    }
+
+    public function shopPhotoPaths(): iterable
+    {
+        $photos = SellerDocument::query()->where('type', SellerDocumentType::ShopPhoto->value)
+            ->whereIn('mime', StoreShopPhoto::IMAGE_MIMES)->select(['id', 'path'])->lazyById(200);
+
+        foreach ($photos as $photo) {
+            yield (string) $photo->path;
+        }
     }
 
     /** @return Builder<SellerDocument> */

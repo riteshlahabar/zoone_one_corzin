@@ -94,7 +94,7 @@ final class ReduceStoredPicturesAction
         }
 
         try {
-            $picture = $this->reducer->reduce($disk->path($path), $this->purposeOf($target));
+            $picture = $this->reducer->reduce($disk->path($path), $this->purposeOf($target, $path));
 
             if (! $dryRun) {
                 $this->swap($target, $disk, $path, $match[1], $picture);
@@ -116,23 +116,24 @@ final class ReduceStoredPicturesAction
     {
         // The same shape of name the upload Actions write, so the URL helpers accept it.
         $name = $prefix === '' ? Str::random(40) : $prefix.bin2hex(random_bytes(12));
-        $new = $this->pictures->write($picture, $this->diskOf($target), dirname($old), $name);
+        $on = $this->diskOf($target);
+        $new = $this->pictures->write($picture, $on, dirname($old), $name);
 
         if (! $this->isRight($disk->path($new), $picture)) {
-            $disk->delete(SmallCopy::with($new));
+            $disk->delete(SmallCopy::with($new, $on));
 
             throw new RuntimeException('The smaller copy could not be verified.');
         }
 
         if ($this->rows->repoint($target, $old, $new, $picture) === 0) {
             // Replaced by someone while this ran.
-            $disk->delete(SmallCopy::with($new));
+            $disk->delete(SmallCopy::with($new, $on));
 
             return;
         }
 
         if (! $this->rows->isUsed($old)) {
-            $disk->delete(SmallCopy::with($old));
+            $disk->delete(SmallCopy::with($old, $on));
         }
     }
 
@@ -150,7 +151,7 @@ final class ReduceStoredPicturesAction
             ? 'local' : 'public';
     }
 
-    private function purposeOf(string $target): PicturePurpose
+    private function purposeOf(string $target, string $path): PicturePurpose
     {
         return match ($target) {
             'categories.image_path' => PicturePurpose::Category,
@@ -161,7 +162,8 @@ final class ReduceStoredPicturesAction
             'sellers.cover_path' => PicturePurpose::StoreCover,
             'business_settings.logo_path' => PicturePurpose::BusinessLogo,
             'refund_requests.photo_path' => PicturePurpose::ReturnPhoto,
-            'seller_documents.path' => PicturePurpose::Document,
+            // Only a shop photograph has a copy, and its new file gets one again.
+            'seller_documents.path' => SmallCopy::existing($path, 'local') === null ? PicturePurpose::Document : PicturePurpose::ShopPhoto,
             default => PicturePurpose::ItemPhoto,
         };
     }

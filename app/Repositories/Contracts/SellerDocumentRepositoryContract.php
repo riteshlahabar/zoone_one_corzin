@@ -24,4 +24,7 @@ interface SellerDocumentRepositoryContract
      * @return Collection<int, SellerDocument>
      */
     public function lockKyc(int $accountId, SellerDocumentType $type): Collection;
+
+    /** @return iterable<string> the stored path of every account's shop photograph that is a picture, a few rows in memory at a time */
+    public function shopPhotoPaths(): iterable;
 }

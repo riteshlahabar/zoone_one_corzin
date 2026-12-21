@@ -7,7 +7,7 @@ namespace App\Pictures;
 use App\Exceptions\PictureRefusedException;
 use GdImage;
 
-/** Draws the small copy of a public photo. Writes nothing; SmallCopy stores it. */
+/** Draws the small copy of a photo. Writes nothing; SmallCopy stores it. */
 final class SmallCopyMaker
 {
     /** A copy that saves less than this share is not worth a second file. */
