@@ -49,7 +49,7 @@
                                     <div class="provider">{{ $booking->seller?->store_name }} &middot; {{ $booking->package_name }}</div>
                                     <div class="meta">
                                         <span>&#9635; &nbsp; {{ $start->format('D') }}, {{ \App\Support\IstDate::date($start) }}</span>
-                                        <span>&#9711; &nbsp; {{ $start->format('h:i A') }} &ndash; {{ $booking->ends_at->setTimezone(\App\Support\IstDate::TIMEZONE)->format('h:i A') }}</span>
+                                        <span>&#9711; &nbsp; {{ \App\Support\IstDate::time($start) }} &ndash; {{ \App\Support\IstDate::time($booking->ends_at) }}</span>
                                         <span>&#8982; &nbsp; {{ $booking->location->shortLabel() }}</span>
                                     </div>
                                 </div>

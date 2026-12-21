@@ -39,7 +39,7 @@
                         @foreach ($series as $day)
                             @php $rev = $day['commission'] + $day['subscriptions']; @endphp
                             <div class="zo-bar d-flex flex-row align-items-end gap-1"
-                                title="{{ $day['day']->format('d-m-Y') }} · GMV {{ Money::fromPaise($day['gmv'])->format() }} · Revenue {{ Money::fromPaise($rev)->format() }}">
+                                title="{{ \App\Support\IstDate::date($day['day']) }} · GMV {{ Money::fromPaise($day['gmv'])->format() }} · Revenue {{ Money::fromPaise($rev)->format() }}">
                                 <span class="seg-gmv flex-fill" style="height: {{ round($day['gmv'] * 100 / $max, 2) }}%"></span>
                                 <span class="seg-rev flex-fill" style="height: {{ round($rev * 100 / $max, 2) }}%;border-radius:4px 4px 0 0"></span>
                             </div>
@@ -48,7 +48,7 @@
                     <div class="d-flex justify-content-between f-12 f-light mt-2">
                         @foreach ($series as $i => $day)
                             @if ($i % $every === 0)
-                                <span>{{ $day['day']->format('d-m') }}</span>
+                                <span>{{ $day['day']->format('d/m') }}</span>
                             @endif
                         @endforeach
                     </div>

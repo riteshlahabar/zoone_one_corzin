@@ -92,7 +92,7 @@ final class PlanCouponAdminSmokeTest extends TestCase
 
         $coupon = SubscriptionCoupon::query()->sole();
         $this->assertSame(['PLAN50', 25050, 1, 100, false], [$coupon->code, $coupon->max_discount_paise, $coupon->per_seller_limit, $coupon->usage_limit, $coupon->applies_to_all_plans]);
-        $this->assertSame('16-12-2026 to 31-12-2026', IstDate::date($coupon->starts_on).' to '.IstDate::date($coupon->ends_on));
+        $this->assertSame('16/12/2026 to 31/12/2026', IstDate::date($coupon->starts_on).' to '.IstDate::date($coupon->ends_on));
         $this->assertSame([$plan->id], $coupon->plans->pluck('id')->all());
 
         Livewire::test(PlanCouponForm::class)->set('form.code', 'Plan50')->set('form.title', 'Again')->set('form.percent_off', '5')
@@ -189,7 +189,7 @@ final class PlanCouponAdminSmokeTest extends TestCase
         $list = Livewire::test(PlanCouponList::class)->assertDontSeeHtml('<b>x</b>');
         $csv = $this->csvFrom($list->call('export', 'csv'));
         $this->assertStringNotContainsString(',=1+1', $csv);
-        $this->assertStringContainsString('16-12-2026', $csv);
+        $this->assertStringContainsString('16/12/2026', $csv);
 
         foreach (ExportHandler::FORMATS as $format) {
             $this->assertNotNull(Livewire::test(PlanCouponList::class)->call('export', $format)->effects['download'] ?? null);

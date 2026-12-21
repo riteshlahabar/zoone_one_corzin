@@ -84,7 +84,7 @@
                 </p>
                 <div class="d-flex flex-wrap gap-1">
                     @foreach ($plan->times as $time)
-                        <span class="badge badge-light-primary">{{ $time }}</span>
+                        <span class="badge badge-light-primary">{{ \App\Support\IstDate::time($time) }}</span>
                     @endforeach
                 </div>
             </div>

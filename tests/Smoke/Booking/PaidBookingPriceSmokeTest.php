@@ -110,7 +110,7 @@ final class PaidBookingPriceSmokeTest extends TestCase
         $before = $this->money3($booking);
         $proposed = Money::fromPaise(200000)->format();
 
-        $this->providerPage($booking)->assertDontSee($proposed)->assertSee('13:00');
+        $this->providerPage($booking)->assertDontSee($proposed)->assertSee('01:00 PM');
         $this->customerPage($booking)->assertDontSee($proposed)->assertSee('The price stays the same')
             ->call('answerProposal', 'accept')->assertSee('Your booking is confirmed')->assertSee('The price stays the same');
 

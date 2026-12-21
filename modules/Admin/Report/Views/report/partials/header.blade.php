@@ -18,7 +18,7 @@
                         <div class="zo-report-window">
                             <i class="fa-regular fa-calendar me-1" aria-hidden="true"></i>
                             {{ ucfirst($windowLabel) }}
-                            <span class="d-block f-12 panel-hero-sub">IST · dd-mm-yyyy</span>
+                            <span class="d-block f-12 panel-hero-sub">IST · dd/mm/yyyy</span>
                         </div>
                     @endisset
                 </div>

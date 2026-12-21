@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Crud;
 
+use App\Livewire\Crud\Import\ImportDates;
 use App\Livewire\Crud\Import\ImportResult;
 use App\Support\FieldLabel;
 use App\Support\IstDate;
@@ -61,7 +62,7 @@ final class ImportHandler
         foreach ($rows as $index => $row) {
             // +2: the header is line 1, and spreadsheet users count from 1.
             $line = $index + 2;
-            $validator = Validator::make($row, $rules, $messages);
+            $validator = Validator::make(ImportDates::inRuleFormat($row, $rules), $rules, $messages);
 
             if ($validator->fails()) {
                 foreach ($validator->errors()->messages() as $field => $fieldMessages) {
@@ -87,6 +88,7 @@ final class ImportHandler
     /** The failed rows plus a why column, so the user can fix and re-upload. */
     public function errorReport(ImportResult $result, string $baseName): StreamedResponse
     {
+        // Dashes, not the display format: a filename cannot hold a slash.
         $stamp = IstDate::now()->format('d-m-Y-Hi');
         $filename = "{$baseName}-import-errors-{$stamp}.csv";
 

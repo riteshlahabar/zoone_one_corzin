@@ -13,7 +13,7 @@ If you did not ask to reset your password, ignore this email — your password h
 not changed. Nobody from {{ \App\Support\BusinessName::current() }} will ever ask you for this code.
 
 <x-slot:subcopy>
-This code was requested at {{ now()->timezone('Asia/Kolkata')->format('d-m-Y H:i') }} IST.
+This code was requested at {{ \App\Support\IstDate::dateTime(now()) }} IST.
 Do not forward this email.
 </x-slot:subcopy>
 </x-mail::message>

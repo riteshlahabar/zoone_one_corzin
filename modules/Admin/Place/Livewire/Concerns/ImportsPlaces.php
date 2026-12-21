@@ -52,7 +52,7 @@ trait ImportsPlaces
                 'subcategory' => 'The name of a subcategory of that category, or blank.',
                 'facilities' => 'Separate them with commas.',
                 'is_active' => 'A new place stays inactive until you add its main photo on the Edit screen.',
-                ...array_fill_keys(self::hourColumns(), 'e.g. 09:00-21:00, Closed or Open 24 hours. Fill all seven days, or none.'),
+                ...array_fill_keys(self::hourColumns(), 'e.g. 09:00 AM - 09:00 PM, Closed or Open 24 hours. Fill all seven days, or none.'),
             ]);
     }
 
@@ -148,7 +148,7 @@ trait ImportsPlaces
         $messages['lng.required'] = 'Enter the longitude, e.g. 73.8567437.';
 
         foreach (self::hourColumns() as $weekday => $column) {
-            $messages["{$column}.regex"] = 'Write '.TradingHours::DAY_NAMES[$weekday].'\'s hours as 09:00-21:00, Closed or Open 24 hours.';
+            $messages["{$column}.regex"] = 'Write '.TradingHours::DAY_NAMES[$weekday].'\'s hours as 09:00 AM - 09:00 PM, Closed or Open 24 hours.';
         }
 
         return $messages;

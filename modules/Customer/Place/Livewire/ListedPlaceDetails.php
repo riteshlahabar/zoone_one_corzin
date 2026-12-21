@@ -63,7 +63,7 @@ final class ListedPlaceDetails extends Component
         ])->title($place->name.' | Nearby Places');
     }
 
-    /** "Closes at 21:00", "Open 24 hours", "Today 09:00 – 21:00" or "Closed today"; null without hours. */
+    /** "Closes at 09:00 PM", "Open 24 hours", "Today 09:00 AM – 09:00 PM" or "Closed today"; null without hours. */
     private function openNote(Place $place): ?string
     {
         $hours = $place->tradingHours();

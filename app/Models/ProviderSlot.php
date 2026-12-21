@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\IstDate;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -48,10 +49,16 @@ class ProviderSlot extends Model
         return $this->slot_date === null;
     }
 
-    /** "09:00" — the wall-clock start without seconds. */
+    /** "09:00" — the start as a key: compared, sorted and put in time inputs. People read timeLabel(). */
     public function startLabel(): string
     {
         return substr((string) $this->starts_at, 0, 5);
+    }
+
+    /** "09:00 AM" — the start as people read it. */
+    public function timeLabel(): string
+    {
+        return IstDate::time((string) $this->starts_at);
     }
 
     public function weekdayLabel(): string

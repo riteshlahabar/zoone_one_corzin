@@ -23,7 +23,7 @@ final class UpdateProviderSlotAction
     public function handle(int $sellerId, int $slotId, CarbonImmutable $day, bool $everyWeek, string $time, int|string $capacity): void
     {
         if (! SlotPlan::isTime($time)) {
-            throw new BookingBlockedException('Enter a start time like 09:30.', 'time');
+            throw new BookingBlockedException('Enter a start time like 09:30 AM.', 'time');
         }
 
         if (($error = SlotPlan::capacityError($capacity)) !== null) {

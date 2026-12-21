@@ -56,7 +56,7 @@ final class AdminDashboardNewSellersSmokeTest extends TestCase
 
         $this->get(route('admin.dashboard'))->assertOk()
             ->assertSee('Newly registered vendors')
-            ->assertSeeInOrder(['Asha Patil', $account->owner->phone, $account->owner->email, '16-12-2026 15:30'])
+            ->assertSeeInOrder(['Asha Patil', $account->owner->phone, $account->owner->email, '16/12/2026 03:30 PM'])
             ->assertSee($review, false)
             ->assertSee(e(route('admin.vendor.index', ['f' => ['status' => 'pending']])), false);
 

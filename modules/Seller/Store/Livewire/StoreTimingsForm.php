@@ -92,9 +92,9 @@ final class StoreTimingsForm extends StoreSettingsForm
         foreach (StoreTimingsData::PREFIXES as $weekday => $prefix) {
             $day = TradingHours::DAY_NAMES[$weekday];
             $messages["form.{$prefix}_opens.required"] = "Please set the time your store opens on {$day}.";
-            $messages["form.{$prefix}_opens.date_format"] = "Enter {$day}'s opening time as HH:MM, for example 09:00.";
+            $messages["form.{$prefix}_opens.date_format"] = "Enter {$day}'s opening time, for example 09:00 AM.";
             $messages["form.{$prefix}_closes.required"] = "Please set the time your store closes on {$day}.";
-            $messages["form.{$prefix}_closes.date_format"] = "Enter {$day}'s closing time as HH:MM, for example 21:00.";
+            $messages["form.{$prefix}_closes.date_format"] = "Enter {$day}'s closing time, for example 09:00 PM.";
             $messages["form.{$prefix}_closes.different"] = "{$day}'s closing time cannot be the same as its opening time.";
         }
 

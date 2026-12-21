@@ -17,10 +17,10 @@ enum ColumnFormat: string
     /** Integer paise column rendered through Money::format(). */
     case Money = 'money';
 
-    /** UTC timestamp rendered dd-mm-yyyy in IST. */
+    /** UTC timestamp rendered dd/mm/yyyy in IST. */
     case Date = 'date';
 
-    /** UTC timestamp rendered dd-mm-yyyy HH:mm in IST. */
+    /** UTC timestamp rendered dd/mm/yyyy hh:mm AM/PM in IST. */
     case DateTime = 'date-time';
 
     case Boolean = 'boolean';

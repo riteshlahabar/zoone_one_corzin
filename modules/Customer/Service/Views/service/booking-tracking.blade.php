@@ -56,7 +56,7 @@
                     @if (! $booking->status->isTerminal())
                         <div class="event pending"><div class="event-icon">&#9711;</div>
                             <div><strong>Service visit</strong><p>Planned for your chosen date and time.</p></div>
-                            <time>{{ \App\Support\IstDate::date($start) }} &middot; {{ $start->format('h:i A') }}</time></div>
+                            <time>{{ \App\Support\IstDate::date($start) }} &middot; {{ \App\Support\IstDate::time($start) }}</time></div>
                     @endif
                 </div>
             </div>
@@ -65,7 +65,7 @@
                 <div class="cardrow"><img src="{{ \App\Support\ItemPhotoUrl::small($booking->service?->image_path) ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $booking->service_name }}">
                     <div><strong>{{ $booking->service_name }}</strong><small>{{ $booking->package_name }} &middot; {{ $booking->location->shortLabel() }}<br>{{ $booking->seller?->store_name }}</small></div></div>
                 <div class="info"><span class="ico">&#9638;</span><div><strong>DATE &amp; TIME</strong>
-                    <small>{{ $start->format('l') }}, {{ \App\Support\IstDate::date($start) }}<br>{{ $start->format('h:i A') }} &ndash; {{ $booking->ends_at->setTimezone(\App\Support\IstDate::TIMEZONE)->format('h:i A') }} (at most)</small></div></div>
+                    <small>{{ $start->format('l') }}, {{ \App\Support\IstDate::date($start) }}<br>{{ \App\Support\IstDate::time($start) }} &ndash; {{ \App\Support\IstDate::time($booking->ends_at) }} (at most)</small></div></div>
                 <div class="info"><span class="ico">&#8982;</span><div><strong>{{ $booking->location === \App\Enums\ServiceLocation::AtCustomer ? 'SERVICE ADDRESS' : 'PROVIDER ADDRESS' }}</strong>
                     <small>{{ $booking->location === \App\Enums\ServiceLocation::AtCustomer ? $booking->address_text : $booking->seller?->address_line.', '.$booking->seller?->city }}</small></div></div>
             </div>
