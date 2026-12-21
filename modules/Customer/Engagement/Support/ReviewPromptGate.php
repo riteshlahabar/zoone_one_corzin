@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Models\User;
 use App\Repositories\Contracts\ReviewPromptRepositoryContract;
 use App\Support\IstDate;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 
@@ -47,8 +48,13 @@ final class ReviewPromptGate
             return false;
         }
 
-        if ($this->prompts->dueFor((int) $customer->id) !== null) {
-            return true;
+        try {
+            if ($this->prompts->dueFor((int) $customer->id) !== null) {
+                return true;
+            }
+        } catch (QueryException $e) {
+            // This runs on every page: no popup is better than no page.
+            report($e);
         }
 
         $this->quietUntil($customer, IstDate::now()->addMinutes(self::RECHECK_MINUTES)->getTimestamp());
