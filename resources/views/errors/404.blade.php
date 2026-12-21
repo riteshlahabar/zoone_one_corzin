@@ -21,6 +21,7 @@
         body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font-family: var(--font-body) }
         .nf-top { background: var(--white); border-bottom: 1px solid var(--line); padding: 14px 20px; text-align: center }
         .nf-top img { height: 48px; width: auto; max-width: 100%; object-fit: contain; display: inline-block; vertical-align: middle }
+        .nf-top .powered-by { display: block; margin-top: 3px; font-size: 10px; line-height: 1.2; color: var(--muted) }
         .nf-main { flex: 1; display: grid; place-items: center; padding: 32px 16px }
         .nf-card { width: 100%; max-width: 520px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 40px 28px; text-align: center }
         .nf-code { font: 800 56px/1 var(--font-display); color: var(--purple); margin: 0 0 12px }
@@ -36,6 +37,7 @@
         <a href="{{ url('/') }}" aria-label="{{ $business }} home">
             <img src="{{ $logo }}" alt="{{ $business }}"
                 onerror="this.onerror=null;this.src='{{ asset(\App\Support\BrandImages::BUNDLED_LOGO) }}'"></a>
+        <x-brand.powered-by />
     </header>
     <main class="nf-main">
         <div class="nf-card">
