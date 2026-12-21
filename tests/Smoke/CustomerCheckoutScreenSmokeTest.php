@@ -19,6 +19,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Customer\Checkout\Livewire\CheckoutPage;
+use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 use ReflectionClass;
 use ReflectionProperty;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
@@ -33,8 +34,7 @@ use Tests\TestCase;
  * CustomerCheckoutAddressFormSmokeTest.
  *
  * The first two tests go through the HTTP kernel rather than actingAs() alone,
- * because the account gate writes `url.intended` to the session and a component
- * test would never notice if the session were missing.
+ * because the account gate needs a live session, which a component test hides.
  *
  *   php artisan test --filter=CustomerCheckoutScreenSmokeTest
  */
@@ -60,7 +60,7 @@ final class CustomerCheckoutScreenSmokeTest extends TestCase
         $this->get(route('customer.checkout'))
             ->assertRedirect(route('customer.login'));
 
-        $this->assertSame(route('customer.checkout'), session('url.intended'));
+        $this->assertSame(route('customer.checkout'), app(ReturnAfterSignIn::class)->take());
     }
 
     public function test_a_seller_account_cannot_reach_the_customer_checkout(): void

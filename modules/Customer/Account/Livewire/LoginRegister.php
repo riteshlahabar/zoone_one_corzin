@@ -17,6 +17,9 @@ use Livewire\Component;
 use Modules\Customer\Account\Livewire\Concerns\FocusesFirstInvalidField;
 use Modules\Customer\Account\Livewire\Concerns\ThrottlesCustomerLogin;
 use Modules\Customer\Account\Livewire\Concerns\ThrottlesCustomerSignup;
+use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
+use Modules\Customer\Shell\SignIn\PendingPurchase;
+use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 
 /**
  * Sign in and create an account — one screen with two tabs, as the design has
@@ -57,9 +60,14 @@ final class LoginRegister extends Component
 
     public bool $remember = false;
 
+    public function mount(ReturnAfterSignIn $return): void
+    {
+        $return->arrive();
+    }
+
     public function render(): View
     {
-        return view('customer::account.login');
+        return view('customer::account.login', ['buying' => app(PendingPurchase::class)->isWaiting()]);
     }
 
     public function setMode(string $mode): void
@@ -91,7 +99,7 @@ final class LoginRegister extends Component
         RateLimiter::clear($this->throttleKey());
         session()->regenerate();
 
-        return $this->redirectRoute('customer.home', navigate: false);
+        return $this->redirect(app(ContinueAfterSignIn::class)->url(Auth::user()));
     }
 
     public function register(): mixed
@@ -124,7 +132,7 @@ final class LoginRegister extends Component
         RateLimiter::clear($this->throttleKey());
         session()->regenerate();
 
-        return $this->redirectRoute('customer.home', navigate: false);
+        return $this->redirect(app(ContinueAfterSignIn::class)->url($customer));
     }
 
     /**

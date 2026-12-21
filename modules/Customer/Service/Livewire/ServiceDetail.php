@@ -20,6 +20,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Modules\Customer\Catalog\Livewire\Concerns\ShowsReviews;
 use Modules\Customer\Service\Support\BookingDraft;
+use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 
 /**
  * `/services/{id}` — one provider's service: gallery, packages, a booking
@@ -161,6 +162,8 @@ final class ServiceDetail extends Component
     public function toggleEnquiry(): mixed
     {
         if (! Auth::check()) {
+            app(ReturnAfterSignIn::class)->rememberThisPage(route('customer.services.show', ['id' => $this->serviceId]));
+
             return $this->redirectRoute('customer.login', navigate: true);
         }
 
