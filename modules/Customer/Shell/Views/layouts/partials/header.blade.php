@@ -149,7 +149,7 @@
             <a href="{{ route('customer.stores') }}"
                 @class(['active' => request()->routeIs('customer.stores', 'customer.store')])>Stores</a>
             <a href="{{ route('customer.places') }}"
-                @class(['active' => request()->routeIs('customer.places', 'customer.place')])>Nearby</a>
+                @class(['active' => request()->routeIs('customer.places', 'customer.place', 'customer.place.listed')])>Nearby</a>
             @if (Route::has('customer.services'))
                 <a href="{{ route('customer.services') }}"
                     @class(['active' => request()->routeIs('customer.services*', 'customer.book*', 'customer.booking*')])>Services</a>

@@ -25,15 +25,7 @@ final class NearbyPlace
     /** "800 m" under a kilometre, "2.4 km" above it, null when unknown. */
     public function distanceLabel(): ?string
     {
-        if ($this->distanceKm === null) {
-            return null;
-        }
-
-        if ($this->distanceKm < 1.0) {
-            return max(50, (int) (round($this->distanceKm * 20) * 50)).' m';
-        }
-
-        return number_format($this->distanceKm, 1).' km';
+        return DistanceLabel::for($this->distanceKm);
     }
 
     /** A Google Maps directions link to the store's pin, or its address when it has none. */

@@ -173,6 +173,12 @@ final class AdminMenu
                 'active' => 'admin.banner.*',
             ],
             [
+                'label' => 'Nearby Places',
+                'route' => 'admin.place.index',
+                'icon' => 'maps',
+                'active' => 'admin.place.*',
+            ],
+            [
                 'label' => 'Pages',
                 'route' => 'admin.cms.index',
                 'icon' => 'blog',

@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Home\Livewire;
 
+use App\Models\Category;
+use App\Places\NearbyListing;
 use App\Support\CustomerLocation;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\QueryException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Modules\Customer\Home\Livewire\Concerns\BuildsStorefrontCards;
+use Modules\Customer\Place\Support\PlacePins;
 use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
 
 /**
@@ -41,6 +45,9 @@ final class Storefront extends Component
     /** One row of three service categories, as the design has it. */
     private const SERVICE_TILES = 3;
 
+    /** Rows beside the nearby map; more would run past it. */
+    private const NEARBY_ROWS = 5;
+
     public function render(): View
     {
         // Read once and passed down, never re-read per strip: the repositories
@@ -56,28 +63,36 @@ final class Storefront extends Component
             'storeCards' => $stores['cards'],
             'storesTopRated' => $stores['topRated'],
             'locationLabel' => $pincode,
-            'nearbyPoint' => $this->nearbyPoint(),
+            'nearbyMap' => $this->nearbyMap(),
         ]);
     }
 
     /**
-     * Where the nearby map centres: the chosen pincode's centroid, null when
-     * it has none. Display only — no listing filters on it, so the no-coordinate rule above holds.
+     * The nearby map: the admin's places and approved stores around the chosen
+     * pincode, by the same rule as `/places`. Display only — no listing filters
+     * on it, so the no-coordinate rule above holds. The rows beside it are the
+     * categories `/places` has a tab for.
      *
-     * A pincode without coordinates is named in words instead.
-     *
-     * @return array{near: string, label: string}|null
+     * @return array{categories: iterable<Category>, pins: list<array<string, mixed>>, centre: ?array{lat: float, lng: float}, label: ?string}
      */
-    private function nearbyPoint(): ?array
+    private function nearbyMap(): array
     {
         $location = app(CustomerLocation::class);
-        $centroid = $location->centroid();
 
-        return $centroid === null ? null : [
-            'near' => $centroid->lat === null || $centroid->lng === null
-                ? (string) $location->area()
-                : round((float) $centroid->lat, 5).','.round((float) $centroid->lng, 5),
-            'label' => $centroid->label(),
+        try {
+            $entries = app(NearbyListing::class)->near($location->pincode());
+            $categories = app(NearbyListing::class)->categories($location->pincode())->take(self::NEARBY_ROWS);
+        } catch (QueryException $e) {
+            // The places table is not migrated yet: the rest of the home page still works.
+            report($e);
+            $entries = $categories = [];
+        }
+
+        return [
+            'categories' => $categories,
+            'pins' => PlacePins::forEntries($entries),
+            'centre' => PlacePins::centre($location->point()),
+            'label' => $location->label(),
         ];
     }
 }

@@ -84,8 +84,14 @@
             </div>
 
             <div class="map-box">
-                <iframe title="Map of {{ $store->store_name }}" loading="lazy"
-                    referrerpolicy="no-referrer-when-downgrade" src="{{ $place->mapEmbedUrl() }}"></iframe>
+                @if ($store->hasLocation())
+                    <x-map.google style="height:100%" :label="'Map of '.$store->store_name"
+                        :pins="\Modules\Customer\Place\Support\PlacePins::forStore($place)" />
+                @else
+                    {{-- No pin yet: Google's embed finds the store's own address. --}}
+                    <iframe title="Map of {{ $store->store_name }}" loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade" src="{{ $place->mapEmbedUrl() }}"></iframe>
+                @endif
             </div>
         </div>
 
@@ -131,4 +137,5 @@
     @endif
 </main>
 
+<x-map.scripts />
 @include('customer::place.details-styles')

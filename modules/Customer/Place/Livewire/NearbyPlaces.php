@@ -4,37 +4,39 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Place\Livewire;
 
-use App\Places\Contracts\NearbyPlacesSource;
-use App\Places\PlaceType;
+use App\Models\Category;
+use App\Places\NearbyListing;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
+use App\Support\CustomerLocation;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Modules\Customer\Place\Support\PlacePins;
 use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
 
 /**
  * `/places` — "what is around me".
  *
- * Two kinds of tab. The place-type tabs (All, Hospitals, ATMs…) list real
- * public places from Google through NearbyPlacesSource, or Google Maps links
- * when there is no key or no answer. The "ZooneOne stores" tab is the listing
- * of approved stores through NearbyPlaceRepository. `?type=` is whitelisted against
- * PlaceType plus `all` / `stores`, so it never reaches a query as text.
+ * All and the category tabs list the places the admin added and the approved
+ * stores (NearbyListing). The "ZooneOne stores" tab is the approved stores
+ * alone, with their own filters, through NearbyPlaceRepository. Nothing comes
+ * from Google but the map. `?type=` is `all`, `stores` or the slug of an active
+ * marketplace category; anything else means All.
  */
 #[Layout('customer::layouts.app')]
 #[Title('Nearby Places')]
 final class NearbyPlaces extends Component
 {
     use Concerns\FocusesFirstInvalidField;
-    use Concerns\ListsPublicPlaces;
+    use Concerns\ListsEntries;
     use ReadsCustomerLocation;
     use WithPagination;
 
-    /** Stores per page. Public places come as one capped list. */
+    /** Cards per page, on every tab. */
     public const PER_PAGE = 8;
 
     public const ALL = 'all';
@@ -59,27 +61,19 @@ final class NearbyPlaces extends Component
     #[Url(as: 'sort', except: 'nearest')]
     public string $sort = 'nearest';
 
-    /** The tab keys, in the design's order. @return list<string> */
-    public static function tabKeys(): array
-    {
-        return [self::ALL, ...array_map(fn (PlaceType $t): string => $t->value, PlaceType::cases()), self::STORES];
-    }
-
     public function mount(): void
     {
-        // A crafted ?type= or ?km= falls back to the default instead of erroring.
-        $this->type = in_array($this->type, self::tabKeys(), true) ? $this->type : self::ALL;
-        $this->withinKm = in_array($this->withinKm, $this->radii(), true) ? $this->withinKm : 5;
+        // A crafted ?km= falls back to the default instead of erroring.
+        $this->withinKm = in_array($this->withinKm, NearbyPlaceRepositoryContract::RADII_KM, true) ? $this->withinKm : 5;
     }
 
     /** @return array<string, list<string>> */
     public function rules(): array
     {
         return [
-            'type' => ['required', 'in:'.implode(',', self::tabKeys())],
             'search' => ['nullable', 'string', 'max:80'],
             'businessType' => ['nullable', 'in:product,food,service'],
-            'withinKm' => ['required', 'integer', 'in:'.implode(',', $this->radii())],
+            'withinKm' => ['required', 'integer', 'in:'.implode(',', NearbyPlaceRepositoryContract::RADII_KM)],
             'openNow' => ['boolean'],
             'sort' => ['required', 'in:'.implode(',', array_keys(NearbyPlaceRepositoryContract::SORTS))],
         ];
@@ -89,8 +83,6 @@ final class NearbyPlaces extends Component
     public function messages(): array
     {
         return [
-            'type.required' => 'Choose a place type.',
-            'type.in' => 'Choose one of the listed place types.',
             'search.string' => 'Search for a place by name, city or pincode.',
             'search.max' => 'Keep the search under 80 characters.',
             'businessType.in' => 'Choose a category from the list.',
@@ -107,17 +99,16 @@ final class NearbyPlaces extends Component
     public function updated(string $property): void
     {
         $this->resetPage();
-        $this->validateFieldAndFocus($property);
+
+        // render() turns an unknown tab into All, so there is nothing to refuse.
+        if ($property !== 'type') {
+            $this->validateFieldAndFocus($property);
+        }
     }
 
     public function selectType(string $type): void
     {
-        $this->type = in_array($type, self::tabKeys(), true) ? $type : self::ALL;
-
-        if (! in_array($this->withinKm, $this->radii(), true)) {
-            $this->withinKm = 5;
-        }
-
+        $this->type = $type;
         $this->resetValidation();
         $this->resetPage();
     }
@@ -138,23 +129,40 @@ final class NearbyPlaces extends Component
     public function render(): View
     {
         $pincode = $this->locationPincode();
-        $shared = ['locationLabel' => $pincode, 'radii' => $this->radii(), 'tabs' => PlaceType::cases()];
+        $category = $this->chosenCategory();
+        $shared = [
+            'locationLabel' => $pincode,
+            'radii' => NearbyPlaceRepositoryContract::RADII_KM,
+            // The chosen tab stays, so a smaller distance never takes it away from under the customer.
+            'tabs' => app(NearbyListing::class)->categories($pincode, $this->radius(), $category?->id),
+        ];
 
         if ($this->type === self::STORES) {
             return view('customer::place.nearby', $shared + $this->storeData($pincode));
         }
 
-        $placeType = PlaceType::tryFrom($this->type);
-
-        return view('customer::place.nearby', $shared + $this->publicData($placeType) + [
-            'placeType' => $placeType,
-        ]);
+        return view('customer::place.nearby', $shared + $this->entryData($category) + ['category' => $category]);
     }
 
-    /** @return list<int> the radius choices of the current tab */
-    private function radii(): array
+    /**
+     * The category of the open tab; null on All and Stores. An unknown slug, a
+     * subcategory's, or one switched off since opens All.
+     */
+    private function chosenCategory(): ?Category
     {
-        return $this->type === self::STORES ? NearbyPlaceRepositoryContract::RADII_KM : NearbyPlacesSource::RADII_KM;
+        if (in_array($this->type, [self::ALL, self::STORES], true)) {
+            return null;
+        }
+
+        $category = app(CatalogRepositoryContract::class)->activeCategoryBySlug($this->type);
+
+        if ($category?->isRoot() !== true) {
+            $this->type = self::ALL;
+
+            return null;
+        }
+
+        return $category;
     }
 
     /** @return array<string, mixed> */
@@ -171,7 +179,9 @@ final class NearbyPlaces extends Component
 
         return [
             'places' => $places,
-            'measured' => $places->getCollection()->contains(fn ($p) => $p->distanceKm !== null),
+            'pins' => $places->getCollection()->flatMap(fn ($place): array => PlacePins::forStore($place))->all(),
+            'centre' => PlacePins::centre(app(CustomerLocation::class)->point()),
+            'measured' => $pincode === null || app(CustomerLocation::class)->point() !== null,
             'verticals' => app(CatalogRepositoryContract::class)->activeBusinessTypes(),
             'sortOptions' => NearbyPlaceRepositoryContract::SORTS,
         ];

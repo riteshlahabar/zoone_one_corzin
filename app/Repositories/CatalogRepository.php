@@ -8,6 +8,7 @@ use App\Enums\BusinessType;
 use App\Models\CatalogAttribute;
 use App\Models\Category;
 use App\Models\CommissionSlab;
+use App\Models\Place;
 use App\Models\Seller;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
@@ -192,6 +193,7 @@ final class CatalogRepository implements CatalogRepositoryContract
             'sellers' => $category->sellers()->count(),
             'catalog items' => $category->items()->count(),
             'attributes' => CatalogAttribute::query()->where('category_id', $category->id)->count(),
+            'nearby places' => Place::query()->where('category_id', $category->id)->orWhere('subcategory_id', $category->id)->count(),
         ]);
     }
 
