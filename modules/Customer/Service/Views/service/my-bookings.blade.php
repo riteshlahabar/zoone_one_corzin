@@ -20,6 +20,8 @@
                     <span class="tag">&#9639; &nbsp; Service appointments</span>
                 </div>
 
+                <livewire:customer.table-booking.my-table-bookings />
+
                 <section class="panel">
                     <div class="toolbar">
                         <div class="search"><label class="sr-only" for="bookingSearch">Search bookings</label>

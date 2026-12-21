@@ -70,6 +70,9 @@
         </div>
 
         <div class="profile-actions">
+            @if ($takesTables)
+                <a class="btn primary" href="{{ route('customer.table.book', ['id' => $store->id]) }}" wire:navigate>Book a Table</a>
+            @endif
             {{-- Lane B: favourite this store. Nested so this page owns nothing about favourites. --}}
             <livewire:customer.engagement.favourite-store-button :seller-id="$store->id" :key="'favourite-'.$store->id" />
             <a class="btn primary" target="_blank" rel="noopener noreferrer"
@@ -263,7 +266,7 @@
             #storeProfile .profile-card{margin:-25px 9px 0;padding:14px;gap:10px}
             #storeProfile .brandmark{flex-basis:58px;width:58px;height:58px;border-radius:13px;font-size:22px}
             #storeProfile .stats{width:100%;margin:4px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-            #storeProfile .profile-actions{width:100%}
+            #storeProfile .profile-actions{width:100%;flex-wrap:wrap}
             #storeProfile .profile-actions .btn{flex:1 1 auto;padding:13px 12px;white-space:nowrap}
             #storeProfile .products{grid-template-columns:repeat(2,minmax(0,1fr))}
             #storeProfile .sidecols{grid-template-columns:1fr}

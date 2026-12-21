@@ -9,6 +9,7 @@ use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\DeliveryText;
+use App\TableBooking\TableBookingDoor;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -86,6 +87,7 @@ final class StoreProfile extends Component
                     ->paginate(self::COMMENTS_PER_PAGE, ['*'], 'comments'),
             ] : []),
             'takesOrders' => DeliveryText::appliesTo($store),
+            'takesTables' => app(TableBookingDoor::class)->isOpenAt($store),
             'delivers' => DeliveryText::appliesTo($store) && $store->delivery_type->allowsDelivery(),
         ])->title($store->store_name);
     }

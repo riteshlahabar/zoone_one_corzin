@@ -120,6 +120,9 @@ final class CustomerServiceProvider extends ServiceProvider
         'customer.service.booking-tracking' => 'Modules\Customer\Service\Livewire\BookingTracking',
         'customer.service.manage-booking' => 'Modules\Customer\Service\Livewire\ManageBooking',
         'customer.service.my-bookings' => 'Modules\Customer\Service\Livewire\MyBookings',
+        'customer.table-booking.book-table' => 'Modules\Customer\TableBooking\Livewire\BookTable',
+        'customer.table-booking.table-booking-page' => 'Modules\Customer\TableBooking\Livewire\TableBookingPage',
+        'customer.table-booking.my-table-bookings' => 'Modules\Customer\TableBooking\Livewire\MyTableBookings',
     ];
 
     public function boot(Router $router): void
