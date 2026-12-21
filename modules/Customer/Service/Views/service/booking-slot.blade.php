@@ -75,6 +75,9 @@
                         <p class="sub">{{ $chosenDay ? $noFreeTime : '' }}</p>
                     @endforelse
                 </div>
+                @foreach ($breakNotices as $notice)
+                    <p class="sub break-notice" wire:key="break-{{ $loop->index }}">{{ $notice }}</p>
+                @endforeach
                 @error('time') <span class="field-error">{{ $message }}</span> @enderror
                 <div class="note-field">
                     <label for="scheduleNote">SCHEDULING NOTES (OPTIONAL)</label>
@@ -112,6 +115,7 @@
 
 @push('styles')
     <style>
+        #bookingSlot .break-notice{margin-top:10px}
         #bookingSlot .monogram{display:grid;place-items:center;background:#f0eaff;color:var(--purple);font-weight:900}
         @include('customer::service.css.booking-slot')
     </style>

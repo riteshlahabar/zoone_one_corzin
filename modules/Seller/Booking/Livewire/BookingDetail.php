@@ -124,21 +124,21 @@ final class BookingDetail extends Component
     public function render(SlotCalendar $calendar): View
     {
         $booking = $this->booking();
+        $asked = $booking->hasPendingReschedule()
+            ? [(int) $booking->seller_id, StoredTime::of($booking->reschedule_starts_at), (int) $booking->duration_max_minutes, (int) $booking->id]
+            : null;
+        $askedTimeIsFree = $asked !== null && $calendar->isFree(...$asked);
 
         return view('seller-booking::detail', [
             'booking' => $booking,
             'payment' => BookingPaymentPosition::of($booking),
             'moves' => $this->moves($booking),
             'canCancel' => $this->providerMayCancel($booking),
-            'timeSlots' => $this->proposableSlots($booking),
+            ...$this->proposableSlots($booking),
             'minDate' => IstDate::forInput(IstDate::today()),
             'maxDate' => IstDate::forInput(IstDate::today()->addDays(SlotCalendar::HORIZON_DAYS)),
-            'askedTimeIsFree' => $booking->hasPendingReschedule() && $calendar->isFree(
-                (int) $booking->seller_id,
-                StoredTime::of($booking->reschedule_starts_at),
-                (int) $booking->duration_max_minutes,
-                (int) $booking->id,
-            ),
+            'askedTimeIsFree' => $askedTimeIsFree,
+            'askedTimeBreak' => $asked === null || $askedTimeIsFree ? null : $calendar->breakInTheWay(...$asked),
         ])->layoutData([
             'pageTitle' => $booking->reference,
             'breadcrumbs' => [['label' => 'Bookings', 'route' => 'seller.booking.index'], ['label' => $booking->reference]],

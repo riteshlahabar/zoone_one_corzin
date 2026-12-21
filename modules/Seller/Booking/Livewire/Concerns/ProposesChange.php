@@ -6,6 +6,7 @@ namespace Modules\Seller\Booking\Livewire\Concerns;
 
 use App\Actions\Booking\ProposeBookingChangeAction;
 use App\Booking\BookingPaymentPosition;
+use App\Booking\DayTimes;
 use App\Booking\SlotCalendar;
 use App\Exceptions\BookingBlockedException;
 use App\Models\Booking;
@@ -66,15 +67,23 @@ trait ProposesChange
         $this->redirectRoute('seller.booking.show', ['id' => $this->bookingId], navigate: true);
     }
 
-    /** @return list<array{time: string, label: string, period: string, starts_at: CarbonImmutable}> free, and not the time it has now */
+    /** @return array{timeSlots: list<array{time: string, label: string, period: string, starts_at: CarbonImmutable}>, breakNotices: list<string>, noFreeTime: string} free, and not the time it has now */
     private function proposableSlots(Booking $booking): array
     {
         $day = IstDate::tryParse($this->proposedDate);
+        $minutes = (int) $booking->duration_max_minutes;
+        $times = $day === null
+            ? new DayTimes([], $minutes)
+            : app(SlotCalendar::class)->timesOn((int) $booking->seller_id, $day, $minutes, (int) $booking->id);
 
-        return $day === null ? [] : array_values(array_filter(
-            app(SlotCalendar::class)->freeSlotsOn((int) $booking->seller_id, $day, (int) $booking->duration_max_minutes, (int) $booking->id),
-            fn (array $slot): bool => ! $slot['starts_at']->equalTo($booking->starts_at),
-        ));
+        return [
+            'timeSlots' => array_values(array_filter(
+                $times->free,
+                fn (array $slot): bool => ! $slot['starts_at']->equalTo($booking->starts_at),
+            )),
+            'breakNotices' => $times->notices(),
+            'noFreeTime' => DayTimes::NONE_FREE,
+        ];
     }
 
     private function validateProposal(Booking $booking): void

@@ -61,6 +61,9 @@ interface ServiceRepositoryContract
     /** @return Collection<int, Item> the store's own top-level items (any status) with every package */
     public function ownedServices(int $sellerId): Collection;
 
+    /** The store's bookable package that takes longest, with its service as parent. */
+    public function longestPackage(int $sellerId): ?Item;
+
     /** One of the store's own top-level items, or null — the seller-side IDOR guard. */
     public function findOwnedService(int $id, int $sellerId): ?Item;
 }

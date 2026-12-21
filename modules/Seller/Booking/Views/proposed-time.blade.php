@@ -1,4 +1,4 @@
-{{-- The new date and one of its free slots. Expects: $priceFixed, $quote, $timeSlots, $minDate, $maxDate --}}
+{{-- The new date and one of its free slots. Expects: $priceFixed, $quote, $timeSlots, $breakNotices, $noFreeTime, $minDate, $maxDate --}}
 <div class="mb-2" data-crud-field="proposedDate">
     <label class="form-label" for="proposedDate">New date @if ($priceFixed)<span class="text-danger" aria-hidden="true">*</span>@else{{ '(optional)' }}@endif</label>
     <input id="proposedDate" type="date" min="{{ $minDate }}" max="{{ $maxDate }}" class="form-control @error('proposedDate') is-invalid @enderror" wire:model.live="proposedDate">
@@ -14,6 +14,9 @@
             @endforeach
         </select>
         @error('proposedTime')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-        @if ($timeSlots === [])<p class="f-light f-12 mb-0 mt-1" data-no-free-time>No free time on this day. Try another date.</p>@endif
+        @if ($timeSlots === [])<p class="f-light f-12 mb-0 mt-1" data-no-free-time>{{ $noFreeTime }}</p>@endif
+        @foreach ($breakNotices as $notice)
+            <p class="f-light f-12 mb-0 mt-1" data-break-notice wire:key="break-{{ $loop->index }}">{{ $notice }}</p>
+        @endforeach
     </div>
 @endif

@@ -150,6 +150,7 @@
         #serviceDetail .package.chosen{border-color:var(--purple);background:#faf8ff}
         #serviceDetail .package del{color:var(--muted);font-size:12px;margin-left:6px}
         #serviceDetail .notice{font-size:12px;margin:8px 0 0}
+        #serviceDetail .break-notice{color:var(--muted)}
         #serviceDetail .notice.ok{color:var(--green)}
         #serviceDetail .notice.bad{color:var(--red)}
         #serviceDetail textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:11px;padding:11px;margin-top:10px}

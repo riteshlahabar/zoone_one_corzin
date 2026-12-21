@@ -12,6 +12,9 @@
             @endif
         </div>
         <p class="f-light mb-0">Capacity is how many jobs you can run at the same time.</p>
+        @if ($longServiceHint !== null)
+            <p class="txt-warning mb-0 mt-1" data-long-service>{{ $longServiceHint }}</p>
+        @endif
     </div>
     <div class="card-body">
         @if ($adding)
