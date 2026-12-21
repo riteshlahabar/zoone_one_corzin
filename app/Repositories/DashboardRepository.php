@@ -66,7 +66,7 @@ final class DashboardRepository implements DashboardRepositoryContract
         return SellerAccount::query()
             ->awaitingApproval()
             ->with('owner:id,name,email,phone')
-            ->withCount(['documents', 'documents as unverified_documents_count' => fn (Builder $q) => $q->whereNull('verified_at')])
+            ->withCount(['documents' => fn (Builder $q) => $q->asked(), 'documents as unverified_documents_count' => fn (Builder $q) => $q->asked()->whereNull('verified_at')])
             ->latest('created_at')
             ->latest('id')
             ->limit($limit)

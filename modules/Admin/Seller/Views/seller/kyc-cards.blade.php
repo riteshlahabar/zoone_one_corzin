@@ -1,4 +1,4 @@
-{{-- KYC documents as a card grid, one card per SellerDocumentType.
+{{-- KYC documents as a card grid, one card per paper ZooneOne asks for (and any old upload of a retired one).
      Expects: $seller, $kycCards (from ReviewsKycDocuments::kycCards). --}}
 <div class="card" data-kyc-cards>
     <div class="card-header pb-0">

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Actions\Seller\RejectSellerDocumentAction;
+use App\Actions\Seller\StoreSellerDocumentAction;
 use App\Enums\SellerDocumentType;
 use App\Enums\SellerStatus;
 use App\Models\SellerDocument;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Seller\Account\Livewire\KycDocuments;
+use RuntimeException;
 use Tests\Smoke\Concerns\BuildsARivalKycDocument;
 use Tests\Smoke\Concerns\BuildsASellerStore;
 use Tests\Smoke\Concerns\MakesAnAdmin;
@@ -79,26 +81,27 @@ final class SellerKycSmokeTest extends TestCase
             ->assertDontSee('KYC is compulsory')
             ->assertDontSee('Still to upload:');
 
-        foreach (SellerDocumentType::cases() as $type) {
+        foreach (SellerDocumentType::asked() as $type) {
             $page->assertSee('data-kyc-row="'.$type->value.'"', false);
         }
 
         $page->assertSee('Aadhaar card — front')->assertSee('Aadhaar card — back')
-            ->assertSee('PAN card — front')->assertSee('PAN card — back');
+            ->assertSee('PAN card')->assertDontSee('PAN card — back')
+            ->assertDontSee('data-kyc-row="pan_card_back"', false);
     }
 
     /** Each row is its own upload, stored privately under a generated name. */
     public function test_every_document_type_uploads_from_its_own_row(): void
     {
-        foreach (SellerDocumentType::cases() as $type) {
+        foreach (SellerDocumentType::asked() as $type) {
             $this->upload($type, UploadedFile::fake()->create("my {$type->value}.pdf", 50, 'application/pdf'))
                 ->assertHasNoErrors()
                 ->assertRedirect(route('seller.kyc'));
         }
 
-        $this->assertSame(count(SellerDocumentType::cases()), SellerDocument::query()->count());
+        $this->assertSame(count(SellerDocumentType::asked()), SellerDocument::query()->count());
 
-        foreach (SellerDocumentType::cases() as $type) {
+        foreach (SellerDocumentType::asked() as $type) {
             $document = SellerDocument::query()->where('type', $type->value)->sole();
             $this->assertSame($this->store->seller_account_id, $document->seller_account_id);
             $this->assertSame("my {$type->value}.pdf", $document->original_name);
@@ -111,13 +114,32 @@ final class SellerKycSmokeTest extends TestCase
     public function test_the_add_button_opens_a_modal_for_that_row(): void
     {
         Livewire::actingAs($this->owner)->test(KycDocuments::class)
-            ->call('openUpload', SellerDocumentType::PanCardBack->value)
-            ->assertSet('uploadType', 'pan_card_back')
-            ->assertSee('Add PAN card — back')
+            ->call('openUpload', SellerDocumentType::AadhaarBack->value)
+            ->assertSet('uploadType', 'aadhaar_back')
+            ->assertSee('Add Aadhaar card — back')
             ->call('closeUpload')
             ->assertSet('uploadType', null)
             ->call('openUpload', 'not-a-type')
+            ->assertSet('uploadType', null)
+            ->call('openUpload', SellerDocumentType::PanCardBack->value)
             ->assertSet('uploadType', null);
+    }
+
+    /** The PAN back is retired: a crafted upload is refused by the screen and by the Action. */
+    public function test_a_pan_back_upload_is_refused(): void
+    {
+        $file = UploadedFile::fake()->create('back.pdf', 10, 'application/pdf');
+
+        $this->upload(SellerDocumentType::PanCardBack, $file)->assertHasErrors(['uploadType' => 'in']);
+
+        try {
+            app(StoreSellerDocumentAction::class)->handle($this->store->account, SellerDocumentType::PanCardBack, $file, $this->owner);
+            $this->fail('A retired document type was stored.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('not a document type', $e->getMessage());
+        }
+
+        $this->assertSame(0, SellerDocument::query()->count());
     }
 
     public function test_a_traversing_filename_is_reduced_to_its_basename(): void
@@ -191,7 +213,7 @@ final class SellerKycSmokeTest extends TestCase
 
     public function test_a_seller_can_view_its_own_document(): void
     {
-        $this->upload(SellerDocumentType::PanCardBack, UploadedFile::fake()->create('pan.pdf', 10, 'application/pdf'));
+        $this->upload(SellerDocumentType::PanCardFront, UploadedFile::fake()->create('pan.pdf', 10, 'application/pdf'));
 
         $this->actingAs($this->owner)
             ->get(route('seller.kyc.document', ['document' => SellerDocument::query()->sole()->id]))

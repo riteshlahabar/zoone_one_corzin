@@ -8,6 +8,7 @@ use App\Enums\SellerDocumentType;
 use App\Enums\UserRole;
 use App\Models\SellerDocument;
 use App\Models\User;
+use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -43,13 +44,13 @@ final class AdminKycCardsSmokeTest extends TestCase
     public function test_one_card_per_type_with_status_and_buttons(): void
     {
         $this->paper(SellerDocumentType::AadhaarBack)->forceFill(['verified_at' => null])->save();
-        $this->paper(SellerDocumentType::PanCardBack)->forceFill([
+        $this->paper(SellerDocumentType::PanCardFront)->forceFill([
             'verified_at' => null, 'rejected_at' => now(), 'rejection_reason' => 'Corner is cut off.',
         ])->save();
 
         $html = Livewire::actingAs($this->admin)->test(SellerReview::class, ['id' => $this->store->id])->html();
 
-        $this->assertSame(count(SellerDocumentType::cases()), substr_count($html, 'data-kyc-card="'));
+        $this->assertSame(count(SellerDocumentType::asked()), substr_count($html, 'data-kyc-card="'));
         $this->assertStringContainsString('data-kyc-status="missing"', $html);
         $this->assertStringContainsString('data-kyc-status="verified"', $html);
         $this->assertStringContainsString('data-kyc-status="pending"', $html);
@@ -62,6 +63,26 @@ final class AdminKycCardsSmokeTest extends TestCase
         $this->assertMatchesRegularExpression('#class="btn btn-sm btn-outline-danger"[^>]*data-kyc-reject data-viewer-action="reject"#', $html);
         $this->assertStringNotContainsString('target="_blank"', $html);
         $this->assertMatchesRegularExpression('#Uploaded \d{2}[-/]\d{2}[-/]\d{4} \d{2}:\d{2} IST#', $html);
+    }
+
+    /** An old PAN back stays viewable, with nothing to decide and no star. */
+    public function test_an_old_pan_back_is_an_extra_that_can_only_be_viewed(): void
+    {
+        $old = $this->store->documents()->create([
+            'type' => SellerDocumentType::PanCardBack->value, 'original_name' => 'back.pdf',
+            'path' => 'kyc/back.pdf', 'mime' => 'application/pdf', 'size_bytes' => 10,
+        ]);
+
+        Livewire::actingAs($this->admin)->test(SellerReview::class, ['id' => $this->store->id])
+            ->assertSeeHtml('data-kyc-card="pan_card_back"')
+            ->assertSeeHtml('href="'.$this->url((int) $this->store->id, $old->id).'"')
+            ->assertSee('No longer needed')
+            ->assertDontSeeHtml('data-kyc-verify')
+            ->assertDontSeeHtml('data-kyc-reject');
+
+        $row = app(SellerRepositoryContract::class)->query()->findOrFail($this->store->id);
+        $this->assertSame(count(SellerDocumentType::required()), (int) $row->documents_count);
+        $this->assertSame(0, (int) $row->unverified_documents_count);
     }
 
     public function test_a_grandfathered_store_sees_its_back_sides_waived(): void

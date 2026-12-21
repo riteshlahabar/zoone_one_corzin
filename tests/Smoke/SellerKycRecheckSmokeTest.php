@@ -13,13 +13,16 @@ use App\Actions\Seller\StoreSellerDocumentAction;
 use App\Actions\Seller\VerifySellerDocumentAction;
 use App\Enums\OrderStatus;
 use App\Enums\SellerDocumentType;
+use App\Enums\SellerEvent;
 use App\Enums\SellerStatus;
 use App\Exceptions\CartLineDeniedException;
+use App\Models\SellerAccountEvent;
 use App\Models\SellerDocument;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use Livewire\Livewire;
@@ -173,10 +176,34 @@ final class SellerKycRecheckSmokeTest extends TestCase
     /** The seller changed one paper, but another compulsory one was never verified. */
     public function test_every_missing_paper_must_have_been_verified_before(): void
     {
-        SellerDocument::query()->where('type', SellerDocumentType::PanCardBack->value)->update(['verified_at' => null]);
+        SellerDocument::query()->where('type', SellerDocumentType::AadhaarBack->value)->update(['verified_at' => null]);
         $this->changePaper('edit');
 
         $this->assertShutOut();
+    }
+
+    /** The PAN back is retired: an old unchecked or rejected one neither hides the store nor starts a recheck. */
+    public function test_an_old_pan_back_starts_no_recheck(): void
+    {
+        SellerDocument::query()->create([
+            'seller_account_id' => $this->store->seller_account_id, 'type' => SellerDocumentType::PanCardBack->value,
+            'original_name' => 'back.pdf', 'path' => 'kyc/back.pdf', 'mime' => 'application/pdf', 'size_bytes' => 10,
+        ])->forceFill(['rejected_at' => now(), 'rejection_reason' => 'Blurred'])->save();
+
+        $this->actingAs($this->owner)->get(route('seller.dashboard'))->assertOk()->assertDontSeeText(self::NOTICE);
+        $this->assertNotNull(app(SellerRepositoryContract::class)->findPubliclyListed((int) $this->store->id));
+    }
+
+    /** The PAN card was "PAN card — front" in the history written before 21-12-2026. */
+    public function test_a_recheck_begun_under_the_old_label_goes_on(): void
+    {
+        $this->changePaper('edit');
+
+        $event = SellerAccountEvent::query()->where('event', SellerEvent::KycDocumentReplaced->value)->latest('id')->firstOrFail();
+        DB::table('seller_account_events')->where('id', $event->id)
+            ->update(['meta' => json_encode([...$event->meta, 'document' => 'PAN card — front'])]);
+
+        $this->actingAs($this->owner)->get(route('seller.dashboard'))->assertOk()->assertSeeText(self::NOTICE);
     }
 
     /** ZooneOne taking its own tick away is a decision against the paper, not a recheck. */

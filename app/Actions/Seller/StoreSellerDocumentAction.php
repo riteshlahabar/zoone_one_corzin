@@ -16,12 +16,13 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Throwable;
 
 /**
  * A seller adding one KYC paper, or editing the one it has.
  *
- * Three rules live here rather than on the screen, so the API and any future
+ * Four rules live here rather than on the screen, so the API and any future
  * importer get them for nothing:
  *
  *  1. **The file is never trusted.** It is written under a generated name on
@@ -33,6 +34,8 @@ use Throwable;
  *  3. **An edited paper is unchecked.** It is a new row, never an update, so it
  *     starts with no verification and no rejection — and an admin still
  *     looking at the old one cannot verify a file they have not seen.
+ *  4. **Only a paper ZooneOne asks for.** A retired type is refused before
+ *     the file is written.
  *
  * Mime and size are validated by the screen, so the seller gets a message
  * against the input, and checked again by DocumentStore, which keeps a PDF as
@@ -54,8 +57,13 @@ final class StoreSellerDocumentAction
         private readonly DocumentStore $files,
     ) {}
 
+    /** @throws RuntimeException when ZooneOne no longer asks for this paper */
     public function handle(SellerAccount $account, SellerDocumentType $type, UploadedFile $file, User $by): SellerDocument
     {
+        if ($type->isRetired()) {
+            throw new RuntimeException('That is not a document type ZooneOne asks for.');
+        }
+
         $stored = $this->files->store($file, "seller-documents/account-{$account->id}");
 
         try {

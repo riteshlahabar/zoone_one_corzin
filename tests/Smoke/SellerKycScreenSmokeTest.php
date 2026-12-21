@@ -38,14 +38,14 @@ final class SellerKycScreenSmokeTest extends TestCase
 
     public function test_the_summary_counts_the_papers_as_they_stand(): void
     {
-        $this->screen()->assertSee('5 of 5 required documents verified')->assertDontSee('1 rejected');
+        $this->screen()->assertSee('4 of 4 required documents verified')->assertDontSee('1 rejected');
 
         $paper = $this->store->documents()->where('type', SellerDocumentType::BankProof->value)->sole();
         $paper->forceFill(['verified_at' => null])->save();
         app(RejectSellerDocumentAction::class)->handle($paper, 'The photo is blurred.', User::query()->where('email', 'smoke-kyc-screen-admin@zooneone.test')->sole());
-        $this->store->documents()->where('type', SellerDocumentType::PanCardBack->value)->delete();
+        $this->store->documents()->where('type', SellerDocumentType::AadhaarBack->value)->delete();
 
-        $this->screen()->assertSee('3 of 5 required documents verified')
+        $this->screen()->assertSee('2 of 4 required documents verified')
             ->assertSee('1 rejected')->assertSee('1 not uploaded')->assertSee('The photo is blurred.');
     }
 

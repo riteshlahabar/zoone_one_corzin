@@ -113,10 +113,10 @@ class SellerList extends DataTable
         // Pending means no documents at all, or at least one still unverified.
         $value === 'pending'
             ? $query->where(fn (Builder $q) => $q
-                ->whereDoesntHave('documents')
-                ->orWhereHas('documents', fn (Builder $d) => $d->whereNull('verified_at')))
-            : $query->whereHas('documents')
-                ->whereDoesntHave('documents', fn (Builder $d) => $d->whereNull('verified_at'));
+                ->whereDoesntHave('documents', fn (Builder $d) => $d->asked())
+                ->orWhereHas('documents', fn (Builder $d) => $d->asked()->whereNull('verified_at')))
+            : $query->whereHas('documents', fn (Builder $d) => $d->asked())
+                ->whereDoesntHave('documents', fn (Builder $d) => $d->asked()->whereNull('verified_at'));
     }
 
     protected function handleRowAction(string $key, int $id): void
