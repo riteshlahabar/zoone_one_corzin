@@ -17,6 +17,8 @@ use App\Support\SellerItemKinds;
 final readonly class StoreWords
 {
     private function __construct(
+        // Where the store sells. Named by the business type: admin reads it too.
+        public string $areas,
         public string $catalogGroup = 'Catalog',
         public string $allItems = 'All items',
         public string $addItem = 'Add item',
@@ -40,9 +42,12 @@ final readonly class StoreWords
 
     public static function for(?Seller $seller): self
     {
-        return match (SellerItemKinds::type($seller)) {
-            BusinessType::Product => new self,
+        $type = SellerItemKinds::type($seller);
+
+        return match ($type) {
+            BusinessType::Product => new self(areas: $type->areasLabel()),
             BusinessType::Food => new self(
+                areas: $type->areasLabel(),
                 catalogGroup: 'Food Menu',
                 allItems: 'All dishes',
                 addItem: 'Add dish',
@@ -60,6 +65,7 @@ final readonly class StoreWords
                 emptyBoard: 'Nothing on sale yet. Add a dish and it appears here once ZooneOne approves it.',
             ),
             BusinessType::Service => new self(
+                areas: $type->areasLabel(),
                 addItem: 'Add service',
                 noun: 'service',
                 zone: 'Shop location',

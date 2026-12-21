@@ -19,23 +19,25 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Modules\Seller\Shell\Concerns\UsesStoreWords;
 use Modules\Seller\Shell\CurrentStore;
 use Modules\Seller\Store\Livewire\Concerns\AddsNewPincodes;
 
 /**
- * "Sales coverage" — where the signed-in store sells: all India, states,
+ * "Delivery Areas" ("Service Areas" for a service store): where the signed-in
+ * store sells — all India, states,
  * cities, single pincodes, in any mix. The shop's own pincode is always on.
  *
  * Nothing posted names a store: the store is CurrentStore, re-read on every
  * call, so one seller cannot read or write another's coverage (no IDOR).
- * States and cities come from the pincode master, and SaveSalesCoverageAction
- * re-checks each one before saving. A single pincode may be new to it: see
- * AddsNewPincodes.
+ * All 36 states are offered; cities come from the pincode master.
+ * SaveSalesCoverageAction re-checks each one before saving. A single pincode
+ * may be new to the master: see AddsNewPincodes.
  */
 #[Layout('cuba.layouts.master')]
 final class SalesCoverage extends Component
 {
-    use AddsNewPincodes;
+    use AddsNewPincodes, UsesStoreWords;
 
     private const FIELD_ORDER = ['states', 'cities', 'pincodes'];
 
@@ -126,7 +128,7 @@ final class SalesCoverage extends Component
             return null;
         }
 
-        session()->flash('success', 'Sales coverage saved.');
+        session()->flash('success', $this->words()->areas.' saved.');
 
         return $this->redirectRoute('seller.store.coverage', navigate: false);
     }
@@ -135,21 +137,25 @@ final class SalesCoverage extends Component
     {
         $pincodes = app(PincodeRepositoryContract::class);
         $store = $this->store();
+        $words = $this->words();
+        $cityTerm = trim($this->cityTerm);
+        $citySuggestions = mb_strlen($cityTerm) >= 2 ? $pincodes->suggestCities($cityTerm) : [];
 
         return view('seller-store::coverage', [
             'newPincode' => $this->pincodeToPlace(),
+            'title' => $words->areas,
             'allStates' => IndianStates::options(),
             'shopPincode' => (string) $store->pincode,
-            'stateOptions' => $pincodes->states(),
-            'citySuggestions' => mb_strlen(trim($this->cityTerm)) >= 2 ? $pincodes->suggestCities($this->cityTerm) : [],
+            'citySuggestions' => $citySuggestions,
+            'unknownCity' => mb_strlen($cityTerm) >= 2 && $citySuggestions === [] ? $cityTerm : null,
             'pincodeSuggestions' => mb_strlen(trim($this->pincodeTerm)) >= 3
                 ? $pincodes->suggest($this->pincodeTerm)->map(fn (PincodeCentroid $r): array => [
                     'pincode' => (string) $r->pincode, 'label' => $r->label(),
                 ])->all()
                 : [],
         ])->layoutData([
-            'pageTitle' => 'Sales coverage',
-            'breadcrumbs' => [['label' => 'My store'], ['label' => 'Sales coverage']],
+            'pageTitle' => $words->areas,
+            'breadcrumbs' => [['label' => 'My store'], ['label' => $words->areas]],
         ]);
     }
 
@@ -165,7 +171,7 @@ final class SalesCoverage extends Component
         $this->validateNamingFirstInvalid([
             'allIndia' => ['boolean'],
             'states' => ['array', 'max:36'],
-            'states.*' => ['string', Rule::in(app(PincodeRepositoryContract::class)->states())],
+            'states.*' => ['string', Rule::in(IndianStates::ALL)],
             'cities' => ['array', 'max:300'],
             'cities.*' => ['string', 'max:170'],
             'pincodes' => ['array', 'max:500'],

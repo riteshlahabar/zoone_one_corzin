@@ -36,7 +36,7 @@ final class StoreZoneForm extends StoreSettingsForm
 
         $form = FormConfig::make($this->words()->zone)
             ->subtitle(($this->sellsServices() ? 'Where your shop is on the map.' : 'How customers get their order, and where your shop is on the map.')
-                .' Where you sell is set on My store → Sales coverage.');
+                ." Where you sell is set on My store → {$this->words()->areas}.");
 
         // A service is booked, not delivered, so its store is not asked how.
         if (! $this->sellsServices()) {

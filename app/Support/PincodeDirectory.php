@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use LogicException;
+
 /**
  * Post-office rows in, one row per pincode out.
  *
  * The government directory lists every post office, so a pincode repeats with
  * different districts and points, some wrong. Per pincode:
- *   city and state  what most of its post offices say
+ *   state           what most of its post offices say
+ *   city            what most of its post offices in that state say
  *   location        the post office nearest the middle (median) of them, so
  *                   one wrong point does not move the pincode; null when no
  *                   office has a point inside India
@@ -68,12 +71,40 @@ final class PincodeDirectory
     public function rows(): iterable
     {
         foreach ($this->places as $pincode => $offices) {
-            arsort($offices);
-            [$state, $city] = explode('|', (string) array_key_first($offices), 2);
+            [$state, $city] = $this->placeOf($offices);
             [$lat, $lng] = $this->middle($this->points[$pincode] ?? '');
 
             yield ['pincode' => (string) $pincode, 'lat' => $lat, 'lng' => $lng, 'city' => $city, 'state' => $state];
         }
+    }
+
+    /**
+     * State first, then the city within it: on a state border the offices of
+     * one state may be split over more districts than those of the other.
+     *
+     * @param  array<string, int>  $offices  "State|City" => offices
+     * @return array{0: string, 1: string}
+     */
+    private function placeOf(array $offices): array
+    {
+        $states = [];
+
+        foreach ($offices as $place => $count) {
+            $state = strstr($place, '|', true);
+            $states[$state] = ($states[$state] ?? 0) + $count;
+        }
+
+        arsort($states);
+        arsort($offices);
+        $state = (string) array_key_first($states);
+
+        foreach (array_keys($offices) as $place) {
+            if (str_starts_with($place, $state.'|')) {
+                return [$state, substr($place, strlen($state) + 1)];
+            }
+        }
+
+        throw new LogicException("No city for {$state}.");
     }
 
     public function skipped(): int

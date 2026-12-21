@@ -27,6 +27,12 @@ enum BusinessType: string
         };
     }
 
+    /** What a person reads for where such a store sells (seller panel and admin). */
+    public function areasLabel(): string
+    {
+        return $this === self::Service ? 'Service Areas' : 'Delivery Areas';
+    }
+
     /** The listing kind this business type adds. */
     public function itemKind(): ItemKind
     {

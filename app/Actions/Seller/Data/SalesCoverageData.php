@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Seller\Data;
 
 /**
- * Where a store wants to sell, as picked on the Sales coverage screen.
+ * Where a store wants to sell, as picked on the Delivery Areas screen.
  *
  * No seller id here: the Action is handed the signed-in store, so a posted
  * payload cannot name someone else's coverage.
