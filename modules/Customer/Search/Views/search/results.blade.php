@@ -10,6 +10,7 @@
     <style>
         @include('customer::catalog.listing-css')
         @include('customer::store.store-card-css', ['scope' => '#catalog-listing'])
+        @include('customer::search.results-css')
         #catalog-listing .subcats a{white-space:nowrap;border:1px solid var(--line);border-radius:30px;padding:10px 17px;font-size:13px;font-weight:700;color:var(--muted);background:var(--white)}
         #catalog-listing .subcats a.active,#catalog-listing .subcats a:hover{background:var(--purple);color:var(--white);border-color:var(--purple)}
         #catalog-listing .hero-row h1{overflow-wrap:anywhere}
@@ -39,7 +40,7 @@
                                 Stores that sell to pincode {{ $searchedPincode }}, with their products, food and services.
                             @else
                                 From approved local stores
-                                {{ $locationLabel !== null ? 'that reach pincode '.$locationLabel : 'on '.\App\Support\BusinessName::current() }}.
+                                {{ $locationLabel !== null ? 'near pincode '.$locationLabel : 'on '.\App\Support\BusinessName::current() }}.
                             @endif
                         </p>
                     @else
@@ -68,12 +69,27 @@
                 @endforeach
             </nav>
 
-            @forelse ($results as $key => $rows)
+            @if ($askLocation)
+                <div class="near-ask" role="status">
+                    <p>Choose your location to see the nearest shops and services first.</p>
+                    <button type="button" class="btn primary"
+                        onclick="window.scrollTo({ top: 0, behavior: 'smooth' }); Livewire.dispatch('open-location-panel')">
+                        Choose location
+                    </button>
+                    <button type="button" class="btn light" onclick="window.zoUseMyLocation(this)">Use my current location</button>
+                </div>
+            @endif
+
+            @forelse ($results as $key => $found)
+                @php($rows = $found->rows)
                 <section class="search-group" wire:key="group-{{ $key }}">
                     <div class="results-top">
                         <div>
                             <h2>{{ $groups[$key] }}</h2>
                             <p>Showing {{ $rows->count() }} of {{ $rows->total() }}</p>
+                            @if ($found->partial)
+                                <p>Nothing here matches every word, so these are the closest.</p>
+                            @endif
                         </div>
                         @if ($group === '' && $rows->hasMorePages())
                             <a class="see-all" href="{{ route('customer.search', ['q' => $term, 'in' => $key]) }}">
@@ -85,13 +101,25 @@
                     @if ($key === 'store')
                         <div class="stores">
                             @foreach ($rows as $store)
-                                @include('customer::store.store-card', ['store' => $store])
+                                <div class="near-cell" wire:key="store-{{ $store->id }}">
+                                    @include('customer::search.near-note', ['found' => $found, 'id' => (int) $store->id])
+                                    @include('customer::store.store-card', ['store' => $store])
+                                </div>
+                            @endforeach
+                        </div>
+                    @elseif ($key === 'place')
+                        <div class="place-list">
+                            @foreach ($rows as $entry)
+                                @include('customer::place.entry-card', ['entry' => $entry])
                             @endforeach
                         </div>
                     @else
                         <div class="product-grid">
                             @foreach ($rows as $card)
-                                @include('customer::catalog.listing-card', ['card' => $card])
+                                <div class="near-cell" wire:key="item-{{ $card['id'] }}">
+                                    @include('customer::search.near-note', ['found' => $found, 'id' => $card['id']])
+                                    @include('customer::catalog.listing-card', ['card' => $card])
+                                </div>
                             @endforeach
                         </div>
                     @endif
@@ -110,11 +138,16 @@
                         Nothing matches &ldquo;{{ $term }}&rdquo;{{ $group === '' ? '' : ' in '.$groups[$group] }}.
                         Check the spelling or try a shorter word.
                     @endif
+                    @if ($searchedPincode === null && $group !== '')
+                        <a class="see-all" href="{{ route('customer.search', ['q' => $term]) }}">Search in everything</a>
+                    @endif
                     @if ($searchedPincode === null && $locationLabel !== null)
-                        Only stores that reach pincode {{ $locationLabel }} are searched; choose
+                        Products, food and services are only from stores that sell to pincode {{ $locationLabel }}; choose
                         &ldquo;Show everywhere&rdquo; in the location box at the top to search every store.
                     @endif
                 </div>
+
+                @include('customer::search.try-instead')
             @endforelse
         @endif
     </div>

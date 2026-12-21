@@ -24,6 +24,11 @@ final class ReviewBlockedException extends RuntimeException
         return new self('You have already reviewed this item from this order.');
     }
 
+    public static function everythingReviewed(): self
+    {
+        return new self('You have already reviewed this. Thank you.');
+    }
+
     public static function bookingNotReviewable(): self
     {
         return new self('That booking cannot be reviewed. Only completed bookings can be reviewed.');

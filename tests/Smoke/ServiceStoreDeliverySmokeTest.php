@@ -86,6 +86,21 @@ final class ServiceStoreDeliverySmokeTest extends TestCase
         $this->assertSame(['18.6000000', '73.9000000'], [$this->store->lat, $this->store->lng]);
     }
 
+    public function test_a_service_store_shows_no_delivery_wording(): void
+    {
+        $this->store->update(['delivery_type' => DeliveryType::Seller, 'delivery_fee_paise' => 0]);
+        $page = route('customer.store', ['id' => $this->store->id]);
+
+        $this->get($page)->assertOk()->assertSee('Seller delivers')->assertSee('Free Delivery');
+
+        $this->store->update(['category_id' => $this->root(BusinessType::Service->value)->id]);
+
+        foreach ([$page, route('customer.stores')] as $url) {
+            $this->get($url)->assertOk()->assertSee($this->store->store_name)
+                ->assertDontSee('Seller delivers')->assertDontSee('Free Delivery');
+        }
+    }
+
     public function test_all_three_business_types_are_offered_even_without_categories(): void
     {
         Category::query()->whereIn('business_type', ['food', 'service'])->update(['is_active' => false]);

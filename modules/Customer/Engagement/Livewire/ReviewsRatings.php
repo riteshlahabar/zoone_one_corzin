@@ -11,6 +11,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -33,6 +34,10 @@ final class ReviewsRatings extends Component
     use Concerns\OwnsTheAccount;
     use Concerns\WritesAReview;
     use WithPagination;
+
+    /** "Reviewed" on an order links here with ?order=<id>: only that order's reviews are listed. */
+    #[Url(as: 'order', except: '')]
+    public string $ofOrder = '';
 
     /** Pending lines shown before "show more" pages them. */
     private const PENDING_PER_PAGE = 5;
@@ -64,7 +69,10 @@ final class ReviewsRatings extends Component
 
     protected function baseQuery(): Builder
     {
-        return app(ReviewRepositoryContract::class)->historyQuery($this->customerId());
+        $order = filter_var($this->ofOrder, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return app(ReviewRepositoryContract::class)->historyQuery($this->customerId())
+            ->when($order !== false, fn (Builder $q) => $q->where('order_id', $order));
     }
 
     protected function searchColumn(): string
@@ -76,6 +84,7 @@ final class ReviewsRatings extends Component
     {
         return TableConfig::make('My reviews')
             ->columns([
+                Column::text('subject_label', 'Type'),
                 Column::text('item.name', 'Item'),
                 Column::text('seller.store_name', 'Store'),
                 Column::text('order.order_number', 'Order'),

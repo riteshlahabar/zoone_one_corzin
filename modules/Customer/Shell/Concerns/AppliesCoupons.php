@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Modules\Customer\Cart\Livewire\Concerns;
+namespace Modules\Customer\Shell\Concerns;
 
 use App\Actions\Coupon\ApplyCouponAction;
 use App\Actions\Coupon\RemoveCouponAction;
@@ -12,8 +12,9 @@ use App\Repositories\Contracts\CartRepositoryContract;
 use Modules\Customer\Shell\PendingCoupon;
 
 /**
- * The coupon box on each store's basket. A code is text, never money: the
- * discount is worked out on the server from the coupon row every render.
+ * The coupon box on each store's basket, on the cart and on checkout. A code
+ * is text, never money: the discount is worked out on the server from the
+ * coupon row every render.
  *
  * The cart id comes from the browser, so it goes through the customer-scoped
  * findForCustomer() first; the code is then looked up only in that basket's
@@ -29,7 +30,8 @@ trait AppliesCoupons
     public function applyCoupon(int $cartId): void
     {
         $field = "couponCodes.{$cartId}";
-        $code = strtoupper(trim((string) ($this->couponCodes[$cartId] ?? '')));
+        $typed = $this->couponCodes[$cartId] ?? '';
+        $code = is_string($typed) ? strtoupper(trim($typed)) : '';
         $this->resetValidation($field);
 
         $problem = match (true) {

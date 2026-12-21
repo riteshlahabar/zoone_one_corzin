@@ -27,8 +27,8 @@ use Livewire\Component;
  * recomputed from the catalog on each render, and the figure each order is
  * charged is recomputed again inside PlaceOrderAction from the line snapshots
  * it writes. The only values this component sends to the domain are cart ids
- * from the customer's own baskets, an address id and a fulfilment choice per
- * store, each resolved against the signed-in account first.
+ * from the customer's own baskets, an address id, and a fulfilment choice and
+ * coupon code per store, each resolved against the signed-in account first.
  *
  * It decides nothing either. Whether a store's order may be placed — store
  * open, basket buyable, its own minimum met, address serviceable — is
@@ -39,6 +39,7 @@ use Livewire\Component;
 #[Title('Checkout')]
 final class CheckoutPage extends Component
 {
+    use Concerns\ChangesCouponsAtCheckout;
     use Concerns\ChecksOutEveryBasket;
     use Concerns\ChoosesTheDeliveryAddress;
 
@@ -50,6 +51,7 @@ final class CheckoutPage extends Component
 
     public function mount(): void
     {
+        $this->applyPendingCoupons();
         $this->rememberFulfilments();
 
         $default = app(AddressRepositoryContract::class)
@@ -67,12 +69,15 @@ final class CheckoutPage extends Component
         $this->rememberFulfilments();
         $addresses = app(AddressRepositoryContract::class)
             ->allForCustomer($this->customerId());
+        $checkout = $this->checkoutStores();
+        $onlineAvailable = app(OnlinePayments::class)->canCollect($checkout['payable']);
 
         return view('customer::checkout.page', [
-            'checkout' => $this->checkoutStores(),
+            'checkout' => $checkout,
             'addresses' => $this->matchingAddresses($addresses),
             'addressCount' => $addresses->count(),
-            'onlineAvailable' => app(OnlinePayments::class)->available(),
+            'onlineAvailable' => $onlineAvailable,
+            'payOnline' => $onlineAvailable && $this->paymentMethod === PlaceOrderData::ONLINE,
             'simulated' => app(OnlinePayments::class)->isSimulated(),
         ]);
     }
@@ -95,6 +100,10 @@ final class CheckoutPage extends Component
             return;
         }
 
+        if ($this->hasUnappliedCode($baskets)) {
+            return;
+        }
+
         $needsAddress = $baskets->contains(fn (Cart $cart): bool => $this->deliveryTypeFor($cart) !== DeliveryType::Pickup);
         $address = $needsAddress ? $this->addressForOrder() : null;
 
@@ -103,7 +112,9 @@ final class CheckoutPage extends Component
         }
 
         $current = null;
-        $online = $this->paymentMethod === PlaceOrderData::ONLINE && app(OnlinePayments::class)->available();
+        // A coupon may leave nothing to collect online; those orders go as COD.
+        $online = $this->paymentMethod === PlaceOrderData::ONLINE
+            && app(OnlinePayments::class)->canCollect($this->checkoutStores()['payable']);
         // Requirement 7.3: every store order of this checkout shares one reference.
         $reference = strtoupper(Str::random(12));
 

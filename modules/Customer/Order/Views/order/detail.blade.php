@@ -34,6 +34,7 @@
                 @if ($order->canBePaidNow())
                     <a class="btn primary" href="{{ route('customer.pay', ['reference' => $order->checkout_reference]) }}" data-pay-link>Pay now</a>
                 @endif
+                @include('customer::engagement.rate-button', ['checklist' => $checklist, 'class' => 'btn light'])
                 <a class="btn light" href="{{ route('customer.order.tracking', ['id' => $order->id]) }}">Track order &rarr;</a>
                 @if (app(\App\Invoice\GstInvoice::class)->isAvailable($order))
                     <a class="btn light" href="{{ route('customer.order.invoice', ['id' => $order->id]) }}">Download invoice</a>
@@ -54,7 +55,7 @@
                 <p>
                     {{ $order->lines->count() }} {{ Str::plural('item', $order->lines->count()) }}
                     &middot; {{ $order->seller->store_name }}
-                    &middot; {{ $order->delivery_type->label() }}
+                    &middot; {{ $order->delivery_type->customerLabel() }}
                 </p>
             </div>
             <span class="state {{ $tone }}">&#9679; {{ $headline }}</span>

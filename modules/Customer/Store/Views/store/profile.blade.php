@@ -2,10 +2,7 @@
     `/stores/{id}` — one store's public profile.
 
     Content is the <main> of `zoone_one_vendor_store_profile.html` only; the
-    shell owns the header, footer and toast. The design's Reviews, Offers and
-    Services tabs, its rating/review stats and its Follow button are not here:
-    the domain has no reviews, offers or bookings table and inventing one would
-    be speculative code. What remains is the store's own record and its shelf.
+    shell owns the header, footer and toast. No Follow button here.
 --}}
 <main id="storeProfile" class="wrap">
     <div class="breadcrumb">
@@ -38,7 +35,7 @@
                 {{ $store->store_name }}
                 <span class="verified">&check; VERIFIED BY {{ mb_strtoupper(\App\Support\BusinessName::current()) }}</span>
             </h2>
-            <p>{{ $store->category?->name }} &middot; {{ $store->delivery_type->label() }}</p>
+            <p>{{ $store->category?->name }}@if ($takesOrders) &middot; {{ $store->delivery_type->customerLabel() }}@endif</p>
         </div>
 
         <div class="stats">
@@ -54,10 +51,12 @@
                 <b>{{ $store->minOrder()->format() }}</b>
                 <span>Minimum order</span>
             </div>
-            <div class="stat">
-                <b>{{ $store->deliveryFee()->isZero() ? 'Free' : $store->deliveryFee()->format() }}</b>
-                <span>Delivery</span>
-            </div>
+            @if ($takesOrders)
+                <div class="stat">
+                    <b>{{ \App\Support\DeliveryText::offer($store) }}</b>
+                    <span>{{ \App\Support\DeliveryText::pickupNote($store) ?? 'How you get it' }}</span>
+                </div>
+            @endif
             <div class="stat">
                 <b>~{{ $store->prep_minutes }} min</b>
                 <span>Prep time</span>
@@ -86,7 +85,9 @@
         </span>
         <span>&#8982; {{ $store->city }}, {{ $store->state }} {{ $store->pincode }}</span>
         <span>&#9711; Today: {{ $store->tradingHours()->todayLabel() }} IST</span>
-        <span>&#9635; <b>{{ $store->delivery_type->label() }}</b></span>
+        @if ($takesOrders)
+            <span>&#9635; <b>{{ $store->delivery_type->customerLabel() }}</b></span>
+        @endif
     </div>
 
     <div class="content-layout">
@@ -151,6 +152,8 @@
 
                     @include('customer::store.pager', ['paginator' => $shelf, 'noun' => 'item'])
                 </div>
+            @elseif ($tab === 'reviews')
+                @include('customer::store.reviews-tab')
             @else
                 <div class="tabcontent">
                     <div class="sectiontitle">
@@ -167,12 +170,14 @@
                             <b>Business category</b>
                             <span>{{ $store->category?->name }}</span>
                         </div>
+                        @if ($takesOrders)
+                            <div class="aboutbox">
+                                <b>How you get your order</b>
+                                <span>{{ $store->delivery_type->customerLabel() }}</span>
+                            </div>
+                        @endif
                         <div class="aboutbox">
-                            <b>How you get your order</b>
-                            <span>{{ $store->delivery_type->label() }}</span>
-                        </div>
-                        <div class="aboutbox">
-                            <b>Delivery area</b>
+                            <b>{{ $delivers ? 'Delivery area' : 'Service area' }}</b>
                             <span>{{ app(\App\Support\CoverageSummary::class)->for($store) }}</span>
                         </div>
                         <div class="aboutbox">
@@ -184,10 +189,11 @@
             @endif
         </section>
 
-        @include('customer::store.profile-sidebar', ['store' => $store, 'reach' => $reach])
+        @include('customer::store.profile-sidebar', ['store' => $store, 'reach' => $reach, 'delivers' => $delivers])
     </div>
 </main>
 
+@include('customer::catalog.reviews-styles')
 @push('styles')
     <style>
         /* Page CSS for /stores/{id}. Scoped to #storeProfile; shared

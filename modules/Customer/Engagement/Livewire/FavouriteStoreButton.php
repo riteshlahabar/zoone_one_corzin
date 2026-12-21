@@ -13,6 +13,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 
 /**
  * The heart on a store profile: add to / remove from Favourite Stores.
@@ -37,6 +38,8 @@ final class FavouriteStoreButton extends Component
         $customer = Auth::user();
 
         if ($customer === null || $customer->role !== UserRole::Customer) {
+            app(ReturnAfterSignIn::class)->rememberThisPage(route('customer.store', ['id' => $this->sellerId]));
+
             return $this->redirectRoute('customer.login');
         }
 

@@ -53,10 +53,16 @@
 
     @include('customer::layouts.partials.footer')
 
+    @include('customer::engagement.review-popup-mount')
+
     {{-- The shell owns the toast element; any page calls notify('…'). --}}
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="{{ $versioned('assets/customer/chrome.js') }}"></script>
+    {{-- What became of the purchase a sign-in just finished. --}}
+    @if ($signInNotice = session(\Modules\Customer\Shell\SignIn\ContinueAfterSignIn::NOTICE))
+        <script>window.notify({{ \Illuminate\Support\Js::from($signInNotice['message']) }});</script>
+    @endif
     {{-- Makes a large photo smaller before it is sent (customer returns). --}}
     <script src="{{ $versioned('assets/js/zooneone-picture-shrink.js') }}"></script>
     {{-- Pictures open in one popup on the page (links with data-viewer). --}}

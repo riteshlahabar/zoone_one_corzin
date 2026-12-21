@@ -9,11 +9,14 @@ use App\Enums\ReviewStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 /**
- * One rating and write-up left by a customer against one store.
+ * One rating and write-up left by a customer: of a product or a service, or —
+ * with no item — of the shop itself. One of order_id / booking_id is set.
  *
  * customer_id and seller_id are absent from $fillable on purpose. The customer
  * comes from the signed-in account and the seller is read off the order being
@@ -23,7 +26,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * order_id, booking_id and item_id are absent for the same reason:
  * SubmitReviewAction and SubmitBookingReviewAction resolve them through
  * findForCustomer(), which is what stops a posted id from reviewing an order
- * or booking the customer never placed. One of order_id / booking_id is set.
+ * or booking the customer never placed. store_review_key is ReviewWriter's.
  *
  * status, hide_reason and moderated_* are never fillable: ReviewWriter
  * sets the first status from the rating and only admin actions change it.
@@ -32,7 +35,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Review extends Model
 {
     /** What a review can be about, for the list filters; see about(). */
-    public const SUBJECTS = ['order' => 'Product orders', 'booking' => 'Service bookings'];
+    public const SUBJECTS = ['order' => 'Product orders', 'booking' => 'Service bookings', 'store' => 'Shops'];
 
     protected function casts(): array
     {
@@ -74,6 +77,28 @@ class Review extends Model
         return $this->belongsTo(User::class, 'moderated_by');
     }
 
+    /** The shop itself, not something bought from it. */
+    public function isOfShop(): bool
+    {
+        return $this->item_id === null;
+    }
+
+    /** `subject_label`, for the lists and their exports. */
+    protected function subjectLabel(): Attribute
+    {
+        return Attribute::get(fn (): string => match (true) {
+            $this->isOfShop() => 'Shop',
+            $this->booking_id !== null => 'Service',
+            default => 'Product',
+        });
+    }
+
+    /** The first name is all other customers see of a reviewer. */
+    public function reviewerName(): string
+    {
+        return Str::before(trim((string) $this->customer?->name), ' ') ?: 'Customer';
+    }
+
     /** What customers may see and what every public average counts. */
     #[Scope]
     protected function published(Builder $query): void
@@ -93,13 +118,14 @@ class Review extends Model
         $query->where('seller_id', $sellerId);
     }
 
-    /** 'order' or 'booking': what the review is about. Anything else changes nothing. */
+    /** A key of SUBJECTS: what the review is about. Anything else changes nothing. */
     #[Scope]
     protected function about(Builder $query, string $subject): void
     {
         match ($subject) {
-            'order' => $query->whereNull('reviews.booking_id'),
-            'booking' => $query->whereNotNull('reviews.booking_id'),
+            'order' => $query->whereNull('reviews.booking_id')->whereNotNull('reviews.item_id'),
+            'booking' => $query->whereNotNull('reviews.booking_id')->whereNotNull('reviews.item_id'),
+            'store' => $query->whereNull('reviews.item_id'),
             default => null,
         };
     }

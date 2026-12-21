@@ -12,6 +12,11 @@
     Menu items whose route is not registered yet are dropped rather than
     stubbed, exactly as the seller sidebar does.
 --}}
+@php
+    // Guests are asked to sign in first. A seller or admin gets no link: the
+    // customer area signs their panel session out.
+    $canHaveWishlist = auth()->guest() || auth()->user()->role === \App\Enums\UserRole::Customer;
+@endphp
 <div class="announcement">
     <div class="wrap">
         <span>Discover local businesses, everyday essentials and experiences.</span>
@@ -86,6 +91,16 @@
                     <small>Cart</small>
                 </a>
 
+                @if ($canHaveWishlist)
+                    <a class="iconbtn" href="{{ route('customer.account.wishlist') }}" aria-label="Wishlist">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 20.5 4.6 13a4.9 4.9 0 0 1 0-6.9 4.8 4.8 0 0 1 6.8 0l.6.6.6-.6a4.8 4.8 0 0 1 6.8 0 4.9 4.9 0 0 1 0 6.9z" />
+                        </svg>
+                        <small>Wishlist</small>
+                    </a>
+                @endif
+
                 @customer
                     <a class="iconbtn" href="{{ route('customer.orders') }}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -139,6 +154,9 @@
                     <div>
                         <h4>YOUR ACCOUNT</h4>
                         <a href="{{ route('customer.cart') }}">Shopping cart</a>
+                        @if ($canHaveWishlist)
+                            <a href="{{ route('customer.account.wishlist') }}">Wishlist</a>
+                        @endif
                         <a href="{{ route('customer.orders') }}">My orders</a>
                     </div>
                 </div>

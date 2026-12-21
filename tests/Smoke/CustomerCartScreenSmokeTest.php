@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Customer\Cart\Livewire\CartPage;
+use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 use ReflectionClass;
 use ReflectionProperty;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
@@ -70,7 +71,7 @@ final class CustomerCartScreenSmokeTest extends TestCase
 
     /**
      * Deliberately NOT actingAs: the redirect only works because
-     * EnsureCustomer can write `url.intended` to a live session, which is the
+     * EnsureCustomer can write the return page to a live session, which is the
      * exact thing a route outside the web group cannot do.
      */
     public function test_a_guest_is_sent_to_the_storefront_login_and_the_cart_is_remembered(): void
@@ -78,7 +79,7 @@ final class CustomerCartScreenSmokeTest extends TestCase
         $this->get(route('customer.cart'))
             ->assertRedirect(route('customer.login'));
 
-        $this->assertSame(route('customer.cart'), session('url.intended'));
+        $this->assertSame(route('customer.cart'), app(ReturnAfterSignIn::class)->take());
     }
 
     /** A seller account is not a customer account, whatever it is signed in as. */

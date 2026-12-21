@@ -9,6 +9,7 @@ use App\Livewire\Crud\Config\TableConfig;
 use App\Models\Order;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -26,6 +27,7 @@ use Livewire\WithPagination;
  * and a button that posts rows into other people's stores is not a feature.
  */
 #[Layout('customer::layouts.app')]
+#[On('purchase-reviewed')]
 #[Title('My Orders')]
 final class OrderHistory extends Component
 {

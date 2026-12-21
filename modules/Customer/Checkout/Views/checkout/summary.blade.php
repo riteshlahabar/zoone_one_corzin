@@ -50,23 +50,24 @@
         @endforeach
     </div>
 
+    @include('customer::shell.coupon-box')
+
     <div class="sumline">
         <span>Items</span>
         <strong>{{ $priced->itemsTotal->format() }}</strong>
     </div>
     <div class="sumline">
-        <span>{{ $type === \App\Enums\DeliveryType::Pickup ? 'Collection' : 'Delivery charges' }}</span>
-        <strong>{{ $priced->deliveryFee->isZero() ? 'Free' : $priced->deliveryFee->format() }}</strong>
+        <span>Delivery charges</span>
+        <strong>{{ \App\Support\DeliveryText::charge($type, $priced->deliveryFee) }}</strong>
     </div>
     @if ($coupon !== null)
-        <div class="sumline discount">
+        <div @class(['sumline', 'discount' => $coupon->applies()])>
             <span>Coupon {{ $coupon->coupon->code }}</span>
             <strong>{{ $coupon->applies() ? '− '.$discount->format() : 'Not applied' }}</strong>
         </div>
         @unless ($coupon->applies())
             <div class="blocked">
-                {{ $coupon->problem }} Remove it in your
-                <a href="{{ route('customer.cart') }}">basket</a> to order without it.
+                Coupon {{ $coupon->coupon->code }} does not apply to this order. Remove it above to order without it.
             </div>
         @endunless
     @endif

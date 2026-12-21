@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Models\Place;
+use App\Repositories\Concerns\MatchesSearchWords;
 use App\Repositories\Contracts\PlaceRepositoryContract;
 use App\Serviceability\AroundPincode;
-use App\Support\LikePattern;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 final class PlaceRepository implements PlaceRepositoryContract
 {
+    use MatchesSearchWords;
+
     /** What a card or page says about the category (Place::categoryLabel()). */
     private const CATEGORIES = ['category:id,name,slug,is_active', 'subcategory:id,name,parent_id,is_active'];
 
@@ -62,16 +65,11 @@ final class PlaceRepository implements PlaceRepositoryContract
             ->filter(fn (Place $p): bool => $around->covers($p->pincode, $around->distanceTo($p->lat, $p->lng)));
     }
 
-    /** Bound LIKE, wildcards escaped. A category's or active subcategory's name finds its places. */
+    /** Every word, anywhere. A category's or active subcategory's name finds its places. */
     private function search(Builder $query, string $term): void
     {
-        $query->where(function (Builder $q) use ($term): void {
-            foreach (self::SEARCHED as $column) {
-                $q->orWhere($column, 'like', LikePattern::contains($term));
-            }
-
-            $q->orWhereHas('category', fn (Builder $c) => $c->where('name', 'like', LikePattern::contains($term)))
-                ->orWhereHas('subcategory', fn (Builder $s) => $s->active()->where('name', 'like', LikePattern::contains($term)));
-        });
+        $this->whereEveryWord($query, $term, self::SEARCHED, fn (Builder $any, Closure $match) => $any
+            ->orWhereHas('category', fn (Builder $c) => $c->where(fn (Builder $name) => $match($name, 'name')))
+            ->orWhereHas('subcategory', fn (Builder $s) => $s->active()->where(fn (Builder $name) => $match($name, 'name'))));
     }
 }

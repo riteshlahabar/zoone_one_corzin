@@ -107,7 +107,7 @@
         @if ($hasDiscount)
             <tr><td>Coupon {{ $order->coupon_code }} (by the store)</td><td class="r">- {{ $rs((int) $order->discount_paise) }}</td></tr>
         @endif
-        <tr><td>Delivery</td><td class="r">{{ $rs((int) $order->delivery_fee_paise) }}</td></tr>
+        <tr><td>Delivery</td><td class="r">{{ \App\Support\DeliveryText::collected($order->delivery_type, $order->deliveryFee()) ?? $rs((int) $order->delivery_fee_paise) }}</td></tr>
         <tr class="grand"><td>Total paid</td><td class="r">{{ $rs((int) $order->grand_total_paise) }}</td></tr>
     </table>
 

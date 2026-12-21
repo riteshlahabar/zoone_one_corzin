@@ -100,6 +100,8 @@ final class CustomerServiceProvider extends ServiceProvider
         'customer.engagement.wishlist' => 'Modules\Customer\Engagement\Livewire\Wishlist',
         'customer.engagement.favourite-stores' => 'Modules\Customer\Engagement\Livewire\FavouriteStores',
         'customer.engagement.recently-viewed' => 'Modules\Customer\Engagement\Livewire\RecentlyViewed',
+        // Nested in the layout: the popup after an order arrives, and the form behind every Rate & Review button.
+        'customer.engagement.review-popup' => 'Modules\Customer\Engagement\Livewire\ReviewPopup',
         'customer.engagement.reviews-ratings' => 'Modules\Customer\Engagement\Livewire\ReviewsRatings',
 
         // Support — lane B

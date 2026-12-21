@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Modules\Customer\Search\Livewire\SearchResults;
+use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\TestCase;
 
@@ -126,17 +127,17 @@ final class CustomerSearchSmokeTest extends TestCase
         $this->search('rival')->assertDontSeeText('Rival Kettle')->assertDontSeeText('Rival Kitchen');
     }
 
-    public function test_the_chosen_location_narrows_items_and_stores(): void
+    public function test_the_chosen_location_narrows_items_and_marks_stores(): void
     {
         $this->seed(PincodeSeeder::class);
 
         $this->withSession([CustomerLocation::SESSION_KEY => '411001'])->search('kettle')->assertSeeText('Copper Kettle');
 
+        // Its items are not offered where it does not sell; the shop itself still shows, with its distance.
         $this->withSession([CustomerLocation::SESSION_KEY => '110001'])->search('kettle')
             ->assertDontSeeText('Copper Kettle')
-            ->assertSeeText('Only stores that reach pincode 110001 are searched');
-        $this->withSession([CustomerLocation::SESSION_KEY => '110001'])->search('smoke', 'store')
-            ->assertDontSeeText('Smoke Kitchen');
+            ->assertSeeText('Smoke Kitchen')
+            ->assertSeeText('Does not sell to pincode 110001');
     }
 
     public function test_wildcards_quotes_and_scripts_are_plain_text(): void
@@ -214,7 +215,7 @@ final class CustomerSearchSmokeTest extends TestCase
     {
         $page = Livewire::withQueryParams(['q' => 'kettle'])->test(SearchResults::class);
         $page->call('addToCart', $this->item->id)->assertRedirect(route('customer.login'));
-        $this->assertSame(route('customer.search', ['q' => 'kettle']), session('url.intended'));
+        $this->assertSame(route('customer.search', ['q' => 'kettle']), app(ReturnAfterSignIn::class)->take());
 
         $this->actingAs($this->customer);
         $page->call('addToCart', $this->item->id)->assertDispatched('catalog-notice');

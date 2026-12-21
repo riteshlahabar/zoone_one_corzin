@@ -10,7 +10,7 @@
 --}}
 @if ($paginator->hasPages())
     <nav class="pager" role="navigation" aria-label="{{ ucfirst($noun) }} pagination">
-        <button type="button" class="pagebtn" wire:click="previousPage" wire:loading.attr="disabled"
+        <button type="button" class="pagebtn" wire:click="previousPage('{{ $paginator->getPageName() }}')" wire:loading.attr="disabled"
             @disabled($paginator->onFirstPage())>
             &larr; Previous
         </button>
@@ -20,7 +20,7 @@
             &middot; {{ $paginator->total() }} {{ \Illuminate\Support\Str::plural($noun, $paginator->total()) }}
         </span>
 
-        <button type="button" class="pagebtn" wire:click="nextPage" wire:loading.attr="disabled"
+        <button type="button" class="pagebtn" wire:click="nextPage('{{ $paginator->getPageName() }}')" wire:loading.attr="disabled"
             @disabled(! $paginator->hasMorePages())>
             Next &rarr;
         </button>
