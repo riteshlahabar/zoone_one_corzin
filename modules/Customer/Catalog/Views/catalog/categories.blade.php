@@ -19,7 +19,8 @@
         @include('customer::catalog.categories-styles')
     @endpush
 
-    <section class="hero">
+    <section @class(['hero', 'has-page-banner' => $pageBanner])>
+        @includeWhen($pageBanner, 'customer::shell.page-banner')
         <div class="wrap">
             <div class="breadcrumb">
                 <a href="{{ route('customer.home') }}">Home</a> &nbsp;/&nbsp; All Categories
@@ -35,14 +36,16 @@
                     </p>
                 </div>
 
-                <div class="hero-art">
-                    <div class="artcopy">
-                        <small>ONE PLATFORM &middot; ENDLESS CHOICES</small>
-                        <h2>Your neighbourhood, connected.</h2>
-                        <p>Shop smarter. Discover more nearby.</p>
+                @unless ($pageBanner)
+                    <div class="hero-art">
+                        <div class="artcopy">
+                            <small>ONE PLATFORM &middot; ENDLESS CHOICES</small>
+                            <h2>Your neighbourhood, connected.</h2>
+                            <p>Shop smarter. Discover more nearby.</p>
+                        </div>
+                        <div class="articon" aria-hidden="true">&#8982;</div>
                     </div>
-                    <div class="articon" aria-hidden="true">&#8982;</div>
-                </div>
+                @endunless
             </div>
         </div>
     </section>

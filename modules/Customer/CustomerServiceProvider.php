@@ -16,6 +16,7 @@ use Modules\Customer\Home\Composers\HeroBannerComposer;
 use Modules\Customer\Http\Middleware\EnsureCustomer;
 use Modules\Customer\Http\Middleware\ShowMaintenancePage;
 use Modules\Customer\Search\Composers\SearchBoxComposer;
+use Modules\Customer\Shell\Composers\PageBannerComposer;
 use Modules\Customer\Shell\Composers\StorefrontChromeComposer;
 
 /**
@@ -134,6 +135,7 @@ final class CustomerServiceProvider extends ServiceProvider
         );
         View::composer('customer::layouts.partials.header', SearchBoxComposer::class);
         View::composer('customer::home._hero', HeroBannerComposer::class);
+        View::composer(array_keys(PageBannerComposer::VIEWS), PageBannerComposer::class);
     }
 
     private function registerMiddleware(Router $router): void

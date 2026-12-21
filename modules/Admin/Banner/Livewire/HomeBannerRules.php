@@ -65,7 +65,7 @@ final class HomeBannerRules
     }
 
     /** @return array<string, string> */
-    private static function imageMessages(string $key, string $which): array
+    public static function imageMessages(string $key, string $which): array
     {
         return [
             "form.{$key}.file" => 'The image did not upload. Choose the file again.',
