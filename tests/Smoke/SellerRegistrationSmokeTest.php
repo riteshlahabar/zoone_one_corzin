@@ -146,7 +146,8 @@ final class SellerRegistrationSmokeTest extends TestCase
             ->set('form.category_id', (string) $food->id)
             ->set('form.store_name', 'Sharma Kitchen')
             ->set('form.address_line', '12 Shivaji Road')
-            ->set('form.city', 'Pune')->set('form.state', 'Maharashtra')->set('form.pincode', '411001')
+            ->set('form.address_line_2', 'Kothrud')->set('form.city', 'Pune')
+            ->set('form.district', 'Pune')->set('form.state', 'Maharashtra')->set('form.pincode', '411001')
             ->call('submit')
             ->assertHasNoErrors();
 
@@ -155,7 +156,8 @@ final class SellerRegistrationSmokeTest extends TestCase
             ->set('form.category_id', (string) $this->registrationCategory->id)
             ->set('form.store_name', 'Sharma Kitchen')
             ->set('form.address_line', '1 MG Road')
-            ->set('form.city', 'Pune')->set('form.state', 'Maharashtra')->set('form.pincode', '411001')
+            ->set('form.address_line_2', 'Kothrud')->set('form.city', 'Pune')
+            ->set('form.district', 'Pune')->set('form.state', 'Maharashtra')->set('form.pincode', '411001')
             ->call('submit')
             ->assertHasNoErrors();
 
@@ -192,7 +194,8 @@ final class SellerRegistrationSmokeTest extends TestCase
             ->assertDontSee('Birthday cakes')
             ->set('form.store_name', 'Sharma Kitchen')
             ->set('form.address_line', '12 Shivaji Road')
-            ->set('form.city', 'Pune')->set('form.state', 'Maharashtra')->set('form.pincode', '411001')
+            ->set('form.address_line_2', 'Kothrud')->set('form.city', 'Pune')
+            ->set('form.district', 'Pune')->set('form.state', 'Maharashtra')->set('form.pincode', '411001')
             ->call('submit')
             ->assertHasNoErrors();
 

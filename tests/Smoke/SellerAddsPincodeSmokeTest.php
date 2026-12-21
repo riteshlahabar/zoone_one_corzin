@@ -188,7 +188,7 @@ final class SellerAddsPincodeSmokeTest extends TestCase
 
         $form = [
             'store_name' => 'Electronic City Shop', 'phone' => '9876543210', 'address_line' => '12 Hosur Road',
-            'city' => 'Bengaluru', 'state' => 'Karnataka', 'pincode' => self::NEW, ...$overrides,
+            'address_line_2' => 'Electronic City', 'city' => 'Bengaluru', 'district' => 'Bengaluru Urban', 'state' => 'Karnataka', 'pincode' => self::NEW, ...$overrides,
         ];
 
         foreach ($form as $field => $value) {

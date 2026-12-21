@@ -14,7 +14,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
 use Modules\Seller\Store\Livewire\StoreCreateForm;
-use Modules\Seller\Store\Livewire\StoreZoneForm;
+use Modules\Seller\Store\Livewire\StoreProfileForm;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\TestCase;
@@ -67,11 +67,11 @@ final class ServiceStoreDeliverySmokeTest extends TestCase
         $this->assertSame(DeliveryType::Pickup, Seller::query()->where('store_name', 'Second Store')->sole()->delivery_type);
     }
 
-    public function test_the_zone_screens_do_not_ask_a_service_store(): void
+    public function test_the_location_screens_do_not_ask_a_service_store(): void
     {
         $this->store->update(['category_id' => $this->root('service')->id, 'delivery_type' => DeliveryType::Pickup]);
 
-        Livewire::actingAs($this->owner)->test(StoreZoneForm::class)
+        Livewire::actingAs($this->owner)->test(StoreProfileForm::class)
             ->assertDontSee('Home delivery')
             ->set('form.offers_delivery', false)->set('form.offers_pickup', false)
             ->set('form.lat', '18.6')->call('submit')->assertHasNoErrors();
@@ -123,7 +123,8 @@ final class ServiceStoreDeliverySmokeTest extends TestCase
         return Livewire::actingAs($this->owner)->test(StoreCreateForm::class)
             ->set('form.business_type', $type)->set('form.category_id', (string) $category->id)
             ->set('form.store_name', 'Second Store')->set('form.phone', '9876543210')
-            ->set('form.address_line', '12 Shivaji Road')->set('form.city', 'Pune')
+            ->set('form.address_line', '12 Shivaji Road')->set('form.address_line_2', 'Kothrud')
+            ->set('form.city', 'Pune')->set('form.district', 'Pune')
             ->set('form.state', 'Maharashtra')->set('form.pincode', '411001');
     }
 

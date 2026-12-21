@@ -13,7 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
-use Modules\Seller\Account\Livewire\AccountProfileForm;
+use Modules\Seller\Account\Livewire\ChangePasswordForm;
 use Modules\Seller\Staff\Livewire\StaffForm;
 use Modules\Seller\Staff\Livewire\StaffList;
 use Modules\Seller\Store\Livewire\StoreProfileForm;
@@ -116,8 +116,8 @@ final class SellerStaffScreensSmokeTest extends TestCase
     {
         $user = $this->makeStaff([StaffPermission::Orders])->user;
 
-        Livewire::actingAs($user)->test(AccountProfileForm::class)
-            ->set('form.name', 'Someone else')->set('form.email', 'else@zooneone.test')
+        Livewire::actingAs($user)->test(ChangePasswordForm::class)
+            ->set('form.owner_name', 'Someone else')->set('form.owner_email', 'else@zooneone.test')
             ->set('form.current_password', 'password')->set('form.password', 'new-password')->set('form.password_confirmation', 'new-password')
             ->call('submit')->assertHasNoErrors();
 
@@ -126,14 +126,18 @@ final class SellerStaffScreensSmokeTest extends TestCase
         $this->assertTrue(Hash::check('new-password', $after->password));
     }
 
-    public function test_shop_settings_staff_cannot_change_the_licences(): void
+    public function test_shop_settings_staff_cannot_change_the_licences_or_the_owners_login(): void
     {
         $this->store->account->update(['gstin' => '27AAAAA0000A1Z5']);
 
         Livewire::actingAs($this->makeStaff([StaffPermission::Settings])->user)->test(StoreProfileForm::class)
-            ->assertDontSee('GSTIN')->set('form.gstin', '29BBBBB0000B1Z5')->call('submit')->assertHasNoErrors();
+            ->assertDontSee('GSTIN')->assertDontSee('Your login email')
+            ->set('form.gstin', '29BBBBB0000B1Z5')
+            ->set('form.owner_name', 'Taken over')->set('form.owner_email', 'taken-over@zooneone.test')
+            ->call('submit')->assertHasNoErrors();
 
         $this->assertSame('27AAAAA0000A1Z5', $this->store->account->fresh()->gstin);
+        $this->assertSame([$this->owner->name, $this->owner->email], [$this->owner->fresh()->name, $this->owner->fresh()->email]);
     }
 
     private function filledForm(): Testable
