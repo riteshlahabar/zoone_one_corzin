@@ -71,7 +71,7 @@
                 <x-map.google :pins="$nearbyMap['pins']" :centre="$nearbyMap['centre']" label="Map of places near you" />
                 <div class="map-reference-note">
                     @if ($locationLabel === null)
-                        Share your location or choose a pincode in the header, then explore a row.
+                        Explore any row now, or set your location in the header to see the nearest first.
                     @elseif ($nearbyMap['pins'] === [])
                         No places on the map yet.
                     @elseif ($nearbyMap['note'] !== null)
