@@ -41,7 +41,7 @@
         @include('customer::cart.line', ['line' => $line])
     @endforeach
 
-    @include('customer::cart.coupon')
+    @include('customer::shell.coupon-box')
 
     @php($discount = $coupon?->discount ?? \App\Support\Money::zero())
     <div class="vendorfoot">

@@ -72,6 +72,21 @@
     #checkout .blocked { background: rgba(214, 75, 75, .07); border: 1px solid rgba(214, 75, 75, .2); color: var(--red); border-radius: 11px; padding: 13px 15px; font-size: 13px; font-weight: 600; line-height: 1.6; margin: 0 0 16px }
     #checkout .blocked a { color: var(--red); text-decoration: underline }
 
+    @include('customer::shell.coupon-css')
+    /* The box at checkout's text sizes, with full-size touch targets. */
+    #checkout .couponbox { margin: 16px 0 4px; padding-top: 16px }
+    #checkout .couponfield { margin-bottom: 0 }
+    #checkout .couponfield label, #checkout .offershead { font-size: 13px }
+    #checkout .coupon input { height: 40px; font-size: 14px; box-shadow: none }
+    #checkout .coupon input::placeholder { text-transform: none }
+    #checkout .coupon button, #checkout .offer button { flex: none; min-height: 40px; font-size: 12px; padding: 0 16px; cursor: pointer }
+    #checkout .couponapplied, #checkout .offer { font-size: 13px }
+    #checkout .couponapplied > span, #checkout .offer > span { min-width: 0; overflow-wrap: anywhere }
+    #checkout .couponapplied em, #checkout .couponmsg { font-size: 12px }
+    #checkout .offer small { font-size: 11px }
+    #checkout .couponbox .actionlink { flex: none; border: 0; background: none; color: var(--red); font-size: 12px; font-weight: 700; min-height: 40px; padding: 0 6px; cursor: pointer }
+    #checkout .sumline.discount strong { color: var(--green) }
+
     /* --- The price aside -------------------------------------------- */
     #checkout .summary { position: sticky; top:var(--sticky-top) }
     #checkout .summary h2 { font-size: 19px; letter-spacing: -.4px; margin-bottom: 20px }
@@ -104,5 +119,6 @@
         #checkout .ckgrid { grid-template-columns: 1fr }
         #checkout .thumb { width: 52px; height: 52px }
         #checkout .total strong { font-size: 23px }
+        #checkout .coupon input { font-size: 16px }
     }
 </style>
