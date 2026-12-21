@@ -250,7 +250,7 @@ section{padding:68px 0}
     .head-actions .iconbtn{padding:4px 3px}
     .head{gap:8px}
 }
-@media(max-width:374px){
+@media(max-width:389px){
     .head{gap:6px}
     .locbtn{padding:7px 4px}
     .mobilemenu{padding:9px 7px}
