@@ -63,11 +63,11 @@ final class StoreListingCount
         return $waiting === 0 ? '' : " {$waiting} ".$this->noun($store, $waiting).($waiting === 1 ? ' is' : ' are')." waiting for ZooneOne's approval and will count once approved.";
     }
 
-    /** "products", "food items" or "services", for the messages. */
+    /** "products", "dishes" or "services", for the messages. */
     public function noun(Seller $store, int $count = 2): string
     {
         return match ($store->businessType()) {
-            BusinessType::Food => $count === 1 ? 'food item' : 'food items',
+            BusinessType::Food => $count === 1 ? 'dish' : 'dishes',
             BusinessType::Service => $count === 1 ? 'service' : 'services',
             default => $count === 1 ? 'product' : 'products',
         };

@@ -88,8 +88,8 @@ trait ImportsOwnItems
     protected function importMessages(): array
     {
         return [
-            'subcategory.required_without' => 'Every product row needs a subcategory: the name of a subcategory of your category (a variant row may leave it blank).',
-            'name.required_without' => 'Every product row needs a name (a variant row may leave it blank).',
+            'subcategory.required_without' => 'Every '.$this->words()->product.' row needs a subcategory: the name of a subcategory of your category (a variant row may leave it blank).',
+            'name.required_without' => 'Every '.$this->words()->product.' row needs a name (a variant row may leave it blank).',
             'variant_of.alpha_dash' => '"Variant of" must be the slug of one of your products, such as green-capsicum.',
             'slug.alpha_dash' => 'A slug may hold only letters, numbers and hyphens.',
             'unit_label.required' => 'Give the selling unit, such as "1 kg" or "500 ml".',
@@ -115,7 +115,7 @@ trait ImportsOwnItems
         $sent = count($this->importSent);
 
         return "{$written} ".str('row')->plural($written).' imported.'.($sent === 0 ? ''
-            : " {$sent} ".str('product')->plural($sent).($sent === 1 ? ' was' : ' were').' sent to ZooneOne for approval.');
+            : " {$sent} ".str($this->words()->product)->plural($sent).($sent === 1 ? ' was' : ' were').' sent to ZooneOne for approval.');
     }
 
     /** @param  list<array<string, mixed>>  $rows */

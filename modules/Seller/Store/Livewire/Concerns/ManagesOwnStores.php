@@ -11,6 +11,7 @@ use App\Models\SellerAccount;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\StoreListingCount;
 use Modules\Seller\Shell\CurrentStore;
+use Modules\Seller\Shell\StoreWords;
 
 /**
  * Store Management screens: only the signed-in account's own stores, and the
@@ -68,6 +69,7 @@ trait ManagesOwnStores
             'required' => $count->required(),
             'remaining' => $count->remaining($store),
             'noun' => $count->noun($store),
+            'addListing' => StoreWords::for($store)->addItem,
             // Read-only for sellers: set by ZooneOne (requirement 13).
             // Point 77: rate and source per marketplace category.
             'commission' => $rates === [] ? 'Not set' : collect($rates)

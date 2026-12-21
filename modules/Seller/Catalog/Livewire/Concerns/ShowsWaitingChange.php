@@ -36,8 +36,8 @@ trait ShowsWaitingChange
         }
 
         app(CancelItemChangeAction::class)->handle($this->itemId, (int) $this->store()->id)
-            ? session()->flash('success', 'Your changes were withdrawn. The product is as customers see it.')
-            : session()->flash('error', 'There is no change to withdraw any more. This is how the product stands now.');
+            ? session()->flash('success', "Your changes were withdrawn. The {$this->words()->product} is as customers see it.")
+            : session()->flash('error', "There is no change to withdraw any more. This is how the {$this->words()->product} stands now.");
 
         $this->redirectRoute('seller.item.edit', ['id' => $this->itemId], navigate: true);
     }

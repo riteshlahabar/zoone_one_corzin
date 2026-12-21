@@ -123,7 +123,7 @@
 
                     @unless ($ready)
                         <button type="button" class="btn btn-outline-primary btn-sm mb-3" wire:click="openStore({{ $store->id }}, 'add-listing')">
-                            <i class="fa-solid fa-plus me-1"></i> Add {{ ['food items' => 'Food Item', 'services' => 'Service'][$noun] ?? 'Product' }}
+                            <i class="fa-solid fa-plus me-1"></i> {{ $addListing }}
                         </button>
                     @endunless
 

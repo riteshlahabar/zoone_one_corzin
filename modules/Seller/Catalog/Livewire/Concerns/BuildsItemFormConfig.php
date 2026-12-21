@@ -81,14 +81,14 @@ trait BuildsItemFormConfig
         } elseif ($legacyVariants) {
             $config->section('Older sizes or packs', [
                 Field::view('variants', 'Other sizes or packs', 'seller-catalog::variants-field'),
-            ], 'Added before variable products existed. They keep selling as they are.', 'fa-solid fa-layer-group');
+            ], 'Added before variable '.str($words->product)->plural().' existed. They keep selling as they are.', 'fa-solid fa-layer-group');
         }
 
         $config
             ->section('Photos', [
-                Field::view('photos', $food ? 'Dish photos' : 'Product photos', 'seller-catalog::photos-field'),
+                Field::view('photos', ucfirst($words->product).' photos', 'seller-catalog::photos-field'),
             ], 'Up to 8 photos, JPG, PNG or WebP, 10 MB each. We reduce them automatically. The first photo is the main image.', 'fa-solid fa-images')
-            ->section('Product page', $this->productPageFields(),
+            ->section(ucfirst($words->product).' page', $this->productPageFields(),
                 'What customers read in the Description, Specifications and Delivery & Returns tabs.',
                 'fa-solid fa-file-lines')
             ->submitLabel($this->isEditing() ? 'Save '.$words->noun : 'Send for approval')

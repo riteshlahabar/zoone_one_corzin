@@ -17,7 +17,7 @@
     <div class="alert alert-light-secondary mb-0">Choose the subcategory first: its variation options are listed here.</div>
 @elseif ($axes->isEmpty())
     <div id="field-variations" class="alert alert-light-warning mb-0">
-        This subcategory has no variation options (such as size or colour) yet. Please contact ZooneOne, or make it a simple product.
+        This subcategory has no variation options (such as size or colour) yet. Please contact ZooneOne, or make it a {{ $food ? 'dish with one portion' : 'simple product' }}.
     </div>
 @else
     @error('newVariants')<div class="alert alert-light-danger py-2" data-crud-field="newVariants">{{ $message }}</div>@enderror
@@ -69,6 +69,6 @@
         <i class="fa-solid fa-plus me-1"></i> Add a variation
     </button>
     <small class="form-text f-light d-block mt-1">
-        {{ $food ? 'Add each portion you serve, such as Half and Full, with its own price.' : 'Add only the combinations you sell.' }} Photos are optional: up to {{ \App\Actions\Catalog\SaveItemPhotosAction::MAX }} for each, JPG, PNG or WebP, 10 MB each. A variation without photos shows the product photos.
+        {{ $food ? 'Add each portion you serve, such as Half and Full, with its own price.' : 'Add only the combinations you sell.' }} Photos are optional: up to {{ \App\Actions\Catalog\SaveItemPhotosAction::MAX }} for each, JPG, PNG or WebP, 10 MB each. A variation without photos shows the {{ $this->words()->product }} photos.
     </small>
 @endif
