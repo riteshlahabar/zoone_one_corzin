@@ -18,8 +18,14 @@
         </p>
     </div>
 
+    {{-- Leaving a changed IFSC box looks the code up. It is put in capitals here first, so the
+         reply never rewrites a box the seller has gone back to. --}}
     {{-- Leaving a box while messages show drops those now corrected; not while a save is running. --}}
     <form wire:submit="submit" novalidate autocomplete="off" x-data
+        x-on:change="if ($event.target.id === 'field-ifsc') {
+            $wire.set('form.ifsc', $event.target.value.replace(/\s+/g, '').toUpperCase(), false);
+            $wire.lookUpIfsc();
+        }"
         x-on:change.debounce.300ms="$el.querySelector('[data-crud-error]') && ! $el.querySelector('[type=submit]').disabled && $wire.recheck()">
         <div class="card-body">
             @if ($account !== null)
@@ -33,6 +39,16 @@
                 <div class="row g-3">
                     @foreach ($section['fields'] as $field)
                         @include('crud.form-field', ['field' => $field])
+
+                        @if ($field->key === 'ifsc')
+                            <div class="col-md-6 d-flex align-items-center" role="status" data-ifsc-note>
+                                <span wire:loading wire:target="lookUpIfsc">
+                                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                    Looking up the bank and branch…
+                                </span>
+                                <span wire:loading.remove wire:target="lookUpIfsc">{{ $ifscNote }}</span>
+                            </div>
+                        @endif
                     @endforeach
                 </div>
             @endforeach
