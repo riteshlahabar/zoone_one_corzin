@@ -10,6 +10,7 @@ use App\Livewire\Crud\Config\Field;
 use App\Models\CartLine;
 use App\Models\Item;
 use App\Support\Money;
+use App\Support\SellerItemKinds;
 use Illuminate\Validation\Rule;
 
 /**
@@ -116,6 +117,6 @@ trait HandlesItemExtras
     /** The Food form (decision #58): the store's business type decides it. */
     public function foodForm(): bool
     {
-        return $this->store()->loadMissing('category.parent')->businessType() === BusinessType::Food;
+        return SellerItemKinds::type($this->store()) === BusinessType::Food;
     }
 }

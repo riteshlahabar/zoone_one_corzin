@@ -74,7 +74,7 @@ final class SellerBookingSmokeTest extends TestCase
         $this->assertNotContains('Services', $labelsFor(BusinessType::Product));
     }
 
-    /** Detail and enquiry screens keep the Services menu open (data-zo-active). */
+    /** Detail and enquiry screens keep the Bookings menu open (data-zo-active). */
     public function test_detail_screens_keep_the_bookings_menu_open(): void
     {
         $booking = $this->placeBooking('09:00');
@@ -82,11 +82,11 @@ final class SellerBookingSmokeTest extends TestCase
         $this->actingAs($this->owner);
 
         $show = $this->get(route('seller.booking.show', ['id' => $booking->id]))->getContent();
-        $this->assertTrue($this->sidebarMarksActive($show, 'Services'));
+        $this->assertFalse($this->sidebarMarksActive($show, 'Services'));
         $this->assertTrue($this->sidebarMarksActive($show, 'Bookings'));
 
         $reply = $this->get(route('seller.enquiry.show', ['id' => $enquiry->id]))->getContent();
-        $this->assertTrue($this->sidebarMarksActive($reply, 'Services'));
+        $this->assertTrue($this->sidebarMarksActive($reply, 'Bookings'));
         $this->assertTrue($this->sidebarMarksActive($reply, 'Enquiries'));
     }
 

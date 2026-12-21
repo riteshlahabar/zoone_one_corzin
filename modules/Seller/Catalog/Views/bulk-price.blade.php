@@ -25,7 +25,7 @@
                 <div class="col-md-8 d-flex gap-2 align-items-end h-100 pt-md-4">
                     <button type="button" class="btn btn-primary" wire:click="applyBulkPrice"
                         wire:loading.attr="disabled">
-                        Reprice {{ $this->selectedCount() }} {{ Str::plural('item', $this->selectedCount()) }}
+                        Reprice {{ $this->selectedCount() }} {{ Str::plural($this->words()->noun, $this->selectedCount()) }}
                     </button>
                     <button type="button" class="btn btn-light" wire:click="closePricePanel">Cancel</button>
                 </div>

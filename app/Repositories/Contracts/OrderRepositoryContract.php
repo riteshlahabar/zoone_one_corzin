@@ -107,6 +107,9 @@ interface OrderRepositoryContract
     /** Orders waiting on this store's decision — the seller sidebar badge. */
     public function awaitingSellerCount(int $sellerId): int;
 
+    /** Whether this store has ever had an order, whatever became of it. */
+    public function existsForSeller(int $sellerId): bool;
+
     /** Accepted through dispatched: what the store still owes a customer. */
     public function liveCountForSeller(int $sellerId): int;
 

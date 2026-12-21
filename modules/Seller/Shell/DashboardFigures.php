@@ -9,7 +9,9 @@ use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Support\EarningsTotals;
 use App\Support\IstDate;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as BaseCollection;
 
 /**
  * Every number and list the seller dashboard shows, each read from a
@@ -30,7 +32,7 @@ final class DashboardFigures
 
     public const LOW_STOCK_SHOWN = 6;
 
-    public const RECENT_ORDERS_SHOWN = 5;
+    public const RECENT_SHOWN = 5;
 
     public function __construct(
         private readonly OrderRepositoryContract $orders,
@@ -45,15 +47,31 @@ final class DashboardFigures
      */
     public function live(int $sellerId): array
     {
-        $start = IstDate::today();
-        $end = $start->endOfDay();
+        [$start, $end] = $this->today();
 
         return [
             'waiting' => $this->orders->awaitingSellerCount($sellerId),
             'inProgress' => $this->orders->liveCountForSeller($sellerId),
             'todayOrders' => $this->orders->placedCountForSeller($sellerId, $start, $end),
-            'today' => $this->orders->earningsTotals($sellerId, $start, $end)
-                ->plus($this->bookings->earningsTotals($sellerId, $start, $end)),
+            'today' => $this->earned($sellerId, $start, $end),
+        ];
+    }
+
+    /**
+     * The same four tiles for a store that takes bookings.
+     *
+     * @return array{waiting: int, inProgress: int, todayBookings: int, today: EarningsTotals}
+     */
+    public function liveBookings(int $sellerId): array
+    {
+        [$start, $end] = $this->today();
+        $counts = $this->bookings->sellerCounts($sellerId);
+
+        return [
+            'waiting' => $counts['incoming'],
+            'inProgress' => $counts['upcoming'] + $counts['active'],
+            'todayBookings' => $this->bookings->appointmentCountForSeller($sellerId, $start, $end),
+            'today' => $this->earned($sellerId, $start, $end),
         ];
     }
 
@@ -62,8 +80,7 @@ final class DashboardFigures
     {
         $start = IstDate::today()->startOfMonth();
 
-        return $this->orders->earningsTotals($sellerId, $start, $start->endOfMonth())
-            ->plus($this->bookings->earningsTotals($sellerId, $start, $start->endOfMonth()));
+        return $this->earned($sellerId, $start, $start->endOfMonth());
     }
 
     /** @return array{onSale: int, catalogSize: int} */
@@ -77,11 +94,31 @@ final class DashboardFigures
 
     public function recentOrders(int $sellerId): Collection
     {
-        return $this->orders->recentForSeller($sellerId, self::RECENT_ORDERS_SHOWN);
+        return $this->orders->recentForSeller($sellerId, self::RECENT_SHOWN);
+    }
+
+    public function recentBookings(int $sellerId): BaseCollection
+    {
+        return $this->bookings->recentForSeller($sellerId, self::RECENT_SHOWN);
     }
 
     public function lowStock(int $sellerId): Collection
     {
         return $this->items->lowStockForSeller($sellerId, self::LOW_STOCK_AT, self::LOW_STOCK_SHOWN);
+    }
+
+    /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
+    private function today(): array
+    {
+        $start = IstDate::today();
+
+        return [$start, $start->endOfDay()];
+    }
+
+    /** Delivered orders and completed bookings of one window, together. */
+    private function earned(int $sellerId, CarbonImmutable $from, CarbonImmutable $to): EarningsTotals
+    {
+        return $this->orders->earningsTotals($sellerId, $from, $to)
+            ->plus($this->bookings->earningsTotals($sellerId, $from, $to));
     }
 }

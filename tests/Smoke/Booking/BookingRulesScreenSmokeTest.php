@@ -57,7 +57,7 @@ final class BookingRulesScreenSmokeTest extends TestCase
         ]);
 
         $children = collect(app(SellerMenu::class)->for($this->store->fresh(), mayTrade: true))
-            ->firstWhere('label', 'Services')['children'];
+            ->firstWhere('label', 'Bookings')['children'];
         $this->assertContains('Booking rules', array_column($children, 'label'));
     }
 

@@ -37,7 +37,7 @@ final class ItemList extends OwnCatalogTable
 
     protected function breadcrumb(): string
     {
-        return $this->listsProductsOnly() ? 'All products' : 'All items';
+        return $this->listsProductsOnly() ? 'All products' : $this->words()->allItems;
     }
 
     /**
@@ -56,11 +56,13 @@ final class ItemList extends OwnCatalogTable
 
     protected function catalogConfig(): TableConfig
     {
-        return TableConfig::make($this->listsProductsOnly() ? 'My products' : 'My catalog')
+        $words = $this->words();
+
+        return TableConfig::make($this->listsProductsOnly() ? 'My products' : $words->listTitle)
             ->columns([
                 Column::view('image_path', 'Image', 'crud.item-thumb')->notExportable(),
-                Column::text('name', 'Item')->clamp()->sortable()->searchable(),
-                Column::text('sku', 'SKU')->under('name', 'SKU')->searchable(),
+                Column::text('name', ucfirst($words->noun))->clamp()->sortable()->searchable(),
+                $this->skuColumn(),
                 Column::text('category.name', 'Subcategory')->under('name')->searchable(),
                 Column::text('unit_label', 'Unit')->under('price_paise', 'per'),
                 Column::money('price_paise', 'Price')->sortable(),
@@ -71,8 +73,7 @@ final class ItemList extends OwnCatalogTable
                 Column::text('rejection_reason', 'Reason from ZooneOne')->exportOnly(),
                 // On screen a product shows the stock of all its options; in the
                 // file every option has its own row, so each carries its own.
-                Column::number('stock_total', 'Qty')->sortable()->notExportable(),
-                Column::boolean('has_stock', 'In stock')->under('stock_total', 'In stock:')->sortable()->notExportable(),
+                ...$this->stockColumns(),
                 Column::number('stock_qty', 'Qty')->exportOnly(),
                 Column::boolean('is_in_stock', 'In stock')->exportOnly(),
                 Column::view('is_stock_blocked', 'ZooneOne', 'seller-catalog::withdrawn-cell')->under('status')->sortable()->notExportable(),
@@ -95,40 +96,55 @@ final class ItemList extends OwnCatalogTable
                 Filter::select('category_id', 'Subcategory', $this->categoryOptions())->searchable('subcategory'),
                 Filter::select('availability', 'Availability', [
                     'sellable' => 'On sale now',
-                    'out' => 'Out of stock',
+                    'out' => ucfirst($words->unavailable),
                     'withdrawn' => 'Withdrawn by ZooneOne',
                 ])->custom(),
                 Filter::dateRange('created_at', 'Added'),
             ])
             ->rowActions([
                 RowAction::edit(),
-                RowAction::make('stock', 'In stock / out of stock')->icon('package')->variant('secondary'),
+                RowAction::make('stock', ucfirst($words->available).' / '.$words->unavailable)->icon('package')->variant('secondary'),
                 RowAction::delete()->confirm(
-                    'Delete this item permanently?',
+                    "Delete this {$words->noun} permanently?",
                     'Only possible if it was never ordered or booked. It is removed from carts and its photos are deleted.',
                     'Delete',
                 ),
             ])
             ->bulkActions([
                 BulkAction::make('price', 'Change price')->icon('percent')->variant('primary'),
-                BulkAction::make('in-stock', 'Mark in stock')->icon('check-circle')->variant('success'),
-                BulkAction::make('out-of-stock', 'Mark out of stock')
-                    ->icon('slash')->variant('warning')
-                    ->confirm(
-                        'Mark the selected items out of stock?',
-                        'They stop selling immediately. You can put them back at any time.',
-                        'Mark out of stock',
-                    ),
+                ...$this->availabilityActions(),
             ])
             ->bulkView('seller-catalog::bulk-price')
             ->defaultSort('created_at', 'desc')
-            ->searchPlaceholder('Item, SKU or subcategory…')
-            ->emptyMessage('Your catalog is empty. Add an item, or import a file.')
+            ->searchPlaceholder(ucfirst($words->noun).($words->countsStock ? ', SKU' : '').' or subcategory…')
+            ->emptyMessage($words->emptyList)
             ->createButton(...$this->createButton())
             ->exportAs('my-catalog')
             ->importable(...$this->itemImportColumns())
             ->importSample(fn (): array => $this->ownItemSample())
             ->importNotes(self::SAMPLE_NOTES);
+    }
+
+    /**
+     * On screen only: the file keeps the stock columns the import reads.
+     *
+     * @return list<Column>
+     */
+    private function stockColumns(): array
+    {
+        $available = Column::boolean('has_stock', ucfirst($this->words()->available))->sortable()->notExportable();
+
+        return $this->words()->countsStock
+            ? [Column::number('stock_total', 'Qty')->sortable()->notExportable(), $available->under('stock_total', 'In stock:')]
+            : [$available];
+    }
+
+    /** A dish has no SKU, so it only keeps its place in the file. */
+    private function skuColumn(): Column
+    {
+        $sku = Column::text('sku', 'SKU');
+
+        return $this->words()->countsStock ? $sku->under('name', 'SKU')->searchable() : $sku->exportOnly();
     }
 
     /** The kit's table, with the plan notice above it while publishing is gated. */
@@ -182,7 +198,7 @@ final class ItemList extends OwnCatalogTable
         $item = $this->ownItem($id);
 
         if ($item === null) {
-            session()->flash('error', 'That item is not in your catalog.');
+            session()->flash('error', "That {$this->words()->noun} is not {$this->words()->inCatalog}.");
 
             return;
         }
@@ -211,7 +227,7 @@ final class ItemList extends OwnCatalogTable
 
         return SellerItemKinds::allows($store, ItemKind::Service)
             ? ['Add service', 'seller.service.create']
-            : ['Add item', 'seller.item.create'];
+            : [$this->words()->addItem, 'seller.item.create'];
     }
 
     /** @return array<int|string, string> */

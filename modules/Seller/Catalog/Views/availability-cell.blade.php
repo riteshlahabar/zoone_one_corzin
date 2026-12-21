@@ -4,6 +4,7 @@
     <span class="badge badge-light-success">On sale</span>
 @else
     <span class="badge badge-light-{{ $row->is_stock_blocked ? 'danger' : 'warning' }}">
-        {{ $row->offSaleReason() }}
+        {{-- Food has no stock to be out of: its word is "Not available". --}}
+        {{ $row->is_stock_blocked || ! $row->status->canSell() ? $row->offSaleReason() : ucfirst($this->words()->unavailable) }}
     </span>
 @endif

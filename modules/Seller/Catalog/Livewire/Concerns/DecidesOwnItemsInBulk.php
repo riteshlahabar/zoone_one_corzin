@@ -6,6 +6,7 @@ namespace Modules\Seller\Catalog\Livewire\Concerns;
 
 use App\Actions\Catalog\AdjustItemPricesAction;
 use App\Actions\Catalog\SetItemsStockAction;
+use App\Livewire\Crud\Config\BulkAction;
 use InvalidArgumentException;
 
 /**
@@ -28,6 +29,23 @@ trait DecidesOwnItemsInBulk
     public string $pricePercent = '';
 
     public bool $showPricePanel = false;
+
+    /** @return list<BulkAction> */
+    private function availabilityActions(): array
+    {
+        $words = $this->words();
+
+        return [
+            BulkAction::make('in-stock', 'Mark '.$words->available)->icon('check-circle')->variant('success'),
+            BulkAction::make('out-of-stock', 'Mark '.$words->unavailable)
+                ->icon('slash')->variant('warning')
+                ->confirm(
+                    'Mark the selected '.str($words->noun)->plural()." {$words->unavailable}?",
+                    'They stop selling immediately. You can put them back at any time.',
+                    'Mark '.$words->unavailable,
+                ),
+        ];
+    }
 
     /** @param  list<int>  $ids */
     protected function handleBulkAction(string $key, array $ids): void
@@ -86,7 +104,7 @@ trait DecidesOwnItemsInBulk
             'success',
             $changed === 0
                 ? 'No price moved — the change rounded to nothing on every ticked row.'
-                : $changed.' '.str('item')->plural($changed).' repriced by '.$this->pricePercent.'%.',
+                : $changed.' '.str($this->words()->noun)->plural($changed).' repriced by '.$this->pricePercent.'%.',
         );
 
         $this->closePricePanel();
@@ -104,15 +122,14 @@ trait DecidesOwnItemsInBulk
     private function setStock(array $ids, bool $inStock): void
     {
         $changed = app(SetItemsStockAction::class)->handle($this->ownedIds($ids), $inStock);
+        $words = $this->words();
+        $state = $inStock ? $words->available : $words->unavailable;
 
         session()->flash(
             $changed > 0 ? 'success' : 'error',
-            match (true) {
-                $changed === 0 && $inStock => 'Those items were already in stock.',
-                $changed === 0 => 'Those items were already out of stock.',
-                $inStock => $changed.' '.str('item')->plural($changed).' marked in stock.',
-                default => $changed.' '.str('item')->plural($changed).' marked out of stock.',
-            },
+            $changed === 0
+                ? 'Those '.str($words->noun)->plural()." were already {$state}."
+                : $changed.' '.str($words->noun)->plural($changed)." marked {$state}.",
         );
 
         $this->clearSelection();

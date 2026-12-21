@@ -8,9 +8,9 @@
             <p class="f-light mb-0">
                 @if ($variable)
                     Each variation is one combination of {{ $axes->pluck('name')->implode(', ') ?: 'options' }},
-                    with its own price, stock, SKU and optional photos.
+                    with its own {{ $food ? 'price' : 'price, stock, SKU' }} and optional photos.
                 @else
-                    Added before variable products existed. Each has its own price and stock.
+                    Added before variable {{ $food ? 'dishes' : 'products' }} existed. Each has its own price{{ $food ? '' : ' and stock' }}.
                 @endif
             </p>
         </div>
@@ -27,8 +27,8 @@
         @endif
 
         @if ($approved)
-            <p class="f-light f-12">Customers already see this product. A new variation, or a change to the options, SKU or photos of one, goes to ZooneOne for approval.
-                Price, stock and removing a variation change at once.</p>
+            <p class="f-light f-12">Customers already see this {{ $words->product }}. A new variation, or a change to the options{{ $food ? '' : ', SKU' }} or photos of one, goes to ZooneOne for approval.
+                {{ $food ? 'Price, availability' : 'Price, stock' }} and removing a variation change at once.</p>
         @endif
 
         @if ($variable && $axes->isEmpty())
@@ -112,7 +112,7 @@
                         </tr>
                     @empty
                         @if ($variable && $waiting === [])
-                            <tr><td colspan="{{ $food ? 6 : 8 }}" class="text-center f-light">No variations yet. Customers can buy this product once it has one.</td></tr>
+                            <tr><td colspan="{{ $food ? 6 : 8 }}" class="text-center f-light">No variations yet. Customers can buy this {{ $words->product }} once it has one.</td></tr>
                         @endif
                     @endforelse
                     @foreach ($waiting as $entry)

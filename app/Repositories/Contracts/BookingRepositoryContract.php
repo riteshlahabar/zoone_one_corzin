@@ -43,6 +43,20 @@ interface BookingRepositoryContract
     public function sellerCounts(int $sellerId): array;
 
     /**
+     * This store's latest bookings, newest first, with what a list row shows —
+     * the seller dashboard's recent-bookings card.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function recentForSeller(int $sellerId, int $limit = 5): Collection;
+
+    /**
+     * Appointments of this store that start inside one window (IST wall clock,
+     * like starts_at), leaving out declined, cancelled and unpaid ones.
+     */
+    public function appointmentCountForSeller(int $sellerId, \DateTimeInterface $from, \DateTimeInterface $to): int;
+
+    /**
      * What one store's completed bookings earned, by completed_at (IST
      * wall-clock, like delivered_at). Read from the snapshot columns written
      * on completion, never recomputed.

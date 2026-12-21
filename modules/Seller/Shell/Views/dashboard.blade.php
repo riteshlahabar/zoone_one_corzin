@@ -9,7 +9,7 @@
             <i class="fa-solid fa-eye-slash fs-5 text-danger" aria-hidden="true"></i>
             <div class="flex-grow-1">
                 <p class="mb-0 f-w-600">Your store is hidden from customers.</p>
-                <p class="mb-0 f-light">Your subscription plan has expired or was never started, so your store, products and services are not shown and cannot take orders.</p>
+                <p class="mb-0 f-light">Your subscription plan has expired or was never started, so your store, products and services are not shown and cannot take {{ $words->orders }}.</p>
             </div>
             <a href="{{ route('seller.subscription.index') }}" class="btn btn-danger btn-sm" wire:navigate>Choose a plan</a>
         </div>
@@ -62,18 +62,11 @@
                 </p>
             </div>
             <div class="d-flex flex-wrap gap-2">
-                <a href="{{ route('seller.item.create') }}" class="btn bg-white text-primary f-w-600" wire:navigate>
-                    <i class="fa-solid fa-plus me-1" aria-hidden="true"></i> Add item
-                </a>
-                <a href="{{ route('seller.order.incoming') }}" class="btn btn-outline-light" wire:navigate>
-                    <i class="fa-solid fa-inbox me-1" aria-hidden="true"></i> Incoming orders
-                </a>
-                <a href="{{ route('seller.item.stock') }}" class="btn btn-outline-light" wire:navigate>
-                    <i class="fa-solid fa-boxes-stacked me-1" aria-hidden="true"></i> Stock &amp; price
-                </a>
-                <a href="{{ route('seller.store.timings') }}" class="btn btn-outline-light" wire:navigate>
-                    <i class="fa-solid fa-clock me-1" aria-hidden="true"></i> Store timings
-                </a>
+                @foreach ($layout->buttons as $button)
+                    <a href="{{ route($button['route']) }}" class="btn {{ $loop->first ? 'bg-white text-primary f-w-600' : 'btn-outline-light' }}" wire:navigate>
+                        <i class="fa-solid {{ $button['icon'] }} me-1" aria-hidden="true"></i> {{ $button['label'] }}
+                    </a>
+                @endforeach
             </div>
         </div>
     </div>
@@ -84,27 +77,30 @@
         {{-- Live, not a read-out: the shutter owns the trading state it shows. --}}
         @livewire('seller.store.shutter')
         <x-panel.stat-card label="Earned this month" :value="$month->net->format()"
-            :hint="$month->countLabel(' · '.IstDate::now()->format('F Y'))"
+            :hint="$month->countLabel(' · '.IstDate::now()->format('F Y'), $layout->takesBookings)"
             icon="fa-wallet"
             tone="success"
             :href="route('seller.payout.index')" />
         <x-panel.stat-card label="On sale now" :value="$onSale"
-            :hint="'of '.$catalogSize.' '.Str::plural('item', $catalogSize).' in your catalog'"
+            :hint="'of '.$catalogSize.' '.Str::plural($words->noun, $catalogSize).' '.$words->inCatalog"
             icon="fa-tags"
             tone="info"
-            :href="route('seller.item.index')" />
-        <x-panel.stat-card label="Minimum order" :value="$minOrder->format()"
-            :hint="$seller->min_order_paise === null ? 'No minimum' : 'Set by your store'"
-            icon="fa-cart-shopping"
-            tone="secondary" />
+            :href="route($layout->listRoute)" />
+        {{-- A booking has no minimum order. --}}
+        @unless ($layout->takesBookings)
+            <x-panel.stat-card label="Minimum order" :value="$minOrder->format()"
+                :hint="$seller->min_order_paise === null ? 'No minimum' : 'Set by your store'"
+                icon="fa-cart-shopping"
+                tone="secondary" />
+        @endunless
     </div>
 
     <div class="row">
         <div class="col-12 col-xl-8">
-            @include('seller-shell::partials.recent-orders')
+            @include($layout->takesBookings ? 'seller-shell::partials.recent-bookings' : 'seller-shell::partials.recent-orders')
         </div>
         <div class="col-12 col-xl-4">
-            @include('seller-shell::partials.low-stock')
+            @includeWhen($layout->watchesStock, 'seller-shell::partials.low-stock')
             @include('seller-shell::partials.store-card')
         </div>
     </div>

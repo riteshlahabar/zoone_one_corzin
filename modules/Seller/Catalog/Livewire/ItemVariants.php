@@ -24,6 +24,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\EditsWaitingVariants;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesVariant;
 use Modules\Seller\Shell\CurrentStore;
+use Modules\Seller\Shell\StoreWords;
 
 /**
  * The Variations card under the item form. A Variable product's variations
@@ -70,6 +71,7 @@ final class ItemVariants extends Component
         return view('seller-catalog::variants', [
             'product' => $product,
             'food' => $product->businessType() === BusinessType::Food,
+            'words' => StoreWords::for(app(CurrentStore::class)->withVertical()),
             'variants' => $product->variants()->with(['attributeValues.option', 'images'])->get(),
             'axes' => $this->variationAttributes($product),
             'approved' => $live->isApprovedProduct(),
@@ -174,7 +176,7 @@ final class ItemVariants extends Component
             $this->dispatch('item-change-saved');
             $this->notice('success', 'Variation "'.$variant->unit_label.'" removed.');
         } catch (DeleteBlockedException) {
-            $this->notice('danger', 'Variation "'.$variant->unit_label.'" has been ordered, so it stays in your order history. Switch it out of stock instead.');
+            $this->notice('danger', 'Variation "'.$variant->unit_label.'" has been ordered, so it stays in your order history. Mark it '.StoreWords::for(app(CurrentStore::class)->withVertical())->unavailable.' instead.');
         }
     }
 

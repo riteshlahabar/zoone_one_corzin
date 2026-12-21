@@ -5,19 +5,20 @@ declare(strict_types=1);
 namespace Modules\Seller\Shell;
 
 use App\Models\Seller;
-use App\Repositories\Contracts\OrderRepositoryContract;
-use Illuminate\Support\Facades\Route;
 
 /**
  * The seller sidebar, as data for the shared Cuba partial.
  *
- * Two rules decide what a seller sees:
+ * Three rules decide what a seller sees:
  *
  *  1. Status. Only an approved store may trade, so a pending or rejected seller
  *     is shown the two things it may actually do — KYC and its approval status —
  *     rather than a full menu that 403s on every click.
  *  2. Existence. An item whose route is not registered yet is dropped, so the
  *     panel stays usable while the remaining screens are still being built.
+ *  3. Business type. The open store's type picks the selling groups
+ *     (OrderMenuItems, CatalogMenuItems, ServiceMenuItems) and the wording
+ *     (StoreWords); the rest of Shop and Account is the same for all.
  *
  * Route names follow docs/rules/naming.md: `panel.module.action`, with the
  * module singular — `seller.order.incoming`, matching `admin.seller.index`.
@@ -25,7 +26,6 @@ use Illuminate\Support\Facades\Route;
 final class SellerMenu
 {
     public function __construct(
-        private readonly OrderRepositoryContract $orders,
         private readonly SellerMenuPruner $pruner = new SellerMenuPruner,
     ) {}
 
@@ -42,8 +42,6 @@ final class SellerMenu
     /** The full menu, for an approved store. */
     private function tradingMenu(Seller $seller): array
     {
-        $waiting = $this->waitingBadge($seller);
-
         return [
             ...$this->storeManagement(),
             ['heading' => 'Store: '.$seller->store_name],
@@ -54,28 +52,8 @@ final class SellerMenu
                 'active' => 'seller.dashboard',
             ],
             ['heading' => 'Selling'],
-            [
-                'label' => 'Orders',
-                'icon' => 'to-do',
-                'active' => 'seller.order.*',
-                // The one count worth interrupting a seller for: orders that
-                // are waiting on their decision and nobody else's.
-                'badge' => $waiting,
-                'badgeColour' => 'danger',
-                'children' => [
-                    [
-                        'label' => 'Incoming',
-                        'route' => 'seller.order.incoming',
-                        'active' => 'seller.order.incoming',
-                        'badge' => $waiting,
-                        'badgeColour' => 'danger',
-                    ],
-                    ['label' => 'Active', 'route' => 'seller.order.active', 'active' => 'seller.order.active'],
-                    ['label' => 'Completed', 'route' => 'seller.order.completed', 'active' => 'seller.order.completed'],
-                    ['label' => 'Refund requests', 'route' => 'seller.order.refunds', 'active' => 'seller.order.refunds'],
-                ],
-            ],
-            // Products and services each get their own group, per store type.
+            // Orders, products and services each decide by the store's type.
+            ...app(OrderMenuItems::class)->for($seller),
             ...app(CatalogMenuItems::class)->for($seller),
             ...app(ServiceMenuItems::class)->for($seller),
             ['heading' => 'Shop'],
@@ -87,7 +65,7 @@ final class SellerMenu
                     ['label' => 'Profile', 'route' => 'seller.store.profile', 'active' => 'seller.store.profile'],
                     ['label' => 'Storefront', 'route' => 'seller.store.storefront', 'active' => 'seller.store.storefront'],
                     ['label' => 'Timings & holidays', 'route' => 'seller.store.timings', 'active' => 'seller.store.timings'],
-                    ['label' => 'Delivery zone', 'route' => 'seller.store.zone', 'active' => 'seller.store.zone'],
+                    ['label' => StoreWords::for($seller)->zone, 'route' => 'seller.store.zone', 'active' => 'seller.store.zone'],
                     ['label' => 'Sales coverage', 'route' => 'seller.store.coverage', 'active' => 'seller.store.coverage'],
                 ],
             ],
@@ -197,24 +175,5 @@ final class SellerMenu
                 'active' => 'seller.support',
             ],
         ];
-    }
-
-    /**
-     * Orders waiting on this store, or null when there are none — the sidebar
-     * renders no badge for null, so "0" never sits there looking like an alert.
-     *
-     * Counted only for a store that can trade, and only once the queue screen
-     * exists: a badge pointing at an unbuilt route would be a dead number. The
-     * seller id comes from the record the panel already loaded, never a URL.
-     */
-    private function waitingBadge(Seller $seller): ?string
-    {
-        if (! Route::has('seller.order.incoming') || $seller->getKey() === null) {
-            return null;
-        }
-
-        $waiting = $this->orders->awaitingSellerCount((int) $seller->getKey());
-
-        return $waiting > 0 ? (string) $waiting : null;
     }
 }

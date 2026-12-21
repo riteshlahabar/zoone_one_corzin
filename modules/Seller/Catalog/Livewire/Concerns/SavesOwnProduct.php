@@ -31,7 +31,7 @@ trait SavesOwnProduct
 
         // An edit of a row that stopped being ours between load and save.
         if ($this->itemId !== null && ($item === null || $item->parent_item_id !== null)) {
-            session()->flash('error', 'That item is no longer in your catalog.');
+            session()->flash('error', "That {$this->words()->noun} is no longer {$this->words()->inCatalog}.");
 
             return route('seller.item.index');
         }

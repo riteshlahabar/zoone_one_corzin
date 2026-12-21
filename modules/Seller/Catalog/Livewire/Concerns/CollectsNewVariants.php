@@ -117,8 +117,8 @@ trait CollectsNewVariants
     private function newVariantMessages(): array
     {
         $messages = [
-            'newVariants.required' => 'Add at least one variation with its price and stock.',
-            'newVariants.min' => 'Add at least one variation with its price and stock.',
+            'newVariants.required' => $this->foodForm() ? 'Add at least one portion with its price.' : 'Add at least one variation with its price and stock.',
+            'newVariants.min' => $this->foodForm() ? 'Add at least one portion with its price.' : 'Add at least one variation with its price and stock.',
             'newVariants.*.compare_at_rupees.numeric' => 'The original price must be a number.',
             'newVariants.*.price_rupees.required' => 'Enter the selling price of this variation.',
             'newVariants.*.price_rupees.numeric' => 'The price must be a number, such as 249 or 249.50.',
