@@ -48,6 +48,7 @@
                             <label class="form-label" for="slot-edit-capacity">Capacity <span class="text-danger">*</span></label>
                             <input id="slot-edit-capacity" type="number" min="1" max="{{ \App\Actions\Booking\Data\SlotPlan::MAX_CAPACITY }}" step="1" class="form-control @error('task.capacity') is-invalid @enderror" wire:model="editCapacity">
                             @error('task.capacity')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                            <small class="f-light">A job longer than this slot also needs room in the next slots.</small>
                         </div>
                     </div>
                 @endif
