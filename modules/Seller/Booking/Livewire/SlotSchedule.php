@@ -7,10 +7,12 @@ namespace Modules\Seller\Booking\Livewire;
 use App\Actions\Booking\CreateProviderSlotsAction;
 use App\Actions\Booking\Data\SlotBreaks;
 use App\Actions\Booking\Data\SlotPlan;
+use App\Booking\LongServiceHint;
 use App\Booking\SlotBookings;
 use App\Booking\SlotResolver;
 use App\Booking\TakenDates;
 use App\Exceptions\BookingBlockedException;
+use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Support\IstDate;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -115,7 +117,7 @@ final class SlotSchedule extends Component
         session()->now($result->created > 0 ? 'success' : 'warning', $result->message());
     }
 
-    public function render(SlotResolver $resolver, SlotBookings $bookings, TakenDates $takenDates): View
+    public function render(SlotResolver $resolver, SlotBookings $bookings, TakenDates $takenDates, ServiceRepositoryContract $services): View
     {
         $sellerId = $this->sellerId();
         $month = $this->monthStart();
@@ -139,6 +141,7 @@ final class SlotSchedule extends Component
             'cells' => $this->cells($month, $days, $booked),
             'day' => $day,
             'daySlots' => $daySlots,
+            'longServiceHint' => LongServiceHint::for($services->longestPackage($sellerId), $daySlots),
             'onSlots' => $onSlots,
             'offSlots' => $dayBooked->filter(fn ($b): bool => IstDate::forInput($b->starts_at) === $date)
                 ->whereNotIn('id', $onSlots->flatten(1)->pluck('id'))->values(),

@@ -52,7 +52,8 @@ final class RequestRescheduleAction
         }
 
         if (! $this->calendar->isFree((int) $booking->seller_id, $startsAt, (int) $booking->duration_max_minutes, (int) $booking->id)) {
-            throw new BookingBlockedException('That time is not available. Please pick another slot.');
+            throw new BookingBlockedException($this->calendar->breakInTheWay((int) $booking->seller_id, $startsAt, (int) $booking->duration_max_minutes, (int) $booking->id)
+                ?? 'That time is not available. Please pick another slot.');
         }
 
         $note = trim((string) $note);

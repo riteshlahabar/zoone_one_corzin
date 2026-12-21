@@ -42,8 +42,12 @@ final class AnswerBookingProposalAction
                 $startsAt = StoredTime::of($booking->proposed_starts_at);
                 $max = (int) $booking->duration_max_minutes;
 
-                if (! app(SlotCalendar::class)->isFree((int) $booking->seller_id, $startsAt, $max, (int) $booking->id)) {
-                    throw new BookingBlockedException('That time is no longer free. Ask the provider for another time.');
+                $calendar = app(SlotCalendar::class);
+
+                if (! $calendar->isFree((int) $booking->seller_id, $startsAt, $max, (int) $booking->id)) {
+                    $break = $calendar->breakInTheWay((int) $booking->seller_id, $startsAt, $max, (int) $booking->id);
+
+                    throw new BookingBlockedException(($break ?? 'That time is no longer free.').' Ask the provider for another time.');
                 }
 
                 $changes += ['starts_at' => $startsAt, 'ends_at' => $startsAt->addMinutes($max)];

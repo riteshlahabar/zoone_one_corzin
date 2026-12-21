@@ -114,7 +114,7 @@
                     <div class="card-body">
                         <p class="mb-2">{{ $booking->reschedule_reason }}@if ($booking->reschedule_note) — {{ $booking->reschedule_note }}@endif</p>
                         <p class="mb-2 f-w-600 {{ $askedTimeIsFree ? 'txt-success' : 'txt-danger' }}" data-asked-time>
-                            {{ $askedTimeIsFree ? 'This time is still free.' : 'This time is no longer free. Keep the original, so the customer can ask for another.' }}
+                            {{ $askedTimeIsFree ? 'This time is still free.' : ($askedTimeBreak ?? 'This time is no longer free.').' Keep the original, so the customer can ask for another.' }}
                         </p>
                         <label class="form-label" for="rescheduleNote">Note to the customer (if declining)</label>
                         <input id="rescheduleNote" class="form-control mb-3" maxlength="300" wire:model="rescheduleNote">

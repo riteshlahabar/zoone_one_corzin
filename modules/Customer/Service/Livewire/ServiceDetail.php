@@ -152,7 +152,7 @@ final class ServiceDetail extends Component
         $startsAt = CarbonImmutable::createFromFormat('Y-m-d H:i', "{$this->date} {$this->time}", IstDate::TIMEZONE);
 
         if (! $calendar->isFree((int) $service->seller_id, $startsAt, (int) $package->duration_max_minutes)) {
-            $this->showBlocked(new BookingBlockedException($this->slotTakenMessage(), 'time'));
+            $this->showBlocked(new BookingBlockedException($this->notFreeMessage((int) $service->seller_id, $startsAt, (int) $package->duration_max_minutes), 'time'));
 
             return null;
         }
@@ -203,8 +203,7 @@ final class ServiceDetail extends Component
         return view('customer::service.detail', [
             'service' => $service,
             'package' => $package,
-            'timeSlots' => $this->freeSlots((int) $service->seller_id, $day, (int) $package->duration_max_minutes),
-            'noFreeTime' => $this->noFreeTimeMessage(),
+            ...$this->freeSlots((int) $service->seller_id, $day, (int) $package->duration_max_minutes),
             ...$reviewData,
             'rating' => $reviewData['storeRating'],
             'related' => $services->relatedServices($service),

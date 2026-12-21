@@ -21,6 +21,9 @@
                 <span class="empty-slots">{{ $noFreeTime }}</span>
             @endforelse
         </div>
+        @foreach ($breakNotices as $notice)
+            <p class="notice break-notice" wire:key="break-{{ $loop->index }}">{{ $notice }}</p>
+        @endforeach
         @error('time') <span class="field-error">{{ $message }}</span> @enderror
     </div>
 

@@ -61,6 +61,9 @@
                                 </select>
                                 @error('newTime') <span class="field-error">{{ $message }}</span> @enderror
                             </div>
+                        @foreach ($breakNotices as $notice)
+                            <div class="notice break-notice" wire:key="break-{{ $loop->index }}">{{ $notice }}</div>
+                        @endforeach
                         </div>
                     @endif
                     <div class="formrow" data-field="reason">

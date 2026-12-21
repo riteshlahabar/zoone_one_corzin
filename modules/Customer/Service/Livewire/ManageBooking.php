@@ -127,7 +127,7 @@ final class ManageBooking extends Component
     {
         $booking = $this->booking();
         $change = $gate->forScreen($booking);
-        $slots = [];
+        $times = null;
 
         // Land on the one tab that is still open, so a closed form never shows.
         if ($this->mode === 'reschedule' && ! $change['canReschedule'] && $change['canCancel']) {
@@ -138,13 +138,14 @@ final class ManageBooking extends Component
 
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->newDate) === 1) {
             $day = CarbonImmutable::createFromFormat('Y-m-d', $this->newDate, IstDate::TIMEZONE)->startOfDay();
-            $slots = $calendar->freeSlotsOn((int) $booking->seller_id, $day, (int) $booking->duration_max_minutes, (int) $booking->id);
+            $times = $calendar->timesOn((int) $booking->seller_id, $day, (int) $booking->duration_max_minutes, (int) $booking->id);
         }
 
         return view('customer::service.manage-booking', [
             'booking' => $booking,
             'payment' => BookingPaymentPosition::of($booking),
-            'timeSlots' => $slots,
+            'timeSlots' => $times?->free ?? [],
+            'breakNotices' => $times?->notices() ?? [],
             ...$change,
             'reschedulesUsed' => $gate->reschedulesUsed($booking),
             'reasons' => $this->mode === 'cancel' ? self::CANCEL_REASONS : self::RESCHEDULE_REASONS,

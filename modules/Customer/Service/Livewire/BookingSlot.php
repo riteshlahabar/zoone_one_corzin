@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Service\Livewire;
 
+use App\Booking\DayTimes;
 use App\Booking\SlotCalendar;
 use App\Enums\BookingDayState;
 use App\Models\Item;
@@ -82,7 +83,7 @@ final class BookingSlot extends Component
         $state = $calendar->dayStates((int) $service->seller_id, $day, $day, $duration)[$day->format('Y-m-d')];
 
         if (! $state->canBePicked()) {
-            $this->addError('date', $this->noFreeTimeMessage());
+            $this->addError('date', DayTimes::NONE_FREE);
             $this->dispatch('crud-focus-invalid', field: 'date');
 
             return;
@@ -118,7 +119,7 @@ final class BookingSlot extends Component
         $startsAt = $this->time === '' ? null : CarbonImmutable::createFromFormat('Y-m-d H:i', $this->date.' '.$this->time, IstDate::TIMEZONE);
 
         if ($startsAt === null || ! $calendar->isFree((int) $service->seller_id, $startsAt, (int) $package->duration_max_minutes)) {
-            $this->addError('time', $startsAt === null ? 'Choose a time slot.' : $this->slotTakenMessage());
+            $this->addError('time', $startsAt === null ? 'Choose a time slot.' : $this->notFreeMessage((int) $service->seller_id, $startsAt, (int) $package->duration_max_minutes));
             $this->dispatch('crud-focus-invalid', field: 'time');
 
             return null;
@@ -143,8 +144,7 @@ final class BookingSlot extends Component
             'package' => $package,
             'monthStart' => $this->monthStart(),
             'days' => $this->days($calendar, (int) $service->seller_id, $duration),
-            'timeSlots' => $this->freeSlots((int) $service->seller_id, $day, $duration),
-            'noFreeTime' => $this->noFreeTimeMessage(),
+            ...$this->freeSlots((int) $service->seller_id, $day, $duration),
             'chosenDay' => $day,
             'rating' => $reviews->ratingForSeller((int) $service->seller_id),
             'address' => $addressId === null ? null : $addresses->findForCustomer((int) $addressId, (int) Auth::id()),

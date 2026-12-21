@@ -37,7 +37,9 @@ final class ApproveRescheduleAction
             $max = (int) $booking->duration_max_minutes;
 
             if (! $this->calendar->isFree((int) $booking->seller_id, $startsAt, $max, (int) $booking->id)) {
-                throw new BookingBlockedException('That time has filled up since the request. Decline it so the customer can pick again.');
+                $break = $this->calendar->breakInTheWay((int) $booking->seller_id, $startsAt, $max, (int) $booking->id);
+
+                throw new BookingBlockedException(($break ?? 'That time has filled up since the request.').' Decline it so the customer can pick again.');
             }
 
             $booking->forceFill([
