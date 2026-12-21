@@ -21,7 +21,7 @@
                 @foreach ($strip as $other)
                     <a class="related-card" href="{{ $other->publicUrl() }}"
                         wire:key="strip-{{ $other->id }}">
-                        <img src="{{ $imageUrl($other->image_path) }}" alt="{{ $other->name }}" loading="lazy">
+                        <img src="{{ \App\Support\ItemPhotoUrl::small($other->image_path) ?? $placeholder }}" alt="{{ $other->name }}" loading="lazy">
                         <b>@include('customer::catalog.food-dot', ['foodType' => $other->foodType()]) {{ $other->name }}</b>
                         @include('customer::catalog.price-tag', ['tag' => \App\Support\PriceTag::for($other)])
                     </a>

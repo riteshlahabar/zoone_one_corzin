@@ -77,6 +77,12 @@ class Coupon extends Model
         return OfferImagePath::url($this->image_path, (int) $this->seller_id);
     }
 
+    /** imageUrl() for a card: the small copy when there is one. */
+    public function smallImageUrl(): ?string
+    {
+        return OfferImagePath::smallUrl($this->image_path, (int) $this->seller_id);
+    }
+
     public function minOrder(): Money
     {
         return Money::fromPaise((int) $this->min_order_paise);

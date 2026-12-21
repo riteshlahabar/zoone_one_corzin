@@ -52,13 +52,21 @@ final class PictureStore
         }
     }
 
-    /** @param  string|null  $name  file name without extension; random when null */
+    /**
+     * Writes the picture and, beside a public one, its small copy (SmallCopy).
+     *
+     * @param  string|null  $name  file name without extension; random when null
+     */
     public function write(ReducedPicture $picture, string $disk, string $folder, ?string $name = null): string
     {
         $path = $folder.'/'.($name ?? Str::random(40)).'.'.$picture->extension;
 
         if (! Storage::disk($disk)->put($path, $picture->bytes)) {
             throw new RuntimeException('The picture could not be stored. Please try again.');
+        }
+
+        if ($disk === 'public' && $picture->small !== null) {
+            SmallCopy::save($path, $picture->small);
         }
 
         return $path;

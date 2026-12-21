@@ -39,7 +39,7 @@ final class NearbyEntry
     {
         return new self(
             (int) $place->id, false, $place->name, $place->categoryLabel(), [(int) $place->category_id],
-            PlacePhotoUrl::orPlaceholder($place->image_path), $place->isOpenNow(), $place->city, $place->pincode,
+            PlacePhotoUrl::smallOrPlaceholder($place->image_path), $place->isOpenNow(), $place->city, $place->pincode,
             $place->lat, $place->lng, $distanceKm, GoogleMapsLinks::directions($place->lat, $place->lng),
         );
     }
@@ -53,7 +53,7 @@ final class NearbyEntry
 
         return new self(
             (int) $store->id, true, $store->store_name, $store->category?->name ?? 'Store', array_values(array_map(intval(...), array_filter([$store->category_id, ...$extra]))),
-            $store->coverUrl() ?? asset(PlacePhotoUrl::PLACEHOLDER), $store->isOpenNow(), (string) $store->city, (string) $store->pincode,
+            $store->smallCoverUrl() ?? asset(PlacePhotoUrl::PLACEHOLDER), $store->isOpenNow(), (string) $store->city, (string) $store->pincode,
             $placed ? (float) $store->lat : null, $placed ? (float) $store->lng : null, $row->distanceKm, $row->directionsUrl(),
         );
     }

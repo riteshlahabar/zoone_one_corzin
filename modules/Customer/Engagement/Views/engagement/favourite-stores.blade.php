@@ -45,8 +45,8 @@
                                 $store = $row->seller;
                                 $trading = (bool) $store?->status?->canTrade();
                                 // The logo, else the store's own cover; both columns are already loaded.
-                                $logo = $store?->logoUrl();
-                                $photo = $logo ?? \App\Support\StoreImagePath::url($store?->cover_path, (int) $row->seller_id);
+                                $logo = $store?->smallLogoUrl();
+                                $photo = $logo ?? \App\Support\StoreImagePath::smallUrl($store?->cover_path, (int) $row->seller_id);
                                 $rating = $ratings[(int) $row->seller_id] ?? null;
                             @endphp
                             <article class="eg-card" wire:key="fav-{{ $row->id }}">

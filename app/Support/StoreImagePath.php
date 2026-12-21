@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Pictures\SmallCopy;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -31,5 +32,11 @@ final class StoreImagePath
     public static function url(?string $path, int $sellerId): ?string
     {
         return self::isSafe($path, $sellerId) ? Storage::disk('public')->url((string) $path) : null;
+    }
+
+    /** For a card: the small copy, or the full image while it has none. */
+    public static function smallUrl(?string $path, int $sellerId): ?string
+    {
+        return self::isSafe($path, $sellerId) ? SmallCopy::url((string) $path) : null;
     }
 }

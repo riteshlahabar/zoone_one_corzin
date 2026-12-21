@@ -10,7 +10,7 @@
 <div @class(['item', 'gone' => !$line->isAvailable()])>
     {{-- The item's photo (http(s) or our own upload, via ItemPhotoUrl; a
          variant borrows its product's), else the neutral placeholder. --}}
-    @php($photo = \App\Support\ItemPhotoUrl::forItem($line->item))
+    @php($photo = \App\Support\ItemPhotoUrl::smallForItem($line->item))
     {{-- A variant (5 kg, 2 L…) is a child row with no page of its own: its
          product's /i/{id} is the page, so link the parent when there is one. --}}
     @php($itemUrl = route('customer.item', ['id' => $line->item->parent_item_id ?? $line->item->id]))

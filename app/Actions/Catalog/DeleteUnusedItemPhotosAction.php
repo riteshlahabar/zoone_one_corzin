@@ -6,6 +6,7 @@ namespace App\Actions\Catalog;
 
 use App\Models\Item;
 use App\Models\ItemImage;
+use App\Pictures\SmallCopy;
 use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 use App\Support\ItemPhotoUrl;
 use Illuminate\Support\Facades\Storage;
@@ -28,7 +29,7 @@ final class DeleteUnusedItemPhotosAction
                 && ! Item::query()->where('image_path', $path)->exists()
                 && ! ItemImage::query()->where('path', $path)->exists()
                 && ! $this->approvals->proposesPhoto($path)) {
-                Storage::disk('public')->delete($path);
+                Storage::disk('public')->delete(SmallCopy::with($path));
             }
         }
     }

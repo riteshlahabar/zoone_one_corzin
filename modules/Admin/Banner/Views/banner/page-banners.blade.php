@@ -38,12 +38,12 @@
                                             @if ($banner?->imageUrl() || $banner?->mobileImageUrl())
                                                 <div class="d-flex align-items-end gap-2">
                                                     @if ($banner->imageUrl())
-                                                        <x-viewer.thumb :src="$banner->imageUrl()" :title="$page->label().' banner (desktop)'"
+                                                        <x-viewer.thumb :src="$banner->imageUrl()" :small="\App\Support\BannerImagePath::smallUrl($banner->image_path)" :title="$page->label().' banner (desktop)'"
                                                             :group="'page-banner-'.$page->value" loading="lazy" class="rounded border"
                                                             style="width:144px;height:38px;object-fit:cover" />
                                                     @endif
                                                     @if ($banner->mobileImageUrl())
-                                                        <x-viewer.thumb :src="$banner->mobileImageUrl()" :title="$page->label().' banner (mobile)'"
+                                                        <x-viewer.thumb :src="$banner->mobileImageUrl()" :small="\App\Support\BannerImagePath::smallUrl($banner->mobile_image_path)" :title="$page->label().' banner (mobile)'"
                                                             :group="'page-banner-'.$page->value" loading="lazy" class="rounded border"
                                                             style="width:38px;height:38px;object-fit:cover" />
                                                     @endif

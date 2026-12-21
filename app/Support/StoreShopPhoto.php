@@ -29,15 +29,21 @@ final class StoreShopPhoto
             ->latest('id');
     }
 
-    /** The public URL when the store has one, else null (memoised per request). */
+    /**
+     * The public URL when the store has one, else null (memoised per request).
+     * A new photograph is a new row, so its id in the address lets a browser
+     * keep the picture without ever showing a replaced one.
+     */
     public static function url(int $sellerId): ?string
     {
         if ($sellerId <= 0) {
             return null;
         }
 
-        return once(fn (): ?string => self::query($sellerId)->exists()
-            ? route('customer.store.photo', ['id' => $sellerId])
-            : null);
+        return once(function () use ($sellerId): ?string {
+            $photo = self::query($sellerId)->value('id');
+
+            return $photo === null ? null : route('customer.store.photo', ['id' => $sellerId, 'v' => $photo]);
+        });
     }
 }

@@ -12,7 +12,8 @@
     use App\Places\PlaceContact;
     use App\Support\PlacePhotoUrl;
 
-    $photos = collect([$place->image_path])->merge($place->photos->pluck('path'))->map(PlacePhotoUrl::orPlaceholder(...))->all();
+    $paths = collect([$place->image_path])->merge($place->photos->pluck('path'))->all();
+    $photos = array_map(PlacePhotoUrl::orPlaceholder(...), $paths);
     $tel = PlaceContact::tel($place->phone);
     $whatsapp = PlaceContact::whatsapp($place->whatsapp);
     $mail = PlaceContact::mail($place->email);
@@ -44,7 +45,7 @@
                         @foreach ($photos as $index => $url)
                             <button type="button" :class="{ active: photo === $el.dataset.photo }" data-photo="{{ $url }}"
                                 x-on:click="photo = $el.dataset.photo" aria-label="Show photo {{ $index + 1 }}">
-                                <img src="{{ $url }}" alt="" loading="lazy"></button>
+                                <img src="{{ PlacePhotoUrl::smallOrPlaceholder($paths[$index]) }}" alt="" loading="lazy"></button>
                         @endforeach
                     </div>
                 @endif

@@ -9,6 +9,7 @@ use App\Models\Seller;
 use App\Pictures\PicturePurpose;
 use App\Pictures\PictureStore;
 use App\Pictures\ReducedPicture;
+use App\Pictures\SmallCopy;
 use App\Support\StoreImagePath;
 use Illuminate\Support\Facades\Storage;
 
@@ -77,7 +78,7 @@ final class UpdateStoreStorefrontAction
     private function discard(Seller $seller, ?string $path): void
     {
         if (StoreImagePath::isSafe($path, (int) $seller->getKey())) {
-            Storage::disk('public')->delete($path);
+            Storage::disk('public')->delete(SmallCopy::with($path));
         }
     }
 }

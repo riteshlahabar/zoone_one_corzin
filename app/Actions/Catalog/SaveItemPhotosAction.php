@@ -7,6 +7,7 @@ namespace App\Actions\Catalog;
 use App\Actions\Catalog\Data\ItemPhotoReplacement;
 use App\Models\Item;
 use App\Models\ItemImage;
+use App\Pictures\SmallCopy;
 use App\Support\Approval\ProductContents;
 use App\Support\ItemPhotoUrl;
 use Illuminate\Http\UploadedFile;
@@ -42,7 +43,7 @@ final class SaveItemPhotosAction
         try {
             $this->attach($item, $paths);
         } catch (Throwable $e) {
-            Storage::disk('public')->delete(array_values(array_diff($paths, $current)));
+            Storage::disk('public')->delete(SmallCopy::with(array_diff($paths, $current)));
 
             throw $e;
         }

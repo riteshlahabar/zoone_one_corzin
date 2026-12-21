@@ -11,7 +11,7 @@
         @foreach ($order->lines->whereIn('id', array_keys($openQuantities)) as $line)
             @php $left = $openQuantities[$line->id]; @endphp
             <div class="item" wire:key="line-{{ $line->id }}">
-                @include('customer::order._thumb', ['photo' => \App\Support\ItemPhotoUrl::forItem($line->item), 'name' => $line->item_name])
+                @include('customer::order._thumb', ['photo' => \App\Support\ItemPhotoUrl::smallForItem($line->item), 'name' => $line->item_name])
                 <div>
                     <div class="itemname">{{ $line->item_name }}</div>
                     <div class="meta">{{ $line->unit_label }} &middot; Qty {{ $line->quantity }} &middot; {{ $line->unitPrice() }} each

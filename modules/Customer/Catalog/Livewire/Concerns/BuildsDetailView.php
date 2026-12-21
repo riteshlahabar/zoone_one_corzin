@@ -28,19 +28,16 @@ trait BuildsDetailView
      * javascript: or data: URI or point outside that folder. Empty when there is no photo
      * at all — the view then draws the neutral placeholder.
      *
-     * @return list<string>
+     * @return array<string, string> stored value => its address, for the full photo
      */
     private function photos(Item $item, ?Item $variation = null): array
     {
-        $paths = collect([$variation, $item])
+        return collect([$variation, $item])
             ->filter()
             ->flatMap(fn (Item $row): array => [$row->image_path, ...$row->images->pluck('path')->all()])
-            ->map(fn ($path): ?string => is_string($path) ? ItemPhotoUrl::for($path) : null)
+            ->mapWithKeys(fn ($path): array => is_string($path) ? [$path => ItemPhotoUrl::for($path)] : [])
             ->filter()
-            ->unique()
-            ->values();
-
-        return $paths->all();
+            ->all();
     }
 
     /**

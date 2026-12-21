@@ -74,7 +74,7 @@
                                 <td>
                                     @if ($url = \App\Support\ItemPhotoUrl::for($row->image_path))
                                         <span class="d-inline-flex align-items-center gap-1">
-                                            <x-viewer.thumb :src="$url" :title="$row->unit_label" group="variations" width="40" height="40" class="rounded object-fit-cover" />
+                                            <x-viewer.thumb :src="$url" :small="\App\Support\ItemPhotoUrl::small($row->image_path)" :title="$row->unit_label" group="variations" width="40" height="40" class="rounded object-fit-cover" />
                                             @if ($row->images->isNotEmpty())<span class="f-light f-12">+{{ $row->images->count() }}</span>@endif
                                         </span>
                                     @else

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Pictures\SmallCopy;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -26,6 +27,12 @@ final class PlacePhotoUrl
     public static function for(?string $path): ?string
     {
         return self::isSafe($path) ? Storage::disk(self::DISK)->url((string) $path) : null;
+    }
+
+    /** For a card or thumbnail: the small copy, or the full photo while it has none. */
+    public static function smallOrPlaceholder(?string $path): string
+    {
+        return self::isSafe($path) ? SmallCopy::url((string) $path) : asset(self::PLACEHOLDER);
     }
 
     public static function orPlaceholder(?string $path): string
