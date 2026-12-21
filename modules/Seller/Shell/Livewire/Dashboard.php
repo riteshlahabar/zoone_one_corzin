@@ -63,6 +63,6 @@ final class Dashboard extends Component
             return null;
         }
 
-        return $seller->documents()->whereNull('verified_at')->exists() ? 'unverified' : null;
+        return $seller->documents()->asked()->whereNull('verified_at')->exists() ? 'unverified' : null;
     }
 }

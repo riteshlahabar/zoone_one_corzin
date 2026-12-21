@@ -37,7 +37,7 @@ final class KycChecklist
                 'type' => $type,
                 'document' => $uploads->get($type->value),
             ],
-            SellerDocumentType::cases(),
+            SellerDocumentType::asked(),
         );
     }
 

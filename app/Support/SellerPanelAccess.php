@@ -26,6 +26,9 @@ final class SellerPanelAccess
         .'customers cannot see your stores or place new orders and bookings, and you cannot add or publish a store. '
         .'You can still finish the orders and bookings you already have.';
 
+    /** Labels the history was written with before a paper was renamed => its label now. */
+    private const RENAMED_PAPERS = ['PAN card — front' => 'PAN card'];
+
     public function __construct(
         private readonly KycRequirement $kyc,
         private readonly SellerAccountEventRepositoryContract $events,
@@ -82,6 +85,7 @@ final class SellerPanelAccess
 
         foreach ($this->events->kycPaperEvents($accountId) as $event) {
             $paper = (string) ($event->meta['document'] ?? '');
+            $paper = self::RENAMED_PAPERS[$paper] ?? $paper;
 
             if ($event->event === SellerEvent::KycDocumentVerified) {
                 $verified[$paper] = true;

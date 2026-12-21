@@ -73,6 +73,13 @@ class SellerDocument extends Model
             : max(1, (int) round($bytes / 1024)).' KB';
     }
 
+    /** Leaves out papers of a type ZooneOne no longer asks for. */
+    #[Scope]
+    protected function asked(Builder $query): void
+    {
+        $query->whereIn('seller_documents.type', array_column(SellerDocumentType::asked(), 'value'));
+    }
+
     #[Scope]
     protected function unverified(Builder $query): void
     {

@@ -36,11 +36,11 @@ final class AdminKycDocumentSmokeTest extends TestCase
         $this->admin = User::query()->where('role', UserRole::Admin)->firstOrFail();
     }
 
-    public function test_the_viewer_lists_both_sides_of_aadhaar_and_pan(): void
+    public function test_the_viewer_lists_both_sides_of_aadhaar_and_the_pan_card(): void
     {
         Livewire::actingAs($this->admin)->test(SellerReview::class, ['id' => $this->store->id])
             ->assertSee('Aadhaar card — front')->assertSee('Aadhaar card — back')
-            ->assertSee('PAN card — front')->assertSee('PAN card — back')
+            ->assertSee('PAN card')->assertDontSee('PAN card — back')
             ->assertSee('Bank proof');
     }
 

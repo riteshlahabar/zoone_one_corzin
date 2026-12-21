@@ -50,8 +50,8 @@ final class KycRequirement
 
     /**
      * The papers this store must have verified. A store approved before the
-     * back sides became required (kyc_back_sides_waived, set once by
-     * migration) keeps trading on the front sides alone.
+     * Aadhaar back became required (kyc_back_sides_waived, set once by
+     * migration) keeps trading without it.
      *
      * @return list<SellerDocumentType>
      */
@@ -69,7 +69,7 @@ final class KycRequirement
 
     /**
      * The same rule as a query constraint on sellers, for the storefront's
-     * `trading` scope: every required paper verified, back sides excused
+     * `trading` scope: every required paper verified, the Aadhaar back excused
      * for grandfathered stores.
      *
      * @param  Builder<Seller>  $sellers
