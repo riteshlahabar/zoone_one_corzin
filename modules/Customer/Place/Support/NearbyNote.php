@@ -26,7 +26,7 @@ final class NearbyNote
             NearbyReach::Further => match (true) {
                 $found->nearestKm === null => "{$nothing} within {$km} km of pincode {$pincode}. These have no exact map location, so no distance is shown.",
                 // Something is close after all: a store that does not sell to the pincode.
-                $found->nearestKm <= $km => "{$nothing} within {$km} km of pincode {$pincode} delivers there. Showing the nearest anyway.",
+                $found->nearestKm <= $km => "{$nothing} within {$km} km serves pincode {$pincode}. Showing the nearest anyway.",
                 default => "{$nothing} within {$km} km of pincode {$pincode}. Showing the nearest further away.",
             },
         };
