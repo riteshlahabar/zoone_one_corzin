@@ -43,7 +43,9 @@
                 @else
                     <span class="chip">&bull; Closed now</span>
                 @endif
-                <span class="chip">&#9635; {{ $store->delivery_type->customerLabel() }}</span>
+                @if (\App\Support\DeliveryText::appliesTo($store))
+                    <span class="chip">&#9635; {{ $store->delivery_type->customerLabel() }}</span>
+                @endif
             </div>
 
             <nav class="tabs" aria-label="Place sections">

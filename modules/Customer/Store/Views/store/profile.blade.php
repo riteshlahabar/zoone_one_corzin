@@ -36,7 +36,7 @@
                 {{ $store->store_name }}
                 <span class="verified">&check; VERIFIED BY {{ mb_strtoupper(\App\Support\BusinessName::current()) }}</span>
             </h2>
-            <p>{{ $store->category?->name }} &middot; {{ $store->delivery_type->customerLabel() }}</p>
+            <p>{{ $store->category?->name }}@if ($takesOrders) &middot; {{ $store->delivery_type->customerLabel() }}@endif</p>
         </div>
 
         <div class="stats">
@@ -52,10 +52,12 @@
                 <b>{{ $store->minOrder()->format() }}</b>
                 <span>Minimum order</span>
             </div>
-            <div class="stat">
-                <b>{{ \App\Support\DeliveryText::offer($store) }}</b>
-                <span>{{ \App\Support\DeliveryText::pickupNote($store) ?? 'How you get it' }}</span>
-            </div>
+            @if ($takesOrders)
+                <div class="stat">
+                    <b>{{ \App\Support\DeliveryText::offer($store) }}</b>
+                    <span>{{ \App\Support\DeliveryText::pickupNote($store) ?? 'How you get it' }}</span>
+                </div>
+            @endif
             <div class="stat">
                 <b>~{{ $store->prep_minutes }} min</b>
                 <span>Prep time</span>
@@ -84,7 +86,9 @@
         </span>
         <span>&#8982; {{ $store->city }}, {{ $store->state }} {{ $store->pincode }}</span>
         <span>&#9711; Today: {{ $store->tradingHours()->todayLabel() }} IST</span>
-        <span>&#9635; <b>{{ $store->delivery_type->customerLabel() }}</b></span>
+        @if ($takesOrders)
+            <span>&#9635; <b>{{ $store->delivery_type->customerLabel() }}</b></span>
+        @endif
     </div>
 
     <div class="content-layout">
@@ -165,12 +169,14 @@
                             <b>Business category</b>
                             <span>{{ $store->category?->name }}</span>
                         </div>
+                        @if ($takesOrders)
+                            <div class="aboutbox">
+                                <b>How you get your order</b>
+                                <span>{{ $store->delivery_type->customerLabel() }}</span>
+                            </div>
+                        @endif
                         <div class="aboutbox">
-                            <b>How you get your order</b>
-                            <span>{{ $store->delivery_type->customerLabel() }}</span>
-                        </div>
-                        <div class="aboutbox">
-                            <b>Delivery area</b>
+                            <b>{{ $delivers ? 'Delivery area' : 'Service area' }}</b>
                             <span>{{ app(\App\Support\CoverageSummary::class)->for($store) }}</span>
                         </div>
                         <div class="aboutbox">
@@ -182,7 +188,7 @@
             @endif
         </section>
 
-        @include('customer::store.profile-sidebar', ['store' => $store, 'reach' => $reach])
+        @include('customer::store.profile-sidebar', ['store' => $store, 'reach' => $reach, 'delivers' => $delivers])
     </div>
 </main>
 

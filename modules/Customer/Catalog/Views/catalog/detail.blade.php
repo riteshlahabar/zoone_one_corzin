@@ -129,9 +129,9 @@
                         @if ($deliverable !== null)
                             <p class="delivery-result {{ $deliverable ? 'yes' : 'no' }}">
                                 @if ($deliverable)
-                                    &#10003; {{ $seller->store_name }} delivers to {{ $pincode }}.
+                                    &#10003; {{ $seller->store_name }} {{ $seller->delivery_type->allowsDelivery() ? 'delivers to' : 'sells to' }} {{ $pincode }}.
                                 @else
-                                    &#10007; {{ $seller->store_name }} does not deliver to {{ $pincode }} yet.
+                                    &#10007; {{ $seller->store_name }} does not {{ $seller->delivery_type->allowsDelivery() ? 'deliver to' : 'sell to' }} {{ $pincode }} yet.
                                 @endif
                             </p>
                         @endif

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Enums\BusinessType;
 use App\Enums\DeliveryType;
 use App\Models\Seller;
 
@@ -19,6 +20,15 @@ final class DeliveryText
     public const PICKUP = 'Self Pickup';
 
     public const FREE = 'Free Delivery';
+
+    /**
+     * Whether orders leave this store at all. One in a service category takes
+     * bookings, so no delivery wording belongs on it.
+     */
+    public static function appliesTo(Seller $seller): bool
+    {
+        return $seller->businessType() !== BusinessType::Service;
+    }
 
     /** Everything a store offers, in one line. */
     public static function forStore(Seller $seller): string
