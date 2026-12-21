@@ -32,7 +32,7 @@ trait ValidatesRegistration
             // number. Unique among seller accounts so a mobile sign-in
             // resolves to exactly one seller.
             'phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/',
-                Rule::unique('users', 'phone')->where('role', UserRole::Seller->value)],
+                Rule::unique('users', 'phone')->whereIn('role', UserRole::sellerLogins())],
             'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')],
             'password' => self::PASSWORD_RULES,
             'acceptTerms' => ['accepted'],

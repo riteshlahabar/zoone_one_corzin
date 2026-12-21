@@ -182,7 +182,8 @@
                 </div>
             </div>
 
-            {{-- Earnings --}}
+            {{-- Earnings, for the owner and staff with that permission --}}
+            @sellerMay('seller.payout.index')
             <div class="card">
                 <div class="card-header pb-0">
                     <h5 class="mb-0">Your earnings</h5>
@@ -234,6 +235,7 @@
                     </p>
                 </div>
             </div>
+            @endsellerMay
 
             @if ($order->status_reason)
                 <div class="card">

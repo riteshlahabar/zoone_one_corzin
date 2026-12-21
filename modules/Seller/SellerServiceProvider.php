@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace Modules\Seller;
 
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
+use Modules\Seller\Access\PanelGate;
 use Modules\Seller\Account\Livewire\BankDetailsForm;
 use Modules\Seller\Booking\Livewire\ServicePackages;
 use Modules\Seller\Catalog\Livewire\ItemVariants;
 use Modules\Seller\Http\Middleware\EnsureSellerApproved;
+use Modules\Seller\Http\Middleware\EnsureSellerArea;
 use Modules\Seller\Http\Middleware\EnsureSellerRole;
 use Modules\Seller\Http\Middleware\ShareSellerMenu;
 use Modules\Seller\Http\Middleware\TouchSellerActivity;
@@ -31,6 +34,9 @@ final class SellerServiceProvider extends ServiceProvider
         $this->registerViewNamespaces();
         $this->registerComponents();
         $this->registerRoutes();
+
+        // @sellerMay('seller.order.incoming') … @endsellerMay: may the signed-in user open that screen.
+        Blade::if('sellerMay', fn (string $route): bool => app(PanelGate::class)->mayOpen($route));
     }
 
     /**
@@ -41,9 +47,10 @@ final class SellerServiceProvider extends ServiceProvider
     private function registerComponents(): void
     {
         // Re-run the seller gates on every Livewire action call too, so a
-        // store that is suspended or no longer verified cannot keep pressing
-        // buttons from a page it loaded before.
-        Livewire::addPersistentMiddleware([EnsureSellerRole::class, EnsureSellerApproved::class]);
+        // store that is suspended or no longer verified, or a staff user whose
+        // permission was taken away, cannot keep pressing buttons from a page
+        // it loaded before.
+        Livewire::addPersistentMiddleware([EnsureSellerRole::class, EnsureSellerArea::class, EnsureSellerApproved::class]);
 
         Livewire::component('seller.store.shutter', StoreShutter::class);
         Livewire::component('seller.store.holidays', StoreHolidays::class);
@@ -57,6 +64,7 @@ final class SellerServiceProvider extends ServiceProvider
     {
         $router->aliasMiddleware('seller.role', EnsureSellerRole::class);
         $router->aliasMiddleware('seller.approved', EnsureSellerApproved::class);
+        $router->aliasMiddleware('seller.area', EnsureSellerArea::class);
         $router->aliasMiddleware('seller.menu', ShareSellerMenu::class);
         $router->aliasMiddleware('seller.activity', TouchSellerActivity::class);
     }

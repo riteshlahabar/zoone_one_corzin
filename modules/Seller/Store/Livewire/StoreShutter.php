@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Modules\Seller\Store\Livewire;
 
 use App\Actions\Seller\ToggleStoreOpenAction;
+use App\Enums\StaffPermission;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
+use Modules\Seller\Access\PanelGate;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
@@ -20,6 +22,12 @@ use Modules\Seller\Shell\CurrentStore;
  */
 final class StoreShutter extends Component
 {
+    /** It sits on the dashboard, which every staff user opens, so it checks its own permission on every call. */
+    public function boot(PanelGate $gate): void
+    {
+        abort_unless($gate->may(StaffPermission::Settings), 403);
+    }
+
     public function render(): View
     {
         // Only ever rendered behind seller.approved, which has already proved

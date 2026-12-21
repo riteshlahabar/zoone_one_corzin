@@ -10,6 +10,7 @@ use App\Support\SellerPanelAccess;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Modules\Seller\Access\PanelGate;
 use Modules\Seller\Account\AccountKycStatus;
 use Modules\Seller\Shell\CurrentStore;
 
@@ -48,6 +49,10 @@ final class StoreList extends Component
 
     public function render(): View
     {
+        if (app(PanelGate::class)->isStaff()) {
+            return $this->staffView();
+        }
+
         $account = $this->sellerAccount();
         $kyc = app(AccountKycStatus::class);
         $state = $kyc->of($account);
@@ -69,6 +74,21 @@ final class StoreList extends Component
         ])->layoutData([
             'pageTitle' => 'All stores',
             'breadcrumbs' => [['label' => 'Store Management'], ['label' => 'All stores']],
+        ]);
+    }
+
+    /** A staff user gets the switcher alone: no wallet, commission, KYC message, Add Store or Publish. */
+    private function staffView(): View
+    {
+        $accountBlocked = $this->accountBlockedReason($this->sellerAccount()) === null ? null : 'Not open right now';
+
+        return view('seller-store::stores.staff-list', [
+            'currentId' => (int) app(CurrentStore::class)->get()?->id,
+            'rows' => (app(CurrentStore::class)->stores()?->orderBy('id')->get() ?? collect())
+                ->map(fn (Seller $store): array => ['store' => $store, 'blocked' => $this->blockedReason($store, $accountBlocked)]),
+        ])->layoutData([
+            'pageTitle' => 'Your shops',
+            'breadcrumbs' => [['label' => 'Your shops']],
         ]);
     }
 

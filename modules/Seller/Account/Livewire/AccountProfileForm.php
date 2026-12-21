@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Modules\Seller\Access\PanelGate;
 
 /**
  * Account → Profile: the signed-in account's own login details.
@@ -105,7 +106,8 @@ final class AccountProfileForm extends ResourceForm
                 Field::password('password_confirmation', 'Repeat new password')->width(4),
             ])
             ->submitLabel('Save profile')
-            ->cancelRoute('seller.kyc');
+            // Staff open this page too, and KYC is the owner's.
+            ->cancelRoute(app(PanelGate::class)->isOwner() ? 'seller.kyc' : 'seller.dashboard');
     }
 
     protected function rules(): array

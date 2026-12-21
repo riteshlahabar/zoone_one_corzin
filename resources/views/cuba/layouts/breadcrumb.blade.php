@@ -13,6 +13,7 @@
         request()->route()?->getName(),
         request()->route()?->originalParameters() ?? [],
         $panelBackHome ?? $panelHome ?? 'admin.dashboard',
+        $panelMayOpen ?? null,
     );
 @endphp
 @if (! empty($pageTitle) || $backUrl !== null)

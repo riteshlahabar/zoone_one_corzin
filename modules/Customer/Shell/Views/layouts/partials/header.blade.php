@@ -187,7 +187,7 @@
                     <a class="seller" href="{{ route('seller.register') }}">Become a Seller &#8599;</a>
                 @endif
             @else
-                @if (auth()->user()->role === \App\Enums\UserRole::Seller)
+                @if (auth()->user()->isSeller() || auth()->user()->isSellerStaff())
                     <a class="seller" href="{{ route('seller.dashboard') }}">Seller Dashboard &#8599;</a>
                 @endif
             @endguest
