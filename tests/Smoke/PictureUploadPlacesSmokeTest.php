@@ -130,9 +130,10 @@ final class PictureUploadPlacesSmokeTest extends TestCase
     public function test_private_pictures_are_reduced_and_stay_private(): void
     {
         $settings = app(SaveBusinessSettingsAction::class)->handle(
-            BusinessSettingsData::fromArray(['business_name' => 'ZooneOne']), $this->photo(), false, $icon = UploadedFile::fake()->image('i.png', 32, 32));
+            BusinessSettingsData::fromArray(['business_name' => 'ZooneOne']), $this->photo(), false, UploadedFile::fake()->image('i.png', 32, 32));
         $this->assertReduced('local', $settings->logo_path, 800);
-        $this->assertSame(file_get_contents($icon->getRealPath()), Storage::disk('local')->get($settings->favicon_path), 'The favicon is stored as sent.');
+        $this->assertStringEndsWith('.png', $settings->favicon_path);
+        $this->assertSame([32, 32], array_slice((array) getimagesize(Storage::disk('local')->path($settings->favicon_path)), 0, 2));
 
         $paper = app(StoreSellerDocumentAction::class)->handle($this->store->account, SellerDocumentType::PanCardFront, $this->photo(), $this->owner);
         $this->assertReduced('local', $paper->path, 2400);
@@ -211,7 +212,7 @@ final class PictureUploadPlacesSmokeTest extends TestCase
             ->assertHasErrors('incomingPhotos')->assertSee('too large to process')->assertSet('photoOrder', []);
     }
 
-    /** No Action may write an upload itself. The favicon and PDFs are kept as sent on purpose. */
+    /** No Action may write an upload itself. PDFs are kept as sent on purpose. */
     public function test_no_action_stores_an_upload_past_the_service(): void
     {
         $direct = [];
@@ -225,8 +226,7 @@ final class PictureUploadPlacesSmokeTest extends TestCase
             }
         }
 
-        $this->assertSame(['DocumentStore.php' => 1, 'SaveBusinessSettingsAction.php' => 1],
+        $this->assertSame(['DocumentStore.php' => 1],
             collect($direct)->map(fn (array $calls): int => count($calls))->sortKeys()->all());
-        $this->assertStringStartsWith('$favicon->store(', $direct['SaveBusinessSettingsAction.php'][0]);
     }
 }

@@ -7,6 +7,7 @@
                     removal on save (e.g. 'removeImages.logo'), or null when the
                     image may only be replaced
        shape      — CSS width/height for the thumbnail
+       accept     — file types offered when choosing; JPG, PNG and WebP by default
        fit        — 'contain' shows the whole picture; 'cover' (default) fills the box
      Errors and the hint come from the surrounding form field. --}}
 @php
@@ -37,6 +38,6 @@
         @endif
     </div>
 
-    @include('crud.image-upload-button', ['id' => 'field-'.$field->key, 'model' => $model,
+    @include('crud.image-upload-button', ['id' => 'field-'.$field->key, 'model' => $model, 'accept' => $state['accept'] ?? null,
         'hasImage' => $savedUrl !== null || $picked instanceof \Illuminate\Http\UploadedFile, 'invalid' => $errors->has($model)])
 </div>

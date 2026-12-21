@@ -38,11 +38,14 @@ img{max-width:100%}
 .brand{display:flex;align-items:center;gap:10px}
 /* Logo and credit are centred as one group. A full-height logo lets the group
    run 5px past the box above and below, into the header's own spare space, so
-   neither the header nor the logo changes size. */
-.brand-logo{width:232px;min-width:232px;height:62px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
-.brand-logo .brand{display:block;flex:none;width:100%}
-.brand-logo img{display:block;width:100%;height:auto;max-height:62px;object-fit:contain;object-position:left center}
-.powered-by{flex:none;font-size:10px;line-height:10px;font-weight:500;color:var(--muted);white-space:nowrap}
+   neither the header nor the logo changes size. The one grid column is as wide
+   as the picture is drawn, so the credit ends where the tagline ends. */
+.brand-logo{--logo-w:232px;width:var(--logo-w);min-width:var(--logo-w);height:62px;display:grid;grid-template-columns:max-content;align-content:center;justify-content:start}
+.brand-logo .brand{display:block}
+.brand-logo img{display:block;width:auto;height:auto;max-width:var(--logo-w);max-height:62px;object-fit:contain;object-position:left center}
+.powered-by{font-size:10px;line-height:10px;font-weight:500;color:var(--muted);white-space:nowrap;text-align:right}
+/* The bundled picture's tagline stops 13.6% short of its right edge. */
+.brand:has(img[src*="zoone-one-logo"])+.powered-by{padding-right:13.6%}
 .footer .powered-by{color:#B8B2CC}
 .locbtn{border:1px solid var(--line);background:var(--white);border-radius:var(--radius-sm);padding:9px 13px;display:flex;align-items:center;gap:10px;text-align:left;min-width:180px}
 .locicon,.qicon{width:32px;height:32px;border-radius:10px;background:var(--purple-soft);color:var(--purple);display:grid;place-items:center;font-size:17px}
@@ -120,7 +123,7 @@ img{max-width:100%}
 .footer a:not(.brand){display:block;font-size:12px;color:#B8B2CC;margin:10px 0}
 .footer a:hover{color:#FF9A18}
 .footer p{font-size:12px;color:#AAA4C0;line-height:1.8}
-.footer-brand-logo{width:245px;min-width:245px;height:62px;margin-bottom:12px}
+.footer-brand-logo{--logo-w:245px;margin-bottom:12px}
 .footerbottom{border-top:1px solid rgba(255,255,255,.09);margin-top:32px;padding-top:17px;display:flex;justify-content:space-between;gap:14px;font-size:11px;color:#AAA4C0}
 
 /* --- Toast (the shell owns the element; call notify('…')) ---------------- */
@@ -187,9 +190,8 @@ section{padding:68px 0}
     .announcement .wrap{height:auto;min-height:35px;padding-top:6px;padding-bottom:6px;justify-content:center;text-align:center;line-height:1.35}
     .announcement .wrap span:last-child{display:none}
     .search input{min-width:0}
-    .brand-logo{width:178px;min-width:178px;height:49px}
+    .brand-logo{--logo-w:178px;height:49px}
     .brand-logo img{max-height:49px}
-    .footer-brand-logo{width:178px;min-width:178px;height:49px}
     .mobilemenu{display:block}
     .locbtn{min-width:0;padding:7px 9px}
     /* The panel hangs from the header row, not from its button, so it never leaves the screen. */
@@ -232,7 +234,7 @@ section{padding:68px 0}
     .footerbottom{flex-direction:column;gap:7px}
 }
 @media(max-width:430px){
-    .brand-logo{width:104px;min-width:104px}
+    .brand-logo{--logo-w:104px}
     .powered-by{font-size:9px}
     .head-actions{gap:2px}
     .head-actions .iconbtn{padding:4px 3px}
@@ -240,7 +242,7 @@ section{padding:68px 0}
     .locbtn .chev{display:none}
 }
 @media(max-width:340px){
-    .brand-logo{width:88px;min-width:88px}
+    .brand-logo{--logo-w:88px}
     .head{gap:6px}
     .footergrid{grid-template-columns:1fr}
 }

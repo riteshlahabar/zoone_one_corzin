@@ -10,6 +10,7 @@ use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
 use App\Support\CustomerLocation;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Arr;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -49,7 +50,7 @@ final class NearbyPlaces extends Component
     #[Url(as: 'q', except: '')]
     public string $search = '';
 
-    #[Url(as: 'in', except: 0)]
+    #[Url(as: 'in', except: '')]
     public string $businessType = '';
 
     #[Url(as: 'km', except: 5)]
@@ -132,7 +133,7 @@ final class NearbyPlaces extends Component
         $category = $this->chosenCategory();
         $shared = [
             'locationLabel' => $pincode,
-            'radii' => NearbyPlaceRepositoryContract::RADII_KM,
+            'radii' => Arr::sort(NearbyPlaceRepositoryContract::RADII_KM),
             // The chosen tab stays, so a smaller distance never takes it away from under the customer.
             'tabs' => app(NearbyListing::class)->categories($pincode, $this->radius(), $category?->id),
         ];

@@ -40,8 +40,6 @@
         </div>
     </div>
 
-    @include('admin::dashboard._pending-money')
-
     @php
         // The lists' "created" filter: the same days the order and booking tiles count.
         $created = ['created_at' => ['from' => $rangeFrom->format('Y-m-d'), 'to' => $rangeTo->format('Y-m-d')]];
@@ -103,6 +101,8 @@
             @endforeach
         </div>
     @endforeach
+
+    @include('admin::dashboard._pending-money')
 
     <div class="row mt-3">
         <div class="col-12">

@@ -3,7 +3,7 @@
 @endphp
 {{-- Payments and refunds waiting on the admin, as of now. Display only: every
      link opens the screen where the money is already handled. --}}
-<h6 class="mt-3 mb-2 f-light text-uppercase">Payments and refunds waiting for you</h6>
+<h6 class="mt-3 mb-2 f-light text-uppercase">Payment and Refunds</h6>
 <p class="f-light f-12 mb-2">As of now, whatever period is chosen above.</p>
 <div class="statgrid">
     @foreach ($pendingTiles as $tile)

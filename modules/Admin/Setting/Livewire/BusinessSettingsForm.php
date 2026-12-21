@@ -63,7 +63,7 @@ class BusinessSettingsForm extends ResourceForm
                 Field::view('logo', 'Logo', 'crud.image-field')->width(6)
                     ->hint('Optional. PNG, JPG or WebP. '.PictureStore::HINT.' Shown on the storefront, both panels and the sign-in pages; without one the ZOONE ONE logo is used.'),
                 Field::view('favicon', 'Favicon', 'crud.image-field')->width(6)
-                    ->hint('Optional. Square PNG, 16–512 px, up to 256 KB. Shown in browser tabs; without one the ZOONE ONE icon is used.'),
+                    ->hint('Optional. PNG or JPG up to 10 MB. We turn it into a square icon automatically; a square picture of 192 px or more looks best. Shown in browser tabs; without one the ZOONE ONE icon is used.'),
                 Field::textarea('address', 'Address')->rows(2),
             ], 'Currency (INR) and timezone (IST) are fixed.', 'fa-solid fa-store')
             ->section('Support contact', [
@@ -101,12 +101,12 @@ class BusinessSettingsForm extends ResourceForm
         $this->removeImages['logo'] = false;
     }
 
-    /** @return array{model: string, saved: ?string, removeFlag: ?string, shape: string} for crud.image-field */
     public function updatedFavicon(): void
     {
         $this->removeImages['favicon'] = false;
     }
 
+    /** @return array{model: string, saved: ?string, removeFlag: ?string, shape: string, fit: string, accept?: string} for crud.image-field */
     public function imageFieldState(string $key): array
     {
         if ($key === 'favicon') {
@@ -114,6 +114,8 @@ class BusinessSettingsForm extends ResourceForm
                 'model' => 'favicon',
                 'saved' => $this->hasFavicon ? BrandImages::faviconUrl() : null,
                 'removeFlag' => $this->hasFavicon ? 'removeImages.favicon' : null,
+                'fit' => 'contain',
+                'accept' => 'image/png,image/jpeg',
                 'shape' => 'width:32px;height:32px',
             ];
         }

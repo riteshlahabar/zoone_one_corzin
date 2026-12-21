@@ -77,7 +77,7 @@ final class FailedUploadsSmokeTest extends TestCase
             ->assertNoRedirect();
         $this->assertSame(0, BusinessSetting::query()->where('business_name', 'Blocked Name')->count());
 
-        $form->set('favicon', $this->tooBig('f.png', 'image/png'))->assertSee($this->message('256 KB'))
+        $form->set('favicon', $this->tooBig('f.png', 'image/png'))->assertHasErrors('favicon')->assertSee($this->message('10 MB'))
             ->call('clearFailedUpload', 'favicon')
             ->call('submit')->assertHasErrors('logo')->assertHasNoErrors('favicon')
             ->call('clearFailedUpload', 'logo')->assertHasNoErrors()->assertDontSeeHtml('data-clear-upload')

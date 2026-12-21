@@ -126,7 +126,7 @@ final class BusinessSettingsSmokeTest extends TestCase
             ->set('favicon', UploadedFile::fake()->create('favicon.pdf', 20, 'application/pdf'))
             ->call('submit')
             ->assertSee('The logo must be an image.')
-            ->assertSee('The favicon must be a PNG image.');
+            ->assertSee('The favicon must be a PNG or JPG image.');
 
         $this->assertGreaterThan(2, $form->errors()->count());
         $this->assertMatchesRegularExpression('/>\s*2\s+fields\s+need\s+attention/', $form->html());
