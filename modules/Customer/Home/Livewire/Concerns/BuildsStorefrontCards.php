@@ -138,7 +138,7 @@ trait BuildsStorefrontCards
      *
      * @return array{topRated: bool, cards: list<array{
      *     name: string, vertical: string, city: string, isOpen: bool,
-     *     photo: string, url: string, rating: ?string
+     *     photo: string, url: string, directionsUrl: string, rating: ?string
      * }>}
      */
     private function storeCards(?string $servesPincode): array
@@ -168,6 +168,7 @@ trait BuildsStorefrontCards
                 'isOpen' => $store->isOpenNow(),
                 'photo' => $store->smallCoverUrl() ?? self::placeholder(),
                 'url' => route('customer.store', ['id' => (int) $store->id]),
+                'directionsUrl' => $store->directionsUrl(),
                 'rating' => $topRated
                     ? number_format((float) $store->reviews_avg, 1).' ('.(int) $store->reviews_total.' '.Str::plural('review', (int) $store->reviews_total).')'
                     : null,

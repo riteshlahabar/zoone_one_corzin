@@ -62,6 +62,8 @@
 #serviceDirectory .price b{font-size:17px;color:var(--navy)}
 #serviceDirectory .book{border:0;background:#f1eaff;color:var(--purple);border-radius:9px;padding:9px 12px;font-size:11px;font-weight:850;cursor:pointer}
 #serviceDirectory .book:hover{background:var(--purple);color:white}
+#serviceDirectory .provider-directions{display:inline-block;margin-top:8px;padding:8px 0;font-size:12px;font-weight:800;color:var(--purple)}
+#serviceDirectory .provider-directions:hover{text-decoration:underline}
 #serviceDirectory .trust{margin:10px 0 48px;border-radius:20px;padding:24px 28px;background:#f7f5fc;display:flex;align-items:center;justify-content:space-between;gap:20px}
 #serviceDirectory .trust h3{margin:0 0 5px;color:var(--navy);font-size:20px}
 #serviceDirectory .trust p{margin:0;color:var(--muted);font-size:13px}

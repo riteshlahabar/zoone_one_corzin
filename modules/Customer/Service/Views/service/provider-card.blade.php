@@ -37,5 +37,6 @@
                 <a class="book" href="{{ route('customer.services.show', ['id' => $first['id']]) }}" wire:navigate>View services</a>
             @endif
         </div>
+        <x-shop.directions class="provider-directions" :url="$provider->directionsUrl()" :name="$provider->store_name" />
     </div>
 </article>

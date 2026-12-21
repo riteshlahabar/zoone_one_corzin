@@ -57,10 +57,7 @@
         <div class="store-actions">
             <a class="view" href="{{ route('customer.store', ['id' => $store->id]) }}"
                 wire:navigate>Visit store &#8599;</a>
-            <a class="direction" target="_blank" rel="noopener noreferrer"
-                href="https://www.google.com/maps/search/?api=1&amp;query={{ urlencode($store->mapQuery()) }}">
-                Directions
-            </a>
+            <x-shop.directions class="direction" :url="$store->directionsUrl()" :name="$store->store_name" />
         </div>
     </div>
 </article>

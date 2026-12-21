@@ -80,6 +80,7 @@
                                     <a href="{{ route('customer.services.show', ['id' => $item['id']]) }}" wire:navigate>{{ $item['name'] }}</a>
                                 @endforeach
                             </div>
+                            <x-shop.directions class="provider-directions" :url="$provider->directionsUrl()" :name="$provider->store_name" />
                         </div>
                         <div class="pricebox">
                             <small>Starting from</small>
