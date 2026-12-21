@@ -82,7 +82,7 @@
                     @endif
                     @if ($service->serves_at_provider)
                         <label class="choice {{ $location === 'at_provider' ? 'selected' : '' }}"><input type="radio" value="at_provider" wire:model.live="location">
-                            <span class="choice-icon">&#8599;</span><span><strong>At provider location</strong><small>You visit {{ $service->seller->address_line }}, {{ $service->seller->city }}.</small></span></label>
+                            <span class="choice-icon">&#8599;</span><span><strong>At provider location</strong><small>You visit {{ \App\Support\StoreAddress::line($service->seller) }}.</small></span></label>
                     @endif
                     @if ($service->serves_online)
                         <label class="choice selected"><input type="radio" value="online" wire:model.live="location">

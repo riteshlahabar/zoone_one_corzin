@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models\Concerns;
 
+use App\Places\GoogleMapsLinks;
+use App\Support\StoreAddress;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -40,7 +42,15 @@ trait HasMapLocation
     {
         return $this->hasLocation()
             ? $this->lat.','.$this->lng
-            : trim($this->store_name.', '.$this->address_line.', '.$this->city.' '.$this->pincode);
+            : $this->store_name.', '.StoreAddress::forMap($this);
+    }
+
+    /** Google Maps directions to the pin, or to the full address when there is none. */
+    public function directionsUrl(): string
+    {
+        return $this->hasLocation()
+            ? GoogleMapsLinks::directions((float) $this->lat, (float) $this->lng)
+            : GoogleMapsLinks::directionsTo($this->mapQuery());
     }
 
     #[Scope]
