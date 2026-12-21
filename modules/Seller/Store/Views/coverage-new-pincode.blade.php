@@ -1,4 +1,4 @@
-{{-- Sales coverage: city and state of a pincode the list does not hold yet.
+{{-- Delivery Areas: city and state of a pincode the list does not hold yet.
      Expects: $newPincode (string), $allStates (value => label) --}}
 <div class="border rounded p-3 mt-2" wire:key="new-pincode-{{ $newPincode }}">
     <p class="mb-2"><strong>{{ $newPincode }}</strong> is new to ZooneOne. Enter its city and state to add it.</p>

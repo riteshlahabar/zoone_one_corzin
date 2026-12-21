@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 
 /**
- * Sales coverage: a pincode the list does not hold yet. The seller gives its
+ * Delivery Areas: a pincode the list does not hold yet. The seller gives its
  * city and state here; it joins the pincode list when the coverage is saved.
  */
 trait AddsNewPincodes
