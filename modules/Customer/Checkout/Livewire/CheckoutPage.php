@@ -100,6 +100,10 @@ final class CheckoutPage extends Component
             return;
         }
 
+        if ($this->hasUnappliedCode($baskets)) {
+            return;
+        }
+
         $needsAddress = $baskets->contains(fn (Cart $cart): bool => $this->deliveryTypeFor($cart) !== DeliveryType::Pickup);
         $address = $needsAddress ? $this->addressForOrder() : null;
 

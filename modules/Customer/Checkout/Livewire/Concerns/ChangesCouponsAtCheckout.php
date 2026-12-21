@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Checkout\Livewire\Concerns;
 
+use App\Models\Cart;
+use Illuminate\Database\Eloquent\Collection;
 use Modules\Customer\Shell\Concerns\AppliesCoupons;
 
 /**
@@ -37,6 +39,32 @@ trait ChangesCouponsAtCheckout
             $this->removeCouponFromBasket($cartId);
             $this->basketsCache = null;
         }
+    }
+
+    /**
+     * A code typed but never applied would be lost without a word, so the
+     * first box holding one is shown instead of placing the order.
+     *
+     * @param  Collection<int, Cart>  $baskets
+     */
+    private function hasUnappliedCode(Collection $baskets): bool
+    {
+        $this->resetValidation($baskets->map(fn (Cart $cart): string => "couponCodes.{$cart->id}")->all());
+
+        // A basket with a coupon shows no box, so what is left in it does not count.
+        $cart = $baskets->first(fn (Cart $cart): bool => $cart->coupon_id === null
+            && is_string($this->couponCodes[$cart->id] ?? null)
+            && trim($this->couponCodes[$cart->id]) !== '');
+
+        if ($cart === null) {
+            return false;
+        }
+
+        $field = "couponCodes.{$cart->id}";
+        $this->addError($field, 'Press Apply to use this code, or clear it to continue.');
+        $this->dispatch('crud-focus-invalid', field: $field);
+
+        return true;
     }
 
     /**

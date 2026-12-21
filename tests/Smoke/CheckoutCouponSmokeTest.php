@@ -87,6 +87,24 @@ final class CheckoutCouponSmokeTest extends TestCase
         $this->assertNull($cart->refresh()->coupon_id);
     }
 
+    public function test_a_typed_code_that_was_never_applied_stops_the_order(): void
+    {
+        $this->makeCoupon();
+        $cart = $this->addToBasket($this->item, 1);
+        $field = "couponCodes.{$cart->id}";
+
+        $screen = Livewire::actingAs($this->customer)->test(CheckoutPage::class)
+            ->set($field, 'SAVE10')->call('placeOrder')
+            ->assertHasErrors([$field])
+            ->assertSee('Press Apply to use this code, or clear it to continue.')
+            ->assertDispatched('crud-focus-invalid', field: $field);
+
+        $this->assertSame(0, Order::query()->count());
+
+        $screen->set($field, ' ')->call('placeOrder')->assertHasNoErrors();
+        $this->assertSame(1, Order::query()->count());
+    }
+
     public function test_another_customers_basket_cannot_be_given_or_lose_a_coupon(): void
     {
         $coupon = $this->makeCoupon();
