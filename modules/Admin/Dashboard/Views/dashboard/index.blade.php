@@ -3,7 +3,7 @@
 @endphp
 <div class="container-fluid">
     {{-- Point 60: real figures only. Counts of vendors, stores and listings are as of now;
-         everything else is for the chosen period (IST). --}}
+         everything else is for the chosen period (IST), except the pending payments and refunds. --}}
     <div class="row">
         <div class="col-12">
             <div class="card">
@@ -39,6 +39,8 @@
             </div>
         </div>
     </div>
+
+    @include('admin::dashboard._pending-money')
 
     @php
         // The lists' "created" filter: the same days the order and booking tiles count.
@@ -78,7 +80,6 @@
                 ['Commission earned', $finance['commission']->format(), 'fa-percent', 'primary', null],
                 ['Subscription revenue', $finance['subscriptions']->format(), 'fa-id-card', 'primary', null],
                 ['Platform revenue', $finance['platform']->format(), 'fa-building-columns', 'success', null],
-                ['Pending settlements', $finance['pendingSettlement']->format(), 'fa-clock', 'warning', 'admin.payout.index'],
                 ['Completed settlements', $finance['settled']->format(), 'fa-money-bill-transfer', 'success', 'admin.payout.index'],
                 ['Refunds', $finance['refunds']->format(), 'fa-rotate-left', 'danger', null],
             ],

@@ -12,12 +12,14 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Modules\Admin\Dashboard\PendingMoney;
 
 /**
  * Point 60: real marketplace figures, nothing typed in. Vendor, store and
  * listing counts are as of now; orders, bookings, subscription revenue and
  * money are for the chosen period (today, this week, this month or a custom
- * range, in IST). Gross sales and platform revenue are shown apart.
+ * range, in IST). Gross sales and platform revenue are shown apart. Payments
+ * and refunds waiting on the admin are as of now (PendingMoney).
  */
 #[Layout('cuba.layouts.master')]
 class Dashboard extends Component
@@ -82,11 +84,15 @@ class Dashboard extends Component
     public function render(): View
     {
         $dashboard = app(DashboardRepositoryContract::class);
+        $pending = app(PendingMoney::class);
         [$from, $to] = $this->range();
 
         return view('admin::dashboard.index', [
             'rangeFrom' => $from,
             'rangeTo' => $to,
+            'pendingTiles' => $pending->tiles(),
+            'pendingPayouts' => $pending->payouts(5),
+            'pendingRefunds' => $pending->refunds(5),
             'vendors' => $dashboard->vendorStats(),
             'catalogue' => $dashboard->catalogueStats(),
             'orders' => $dashboard->orderStats($from, $to),

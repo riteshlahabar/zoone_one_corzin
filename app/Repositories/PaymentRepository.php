@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\OrderActor;
+use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Payment;
 use App\Repositories\Contracts\PaymentRepositoryContract;
+use App\StateMachine\TransitionTable;
+use App\Support\Money;
+use Illuminate\Database\Eloquent\Builder;
 
 final class PaymentRepository implements PaymentRepositoryContract
 {
@@ -40,5 +45,30 @@ final class PaymentRepository implements PaymentRepositoryContract
         return $attempts->firstWhere('status', PaymentStatus::Paid)
             ?? $attempts->firstWhere('status', PaymentStatus::Refunded)
             ?? $attempts->first();
+    }
+
+    public function heldOnStoppedOrders(): array
+    {
+        $held = [];
+
+        foreach (OrderStatus::cases() as $status) {
+            if (! TransitionTable::allowsActor($status, OrderStatus::Refunded, OrderActor::Admin)) {
+                continue;
+            }
+
+            // Order::capturedPayment()'s rule: cash is not sent back through a gateway.
+            $payments = Payment::query()
+                ->captured()
+                ->where('gateway', '!=', Payment::COD)
+                ->whereHas('order', fn (Builder $order) => $order->where('status', $status->value));
+
+            $held[] = [
+                'status' => $status,
+                'count' => (clone $payments)->distinct()->count('order_id'),
+                'amount' => Money::fromDecimal($payments->sum('amount') ?? 0),
+            ];
+        }
+
+        return $held;
     }
 }

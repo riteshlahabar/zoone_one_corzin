@@ -13,6 +13,7 @@ use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Support\Money;
 use App\Support\RefundWindow;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 final class PayoutRepository implements PayoutRepositoryContract
 {
@@ -78,6 +79,17 @@ final class PayoutRepository implements PayoutRepositoryContract
     public function pendingTotal(): Money
     {
         return Money::fromDecimal(Payout::query()->pending()->sum('net') ?? 0);
+    }
+
+    public function oldestPending(int $limit): Collection
+    {
+        return Payout::query()
+            ->pending()
+            ->with('seller:id,seller_account_id,is_published,store_name')
+            ->oldest('created_at')
+            ->oldest('id')
+            ->limit($limit)
+            ->get();
     }
 
     public function pendingTotalForSeller(int $sellerId): Money
