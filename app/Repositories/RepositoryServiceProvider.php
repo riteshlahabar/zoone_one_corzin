@@ -30,11 +30,12 @@ use App\Repositories\Contracts\MarketplaceReportRepositoryContract;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
 use App\Repositories\Contracts\OfferRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
+use App\Repositories\Contracts\PageBannerRepositoryContract;
 use App\Repositories\Contracts\PaymentRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Repositories\Contracts\PincodeRepositoryContract;
-use App\Repositories\Contracts\PopularItemRepositoryContract;
 use App\Repositories\Contracts\PlaceRepositoryContract;
+use App\Repositories\Contracts\PopularItemRepositoryContract;
 use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 use App\Repositories\Contracts\ProviderSlotRepositoryContract;
 use App\Repositories\Contracts\RecentlyViewedRepositoryContract;
@@ -130,6 +131,7 @@ class RepositoryServiceProvider extends ServiceProvider
         SellerDocumentRepositoryContract::class => SellerDocumentRepository::class,
         HomeBannerRepositoryContract::class => HomeBannerRepository::class,
         BannerLinkTargetRepositoryContract::class => BannerLinkTargetRepository::class,
+        PageBannerRepositoryContract::class => PageBannerRepository::class,
         UploadPathRepositoryContract::class => UploadPathRepository::class,
         StoredPictureRepositoryContract::class => StoredPictureRepository::class,
     ];
