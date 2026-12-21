@@ -17,6 +17,9 @@ enum UserRole: string
 
     case Seller = 'seller';
 
+    /** Staff of a seller account: what it may do is its SellerStaff row (App\Support\SellerMembership). */
+    case SellerStaff = 'seller_staff';
+
     case Customer = 'customer';
 
     public function label(): string
@@ -24,6 +27,7 @@ enum UserRole: string
         return match ($this) {
             self::Admin => 'Administrator',
             self::Seller => 'Seller',
+            self::SellerStaff => 'Shop staff',
             self::Customer => 'Customer',
         };
     }
@@ -33,8 +37,19 @@ enum UserRole: string
     {
         return match ($this) {
             self::Admin => 'admin.dashboard',
-            self::Seller => 'seller.dashboard',
+            self::Seller, self::SellerStaff => 'seller.dashboard',
             self::Customer => 'customer.home',
         };
+    }
+
+    /**
+     * The roles that sign in on the seller login. A mobile number is unique
+     * among them, because it signs in there.
+     *
+     * @return list<string>
+     */
+    public static function sellerLogins(): array
+    {
+        return [self::Seller->value, self::SellerStaff->value];
     }
 }

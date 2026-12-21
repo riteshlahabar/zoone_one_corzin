@@ -100,6 +100,11 @@ class User extends Authenticatable
         return $this->role === UserRole::Seller;
     }
 
+    public function isSellerStaff(): bool
+    {
+        return $this->role === UserRole::SellerStaff;
+    }
+
     /** May this account sign in to a panel at all. */
     public function canSignIn(): bool
     {

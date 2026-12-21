@@ -4,21 +4,25 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Shell;
 
+use Closure;
 use Illuminate\Support\Facades\Route;
 
 /**
  * Drops sidebar items whose route is not registered, then any parent left
  * with no children and any heading left with nothing under it — so an
- * unbuilt screen never appears as a dead link. Split out of SellerMenu.
+ * unbuilt screen never appears as a dead link. The same for screens the
+ * signed-in user may not open. Split out of SellerMenu.
  */
 final class SellerMenuPruner
 {
     /**
      * @param  list<array<string, mixed>>  $items
+     * @param  (Closure(string): bool)|null  $mayOpen  null keeps every registered route
      * @return list<array<string, mixed>>
      */
-    public function prune(array $items): array
+    public function prune(array $items, ?Closure $mayOpen = null): array
     {
+        $shown = fn (string $route): bool => Route::has($route) && ($mayOpen === null || $mayOpen($route));
         $kept = [];
 
         foreach ($items as $item) {
@@ -31,7 +35,7 @@ final class SellerMenuPruner
             if (! empty($item['children'])) {
                 $children = array_values(array_filter(
                     $item['children'],
-                    fn (array $child) => Route::has($child['route']),
+                    fn (array $child) => $shown($child['route']),
                 ));
 
                 if ($children === []) {
@@ -45,7 +49,7 @@ final class SellerMenuPruner
                 continue;
             }
 
-            if (Route::has($item['route'])) {
+            if ($shown($item['route'])) {
                 $kept[] = $item;
             }
         }

@@ -12,6 +12,7 @@ use App\Models\Seller;
 use App\Support\IndianStates;
 use App\Support\Pincode;
 use Illuminate\Validation\Rule;
+use Modules\Seller\Access\PanelGate;
 
 /**
  * The store's own identity, licences and address.
@@ -29,7 +30,7 @@ final class StoreProfileForm extends StoreSettingsForm
 
     protected function formConfig(): FormConfig
     {
-        return FormConfig::make('Store profile')
+        $config = FormConfig::make('Store profile')
             ->subtitle('Your store URL, category and commission are set by ZooneOne and are not editable here.')
             ->section('Identity', [
                 Field::text('store_name', 'Store name')->required()->width(4),
@@ -38,15 +39,20 @@ final class StoreProfileForm extends StoreSettingsForm
                     ->hint('The number customers and delivery staff are given.'),
                 Field::email('email', 'Email')->width(4)
                     ->hint('Optional. Used for order and payout notices.'),
-            ])
-            ->section('Licences', [
+            ]);
+
+        if ($this->ownerEdits()) {
+            $config->section('Licences', [
                 Field::text('gstin', 'GSTIN (your account — shared by all your stores)')->width(6)
                     ->placeholder('27AAAAA0000A1Z5')
                     ->hint('Optional, 15 characters. Leave blank if you are not registered.'),
                 Field::text('fssai', 'FSSAI licence')->width(6)
                     ->placeholder('12345678901234')
                     ->hint('Optional, 14 digits. Required by law if you sell food.'),
-            ])
+            ]);
+        }
+
+        return $config
             ->section('Address', [
                 Field::text('address_line', 'Address line 1')->required()->width(12)
                     ->placeholder('Shop number, building, street'),
@@ -135,6 +141,15 @@ final class StoreProfileForm extends StoreSettingsForm
 
     protected function save(Seller $store): void
     {
-        app(UpdateStoreProfileAction::class)->handle($store, StoreProfileData::fromArray($this->form));
+        // A staff user has no licence fields: what is stored stays, whatever was posted.
+        $licences = $this->ownerEdits() ? [] : ['gstin' => $store->gstin, 'fssai' => $store->fssai];
+
+        app(UpdateStoreProfileAction::class)->handle($store, StoreProfileData::fromArray([...$this->form, ...$licences]));
+    }
+
+    /** GSTIN and FSSAI are the account's KYC details, so only its owner sees and changes them. */
+    private function ownerEdits(): bool
+    {
+        return app(PanelGate::class)->isOwner();
     }
 }

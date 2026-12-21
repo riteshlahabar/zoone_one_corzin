@@ -11,9 +11,13 @@
         @forelse ($lowStock as $item)
             <div class="sd-stock-row" wire:key="low-{{ $item->id }}">
                 <div class="min-w-0">
-                    <a href="{{ route('seller.item.edit', $item->parent_item_id ?? $item->id) }}" class="f-w-600 d-block text-truncate" wire:navigate>
-                        {{ $item->name }}
-                    </a>
+                    @sellerMay('seller.item.edit')
+                        <a href="{{ route('seller.item.edit', $item->parent_item_id ?? $item->id) }}" class="f-w-600 d-block text-truncate" wire:navigate>
+                            {{ $item->name }}
+                        </a>
+                    @else
+                        <span class="f-w-600 d-block text-truncate">{{ $item->name }}</span>
+                    @endsellerMay
                     <span class="f-12 f-light">{{ $item->unit_label }}</span>
                 </div>
                 @if ($item->stock_qty < 1)

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\IstDate;
 use App\Support\ItemViews\ItemsSeenToday;
 use App\Support\ItemViews\VisitorRequest;
+use App\Support\SellerMembership;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -25,7 +26,10 @@ use function Illuminate\Support\defer;
  */
 final class CountItemViewAction
 {
-    public function __construct(private readonly ItemsSeenToday $seen) {}
+    public function __construct(
+        private readonly ItemsSeenToday $seen,
+        private readonly SellerMembership $membership,
+    ) {}
 
     public function handle(Item $item, ?User $viewer, Request $request): void
     {
@@ -45,7 +49,8 @@ final class CountItemViewAction
     private function isInsider(User $viewer, Item $item): bool
     {
         return $viewer->isAdmin()
-            || ($viewer->isSeller() && (int) $item->seller?->account()->value('user_id') === (int) $viewer->id);
+            || ($viewer->isSeller() && (int) $item->seller?->account()->value('user_id') === (int) $viewer->id)
+            || ($viewer->isSellerStaff() && (int) $item->seller?->seller_account_id === (int) $this->membership->account($viewer)?->id);
     }
 
     /**
