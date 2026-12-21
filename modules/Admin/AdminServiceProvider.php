@@ -12,6 +12,8 @@ use Modules\Admin\Attribute\Livewire\AttributeList;
 use Modules\Admin\Auth\Livewire\LoginForm;
 use Modules\Admin\Banner\Livewire\HomeBannerForm;
 use Modules\Admin\Banner\Livewire\HomeBannerList;
+use Modules\Admin\Banner\Livewire\PageBannerForm;
+use Modules\Admin\Banner\Livewire\PageBannerList;
 use Modules\Admin\Booking\Livewire\BookingDetail;
 use Modules\Admin\Booking\Livewire\BookingList;
 use Modules\Admin\Category\Livewire\CategoryForm;
@@ -157,6 +159,8 @@ class AdminServiceProvider extends ServiceProvider
         'admin.refund-request-review' => RefundRequestReview::class,
         'admin.home-banner-list' => HomeBannerList::class,
         'admin.home-banner-form' => HomeBannerForm::class,
+        'admin.page-banner-list' => PageBannerList::class,
+        'admin.page-banner-form' => PageBannerForm::class,
         'admin.place-list' => PlaceList::class,
         'admin.place-form' => PlaceForm::class,
     ];
