@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Modules\Customer\Search\Livewire\SearchResults;
+use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\TestCase;
 
@@ -214,7 +215,7 @@ final class CustomerSearchSmokeTest extends TestCase
     {
         $page = Livewire::withQueryParams(['q' => 'kettle'])->test(SearchResults::class);
         $page->call('addToCart', $this->item->id)->assertRedirect(route('customer.login'));
-        $this->assertSame(route('customer.search', ['q' => 'kettle']), session('url.intended'));
+        $this->assertSame(route('customer.search', ['q' => 'kettle']), app(ReturnAfterSignIn::class)->take());
 
         $this->actingAs($this->customer);
         $page->call('addToCart', $this->item->id)->assertDispatched('catalog-notice');

@@ -12,6 +12,7 @@ use Livewire\Livewire;
 use Modules\Customer\Order\Livewire\OrderConfirmation;
 use Modules\Customer\Order\Livewire\OrderDetail;
 use Modules\Customer\Order\Livewire\OrderTracking;
+use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 use Tests\Smoke\Concerns\DrivesCustomerOrders;
 use Tests\TestCase;
 
@@ -55,7 +56,7 @@ final class CustomerOrdersSmokeTest extends TestCase
 
     /**
      * Driven through the real HTTP stack rather than actingAs(), because the
-     * gate's redirect writes `url.intended` to the session — the one thing
+     * gate's redirect writes the return page to the session — the one thing
      * actingAs() would hide.
      */
     public function test_a_guest_is_sent_to_the_storefront_login(): void
@@ -68,7 +69,7 @@ final class CustomerOrdersSmokeTest extends TestCase
 
         $this->assertSame(
             route('customer.order.tracking', ['id' => $order->id]),
-            session('url.intended'),
+            app(ReturnAfterSignIn::class)->take(),
         );
     }
 

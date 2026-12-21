@@ -33,6 +33,7 @@ trait FiltersTheListing
      *
      * @var list<int>
      */
+    #[Url(as: 'subs', except: [])]
     public array $subs = [];
 
     #[Url(as: 'min', except: '')]
@@ -114,14 +115,20 @@ trait FiltersTheListing
 
     public function updatedSubs(): void
     {
-        // Sanitised rather than rejected: the UI cannot produce a foreign id,
-        // so a value that is not one of this category's children is noise.
+        $this->keepOwnSubs();
+        $this->resetPage();
+    }
+
+    /**
+     * Sanitised rather than rejected: the UI cannot produce a foreign id,
+     * so a value that is not one of this category's children is noise.
+     */
+    protected function keepOwnSubs(): void
+    {
         $this->subs = array_values(array_intersect(
             array_map('intval', $this->subs),
             $this->childIds(),
         ));
-
-        $this->resetPage();
     }
 
     public function updatedSort(): void

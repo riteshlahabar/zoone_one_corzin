@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -28,7 +29,7 @@ final class EnsureCustomer
         $user = Auth::user();
 
         if ($user === null) {
-            $request->session()->put('url.intended', $request->fullUrl());
+            app(ReturnAfterSignIn::class)->remember($request->fullUrl());
 
             return redirect()->route('customer.login');
         }
