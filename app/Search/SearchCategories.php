@@ -29,6 +29,18 @@ final class SearchCategories
         return implode(' | ', array_filter(array_map(fn (int|string|null $id): string => $this->texts[(int) $id] ?? '', array_unique($ids))));
     }
 
+    /** Its own name alone. */
+    public function name(int|string|null $id): string
+    {
+        return explode(' | ', $this->text($id))[0];
+    }
+
+    /** The name of the marketplace category above it, empty for one that is itself at the top. */
+    public function marketplace(int|string|null $id): string
+    {
+        return explode(' | ', $this->text($id))[1] ?? '';
+    }
+
     /** @return list<int> the categories found by any of the words */
     public function idsFor(SearchQuery $query): array
     {

@@ -39,6 +39,7 @@ final class SearchText
     /**
      * An English word and its simpler forms: "sarees" also as "saree",
      * "groceries" as "grocery", "repairing" as "repair". The typed word is first.
+     * "dsouza" is also "d souza", which is how fold() reads the stored "D'Souza".
      *
      * @return list<string>
      */
@@ -59,6 +60,10 @@ final class SearchText
             if (preg_match('/[^aeiou]y$/', $forms[1]) === 1) {
                 $forms[] = substr($forms[1], 0, -1).'ies';
             }
+        }
+
+        if (preg_match('/^[dol][a-z]{4,}$/', $word) === 1) {
+            $forms[] = $word[0].' '.substr($word, 1);
         }
 
         return array_values(array_unique($forms));

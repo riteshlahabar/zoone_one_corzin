@@ -50,6 +50,25 @@ final class CustomerSmartSearchSmokeTest extends TestCase
             ->assertDontSeeText($ask)->assertSeeText('away');
     }
 
+    public function test_the_kind_that_is_named_comes_first(): void
+    {
+        $stores = '<h2>Stores</h2>';
+        $products = '<h2>Products</h2>';
+
+        $this->search('clothing shop')->assertSeeInOrder([$stores, $products], false);
+        $this->search('clothing')->assertSeeInOrder([$products, $stores], false);
+    }
+
+    public function test_an_apostrophe_may_be_left_out(): void
+    {
+        $this->store->forceFill(['store_name' => "D'Souza Bakery"])->save();
+
+        foreach (['dsouza', 'd souza', "D'Souza"] as $term) {
+            $this->search($term, 'store')->assertSeeText('Showing 1 of 1')->assertSeeText("D'Souza Bakery");
+            $this->get(route('customer.stores', ['q' => $term]))->assertSeeText("D'Souza Bakery");
+        }
+    }
+
     public function test_shops_near_me_lists_stores_and_hides_unpublished_ones(): void
     {
         $this->search('shops near me', 'store')->assertSeeText('Smoke Kitchen');

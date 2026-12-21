@@ -11,7 +11,8 @@ namespace App\Search;
  * "shop" and "service" only name a kind of result, so they are looked for
  * only when nothing else is left; that kind is then listed whole, the rows
  * with the word in their name first. The phrase keeps them, so the store
- * called "Manoj Mobile Shop" still comes before other mobile shops.
+ * called "Manoj Mobile Shop" still comes before other mobile shops, and the
+ * kind they name is shown first.
  */
 final readonly class SearchQuery
 {
@@ -22,12 +23,14 @@ final readonly class SearchQuery
     /**
      * @param  list<SearchWord>  $words
      * @param  list<string>  $lists  result groups to list whole
+     * @param  list<string>  $kinds  result groups the text names: "clothing shop" names stores
      */
     private function __construct(
         public array $words,
         public string $phrase,
         public bool $nearMe,
         private array $lists,
+        private array $kinds = [],
     ) {}
 
     public static function fromText(string $text): self
@@ -58,6 +61,7 @@ final readonly class SearchQuery
             implode(' ', $named),
             $nearMe,
             $lists,
+            array_values(array_unique($generic)),
         );
     }
 
@@ -72,16 +76,23 @@ final readonly class SearchQuery
         return in_array($group, $this->lists, true);
     }
 
+    public function names(string $group): bool
+    {
+        return in_array($group, $this->kinds, true);
+    }
+
     /** @param  bool  $typedAlone  nothing else was typed, so "ac" may start a longer word; in "ac service" it may not */
     private static function word(string $word, bool $alone, bool $typedAlone): SearchWord
     {
         $forms = SearchText::forms($word);
-        $synonyms = SearchVocabulary::synonymsOf($forms);
-
         // Alone, "repair" must not bring in everything called a service.
+        $drop = $alone ? array_keys(SearchVocabulary::GENERIC) : [];
+        $synonyms = array_map(fn (array $words): array => array_values(array_diff($words, $drop)), SearchVocabulary::synonymsOf($forms));
+
         return new SearchWord(
             $forms,
-            $alone ? array_values(array_diff($synonyms, array_keys(SearchVocabulary::GENERIC))) : $synonyms,
+            $synonyms['same'],
+            $synonyms['broader'],
             mb_strlen($word) <= ($typedAlone ? 1 : 2),
         );
     }
