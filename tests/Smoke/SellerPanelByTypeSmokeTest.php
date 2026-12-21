@@ -58,7 +58,9 @@ final class SellerPanelByTypeSmokeTest extends TestCase
             ->assertSeeText(['Add service', 'New bookings', 'Time slots', 'Store timings', "Today's bookings", 'Recent bookings'])
             ->assertDontSeeText(['Low / out of stock', 'Recent orders', 'Minimum order', 'Incoming orders']);
         $this->get(route('seller.store.zone'))->assertOk()
-            ->assertSeeText('Shop location')->assertDontSeeText('Delivery zone');
+            ->assertSeeText(['Shop location', 'My store → Service Areas'])->assertDontSeeText(['Delivery zone', 'Delivery Areas']);
+        $this->get(route('seller.store.coverage'))->assertOk()
+            ->assertSeeText('Save Service Areas')->assertDontSeeText('Delivery Areas');
     }
 
     public function test_a_service_store_with_a_past_order_still_reaches_its_orders(): void

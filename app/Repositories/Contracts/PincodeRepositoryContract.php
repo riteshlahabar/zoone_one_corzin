@@ -53,10 +53,8 @@ interface PincodeRepositoryContract
     /** Narrow listQuery() to pincodes at least one approved store covers. */
     public function onlyWithSellers(Builder $query): void;
 
-    /** @return list<string> distinct states in the master, A–Z */
+    /** @return list<string> states that have at least one pincode in the master, A–Z; the full list is IndianStates */
     public function states(): array;
-
-    public function stateExists(string $state): bool;
 
     public function cityExists(string $state, string $city): bool;
 

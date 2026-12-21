@@ -1,4 +1,4 @@
-{{-- Sales coverage, Cuba card markup. States use select2 (inside wire:ignore);
+{{-- Delivery Areas / Service Areas, Cuba card markup. States use select2 (inside wire:ignore);
      cities and pincodes are type-ahead pickers fed from the pincode master. --}}
 <div class="container-fluid">
     <div class="row">
@@ -6,9 +6,9 @@
             <form wire:submit="save" novalidate>
                 <div class="card">
                     <div class="card-header pb-0">
-                        <h4 class="mb-0">Sales coverage</h4>
+                        <h4 class="mb-0">{{ $title }}</h4>
                         <p class="f-light mb-0">Choose where customers can buy from you. Mix any of the options below.
-                            Coverage is live only while your store is approved and your plan is active.</p>
+                            Your choices are live only while your store is approved and your plan is active.</p>
                     </div>
 
                     <div class="card-body">
@@ -33,10 +33,10 @@
 
                         <div class="row g-3 mb-4">
                             <div class="col-12" data-crud-field="states">
-                                <label class="form-label" for="coverage-states">States</label>
+                                <label class="form-label" for="coverage-states">States and union territories</label>
                                 <div wire:ignore>
                                     <select id="coverage-states" class="form-select" multiple size="6" data-placeholder="Search and pick states">
-                                        @foreach ($stateOptions as $stateName)
+                                        @foreach ($allStates as $stateName)
                                             <option value="{{ $stateName }}" @selected(in_array($stateName, $states, true))>{{ $stateName }}</option>
                                         @endforeach
                                     </select>
@@ -60,6 +60,12 @@
                                             </button>
                                         @endforeach
                                     </div>
+                                @endif
+                                @if ($unknownCity !== null)
+                                    <p class="f-light f-12 mt-1 mb-0" role="status">
+                                        No city or district starting with “{{ $unknownCity }}” is in our list yet. Check the spelling, try its district,
+                                        or add its pincodes under “Specific pincodes”.
+                                    </p>
                                 @endif
                                 @if ($message = $errors->first('cities') ?: $errors->first('cities.*'))
                                     <div class="invalid-feedback d-block">{{ $message }}</div>
@@ -116,7 +122,7 @@
 
                     <div class="card-footer d-flex gap-2">
                         <button type="submit" class="btn btn-primary" wire:loading.attr="disabled">
-                            <span wire:loading.remove wire:target="save">Save coverage</span>
+                            <span wire:loading.remove wire:target="save">Save {{ $title }}</span>
                             <span wire:loading wire:target="save">Saving…</span>
                         </button>
                         <a href="{{ route('seller.dashboard') }}" class="btn btn-light">Cancel</a>
@@ -129,11 +135,23 @@
     @script
         <script>
             const el = document.getElementById('coverage-states');
+            // The browser's Back button brings back this page's old HTML, with
+            // select2's box and its option ids still in it but nothing behind
+            // them. Start clean, and choose what the component holds.
+            if (el.nextElementSibling?.classList.contains('select2')) {
+                el.nextElementSibling.remove();
+            }
+            [el, ...el.options].forEach((node) => node.removeAttribute('data-select2-id'));
+            Array.from(el.options).forEach((o) => { o.selected = $wire.states.includes(o.value); });
+
             const sync = () => $wire.set('states', Array.from(el.selectedOptions).map((o) => o.value), false);
             const wire = () => {
                 if (window.jQuery && window.jQuery.fn.select2) {
-                    window.jQuery(el).select2({ width: '100%', placeholder: el.dataset.placeholder })
-                        .on('change', sync);
+                    window.jQuery(el).select2({
+                        width: '100%',
+                        placeholder: el.dataset.placeholder,
+                        language: { noResults: () => 'No state or union territory matches. Check the spelling.' },
+                    }).on('change', sync);
                 } else {
                     el.addEventListener('change', sync);
                 }

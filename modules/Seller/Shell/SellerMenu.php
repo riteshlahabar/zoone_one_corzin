@@ -66,7 +66,7 @@ final class SellerMenu
                     ['label' => 'Storefront', 'route' => 'seller.store.storefront', 'active' => 'seller.store.storefront'],
                     ['label' => 'Timings & holidays', 'route' => 'seller.store.timings', 'active' => 'seller.store.timings'],
                     ['label' => StoreWords::for($seller)->zone, 'route' => 'seller.store.zone', 'active' => 'seller.store.zone'],
-                    ['label' => 'Sales coverage', 'route' => 'seller.store.coverage', 'active' => 'seller.store.coverage'],
+                    ['label' => StoreWords::for($seller)->areas, 'route' => 'seller.store.coverage', 'active' => 'seller.store.coverage'],
                 ],
             ],
             [

@@ -6,7 +6,9 @@ namespace App\Console\Commands;
 
 use App\Actions\Pincode\FillStoreLocationsAction;
 use App\Actions\Pincode\LoadOfficialPincodesAction;
-use App\Models\PincodeCentroid;
+use App\Repositories\Contracts\PincodeRepositoryContract;
+use App\Repositories\Contracts\SellerCoverageRepositoryContract;
+use App\Support\IndianStates;
 use App\Support\PincodeDirectory;
 use Illuminate\Console\Command;
 
@@ -30,7 +32,9 @@ use Illuminate\Console\Command;
  *
  * Idempotent — it upserts on the pincode, so a corrected dataset can be run
  * over the top of an older one without clearing the table first. Afterwards
- * every store that had no map location gets the one of its pincode.
+ * every store that had no map location gets the one of its pincode, and the
+ * command names what still reaches nobody: states without a pincode, and
+ * cities stores chose that the new list calls something else.
  */
 final class ImportPincodes extends Command
 {
@@ -101,10 +105,26 @@ final class ImportPincodes extends Command
             $this->warn("Not a state or union territory: {$name} ({$rows} rows skipped).");
         }
 
-        $this->line('Total in table: '.PincodeCentroid::query()->count());
+        $this->line('Total in table: '.app(PincodeRepositoryContract::class)->count());
         $this->line('Stores given a map location: '.$stores->handle());
+        $this->reportGaps();
 
         return self::SUCCESS;
+    }
+
+    private function reportGaps(): void
+    {
+        $states = array_diff(IndianStates::ALL, app(PincodeRepositoryContract::class)->states());
+
+        if ($states !== []) {
+            $this->warn('No pincode in the list for: '.implode(', ', $states).'. A store that chose one of these reaches nobody there.');
+        }
+
+        $cities = app(SellerCoverageRepositoryContract::class)->citiesWithoutPincodes();
+
+        if ($cities !== []) {
+            $this->warn('Chosen by stores, but no longer a city in the list: '.implode('; ', $cities).'. Those stores should choose the district instead.');
+        }
     }
 
     /**

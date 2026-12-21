@@ -27,6 +27,10 @@ class SellerZoneForm extends ResourceForm
 
     public string $storeName = '';
 
+    /** "Delivery Areas" or "Service Areas", as the seller's own menu says it. */
+    #[Locked]
+    public string $areasLabel = '';
+
     /** A service is booked, not delivered, so its store is not asked how. */
     #[Locked]
     public bool $sellsServices = false;
@@ -44,6 +48,7 @@ class SellerZoneForm extends ResourceForm
         $this->storeName = $seller->store_name;
         $this->hasLocation = $seller->hasLocation();
         $this->sellsServices = ! SellerItemKinds::allows($seller, ItemKind::Product);
+        $this->areasLabel = SellerItemKinds::type($seller)->areasLabel();
         $this->form = $this->blankForm();
 
         $this->fillForm([
@@ -60,7 +65,7 @@ class SellerZoneForm extends ResourceForm
     protected function formConfig(): FormConfig
     {
         return FormConfig::make("Zone and trading — {$this->storeName}")
-            ->subtitle('Where the store sells is the seller\'s own Sales coverage. These coordinates place it on the map.')
+            ->subtitle("Where the store sells is set by the seller under {$this->areasLabel}. These coordinates place it on the map.")
             ->section('Shop location', [
                 Field::text('lat', 'Latitude')->required($this->hasLocation)->width(6)
                     ->placeholder('18.5204303')
