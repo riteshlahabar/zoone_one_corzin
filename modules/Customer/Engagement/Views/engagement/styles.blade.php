@@ -4,6 +4,8 @@
 @push('styles')
     <style>
         .eg-count{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--purple);background:var(--purple-soft);padding:8px 12px;border-radius:999px;white-space:nowrap}
+        .eg-headside{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+        .eg-headside .btn{padding:9px 14px;font-size:13px;white-space:nowrap}
         .eg-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--white);border:1px solid var(--line);border-radius:var(--radius-md);padding:12px;margin-bottom:16px}
         .eg-toolbar input,.eg-toolbar select{border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;font:inherit;font-size:13px;background:var(--surface);color:var(--ink)}
         .eg-toolbar input{flex:1;min-width:200px}
