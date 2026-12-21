@@ -9,3 +9,8 @@
 @media (max-width: 575.98px) {
     .page-wrapper .page-body-wrapper .page-title > .row > .col-6 { width: 100%; }
 }
+
+/* Not on paper: a button cannot be pressed there. */
+@media print {
+    .page-title .zo-back { display: none; }
+}
