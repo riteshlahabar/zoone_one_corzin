@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Actions\Booking;
 
 use App\Actions\Booking\Concerns\ChangesProviderSlots;
+use App\Actions\Booking\Concerns\RefusesSlotClashes;
 use App\Actions\Booking\Data\SlotPlan;
+use App\Booking\ClockTime;
 use App\Exceptions\BookingBlockedException;
 use App\Models\ProviderSlot;
-use App\Repositories\Contracts\ProviderSlotRepositoryContract;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
 
@@ -19,11 +20,12 @@ use Carbon\CarbonImmutable;
 final class UpdateProviderSlotAction
 {
     use ChangesProviderSlots;
+    use RefusesSlotClashes;
 
     public function handle(int $sellerId, int $slotId, CarbonImmutable $day, bool $everyWeek, string $time, int|string $capacity): void
     {
-        if (! SlotPlan::isTime($time)) {
-            throw new BookingBlockedException('Enter a start time like 09:30.', 'time');
+        if (! ClockTime::isValid($time)) {
+            throw new BookingBlockedException('Enter the start time.', 'time');
         }
 
         if (($error = SlotPlan::capacityError($capacity)) !== null) {
@@ -34,8 +36,12 @@ final class UpdateProviderSlotAction
             $everyWeek = $everyWeek && $slot->repeats();
 
             if ($time !== $slot->startLabel()) {
-                $this->refuseWhenBooked($slot, $everyWeek ? null : $day, 'Keep its time, or switch it off and create a new slot.');
-                $this->refuseTakenTime($sellerId, $slot, $day, $everyWeek, $time);
+                $this->refuseWhenBooked($slot, $everyWeek ? null : $day, 'Keep its time, or switch it off and add another slot.');
+                $this->refuseTime($sellerId, $slot, $day, $everyWeek, $time);
+            }
+
+            if ((int) $capacity < $slot->capacity) {
+                $this->refuseBelowBooked($slot, $everyWeek ? null : $day, (int) $capacity);
             }
 
             $row = $everyWeek ? $slot : $this->rowForDate($slot, $day);
@@ -43,18 +49,35 @@ final class UpdateProviderSlotAction
         });
     }
 
-    private function refuseTakenTime(int $sellerId, ProviderSlot $slot, CarbonImmutable $day, bool $everyWeek, string $time): void
+    private function refuseTime(int $sellerId, ProviderSlot $slot, CarbonImmutable $day, bool $everyWeek, string $time): void
     {
-        $taken = $everyWeek
-            ? app(ProviderSlotRepositoryContract::class)->repeatingExists($sellerId, $slot->weekday, $time, $slot->starts_on, $slot->ends_on, $slot->id)
-            : $this->resolver->on($sellerId, $day)->contains(fn (ProviderSlot $other): bool => $other->id !== $slot->id && $other->startLabel() === $time);
+        $this->refusePastMidnight($time, $slot->duration_minutes);
 
-        if ($taken) {
-            throw new BookingBlockedException('You already have a slot at that time.', 'time');
+        if (! $everyWeek) {
+            $this->refusePassed($day->format('Y-m-d'), $time);
         }
 
-        if (! $everyWeek && $day->format('Y-m-d').' '.$time <= IstDate::now()->format('Y-m-d H:i')) {
-            throw new BookingBlockedException('That time today is over.', 'time');
+        $today = IstDate::today();
+        $days = $everyWeek
+            ? $this->resolver->between($sellerId, $today, $today->addDays(SlotPlan::MAX_AHEAD_DAYS))
+            : [$day->format('Y-m-d') => $this->resolver->on($sellerId, $day)];
+
+        foreach ($days as $date => $slots) {
+            if ($slots->contains('id', $slot->id)) {
+                $others = $slots->reject(fn (ProviderSlot $other): bool => $other->id === $slot->id);
+                $this->refuseClash($others, $time, $slot->duration_minutes, $date);
+            }
+        }
+    }
+
+    private function refuseBelowBooked(ProviderSlot $slot, ?CarbonImmutable $day, int $capacity): void
+    {
+        $booked = $this->bookings->booked($slot, $day);
+
+        if ($capacity < $booked) {
+            throw new BookingBlockedException(
+                "{$booked} ".($booked === 1 ? 'place is' : 'places are').' already booked'
+                .($day === null ? ' on one of its dates' : '').". Capacity cannot be below {$booked}.", 'capacity');
         }
     }
 }

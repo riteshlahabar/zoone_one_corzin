@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Modules\Seller\Booking\Livewire;
 
 use App\Actions\Booking\CreateProviderSlotsAction;
+use App\Actions\Booking\Data\SlotBreaks;
 use App\Actions\Booking\Data\SlotPlan;
+use App\Booking\SlotBookings;
 use App\Booking\SlotResolver;
+use App\Booking\TakenDates;
 use App\Exceptions\BookingBlockedException;
 use App\Support\IstDate;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Modules\Seller\Shell\CurrentStore;
@@ -23,13 +24,9 @@ use Modules\Seller\Shell\CurrentStore;
 #[Layout('cuba.layouts.master')]
 final class SlotSchedule extends Component
 {
+    use Concerns\AddsDaySlot;
     use Concerns\ManagesDaySlots;
-
-    /** Y-m, the month on screen. */
-    public string $month = '';
-
-    /** Y-m-d, the date whose slots are listed. */
-    public string $selected = '';
+    use Concerns\PicksSlotDates;
 
     /** @var array<string, mixed> the create form; read through SlotPlan */
     public array $form = [];
@@ -39,50 +36,20 @@ final class SlotSchedule extends Component
         $today = IstDate::today();
         $this->month = $today->format('Y-m');
         $this->selected = $today->format('Y-m-d');
+        // A date with slots is not offered for new ones.
+        $from = $this->hasSlots($today) ? '' : $this->selected;
         $this->form = [
-            'from' => $this->selected, 'to' => $this->selected, 'weekly' => false, 'days' => [$today->isoWeekday()],
-            'from_time' => '09:00', 'to_time' => '17:00', 'interval' => 60, 'capacity' => 1,
+            'from' => $from, 'to' => $from, 'weekly' => false, 'days' => [$today->isoWeekday()],
+            'from_time' => '09:00', 'to_time' => '17:00', 'breaks' => [], 'interval' => 60, 'capacity' => 1,
         ];
-    }
-
-    public function shiftMonth(int $by): void
-    {
-        $next = $this->monthStart()->addMonths($by > 0 ? 1 : -1);
-
-        if ($this->isMonthShown($next)) {
-            $this->month = $next->format('Y-m');
-        }
-    }
-
-    /** One click lists a date and starts a range on it; a later second click ends the range. */
-    public function pickDate(string $date): void
-    {
-        $day = IstDate::tryParse($date);
-
-        if ($day === null || $day < IstDate::today() || ! $this->isMonthShown($day->startOfMonth())) {
-            return;
-        }
-
-        $date = $day->format('Y-m-d');
-        $from = $this->form['from'] ?? '';
-        $to = $this->form['to'] ?? '';
-        $oneDay = $from !== '' && ($to === '' || $to === $from);
-
-        if ($oneDay && $date > $from) {
-            $this->form['to'] = $date;
-        } else {
-            $this->form['from'] = $date;
-            $this->form['to'] = $this->isWeekly() ? '' : $date;
-        }
-
-        $this->selected = $date;
-        $this->closeTask();
-        $this->syncDays();
     }
 
     public function updatedForm(mixed $value, string $key): void
     {
-        $this->resetValidation('form.'.$key);
+        // Break messages compare rows with each other and with the working time.
+        str_starts_with($key, 'breaks') || in_array($key, ['from_time', 'to_time'], true)
+            ? $this->resetValidation()
+            : $this->resetValidation('form.'.$key);
 
         // A repeat without an end is the usual case; one day is no period.
         if ($key === 'weekly' && $this->isWeekly() && ($this->form['to'] ?? '') === ($this->form['from'] ?? '')) {
@@ -95,10 +62,35 @@ final class SlotSchedule extends Component
         }
     }
 
+    public function addBreak(): void
+    {
+        $breaks = $this->breaks();
+
+        if (count($breaks) < SlotBreaks::MAX) {
+            $this->form['breaks'] = [...$breaks, ['from' => '', 'to' => '']];
+        }
+    }
+
+    public function removeBreak(int $index): void
+    {
+        $breaks = $this->breaks();
+        unset($breaks[$index]);
+        $this->form['breaks'] = array_values($breaks);
+        $this->resetValidation();
+    }
+
     public function create(CreateProviderSlotsAction $create): void
     {
         $this->resetValidation();
         $errors = SlotPlan::errors($this->form);
+
+        if ($errors === []) {
+            try {
+                $result = $create->handle($this->sellerId(), SlotPlan::from($this->form));
+            } catch (BookingBlockedException $e) {
+                $errors = [$e->field => $e->getMessage()];
+            }
+        }
 
         if ($errors !== []) {
             foreach ($errors as $field => $message) {
@@ -110,28 +102,50 @@ final class SlotSchedule extends Component
             return;
         }
 
-        $plan = SlotPlan::from($this->form);
-        $result = $create->handle($this->sellerId(), $plan);
-        $this->selected = ($plan->dates()[0] ?? $plan->from)->format('Y-m-d');
+        $this->selected = $result->first->format('Y-m-d');
         $this->month = substr($this->selected, 0, 7);
+        $this->closeTask();
+        $this->stopAdding();
+
+        if ($result->created > 0) {
+            // These dates now have slots; the times stay for the next dates.
+            $this->form['from'] = $this->form['to'] = '';
+        }
+
         session()->now($result->created > 0 ? 'success' : 'warning', $result->message());
     }
 
-    public function render(SlotResolver $resolver): View
+    public function render(SlotResolver $resolver, SlotBookings $bookings, TakenDates $takenDates): View
     {
+        $sellerId = $this->sellerId();
         $month = $this->monthStart();
+        $monthEnd = $month->endOfMonth()->startOfDay();
         $day = $this->selectedDay();
-        $days = $resolver->between($this->sellerId(), $month, $month->endOfMonth()->startOfDay());
-        $daySlots = $days[$day->format('Y-m-d')] ?? $resolver->on($this->sellerId(), $day);
+        $date = $day->format('Y-m-d');
+        $days = $resolver->between($sellerId, $month, $monthEnd);
+        $daySlots = $days[$date] ?? $resolver->on($sellerId, $day);
+        $booked = $bookings->between($sellerId, $month, $monthEnd);
+        $dayBooked = isset($days[$date]) ? $booked : $bookings->between($sellerId, $day, $day);
+        $onSlots = $daySlots->mapWithKeys(fn ($slot): array => [$slot->id => SlotBookings::onSlot($dayBooked, $slot, $date)]);
+        $plan = $this->plan($this->form);
+        // Half-typed breaks do not change which dates are taken.
+        $datePlan = $plan ?? $this->plan([...$this->form, 'breaks' => []]);
+        $taken = $datePlan === null ? [] : $takenDates->of($sellerId, $datePlan);
 
         return view('seller-booking::slots', [
             'monthStart' => $month,
             'canGoBack' => $this->isMonthShown($month->subMonth()),
             'canGoOn' => $this->isMonthShown($month->addMonth()),
-            'cells' => $this->cells($month, $days),
+            'cells' => $this->cells($month, $days, $booked),
             'day' => $day,
             'daySlots' => $daySlots,
-            'plan' => $this->preview(),
+            'onSlots' => $onSlots,
+            'offSlots' => $dayBooked->filter(fn ($b): bool => IstDate::forInput($b->starts_at) === $date)
+                ->whereNotIn('id', $onSlots->flatten(1)->pluck('id'))->values(),
+            'breaks' => $this->breaks(),
+            'plan' => $plan,
+            'taken' => $taken,
+            'freeDates' => $datePlan === null ? [] : TakenDates::free($datePlan, $taken),
             'target' => $this->slotId === null ? null : $daySlots->firstWhere('id', $this->slotId),
         ])->layoutData([
             'pageTitle' => 'Time slots',
@@ -139,85 +153,25 @@ final class SlotSchedule extends Component
         ]);
     }
 
-    /**
-     * @param  array<string, Collection>  $days
-     * @return list<?array{date: string, day: int, past: bool, open: int, off: int, in_range: bool}> null pads the first week
-     */
-    private function cells(CarbonImmutable $month, array $days): array
-    {
-        $cells = array_fill(0, $month->isoWeekday() - 1, null);
-        $today = IstDate::today()->format('Y-m-d');
-        $from = IstDate::tryParse($this->form['from'] ?? '')?->format('Y-m-d');
-        $to = IstDate::tryParse($this->form['to'] ?? '')?->format('Y-m-d') ?? $from;
-
-        foreach ($days as $date => $slots) {
-            $open = $slots->where('is_active', true)->count();
-            $cells[] = [
-                'date' => $date,
-                'day' => (int) substr($date, 8),
-                'past' => $date < $today,
-                'open' => $open,
-                'off' => $slots->count() - $open,
-                'in_range' => $from !== null && $date >= $from && $date <= $to,
-            ];
-        }
-
-        return $cells;
-    }
-
-    private function preview(): ?SlotPlan
+    /** @param array<string, mixed> $form */
+    private function plan(array $form): ?SlotPlan
     {
         try {
-            return SlotPlan::from($this->form);
+            return SlotPlan::from($form);
         } catch (BookingBlockedException) {
             return null;
         }
     }
 
-    /** Ticks the weekdays the chosen dates cover. */
-    private function syncDays(): void
+    /** @return list<mixed> */
+    private function breaks(): array
     {
-        $from = IstDate::tryParse($this->form['from'] ?? '');
-        $to = IstDate::tryParse($this->form['to'] ?? '') ?? $from;
-
-        if ($from === null || $to < $from) {
-            return;
-        }
-
-        $days = [];
-
-        for ($day = $from; $day <= $to && count($days) < 7; $day = $day->addDay()) {
-            $days[] = $day->isoWeekday();
-        }
-
-        sort($days);
-        $this->form['days'] = $days;
+        return is_array($this->form['breaks'] ?? null) ? array_values($this->form['breaks']) : [];
     }
 
     private function isWeekly(): bool
     {
         return (bool) ($this->form['weekly'] ?? false);
-    }
-
-    private function monthStart(): CarbonImmutable
-    {
-        $month = IstDate::tryParse($this->month.'-01');
-
-        return $month !== null && $this->isMonthShown($month) ? $month : IstDate::today()->startOfMonth();
-    }
-
-    private function isMonthShown(CarbonImmutable $month): bool
-    {
-        $today = IstDate::today();
-
-        return $month >= $today->startOfMonth() && $month <= $today->addDays(SlotPlan::MAX_AHEAD_DAYS);
-    }
-
-    private function selectedDay(): CarbonImmutable
-    {
-        $day = IstDate::tryParse($this->selected);
-
-        return $day !== null && $day >= IstDate::today() && $this->isMonthShown($day) ? $day->startOfDay() : IstDate::today();
     }
 
     private function sellerId(): int

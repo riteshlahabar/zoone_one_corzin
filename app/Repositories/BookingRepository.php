@@ -12,6 +12,7 @@ use App\Models\BookingEvent;
 use App\Models\PayoutLine;
 use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Support\EarningsTotals;
+use App\Support\IstDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -148,21 +149,35 @@ final class BookingRepository implements BookingRepositoryContract
             ->get(['id', 'starts_at', 'ends_at']);
     }
 
-    public function upcomingStarts(int $sellerId): Collection
+    public function liveBetween(int $sellerId, CarbonImmutable $from, CarbonImmutable $to): Collection
     {
-        $now = StoredTime::now();
+        return Booking::query()
+            ->forSeller($sellerId)
+            ->inStatuses(BookingStatus::upcoming())
+            ->where('starts_at', '<', $to)
+            ->where('ends_at', '>', $from)
+            ->with('customer:id,name')
+            ->orderBy('starts_at')
+            ->orderBy('id')
+            ->get(['id', 'reference', 'customer_id', 'status', 'starts_at', 'ends_at']);
+    }
+
+    public function liveStarts(int $sellerId): Collection
+    {
+        // From the start of today, so a job under way still counts.
+        $since = StoredTime::of(IstDate::today());
         $columns = ['starts_at', 'reschedule_starts_at', 'proposed_starts_at'];
 
         return Booking::query()
             ->forSeller($sellerId)
             ->inStatuses(BookingStatus::upcoming())
-            ->where(fn (Builder $q) => $q->where('starts_at', '>=', $now)
-                ->orWhere('reschedule_starts_at', '>=', $now)
-                ->orWhere('proposed_starts_at', '>=', $now))
+            ->where(fn (Builder $q) => $q->where('starts_at', '>=', $since)
+                ->orWhere('reschedule_starts_at', '>=', $since)
+                ->orWhere('proposed_starts_at', '>=', $since))
             ->get(['id', ...$columns])
             ->toBase()
             ->flatMap(fn (Booking $booking): array => array_map(fn (string $column) => $booking->{$column}, $columns))
-            ->filter(fn (mixed $at): bool => $at !== null && $at >= $now)
+            ->filter(fn (mixed $at): bool => $at !== null && $at >= $since)
             ->map(fn (mixed $at): CarbonImmutable => CarbonImmutable::instance($at))
             ->values();
     }

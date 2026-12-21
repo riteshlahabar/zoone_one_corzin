@@ -52,7 +52,7 @@ trait ChangesProviderSlots
         }
 
         return new ProviderSlot([
-            ...$slot->only(['seller_id', 'weekday', 'starts_at', 'capacity', 'is_active']),
+            ...$slot->only(['seller_id', 'weekday', 'starts_at', 'duration_minutes', 'capacity', 'is_active']),
             'slot_date' => $day->format('Y-m-d'),
             'replaces_slot_id' => $slot->id,
         ]);
@@ -64,9 +64,9 @@ trait ChangesProviderSlots
         $count = $this->bookings->count((int) $slot->seller_id, $slot, $day);
 
         if ($count > 0) {
-            $bookings = $count.' '.($count === 1 ? 'booking' : 'bookings');
+            $bookings = $count.' '.($count === 1 ? 'booking or move request' : 'bookings or move requests');
 
-            throw new BookingBlockedException("This slot has {$bookings} still to come. {$advice}", 'slot');
+            throw new BookingBlockedException("This slot has {$bookings}. {$advice}", 'slot');
         }
     }
 }
