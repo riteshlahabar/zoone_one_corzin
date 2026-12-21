@@ -53,13 +53,13 @@
                                 @php($field = "sessions.{$weekday}.{$index}")
                                 <div class="row g-2 mt-1 align-items-start" wire:key="{{ $field }}">
                                     @foreach (['opens' => 'From', 'closes' => 'To'] as $end => $label)
-                                        <div class="col-5 col-md-4" data-crud-field="{{ $field }}.{{ $end }}">
+                                        <div class="col col-md-4" data-crud-field="{{ $field }}.{{ $end }}">
                                             <label class="form-label f-12 mb-1" for="s-{{ $weekday }}-{{ $index }}-{{ $end }}">{{ $label }} <span class="text-danger" aria-hidden="true">*</span></label>
-                                            <input id="s-{{ $weekday }}-{{ $index }}-{{ $end }}" type="time" class="form-control px-2 @error($field.'.'.$end) is-invalid @enderror" wire:model.live.blur="{{ $field }}.{{ $end }}">
+                                            <input id="s-{{ $weekday }}-{{ $index }}-{{ $end }}" type="time" class="form-control px-1 px-md-2 @error($field.'.'.$end) is-invalid @enderror" wire:model.live.blur="{{ $field }}.{{ $end }}">
                                             @error($field.'.'.$end)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                         </div>
                                     @endforeach
-                                    <div class="col-2 col-md-1">
+                                    <div class="col-auto col-md-1">
                                         <span class="form-label f-12 mb-1 d-block" aria-hidden="true">&nbsp;</span>
                                         <button type="button" class="btn btn-outline-danger px-2 w-100" wire:click="removeSession({{ $weekday }}, {{ $index }})" title="Remove" aria-label="Remove this timing on {{ $day }}">
                                             <i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
