@@ -54,7 +54,7 @@ final readonly class SearchQuery
         }
 
         return new self(
-            array_map(fn (string $word): SearchWord => self::word($word, count($words) === 1), $words),
+            array_map(fn (string $word): SearchWord => self::word($word, count($words) === 1, count($tokens) === 1), $words),
             implode(' ', $named),
             $nearMe,
             $lists,
@@ -72,7 +72,8 @@ final readonly class SearchQuery
         return in_array($group, $this->lists, true);
     }
 
-    private static function word(string $word, bool $alone): SearchWord
+    /** @param  bool  $typedAlone  nothing else was typed, so "ac" may start a longer word; in "ac service" it may not */
+    private static function word(string $word, bool $alone, bool $typedAlone): SearchWord
     {
         $forms = SearchText::forms($word);
         $synonyms = SearchVocabulary::synonymsOf($forms);
@@ -81,7 +82,7 @@ final readonly class SearchQuery
         return new SearchWord(
             $forms,
             $alone ? array_values(array_diff($synonyms, array_keys(SearchVocabulary::GENERIC))) : $synonyms,
-            mb_strlen($word) <= ($alone ? 1 : 2),
+            mb_strlen($word) <= ($typedAlone ? 1 : 2),
         );
     }
 }

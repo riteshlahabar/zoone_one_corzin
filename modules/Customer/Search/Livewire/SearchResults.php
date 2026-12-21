@@ -112,7 +112,8 @@ final class SearchResults extends Component
             }
         }
 
-        return $results;
+        // What answers every word comes before what is only close to it.
+        return collect($results)->sortBy(fn (SearchPage $found): int => (int) $found->partial)->all();
     }
 
     /** @return Collection<int, Category> */
