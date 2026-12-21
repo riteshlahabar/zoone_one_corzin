@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Offer\Support;
 
+use App\Enums\BusinessType;
 use App\Enums\CouponAppliesTo;
 use App\Enums\CouponType;
 use App\Models\Coupon;
@@ -106,6 +107,22 @@ final class OfferPresenter
     public static function forServices(Coupon $coupon): bool
     {
         return $coupon->applies_to->covers(CouponAppliesTo::Services);
+    }
+
+    /** Where a chosen code is used: "in your cart" / "when you book". */
+    public static function appliedWhere(Coupon $coupon, Seller $store): string
+    {
+        return self::usedInCart($coupon, $store) ? 'in your cart' : 'when you book';
+    }
+
+    /** A coupon for both uses follows the store: a service store takes bookings. */
+    public static function usedInCart(Coupon $coupon, Seller $store): bool
+    {
+        return match ($coupon->applies_to) {
+            CouponAppliesTo::Products => true,
+            CouponAppliesTo::Services => false,
+            CouponAppliesTo::Both => $store->businessType() !== BusinessType::Service,
+        };
     }
 
     public static function validUntil(Coupon $coupon): string

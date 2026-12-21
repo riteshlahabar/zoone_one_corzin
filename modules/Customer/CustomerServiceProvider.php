@@ -74,6 +74,7 @@ final class CustomerServiceProvider extends ServiceProvider
         // Stores
         'customer.store.store-directory' => 'Modules\Customer\Store\Livewire\StoreDirectory',
         'customer.store.store-profile' => 'Modules\Customer\Store\Livewire\StoreProfile',
+        'customer.store.store-offers' => 'Modules\Customer\Store\Livewire\StoreOffers',
 
         // Offers & Deals — live seller coupons
         'customer.offer.offer-list' => 'Modules\Customer\Offer\Livewire\OfferList',

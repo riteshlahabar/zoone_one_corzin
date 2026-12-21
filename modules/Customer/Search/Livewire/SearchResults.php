@@ -6,8 +6,10 @@ namespace Modules\Customer\Search\Livewire;
 
 use App\Enums\BusinessType;
 use App\Models\Item;
+use App\Repositories\Contracts\OfferRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Repositories\Contracts\StorefrontSearchRepositoryContract;
+use App\Support\IstDate;
 use App\Support\Pincode;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
@@ -62,6 +64,7 @@ final class SearchResults extends Component
         $searchable = mb_strlen($this->term) >= SearchCriteria::MIN_LENGTH;
 
         $pincode = SearchCriteria::pincodeIn($this->term);
+        $results = $searchable ? $this->results($search) : [];
 
         return view('customer::search.results', [
             'searchedPincode' => $pincode,
@@ -69,7 +72,10 @@ final class SearchResults extends Component
                 ? Pincode::noSellerMessage($pincode) : null,
             'searchable' => $searchable,
             'groups' => SearchCriteria::GROUPS,
-            'results' => $searchable ? $this->results($search) : [],
+            'results' => $results,
+            // One query for the store cards: seller id => best offer.
+            'bestOffers' => app(OfferRepositoryContract::class)
+                ->bestForStores(collect(($results['store'] ?? null)?->items())->pluck('id')->all(), IstDate::now()),
             'locationLabel' => $this->locationPincode(),
         ]);
     }

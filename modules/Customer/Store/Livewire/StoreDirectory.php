@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Modules\Customer\Store\Livewire;
 
 use App\Repositories\Contracts\CatalogRepositoryContract;
+use App\Repositories\Contracts\OfferRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Support\IstDate;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -107,9 +109,13 @@ final class StoreDirectory extends Component
     {
         $sellers = app(SellerRepositoryContract::class);
 
+        $stores = $sellers->publiclyListedQuery($this->filters(), $this->sort)
+            ->paginate(self::PER_PAGE);
+
         return view('customer::store.directory', [
-            'stores' => $sellers->publiclyListedQuery($this->filters(), $this->sort)
-                ->paginate(self::PER_PAGE),
+            'stores' => $stores,
+            // One query for the whole page of cards: seller id => best offer.
+            'bestOffers' => app(OfferRepositoryContract::class)->bestForStores($stores->pluck('id')->all(), IstDate::now()),
             'sortOptions' => $sellers->publicSortOptions(),
             'verticals' => app(CatalogRepositoryContract::class)->activeBusinessTypes(),
             'locationLabel' => $this->locationPincode(),

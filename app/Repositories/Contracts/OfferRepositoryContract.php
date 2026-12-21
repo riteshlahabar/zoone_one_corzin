@@ -7,6 +7,7 @@ namespace App\Repositories\Contracts;
 use App\Models\Coupon;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * The storefront's Offers & Deals: seller coupons a customer may see right
@@ -43,4 +44,22 @@ interface OfferRepositoryContract
 
     /** One live offer the customer may see, or null (the caller 404s). */
     public function findLiveOffer(int $id, ?array $sellerIds, DateTimeInterface $now): ?Coupon;
+
+    /**
+     * Every live offer of one store, best first. "Best" is the "Highest
+     * discount" sort. The caller has already checked that the store trades.
+     *
+     * @return Collection<int, Coupon>
+     */
+    public function liveForStore(int $sellerId, DateTimeInterface $now): Collection;
+
+    /**
+     * The best live offer of each store, by the same rule, in one query.
+     * A store without a live offer has no entry. The caller passes stores it
+     * already lists, so they trade.
+     *
+     * @param  list<int>  $sellerIds
+     * @return Collection<int, Coupon> seller id => coupon
+     */
+    public function bestForStores(array $sellerIds, DateTimeInterface $now): Collection;
 }

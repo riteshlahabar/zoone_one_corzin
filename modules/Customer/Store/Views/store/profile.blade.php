@@ -87,6 +87,8 @@
         <span>&#9635; <b>{{ $store->delivery_type->label() }}</b></span>
     </div>
 
+    <livewire:customer.store.store-offers :store-id="$store->id" :key="'offers-'.$store->id" />
+
     <div class="content-layout">
         <section class="mainpanel">
             <div class="tabs" role="tablist">
@@ -218,6 +220,7 @@
         #storeProfile .quickinfo .open{color:var(--green);font-weight:700}
         #storeProfile .quickinfo .shut{color:var(--muted);font-weight:700}
 
+        @include('customer::store.offers-css')
         #storeProfile .content-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
         #storeProfile .mainpanel,#storeProfile .sidepanel{border:1px solid var(--line);border-radius:var(--radius-md);background:var(--white);box-shadow:var(--shadow-sm)}
         #storeProfile .mainpanel{padding:0}

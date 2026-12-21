@@ -7,13 +7,14 @@
     or the neutral placeholder when it has none; the logo falls back to the
     store's initial.
 
-    Expects: $store
+    Expects: $store, $bestOffers (seller id => its best live offer)
 --}}
 <article class="store">
     <div class="cover">
         <img src="{{ $store->coverUrl() ?? asset('assets/customer/placeholder.svg') }}"
             alt="{{ $store->store_name }} storefront" loading="lazy">
         <span class="cover-badge">&check; VERIFIED STORE</span>
+        @include('customer::store.offer-badge', ['offer' => $bestOffers[$store->id] ?? null])
     </div>
 
     <div class="store-content">
