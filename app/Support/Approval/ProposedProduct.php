@@ -19,7 +19,7 @@ final class ProposedProduct
         }
 
         $shown = clone $live;
-        $shown->fill(array_intersect_key($change->fields, ApprovalRules::LABELS));
+        $shown->fill(ApprovalRules::applicable($change->fields));
         $shown->unsetRelation('category');
 
         return $shown;

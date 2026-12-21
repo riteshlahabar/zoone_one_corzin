@@ -7,8 +7,8 @@ namespace App\Support;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * The only shape a home banner image path may have: the one
- * SaveHomeBannerAction writes — `banners/<random>.<ext>` on the public disk
+ * The only shape a home or page banner image path may have: the one the
+ * Save…BannerActions write — `banners/<random>.<ext>` on the public disk
  * (public/uploads). Anything else draws the placeholder instead.
  */
 final class BannerImagePath

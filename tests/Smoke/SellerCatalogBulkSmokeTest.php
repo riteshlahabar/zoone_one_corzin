@@ -140,7 +140,7 @@ final class SellerCatalogBulkSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(ItemList::class)
             ->set('importFile', $this->sellerImportFile([
-                [$this->ownCategory($this->category)->name, 'Imported dosa', '', 'SKU-1', '1 plate', '60', '1'],
+                [$this->ownCategory($this->category)->name, 'Imported dosa', '', 'SKU-1', '1 piece', '60', '1'],
             ]))
             ->call('import')
             ->assertHasNoErrors();

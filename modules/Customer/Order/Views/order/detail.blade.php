@@ -55,7 +55,7 @@
                 <p>
                     {{ $order->lines->count() }} {{ Str::plural('item', $order->lines->count()) }}
                     &middot; {{ $order->seller->store_name }}
-                    &middot; {{ $order->delivery_type->label() }}
+                    &middot; {{ $order->delivery_type->customerLabel() }}
                 </p>
             </div>
             <span class="state {{ $tone }}">&#9679; {{ $headline }}</span>

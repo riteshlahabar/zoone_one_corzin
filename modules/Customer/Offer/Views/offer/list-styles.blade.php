@@ -12,8 +12,6 @@
         #offersDeals .herosearch{display:flex;align-items:center;background:var(--white);padding:6px;border-radius:14px;box-shadow:0 12px 28px rgba(8,13,48,.25)}
         #offersDeals .herosearch input{flex:1;min-width:0;height:42px;border:0;outline:0;background:transparent;padding:0 14px;color:var(--ink);font-size:13px}
         #offersDeals .herohint{font-size:12px;font-weight:700;color:var(--purple);padding-right:10px}
-        #offersDeals .hero-art{position:absolute;right:8%;bottom:0;width:340px;height:250px;z-index:1}
-        #offersDeals .hero-art img{width:100%;height:100%;object-fit:cover;border-radius:22px 22px 0 0;border:4px solid rgba(255,255,255,.15);box-shadow:0 18px 38px rgba(9,13,48,.27)}
 
         #offersDeals .quick-cats{display:flex;gap:11px;overflow:auto;padding:3px 1px 12px}
         #offersDeals .cat{flex:0 0 auto;border:1px solid var(--line);background:var(--white);border-radius:15px;padding:13px 18px;display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12px;font-weight:750;cursor:pointer;transition:.2s}
@@ -62,12 +60,11 @@
         #offersDeals .pagebtn[disabled]{opacity:.5;cursor:not-allowed;color:var(--muted)}
         #offersDeals .pagecount{font-size:12px;color:var(--muted)}
 
-        @media(max-width:950px){#offersDeals .hero-art{right:3%;width:270px;height:220px}#offersDeals .grid{grid-template-columns:repeat(2,1fr)}}
+        @media(max-width:950px){#offersDeals .grid{grid-template-columns:repeat(2,1fr)}}
         @media(max-width:700px){
             #offersDeals .hero{min-height:275px;padding:29px 23px;border-radius:21px}
             #offersDeals .hero-copy{max-width:100%}
             #offersDeals .hero h1{font-size:37px}
-            #offersDeals .hero-art{opacity:.22;right:-40px;width:230px;height:180px}
             #offersDeals .grid{grid-template-columns:1fr;gap:14px}
             #offersDeals .feature-strip{grid-template-columns:1fr;gap:9px;margin:20px 0}
             #offersDeals .pager{justify-content:center}

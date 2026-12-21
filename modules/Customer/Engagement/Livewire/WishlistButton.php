@@ -13,6 +13,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 
 /**
  * The heart on an item page: save to / remove from the wishlist.
@@ -39,6 +40,8 @@ final class WishlistButton extends Component
         $customer = Auth::user();
 
         if ($customer === null || $customer->role !== UserRole::Customer) {
+            app(ReturnAfterSignIn::class)->rememberThisPage(route('customer.item', ['id' => $this->itemId]));
+
             return $this->redirectRoute('customer.login');
         }
 

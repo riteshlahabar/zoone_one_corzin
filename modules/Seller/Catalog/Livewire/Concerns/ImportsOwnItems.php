@@ -44,7 +44,7 @@ use Throwable;
  */
 trait ImportsOwnItems
 {
-    use ItemImportSample, ResolvesSubcategoryName, WithCrudImport;
+    use ItemImportSample, ReadsImportedUnit, ResolvesSubcategoryName, WithCrudImport;
 
     /** The expected header, in order. Deliberately without seller_slug. */
     public const IMPORT_COLUMNS = [
@@ -168,7 +168,7 @@ trait ImportsOwnItems
                     // Not in the sheet, so an update keeps what the form saved.
                     'description' => $existing?->description,
                     'sku' => $row['sku'] ?? null,
-                    'unit_label' => $row['unit_label'],
+                    ...$this->importedUnit((string) $row['unit_label'], $existing),
                     'price_rupees' => $row['price_rupees'],
                     'is_in_stock' => $this->truthy($row['is_in_stock'] ?? '1'),
                     // A blank cell leaves the current count alone.

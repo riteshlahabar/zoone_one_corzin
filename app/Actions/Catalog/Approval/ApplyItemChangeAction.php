@@ -16,6 +16,7 @@ use App\Enums\ProductType;
 use App\Models\GstRate;
 use App\Models\Item;
 use App\Repositories\Contracts\ProductApprovalRepositoryContract;
+use App\Support\Approval\ApprovalRules;
 use App\Support\Approval\ProposedChange;
 use App\Support\Money;
 use InvalidArgumentException;
@@ -123,7 +124,7 @@ final class ApplyItemChangeAction
     private function dataFor(Item $live, array $fields): ItemData
     {
         $value = fn (string $column): mixed => array_key_exists($column, $fields) ? $fields[$column] : $live->getAttribute($column);
-        $own = array_flip(['category_id', 'name', 'sku', 'unit_label', 'description', 'price_paise', 'is_in_stock']);
+        $own = array_flip(['category_id', 'name', 'sku', ...ApprovalRules::UNIT, 'description', 'price_paise', 'is_in_stock']);
 
         return new ItemData(
             sellerId: (int) $live->seller_id,
@@ -143,6 +144,8 @@ final class ApplyItemChangeAction
                 ...(isset($fields['product_type']) ? ['product_type' => ProductType::from((string) $fields['product_type'])] : []),
                 ...(isset($fields['food_type']) ? ['food_type' => FoodType::tryFrom((string) $fields['food_type']) ?? FoodType::NotApplicable] : []),
             ],
+            unitQuantity: $value('unit_quantity'),
+            sellingUnitId: $value('selling_unit_id') === null ? null : (int) $value('selling_unit_id'),
         );
     }
 }

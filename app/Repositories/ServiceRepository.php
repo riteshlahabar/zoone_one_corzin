@@ -12,17 +12,20 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Models\Review;
 use App\Models\Seller;
+use App\Repositories\Concerns\MatchesSearchWords;
 use App\Repositories\Contracts\ProviderSlotRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Support\IstDate;
-use App\Support\LikePattern;
 use App\Support\Money;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
 final class ServiceRepository implements ServiceRepositoryContract
 {
+    use MatchesSearchWords;
+
     public function serviceCategories(): Collection
     {
         return Category::query()
@@ -60,11 +63,10 @@ final class ServiceRepository implements ServiceRepositoryContract
         $search = trim((string) ($filters['search'] ?? ''));
 
         if ($search !== '') {
-            $like = LikePattern::contains($search);
-            $query->where(fn (Builder $q) => $q->where('sellers.store_name', 'like', $like)
-                ->orWhereHas('items', function (Builder $item) use ($categoryIds, $like): void {
+            $this->whereEveryWord($query, $search, ['sellers.store_name'], fn (Builder $any, Closure $match) => $any
+                ->orWhereHas('items', function (Builder $item) use ($categoryIds, $match): void {
                     $this->bookableService($item, $categoryIds);
-                    $item->where('items.name', 'like', $like);
+                    $item->where(fn (Builder $name) => $match($name, 'items.name'));
                 }));
         }
 

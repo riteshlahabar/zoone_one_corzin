@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Smoke\Concerns;
 
+use App\Enums\PageBannerPage;
 use App\Models\User;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Collection;
@@ -29,6 +30,7 @@ trait OpensEveryScreen
         'admin.attribute' => 'attributes', 'admin.banner' => 'home_banners', 'admin.booking' => 'bookings', 'admin.category' => 'roots',
         'admin.commission' => 'commission_slabs', 'admin.customer' => 'customers', 'admin.gst' => 'gst_rates', 'admin.order' => 'orders',
         'admin.cms' => 'cms_pages', 'admin.refund' => 'refund_requests', 'admin.review' => 'reviews', 'admin.seller' => 'sellers',
+        'admin.selling-unit' => 'selling_units',
         'admin.product-approval' => 'products', 'admin.payout' => 'payouts', 'admin.subcategory' => 'children', 'admin.subscription.plan' => 'subscription_plans',
         'admin.subscription.coupon' => 'subscription_coupons', 'admin.subscription' => 'seller_subscriptions', 'admin.support' => 'support_tickets', 'admin.vendor' => 'seller_accounts',
         'customer.booking' => 'bookings', 'customer.order' => 'orders', 'customer.offer' => 'coupons', 'customer.place' => 'sellers',
@@ -122,6 +124,7 @@ trait OpensEveryScreen
         return match (true) {
             $names === [] => [[]],
             $names === ['slug'] => [['slug' => DB::table('cms_pages')->value('slug')]],
+            $names === ['page'] => array_map(fn (string $page): array => ['page' => $page], PageBannerPage::keys()),
             $names === ['category'] => [['category' => str_contains((string) $route->getName(), 'services') ? 'cleaning' : 'biryani']],
             $names === ['id', 'itemId'] => DB::table('items')->where('seller_id', $this->store->id)->pluck('id')
                 ->map(fn ($id): array => ['id' => $this->store->id, 'itemId' => $id])->all(),

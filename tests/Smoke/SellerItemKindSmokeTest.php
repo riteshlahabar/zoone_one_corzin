@@ -83,7 +83,7 @@ final class SellerItemKindSmokeTest extends TestCase
         Livewire::test(ItemForm::class)
             ->set('form.name', 'Steel Bottle')
             ->set('form.category_id', (string) $this->ownCategory($this->category)->id)
-            ->set('form.unit_label', '1 piece')
+            ->set('form.unit_quantity', '1')->set('form.selling_unit_id', $this->unitId('piece'))
             ->set('form.price_rupees', '349')
             ->set('form.stock_qty', '10')
             ->call('submit')

@@ -8,7 +8,7 @@
 --}}
 <section class="panel">
     <div class="cardhead">
-        <h2>{{ $order->needsDeliveryAddress() ? 'Delivery address' : 'Collection' }}</h2>
+        <h2>{{ $order->needsDeliveryAddress() ? 'Delivery address' : \App\Support\DeliveryText::PICKUP }}</h2>
     </div>
 
     @if ($order->needsDeliveryAddress() && filled($order->deliveryAddress()))

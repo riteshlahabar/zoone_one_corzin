@@ -68,7 +68,7 @@ final class StoreCouponForm extends ResourceForm
                     ->placeholder('Choose a store')->searchable('store')->hint('Approved stores only. The coupon works only in this store.'),
             ], null, 'fa-solid fa-store')
             ->section('Offer', [
-                Field::text('code', 'Code')->required()->width(4)->placeholder('SAVE50')
+                Field::text('code', 'Coupon Code')->required()->width(4)->placeholder('SAVE50')
                     ->hint('4–20 capital letters and digits. Unique in the store.'),
                 Field::text('title', 'Title')->required()->width(8)->placeholder('₹50 off orders above ₹499'),
                 Field::select('type', 'Type', CouponType::options())->required()->width(4)->live(),
@@ -108,7 +108,7 @@ final class StoreCouponForm extends ResourceForm
         return [
             'form.seller_id.required' => 'Choose the store this coupon is for.',
             'form.seller_id.integer' => 'Choose a store from the list.',
-            'form.code.unique' => 'This store already has a coupon with this code.',
+            'form.code.unique' => 'This store already uses this coupon code. Choose another one.',
         ] + CouponRules::messages('form.') + $this->imageMessages();
     }
 

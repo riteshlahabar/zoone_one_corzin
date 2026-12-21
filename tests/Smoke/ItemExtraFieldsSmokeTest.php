@@ -57,7 +57,7 @@ final class ItemExtraFieldsSmokeTest extends TestCase
     {
         return $form->set('form.category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.name', $name)
-            ->set('form.unit_label', '250 g')
+            ->set('form.unit_quantity', '250')->set('form.selling_unit_id', $this->unitId('g'))
             ->set('form.price_rupees', $price)
             ->set('form.stock_qty', '10');
     }

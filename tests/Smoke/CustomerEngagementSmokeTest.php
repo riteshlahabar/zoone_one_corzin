@@ -62,6 +62,38 @@ final class CustomerEngagementSmokeTest extends TestCase
         }
     }
 
+    /** The header heart shows to customers and guests; a seller's click on it would end their panel session. */
+    public function test_the_header_wishlist_icon_is_for_customers_and_guests_only(): void
+    {
+        $icon = '<a class="iconbtn" href="'.route('customer.account.wishlist').'" aria-label="Wishlist">';
+
+        $this->get(route('customer.home'))->assertOk()->assertSee($icon, false);
+        $this->actingAs($this->customer)->get(route('customer.home'))->assertOk()->assertSee($icon, false);
+
+        foreach ([UserRole::Seller, UserRole::Admin] as $role) {
+            $user = User::query()->create([
+                'name' => 'Header '.$role->value,
+                'email' => 'header-'.$role->value.'@zooneone.test',
+                'password' => 'password',
+                'role' => $role,
+                'is_active' => true,
+            ]);
+
+            $this->actingAs($user)->get(route('customer.home'))->assertOk()
+                ->assertDontSee(route('customer.account.wishlist'), false);
+        }
+    }
+
+    public function test_the_wishlist_and_favourite_stores_pages_link_to_each_other(): void
+    {
+        foreach (['wishlist' => 'favourite-stores', 'favourite-stores' => 'wishlist'] as $page => $other) {
+            $this->actingAs($this->customer)
+                ->get(route('customer.account.'.$page))
+                ->assertOk()
+                ->assertSee('<a class="btn light" href="'.route('customer.account.'.$other).'">', false);
+        }
+    }
+
     public function test_the_item_page_heart_saves_and_removes_and_lists_on_the_wishlist(): void
     {
         $item = $this->makePublishedItem('Saved pack');

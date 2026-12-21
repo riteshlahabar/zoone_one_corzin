@@ -8,6 +8,7 @@ use App\Pictures\DocumentStore;
 use App\Pictures\ReducedPicture;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use App\Repositories\Contracts\HomeBannerRepositoryContract;
+use App\Repositories\Contracts\PageBannerRepositoryContract;
 use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 use App\Repositories\Contracts\StoredPictureRepositoryContract;
 use Illuminate\Support\Facades\DB;
@@ -17,12 +18,14 @@ final class StoredPictureRepository implements StoredPictureRepositoryContract
 {
     private const TARGETS = [
         'items.image_path', 'item_images.path', 'categories.image_path', 'coupons.image_path',
-        'home_banners.image_path', 'home_banners.mobile_image_path', 'sellers.logo_path', 'sellers.cover_path',
+        'home_banners.image_path', 'home_banners.mobile_image_path', 'page_banners.image_path', 'page_banners.mobile_image_path',
+        'sellers.logo_path', 'sellers.cover_path',
         'business_settings.logo_path', 'refund_requests.photo_path', 'seller_documents.path',
     ];
 
     public function __construct(
         private readonly HomeBannerRepositoryContract $banners,
+        private readonly PageBannerRepositoryContract $pageBanners,
         private readonly BusinessSettingRepositoryContract $settings,
         private readonly ProductApprovalRepositoryContract $approvals,
     ) {}
@@ -82,6 +85,7 @@ final class StoredPictureRepository implements StoredPictureRepositoryContract
     public function forgetCached(): void
     {
         $this->banners->forget();
+        $this->pageBanners->forget();
         $this->settings->forget();
     }
 

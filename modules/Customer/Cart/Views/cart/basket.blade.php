@@ -31,9 +31,7 @@
             </div>
         </div>
         <span class="delivery">
-            {{ $priced->deliveryType->label() }}
-            &middot;
-            {{ $priced->deliveryFee->isZero() ? 'No fee' : $priced->deliveryFee->format() }}
+            {{ \App\Support\DeliveryText::forStore($priced->seller) }}
         </span>
     </div>
 
@@ -41,7 +39,7 @@
         @include('customer::cart.line', ['line' => $line])
     @endforeach
 
-    @include('customer::cart.coupon')
+    @include('customer::shell.coupon-box')
 
     @php($discount = $coupon?->discount ?? \App\Support\Money::zero())
     <div class="vendorfoot">

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Search\Support;
 
+use App\Repositories\Contracts\StorefrontSearchRepositoryContract;
+use App\Search\SearchQuery;
 use App\Support\Pincode;
 use Illuminate\Http\Request;
 
@@ -12,14 +14,15 @@ final readonly class SearchCriteria
 {
     public const MIN_LENGTH = 2;
 
-    public const MAX_LENGTH = 80;
+    public const MAX_LENGTH = SearchQuery::MAX_LENGTH;
 
     /** `?in=` value => label. The three item groups are BusinessType values. */
     public const GROUPS = [
         'product' => 'Products',
         'food' => 'Food',
         'service' => 'Services',
-        'store' => 'Stores',
+        StorefrontSearchRepositoryContract::STORES => 'Stores',
+        StorefrontSearchRepositoryContract::PLACES => 'Places',
     ];
 
     private function __construct(

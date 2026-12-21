@@ -27,7 +27,7 @@
             <div class="coupon">
                 <input id="coupon-{{ $cart->id }}" type="text" maxlength="20" autocomplete="off"
                     placeholder="Enter coupon code" wire:model="{{ $field }}"
-                    wire:keydown.enter="applyCoupon({{ $cart->id }})">
+                    wire:keydown.enter.prevent="applyCoupon({{ $cart->id }})">
                 <button type="button" wire:click="applyCoupon({{ $cart->id }})">Apply</button>
             </div>
             @error($field)

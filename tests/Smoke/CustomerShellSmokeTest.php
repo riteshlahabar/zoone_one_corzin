@@ -80,7 +80,7 @@ final class CustomerShellSmokeTest extends TestCase
     /**
      * The end-to-end proof that the session really is running on a customer
      * route, not just listed in the stack. EnsureCustomer writes
-     * `url.intended` before it redirects a guest, and that write throws
+     * the return page before it redirects a guest, and that write throws
      * outright without StartSession — which is exactly what /admin would do.
      *
      * POST /logout is the one private route whose action class already exists,
@@ -92,7 +92,7 @@ final class CustomerShellSmokeTest extends TestCase
         $this->post(route('customer.logout'))
             ->assertRedirect(route('customer.login'));
 
-        $this->assertSame(route('customer.logout'), session('url.intended'));
+        $this->assertTrue(session()->has('customer.return_after_sign_in'));
     }
 
     /** A seller password must not open the customer area. */

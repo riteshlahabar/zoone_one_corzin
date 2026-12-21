@@ -30,11 +30,12 @@ use App\Repositories\Contracts\MarketplaceReportRepositoryContract;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
 use App\Repositories\Contracts\OfferRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
+use App\Repositories\Contracts\PageBannerRepositoryContract;
 use App\Repositories\Contracts\PaymentRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Repositories\Contracts\PincodeRepositoryContract;
-use App\Repositories\Contracts\PopularItemRepositoryContract;
 use App\Repositories\Contracts\PlaceRepositoryContract;
+use App\Repositories\Contracts\PopularItemRepositoryContract;
 use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 use App\Repositories\Contracts\ProviderSlotRepositoryContract;
 use App\Repositories\Contracts\RecentlyViewedRepositoryContract;
@@ -53,6 +54,7 @@ use App\Repositories\Contracts\SellerHolidayRepositoryContract;
 use App\Repositories\Contracts\SellerLedgerRepositoryContract;
 use App\Repositories\Contracts\SellerPasswordResetRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Repositories\Contracts\SellingUnitRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Repositories\Contracts\StoredPictureRepositoryContract;
@@ -118,6 +120,7 @@ class RepositoryServiceProvider extends ServiceProvider
         SellerHolidayRepositoryContract::class => SellerHolidayRepository::class,
         SellerPasswordResetRepositoryContract::class => SellerPasswordResetRepository::class,
         SellerRepositoryContract::class => SellerRepository::class,
+        SellingUnitRepositoryContract::class => SellingUnitRepository::class,
         ServiceRepositoryContract::class => ServiceRepository::class,
         ServingStoreRepositoryContract::class => ServingStoreRepository::class,
         StorefrontSearchRepositoryContract::class => StorefrontSearchRepository::class,
@@ -132,6 +135,7 @@ class RepositoryServiceProvider extends ServiceProvider
         SellerDocumentRepositoryContract::class => SellerDocumentRepository::class,
         HomeBannerRepositoryContract::class => HomeBannerRepository::class,
         BannerLinkTargetRepositoryContract::class => BannerLinkTargetRepository::class,
+        PageBannerRepositoryContract::class => PageBannerRepository::class,
         UploadPathRepositoryContract::class => UploadPathRepository::class,
         StoredPictureRepositoryContract::class => StoredPictureRepository::class,
     ];

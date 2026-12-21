@@ -8,6 +8,7 @@ use App\Models\Seller;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Support\DeliveryText;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -84,6 +85,8 @@ final class StoreProfile extends Component
                 'comments' => $reviews->shopCommentsForSeller($this->storeId)
                     ->paginate(self::COMMENTS_PER_PAGE, ['*'], 'comments'),
             ] : []),
+            'takesOrders' => DeliveryText::appliesTo($store),
+            'delivers' => DeliveryText::appliesTo($store) && $store->delivery_type->allowsDelivery(),
         ])->title($store->store_name);
     }
 

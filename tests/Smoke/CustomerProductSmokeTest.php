@@ -15,6 +15,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Customer\Catalog\Livewire\ItemDetail;
+use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\TestCase;
 
@@ -197,7 +198,7 @@ final class CustomerProductSmokeTest extends TestCase
 
         $this->assertSame(
             route('customer.item', ['id' => $this->item->id]),
-            session('url.intended'),
+            app(ReturnAfterSignIn::class)->take(),
         );
         $this->assertSame(0, CartLine::query()->count());
     }
@@ -267,7 +268,7 @@ final class CustomerProductSmokeTest extends TestCase
 
         $this->assertNotEmpty(session()->token());
 
-        // A guest's add-to-cart writes url.intended. Over HTTP that write only
+        // A guest's add-to-cart writes the return page. Over HTTP that write only
         // lands if the storefront route carries StartSession.
         $this->get(route('customer.cart'))->assertRedirect(route('customer.login'));
     }

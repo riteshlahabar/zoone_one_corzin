@@ -12,6 +12,8 @@ use Modules\Admin\Attribute\Livewire\AttributeList;
 use Modules\Admin\Auth\Livewire\LoginForm;
 use Modules\Admin\Banner\Livewire\HomeBannerForm;
 use Modules\Admin\Banner\Livewire\HomeBannerList;
+use Modules\Admin\Banner\Livewire\PageBannerForm;
+use Modules\Admin\Banner\Livewire\PageBannerList;
 use Modules\Admin\Booking\Livewire\BookingDetail;
 use Modules\Admin\Booking\Livewire\BookingList;
 use Modules\Admin\Category\Livewire\CategoryForm;
@@ -62,6 +64,8 @@ use Modules\Admin\Seller\Livewire\SellerListings;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
 use Modules\Admin\Seller\Livewire\StoreRevenueForm;
+use Modules\Admin\SellingUnit\Livewire\SellingUnitForm;
+use Modules\Admin\SellingUnit\Livewire\SellingUnitList;
 use Modules\Admin\Setting\Livewire\BusinessSettingsForm;
 use Modules\Admin\Setting\Livewire\MailSettingsForm;
 use Modules\Admin\Setting\Livewire\ReviewSettingsForm;
@@ -94,6 +98,8 @@ class AdminServiceProvider extends ServiceProvider
         'admin.category-form' => CategoryForm::class,
         'admin.attribute-list' => AttributeList::class,
         'admin.attribute-form' => AttributeForm::class,
+        'admin.selling-unit-list' => SellingUnitList::class,
+        'admin.selling-unit-form' => SellingUnitForm::class,
         'admin.product-approval-list' => ProductApprovalList::class,
         'admin.product-approval-review' => ProductApprovalReview::class,
         'admin.seller-list' => SellerList::class,
@@ -157,6 +163,8 @@ class AdminServiceProvider extends ServiceProvider
         'admin.refund-request-review' => RefundRequestReview::class,
         'admin.home-banner-list' => HomeBannerList::class,
         'admin.home-banner-form' => HomeBannerForm::class,
+        'admin.page-banner-list' => PageBannerList::class,
+        'admin.page-banner-form' => PageBannerForm::class,
         'admin.place-list' => PlaceList::class,
         'admin.place-form' => PlaceForm::class,
     ];

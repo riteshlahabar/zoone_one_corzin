@@ -36,6 +36,9 @@ final readonly class ItemData
          * @var array<string, mixed>
          */
         public array $optional = [],
+        /** What unitLabel is made of (UnitOfSale); null for free text, so the three never disagree. */
+        public ?string $unitQuantity = null,
+        public ?int $sellingUnitId = null,
     ) {}
 
     /** @param  array<string, mixed>  $input */
@@ -57,6 +60,8 @@ final readonly class ItemData
             price: Money::fromRupees((string) $input['price_rupees']),
             isInStock: (bool) ($input['is_in_stock'] ?? true),
             optional: self::optionalFrom($input),
+            unitQuantity: self::nullIfBlank($input['unit_quantity'] ?? null),
+            sellingUnitId: self::countOrNull($input['selling_unit_id'] ?? null),
         );
     }
 
@@ -114,6 +119,8 @@ final readonly class ItemData
             'slug' => $this->slug,
             'sku' => $this->sku,
             'unit_label' => $this->unitLabel,
+            'unit_quantity' => $this->unitQuantity,
+            'selling_unit_id' => $this->sellingUnitId,
             'description' => $this->description,
             // Only when the caller set one: photos are written by
             // SaveItemPhotosAction, so a form or import save without a photo

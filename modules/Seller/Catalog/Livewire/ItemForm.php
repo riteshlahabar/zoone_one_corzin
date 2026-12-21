@@ -22,6 +22,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemAttributes;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemExtras;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
+use Modules\Seller\Catalog\Livewire\Concerns\PicksSellingUnit;
 use Modules\Seller\Catalog\Livewire\Concerns\PicksSubcategory;
 use Modules\Seller\Catalog\Livewire\Concerns\SavesOwnProduct;
 use Modules\Seller\Catalog\Livewire\Concerns\ShowsWaitingChange;
@@ -48,7 +49,8 @@ final class ItemForm extends ResourceForm
     use HandlesItemPhotos {
         uploadLimits as private itemPhotoLimits;
     }
-    use LoadsOwnCatalogItem, PicksSubcategory, SavesOwnProduct, SavesPicturesWithRecord, ShowsWaitingChange, ValidatesItemForm;
+    use LoadsOwnCatalogItem, PicksSellingUnit, PicksSubcategory, SavesOwnProduct, SavesPicturesWithRecord;
+    use ShowsWaitingChange, ValidatesItemForm;
 
     #[Locked]
     public ?int $itemId = null;
@@ -153,7 +155,7 @@ final class ItemForm extends ResourceForm
         return [
             'category_id' => $this->subcategoryValue($item),
             'name' => $item->name,
-            'unit_label' => $item->unit_label,
+            ...$this->unitValuesFrom($item),
             'price_rupees' => $item->isVariable() ? '' : $item->price()->toRupees(),
             'compare_at_rupees' => $item->originalPrice()?->toRupees() ?? '',
             'short_description' => $item->short_description ?? '',

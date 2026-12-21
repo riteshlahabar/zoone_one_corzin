@@ -9,6 +9,8 @@ use App\Enums\UserRole;
 use App\Exceptions\CartLineDeniedException;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use Illuminate\Support\Facades\Auth;
+use Modules\Customer\Shell\SignIn\PendingPurchase;
+use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 
 /** The Add to Cart button of customer::catalog.listing-card, for every screen that shows the card. */
 trait AddsListedItemToBasket
@@ -27,8 +29,9 @@ trait AddsListedItemToBasket
 
         if ($customer === null || $customer->role !== UserRole::Customer || ! $customer->canSignIn()) {
             // The listing is public but the basket is not, so send them to the
-            // storefront's own sign-in and bring them back here afterwards.
-            session()->put('url.intended', $this->signInReturnUrl());
+            // storefront's own sign-in, which adds it and brings them back here.
+            app(ReturnAfterSignIn::class)->rememberThisPage($this->signInReturnUrl());
+            app(PendingPurchase::class)->remember($itemId, null, 1, buyNow: false);
 
             $this->redirectRoute('customer.login', navigate: false);
 
@@ -62,7 +65,10 @@ trait AddsListedItemToBasket
         $this->notice($item->name.' is in your basket.');
     }
 
-    /** A page URL, never url()->current(): a button press arrives on Livewire's own update URL. */
+    /**
+     * For a browser that does not name its page. A page URL, never
+     * url()->current(): a button press arrives on Livewire's own update URL.
+     */
     abstract protected function signInReturnUrl(): string;
 
     /** The shared toast in the shell, driven from chrome.js by the page script. */

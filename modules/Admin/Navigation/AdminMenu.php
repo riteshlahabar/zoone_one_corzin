@@ -96,6 +96,12 @@ final class AdminMenu
                 'icon' => 'form',
                 'active' => 'admin.attribute.*',
             ],
+            [
+                'label' => 'Selling Units',
+                'route' => 'admin.selling-unit.index',
+                'icon' => 'package',
+                'active' => 'admin.selling-unit.*',
+            ],
 
             ['heading' => 'Subscription Management'],
             [
@@ -180,6 +186,12 @@ final class AdminMenu
                 'route' => 'admin.banner.index',
                 'icon' => 'gallery',
                 'active' => 'admin.banner.*',
+            ],
+            [
+                'label' => 'Page Banners',
+                'route' => 'admin.page-banner.index',
+                'icon' => 'layout',
+                'active' => 'admin.page-banner.*',
             ],
             [
                 'label' => 'Nearby Places',
