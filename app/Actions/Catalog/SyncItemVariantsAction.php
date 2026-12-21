@@ -35,6 +35,8 @@ final class SyncItemVariantsAction
                 'stock_qty' => 0,
                 'is_in_stock' => true,
                 'unit_label' => '',
+                'unit_quantity' => null,
+                'selling_unit_id' => null,
             ])->save();
         }
     }
