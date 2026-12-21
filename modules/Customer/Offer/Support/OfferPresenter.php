@@ -109,10 +109,10 @@ final class OfferPresenter
         return $coupon->applies_to->covers(CouponAppliesTo::Services);
     }
 
-    /** Where a chosen code is used: "in your cart" / "when you book". */
+    /** Where a chosen code is used: "in your cart or at checkout" / "when you book". */
     public static function appliedWhere(Coupon $coupon, Seller $store): string
     {
-        return self::usedInCart($coupon, $store) ? 'in your cart' : 'when you book';
+        return self::usedInCart($coupon, $store) ? 'in your cart or at checkout' : 'when you book';
     }
 
     /** A coupon for both uses follows the store: a service store takes bookings. */

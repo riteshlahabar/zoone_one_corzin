@@ -87,10 +87,11 @@ final class LiveSiteSmallFixesSmokeTest extends TestCase
     public static function deliveries(): array
     {
         return [
-            'free' => [DeliveryType::Seller, 0, 'free delivery'],
-            'free, or pickup' => [DeliveryType::Both, 0, 'free delivery'],
-            'with a fee' => [DeliveryType::Seller, 3000, 'delivery is charged at checkout'],
-            'pickup only, old fee kept' => [DeliveryType::Pickup, 3000, 'collect your order from the store'],
+            'free' => [DeliveryType::Seller, 0, 'Free Delivery'],
+            'free, or pickup' => [DeliveryType::Both, 0, 'Free Delivery · Self Pickup available'],
+            'with a fee' => [DeliveryType::Seller, 3000, 'Delivery ₹30.00'],
+            'pickup only, no fee' => [DeliveryType::Pickup, 0, 'Self Pickup'],
+            'pickup only, old fee kept' => [DeliveryType::Pickup, 3000, 'Self Pickup'],
         ];
     }
 

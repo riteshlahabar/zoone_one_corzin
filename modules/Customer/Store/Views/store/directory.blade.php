@@ -13,7 +13,8 @@
         <b>Local Stores</b>
     </div>
 
-    <section class="hero">
+    <section @class(['hero', 'has-page-banner' => $pageBanner])>
+        @includeWhen($pageBanner, 'customer::shell.page-banner')
         <div class="hero-copy">
             <div class="eyebrow">SUPPORT LOCAL. DISCOVER MORE.</div>
             <h1>Find stores you'll<br>love, right nearby.</h1>
@@ -32,12 +33,6 @@
                     <span class="field-error">{{ $message }}</span>
                 @enderror
             </div>
-        </div>
-
-        <div class="hero-art">
-            {{-- Neutral placeholder graphic. --}}
-            <img src="{{ asset('assets/customer/placeholder.svg') }}"
-                alt="A modern local retail store">
         </div>
     </section>
 
@@ -146,8 +141,6 @@
         #storeDirectory .herosearch{display:flex;align-items:center;gap:10px;background:var(--white);padding:7px;border-radius:16px;box-shadow:0 12px 28px rgba(8,13,48,.25)}
         #storeDirectory .herosearch input{flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent;padding:0 12px;font-size:14px;color:var(--ink)}
         #storeDirectory .herohint{font-size:12px;font-weight:700;color:var(--purple);padding-right:10px}
-        #storeDirectory .hero-art{position:absolute;right:6%;bottom:0;z-index:1;width:350px;height:250px;transform:rotate(1.5deg)}
-        #storeDirectory .hero-art img{width:100%;height:100%;object-fit:cover;border:5px solid rgba(255,255,255,.19);border-radius:23px 23px 0 0;box-shadow:0 18px 40px rgba(9,13,48,.27)}
 
         #storeDirectory .categories{display:flex;gap:11px;overflow:auto;padding:2px 1px 12px}
         #storeDirectory .cat{flex:0 0 auto;display:flex;align-items:center;gap:9px;padding:14px 19px;border:1px solid var(--line);border-radius:16px;background:var(--white);color:var(--muted);font-size:13px;font-weight:700;box-shadow:var(--shadow-sm);transition:.2s}
@@ -185,13 +178,11 @@
 
         @media(max-width:950px){
             #storeDirectory .layout{grid-template-columns:225px minmax(0,1fr)}
-            #storeDirectory .hero-art{right:4%;width:270px}
         }
         @media(max-width:760px){
             #storeDirectory .hero{min-height:280px;padding:30px 23px;border-radius:var(--radius)}
             #storeDirectory .hero-copy{max-width:100%}
             #storeDirectory .hero h1{font-size:34px}
-            #storeDirectory .hero-art{right:-55px;width:220px;height:175px;opacity:.17}
             #storeDirectory .layout{grid-template-columns:1fr;gap:15px}
             #storeDirectory .sidebar{position:static;padding:17px}
             #storeDirectory .sidebar .filter-group{display:inline-block;vertical-align:top;width:49%;padding:12px 4px}

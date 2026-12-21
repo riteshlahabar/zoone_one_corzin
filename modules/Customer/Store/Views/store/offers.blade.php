@@ -53,7 +53,7 @@
                     <span class="gone">{{ $errors->first('offer') }}</span>
                 @elseif ($blockedBy !== null)
                     <span>Your cart here already uses <b>{{ $blockedBy->code }}</b>. To switch, remove it in your
-                        cart and apply <b>{{ $chosen->code }}</b> there.</span>
+                        cart or at checkout, then apply <b>{{ $chosen->code }}</b> there.</span>
                 @elseif ($chosen !== null)
                     <span><b>{{ $chosen->code }}</b> will be applied {{ $P::appliedWhere($chosen, $store) }}.</span>
                 @endif

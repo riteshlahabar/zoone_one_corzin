@@ -15,6 +15,8 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Customer\Account\Livewire\Concerns\FocusesFirstInvalidField;
 use Modules\Customer\Account\Livewire\Concerns\ThrottlesOtpLogin;
+use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
+use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 
 /**
  * Signing in with a code mailed to the address instead of a password — the
@@ -50,6 +52,11 @@ final class OtpLogin extends Component
 
     /** How long the code the customer is holding stays good, for the copy. */
     public int $validMinutes = RequestEmailOtpAction::VALID_MINUTES;
+
+    public function mount(ReturnAfterSignIn $return): void
+    {
+        $return->arrive();
+    }
 
     public function render(): View
     {
@@ -123,6 +130,6 @@ final class OtpLogin extends Component
         Auth::login($user);
         session()->regenerate();
 
-        return $this->redirectRoute('customer.home', navigate: false);
+        return $this->redirect(app(ContinueAfterSignIn::class)->url($user));
     }
 }

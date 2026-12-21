@@ -59,5 +59,5 @@
         </div>
     @endif
 
-    @include('customer::cart.scripts')
+    @include('customer::shell.notify-script')
 </main>

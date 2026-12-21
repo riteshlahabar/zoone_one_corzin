@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Smoke\Concerns;
 
+use App\Enums\PageBannerPage;
 use App\Models\User;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Collection;
@@ -123,6 +124,7 @@ trait OpensEveryScreen
         return match (true) {
             $names === [] => [[]],
             $names === ['slug'] => [['slug' => DB::table('cms_pages')->value('slug')]],
+            $names === ['page'] => array_map(fn (string $page): array => ['page' => $page], PageBannerPage::keys()),
             $names === ['category'] => [['category' => str_contains((string) $route->getName(), 'services') ? 'cleaning' : 'biryani']],
             $names === ['id', 'itemId'] => DB::table('items')->where('seller_id', $this->store->id)->pluck('id')
                 ->map(fn ($id): array => ['id' => $this->store->id, 'itemId' => $id])->all(),

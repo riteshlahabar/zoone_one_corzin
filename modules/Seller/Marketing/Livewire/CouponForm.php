@@ -80,7 +80,7 @@ final class CouponForm extends ResourceForm
         return FormConfig::make($this->couponId ? 'Edit coupon' : 'New coupon')
             ->subtitle('You fund the discount: commission is charged on the price after it.')
             ->section('Offer', [
-                Field::text('code', 'Code')->required()->width(4)->placeholder('SAVE50')
+                Field::text('code', 'Coupon Code')->required()->width(4)->placeholder('SAVE50')
                     ->hint('4–20 capital letters and digits. Unique in your store.'),
                 Field::text('title', 'Title')->required()->width(8)->placeholder('₹50 off orders above ₹499'),
                 Field::select('type', 'Type', CouponType::options())->required()->width(4)->live(),

@@ -56,10 +56,11 @@ final class SellerCouponScreensSmokeTest extends TestCase
     {
         $this->actingAs($this->owner);
         $this->get(route('seller.coupon.index'))->assertOk()->assertSee('Coupons');
-        $this->get(route('seller.coupon.create'))->assertOk()->assertSee('Applies to');
+        $this->get(route('seller.coupon.create'))->assertOk()->assertSee('Coupon Code')->assertSee('Applies to');
         $this->get(route('admin.coupon.index'))->assertForbidden();
 
         $this->actingAs($this->marketplaceAdmin)->get(route('admin.coupon.index'))->assertOk()->assertSee('Seller coupons');
+        $this->get(route('admin.coupon.create'))->assertOk()->assertSee('Coupon Code');
     }
 
     public function test_the_form_validates_each_field_with_its_own_message(): void
@@ -79,7 +80,7 @@ final class SellerCouponScreensSmokeTest extends TestCase
                 'form.max_discount_rupees' => 'required_if', 'form.ends_at' => 'after',
                 'form.per_customer_limit' => 'min',
             ])
-            ->assertSee('Use 4 to 20 capital letters and digits only')
+            ->assertSee('The coupon code must be 4 to 20 capital letters and digits')
             ->assertSee('The end must be after the start.')
             ->assertDispatched('crud-focus-invalid', field: 'code');
 

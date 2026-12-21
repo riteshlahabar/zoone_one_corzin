@@ -14,7 +14,7 @@
 
     <div class="sumline">
         <span>Delivery charges</span>
-        <strong>{{ $checkout['deliveryFee']->isZero() ? 'Free' : $checkout['deliveryFee']->format() }}</strong>
+        <strong>{{ \App\Support\DeliveryText::total(array_column($checkout['stores'], 'type'), $checkout['deliveryFee']) }}</strong>
     </div>
 
     @unless ($checkout['discount']->isZero())
@@ -32,12 +32,12 @@
     {{-- Requirements 7.1–7.2: pay online now, or cash on delivery. --}}
     <div class="paychoice" data-payment-choice>
         @if ($onlineAvailable)
-            <button type="button" class="payment {{ $paymentMethod === 'online' ? 'chosen' : '' }}" wire:click="$set('paymentMethod', 'online')" data-pay="online">
+            <button type="button" class="payment {{ $payOnline ? 'chosen' : '' }}" wire:click="$set('paymentMethod', 'online')" data-pay="online">
                 <span class="radio"></span>
                 <span><strong>Pay online{{ $simulated ? ' (test mode)' : '' }}</strong><small>UPI, cards, net banking — one payment for every store</small></span>
             </button>
         @endif
-        <button type="button" class="payment {{ $paymentMethod === 'cod' ? 'chosen' : '' }}" wire:click="$set('paymentMethod', 'cod')" data-pay="cod">
+        <button type="button" class="payment {{ $payOnline ? '' : 'chosen' }}" wire:click="$set('paymentMethod', 'cod')" data-pay="cod">
             <span class="radio"></span>
             <span><strong>Cash on Delivery</strong><small>Pay each store when the order arrives or at pickup</small></span>
         </button>
@@ -46,7 +46,7 @@
     <button type="button" class="place" wire:click="placeOrder" wire:loading.attr="disabled"
         @disabled(! $checkout['ready'])>
         <span wire:loading.remove wire:target="placeOrder">
-            @if ($paymentMethod === 'online')
+            @if ($payOnline)
                 Continue to payment &middot; {{ $checkout['payable']->format() }}
             @else
                 {{ count($checkout['stores']) > 1 ? 'Place '.count($checkout['stores']).' orders' : 'Place order' }}
@@ -62,8 +62,10 @@
 
     <div class="secure">
         <span>&#9635; Secure checkout</span><br>
-        @if ($paymentMethod === 'online')
+        @if ($payOnline)
             One payment to {{ \App\Support\BusinessName::current() }} covers every store; each store gets its own order.
+        @elseif ($checkout['payable']->isZero() && ! $checkout['discount']->isZero())
+            Your coupon covers everything — there is nothing to pay.
         @else
             Nothing is charged online — you pay each store on delivery or pickup.
         @endif

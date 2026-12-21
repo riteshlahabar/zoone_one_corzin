@@ -53,6 +53,7 @@ final class ItemListing extends Component
         // renders. render() resolves again, so it is re-checked on every load
         // rather than only on mount.
         $this->resolvedCategory();
+        $this->keepOwnSubs();
     }
 
     public function render()

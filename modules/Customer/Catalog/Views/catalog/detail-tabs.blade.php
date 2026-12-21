@@ -84,18 +84,17 @@
         @if ($activeTab === 'delivery')
             <div class="tab-panel" role="tabpanel" id="delivery">
                 <p>
-                    Fulfilment for this item: <strong>{{ $seller->delivery_type->label() }}</strong>.
+                    Fulfilment for this item: <strong>{{ $seller->delivery_type->customerLabel() }}</strong>.
                     @if ($seller->delivery_type->allowsDelivery())
                         {{ $seller->store_name }} delivers within its own service area; use the PIN
                         code check above before you order.
                     @endif
                     @if ($seller->delivery_type->allowsPickup())
-                        You may also collect this order from the store in {{ $seller->city }}.
+                        Self Pickup is from the store in {{ $seller->city }}.
                     @endif
                 </p>
                 <p>
-                    Delivery charge:
-                    <strong>{{ $seller->deliveryFee()->isZero() ? 'Free' : $seller->deliveryFee()->format() }}</strong>
+                    <strong>{{ \App\Support\DeliveryText::forStore($seller) }}</strong>
                     @if (! $seller->minOrder()->isZero())
                         &middot; minimum order <strong>{{ $seller->minOrder()->format() }}</strong>
                     @endif

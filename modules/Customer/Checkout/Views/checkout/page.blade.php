@@ -26,6 +26,10 @@
             </p>
         </div>
 
+        @if ($blocked !== null)
+            <div class="blocked" role="alert">{{ $blocked }}</div>
+        @endif
+
         @if ($checkout['stores'] === [])
             <div class="panel ckcard">
                 <div class="cardhead">
@@ -38,10 +42,6 @@
                 </p>
             </div>
         @else
-            @if ($blocked !== null)
-                <div class="blocked" role="alert">{{ $blocked }}</div>
-            @endif
-
             <div class="layout">
                 <div>
                     @foreach ($checkout['stores'] as $store)
@@ -56,4 +56,6 @@
             </div>
         @endif
     </div>
+
+    @include('customer::shell.notify-script')
 </main>

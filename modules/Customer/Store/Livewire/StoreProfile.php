@@ -8,6 +8,7 @@ use App\Models\Seller;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Support\DeliveryText;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -76,6 +77,8 @@ final class StoreProfile extends Component
             'shelf' => $items->publicShelfForSeller($this->storeId)->paginate(self::PER_PAGE),
             'shelfCount' => $items->sellableCountForSeller($this->storeId),
             'reach' => $this->deliveryReach($store),
+            'takesOrders' => DeliveryText::appliesTo($store),
+            'delivers' => DeliveryText::appliesTo($store) && $store->delivery_type->allowsDelivery(),
             'rating' => app(ReviewRepositoryContract::class)->ratingForSeller($this->storeId),
         ])->title($store->store_name);
     }

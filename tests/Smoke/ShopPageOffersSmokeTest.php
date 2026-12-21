@@ -69,7 +69,7 @@ final class ShopPageOffersSmokeTest extends TestCase
         Livewire::test(StoreOffers::class, ['storeId' => $this->store->id])
             ->call('apply', $offer->id)
             ->assertHasNoErrors()
-            ->assertSeeText('SAVE50 will be applied in your cart.')
+            ->assertSeeText('SAVE50 will be applied in your cart or at checkout.')
             ->assertSeeText('Chosen');
 
         $this->assertSame('SAVE50', app(PendingCoupon::class)->peek((int) $this->store->id));
