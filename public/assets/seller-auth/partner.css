@@ -5,5 +5,7 @@ main{min-height:calc(100vh - 74px);padding:44px 22px 55px;background:linear-grad
 @media(max-width:900px){.shell{grid-template-columns:1fr 450px;gap:24px}h1{font-size:36px}.benefits{grid-template-columns:1fr}}@media(max-width:740px){main{padding:25px 14px 40px}.shell{grid-template-columns:1fr;max-width:490px}.pitch{padding:3px 0}.pitch h1{font-size:34px;margin:14px 0 9px}.pitch>p{font-size:13px}.benefits{display:none}.pitchnote{margin-top:10px}.card{padding:21px}.top{height:65px;padding:0 15px}.topright{font-size:11px}}@media(max-width:420px){.two{grid-template-columns:1fr;gap:0}.cardtop{flex-direction:column}.choice{font-size:9px;padding:9px 3px}}
 /* Laravel additions: required marks, inline errors, invalid highlight, links as tabs. */
 .req{color:#d93025;margin-left:2px}.tab{display:block;text-align:center}.field .is-invalid,.choices.is-invalid .choice{border-color:#d93025}.err{color:#d93025;font-size:10px;font-weight:700;margin-top:5px}.notice.show{display:block}.otpbox.show{display:block}.primary[disabled]{opacity:.6;cursor:wait}.brand img{height:36px;width:auto;max-width:min(200px,45vw);object-fit:contain;object-position:left center}.checkline.is-invalid{color:#d93025}.powered-by{display:block;margin-top:3px;font-size:10px;line-height:11px;color:#6b738b;white-space:nowrap;text-align:right}
+/* Under a picture the credit is as small as the tagline in it. */
+.brand:has(img)+.powered-by{font-size:7px}
 /* The letter mark and name stay on one line beside the login link on small phones. */
 @media(max-width:420px){.brand{font-size:17px}}

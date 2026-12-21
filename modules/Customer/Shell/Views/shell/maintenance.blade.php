@@ -16,11 +16,9 @@
     <style>
         body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg, #f6f4fb);font-family:'DM Sans',system-ui,sans-serif}
         .mt-card{max-width:520px;margin:24px;background:var(--white, #fff);border:1px solid var(--line, #e6e1f0);border-radius:18px;padding:40px 34px;text-align:center;box-shadow:0 10px 30px rgba(30,20,60,.08)}
-        .mt-card img{max-width:220px;max-height:60px}
+        .mt-card img{display:block;max-width:220px;max-height:60px}
         .mt-logo{width:fit-content;margin:0 auto 22px}
         .mt-card .powered-by{display:block;margin-top:4px;font-size:11px;line-height:1.2;color:var(--muted, #6b6585);white-space:nowrap;text-align:right}
-        /* The bundled picture's tagline stops 13.6% short of its right edge. */
-        .mt-logo img[src*="zoone-one-logo"]+.powered-by{padding-right:13.6%}
         .mt-card h1{font-size:24px;color:var(--navy, #1d1640);margin:0 0 12px}
         .mt-card p{font-size:15px;line-height:1.7;color:var(--muted, #6b6585);margin:0 0 10px}
         .mt-card a{color:var(--purple, #5b2bd6)}
