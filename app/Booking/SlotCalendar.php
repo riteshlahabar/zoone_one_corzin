@@ -15,12 +15,13 @@ use Illuminate\Support\Collection;
 /**
  * Which start times a provider can still take on a day.
  *
- * A slot is free when the number of slot-holding bookings that overlap
- * [start, start + package max duration) is below the slot's capacity. The
- * max is what blocks, so a job that runs long cannot double-book the
- * provider. Which slots a date has comes from SlotResolver. Slot times are
- * IST wall clock; database values go
- * through StoredTime (the app timezone) so they read back as the same instant.
+ * A slot is free when one more job fits over [start, start + package max
+ * duration): RunningJobs counts how many run at the same moment, against the
+ * capacity. The max is what counts, so a job that runs long cannot double-book
+ * the provider. Capacity is per store, across all its services. Which slots a
+ * date has comes from SlotResolver. Slot times are IST wall clock; database
+ * values go through StoredTime (the app timezone) so they read back as the
+ * same instant.
  */
 final class SlotCalendar
 {
@@ -64,21 +65,16 @@ final class SlotCalendar
             return [];
         }
 
-        $template = $this->resolver->openOn($sellerId, $day);
-
-        if ($template->isEmpty()) {
-            return [];
-        }
-
-        $load = $this->loadBetween($sellerId, $day, $day, $durationMaxMinutes, $ignoreBookingId);
+        $date = $day->format('Y-m-d');
+        [$days, $jobs] = $this->slotsAndJobs($sellerId, $day, $day, $durationMaxMinutes, $ignoreBookingId);
         $result = [];
 
-        foreach ($this->startsStillAhead($template, $day->format('Y-m-d'), $this->earliestStart()) as [$slot, $start]) {
+        foreach ($this->startsStillAhead($days[$date], $date, $this->earliestStart()) as [$slot, $start]) {
             $result[] = [
                 'time' => $start->format('H:i'),
                 'label' => $start->format('h:i A'),
                 'period' => $this->period((int) $start->format('H')),
-                'available' => $this->hasRoom($slot, $start, $durationMaxMinutes, $load),
+                'available' => $this->hasRoom($slot, $start, $durationMaxMinutes, $jobs),
                 'starts_at' => StoredTime::of($start),
             ];
         }
@@ -122,14 +118,15 @@ final class SlotCalendar
             return $states;
         }
 
-        $load = $this->loadBetween($sellerId, $from, $to, $durationMaxMinutes, null);
+        [$days, $jobs] = $this->slotsAndJobs($sellerId, $from, $to, $durationMaxMinutes, null);
         $earliest = $this->earliestStart();
 
-        foreach ($this->resolver->between($sellerId, $from, $to) as $date => $slots) {
-            $starts = $this->startsStillAhead($slots->where('is_active', true), $date, $earliest);
+        for ($day = $from; $day <= $to; $day = $day->addDay()) {
+            $date = $day->format('Y-m-d');
+            $starts = $this->startsStillAhead($days[$date], $date, $earliest);
 
             if ($starts !== []) {
-                $states[$date] = collect($starts)->contains(fn (array $s): bool => $this->hasRoom($s[0], $s[1], $durationMaxMinutes, $load))
+                $states[$date] = collect($starts)->contains(fn (array $s): bool => $this->hasRoom($s[0], $s[1], $durationMaxMinutes, $jobs))
                     ? BookingDayState::Open
                     : BookingDayState::Full;
             }
@@ -147,44 +144,58 @@ final class SlotCalendar
     }
 
     /**
-     * The spans already held from the first day until a job started late on
-     * the last one would end, as plain timestamps: they are compared often.
+     * The slots of every date from the first to the last, and the jobs already
+     * standing on them or reaching into them. Always two queries.
      *
-     * @return list<array{int, int}>
+     * @return array{array<string, Collection<int, ProviderSlot>>, RunningJobs}
      */
-    private function loadBetween(int $sellerId, CarbonImmutable $first, CarbonImmutable $last, int $durationMaxMinutes, ?int $ignoreBookingId): array
+    private function slotsAndJobs(int $sellerId, CarbonImmutable $first, CarbonImmutable $last, int $durationMaxMinutes, ?int $ignoreBookingId): array
     {
-        return $this->bookings->slotLoad(
+        $held = $this->bookings->slotLoad(
             $sellerId,
             StoredTime::of($first->startOfDay()),
             StoredTime::of($last->endOfDay()->addMinutes($durationMaxMinutes)),
             $ignoreBookingId,
-        )->map(fn (Booking $b): array => [$b->starts_at->getTimestamp(), $b->ends_at->getTimestamp()])->values()->all();
+        )->map(fn (Booking $b): array => [
+            $b->starts_at->toImmutable()->setTimezone(IstDate::TIMEZONE), $b->ends_at->getTimestamp(),
+        ])->values();
+
+        // A job may have started the day before, or start after the last date.
+        $starts = $held->pluck(0);
+        $days = $this->resolver->between(
+            $sellerId,
+            $starts->push($first)->min()->startOfDay(),
+            $starts->push($last)->max()->startOfDay(),
+        );
+
+        return [$days, new RunningJobs($held->map(fn (array $job): array => [
+            'from' => $job[0]->getTimestamp(),
+            'to' => $job[1],
+            'capacity' => $days[$job[0]->format('Y-m-d')]
+                ->first(fn (ProviderSlot $slot): bool => $slot->startLabel() === $job[0]->format('H:i'))?->capacity,
+        ])->all())];
     }
 
     /**
-     * A slot that has passed, or starts inside the minimum notice, is left
-     * out: it is not full, it is simply gone.
+     * The slots switched on whose time can still be booked. One that has
+     * passed, or starts inside the minimum notice, is left out: it is not
+     * full, it is simply gone.
      *
      * @param  Collection<int, ProviderSlot>  $slots
      * @return list<array{ProviderSlot, CarbonImmutable}>
      */
     private function startsStillAhead(Collection $slots, string $date, CarbonImmutable $earliest): array
     {
-        return $slots->map(fn (ProviderSlot $slot): array => [$slot, $this->startOf($slot, $date)])
+        return $slots->where('is_active', true)
+            ->map(fn (ProviderSlot $slot): array => [$slot, $this->startOf($slot, $date)])
             ->filter(fn (array $s): bool => $s[1] >= $earliest)
             ->values()
             ->all();
     }
 
-    /** @param  list<array{int, int}>  $load */
-    private function hasRoom(ProviderSlot $slot, CarbonImmutable $start, int $durationMaxMinutes, array $load): bool
+    private function hasRoom(ProviderSlot $slot, CarbonImmutable $start, int $durationMaxMinutes, RunningJobs $jobs): bool
     {
-        $from = $start->getTimestamp();
-        $to = $start->addMinutes($durationMaxMinutes)->getTimestamp();
-        $overlapping = array_filter($load, fn (array $held): bool => $held[0] < $to && $held[1] > $from);
-
-        return count($overlapping) < (int) $slot->capacity;
+        return $jobs->hasRoom($start->getTimestamp(), $start->addMinutes($durationMaxMinutes)->getTimestamp(), (int) $slot->capacity);
     }
 
     private function earliestStart(): CarbonImmutable
