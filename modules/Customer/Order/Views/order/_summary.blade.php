@@ -19,7 +19,7 @@
     <div class="sumrow"><span>Items total</span><b>{{ $order->itemsTotal() }}</b></div>
     <div class="sumrow">
         <span>Delivery charges</span>
-        <b>{{ $order->deliveryFee()->isZero() ? 'Free' : $order->deliveryFee() }}</b>
+        <b>{{ \App\Support\DeliveryText::charge($order->delivery_type, $order->deliveryFee()) }}</b>
     </div>
     @unless ($order->discount()->isZero())
         <div class="sumrow discount">

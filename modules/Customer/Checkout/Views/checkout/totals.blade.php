@@ -14,7 +14,7 @@
 
     <div class="sumline">
         <span>Delivery charges</span>
-        <strong>{{ $checkout['deliveryFee']->isZero() ? 'Free' : $checkout['deliveryFee']->format() }}</strong>
+        <strong>{{ \App\Support\DeliveryText::total(array_column($checkout['stores'], 'type'), $checkout['deliveryFee']) }}</strong>
     </div>
 
     @unless ($checkout['discount']->isZero())

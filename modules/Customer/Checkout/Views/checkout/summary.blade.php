@@ -57,8 +57,8 @@
         <strong>{{ $priced->itemsTotal->format() }}</strong>
     </div>
     <div class="sumline">
-        <span>{{ $type === \App\Enums\DeliveryType::Pickup ? 'Collection' : 'Delivery charges' }}</span>
-        <strong>{{ $priced->deliveryFee->isZero() ? 'Free' : $priced->deliveryFee->format() }}</strong>
+        <span>Delivery charges</span>
+        <strong>{{ \App\Support\DeliveryText::charge($type, $priced->deliveryFee) }}</strong>
     </div>
     @if ($coupon !== null)
         <div @class(['sumline', 'discount' => $coupon->applies()])>

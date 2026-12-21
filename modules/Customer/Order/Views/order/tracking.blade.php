@@ -124,7 +124,7 @@
                     </div>
                     <div class="detailrow">
                         <div class="ico" aria-hidden="true">&#9831;</div>
-                        <div><b>Fulfilment</b><p>{{ $order->delivery_type->label() }} &middot; {{ $order->seller->store_name }}</p></div>
+                        <div><b>Fulfilment</b><p>{{ $order->delivery_type->customerLabel() }} &middot; {{ $order->seller->store_name }}</p></div>
                     </div>
                     <div class="detailrow">
                         <div class="ico" aria-hidden="true">&#9742;</div>

@@ -149,8 +149,9 @@ final class CustomerCheckoutAddressFormSmokeTest extends TestCase
         Livewire::actingAs($this->customer)
             ->test(CheckoutPage::class)
             ->call('chooseFulfilment', $cart->id, DeliveryType::Pickup->value)
-            ->assertSee('Collect it yourself')
-            ->assertSee('Free')
+            ->assertSee('Self Pickup')
+            ->assertDontSeeHtml('<strong>Free</strong>')
+            ->assertDontSeeHtml('<strong>Free Delivery</strong>')
             ->call('placeOrder');
 
         $order = Order::query()->sole();
