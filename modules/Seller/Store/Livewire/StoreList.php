@@ -6,6 +6,8 @@ namespace Modules\Seller\Store\Livewire;
 
 use App\Models\Seller;
 use App\Models\SellerAccount;
+use App\Repositories\Contracts\SellerLedgerRepositoryContract;
+use App\Support\Money;
 use App\Support\SellerPanelAccess;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -57,7 +59,7 @@ final class StoreList extends Component
         $kyc = app(AccountKycStatus::class);
         $state = $kyc->of($account);
         $stores = $account->stores()->with(['category.parent', 'extraCategories'])->get();
-        $ledger = app(\App\Repositories\Contracts\SellerLedgerRepositoryContract::class);
+        $ledger = app(SellerLedgerRepositoryContract::class);
         // Requirement 9.5: each store keeps its own wallet; the total is read-only.
         $balances = $stores->mapWithKeys(fn ($s) => [(int) $s->id => $ledger->balance((int) $s->id)]);
 
@@ -66,7 +68,7 @@ final class StoreList extends Component
         return view('seller-store::stores.list', [
             'currentId' => (int) app(CurrentStore::class)->get()?->id,
             'rows' => $stores->map(fn ($store) => ['store' => $store, 'blocked' => $this->blockedReason($store, $accountBlocked), 'balance' => $balances[(int) $store->id], ...$this->storeFacts($store)]),
-            'walletTotal' => \App\Support\Money::fromPaise((int) $balances->sum(fn ($m) => $m->toPaise())),
+            'walletTotal' => Money::fromPaise((int) $balances->sum(fn ($m) => $m->toPaise())),
             'mayCreate' => $state === AccountKycStatus::APPROVED,
             'state' => $state,
             'message' => $kyc->message($state),

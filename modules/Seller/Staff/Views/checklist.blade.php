@@ -6,7 +6,7 @@
         @php($hint = \App\Enums\StaffPermission::tryFrom((string) $value)?->hint())
         <div class="col-12 col-md-6 col-xl-4" wire:key="{{ $field->key }}-{{ $value }}">
             <label class="border rounded p-3 h-100 w-100 d-flex gap-2 mb-0" for="{{ $field->key }}-{{ $value }}">
-                <input id="{{ $field->key }}-{{ $value }}" type="checkbox" class="form-check-input flex-shrink-0 @if ($errors->has($model) || $errors->has($model.'.*')) is-invalid @endif"
+                <input id="{{ $field->key }}-{{ $value }}" type="checkbox" class="form-check-input flex-shrink-0 {{ $errors->has($model) || $errors->has($model.'.*') ? 'is-invalid' : 'border-secondary' }}"
                     value="{{ $value }}" wire:model="{{ $model }}">
                 <span class="min-w-0">
                     <span class="d-block f-w-600 text-break">{{ $label }}</span>
