@@ -97,6 +97,27 @@ final class PincodeImportSmokeTest extends TestCase
         $this->picker()->assertHasNoErrors();
     }
 
+    public function test_the_import_puts_a_border_pincode_in_its_majority_state_and_names_the_gaps(): void
+    {
+        $this->store->coverages()->create(['level' => 'city', 'state' => 'Maharashtra', 'city' => 'Pimpri-Chinchwad']);
+        $rows = [
+            ['411017', 'PUNE', 'MAHARASHTRA'], ['411018', 'PUNE', 'MAHARASHTRA'],
+            ['411019', 'PUNE', 'MAHARASHTRA'], ['411033', 'PUNE', 'MAHARASHTRA'],
+            ['396001', 'VALSAD', 'GUJARAT'], ['396001', 'NAVSARI', 'GUJARAT'], ['396001', 'VALSAD', 'GUJARAT'], ['396001', 'NAVSARI', 'GUJARAT'],
+            ['396001', 'DAMAN', 'DAMAN & DIU'], ['396001', 'DAMAN', 'DAMAN & DIU'], ['396001', 'DAMAN', 'DAMAN & DIU'],
+        ];
+        $this->file = (string) tempnam(sys_get_temp_dir(), 'pin');
+        file_put_contents($this->file, "pincode,city,state,lat,lng\n".implode("\n", array_map(fn (array $r): string => implode(',', $r).',NA,NA', $rows)));
+
+        $this->artisan('pincodes:import', ['file' => $this->file])
+            ->expectsOutputToContain('No pincode in the list for: Andaman and Nicobar Islands')
+            ->expectsOutputToContain('no longer a city in the list: Pimpri-Chinchwad, Maharashtra')
+            ->assertSuccessful();
+
+        $row = PincodeCentroid::query()->findOrFail('396001');
+        $this->assertSame(['Valsad', 'Gujarat'], [$row->city, $row->state]);
+    }
+
     private function picker(): Testable
     {
         return Livewire::test(LocationPicker::class)->set('pincode', '560001')->call('apply');

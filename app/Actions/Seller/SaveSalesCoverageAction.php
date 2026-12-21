@@ -11,14 +11,16 @@ use App\Exceptions\CoverageRejectedException;
 use App\Models\PincodeCentroid;
 use App\Models\Seller;
 use App\Repositories\Contracts\PincodeRepositoryContract;
+use App\Support\IndianStates;
 use Illuminate\Support\Facades\DB;
 
 /**
  * A store replacing its sales coverage: all India, states, cities, pincodes.
  *
- * Every pick is checked against the pincode master here, not only on the
- * screen — a state, city or pincode that the master does not hold would
- * match no customer and only look like coverage. One exception: a single
+ * Every pick is checked here, not only on the screen. A state must be one of
+ * the 36 in IndianStates, whether or not the pincode master has pincodes of it
+ * yet. A city must be in the master: its name is typed freely everywhere else,
+ * so one the master does not hold would match no customer. A single
  * pincode that comes with its city and state is added to the master, because
  * sellers may sell to a pincode we did not know. The shop's own pincode is
  * always covered by the lookup itself, so it is never stored as a row.
@@ -54,7 +56,7 @@ final class SaveSalesCoverageAction
         $rows = [];
 
         foreach ($data->states as $state) {
-            if (! $this->pincodes->stateExists($state)) {
+            if (! in_array($state, IndianStates::ALL, true)) {
                 throw CoverageRejectedException::unknownState($state);
             }
 

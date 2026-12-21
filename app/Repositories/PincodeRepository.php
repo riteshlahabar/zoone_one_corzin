@@ -119,11 +119,6 @@ final class PincodeRepository implements PincodeRepositoryContract
         return PincodeCentroid::query()->distinct()->orderBy('state')->pluck('state')->all();
     }
 
-    public function stateExists(string $state): bool
-    {
-        return PincodeCentroid::query()->where('state', $state)->exists();
-    }
-
     public function cityExists(string $state, string $city): bool
     {
         return PincodeCentroid::query()->where('state', $state)->where('city', $city)->exists();

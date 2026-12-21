@@ -7,9 +7,14 @@ namespace Tests\Smoke;
 use App\Actions\Order\Data\PlaceOrderData;
 use App\Actions\Order\PlaceOrderAction;
 use App\Actions\Seller\ApproveSellerAction;
+use App\Actions\Seller\Data\SalesCoverageData;
+use App\Actions\Seller\SaveSalesCoverageAction;
 use App\Exceptions\CheckoutBlockedException;
+use App\Exceptions\CoverageRejectedException;
+use App\Models\PincodeCentroid;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Support\CustomerLocation;
+use App\Support\IndianStates;
 use Database\Seeders\PincodeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
@@ -172,7 +177,40 @@ final class SellerCoverageSmokeTest extends TestCase
         $this->assertSame(0, $rival->coverages()->count());
 
         $this->actingAs($this->owner)->get(route('seller.store.coverage'))
-            ->assertOk()->assertSeeText('Sales coverage')->assertSee('411001');
+            ->assertOk()->assertSeeText(['Delivery Areas', 'Save Delivery Areas'])->assertDontSeeText('Sales coverage')->assertSee('411001');
+    }
+
+    public function test_every_state_is_offered_and_saved_even_with_no_pincode_of_it_in_the_list(): void
+    {
+        $this->actingAs($this->owner)->get(route('seller.store.coverage'))->assertOk()
+            ->assertSee('<option value="Gujarat"', false)->assertSee('<option value="West Bengal"', false);
+
+        $this->saveCoverage(states: IndianStates::ALL);
+        $this->assertEqualsCanonicalizing(IndianStates::ALL, $this->store->coverages()->pluck('state')->all());
+
+        $this->saveCoverage(states: ['Gujarat']);
+        $this->assertNotServed('380001');
+
+        PincodeCentroid::query()->create(['pincode' => '380001', 'city' => 'Ahmedabad', 'state' => 'Gujarat']);
+        $this->assertServed('380001');
+    }
+
+    public function test_a_failed_save_keeps_the_chosen_states_and_an_unknown_state_is_refused_by_the_action(): void
+    {
+        Livewire::actingAs($this->owner)->test(SalesCoverage::class)
+            ->set('states', ['Gujarat'])->set('cities', ['Maharashtra|Atlantis'])
+            ->call('save')->assertHasErrors('cities')->assertSet('states', ['Gujarat'])
+            ->set('cities', [])->call('save')->assertHasNoErrors();
+
+        $this->expectException(CoverageRejectedException::class);
+        app(SaveSalesCoverageAction::class)->handle($this->store, SalesCoverageData::fromInput(false, ['Narnia'], [], []));
+    }
+
+    public function test_a_city_not_in_the_list_says_what_to_do_instead(): void
+    {
+        Livewire::actingAs($this->owner)->test(SalesCoverage::class)
+            ->set('cityTerm', 'Sur')->assertSee('No city or district starting with')->assertSee('add its pincodes')
+            ->set('cityTerm', 'Pun')->assertDontSee('No city or district starting with');
     }
 
     /* ------------------------------------------------------------ helpers */

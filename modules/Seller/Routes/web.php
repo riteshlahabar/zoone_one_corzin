@@ -247,7 +247,7 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
             Route::get('storefront', StoreStorefrontForm::class)->name('storefront');
             Route::get('timings', StoreTimingsForm::class)->name('timings');
             Route::get('zone', StoreZoneForm::class)->name('zone');
-            // Sales coverage: always the signed-in store's own, never an id.
+            // Delivery / Service Areas: always the signed-in store's own, never an id.
             Route::get('coverage', SalesCoverage::class)->name('coverage');
         });
     });
