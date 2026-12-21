@@ -66,9 +66,18 @@ final class AdminMenu
                 ],
             ],
 
-            // Point 99: only categories, subcategories and dynamic attributes here.
-            // Listings are monitored under Vendor Details → Vendor Listings.
+            // Point 99: categories, subcategories, dynamic attributes and, since
+            // 21-12-2026, the products waiting for approval. Listings are
+            // monitored under Vendor Details → Vendor Listings.
             ['heading' => 'Marketplace Management'],
+            [
+                'label' => 'Product Approvals',
+                'route' => 'admin.product-approval.index',
+                'icon' => 'ecommerce',
+                'active' => 'admin.product-approval.*',
+                'badge' => $this->badges->productBadge(),
+                'badgeColour' => 'warning',
+            ],
             [
                 'label' => 'Marketplace Categories',
                 'route' => 'admin.category.index',

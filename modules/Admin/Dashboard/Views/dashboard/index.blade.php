@@ -55,6 +55,7 @@
                 ['Active stores', $vendors['activeStores'], 'fa-shop', 'success', 'admin.seller.index', ['f' => ['visibility' => 'live']]],
             ],
             'Catalogue' => [
+                ['Products waiting for approval', $productsWaiting, 'fa-clipboard-check', $productsWaiting > 0 ? 'warning' : 'success', 'admin.product-approval.index'],
                 ['Physical products', $catalogue['products'], 'fa-box', 'primary', null],
                 ['Food items', $catalogue['food'], 'fa-utensils', 'warning', null],
                 ['Services', $catalogue['services'], 'fa-screwdriver-wrench', 'info', null],

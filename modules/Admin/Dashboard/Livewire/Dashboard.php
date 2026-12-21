@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Admin\Dashboard\Livewire;
 
 use App\Repositories\Contracts\DashboardRepositoryContract;
+use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -93,6 +94,7 @@ class Dashboard extends Component
             'pendingTiles' => $pending->tiles(),
             'pendingPayouts' => $pending->payouts(5),
             'pendingRefunds' => $pending->refunds(5),
+            'productsWaiting' => app(ProductApprovalRepositoryContract::class)->waitingCount(),
             'vendors' => $dashboard->vendorStats(),
             'catalogue' => $dashboard->catalogueStats(),
             'orders' => $dashboard->orderStats($from, $to),

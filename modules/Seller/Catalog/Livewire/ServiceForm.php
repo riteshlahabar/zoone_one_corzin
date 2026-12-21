@@ -22,6 +22,7 @@ use App\Support\ItemSlug;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemAttributes;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
@@ -42,6 +43,7 @@ final class ServiceForm extends ResourceForm
     use HandlesItemAttributes, HandlesItemPhotos;
     use LoadsOwnCatalogItem, PicksSubcategory, SavesPicturesWithRecord, ValidatesServiceForm;
 
+    #[Locked]
     public ?int $itemId = null;
 
     public function mount(?int $id = null): void

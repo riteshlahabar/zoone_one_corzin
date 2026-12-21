@@ -89,7 +89,6 @@ use Modules\Admin\Wallet\Livewire\WithdrawalQueue;
  * behind EnsureAdmin, so no panel screen is reachable unauthenticated.
  */
 Route::prefix('admin')->name('admin.')->group(function (): void {
-
     Route::middleware('guest')->group(function (): void {
         Route::get('login', LoginForm::class)->name('login');
     });
@@ -101,6 +100,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware([EnsureAdmin::class, ShareAdminNavigation::class])->group(function (): void {
 
         Route::get('/', Dashboard::class)->name('dashboard');
+        require __DIR__.'/product-approvals.php';
 
         // Menu 2 — marketplace categories and subcategories: the same two
         // screens, with the level fixed by the route.

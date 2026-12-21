@@ -35,6 +35,8 @@ use Modules\Admin\Payout\Livewire\SettlementRun;
 use Modules\Admin\Pincode\Livewire\PincodeList;
 use Modules\Admin\Place\Livewire\PlaceForm;
 use Modules\Admin\Place\Livewire\PlaceList;
+use Modules\Admin\ProductApproval\Livewire\ProductApprovalList;
+use Modules\Admin\ProductApproval\Livewire\ProductApprovalReview;
 use Modules\Admin\Refund\Livewire\RefundRequestList;
 use Modules\Admin\Refund\Livewire\RefundRequestReview;
 use Modules\Admin\Report\Livewire\BookingReport;
@@ -92,6 +94,8 @@ class AdminServiceProvider extends ServiceProvider
         'admin.category-form' => CategoryForm::class,
         'admin.attribute-list' => AttributeList::class,
         'admin.attribute-form' => AttributeForm::class,
+        'admin.product-approval-list' => ProductApprovalList::class,
+        'admin.product-approval-review' => ProductApprovalReview::class,
         'admin.seller-list' => SellerList::class,
         'admin.inactive-seller-list' => InactiveSellerList::class,
         'admin.seller-review' => SellerReview::class,

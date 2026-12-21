@@ -6,6 +6,7 @@ namespace Modules\Admin\Navigation;
 
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
+use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 use App\Repositories\Contracts\RefundRequestRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\SellerActivityRepositoryContract;
@@ -26,6 +27,7 @@ final class AdminMenuBadges
         private readonly SellerActivityRepositoryContract $activity,
         private readonly ReviewRepositoryContract $reviews,
         private readonly RefundRequestRepositoryContract $refunds,
+        private readonly ProductApprovalRepositoryContract $approvals,
     ) {}
 
     /** Pending applications waiting on a decision, or null when there are none. */
@@ -69,6 +71,14 @@ final class AdminMenuBadges
         $pending = $this->refunds->pendingCount();
 
         return $pending > 0 ? (string) $pending : null;
+    }
+
+    /** New products and changes to live ones waiting for approval, or null when none. */
+    public function productBadge(): ?string
+    {
+        $waiting = $this->approvals->waitingCount();
+
+        return $waiting > 0 ? (string) $waiting : null;
     }
 
     /** 1–3★ reviews waiting for a decision, or null when none. */
