@@ -1,5 +1,6 @@
 <?php
 
+use App\Banking\BankingServiceProvider;
 use App\Mail\MailServiceProvider;
 use App\Payment\PaymentServiceProvider;
 use App\Places\PlacesServiceProvider;
@@ -15,6 +16,7 @@ return [
     PaymentServiceProvider::class,
     MailServiceProvider::class,
     PlacesServiceProvider::class,
+    BankingServiceProvider::class,
     AdminServiceProvider::class,
     SellerServiceProvider::class,
     CustomerServiceProvider::class,

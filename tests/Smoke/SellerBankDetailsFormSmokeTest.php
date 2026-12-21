@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Models\SellerBankAccount;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Customer\Account\Livewire\AccountProfile;
@@ -33,6 +34,8 @@ final class SellerBankDetailsFormSmokeTest extends TestCase
     {
         parent::setUp();
 
+        // No IFSC lookup leaves the machine: every one ends as "could not check".
+        Http::preventStrayRequests();
         $this->buildApprovedStore('smoke-bank-form');
     }
 

@@ -15,6 +15,7 @@ use App\Support\IfscCode;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
+use Modules\Seller\Account\Livewire\Concerns\LooksUpIfsc;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
@@ -31,6 +32,8 @@ use Modules\Seller\Shell\CurrentStore;
  */
 final class BankDetailsForm extends ResourceForm
 {
+    use LooksUpIfsc;
+
     /** Said beside the button after a save. Protected, so it lasts for that one response. */
     protected ?string $saved = null;
 
@@ -45,6 +48,7 @@ final class BankDetailsForm extends ResourceForm
             'config' => $this->formConfig(),
             'account' => $this->account(),
             'saved' => $this->saved,
+            'ifscNote' => $this->ifscNote(),
         ]);
     }
 
@@ -63,13 +67,13 @@ final class BankDetailsForm extends ResourceForm
 
         return FormConfig::make('Bank details')
             ->section(null, [
-                Field::text('account_holder', 'Account holder name')->required()->width(6),
-                Field::text('bank_name', 'Bank name')->required()->width(6),
+                Field::text('account_holder', 'Account holder name')->required()->width(12),
                 Field::text('account_number', 'Account number')->required($account === null)->width(6)
                     ->hint($numberHint),
                 Field::text('account_number_confirmation', 'Confirm account number')->required($account === null)->width(6),
                 Field::text('ifsc', 'IFSC')->required()->width(6)->placeholder('SBIN0001234')
                     ->hint('11 characters: 4 letters, a zero, then 6 letters or digits.'),
+                Field::text('bank_name', 'Bank name')->required()->width(6),
                 Field::text('branch', 'Branch')->width(6)->hint('Optional.'),
                 Field::text('upi_id', 'UPI ID')->width(6)->placeholder('name@bank')->hint('Optional.'),
             ])
@@ -85,7 +89,7 @@ final class BankDetailsForm extends ResourceForm
             'form.bank_name' => ['required', 'string', 'max:120'],
             'form.account_number' => [$numberRequired, 'regex:'.SellerBankAccount::ACCOUNT_PATTERN],
             'form.account_number_confirmation' => [$numberRequired, 'required_with:form.account_number', 'same:form.account_number'],
-            'form.ifsc' => ['required', 'regex:'.SellerBankAccount::IFSC_PATTERN],
+            'form.ifsc' => ['required', 'regex:'.SellerBankAccount::IFSC_PATTERN, $this->ifscIsKnown()],
             'form.branch' => ['nullable', 'string', 'max:120'],
             'form.upi_id' => ['nullable', 'max:80', 'regex:'.SellerBankAccount::UPI_PATTERN],
         ];
@@ -140,6 +144,7 @@ final class BankDetailsForm extends ResourceForm
     public function submit(): mixed
     {
         $this->form = $this->cleaned();
+        $this->checkIfscBeforeSave();
 
         return parent::submit();
     }
@@ -182,6 +187,7 @@ final class BankDetailsForm extends ResourceForm
     private function fillFrom(?SellerBankAccount $account): void
     {
         $this->form = $this->blankForm();
+        $this->startIfscFrom((string) $account?->ifsc);
 
         if ($account !== null) {
             $this->fillForm([

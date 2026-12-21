@@ -14,6 +14,7 @@ use App\Models\SellerLedgerEntry;
 use App\Models\WithdrawalRequest;
 use App\Support\Wallet\SellerWallet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Modules\Seller\Account\Livewire\BankDetailsForm;
 use Modules\Seller\Wallet\Livewire\WalletLedger;
@@ -35,6 +36,8 @@ final class SellerWalletSmokeTest extends TestCase
     {
         parent::setUp();
 
+        // No IFSC lookup leaves the machine: every one ends as "could not check".
+        Http::preventStrayRequests();
         $this->buildOrderFixture('smoke-seller-wallet');
     }
 
