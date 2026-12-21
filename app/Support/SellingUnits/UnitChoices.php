@@ -59,7 +59,9 @@ final class UnitChoices
             ->first(fn (SellingUnit $unit): bool => UnitText::key((string) $unit->getAttribute($column)) === $word);
         $unit = $by('short_name', $parts['word'])
             ?? $by('name', $parts['word'])
-            ?? $by('short_name', UnitText::meant($parts['word']));
+            ?? $by('short_name', $meant = UnitText::meant($parts['word']))
+            // Admin may have renamed "piece" to "pc": "5 pcs" still means Piece.
+            ?? $by('name', $meant);
 
         return $unit === null ? null : UnitOfSale::of($parts['quantity'], $unit, $known);
     }
