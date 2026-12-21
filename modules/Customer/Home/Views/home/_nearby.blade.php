@@ -1,15 +1,14 @@
 {{--
-    The nearby explorer. The map is the free Google Maps embed (no API key),
-    centred on the customer's chosen pincode, as a preview. Each row's Explore
-    opens /places?type=<type>, which asks for a location when none is set.
-    The home page itself makes no Places API call.
+    The nearby explorer. The map shows our own places and stores around the
+    chosen pincode (Storefront::nearbyMap). Each row's Explore opens
+    /places?type=<type>, which asks for a location when none is set.
 --}}
 @push('styles')
     <style>
         .nearby{background:var(--bg)}
         .neargrid{display:grid;grid-template-columns:1.05fr .95fr;gap:18px}
         .mapvisual{min-height:410px;border-radius:var(--radius);overflow:hidden;position:relative;background:var(--surface);box-shadow:var(--shadow-sm)}
-        .map-reference iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+        .map-reference [data-zo-map]{position:absolute;inset:0}
         .map-reference-label{position:absolute;z-index:2;top:15px;left:15px;background:var(--white);padding:10px 14px;border-radius:12px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:3px}
         .map-reference-label span{font-size:9px;letter-spacing:1px;color:var(--orange-ink);font-weight:800}
         .map-reference-label b{font-size:14px}
@@ -39,11 +38,9 @@
         ['icon' => '&#9962;', 'title' => 'Restaurants', 'text' => 'Food and dining around you', 'type' => 'restaurant'],
         ['icon' => '&#9889;', 'title' => 'EV Charging', 'text' => 'Charging stations for electric vehicles', 'type' => 'ev'],
     ];
-    $near = $nearbyPoint['near'] ?? null;
-    $mapSrc = 'https://www.google.com/maps?q='.rawurlencode($near === null ? 'India' : 'places near '.$near).'&z='.($near === null ? 5 : 14).'&output=embed';
 @endphp
 
-<section class="nearby" id="nearby" data-near="{{ $near }}">
+<section class="nearby" id="nearby">
     <div class="wrap">
         <div class="sectionhead">
             <div>
@@ -56,18 +53,17 @@
         <div class="neargrid">
             <div class="mapvisual map-reference">
                 <div class="map-reference-label">
-                    <span>{{ $near === null && $locationLabel === null ? 'SET YOUR LOCATION' : 'NEAR YOU' }}</span>
-                    <b id="nearbyTitle">{{ $nearbyPoint['label'] ?? ($locationLabel === null ? 'Nearby places' : 'Pincode '.$locationLabel) }}</b>
+                    <span>{{ $locationLabel === null ? 'SET YOUR LOCATION' : 'NEAR YOU' }}</span>
+                    <b>{{ $nearbyMap['label'] ?? 'Nearby places' }}</b>
                 </div>
-                <iframe id="nearbyMap" title="Map of places near you" src="{{ $mapSrc }}"
-                    loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                <x-map.google :pins="$nearbyMap['pins']" :centre="$nearbyMap['centre']" label="Map of places near you" />
                 <div class="map-reference-note">
-                    @if ($near === null && $locationLabel !== null)
-                        We do not have this pincode on the map yet. Share your location to see places around you.
-                    @elseif ($near === null)
+                    @if ($locationLabel === null)
                         Share your location or choose a pincode in the header, then explore a row.
+                    @elseif ($nearbyMap['pins'] === [])
+                        No places added yet around {{ $nearbyMap['label'] }}.
                     @else
-                        Showing places around {{ $nearbyPoint['label'] }} &middot; Explore a row to see the list
+                        {{ count($nearbyMap['pins']) }} {{ \Illuminate\Support\Str::plural('place', count($nearbyMap['pins'])) }} around {{ $nearbyMap['label'] }}
                     @endif
                 </div>
             </div>
@@ -89,3 +85,4 @@
     </div>
 </section>
 
+<x-map.scripts />

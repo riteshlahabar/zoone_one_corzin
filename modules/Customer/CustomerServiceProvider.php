@@ -79,10 +79,10 @@ final class CustomerServiceProvider extends ServiceProvider
         'customer.offer.offer-list' => 'Modules\Customer\Offer\Livewire\OfferList',
         'customer.offer.offer-details' => 'Modules\Customer\Offer\Livewire\OfferDetails',
 
-        // Nearby places — an approved store seen as a place to visit
+        // Nearby places — the admin's places, and an approved store seen as a place to visit
         'customer.place.nearby-places' => 'Modules\Customer\Place\Livewire\NearbyPlaces',
         'customer.place.place-details' => 'Modules\Customer\Place\Livewire\PlaceDetails',
-        'customer.place.public-place-details' => 'Modules\Customer\Place\Livewire\PublicPlaceDetails',
+        'customer.place.listed-place-details' => 'Modules\Customer\Place\Livewire\ListedPlaceDetails',
 
         // Account
         'customer.account.login-register' => 'Modules\Customer\Account\Livewire\LoginRegister',

@@ -33,6 +33,8 @@ use Modules\Admin\Payout\Livewire\PayoutLedger;
 use Modules\Admin\Payout\Livewire\PayoutStatement;
 use Modules\Admin\Payout\Livewire\SettlementRun;
 use Modules\Admin\Pincode\Livewire\PincodeList;
+use Modules\Admin\Place\Livewire\PlaceForm;
+use Modules\Admin\Place\Livewire\PlaceList;
 use Modules\Admin\Refund\Livewire\RefundRequestList;
 use Modules\Admin\Refund\Livewire\RefundRequestReview;
 use Modules\Admin\Report\Livewire\BookingReport;
@@ -151,6 +153,8 @@ class AdminServiceProvider extends ServiceProvider
         'admin.refund-request-review' => RefundRequestReview::class,
         'admin.home-banner-list' => HomeBannerList::class,
         'admin.home-banner-form' => HomeBannerForm::class,
+        'admin.place-list' => PlaceList::class,
+        'admin.place-form' => PlaceForm::class,
     ];
 
     public function boot(): void

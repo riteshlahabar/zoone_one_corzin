@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use App\Models\SellerWeeklyHour;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * A store's weekly hours plus its holidays, read against an IST clock.
+ * The weekly hours of a store or a nearby place, plus a store's holidays, read
+ * against an IST clock.
  *
  * The one definition of "within trading hours". The shutter and the store's
  * status are layered on top by Seller::isOpenNow(); the SQL twin of this rule
@@ -32,16 +32,16 @@ final class TradingHours
         5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday',
     ];
 
-    /** @var Collection<int, SellerWeeklyHour> keyed by ISO weekday */
+    /** @var Collection<int, OpeningDay> keyed by ISO weekday */
     private readonly Collection $days;
 
     /**
-     * @param  iterable<SellerWeeklyHour>  $days
+     * @param  iterable<OpeningDay>  $days
      * @param  list<string>  $holidays  Y-m-d dates
      */
     public function __construct(iterable $days, private readonly array $holidays, private readonly CarbonImmutable $now)
     {
-        $this->days = collect($days)->keyBy(fn (SellerWeeklyHour $day): int => (int) $day->weekday);
+        $this->days = collect($days)->keyBy(fn (OpeningDay $day): int => (int) $day->weekday);
     }
 
     public function isOpen(): bool
@@ -101,7 +101,7 @@ final class TradingHours
     }
 
     /** The row whose window covers `now`, or null when the store is shut. */
-    private function openWindow(): ?SellerWeeklyHour
+    private function openWindow(): ?OpeningDay
     {
         if ($this->isHoliday($this->now)) {
             return null;
@@ -130,7 +130,7 @@ final class TradingHours
         return null;
     }
 
-    private function day(CarbonImmutable $date): ?SellerWeeklyHour
+    private function day(CarbonImmutable $date): ?OpeningDay
     {
         return $this->days->get($date->isoWeekday());
     }

@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Places;
+
+use App\Models\Place;
+use App\Support\DistanceLabel;
+use App\Support\NearbyPlace;
+use App\Support\PlacePhotoUrl;
+
+/**
+ * One card of the mixed nearby list: a place the admin added, or an approved
+ * store. Its texts were typed by people, so views echo them with `{{ }}`.
+ */
+final class NearbyEntry
+{
+    /** @param  ?bool  $openNow  null when the hours are not known */
+    private function __construct(
+        public readonly int $id,
+        public readonly bool $isStore,
+        public readonly string $name,
+        public readonly string $typeLabel,
+        public readonly ?PlaceType $type,
+        public readonly string $imageUrl,
+        public readonly ?bool $openNow,
+        public readonly string $city,
+        public readonly string $pincode,
+        public readonly ?float $lat,
+        public readonly ?float $lng,
+        public readonly ?float $distanceKm,
+        public readonly string $directionsUrl,
+    ) {}
+
+    public static function fromPlace(Place $place, ?float $distanceKm): self
+    {
+        return new self(
+            (int) $place->id, false, $place->name, $place->typeLabel(), $place->type,
+            PlacePhotoUrl::orPlaceholder($place->image_path), $place->isOpenNow(), $place->city, $place->pincode,
+            $place->lat, $place->lng, $distanceKm, GoogleMapsLinks::directions($place->lat, $place->lng),
+        );
+    }
+
+    public static function fromStore(NearbyPlace $row): self
+    {
+        $store = $row->store;
+        $placed = $store->hasLocation();
+
+        return new self(
+            (int) $store->id, true, $store->store_name, $store->category?->name ?? 'Store', null,
+            $store->coverUrl() ?? asset(PlacePhotoUrl::PLACEHOLDER), $store->isOpenNow(), (string) $store->city, (string) $store->pincode,
+            $placed ? (float) $store->lat : null, $placed ? (float) $store->lng : null, $row->distanceKm, $row->directionsUrl(),
+        );
+    }
+
+    /** A place and a store can share an id, so the kind is part of the key. */
+    public function key(): string
+    {
+        return ($this->isStore ? 'store-' : 'place-').$this->id;
+    }
+
+    public function distanceLabel(): ?string
+    {
+        return DistanceLabel::for($this->distanceKm);
+    }
+}

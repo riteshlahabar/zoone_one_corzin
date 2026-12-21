@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories\Contracts;
 
 use App\Models\Seller;
+use App\Serviceability\AroundPincode;
 use App\Support\NearbyPlace;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -12,8 +13,8 @@ use Illuminate\Support\Collection;
 /**
  * "What is around me" for the storefront's Nearby Places screens.
  *
- * A place is an approved ZOONE ONE store — the only places the platform holds
- * real data for. Distance is measured from the store's own pin to the
+ * A place here is an approved ZOONE ONE store; the admin's own places are in
+ * PlaceRepositoryContract. Distance is measured from the store's own pin to the
  * customer's pincode centroid, which is a different question from
  * ServingStoreRepository's "whose delivery zone reaches me": a store two
  * kilometres away that does not deliver is still a nearby place to visit.
@@ -28,16 +29,23 @@ interface NearbyPlaceRepositoryContract
     /**
      * One page of places.
      *
-     * With a pincode the dataset knows: stores within `within_km` of it,
-     * each with its distance. Without one, or with one the dataset does not
-     * hold: every approved store (narrowed to those serving the pincode when
-     * one is set), with no distance — an unfiltered list is a better answer
-     * than an empty one.
+     * With a pincode: the stores serving it that are in it or within
+     * `within_km` of it (see AroundPincode). Without one: every approved
+     * store by name, with no distance — an unfiltered list is a better
+     * answer than an empty one.
      *
      * @param  array{pincode?: ?string, search?: string, business_type?: string, within_km?: int, open_now?: bool, sort?: string}  $filters
      * @return LengthAwarePaginator<int, NearbyPlace>
      */
     public function page(array $filters, int $perPage, int $page): LengthAwarePaginator;
+
+    /**
+     * Approved stores that serve a pincode and are near it, unsorted.
+     *
+     * @param  array{search?: string, business_type?: string, open_now?: bool}  $filters
+     * @return Collection<int, NearbyPlace>
+     */
+    public function around(AroundPincode $around, array $filters = []): Collection;
 
     /** One place for `/places/{id}`, measured from the pincode when it can be. */
     public function find(int $sellerId, ?string $pincode): ?NearbyPlace;

@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Places;
 
 /**
- * The kinds of public place we list.
+ * The kinds of place the admin can add.
  *
  * This enum is the whitelist: a `?type=` value that is not a case here is
- * simply not a type, and only these cases are turned into a search (see
- * App\Places\Google\GooglePlaceTypes).
+ * simply not a type.
  */
 enum PlaceType: string
 {
@@ -22,7 +21,7 @@ enum PlaceType: string
     case Ev = 'ev';
     case Parking = 'parking';
 
-    /** Singular, for a card ("Hospital"). Also the name of an unnamed place. */
+    /** Singular, for a card ("Hospital"). */
     public function label(): string
     {
         return match ($this) {
@@ -50,6 +49,18 @@ enum PlaceType: string
             self::Ev => 'EV Charging',
             self::Parking => 'Parking',
         };
+    }
+
+    /** @return array<string, string> value => label, for a select */
+    public static function options(): array
+    {
+        return array_combine(array_column(self::cases(), 'value'), array_map(fn (self $t): string => $t->label(), self::cases()));
+    }
+
+    /** A search for "hospital" also finds the hospitals. @return list<string> values */
+    public static function valuesMatching(string $term): array
+    {
+        return array_column(array_filter(self::cases(), fn (self $t): bool => mb_stripos($t->label().' '.$t->tabLabel(), $term) !== false), 'value');
     }
 
     /** The design's tab icon, as an HTML entity (fixed text, safe to echo raw). */

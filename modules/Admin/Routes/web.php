@@ -270,6 +270,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('create', HomeBannerForm::class)->name('create');
             Route::get('{id}/edit', HomeBannerForm::class)->whereNumber('id')->name('edit');
         });
+        require __DIR__.'/places.php';
         // Store coupons: list, export, deactivate for abuse, create for a store. No {id} route.
         Route::get('coupons', SellerCouponList::class)->name('coupon.index');
         Route::get('coupons/create', StoreCouponForm::class)->name('coupon.create');

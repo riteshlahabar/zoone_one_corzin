@@ -73,8 +73,8 @@ final class CustomerLiveLocationSmokeTest extends TestCase
         app(CustomerLocation::class)->set('411001');
 
         $this->get(route('customer.home'))->assertOk()
-            ->assertSee('data-near="18.5204,73.8567"', false)
-            ->assertSee('places%20near%2018.5204%2C73.8567', false)
+            ->assertSee('ll=18.520400%2C73.856700', false)
+            ->assertDontSee('places%20near', false)
             ->assertSee(route('customer.places', ['type' => 'petrol']), false)
             ->assertDontSee('Nearby places are not connected yet.');
     }
@@ -82,7 +82,6 @@ final class CustomerLiveLocationSmokeTest extends TestCase
     public function test_without_a_location_the_rows_ask_for_one(): void
     {
         $this->get(route('customer.home'))->assertOk()
-            ->assertSee('data-near=""', false)
             ->assertSee('SET YOUR LOCATION')
             ->assertDontSee('Nearby places are not connected yet.');
     }

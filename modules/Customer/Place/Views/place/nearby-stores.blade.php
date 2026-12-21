@@ -1,9 +1,9 @@
 {{--
     The "ZooneOne stores" tab of /places: approved stores, through
-    NearbyPlaceRepository. The map is Google's keyless embed of the chosen
-    pincode; each card's Directions opens Google Maps.
+    NearbyPlaceRepository. The map shows this page's stores; each card's
+    Directions opens Google Maps.
 
-    Expects: $places, $measured, $verticals, $radii, $sortOptions, $locationLabel
+    Expects: $places, $pins, $centre, $measured, $verticals, $radii, $sortOptions, $locationLabel
 --}}
 <div class="categories">
     <button type="button" class="cat {{ $businessType === '' ? 'active' : '' }}"
@@ -19,19 +19,8 @@
     @endforeach
 </div>
 
-<div class="main-layout">
-    <aside class="map-panel">
-        @if ($locationLabel !== null)
-            <iframe title="Map around pincode {{ $locationLabel }}" loading="lazy"
-                referrerpolicy="no-referrer-when-downgrade"
-                src="https://www.google.com/maps?q={{ urlencode($locationLabel.', India') }}&amp;z=13&amp;output=embed"></iframe>
-        @else
-            <div class="map-empty">
-                <b>Your map appears here</b>
-                Set a pincode in the location box at the top.
-            </div>
-        @endif
-    </aside>
+<div class="main-layout" x-data>
+    @include('customer::place.nearby-map', ['what' => 'Stores'])
 
     <div class="results">
         <div class="toolbar">

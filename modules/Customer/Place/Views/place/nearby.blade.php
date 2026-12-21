@@ -2,10 +2,10 @@
     `/places` — nearby places.
 
     Content is the <main> of the design's nearby places listing only; the
-    shell owns the chrome. The place-type tabs list real public places from
-    Google (place.nearby-public); the "ZooneOne stores" tab is the
-    approved-store listing (place.nearby-stores). Page CSS is in
-    place.nearby-styles and place.nearby-public-styles, scoped to #nearbyPlaces.
+    shell owns the chrome. All and the place-type tabs list the admin's places
+    (place.nearby-list); the "ZooneOne stores" tab is the approved-store
+    listing (place.nearby-stores). Google only draws the map. Page CSS is in
+    place.nearby-styles and place.nearby-list-styles, scoped to #nearbyPlaces.
 
     Expects: $type (property), $tabs, $radii, $locationLabel, plus the
     partial's own data.
@@ -26,16 +26,8 @@
             <div class="herofield" data-field="search">
                 <label class="sr-only" for="placeSearch">Search nearby places</label>
                 <div class="herosearch">
-                    @if ($type === 'stores')
-                        <input id="placeSearch" type="search" maxlength="80" wire:key="search-stores"
-                            wire:model.live.debounce.500ms="search"
-                            placeholder="Search hospitals, restaurants, petrol pumps...">
-                    @else
-                        {{-- Filters the list in the browser: typing must not cost a lookup. --}}
-                        <input id="placeSearch" type="search" maxlength="80" wire:key="search-public"
-                            wire:model="search"
-                            placeholder="Search hospitals, restaurants, petrol pumps...">
-                    @endif
+                    <input id="placeSearch" type="search" maxlength="80" wire:model.live.debounce.500ms="search"
+                        placeholder="Search hospitals, restaurants, petrol pumps...">
                     <span class="herohint" wire:loading wire:target="search">Searching&hellip;</span>
                 </div>
                 @error('search')
@@ -48,8 +40,8 @@
     <div class="location-strip">
         @if ($locationLabel !== null)
             <span>&#8982; Exploring around <b>pincode {{ $locationLabel }}</b></span>
-            @if ($type === 'stores' && ! $measured && ! $places->isEmpty())
-                <small>We can't measure distance from this pincode yet, so places are listed by name.</small>
+            @if (! $measured)
+                <small>We can't measure distance from this pincode yet, so only places in it are listed.</small>
             @endif
         @else
             <span>&#8982; <b>Choose your location</b> to see places around you and how far each one is.</span>
@@ -85,9 +77,10 @@
     @if ($type === 'stores')
         @include('customer::place.nearby-stores')
     @else
-        @include('customer::place.nearby-public')
+        @include('customer::place.nearby-list')
     @endif
 </main>
 
 @include('customer::place.nearby-styles')
-@include('customer::place.nearby-public-styles')
+@include('customer::place.nearby-list-styles')
+<x-map.scripts />
