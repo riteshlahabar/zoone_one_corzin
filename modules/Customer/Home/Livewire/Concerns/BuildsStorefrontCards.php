@@ -6,7 +6,7 @@ namespace Modules\Customer\Home\Livewire\Concerns;
 
 use App\Enums\BusinessType;
 use App\Repositories\Contracts\CatalogRepositoryContract;
-use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Repositories\Contracts\PopularItemRepositoryContract;
 use App\Repositories\Contracts\ReviewSettingRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\TopRatedStoreRepositoryContract;
@@ -110,8 +110,8 @@ trait BuildsStorefrontCards
     {
         $cards = [];
 
-        $items = app(ItemRepositoryContract::class)
-            ->latestPubliclyListed($limit, $servesPincode)
+        $items = app(PopularItemRepositoryContract::class)
+            ->popularPubliclyListed($limit, $servesPincode)
             ->values();
 
         foreach ($items as $item) {

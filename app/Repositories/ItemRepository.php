@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
-use App\Enums\ItemKind;
 use App\Enums\ItemStatus;
 use App\Enums\ProductType;
 use App\Models\Category;
@@ -128,14 +127,7 @@ final class ItemRepository implements ItemRepositoryContract
 
     public function latestPubliclyListed(int $limit, ?string $servesPincode = null): Collection
     {
-        return $this->publiclyListed()
-            ->with(['seller:id,seller_account_id,is_published,store_name', 'category:id,name'])
-            // Products and food. Services have their own section on the home page.
-            ->where('kind', ItemKind::Product->value)
-            ->tap(fn (Builder $q) => $this->servedBy($q, $servesPincode))
-            ->orderByDesc('id')
-            ->limit($limit)
-            ->get();
+        return $this->publicProducts($servesPincode)->orderByDesc('id')->limit($limit)->get();
     }
 
     /**

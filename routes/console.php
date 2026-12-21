@@ -33,6 +33,15 @@ Schedule::command('otp:prune')
     ->withoutOverlapping();
 
 /*
+ * Daily item view totals older than the 30 days the home page's popular
+ * products read. Same quiet window; the timing does not matter.
+ */
+Schedule::command('item-views:prune')
+    ->dailyAt('02:50')
+    ->timezone('Asia/Kolkata')
+    ->withoutOverlapping();
+
+/*
  * Held online earnings become available once their return window closes.
  * Every five minutes so a seller sees the money soon after the release time
  * shown on the wallet; one indexed query that usually finds nothing.

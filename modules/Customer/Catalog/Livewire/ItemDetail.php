@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Customer\Catalog\Livewire;
 
 use App\Actions\Cart\AddToCartAction;
+use App\Actions\Engagement\CountItemViewAction;
 use App\Actions\Engagement\RecordItemViewAction;
 use App\Enums\ItemKind;
 use App\Enums\UserRole;
@@ -90,13 +91,15 @@ final class ItemDetail extends Component
     }
 
     /**
-     * Feeds the account's Recently Viewed screen (lane B). Signed-in customers
-     * only, and only on mount — a Livewire round-trip on this page (a quantity
-     * step) is not a fresh view.
+     * Only on mount: a Livewire round-trip on this page (a quantity step) is
+     * not a fresh view. The view count takes guests too; the account's
+     * Recently Viewed screen (lane B) is for signed-in customers only.
      */
     private function recordView(Item $item): void
     {
         $customer = Auth::user();
+
+        app(CountItemViewAction::class)->handle($item, $customer instanceof User ? $customer : null, request());
 
         if ($customer instanceof User && $customer->role === UserRole::Customer) {
             app(RecordItemViewAction::class)->handle($customer, $item);

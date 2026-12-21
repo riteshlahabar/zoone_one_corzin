@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories\Concerns;
 
+use App\Enums\ItemKind;
 use App\Models\Item;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Support\Pincode;
@@ -36,6 +37,18 @@ trait ListsPublicItems
             ->whereHas('seller', function (Builder $seller): void {
                 $seller->trading();
             });
+    }
+
+    /**
+     * The home page's product strip before it is ordered. Products and food:
+     * services have their own section there.
+     */
+    private function publicProducts(?string $servesPincode): Builder
+    {
+        return $this->publiclyListed()
+            ->with(['seller:id,seller_account_id,is_published,store_name', 'category:id,name'])
+            ->where('kind', ItemKind::Product->value)
+            ->tap(fn (Builder $q) => $this->servedBy($q, $servesPincode));
     }
 
     /**

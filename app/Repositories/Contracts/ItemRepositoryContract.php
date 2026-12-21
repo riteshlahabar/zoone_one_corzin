@@ -94,10 +94,10 @@ interface ItemRepositoryContract
     ): Builder;
 
     /**
-     * The newest publicly listed items across every approved store, for the
-     * storefront's "popular products" strip. Same filter as
-     * findPubliclyListed(), so the strip can never surface a row the detail
-     * screen would have 404'd.
+     * The newest publicly listed products across every approved store: what
+     * the storefront's "popular products" strip (PopularItemRepositoryContract)
+     * fills up with. Same filter as findPubliclyListed(), so the strip can
+     * never surface a row the detail screen would have 404'd.
      *
      * `$servesPincode` narrows it to stores that reach the customer's chosen
      * location, the same way publicListingQuery() does. Null does not filter.

@@ -1,7 +1,8 @@
 {{--
-    Popular products. Real data: the newest publicly listed items —
+    Popular products. Automatic: the most sold items of the last 30 days, then
+    the most viewed, then the newest until the strip is full. Every one is
     published, in stock, not withdrawn by admin, and owned by an approved
-    store. The filter lives in ItemRepository, not here.
+    store. The ranking and the filter live in PopularItemRepository, not here.
 
     The design's struck-through "old" price and star rating are dropped: there
     is no compare-at price column and no reviews table, and inventing either
@@ -32,9 +33,9 @@
     <div class="wrap">
         <div class="sectionhead">
             <div>
-                <div class="kicker">HANDPICKED FOR YOU</div>
+                <div class="kicker">FROM LOCAL STORES</div>
                 <h2>Popular products</h2>
-                <p>Discover interesting finds from stores on {{ \App\Support\BusinessName::current() }}.</p>
+                <p>Best sellers, most viewed and new items from stores on {{ \App\Support\BusinessName::current() }}.</p>
             </div>
             <a class="textlink" href="{{ route('customer.categories') }}">Shop all products &#8599;</a>
         </div>
