@@ -85,8 +85,8 @@
     /* As wide as the logo is drawn (see its own max-width), for the credit. */
     width: fit-content;
     max-width: 180px;
-    /* The credit's 14px come out of the head's padding, so its height stays. */
-    margin: -7px 0;
+    /* The credit's 8px come out of the head's padding, so its height stays. */
+    margin: -4px 0;
     line-height: 0;
 }
 
@@ -104,6 +104,15 @@
 /* The bundled picture's tagline stops 13.6% short of its right edge. */
 a:has(img[src*="zoone-one-logo"]) + .powered-by {
     padding-right: 13.6%;
+}
+
+/* As small as the tagline inside the logo, whose capitals are 4.5px tall at
+   the sidebar's 35px (Rubik's are 0.7em). */
+.zo-panel-brand .powered-by {
+    padding-top: 1px;
+    font-size: 6.4px;
+    line-height: 7px;
+    font-weight: 400;
 }
 
 body.dark-only .powered-by {
