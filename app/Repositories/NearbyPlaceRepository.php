@@ -16,6 +16,7 @@ use App\Support\NearbyPlace;
 use App\Support\Pincode;
 use App\Support\SellerRating;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -66,11 +67,29 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
     public function around(AroundPincode $around, array $filters = []): Collection
     {
         // Distance narrows the map; coverage still decides who may sell here.
-        $stores = $this->sellers->publiclyListedQuery($filters + ['serves_pincode' => $around->pincode], 'name');
+        $categoryId = $filters['category_id'] ?? null;
+        $stores = $this->sellers->publiclyListedQuery($filters + ['serves_pincode' => $around->pincode], 'name')
+            ->with('extraCategories:id')
+            ->when($categoryId !== null, fn (Builder $q) => $q->where(fn (Builder $in) => $in->where('category_id', $categoryId)
+                ->orWhereHas('extraCategories', fn (Builder $extra) => $extra->whereKey($categoryId))));
 
         return $this->rows($around->narrow($stores)->get(), fn (Seller $store): ?float => $around->distanceTo($store->lat, $store->lng))
             ->filter(fn (NearbyPlace $p): bool => $around->covers($p->store->pincode, $p->distanceKm))
             ->values();
+    }
+
+    public function categoryIds(?AroundPincode $around): array
+    {
+        // Only what the question needs, not the cards' hours and ratings.
+        $stores = $this->sellers->publiclyListedQuery($around === null ? [] : ['serves_pincode' => $around->pincode])
+            ->setEagerLoads([])
+            ->with('extraCategories:id')
+            ->select(['id', 'category_id', 'pincode', 'lat', 'lng']);
+
+        return ($around?->narrow($stores) ?? $stores)->get()
+            ->filter(fn (Seller $s): bool => $around === null || $around->covers($s->pincode, $around->distanceTo($s->lat, $s->lng)))
+            ->flatMap(fn (Seller $s): array => [$s->category_id, ...$s->extraCategories->modelKeys()])
+            ->filter()->map(fn (int|string $id): int => (int) $id)->unique()->values()->all();
     }
 
     public function find(int $sellerId, ?string $pincode): ?NearbyPlace

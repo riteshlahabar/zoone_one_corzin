@@ -14,6 +14,7 @@ use App\Repositories\Contracts\PlaceRepositoryContract;
 use Illuminate\Http\UploadedFile;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Modules\Admin\Place\Livewire\Concerns\ChoosesPlaceCategory;
 use Modules\Admin\Place\Livewire\Concerns\HandlesPlacePhotos;
 use RuntimeException;
 
@@ -21,6 +22,7 @@ use RuntimeException;
 #[Layout('cuba.layouts.master')]
 final class PlaceForm extends ResourceForm
 {
+    use ChoosesPlaceCategory;
     use HandlesPlacePhotos;
 
     #[Locked]
@@ -37,12 +39,17 @@ final class PlaceForm extends ResourceForm
         $place = app(PlaceRepositoryContract::class)->find($id) ?? abort(404);
         $this->placeId = (int) $place->id;
         $this->loadPhotos($place);
+        $this->loadCategory($place);
         $this->form = [...$this->form, ...$this->valuesOf($place)];
     }
 
     /** A known pincode fills in the district and state; the admin can still change them. */
     public function updatedForm(mixed $value, string $key): void
     {
+        if ($key === 'category_id') {
+            $this->categoryChanged();
+        }
+
         if ($key !== 'pincode') {
             return;
         }
@@ -72,7 +79,7 @@ final class PlaceForm extends ResourceForm
 
     protected function formConfig(): FormConfig
     {
-        return PlaceFormFields::config($this->placeId !== null);
+        return PlaceFormFields::config($this->placeId !== null, $this->categoryOptions(), $this->subcategoryOptions(), $this->chosenCategoryId() !== null);
     }
 
     protected function rules(): array
@@ -81,6 +88,7 @@ final class PlaceForm extends ResourceForm
 
         return [
             ...array_combine(array_map(fn (string $key): string => "form.{$key}", array_keys($details)), $details),
+            ...$this->categoryRules(),
             'form.is_active' => ['boolean'],
             ...PlaceRules::hours($this->form),
             ...$this->photoRules(),
@@ -93,6 +101,7 @@ final class PlaceForm extends ResourceForm
 
         return [
             ...array_combine(array_map(fn (string $key): string => "form.{$key}", array_keys($messages)), $messages),
+            ...$this->categoryMessages(),
             ...PlaceRules::hourMessages(),
             ...$this->photoRuleMessages(),
         ];
@@ -137,10 +146,10 @@ final class PlaceForm extends ResourceForm
     /** @return array<string, mixed> */
     private function valuesOf(Place $place): array
     {
-        $values = ['type' => $place->type->value, 'price_range' => (string) $place->price_range?->value,
+        $values = ['category_id' => (string) $place->category_id, 'subcategory_id' => (string) $place->subcategory_id, 'price_range' => (string) $place->price_range?->value,
             'facilities' => implode(', ', $place->facilities ?? []), 'is_active' => $place->is_active];
 
-        foreach (['name', 'sub_type', 'short_description', 'about', 'phone', 'email', 'whatsapp', 'address_line', 'area', 'city',
+        foreach (['name', 'short_description', 'about', 'phone', 'email', 'whatsapp', 'address_line', 'area', 'city',
             'landmark', 'district', 'state', 'pincode', 'lat', 'lng'] as $key) {
             $values[$key] = (string) $place->{$key};
         }

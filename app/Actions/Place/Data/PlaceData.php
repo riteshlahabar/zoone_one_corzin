@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Place\Data;
 
-use App\Places\PlaceType;
 use App\Support\Pincode;
 
 /**
@@ -18,7 +17,7 @@ final readonly class PlaceData
 
     private const TEXTS = ['name', 'address_line', 'area', 'city', 'district', 'state'];
 
-    private const OPTIONAL_TEXTS = ['sub_type', 'short_description', 'about', 'price_range', 'phone', 'email', 'landmark'];
+    private const OPTIONAL_TEXTS = ['short_description', 'about', 'price_range', 'phone', 'email', 'landmark'];
 
     /**
      * @param  array<string, mixed>  $attributes
@@ -30,7 +29,8 @@ final readonly class PlaceData
     public static function fromArray(array $input): self
     {
         $attributes = [
-            'type' => PlaceType::from((string) $input['type'])->value,
+            'category_id' => (int) $input['category_id'],
+            'subcategory_id' => ((int) ($input['subcategory_id'] ?? 0)) ?: null,
             'facilities' => self::tags((string) ($input['facilities'] ?? '')),
             'whatsapp' => self::blankToNull(preg_replace('/\D/', '', (string) ($input['whatsapp'] ?? ''))),
             'pincode' => Pincode::normalise((string) $input['pincode']),

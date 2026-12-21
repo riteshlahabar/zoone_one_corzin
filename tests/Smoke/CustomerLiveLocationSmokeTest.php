@@ -75,7 +75,7 @@ final class CustomerLiveLocationSmokeTest extends TestCase
         $this->get(route('customer.home'))->assertOk()
             ->assertSee('ll=18.520400%2C73.856700', false)
             ->assertDontSee('places%20near', false)
-            ->assertSee(route('customer.places', ['type' => 'petrol']), false)
+            ->assertSee(route('customer.places', ['type' => 'stores']), false)
             ->assertDontSee('Nearby places are not connected yet.');
     }
 

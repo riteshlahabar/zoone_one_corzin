@@ -9,14 +9,18 @@ use App\Actions\Place\SavePlaceAction;
 use App\Livewire\Crud\Concerns\WithCrudImport;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\Import\ImportRefusal;
+use App\Models\Category;
 use App\Places\OpeningHoursText;
-use App\Places\PlaceType;
 use App\Places\PriceRange;
+use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\PlaceRepositoryContract;
 use App\Support\IndianStates;
 use App\Support\TradingHours;
+use Closure;
+use Illuminate\Validation\Validator;
 use InvalidArgumentException;
 use Modules\Admin\Place\Livewire\PlaceRules;
+use Modules\Admin\Place\Support\PlaceCategoryNames;
 
 /**
  * Import for the places list. A row with the ID of a place updates it and
@@ -30,21 +34,79 @@ trait ImportsPlaces
     /** What the export writes for an empty value. */
     private const EMPTY = '—';
 
+    /** Kept for one import, so the categories are read once, not once a row. */
+    private ?PlaceCategoryNames $categoryNames = null;
+
     private function withImport(TableConfig $config): TableConfig
     {
-        $sample = ['name' => 'City Care Hospital', 'type' => 'Hospital', 'sub_type' => 'Multi-speciality', 'short_description' => 'Emergency care, day and night.',
+        $sample = ['name' => 'City Care Hospital', 'short_description' => 'Emergency care, day and night.',
             'about' => '', 'price_range' => 'Moderate', 'facilities' => 'Parking, Wheelchair access', 'phone' => '02025531234', 'email' => '', 'whatsapp' => '',
             'address_line' => '12 Station Road', 'area' => 'Shivajinagar', 'city' => 'Pune', 'landmark' => '', 'district' => 'Pune', 'state' => 'Maharashtra',
             'pincode' => '411005', 'lat' => '18.5308', 'lng' => '73.8475', 'is_active' => 'yes'];
 
         return $config
-            ->importable([...array_keys(PlaceRules::details()), 'is_active', ...self::hourColumns()], optional: ['id'])
-            ->importSample([...$sample, ...array_fill_keys(self::hourColumns(), 'Open 24 hours')])
+            ->importable(['category', 'subcategory', ...array_keys(PlaceRules::details()), 'is_active', ...self::hourColumns()], optional: ['id'])
+            ->importSample(fn (): array => [[...$sample, ...$this->sampleCategory(), ...array_fill_keys(self::hourColumns(), 'Open 24 hours')]])
             ->importNotes([
+                'category' => 'The name of a category on the Marketplace Categories page. While that category is switched off, customers do not see the place.',
+                'subcategory' => 'The name of a subcategory of that category, or blank.',
                 'facilities' => 'Separate them with commas.',
                 'is_active' => 'A new place stays inactive until you add its main photo on the Edit screen.',
                 ...array_fill_keys(self::hourColumns(), 'e.g. 09:00-21:00, Closed or Open 24 hours. Fill all seven days, or none.'),
             ]);
+    }
+
+    /** A category that exists, so the sample imports as it is. @return array{category: string, subcategory: string} */
+    private function sampleCategory(): array
+    {
+        $catalog = app(CatalogRepositoryContract::class);
+        $categories = $catalog->activeCategoryOptions();
+        $subcategories = $categories === [] ? [] : $catalog->subcategoryOptions((int) array_key_first($categories));
+
+        return ['category' => (string) (reset($categories) ?: 'Hospitals'), 'subcategory' => (string) (reset($subcategories) ?: '')];
+    }
+
+    private function categoryNames(): PlaceCategoryNames
+    {
+        return $this->categoryNames ??= app(PlaceCategoryNames::class);
+    }
+
+    /** @return array{0: Category, 1: ?Category} @throws InvalidArgumentException */
+    private function categoriesFrom(array $row): array
+    {
+        $category = $this->categoryNames()->category((string) $row['category']);
+        $sub = trim((string) ($row['subcategory'] ?? ''));
+
+        return [$category, $sub === '' ? null : $this->categoryNames()->subcategory($category, $sub)];
+    }
+
+    /** Fails the row on its own column, so every wrong name of the file is in the error report. */
+    private function categoryRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            try {
+                $this->categoryNames()->category((string) $value);
+            } catch (InvalidArgumentException $e) {
+                $fail($e->getMessage());
+            }
+        };
+    }
+
+    private function subcategoryRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail, Validator $validator): void {
+            try {
+                $category = $this->categoryNames()->category((string) ($validator->getData()['category'] ?? ''));
+            } catch (InvalidArgumentException) {
+                return; // The category column says so.
+            }
+
+            try {
+                $this->categoryNames()->subcategory($category, (string) $value);
+            } catch (InvalidArgumentException $e) {
+                $fail($e->getMessage());
+            }
+        };
     }
 
     /** @return array<int, string> ISO weekday => "monday_hours" */
@@ -56,8 +118,9 @@ trait ImportsPlaces
     protected function importRules(): array
     {
         $rules = PlaceRules::details();
+        $rules['category'] = ['required', 'string', 'max:120', $this->categoryRule()];
+        $rules['subcategory'] = ['nullable', 'string', 'max:120', $this->subcategoryRule()];
         // The export writes the words, so both the word and the stored value are read.
-        $rules['type'] = ['required', 'in:'.implode(',', [...array_keys(PlaceType::options()), ...array_values(PlaceType::options())])];
         $rules['price_range'] = ['nullable', 'in:'.implode(',', [...array_keys(PriceRange::options()), ...array_values(PriceRange::options())])];
         $rules['is_active'] = ['nullable', 'in:0,1,yes,no,true,false,Yes,No,TRUE,FALSE'];
         $rules['id'] = ['nullable', 'integer', 'min:1'];
@@ -78,6 +141,9 @@ trait ImportsPlaces
     protected function importMessages(): array
     {
         $messages = [...PlaceRules::detailMessages(), 'is_active.in' => 'Active must be yes or no.', 'id.integer' => 'The ID must be the number from an exported file, or blank.'];
+        $messages['category.required'] = 'Give the category of the place, by its name on the Marketplace Categories page.';
+        $messages['category.max'] = 'A category name is 120 characters or fewer.';
+        $messages['subcategory.max'] = 'A subcategory name is 120 characters or fewer.';
         $messages['lat.required'] = 'Enter the latitude, e.g. 18.5204303.';
         $messages['lng.required'] = 'Enter the longitude, e.g. 73.8567437.';
 
@@ -118,9 +184,12 @@ trait ImportsPlaces
             throw new InvalidArgumentException("There is no place with the ID {$id}. Leave the ID blank to add a new place.");
         }
 
+        [$category, $subcategory] = $this->categoriesFrom($row);
+
         $saved = app(SavePlaceAction::class)->handle(PlaceData::fromArray([
             ...$row,
-            'type' => $this->valueFor(PlaceType::options(), (string) $row['type']),
+            'category_id' => $category->id,
+            'subcategory_id' => $subcategory?->id,
             'price_range' => $this->valueFor(PriceRange::options(), (string) ($row['price_range'] ?? '')),
             'state' => IndianStates::canonical((string) $row['state']) ?? $row['state'],
             'is_active' => ! in_array(strtolower(trim((string) ($row['is_active'] ?? ''))), ['0', 'no', 'false'], true),

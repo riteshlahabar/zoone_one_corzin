@@ -22,14 +22,14 @@
     <div class="breadcrumb">
         <a href="{{ route('customer.home') }}" wire:navigate>Home</a> &nbsp;&rsaquo;&nbsp;
         <a href="{{ route('customer.places') }}" wire:navigate>Nearby Places</a> &nbsp;&rsaquo;&nbsp;
-        <a href="{{ route('customer.places', ['type' => $place->type->value]) }}" wire:navigate>{{ $place->type->tabLabel() }}</a> &nbsp;&rsaquo;&nbsp;
+        <a href="{{ route('customer.places', ['type' => $place->category->slug]) }}" wire:navigate>{{ $place->category->name }}</a> &nbsp;&rsaquo;&nbsp;
         <b>{{ $place->name }}</b>
     </div>
 
     <section class="hero">
         <div class="hero-copy">
             <div class="eyebrow">DISCOVER WHAT'S AROUND YOU</div>
-            <h1>{{ $place->type->tabLabel() }} close to home.</h1>
+            <h1>{{ $place->category->name }} close to home.</h1>
             <p>Explore this place, check useful details and plan your visit with {{ \App\Support\BusinessName::current() }}.</p>
         </div>
         <div class="hero-art"><img src="{{ $photos[0] }}" alt=""></div>
@@ -52,7 +52,7 @@
 
             <div class="place-title-row">
                 <div>
-                    <div class="place-type">{{ $place->typeLabel() }}</div>
+                    <div class="place-type">{{ $place->categoryLabel() }}</div>
                     <h2>{{ $place->name }}</h2>
                 </div>
                 <span class="verified">&check; LISTED PLACE</span>
@@ -137,7 +137,7 @@
                     <h3>Place information</h3>
                     <div class="info-list">
                         @foreach (array_filter([
-                            ['icon' => $place->type->icon(), 'label' => 'Category', 'text' => $place->typeLabel()],
+                            ['icon' => '&#10022;', 'label' => 'Category', 'text' => $place->categoryLabel()],
                             $place->price_range === null ? null : ['icon' => '&#8377;', 'label' => 'Price range', 'text' => $place->price_range->label().' · '.$place->price_range->symbol()],
                             ['icon' => '&#8982;', 'label' => 'Area', 'text' => $place->area.', '.$place->city],
                             blank($place->facilities) ? null : ['icon' => '&#10003;', 'label' => 'Facilities', 'text' => implode(' · ', $place->facilities)],
@@ -145,7 +145,7 @@
                             blank($place->phone) ? null : ['icon' => '&#9742;', 'label' => 'Phone', 'text' => $place->phone],
                             blank($place->email) ? null : ['icon' => '@', 'label' => 'Email', 'text' => $place->email],
                         ]) as $item)
-                            {{-- The icon is fixed text from this file or PlaceType, never typed by anyone. --}}
+                            {{-- The icon is fixed text from this file, never typed by anyone. --}}
                             <div class="info-item"><span class="info-icon" aria-hidden="true">{!! $item['icon'] !!}</span>
                                 <div><b>{{ $item['label'] }}</b><small>{{ $item['text'] }}</small></div></div>
                         @endforeach
@@ -178,7 +178,7 @@
                         wire:key="related-{{ $other->key() }}">
                         <img src="{{ $other->imageUrl }}" alt="" loading="lazy">
                         <div><b>{{ $other->name }}</b>
-                            <small>{{ $other->typeLabel }}{{ $hasPincode && $other->distanceLabel() !== null ? ' · '.$other->distanceLabel() : '' }}</small></div>
+                            <small>{{ $other->categoryLabel }}{{ $hasPincode && $other->distanceLabel() !== null ? ' · '.$other->distanceLabel() : '' }}</small></div>
                     </a>
                 @endforeach
             </div>

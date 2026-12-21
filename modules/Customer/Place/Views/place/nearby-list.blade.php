@@ -1,12 +1,12 @@
 {{--
-    The All and place-type tabs of /places: places the admin added near the
-    chosen pincode, and under All the approved stores too.
+    The All and category tabs of /places: places the admin added
+    and approved stores near the chosen pincode.
 
-    Expects: $placeType (?PlaceType), $entries (paginator of NearbyEntry),
+    Expects: $category (?Category), $entries (paginator of NearbyEntry),
     $pins, $centre, $measured, $radii, $locationLabel
 --}}
 @php
-    $what = $placeType?->tabLabel() ?? 'Places';
+    $what = $category?->name ?? 'Places';
     $filtered = $openNow || trim($search) !== '';
 @endphp
 <section class="public-results" id="place-results" x-data="{ view: 'list' }">
@@ -16,7 +16,7 @@
         <div class="results" x-ref="list">
             <div class="results-head">
                 <div>
-                    <strong>{{ $placeType === null ? 'Places around you' : $what.' nearby' }}</strong>
+                    <strong>{{ $category === null ? 'Places around you' : $what.' nearby' }}</strong>
                     @if ($locationLabel !== null)
                         <small>Pincode {{ $locationLabel }} first{{ $measured ? ', then the nearest' : '' }}</small>
                     @endif

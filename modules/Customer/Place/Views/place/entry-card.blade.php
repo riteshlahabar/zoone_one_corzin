@@ -1,5 +1,5 @@
 {{--
-    One card of the All and place-type tabs, in the design's .place layout. The
+    One card of the All and category tabs, in the design's .place layout. The
     open badge shows only when the hours are known, the distance only when measured.
 
     Expects: $entry (App\Places\NearbyEntry)
@@ -15,7 +15,7 @@
                 <span class="closed">CLOSED</span>
             @endif
         </div>
-        <div class="place-type">{{ $entry->typeLabel }}</div>
+        <div class="place-type">{{ $entry->categoryLabel }}</div>
         <div class="place-meta">
             @if ($entry->distanceLabel() !== null)
                 <span>{{ $entry->distanceLabel() }} away</span>

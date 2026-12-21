@@ -8,7 +8,6 @@ use App\Actions\Place\Data\PlaceData;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Pictures\PictureStore;
-use App\Places\PlaceType;
 use App\Places\PriceRange;
 use App\Support\IndianStates;
 use App\Support\TradingHours;
@@ -16,11 +15,17 @@ use App\Support\TradingHours;
 /** The layout of the place form: which fields, in which section, with which hints. */
 final class PlaceFormFields
 {
-    public static function config(bool $editing): FormConfig
+    public const NO_CATEGORIES = 'There are no categories yet. Add one under Marketplace Management → Marketplace Categories, then come back.';
+
+    /**
+     * @param  array<int, string>  $categories
+     * @param  array<int, string>  $subcategories  of the chosen category
+     */
+    public static function config(bool $editing, array $categories, array $subcategories, bool $categoryChosen): FormConfig
     {
         return FormConfig::make($editing ? 'Edit place' : 'New place')
             ->subtitle('An active place shows on the storefront under Nearby, to customers in its pincode and close to it.')
-            ->section('Place', self::place(), null, 'fa-solid fa-store')
+            ->section('Place', self::place($categories, $subcategories, $categoryChosen), null, 'fa-solid fa-store')
             ->section('Photos', [
                 Field::view('image', 'Main photo', 'crud.image-field')->required()->width(6)
                     ->hint('JPG, PNG or WebP. '.PictureStore::HINT),
@@ -42,13 +47,26 @@ final class PlaceFormFields
             ->cancelRoute('admin.place.index');
     }
 
-    /** @return list<Field> */
-    private static function place(): array
+    /**
+     * @param  array<int, string>  $categories
+     * @param  array<int, string>  $subcategories
+     * @return list<Field>
+     */
+    private static function place(array $categories, array $subcategories, bool $categoryChosen): array
     {
+        $noSubcategory = match (true) {
+            ! $categoryChosen => 'Choose a category first',
+            $subcategories === [] => 'No subcategories',
+            default => 'None',
+        };
+
         return [
             Field::text('name', 'Name')->required()->width(6),
-            Field::select('type', 'Type', PlaceType::options())->required()->width(3),
-            Field::text('sub_type', 'Sub-type')->width(3)->placeholder('Casual Dining'),
+            Field::select('category_id', 'Category', $categories)->required()->width(3)->live()->searchable('category')
+                ->placeholder($categories === [] ? 'No categories yet' : 'Choose a category')
+                ->hint($categories === [] ? self::NO_CATEGORIES : ''),
+            Field::select('subcategory_id', 'Subcategory', $subcategories)->width(3)->searchable('subcategory')
+                ->placeholder($noSubcategory)->disabled($subcategories === []),
             Field::text('short_description', 'Short description')->fullWidth()->hint('One or two lines at the top of the page.'),
             Field::textarea('about', 'About')->rows(4)->fullWidth(),
             Field::select('price_range', 'Price range', PriceRange::options())->width(4)->placeholder('Not shown'),

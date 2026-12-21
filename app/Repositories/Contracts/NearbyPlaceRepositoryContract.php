@@ -40,12 +40,17 @@ interface NearbyPlaceRepositoryContract
     public function page(array $filters, int $perPage, int $page): LengthAwarePaginator;
 
     /**
-     * Approved stores that serve a pincode and are near it, unsorted.
+     * Approved stores that serve a pincode and are near it, unsorted, each
+     * with its further categories. `category_id` is a marketplace category the
+     * store sells in, main or further.
      *
-     * @param  array{search?: string, business_type?: string, open_now?: bool}  $filters
+     * @param  array{search?: string, business_type?: string, open_now?: bool, category_id?: ?int}  $filters
      * @return Collection<int, NearbyPlace>
      */
     public function around(AroundPincode $around, array $filters = []): Collection;
+
+    /** @return list<int> the marketplace categories of those stores, or of every approved store */
+    public function categoryIds(?AroundPincode $around): array;
 
     /** One place for `/places/{id}`, measured from the pincode when it can be. */
     public function find(int $sellerId, ?string $pincode): ?NearbyPlace;

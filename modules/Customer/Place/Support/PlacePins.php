@@ -34,7 +34,7 @@ final class PlacePins
 
         foreach ($entries as $entry) {
             if ($entry->lat !== null && $entry->lng !== null && count($pins) < self::MAX) {
-                $pins[] = self::pin($entry->lat, $entry->lng, $entry->name, $entry->typeLabel, self::url($entry));
+                $pins[] = self::pin($entry->lat, $entry->lng, $entry->name, $entry->categoryLabel, self::url($entry));
             }
         }
 

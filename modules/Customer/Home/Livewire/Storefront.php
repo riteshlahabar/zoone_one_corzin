@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Home\Livewire;
 
+use App\Models\Category;
 use App\Places\NearbyListing;
 use App\Support\CustomerLocation;
 use Illuminate\Contracts\View\View;
@@ -44,6 +45,9 @@ final class Storefront extends Component
     /** One row of three service categories, as the design has it. */
     private const SERVICE_TILES = 3;
 
+    /** Rows beside the nearby map; more would run past it. */
+    private const NEARBY_ROWS = 5;
+
     public function render(): View
     {
         // Read once and passed down, never re-read per strip: the repositories
@@ -66,9 +70,10 @@ final class Storefront extends Component
     /**
      * The nearby map: the admin's places and approved stores around the chosen
      * pincode, by the same rule as `/places`. Display only — no listing filters
-     * on it, so the no-coordinate rule above holds.
+     * on it, so the no-coordinate rule above holds. The rows beside it are the
+     * categories `/places` has a tab for.
      *
-     * @return array{pins: list<array<string, mixed>>, centre: ?array{lat: float, lng: float}, label: ?string}
+     * @return array{categories: iterable<Category>, pins: list<array<string, mixed>>, centre: ?array{lat: float, lng: float}, label: ?string}
      */
     private function nearbyMap(): array
     {
@@ -76,13 +81,15 @@ final class Storefront extends Component
 
         try {
             $entries = app(NearbyListing::class)->near($location->pincode());
+            $categories = app(NearbyListing::class)->categories($location->pincode())->take(self::NEARBY_ROWS);
         } catch (QueryException $e) {
             // The places table is not migrated yet: the rest of the home page still works.
             report($e);
-            $entries = [];
+            $entries = $categories = [];
         }
 
         return [
+            'categories' => $categories,
             'pins' => PlacePins::forEntries($entries),
             'centre' => PlacePins::centre($location->point()),
             'label' => $location->label(),

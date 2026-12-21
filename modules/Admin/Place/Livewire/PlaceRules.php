@@ -7,14 +7,16 @@ namespace Modules\Admin\Place\Livewire;
 use App\Actions\Place\Data\PlaceData;
 use App\Pictures\PicturePurpose;
 use App\Pictures\PictureStore;
-use App\Places\PlaceType;
 use App\Places\PriceRange;
 use App\Rules\ProcessablePicture;
 use App\Support\IndianStates;
 use App\Support\Pincode;
 use App\Support\TradingHours;
 
-/** What a nearby place may hold, with one message per field and rule. Shared by the form and the import. */
+/**
+ * What a nearby place may hold, with one message per field and rule. Shared by
+ * the form and the import, except the category: the form chooses it, a file names it.
+ */
 final class PlaceRules
 {
     public const MAX_TAGS = 12;
@@ -29,8 +31,6 @@ final class PlaceRules
     {
         return [
             'name' => ['required', 'string', 'max:120'],
-            'type' => ['required', 'in:'.implode(',', array_keys(PlaceType::options()))],
-            'sub_type' => ['nullable', 'string', 'max:80'],
             'short_description' => ['nullable', 'string', 'max:255'],
             'about' => ['nullable', 'string', 'max:5000'],
             'price_range' => ['nullable', 'in:'.implode(',', array_keys(PriceRange::options()))],
@@ -56,9 +56,6 @@ final class PlaceRules
         return [
             'name.required' => 'Enter the name of the place.',
             'name.max' => 'Keep the name to 120 characters.',
-            'type.required' => 'Choose what kind of place this is.',
-            'type.in' => 'Choose a type from the list.',
-            'sub_type.max' => 'Keep the sub-type to 80 characters.',
             'short_description.max' => 'Keep the short description to 255 characters. Put the rest in About.',
             'about.max' => 'Keep the about text to 5,000 characters.',
             'price_range.in' => 'Choose Budget, Moderate or Premium, or leave it blank.',

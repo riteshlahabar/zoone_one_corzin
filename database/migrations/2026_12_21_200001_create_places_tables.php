@@ -10,7 +10,9 @@ use Illuminate\Support\Facades\Schema;
  * Admin → Nearby Places: hospitals, ATMs, restaurants… the admin adds for the
  * storefront's /places.
  *
- *   type / price_range  App\Places\PlaceType and PlacePriceRange values
+ *   category_id         a marketplace category; subcategory_id one of its own.
+ *                       Neither can be deleted while a place uses it
+ *   price_range         App\Places\PriceRange values
  *   image_path          public disk, places/<random>.<ext>; null only on an
  *                       imported place, which stays inactive until it has one
  *   place_weekly_hours  ISO weekday (1 = Monday), IST wall clock; no rows =
@@ -23,8 +25,8 @@ return new class extends Migration
         Schema::create('places', function (Blueprint $table): void {
             $table->id();
             $table->string('name', 120);
-            $table->string('type', 20);
-            $table->string('sub_type', 80)->nullable();
+            $table->foreignId('category_id')->constrained()->restrictOnDelete();
+            $table->foreignId('subcategory_id')->nullable()->constrained('categories')->restrictOnDelete();
             $table->string('short_description', 255)->nullable();
             $table->text('about')->nullable();
             $table->string('image_path', 255)->nullable();

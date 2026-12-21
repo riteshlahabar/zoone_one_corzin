@@ -20,8 +20,9 @@ use Modules\Customer\Place\Support\PlacePins;
 /**
  * `/places/listed/{id}` — a nearby place the admin added.
  *
- * Public data. An inactive or missing place is a 404, looked up again on
- * every render, so one switched off mid-visit stops being readable at once.
+ * Public data. A place that is inactive, missing or in a switched-off category
+ * is a 404, looked up again on every render, so one switched off mid-visit
+ * stops being readable at once.
  */
 #[Layout('customer::layouts.app')]
 final class ListedPlaceDetails extends Component
@@ -45,7 +46,7 @@ final class ListedPlaceDetails extends Component
 
     public function render(): View
     {
-        $place = app(PlaceRepositoryContract::class)->findActive($this->placeId) ?? abort(404);
+        $place = app(PlaceRepositoryContract::class)->findListed($this->placeId) ?? abort(404);
         $location = app(CustomerLocation::class);
         $point = $location->point();
 

@@ -1,7 +1,8 @@
 {{--
     The nearby explorer. The map shows our own places and stores around the
-    chosen pincode (Storefront::nearbyMap). Each row's Explore opens
-    /places?type=<type>, which asks for a location when none is set.
+    chosen pincode (Storefront::nearbyMap). Each row is a category with a place
+    or store there; its Explore opens /places?type=<slug>, which asks for a
+    location when none is set. Without any, the rows open All and the stores.
 --}}
 @push('styles')
     <style>
@@ -15,7 +16,8 @@
         .map-reference-note{position:absolute;z-index:2;bottom:0;left:0;right:0;padding:11px 14px;background:rgba(255,255,255,.94);font-size:11px;color:var(--muted)}
         .placelist{display:grid;gap:10px}
         .place{background:var(--white);border:1px solid var(--line);border-radius:17px;padding:16px;display:flex;align-items:center;gap:14px}
-        .placeicon{width:49px;height:49px;border-radius:13px;background:var(--purple-soft);color:var(--purple);display:grid;place-items:center;font-size:23px;flex:none}
+        .placeicon{width:49px;height:49px;border-radius:13px;background:var(--purple-soft);color:var(--purple);display:grid;place-items:center;font-size:23px;flex:none;overflow:hidden}
+        .placeicon img{width:100%;height:100%;object-fit:cover}
         .place h3{font-size:14px;margin:0 0 4px}
         .place p{font-size:12px;color:var(--muted);margin:0}
         .place.active{border-color:var(--purple);box-shadow:var(--shadow-sm)}
@@ -32,12 +34,22 @@
 
 @php
     $places = [
-        ['icon' => '&#9981;', 'title' => 'Petrol Pumps', 'text' => 'Fuel stations and nearby facilities', 'type' => 'petrol'],
-        ['icon' => '&#9961;', 'title' => 'Hospitals &amp; Clinics', 'text' => 'Healthcare facilities around you', 'type' => 'hospital'],
-        ['icon' => '&#9971;', 'title' => 'Hotels &amp; Stays', 'text' => 'Accommodation and hospitality', 'type' => 'hotel'],
-        ['icon' => '&#9962;', 'title' => 'Restaurants', 'text' => 'Food and dining around you', 'type' => 'restaurant'],
-        ['icon' => '&#9889;', 'title' => 'EV Charging', 'text' => 'Charging stations for electric vehicles', 'type' => 'ev'],
+        ['image' => null, 'title' => 'All nearby places', 'text' => 'Everything listed around you', 'type' => 'all'],
+        ['image' => null, 'title' => \App\Support\BusinessName::current().' stores', 'text' => 'Approved local stores around you', 'type' => 'stores'],
     ];
+
+    if (count($nearbyMap['categories']) > 0) {
+        $places = [];
+
+        foreach ($nearbyMap['categories'] as $category) {
+            $places[] = [
+                'image' => \App\Support\CategoryImageUrl::for($category->image_path),
+                'title' => $category->name,
+                'text' => $locationLabel === null ? 'Choose your location to see what is close' : 'Places and stores around you',
+                'type' => $category->slug,
+            ];
+        }
+    }
 @endphp
 
 <section class="nearby" id="nearby">
@@ -71,9 +83,9 @@
             <div class="placelist">
                 @foreach ($places as $place)
                     <div class="place">
-                        <span class="placeicon" aria-hidden="true">{!! $place['icon'] !!}</span>
+                        <span class="placeicon" aria-hidden="true">@if ($place['image'])<img src="{{ $place['image'] }}" alt="" loading="lazy">@else&#10022;@endif</span>
                         <div>
-                            <h3>{!! $place['title'] !!}</h3>
+                            <h3>{{ $place['title'] }}</h3>
                             <p>{{ $place['text'] }}</p>
                         </div>
                         <a class="explore" href="{{ route('customer.places', ['type' => $place['type']]) }}"
