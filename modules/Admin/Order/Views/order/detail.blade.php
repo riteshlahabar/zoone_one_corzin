@@ -134,10 +134,6 @@
                     </div>
                 </div>
             @endif
-
-            <a href="{{ route('admin.order.index') }}" class="btn btn-link p-0" wire:navigate>
-                ← Back to orders
-            </a>
         </div>
     </div>
 </div>
