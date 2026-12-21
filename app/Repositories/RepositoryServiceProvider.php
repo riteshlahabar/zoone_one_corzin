@@ -35,6 +35,7 @@ use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Repositories\Contracts\PincodeRepositoryContract;
 use App\Repositories\Contracts\PopularItemRepositoryContract;
 use App\Repositories\Contracts\PlaceRepositoryContract;
+use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 use App\Repositories\Contracts\ProviderSlotRepositoryContract;
 use App\Repositories\Contracts\RecentlyViewedRepositoryContract;
 use App\Repositories\Contracts\RefundRequestRepositoryContract;
@@ -103,6 +104,7 @@ class RepositoryServiceProvider extends ServiceProvider
         PincodeRepositoryContract::class => PincodeRepository::class,
         PopularItemRepositoryContract::class => PopularItemRepository::class,
         PlaceRepositoryContract::class => PlaceRepository::class,
+        ProductApprovalRepositoryContract::class => ProductApprovalRepository::class,
         ProviderSlotRepositoryContract::class => ProviderSlotRepository::class,
         RecentlyViewedRepositoryContract::class => RecentlyViewedRepository::class,
         RefundRequestRepositoryContract::class => RefundRequestRepository::class,

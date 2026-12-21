@@ -24,6 +24,11 @@ final class SaveServicePackageAction
 
     public function handle(Item $service, ServicePackageData $data, ?Item $package = null): Item
     {
+        // A product's children are its variations, which ZooneOne approves.
+        if ($service->kind !== ItemKind::Service) {
+            throw new BookingBlockedException('Only a service has packages.', 'service');
+        }
+
         if ($service->parent_item_id !== null) {
             throw new BookingBlockedException('A package cannot hold packages of its own.', 'service');
         }

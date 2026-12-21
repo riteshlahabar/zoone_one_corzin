@@ -23,6 +23,10 @@ final class SaveServiceDetailsAction
 
     public function handle(Item $service, ServiceDetailsData $data): Item
     {
+        if ($service->kind !== ItemKind::Service) {
+            throw new BookingBlockedException('Only a service has these details.', 'service');
+        }
+
         if ($service->parent_item_id !== null) {
             throw new BookingBlockedException('A package is edited from its service.', 'service');
         }

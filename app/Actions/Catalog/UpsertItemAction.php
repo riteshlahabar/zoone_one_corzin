@@ -19,13 +19,37 @@ use InvalidArgumentException;
  * Create or update one catalog row. Create and update share every rule here,
  * so they are one use case rather than two classes that drift apart.
  *
- * Status is never touched: a new row is a Draft; PublishOwnItemAction or a moderation action
- * moves it on. Kind (product or service) is written only when the caller sets
+ * Status is never touched: a new row is a Draft; PublishOwnItemAction sends it
+ * for approval (a service goes live). An approved product is never saved here
+ * by its seller: SaveApprovedProductAction stages the change first. Kind (product or service) is written only when the caller sets
  * it; a new row without one is a product, the column's default.
  */
 final class UpsertItemAction
 {
     public function handle(ItemData $data, ?Item $item = null): Item
+    {
+        $attributes = $this->attributesFor($data, $item);
+
+        if ($item === null) {
+            return Item::query()->create($attributes);
+        }
+
+        $item->update($attributes);
+
+        // Variants and packages are filed where their product or service is.
+        Item::query()->where('parent_item_id', $item->id)->update(['category_id' => $item->category_id]);
+
+        return $item->refresh();
+    }
+
+    /**
+     * The columns this save would write, every rule checked and nothing
+     * written: a change to an approved product is checked the same way before
+     * it waits for ZooneOne.
+     *
+     * @return array<string, mixed>
+     */
+    public function attributesFor(ItemData $data, ?Item $item = null): array
     {
         $seller = Seller::query()->with('category.parent')->findOrFail($data->sellerId);
 
@@ -50,16 +74,7 @@ final class UpsertItemAction
             $attributes['product_type'] = ProductType::Simple;
         }
 
-        if ($item === null) {
-            return Item::query()->create($attributes);
-        }
-
-        $item->update($attributes);
-
-        // Variants and packages are filed where their product or service is.
-        Item::query()->where('parent_item_id', $item->id)->update(['category_id' => $item->category_id]);
-
-        return $item->refresh();
+        return $attributes;
     }
 
     /**

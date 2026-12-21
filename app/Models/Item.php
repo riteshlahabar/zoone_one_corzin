@@ -11,6 +11,7 @@ use App\Enums\ItemKind;
 use App\Enums\ItemStatus;
 use App\Enums\ProductType;
 use App\Enums\ServicePriceType;
+use App\Models\Concerns\HasApproval;
 use App\Models\Concerns\HasItemExtras;
 use App\Models\Concerns\HasVariantOptions;
 use App\Models\Concerns\StoresRupees;
@@ -52,7 +53,7 @@ class Item extends Model
         'visit_fee_paise' => 'visit_fee',
     ];
 
-    use HasItemExtras, HasVariantOptions;
+    use HasApproval, HasItemExtras, HasVariantOptions;
 
     /**
      * The cost price is the seller's business alone: never in a toArray() or
@@ -91,6 +92,7 @@ class Item extends Model
             'stock_qty' => 'integer',
             'specifications' => 'array',
             'status_changed_at' => 'datetime',
+            'approval_requested_at' => 'datetime',
             'original_price' => 'decimal:2',
             'duration_min_minutes' => 'integer',
             'duration_max_minutes' => 'integer',

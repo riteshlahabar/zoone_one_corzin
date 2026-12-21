@@ -52,6 +52,8 @@ enum SellerEvent: string
     case StoreUnpublished = 'store_unpublished';
     case ListingWithdrawn = 'listing_withdrawn';
     case ListingReinstated = 'listing_reinstated';
+    case ProductApproved = 'product_approved';
+    case ProductRejected = 'product_rejected';
 
     public function label(): string
     {
@@ -85,6 +87,8 @@ enum SellerEvent: string
             self::StoreUnpublished => 'Store unpublished',
             self::ListingWithdrawn => 'Listing deactivated by ZooneOne',
             self::ListingReinstated => 'Listing reactivated by ZooneOne',
+            self::ProductApproved => 'Product approved by ZooneOne',
+            self::ProductRejected => 'Product rejected by ZooneOne',
             self::SubscriptionAssigned => 'Subscription assigned by ZooneOne',
             self::SubscriptionExtended => 'Subscription extended',
             self::SubscriptionCancelled => 'Subscription cancelled',
@@ -103,10 +107,10 @@ enum SellerEvent: string
         return match ($this) {
             self::Approved, self::Reinstated, self::Reactivated, self::KycDocumentVerified,
             self::SubscriptionActivated, self::BankVerified, self::WithdrawalApproved,
-            self::StorePublished, self::ListingReinstated, self::SubscriptionAssigned, self::SubscriptionExtended,
+            self::StorePublished, self::ListingReinstated, self::ProductApproved, self::SubscriptionAssigned, self::SubscriptionExtended,
             self::SubscriptionRenewed, self::FssaiVerified, self::CouponReactivated => 'success',
             self::Rejected, self::KycDocumentRejected, self::SubscriptionRejected, self::WithdrawalRejected,
-            self::SubscriptionCancelled, self::FssaiRejected => 'danger',
+            self::SubscriptionCancelled, self::FssaiRejected, self::ProductRejected => 'danger',
             self::Suspended, self::DeactivatedInactive, self::CouponDeactivated,
             self::KycDocumentUnverified, self::KycDocumentReplaced, self::KycDocumentDeleted,
             self::StoreUnpublished, self::ListingWithdrawn => 'warning',

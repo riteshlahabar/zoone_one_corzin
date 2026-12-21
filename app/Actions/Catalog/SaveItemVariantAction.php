@@ -6,6 +6,7 @@ namespace App\Actions\Catalog;
 
 use App\Actions\Catalog\Data\VariantData;
 use App\Enums\BusinessType;
+use App\Enums\ItemKind;
 use App\Models\Item;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\ItemSlug;
@@ -36,32 +37,8 @@ final class SaveItemVariantAction
 
     public function handle(Item $product, VariantData $data, ?Item $variant = null): Item
     {
-        if ($product->parent_item_id !== null) {
-            throw new InvalidArgumentException('A variant cannot have variants of its own.');
-        }
-
-        if ($variant !== null && (int) $variant->parent_item_id !== (int) $product->id) {
-            throw new InvalidArgumentException('That variant belongs to another product.');
-        }
-
-        $label = $product->isVariable() ? $this->combinationLabel($product, $data, $variant) : $data->label;
-
-        if ($data->sku !== null && $this->items->skuTaken($data->sku, (int) $product->seller_id, $variant?->id)) {
-            throw new InvalidArgumentException('Another product or variation of your store already uses this SKU.', self::FIELD_SKU);
-        }
-
-        // A food portion is available or not; a product variation counts its stock.
+        $label = $this->checkedLabel($product, $data, $variant);
         $food = $product->businessType() === BusinessType::Food;
-        if ($food && $data->sku !== null) {
-            throw new InvalidArgumentException('A food portion has no SKU.', self::FIELD_SKU);
-        }
-        if ($food && $data->stockQty !== null) {
-            throw new InvalidArgumentException('A food portion has no stock count: mark it available or unavailable.');
-        }
-
-        if ($data->originalPrice !== null && $data->price->toPaise() > $data->originalPrice->toPaise()) {
-            throw new InvalidArgumentException('The selling price cannot be more than the original price.', self::FIELD_PRICE);
-        }
 
         $attributes = [
             'unit_label' => $label,
@@ -101,6 +78,48 @@ final class SaveItemVariantAction
         $this->sync->handle($product->refresh());
 
         return $saved->refresh();
+    }
+
+    /**
+     * Every rule of one variation, with nothing written: the label it would
+     * have. A variation of an approved product is checked here before it
+     * waits for ZooneOne, and again when it is approved.
+     */
+    public function checkedLabel(Item $product, VariantData $data, ?Item $variant = null): string
+    {
+        // A service has packages; a variation of one would sell without approval.
+        if ($product->kind !== ItemKind::Product) {
+            throw new InvalidArgumentException('Only a product has variations.');
+        }
+
+        if ($product->parent_item_id !== null) {
+            throw new InvalidArgumentException('A variant cannot have variants of its own.');
+        }
+
+        if ($variant !== null && (int) $variant->parent_item_id !== (int) $product->id) {
+            throw new InvalidArgumentException('That variant belongs to another product.');
+        }
+
+        $label = $product->isVariable() ? $this->combinationLabel($product, $data, $variant) : $data->label;
+
+        if ($data->sku !== null && $this->items->skuTaken($data->sku, (int) $product->seller_id, $variant?->id)) {
+            throw new InvalidArgumentException('Another product or variation of your store already uses this SKU.', self::FIELD_SKU);
+        }
+
+        // A food portion is available or not; a product variation counts its stock.
+        $food = $product->businessType() === BusinessType::Food;
+        if ($food && $data->sku !== null) {
+            throw new InvalidArgumentException('A food portion has no SKU.', self::FIELD_SKU);
+        }
+        if ($food && $data->stockQty !== null) {
+            throw new InvalidArgumentException('A food portion has no stock count: mark it available or unavailable.');
+        }
+
+        if ($data->originalPrice !== null && $data->price->toPaise() > $data->originalPrice->toPaise()) {
+            throw new InvalidArgumentException('The selling price cannot be more than the original price.', self::FIELD_PRICE);
+        }
+
+        return $label;
     }
 
     /** One option of every variation attribute, a combination the product does not have yet. */

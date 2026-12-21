@@ -146,6 +146,29 @@ final class SaveItemAttributeValuesAction
      */
     public function handle(Item $item, array $input, bool $removeIncompatible = false): void
     {
+        $definitions = $this->check($item, $input, $removeIncompatible);
+
+        DB::transaction(function () use ($item, $input, $definitions): void {
+            $item->attributeValues()->delete();
+
+            foreach ($definitions as $attribute) {
+                foreach ($this->rowsFor($attribute, $input[$attribute->id] ?? null) as $row) {
+                    $item->attributeValues()->create($row);
+                }
+            }
+        });
+    }
+
+    /**
+     * The same checks without writing anything.
+     *
+     * @param  array<int|string, mixed>  $input
+     * @return Collection<int, CatalogAttribute> the attributes the values are for
+     *
+     * @throws ValidationException
+     */
+    public function check(Item $item, array $input, bool $removeIncompatible = false): Collection
+    {
         $definitions = $this->definitions((int) $item->category_id, $item->isVariable());
 
         $validator = validator(['attrs' => $input], $this->rules($definitions), $this->messages($definitions));
@@ -158,15 +181,7 @@ final class SaveItemAttributeValuesAction
             ]);
         }
 
-        DB::transaction(function () use ($item, $input, $definitions): void {
-            $item->attributeValues()->delete();
-
-            foreach ($definitions as $attribute) {
-                foreach ($this->rowsFor($attribute, $input[$attribute->id] ?? null) as $row) {
-                    $item->attributeValues()->create($row);
-                }
-            }
-        });
+        return $definitions;
     }
 
     /** @return list<array<string, mixed>> */
