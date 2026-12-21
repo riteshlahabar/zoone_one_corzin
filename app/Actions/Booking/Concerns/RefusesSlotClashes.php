@@ -8,9 +8,13 @@ use App\Booking\ClockTime;
 use App\Exceptions\BookingBlockedException;
 use App\Models\ProviderSlot;
 use App\Support\IstDate;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
-/** The time rules one slot must meet, whether new or moved. */
+/**
+ * The rules one slot must meet, whether new or moved. The class using it holds
+ * $bookings (SlotBookings).
+ */
 trait RefusesSlotClashes
 {
     /**
@@ -51,6 +55,18 @@ trait RefusesSlotClashes
     {
         if ($date.' '.$time <= IstDate::now()->format('Y-m-d H:i')) {
             throw new BookingBlockedException('That time today is over.', 'time');
+        }
+    }
+
+    /** @param ?CarbonImmutable $day null for every date of a repeating slot */
+    private function refuseBelowBooked(ProviderSlot $slot, ?CarbonImmutable $day, int $capacity): void
+    {
+        $booked = $this->bookings->booked($slot, $day);
+
+        if ($capacity < $booked) {
+            throw new BookingBlockedException(
+                "{$booked} ".($booked === 1 ? 'place is' : 'places are').' already booked'
+                .($day === null ? ' on one of its dates' : '').". Capacity cannot be below {$booked}.", 'capacity');
         }
     }
 }

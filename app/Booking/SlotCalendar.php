@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
  *
  * A slot is free when one more job fits over [start, start + package max
  * duration): RunningJobs counts how many run at the same moment, against the
- * capacity. The max is what counts, so a job that runs long cannot double-book
+ * capacity of the slot and of every slot the job runs into. The max is what counts, so a job that runs long cannot double-book
  * the provider. Capacity is per store, across all its services. Which slots a
  * date has comes from SlotResolver. Slot times are IST wall clock; database
  * values go through StoredTime (the app timezone) so they read back as the
@@ -165,7 +165,7 @@ final class SlotCalendar
         $days = $this->resolver->between(
             $sellerId,
             $starts->push($first)->min()->startOfDay(),
-            $starts->push($last)->max()->startOfDay(),
+            $starts->push($last->endOfDay()->addMinutes($durationMaxMinutes))->max()->startOfDay(),
         );
 
         return [$days, new RunningJobs($held->map(fn (array $job): array => [
@@ -173,7 +173,29 @@ final class SlotCalendar
             'to' => $job[1],
             'capacity' => $days[$job[0]->format('Y-m-d')]
                 ->first(fn (ProviderSlot $slot): bool => $slot->startLabel() === $job[0]->format('H:i'))?->capacity,
-        ])->all())];
+        ])->all(), $this->windows($days))];
+    }
+
+    /**
+     * Every slot as the time it covers, switched-off ones too: a job may run
+     * into those, and their capacity still holds.
+     *
+     * @param  array<string, Collection<int, ProviderSlot>>  $days
+     * @return list<array{from: int, to: int, capacity: int}>
+     */
+    private function windows(array $days): array
+    {
+        $windows = [];
+
+        foreach ($days as $date => $slots) {
+            foreach ($slots as $slot) {
+                $from = $this->startOf($slot, $date)->getTimestamp();
+                // Of unknown length: only its start, as in SlotBookings.
+                $windows[] = ['from' => $from, 'to' => $from + 60 * ($slot->duration_minutes ?? 1), 'capacity' => (int) $slot->capacity];
+            }
+        }
+
+        return $windows;
     }
 
     /**

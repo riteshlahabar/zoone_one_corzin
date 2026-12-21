@@ -15,8 +15,11 @@ namespace App\Booking;
  */
 final class RunningJobs
 {
-    /** @param list<array{from: int, to: int, capacity: ?int}> $jobs capacity of the slot each stands on; null when that slot is gone */
-    public function __construct(private readonly array $jobs) {}
+    /**
+     * @param  list<array{from: int, to: int, capacity: ?int}>  $jobs  capacity of the slot each stands on; null when that slot is gone
+     * @param  list<array{from: int, to: int, capacity: int}>  $slots  the provider's slots a job may run into
+     */
+    public function __construct(private readonly array $jobs, private readonly array $slots = []) {}
 
     /** The most jobs running at one moment of [from, to). */
     public function peak(int $from, int $to): int
@@ -39,7 +42,8 @@ final class RunningJobs
     /**
      * Whether a new job fits in [from, to) on a slot of this capacity. It may
      * go over neither its own slot's capacity nor, while they run together,
-     * that of the slot any other job stands on: the smaller one decides.
+     * that of the slot any other job stands on, nor that of a slot it runs
+     * into: the smallest one decides.
      */
     public function hasRoom(int $from, int $to, int $capacity): bool
     {
@@ -47,7 +51,7 @@ final class RunningJobs
             return false;
         }
 
-        foreach ($this->jobs as $job) {
+        foreach ([...$this->jobs, ...$this->slots] as $job) {
             $together = [max($from, $job['from']), min($to, $job['to'])];
 
             if ($job['capacity'] !== null && $together[0] < $together[1] && $this->peak(...$together) >= $job['capacity']) {

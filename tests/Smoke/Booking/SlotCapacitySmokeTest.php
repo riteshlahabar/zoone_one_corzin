@@ -82,6 +82,15 @@ final class SlotCapacitySmokeTest extends TestCase
         $this->assertFalse($this->jobs([[9, 13, 2], [11, 13, 3]])->hasRoom(10, 12, 3));
     }
 
+    public function test_a_job_respects_the_capacity_of_every_slot_it_runs_into(): void
+    {
+        $slots = [['from' => 9, 'to' => 10, 'capacity' => 2], ['from' => 10, 'to' => 11, 'capacity' => 1]];
+        $one = new RunningJobs([['from' => 9, 'to' => 12, 'capacity' => 2]], $slots);
+
+        $this->assertFalse($one->hasRoom(9, 12, 2), 'both would run at 10, a slot for one');
+        $this->assertTrue($one->hasRoom(9, 10, 2), 'over before 10');
+    }
+
     public function test_back_to_back_jobs_leave_the_second_place_free(): void
     {
         $this->book('09:00');

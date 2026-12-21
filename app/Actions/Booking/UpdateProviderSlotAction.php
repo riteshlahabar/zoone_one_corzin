@@ -34,18 +34,23 @@ final class UpdateProviderSlotAction
 
         $this->change($sellerId, $slotId, $day, function (ProviderSlot $slot) use ($sellerId, $day, $everyWeek, $time, $capacity): void {
             $everyWeek = $everyWeek && $slot->repeats();
+            $moves = $time !== $slot->startLabel();
+            $fewer = (int) $capacity < $slot->capacity;
 
-            if ($time !== $slot->startLabel()) {
+            if ($moves) {
                 $this->refuseWhenBooked($slot, $everyWeek ? null : $day, 'Keep its time, or switch it off and add another slot.');
                 $this->refuseTime($sellerId, $slot, $day, $everyWeek, $time);
             }
 
-            if ((int) $capacity < $slot->capacity) {
-                $this->refuseBelowBooked($slot, $everyWeek ? null : $day, (int) $capacity);
+            $row = $everyWeek ? $slot : $this->rowForDate($slot, $day);
+            $row->fill(['starts_at' => $time.':00', 'capacity' => (int) $capacity]);
+
+            // At a new time a long job may already run through it.
+            if ($fewer || ($moves && ! $everyWeek)) {
+                $this->refuseBelowBooked($row, $everyWeek ? null : $day, (int) $capacity);
             }
 
-            $row = $everyWeek ? $slot : $this->rowForDate($slot, $day);
-            $row->fill(['starts_at' => $time.':00', 'capacity' => (int) $capacity])->save();
+            $row->save();
         });
     }
 
@@ -67,17 +72,6 @@ final class UpdateProviderSlotAction
                 $others = $slots->reject(fn (ProviderSlot $other): bool => $other->id === $slot->id);
                 $this->refuseClash($others, $time, $slot->duration_minutes, $date);
             }
-        }
-    }
-
-    private function refuseBelowBooked(ProviderSlot $slot, ?CarbonImmutable $day, int $capacity): void
-    {
-        $booked = $this->bookings->booked($slot, $day);
-
-        if ($capacity < $booked) {
-            throw new BookingBlockedException(
-                "{$booked} ".($booked === 1 ? 'place is' : 'places are').' already booked'
-                .($day === null ? ' on one of its dates' : '').". Capacity cannot be below {$booked}.", 'capacity');
         }
     }
 }

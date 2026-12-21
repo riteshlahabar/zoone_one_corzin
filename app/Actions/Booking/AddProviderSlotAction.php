@@ -7,6 +7,7 @@ namespace App\Actions\Booking;
 use App\Actions\Booking\Concerns\RefusesSlotClashes;
 use App\Actions\Booking\Data\SlotPlan;
 use App\Booking\ClockTime;
+use App\Booking\SlotBookings;
 use App\Booking\SlotResolver;
 use App\Exceptions\BookingBlockedException;
 use App\Models\ProviderSlot;
@@ -19,7 +20,10 @@ final class AddProviderSlotAction
 {
     use RefusesSlotClashes;
 
-    public function __construct(private readonly SlotResolver $resolver) {}
+    public function __construct(
+        private readonly SlotResolver $resolver,
+        private readonly SlotBookings $bookings,
+    ) {}
 
     public function handle(int $sellerId, CarbonImmutable $day, string $time, int|string $minutes, int|string $capacity): ProviderSlot
     {
@@ -49,10 +53,15 @@ final class AddProviderSlotAction
             DB::table('sellers')->where('id', $sellerId)->lockForUpdate()->first();
             $this->refuseClash($this->resolver->on($sellerId, $day), $time, (int) $minutes, $date);
 
-            return ProviderSlot::query()->create([
+            $slot = new ProviderSlot([
                 'seller_id' => $sellerId, 'weekday' => $day->isoWeekday(), 'slot_date' => $date,
                 'starts_at' => $time.':00', 'duration_minutes' => (int) $minutes, 'capacity' => (int) $capacity,
             ]);
+            // A long job may already run through this time.
+            $this->refuseBelowBooked($slot, $day, (int) $capacity);
+            $slot->save();
+
+            return $slot;
         });
     }
 }
