@@ -32,6 +32,14 @@ final class PendingCoupon
         $this->session->put(self::KEY, array_slice($all, -10, null, true));
     }
 
+    /** The waiting code for this store, left where it is — for showing it as chosen. */
+    public function peek(int $sellerId): ?string
+    {
+        $code = ((array) $this->session->get(self::KEY, []))[$sellerId] ?? null;
+
+        return $code === null ? null : (string) $code;
+    }
+
     /** The waiting code for this store, removed as it is read. */
     public function take(int $sellerId): ?string
     {

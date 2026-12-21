@@ -6,6 +6,7 @@
 {{ $scope }} .cover img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
 {{ $scope }} .store:hover .cover img{transform:scale(1.04)}
 {{ $scope }} .cover-badge{position:absolute;top:12px;left:12px;padding:8px 11px;border-radius:9px;background:var(--white);color:var(--green);font-size:10px;font-weight:800;letter-spacing:.3px}
+@include('customer::store.offer-badge-css')
 {{ $scope }} .store-content{padding:18px}
 {{ $scope }} .store-heading{display:flex;align-items:flex-start;gap:10px}
 {{ $scope }} .storelogo{flex:0 0 40px;width:40px;height:40px;border-radius:11px;object-fit:cover;border:1px solid var(--line);background:var(--purple-soft);color:var(--purple);display:grid;place-items:center;font-weight:900;font-size:16px}

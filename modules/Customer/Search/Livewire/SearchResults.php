@@ -9,10 +9,12 @@ use App\Models\Item;
 use App\Models\Place;
 use App\Places\NearbyEntry;
 use App\Repositories\Contracts\CatalogRepositoryContract;
+use App\Repositories\Contracts\OfferRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Repositories\Contracts\StorefrontSearchRepositoryContract;
 use App\Search\SearchPage;
 use App\Search\SearchQuery;
+use App\Support\IstDate;
 use App\Support\Pincode;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -74,6 +76,8 @@ final class SearchResults extends Component
         $location = $this->locationPincode();
         $results = $searchable ? $this->results($search, $pincode, $location) : [];
         $nothing = $searchable && $results === [];
+        $tryStores = $nothing ? $search->search(StorefrontSearchRepositoryContract::STORES, SearchQuery::everything(), $pincode ?? $location, self::PREVIEW, 1) : null;
+        $storePage = $results[StorefrontSearchRepositoryContract::STORES] ?? $tryStores;
 
         return view('customer::search.results', [
             'searchedPincode' => $pincode,
@@ -82,9 +86,12 @@ final class SearchResults extends Component
             'searchable' => $searchable,
             'groups' => SearchCriteria::GROUPS,
             'results' => $results,
+            // One query for the store cards: seller id => best offer.
+            'bestOffers' => app(OfferRepositoryContract::class)
+                ->bestForStores($storePage?->rows->pluck('id')->all() ?? [], IstDate::now()),
             'locationLabel' => $location,
             'askLocation' => $searchable && $pincode === null && $location === null && SearchQuery::fromText($this->term)->nearMe,
-            'tryStores' => $nothing ? $search->search(StorefrontSearchRepositoryContract::STORES, SearchQuery::everything(), $pincode ?? $location, self::PREVIEW, 1) : null,
+            'tryStores' => $tryStores,
             'tryCategories' => $nothing ? $this->tryCategories() : [],
         ]);
     }
