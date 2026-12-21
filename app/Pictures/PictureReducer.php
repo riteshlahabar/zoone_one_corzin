@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Pictures;
 
 use App\Exceptions\PictureRefusedException;
+use GdImage;
 
 /**
  * Turns a picture file into one under 1 MB, upright, at the size its purpose
- * needs and without camera details. The source file is only read.
+ * needs and without camera details, with its small copy when the purpose has
+ * one. The source file is only read.
  */
 final class PictureReducer
 {
@@ -20,6 +22,7 @@ final class PictureReducer
         private readonly PictureInspector $inspector,
         private readonly PictureCanvas $canvas,
         private readonly PictureEncoder $encoder,
+        private readonly SmallCopyMaker $small,
     ) {}
 
     /** @throws PictureRefusedException */
@@ -37,8 +40,20 @@ final class PictureReducer
                 $image = $this->canvas->upright($image, JpegFile::read($path)->orientation);
             }
 
-            return $this->encoder->encode($image, $type, $purpose);
+            $picture = $this->encoder->encode($image, $type, $purpose);
+
+            return $picture->withSmall($this->smallOf($image, $picture, $purpose));
         });
+    }
+
+    /** A copy that cannot be drawn never refuses the upload: the full photo is served instead. */
+    private function smallOf(GdImage $image, ReducedPicture $picture, PicturePurpose $purpose): ?ReducedPicture
+    {
+        try {
+            return $this->small->from($image, $picture->size(), $purpose);
+        } catch (PictureRefusedException) {
+            return null;
+        }
     }
 
     private function allowTime(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Banner;
 
 use App\Models\HomeBanner;
+use App\Pictures\SmallCopy;
 use App\Repositories\Contracts\HomeBannerRepositoryContract;
 use App\Support\BannerImagePath;
 use Illuminate\Support\Facades\Storage;
@@ -21,7 +22,7 @@ final class DeleteHomeBannerAction
 
         foreach ($paths as $path) {
             if (BannerImagePath::isSafe($path)) {
-                Storage::disk(SaveHomeBannerAction::DISK)->delete($path);
+                Storage::disk(SaveHomeBannerAction::DISK)->delete(SmallCopy::with($path));
             }
         }
 

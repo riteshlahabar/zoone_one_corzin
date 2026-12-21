@@ -10,6 +10,7 @@ use App\Models\PlacePhoto;
 use App\Models\PlaceWeeklyHour;
 use App\Pictures\PicturePurpose;
 use App\Pictures\PictureStore;
+use App\Pictures\SmallCopy;
 use App\Support\PlacePhotoUrl;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -58,7 +59,7 @@ final class SavePlaceAction
             }
 
             // An import saves many places at once and may still undo this one.
-            DB::afterRollBack(fn () => $disk->delete($written));
+            DB::afterRollBack(fn () => $disk->delete(SmallCopy::with($written)));
 
             $old = DB::transaction(function () use ($place, $data, $main, $more, $removed): array {
                 $old = array_values($removed);
@@ -80,12 +81,12 @@ final class SavePlaceAction
                 return $old;
             });
         } catch (Throwable $e) {
-            $disk->delete($written);
+            $disk->delete(SmallCopy::with($written));
 
             throw $e;
         }
 
-        DB::afterCommit(fn () => $disk->delete(array_values(array_filter($old, PlacePhotoUrl::isSafe(...)))));
+        DB::afterCommit(fn () => $disk->delete(SmallCopy::with(array_filter($old, PlacePhotoUrl::isSafe(...)))));
 
         return $place->unsetRelations();
     }

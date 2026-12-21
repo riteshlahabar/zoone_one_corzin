@@ -10,6 +10,7 @@ use App\Pictures\PicturePurpose;
 use App\Pictures\PictureReducer;
 use App\Pictures\PictureStore;
 use App\Pictures\ReducedPicture;
+use App\Pictures\SmallCopy;
 use App\Repositories\Contracts\StoredPictureRepositoryContract;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
@@ -118,20 +119,20 @@ final class ReduceStoredPicturesAction
         $new = $this->pictures->write($picture, $this->diskOf($target), dirname($old), $name);
 
         if (! $this->isRight($disk->path($new), $picture)) {
-            $disk->delete($new);
+            $disk->delete(SmallCopy::with($new));
 
             throw new RuntimeException('The smaller copy could not be verified.');
         }
 
         if ($this->rows->repoint($target, $old, $new, $picture) === 0) {
             // Replaced by someone while this ran.
-            $disk->delete($new);
+            $disk->delete(SmallCopy::with($new));
 
             return;
         }
 
         if (! $this->rows->isUsed($old)) {
-            $disk->delete($old);
+            $disk->delete(SmallCopy::with($old));
         }
     }
 

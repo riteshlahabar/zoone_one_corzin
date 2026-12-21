@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Place;
 
 use App\Models\Place;
+use App\Pictures\SmallCopy;
 use App\Support\PlacePhotoUrl;
 use Illuminate\Support\Facades\Storage;
 
@@ -18,6 +19,6 @@ final class DeletePlaceAction
         // Its photo and hours rows go with it (cascade).
         $place->delete();
 
-        Storage::disk(PlacePhotoUrl::DISK)->delete(array_values(array_filter($paths, PlacePhotoUrl::isSafe(...))));
+        Storage::disk(PlacePhotoUrl::DISK)->delete(SmallCopy::with(array_filter($paths, PlacePhotoUrl::isSafe(...))));
     }
 }
