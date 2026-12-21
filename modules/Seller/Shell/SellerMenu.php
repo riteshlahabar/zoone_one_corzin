@@ -131,6 +131,12 @@ final class SellerMenu
                 'active' => 'seller.subscription.*',
             ],
             ['heading' => 'Account'],
+            [
+                'label' => 'Shop QR Code',
+                'route' => 'seller.shop-qr',
+                'icon' => 'widget',
+                'active' => 'seller.shop-qr',
+            ],
             ...$this->accountItems(),
         ];
     }

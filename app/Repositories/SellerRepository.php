@@ -78,8 +78,8 @@ final class SellerRepository implements SellerRepositoryContract
                 ->selectRaw('count(*)')->whereColumn('same_owner.user_id', 'sellers.user_id')])
             ->withCount([
                 'subscriptions as running_subscriptions_count' => fn (Builder $q) => $q->runningAt(now()),
-                'documents',
-                'documents as unverified_documents_count' => fn (Builder $q) => $q->whereNull('verified_at'),
+                'documents' => fn (Builder $q) => $q->asked(),
+                'documents as unverified_documents_count' => fn (Builder $q) => $q->asked()->whereNull('verified_at'),
             ]);
     }
 

@@ -302,8 +302,8 @@ class Seller extends Model
     /** Any KYC document still unverified, or none uploaded at all. */
     public function hasPendingKyc(): bool
     {
-        return $this->documents()->whereNull('verified_at')->exists()
-            || ! $this->documents()->exists();
+        return $this->documents()->asked()->whereNull('verified_at')->exists()
+            || ! $this->documents()->asked()->exists();
     }
 
     #[Scope]

@@ -1,5 +1,5 @@
 {{-- One KYC document card. Expects: $seller, $type (SellerDocumentType), $document (?SellerDocument),
-     $required (bool, per KycRequirement for this store). --}}
+     $required (bool, per KycRequirement for this store). A retired type can only be viewed. --}}
 @php
     // The popup's attributes; the bag prints them as they are, so each value is escaped here.
     $viewer = new \Illuminate\View\ComponentAttributeBag($document === null ? [] : array_map('e', [
@@ -44,20 +44,26 @@
                 The seller has not uploaded this yet.
             @endif
         </p>
-        @include('admin::seller.kyc-status', ['document' => $document])
+        @if ($type->isRetired())
+            <span class="badge badge-light-secondary" data-kyc-status="retired">No longer needed</span>
+        @else
+            @include('admin::seller.kyc-status', ['document' => $document])
+        @endif
     </div>
 
     @if ($document)
         <div class="card-footer p-3 d-flex flex-wrap gap-2 align-items-center">
             <a href="{{ $url }}" class="btn btn-sm btn-outline-info" aria-label="View {{ $type->label() }}"
                 {{ $viewer }} data-kyc-open>View</a>
-            @unless ($document->isVerified())
+            @unless ($type->isRetired() || $document->isVerified())
                 <button type="button" class="btn btn-sm btn-primary" wire:click="verifyDocument({{ $document->id }})"
                     data-kyc-verify data-viewer-action="verify">
                     Verify
                 </button>
             @endunless
-            @if ($document->isVerified())
+            @if ($type->isRetired())
+                {{-- Kept for reference: nothing to decide. --}}
+            @elseif ($document->isVerified())
                 <button type="button" class="btn btn-sm btn-link text-muted p-0 ms-auto"
                     wire:click="toggleDocument({{ $document->id }})">
                     Unverify

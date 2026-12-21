@@ -80,7 +80,8 @@ trait ReviewsKycDocuments
     /**
      * One card per document type, in enum order, holding the latest upload of
      * that type, or null when the seller has not uploaded it. `required`
-     * follows KycRequirement, so a grandfathered store's back sides are not.
+     * follows KycRequirement, so a grandfathered store's Aadhaar back is not. A
+     * retired type has a card only when an old upload of it exists.
      *
      * @return list<array{type: SellerDocumentType, document: ?SellerDocument, required: bool}>
      */
@@ -94,13 +95,18 @@ trait ReviewsKycDocuments
             ->keyBy(fn (SellerDocument $document) => $document->type->value);
         $required = app(KycRequirement::class)->requiredFor($seller);
 
+        $shown = array_values(array_filter(
+            SellerDocumentType::cases(),
+            fn (SellerDocumentType $type): bool => ! $type->isRetired() || $latest->has($type->value),
+        ));
+
         return array_map(
             fn (SellerDocumentType $type) => [
                 'type' => $type,
                 'document' => $latest->get($type->value),
                 'required' => in_array($type, $required, true),
             ],
-            SellerDocumentType::cases(),
+            $shown,
         );
     }
 

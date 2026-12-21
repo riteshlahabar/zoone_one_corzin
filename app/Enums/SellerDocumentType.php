@@ -9,8 +9,8 @@ use App\Enums\Concerns\HasOptions;
 /**
  * The KYC papers a store may be asked for.
  *
- * Five are required of every seller — both sides of Aadhaar, both sides of
- * PAN, and bank proof — because without them ZooneOne cannot identify the
+ * Four are required of every seller — both sides of Aadhaar, the PAN card
+ * and bank proof — because without them ZooneOne cannot identify the
  * business or pay it. The rest are conditional — GST and FSSAI only bind a
  * seller the law already binds — so they are offered, not demanded.
  *
@@ -27,6 +27,7 @@ enum SellerDocumentType: string
 
     case PanCardFront = 'pan_card_front';
 
+    /** Retired 21-12-2026: never asked for, kept so rows uploaded before still read. */
     case PanCardBack = 'pan_card_back';
 
     case BankProof = 'bank_proof';
@@ -42,7 +43,7 @@ enum SellerDocumentType: string
         return match ($this) {
             self::AadhaarFront => 'Aadhaar card — front',
             self::AadhaarBack => 'Aadhaar card — back',
-            self::PanCardFront => 'PAN card — front',
+            self::PanCardFront => 'PAN card',
             self::PanCardBack => 'PAN card — back',
             self::BankProof => 'Bank proof',
             self::GstCertificate => 'GST certificate',
@@ -57,7 +58,7 @@ enum SellerDocumentType: string
         return match ($this) {
             self::AadhaarFront => 'Proprietor Aadhaar, the side with the photo.',
             self::AadhaarBack => 'Proprietor Aadhaar, the side with the address.',
-            self::PanCardFront => 'The business or proprietor PAN, the printed side.',
+            self::PanCardFront => 'The business or proprietor PAN, the side with the name and number.',
             self::PanCardBack => 'The reverse of the same PAN card.',
             self::BankProof => 'Cancelled cheque or passbook first page — this is the account payouts reach.',
             self::GstCertificate => 'Only if the business is GST registered.',
@@ -96,16 +97,27 @@ enum SellerDocumentType: string
     {
         return match ($this) {
             self::AadhaarFront, self::AadhaarBack,
-            self::PanCardFront, self::PanCardBack,
-            self::BankProof => true,
+            self::PanCardFront, self::BankProof => true,
             default => false,
         };
     }
 
-    /** Back sides became required on 11-12-2026; stores approved earlier are excused (KycRequirement). */
+    /** No longer asked for: not shown to the seller, not accepted, not counted anywhere. */
+    public function isRetired(): bool
+    {
+        return $this === self::PanCardBack;
+    }
+
+    /** The Aadhaar back became required on 11-12-2026; stores approved earlier are excused (KycRequirement). */
     public function isBackSide(): bool
     {
-        return $this === self::AadhaarBack || $this === self::PanCardBack;
+        return $this === self::AadhaarBack;
+    }
+
+    /** @return list<self> every paper a seller may upload */
+    public static function asked(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $type) => ! $type->isRetired()));
     }
 
     /** @return list<self> */

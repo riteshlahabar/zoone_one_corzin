@@ -31,7 +31,7 @@ class Category extends Model
         ];
     }
 
-    /** Used when a product has no GST rate of its own. */
+    /** Used when a product has no GST rate of its own. Set on marketplace categories only (GstRateResolver). */
     public function defaultGstRate(): BelongsTo
     {
         return $this->belongsTo(GstRate::class, 'default_gst_rate_id');

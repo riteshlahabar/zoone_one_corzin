@@ -1,0 +1,36 @@
+/* "Powered by Corzin" as the next line under the tagline drawn inside the logo.
+   Linked by <x-brand.icons />, so every page that shows the credit has it.
+
+   A picture's blank strip below its tagline is a fixed share of its width, and
+   the credit's box is as wide as the drawn logo, so one percentage lifts the
+   credit correctly at every size. The share belongs to one picture only, so
+   each is named here. Any other upload matches nothing: its credit stays below
+   the whole picture and can never cover it.
+
+   A surface's stylesheet may set --credit-nudge: its font and type size decide
+   how much air sits above the letters, and this evens out the visible gap.
+
+   After uploading a new logo with a tagline, replace the `v=` value with the one
+   in its URL, and set: margin-top = blank pixels under the tagline / picture
+   width; padding-right = blank pixels right of the tagline / picture width. */
+
+/* Clicks on the raised credit still reach the logo's link underneath. */
+:is(a:has(img[src*="/zoone-one-logo."], img[src*="/brand/logo?v=9c2b1eafac8a"]),
+    img[src*="/zoone-one-logo."], img[src*="/brand/logo?v=9c2b1eafac8a"]) + .powered-by {
+    padding-top: 0;
+    line-height: 1;
+    pointer-events: none;
+}
+
+/* The owner's upload, 800x257: 48px blank below, none to the right. */
+:is(a:has(img[src*="/brand/logo?v=9c2b1eafac8a"]), img[src*="/brand/logo?v=9c2b1eafac8a"]) + .powered-by {
+    margin-top: calc(-6% + var(--credit-nudge, 0px));
+}
+
+/* The bundled logo, 2048x682: 194px blank below, 279px to the right. */
+:is(a:has(img[src*="/zoone-one-logo."]), img[src*="/zoone-one-logo."]) + .powered-by {
+    margin-top: calc(-9.47% + var(--credit-nudge, 0px));
+    padding-right: 13.6%;
+    /* This picture's ground is white even on the navy footer. */
+    color: #5f6675;
+}

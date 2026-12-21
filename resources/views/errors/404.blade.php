@@ -22,8 +22,6 @@
         .nf-top { background: var(--white); border-bottom: 1px solid var(--line); padding: 14px 20px; display: grid; grid-template-columns: fit-content(100%); justify-content: center }
         .nf-top img { height: 48px; width: auto; max-width: 100%; object-fit: contain; display: inline-block; vertical-align: middle }
         .nf-top .powered-by { display: block; margin-top: 3px; font-size: 10px; line-height: 1.2; color: var(--muted); white-space: nowrap; text-align: right }
-        /* The bundled picture's tagline stops 13.6% short of its right edge. */
-        .nf-top a:has(img[src*="zoone-one-logo"]) + .powered-by { padding-right: 13.6% }
         .nf-main { flex: 1; display: grid; place-items: center; padding: 32px 16px }
         .nf-card { width: 100%; max-width: 520px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 40px 28px; text-align: center }
         .nf-code { font: 800 56px/1 var(--font-display); color: var(--purple); margin: 0 0 12px }

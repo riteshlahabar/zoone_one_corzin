@@ -70,7 +70,7 @@ final class SellerKycCrudSmokeTest extends TestCase
             ->assertDontSee('Locked')->assertDontSee('locked')->assertDontSeeHtml('data-feather="lock"')
             ->call('openUpload', self::TYPE->value)
             ->assertSet('uploadType', self::TYPE->value)
-            ->assertSee('Edit PAN card — front')
+            ->assertSee('Edit PAN card')
             ->assertSee('Current file: old.pdf');
 
         $this->actingAs($this->owner)->get(route('seller.kyc.document', ['document' => $before->id]))->assertOk();
@@ -108,7 +108,7 @@ final class SellerKycCrudSmokeTest extends TestCase
         $this->assertSame($status, $event->meta['status_before']);
 
         // Missing again, so it is offered for adding; a second delete changes nothing.
-        $this->screen()->assertSee('Not uploaded')->assertSeeHtml('aria-label="Add PAN card — front"')
+        $this->screen()->assertSee('Not uploaded')->assertSeeHtml('aria-label="Add PAN card"')
             ->call('rowAction', 'delete', $document->id);
         $this->assertSame(1, SellerAccountEvent::query()->where('event', SellerEvent::KycDocumentDeleted->value)->count());
     }

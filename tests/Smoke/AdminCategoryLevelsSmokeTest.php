@@ -6,6 +6,7 @@ namespace Tests\Smoke;
 
 use App\Enums\UserRole;
 use App\Models\Category;
+use App\Models\GstRate;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -66,12 +67,13 @@ final class AdminCategoryLevelsSmokeTest extends TestCase
     {
         foreach ([['admin.category.create', [], 'New category'], ['admin.category.edit', ['id' => $this->root->id], 'Edit category']] as [$route, $params, $title]) {
             $this->get(route($route, $params))->assertOk()->assertSee($title)
-                ->assertSee('form.business_type')->assertDontSee('form.parent_id');
+                ->assertSee('form.business_type')->assertSee('form.default_gst_rate_id')->assertDontSee('form.parent_id');
         }
 
         foreach ([['admin.subcategory.create', [], 'New subcategory'], ['admin.subcategory.edit', ['id' => $this->child->id], 'Edit subcategory']] as [$route, $params, $title]) {
             $page = $this->get(route($route, $params))->assertOk()->assertSee($title)
-                ->assertSee('form.parent_id')->assertDontSee('form.business_type');
+                ->assertSee('form.parent_id')->assertDontSee('form.business_type')
+                ->assertDontSee('default_gst_rate_id')->assertDontSee('Default GST rate');
             $this->assertMatchesRegularExpression('/Marketplace category\s*(<!--.*?-->\s*)*<span class="text-danger/', (string) $page->getContent());
             $this->assertActiveMenu('Subcategories', (string) $page->getContent());
         }
@@ -126,6 +128,28 @@ final class AdminCategoryLevelsSmokeTest extends TestCase
         // A level in the URL query is ignored; the route decides.
         $this->get(route('admin.category.create').'?level=subcategory')->assertOk()->assertDontSee('form.parent_id');
         $this->get(route('admin.category.index').'?f[level]=sub')->assertOk()->assertDontSee('Tea Leaves');
+    }
+
+    public function test_gst_is_set_on_a_marketplace_category_and_never_on_a_subcategory(): void
+    {
+        [$old, $new] = GstRate::query()->whereIn('rate_bps', [500, 1800])->orderBy('rate_bps')->pluck('id')->all();
+        $this->child->update(['default_gst_rate_id' => $old]);
+
+        Livewire::test(CategoryForm::class, ['id' => $this->root->id])
+            ->set('form.default_gst_rate_id', (string) $new)->call('submit')->assertHasNoErrors();
+        $this->assertSame($new, (int) $this->root->refresh()->default_gst_rate_id);
+
+        // A plain save, or a crafted empty value, keeps the rate stored earlier.
+        $edit = fn (): Testable => Livewire::test(CategoryForm::class, ['id' => $this->child->id])->set('form.name', 'Green Tea');
+        $edit()->call('submit')->assertHasNoErrors();
+        $edit()->set('form.default_gst_rate_id', '')->call('submit')->assertHasNoErrors();
+        $edit()->set('form.default_gst_rate_id', (string) $new)->call('submit')
+            ->assertHasErrors(['form.default_gst_rate_id' => 'prohibited']);
+        $this->assertSame($old, (int) $this->child->refresh()->default_gst_rate_id);
+
+        $this->newSubcategory()->set('form.name', 'Rice')->set('form.parent_id', (string) $this->root->id)
+            ->call('submit')->assertHasNoErrors();
+        $this->assertNull(Category::query()->where('slug', 'rice')->sole()->default_gst_rate_id);
     }
 
     public function test_the_level_and_the_record_are_locked(): void

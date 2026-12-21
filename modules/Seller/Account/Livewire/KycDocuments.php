@@ -56,7 +56,7 @@ final class KycDocuments extends Component
     public function render(): View
     {
         $account = $this->account();
-        $type = SellerDocumentType::tryFrom((string) $this->uploadType);
+        $type = $this->askedType((string) $this->uploadType);
         $current = $type === null ? null : $this->documents()->currentKyc((int) $account->id, $type);
 
         return view('seller-account::kyc', [
@@ -78,7 +78,7 @@ final class KycDocuments extends Component
         $this->resetValidation();
         $this->reset(['upload', 'failedUploads']);
 
-        $this->uploadType = SellerDocumentType::tryFrom($type)?->value;
+        $this->uploadType = $this->askedType($type)?->value;
     }
 
     public function closeUpload(): void
@@ -161,7 +161,7 @@ final class KycDocuments extends Component
     private function rules(): array
     {
         return [
-            'uploadType' => ['required', 'string', 'in:'.implode(',', SellerDocumentType::values())],
+            'uploadType' => ['required', 'string', 'in:'.implode(',', array_column(SellerDocumentType::asked(), 'value'))],
             'upload' => [
                 'required',
                 'file',
@@ -182,6 +182,14 @@ final class KycDocuments extends Component
             'upload.file' => 'Choose a file to upload.',
             'upload.mimes' => 'Upload a PDF, JPG or PNG. Scans and phone photos are both fine.',
         ];
+    }
+
+    /** The type, or null when it is unknown or ZooneOne does not ask for it. */
+    private function askedType(string $type): ?SellerDocumentType
+    {
+        $known = SellerDocumentType::tryFrom($type);
+
+        return $known === null || $known->isRetired() ? null : $known;
     }
 
     private function documents(): SellerDocumentRepositoryContract
