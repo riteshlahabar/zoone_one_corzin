@@ -59,7 +59,7 @@ final class StoreHoursSmokeTest extends TestCase
 
         $this->at('2026-12-14 10:00');
         $this->assertTrue($this->freshStore()->isOpenNow());
-        $this->assertSame('09:00 – 18:00', $this->freshStore()->tradingHours()->todayLabel());
+        $this->assertSame('09:00 AM – 06:00 PM', $this->freshStore()->tradingHours()->todayLabel());
 
         $this->at('2026-12-14 18:30');
         $this->assertFalse($this->freshStore()->isOpenNow());
@@ -78,7 +78,7 @@ final class StoreHoursSmokeTest extends TestCase
         // 18-12-2026 is a Friday; 01:30 on Saturday is still Friday's window.
         $this->at('2026-12-19 01:30');
         $this->assertTrue($this->freshStore()->isOpenNow());
-        $this->assertSame('02:00', $this->freshStore()->tradingHours()->closesAtLabel());
+        $this->assertSame('02:00 AM', $this->freshStore()->tradingHours()->closesAtLabel());
 
         $this->at('2026-12-19 03:00');
         $this->assertFalse($this->freshStore()->isOpenNow());
@@ -147,7 +147,7 @@ final class StoreHoursSmokeTest extends TestCase
             ->set('note', 'Christmas')
             ->call('add')
             ->assertHasNoErrors()
-            ->assertSee('25-12-2026')
+            ->assertSee('25/12/2026')
             ->set('closedOn', '2026-12-01')
             ->call('add')
             ->assertHasErrors('closedOn')
@@ -178,7 +178,7 @@ final class StoreHoursSmokeTest extends TestCase
             ->assertSeeText('Monday')
             ->assertSeeText('Sunday')
             ->assertSeeText('Closed')
-            ->assertSeeText('Today: 00:00 – 23:59 IST');
+            ->assertSeeText('Today: 12:00 AM – 11:59 PM IST');
     }
 
     private function setDay(int $weekday, string $opens, string $closes, bool $closed = false): void

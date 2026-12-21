@@ -33,8 +33,8 @@ trait ImportsPlanCoupons
             ->importNotes([
                 'code' => 'Code sellers type: 4 to 20 letters and digits. An existing code updates that coupon.',
                 'plans' => 'Plan names separated by a semicolon (;). Blank means all plans.',
-                'starts_on' => 'First day, dd-mm-yyyy (IST). Blank to start now.',
-                'ends_on' => 'Last day, dd-mm-yyyy (IST). Blank for no end.',
+                'starts_on' => 'First day, dd/mm/yyyy (IST). Blank to start now.',
+                'ends_on' => 'Last day, dd/mm/yyyy (IST). Blank for no end.',
             ]);
     }
 

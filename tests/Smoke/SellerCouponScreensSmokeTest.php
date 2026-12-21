@@ -152,7 +152,7 @@ final class SellerCouponScreensSmokeTest extends TestCase
         $this->assertSame('services', $imported->applies_to->value);
         $this->assertSame(15000, $imported->max_discount_paise);
         $this->assertTrue($imported->first_order_only);
-        $this->assertSame('31-12-2026 21:00', IstDate::dateTime($imported->ends_at));
+        $this->assertSame('31/12/2026 09:00 PM', IstDate::dateTime($imported->ends_at));
     }
 
     public function test_admin_deactivates_and_the_seller_cannot_switch_it_back_on(): void

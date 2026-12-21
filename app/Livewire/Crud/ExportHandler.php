@@ -119,6 +119,7 @@ final class ExportHandler
     private function filename(TableConfig $config, string $format): string
     {
         $base = $config->exportName ?? str($config->title)->slug()->value();
+        // Dashes, not the display format: a filename cannot hold a slash.
         $stamp = IstDate::now()->format('d-m-Y-Hi');
 
         return "{$base}-{$stamp}.{$format}";

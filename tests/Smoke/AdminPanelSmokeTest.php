@@ -210,8 +210,8 @@ final class AdminPanelSmokeTest extends TestCase
         // 18:45 UTC on 02-12-2026 is 00:15 on 03-12-2026 in IST.
         $utc = new \DateTimeImmutable('2026-12-02 18:45:00', new \DateTimeZone('UTC'));
 
-        $this->assertSame('03-12-2026', IstDate::date($utc));
-        $this->assertSame('03-12-2026 00:15', IstDate::dateTime($utc));
+        $this->assertSame('03/12/2026', IstDate::date($utc));
+        $this->assertSame('03/12/2026 12:15 AM', IstDate::dateTime($utc));
         $this->assertSame('Asia/Kolkata', config('app.timezone'));
     }
 
@@ -329,7 +329,7 @@ final class AdminPanelSmokeTest extends TestCase
             ->assertSee('The end date cannot be before the start date.')
             ->set('to', '2026-12-12')
             ->assertHasNoErrors()
-            ->assertSee('10-12-2026');
+            ->assertSee('10/12/2026');
     }
 
     /**

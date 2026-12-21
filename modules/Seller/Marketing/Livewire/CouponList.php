@@ -28,7 +28,7 @@ use Modules\Seller\Shell\CurrentStore;
  * id, so another store's coupon is never listed, opened or overwritten.
  *
  * Import upserts by code inside this store. Export columns match the import
- * columns, dates in dd-mm-yyyy HH:mm, so a file can round-trip.
+ * columns, dates in dd/mm/yyyy hh:mm AM/PM, so a file can round-trip.
  */
 #[Layout('cuba.layouts.master')]
 final class CouponList extends DataTable
@@ -83,8 +83,8 @@ final class CouponList extends DataTable
             ->importSample(fn (): array => $this->sampleCoupons())
             ->importNotes([
                 'code' => 'Code customers type: 4 to 20 letters and digits. An existing code updates that coupon.',
-                'starts_at' => 'IST, dd-mm-yyyy HH:mm.',
-                'ends_at' => 'IST, dd-mm-yyyy HH:mm, after the start.',
+                'starts_at' => 'IST, dd/mm/yyyy hh:mm AM/PM.',
+                'ends_at' => 'IST, dd/mm/yyyy hh:mm AM/PM, after the start.',
             ]);
     }
 

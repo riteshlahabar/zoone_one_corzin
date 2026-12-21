@@ -13,7 +13,7 @@
     <div class="modal-dialog modal-dialog-centered" role="document">
         <form class="modal-content" wire:submit="applyTask" novalidate>
             <div class="modal-header">
-                <h5 class="modal-title" id="slot-dialog-title">{{ $verb }} the {{ $slot->startLabel() }} slot</h5>
+                <h5 class="modal-title" id="slot-dialog-title">{{ $verb }} the {{ $slot->timeLabel() }} slot</h5>
                 <button type="button" class="btn-close" aria-label="Close" wire:click="closeTask"></button>
             </div>
             <div class="modal-body">

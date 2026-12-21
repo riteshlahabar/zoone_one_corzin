@@ -19,7 +19,7 @@
                 <tbody>
                     @forelse ($daySlots as $slot)
                         <tr wire:key="slot-{{ $slot->id }}">
-                            <td>{{ $slot->startLabel() }}</td>
+                            <td>{{ $slot->timeLabel() }}</td>
                             <td>{{ $slot->capacity }}</td>
                             <td>
                                 @if ($slot->repeats())
@@ -34,12 +34,12 @@
                             <td>
                                 <div class="form-check form-switch mb-0" wire:key="switch-{{ $slot->id }}-{{ $slot->is_active ? 'on' : 'off' }}">
                                     <input class="form-check-input" type="checkbox" role="switch" @checked($slot->is_active)
-                                        wire:click.prevent="ask('toggle', {{ $slot->id }})" aria-label="{{ $slot->startLabel() }} {{ $slot->is_active ? 'active' : 'inactive' }}">
+                                        wire:click.prevent="ask('toggle', {{ $slot->id }})" aria-label="{{ $slot->timeLabel() }} {{ $slot->is_active ? 'active' : 'inactive' }}">
                                 </div>
                             </td>
                             <td class="text-end text-nowrap">
-                                <button type="button" class="btn btn-outline-primary btn-sm" wire:click="ask('edit', {{ $slot->id }})" title="Edit" aria-label="Edit {{ $slot->startLabel() }}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
-                                <button type="button" class="btn btn-outline-danger btn-sm" wire:click="ask('delete', {{ $slot->id }})" title="Delete" aria-label="Delete {{ $slot->startLabel() }}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                                <button type="button" class="btn btn-outline-primary btn-sm" wire:click="ask('edit', {{ $slot->id }})" title="Edit" aria-label="Edit {{ $slot->timeLabel() }}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                                <button type="button" class="btn btn-outline-danger btn-sm" wire:click="ask('delete', {{ $slot->id }})" title="Delete" aria-label="Delete {{ $slot->timeLabel() }}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
                             </td>
                         </tr>
                     @empty

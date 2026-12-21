@@ -5,18 +5,19 @@ declare(strict_types=1);
 namespace Modules\Admin\Subscription\Livewire;
 
 use App\Enums\CouponType;
+use App\Support\IstDate;
 use Illuminate\Validation\ConditionalRules;
 use Illuminate\Validation\Rule;
 
 /**
  * Plan coupon rules and messages, shared by the form and the import. The form
- * posts days from a date input (Y-m-d); an import row uses dd-mm-yyyy.
+ * posts days from a date input (Y-m-d); an import row uses dd/mm/yyyy.
  */
 final class PlanCouponRules
 {
     public const FORM_DATE = 'Y-m-d';
 
-    public const IMPORT_DATE = 'd-m-Y';
+    public const IMPORT_DATE = IstDate::DATE;
 
     /** @return array<string, list<mixed>> */
     public static function rules(string $prefix = '', string $dateFormat = self::FORM_DATE): array
@@ -73,8 +74,8 @@ final class PlanCouponRules
             "{$p}plan_scope.in" => 'Choose all plans or chosen plans.',
             "{$p}plan_ids.required" => 'Choose at least one plan, or make the coupon valid for all plans.',
             "{$p}plan_ids.*.exists" => 'Choose plans from the list.',
-            "{$p}starts_on.date_format" => 'Enter the start date as dd-mm-yyyy, or leave it blank.',
-            "{$p}ends_on.date_format" => 'Enter the end date as dd-mm-yyyy, or leave it blank.',
+            "{$p}starts_on.date_format" => 'Enter the start date as dd/mm/yyyy, or leave it blank.',
+            "{$p}ends_on.date_format" => 'Enter the end date as dd/mm/yyyy, or leave it blank.',
             "{$p}ends_on.after_or_equal" => 'The end date cannot be before the start date.',
             "{$p}usage_limit.integer" => 'The total usage limit must be a whole number, or blank for unlimited.',
             "{$p}usage_limit.min" => 'The total usage limit must be at least 1, or blank for unlimited.',

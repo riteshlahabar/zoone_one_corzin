@@ -177,7 +177,7 @@ final class AdminCustomerSmokeTest extends TestCase
             ->assertViewHas('returnStreak', 2)
             ->assertSeeInOrder([
                 'Returns in a row', 'data-customer-returns',
-                now()->format('d-m-Y'), 'Smoke Kitchen', $open->order_number, 'Family pack', 'Size or fit issue', 'Awaiting decision',
+                now()->format('d/m/Y'), 'Smoke Kitchen', $open->order_number, 'Family pack', 'Size or fit issue', 'Awaiting decision',
                 'Rival Kitchen', 'Approved',
             ], false)
             ->assertDontSee($strangers->order_number);

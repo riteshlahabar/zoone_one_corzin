@@ -62,7 +62,7 @@
             <div class="panel" data-field="time">
                 <div class="panel-head">
                     <div><h2>Choose a time slot <span class="req">*</span></h2>
-                        <p class="sub">{{ $chosenDay ? $chosenDay->format('l, j F Y') : 'Select a date to view available time slots.' }}</p></div>
+                        <p class="sub">{{ $chosenDay ? $chosenDay->format('l').', '.\App\Support\IstDate::date($chosenDay) : 'Select a date to view available time slots.' }}</p></div>
                     <span class="step-label">TIME</span>
                 </div>
                 <div class="slothead"><strong>Available slots</strong><span>Local time &middot; India</span></div>
@@ -90,7 +90,7 @@
                 <div class="sumrow"><span>Provider</span><b>{{ $service->seller->store_name }}</b></div>
                 <div class="sumrow"><span>Address</span><b>{{ $address ? $address->city.' · '.$address->pincode : 'At the provider' }}</b></div>
                 <div class="sumrow"><span>Selected date</span><b>{{ $chosenDay ? \App\Support\IstDate::date($chosenDay) : 'Not selected' }}</b></div>
-                <div class="sumrow"><span>Time slot</span><b>{{ $time !== '' ? \Carbon\CarbonImmutable::createFromFormat('H:i', $time)->format('h:i A') : 'Not selected' }}</b></div>
+                <div class="sumrow"><span>Time slot</span><b>{{ $time !== '' ? \App\Support\IstDate::time($time) : 'Not selected' }}</b></div>
                 <div class="line"></div>
                 <div class="total"><span>Package price</span><strong>{{ \App\Support\Money::fromPaise((int) $package->price_paise)->format() }}</strong></div>
                 <div class="hint">Your booking is not sent yet. You can review every detail on the next step.</div>

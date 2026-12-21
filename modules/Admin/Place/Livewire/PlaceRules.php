@@ -121,10 +121,10 @@ final class PlaceRules
         foreach (PlaceData::DAYS as $weekday => $prefix) {
             $day = TradingHours::DAY_NAMES[$weekday];
             $messages["form.{$prefix}_opens.required"] = "Set when it opens on {$day}, or tick Closed. To leave the hours out, clear every day.";
-            $messages["form.{$prefix}_opens.date_format"] = "Enter {$day}'s opening time as HH:MM, e.g. 09:00.";
+            $messages["form.{$prefix}_opens.date_format"] = "Enter {$day}'s opening time, e.g. 09:00 AM.";
             $messages["form.{$prefix}_closes.required"] = "Set when it closes on {$day}, or tick Closed.";
-            $messages["form.{$prefix}_closes.date_format"] = "Enter {$day}'s closing time as HH:MM, e.g. 21:00.";
-            $messages["form.{$prefix}_closes.different"] = "{$day}'s closing time cannot be the same as its opening time. For all day use 00:00 to 23:59.";
+            $messages["form.{$prefix}_closes.date_format"] = "Enter {$day}'s closing time, e.g. 09:00 PM.";
+            $messages["form.{$prefix}_closes.different"] = "{$day}'s closing time cannot be the same as its opening time. For all day use 12:00 AM to 11:59 PM.";
         }
 
         return $messages;

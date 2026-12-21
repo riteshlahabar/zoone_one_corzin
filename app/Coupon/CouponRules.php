@@ -6,17 +6,18 @@ namespace App\Coupon;
 
 use App\Enums\CouponAppliesTo;
 use App\Enums\CouponType;
+use App\Support\IstDate;
 
 /**
  * Coupon rules and messages, shared by the seller and admin forms and the import. The form
  * posts date-times from a datetime-local input (Y-m-d\TH:i); an import row
- * uses the display format, dd-mm-yyyy HH:mm, which is also what export writes.
+ * uses the display format, dd/mm/yyyy hh:mm AM/PM, which is also what export writes.
  */
 final class CouponRules
 {
     public const FORM_DATE_TIME = 'Y-m-d\TH:i';
 
-    public const IMPORT_DATE_TIME = 'd-m-Y H:i';
+    public const IMPORT_DATE_TIME = IstDate::DATE_TIME;
 
     /** @return array<string, list<mixed>> */
     public static function rules(string $prefix = '', string $dateFormat = self::FORM_DATE_TIME): array
@@ -69,9 +70,9 @@ final class CouponRules
             "{$p}min_order_rupees.min" => 'The minimum order cannot be negative.',
             "{$p}min_order_rupees.max" => 'The minimum order cannot be more than ₹10,00,000.',
             "{$p}starts_at.required" => 'Choose when the coupon starts (IST).',
-            "{$p}starts_at.date_format" => 'Enter the start as a date and time, dd-mm-yyyy HH:mm.',
+            "{$p}starts_at.date_format" => 'Enter the start as a date and time, dd/mm/yyyy hh:mm AM/PM.',
             "{$p}ends_at.required" => 'Choose when the coupon ends (IST).',
-            "{$p}ends_at.date_format" => 'Enter the end as a date and time, dd-mm-yyyy HH:mm.',
+            "{$p}ends_at.date_format" => 'Enter the end as a date and time, dd/mm/yyyy hh:mm AM/PM.',
             "{$p}ends_at.after" => 'The end must be after the start.',
             "{$p}usage_limit.integer" => 'The total usage limit must be a whole number, or blank for unlimited.',
             "{$p}usage_limit.min" => 'The total usage limit must be at least 1, or blank for unlimited.',

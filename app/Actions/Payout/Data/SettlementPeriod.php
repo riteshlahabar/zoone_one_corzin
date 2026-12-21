@@ -30,7 +30,7 @@ final readonly class SettlementPeriod
     ) {}
 
     /**
-     * From what an admin typed: dd-mm-yyyy, inclusive at both ends.
+     * From what an admin typed: dd/mm/yyyy, inclusive at both ends.
      *
      * @throws PayoutBlockedException
      */
@@ -73,7 +73,7 @@ final readonly class SettlementPeriod
         ];
     }
 
-    /** dd-mm-yyyy to dd-mm-yyyy, for a heading or an export cell. */
+    /** dd/mm/yyyy to dd/mm/yyyy, for a heading or an export cell. */
     public function label(): string
     {
         return IstDate::date($this->start).' to '.IstDate::date($this->end);
