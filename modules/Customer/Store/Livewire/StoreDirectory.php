@@ -45,7 +45,7 @@ final class StoreDirectory extends Component
     #[Url(as: 'q', except: '')]
     public string $search = '';
 
-    #[Url(as: 'in', except: 0)]
+    #[Url(as: 'in', except: '')]
     public string $businessType = '';
 
     #[Url(as: 'get', except: '')]
