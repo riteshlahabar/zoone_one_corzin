@@ -137,8 +137,9 @@ final class ApplyItemChangeAction
             price: Money::fromPaise((int) $value('price_paise')),
             isInStock: (bool) $value('is_in_stock'),
             optional: [
+                // The original price only when the change brings it: the live
+                // one stays whatever the seller has set since.
                 ...array_diff_key($fields, $own),
-                'compare_at_price_paise' => $value('compare_at_price_paise'),
                 ...(isset($fields['product_type']) ? ['product_type' => ProductType::from((string) $fields['product_type'])] : []),
                 ...(isset($fields['food_type']) ? ['food_type' => FoodType::tryFrom((string) $fields['food_type']) ?? FoodType::NotApplicable] : []),
             ],

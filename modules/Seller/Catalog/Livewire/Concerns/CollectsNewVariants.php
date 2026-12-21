@@ -54,7 +54,7 @@ trait CollectsNewVariants
     {
         $product = $this->isEditing() ? $this->ownItem((int) $this->itemId) : null;
 
-        return $product === null ? 0 : $product->variants()->count();
+        return $product === null ? 0 : $this->variationCount($product);
     }
 
     /** @return Collection<int, CatalogAttribute> */

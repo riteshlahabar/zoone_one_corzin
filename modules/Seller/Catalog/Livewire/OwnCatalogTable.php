@@ -54,8 +54,8 @@ abstract class OwnCatalogTable extends DataTable
 
     protected function tableQuery(): Builder
     {
-        // Seller eager-loaded: the Publish button reads its approval per row.
-        $query = app(ItemRepositoryContract::class)->queryForSeller($this->storeId())->with('seller');
+        // Both are read per row: what ZooneOne has decided about it.
+        $query = app(ItemRepositoryContract::class)->queryForSeller($this->storeId())->with(['seller', 'changeRequest:id,item_id,status,reason']);
         $kind = $this->onlyKind();
 
         return $kind === null ? $query : $query->where('kind', $kind->value);

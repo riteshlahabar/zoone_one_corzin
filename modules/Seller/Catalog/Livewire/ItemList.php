@@ -13,6 +13,7 @@ use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\ExportHandler;
+use App\Models\Item;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
 use App\Support\SellerItemKinds;
@@ -65,7 +66,9 @@ final class ItemList extends OwnCatalogTable
                 Column::money('price_paise', 'Price')->sortable(),
                 // Price minus purchase price; blank until a cost is entered.
                 Column::money('margin_paise', 'Margin')->under('price_paise', 'Margin'),
-                Column::badge('status', 'Status')->sortable(),
+                Column::badge('status', 'Status')->wordedBy(fn (Item $item): string => $item->sellerStatusLabel())->sortable(),
+                Column::view('approval', 'Note from ZooneOne', 'seller-catalog::approval-cell')->under('status')->notExportable(),
+                Column::text('rejection_reason', 'Reason from ZooneOne')->exportOnly(),
                 // On screen a product shows the stock of all its options; in the
                 // file every option has its own row, so each carries its own.
                 Column::number('stock_total', 'Qty')->sortable()->notExportable(),
@@ -84,6 +87,10 @@ final class ItemList extends OwnCatalogTable
             ])
             ->filters([
                 Filter::select('status', 'Status', ItemStatus::options()),
+                Filter::select('approval', 'ZooneOne approval', [
+                    'waiting' => 'Waiting for approval',
+                    'rejected' => 'Rejected',
+                ])->custom(),
                 // Subcategories of the store's own category only.
                 Filter::select('category_id', 'Subcategory', $this->categoryOptions())->searchable('subcategory'),
                 Filter::select('availability', 'Availability', [
@@ -148,11 +155,9 @@ final class ItemList extends OwnCatalogTable
 
     protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
     {
-        if ($key !== 'availability') {
-            return;
-        }
-
-        match ($value) {
+        match ($key === 'approval' ? 'approval-'.$value : $value) {
+            'approval-waiting' => $query->awaitingApproval(),
+            'approval-rejected' => $query->approvalRejected(),
             'sellable' => $query->sellable(),
             'out' => $query->whereNot(fn (Builder $q) => $q->withStockLeft()),
             'withdrawn' => $query->where('is_stock_blocked', true),

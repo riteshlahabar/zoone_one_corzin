@@ -1,12 +1,12 @@
-{{-- Where the row stands inside the item form. Items go live as soon as they
-     are saved. A row rejected under the old admin review (removed 12-12-2026)
+{{-- Where the row stands inside the service form (a product has approval-notice).
+     Services are not reviewed: they go live as soon as they are saved. A row rejected under the old admin review (removed 12-12-2026)
      goes live again when the seller saves it; its old note is kept for reference. --}}
 <div class="d-flex flex-wrap align-items-center gap-3">
     <span class="badge badge-light-{{ $statusColour }} f-14">{{ $statusLabel }}</span>
 
     <span class="f-light f-12">
         @if (! $this->isEditing())
-            Your item goes live on the storefront as soon as you create it.
+            Your service goes live on the storefront as soon as you create it.
         @elseif ($statusLabel === \App\Enums\ItemStatus::Rejected->label())
             Rejected earlier by ZooneOne. Fix it and save to publish it again.
         @else

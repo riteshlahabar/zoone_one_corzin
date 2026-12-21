@@ -4,19 +4,17 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Catalog\Livewire;
 
-use App\Actions\Catalog\Data\ItemData;
-use App\Actions\Catalog\PublishOwnItemAction;
-use App\Actions\Catalog\SyncItemVariantsAction;
-use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\ItemKind;
 use App\Enums\ProductType;
 use App\Livewire\Concerns\SavesPicturesWithRecord;
 use App\Livewire\Crud\ResourceForm;
 use App\Models\Item;
-use App\Support\ItemSlug;
+use App\Support\Approval\ProductContents;
+use App\Support\Approval\ProposedProduct;
 use App\Support\SpecificationText;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Modules\Seller\Catalog\Livewire\Concerns\BuildsItemFormConfig;
 use Modules\Seller\Catalog\Livewire\Concerns\CollectsNewVariantPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\CollectsNewVariants;
@@ -25,6 +23,8 @@ use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemExtras;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
 use Modules\Seller\Catalog\Livewire\Concerns\PicksSubcategory;
+use Modules\Seller\Catalog\Livewire\Concerns\SavesOwnProduct;
+use Modules\Seller\Catalog\Livewire\Concerns\ShowsWaitingChange;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesItemForm;
 
 /**
@@ -38,8 +38,8 @@ use Modules\Seller\Catalog\Livewire\Concerns\ValidatesItemForm;
  *    findForSeller(), which simply does not return someone else's item.
  *  - Choose the store. seller_id comes from the session, never from the form.
  *  - Pick a status. Status is not a field and ItemData holds none; a save
- *    publishes a draft through PublishOwnItemAction, and never revives a row
- *    ZooneOne has taken down.
+ *    sends a product to ZooneOne for approval (SavesOwnProduct), and never
+ *    revives a row ZooneOne has taken down.
  */
 #[Layout('cuba.layouts.master')]
 final class ItemForm extends ResourceForm
@@ -48,8 +48,9 @@ final class ItemForm extends ResourceForm
     use HandlesItemPhotos {
         uploadLimits as private itemPhotoLimits;
     }
-    use LoadsOwnCatalogItem, PicksSubcategory, SavesPicturesWithRecord, ValidatesItemForm;
+    use LoadsOwnCatalogItem, PicksSubcategory, SavesOwnProduct, SavesPicturesWithRecord, ShowsWaitingChange, ValidatesItemForm;
 
+    #[Locked]
     public ?int $itemId = null;
 
     public function mount(?int $id = null): void
@@ -74,7 +75,8 @@ final class ItemForm extends ResourceForm
         $item = $this->ownItem($id);
 
         // 404, not 403: a store has no business learning the row exists.
-        abort_if($item === null, 404);
+        // A variation is edited from its product, never as an item of its own.
+        abort_if($item === null || $item->parent_item_id !== null, 404);
 
         // The item's own kind decides the form, whatever the store sells now.
         if ($item->kind === ItemKind::Service) {
@@ -85,11 +87,15 @@ final class ItemForm extends ResourceForm
 
         $this->itemId = (int) $item->id;
         // Type and subcategory first: they decide which fields the form has.
-        $this->form['product_type'] = $item->product_type->value;
-        $this->form['category_id'] = $this->subcategoryValue($item);
-        $this->fillForm($this->valuesFrom($item));
-        $this->loadAttributes($item);
-        $this->loadPhotos($item);
+        // A change waiting for approval, or refused, is what the seller goes on editing.
+        $change = $this->proposalFor($item);
+        $shown = ProposedProduct::of($item, $change);
+        $this->form['product_type'] = $shown->product_type->value;
+        $this->form['category_id'] = $this->subcategoryValue($shown);
+        $this->fillForm($this->valuesFrom($shown));
+        $this->loadAttributes($item, $change?->attributes);
+        $this->removeStaleAttributes = $change?->removeStale ?? false;
+        $this->loadPhotoPaths($change?->photos ?? ProductContents::photos($item));
         $this->syncStatus($item);
     }
 
@@ -109,75 +115,6 @@ final class ItemForm extends ResourceForm
     public function isEditing(): bool
     {
         return $this->itemId !== null;
-    }
-
-    protected function persist(): ?string
-    {
-        $store = $this->store();
-        $item = $this->itemId === null ? null : $this->ownItem($this->itemId);
-
-        // An edit of a row that stopped being ours between load and save.
-        if ($this->itemId !== null && $item === null) {
-            session()->flash('error', 'That item is no longer in your catalog.');
-
-            return route('seller.item.index');
-        }
-
-        if (($problem = $this->typeChangeProblem($item)) !== null) {
-            $this->addError('form.product_type', $problem);
-            $this->focusFirstInvalid();
-
-            return null;
-        }
-
-        if (($problem = $this->subcategoryChangeProblem($item)) !== null) {
-            $this->addError('form.category_id', $problem);
-            $this->focusFirstInvalid();
-
-            return null;
-        }
-
-        $data = ItemData::fromArray([
-            ...$this->form,
-            // A Variable product's own price, stock and SKU are not entered:
-            // SyncItemVariantsAction keeps them from its variations.
-            ...($this->variableForm() ? ['price_rupees' => '0', 'unit_label' => '', 'sku' => '', 'stock_qty' => '0', 'compare_at_rupees' => ''] : []),
-            // Each form writes only its own fields (decision #58): food has no
-            // SKU or stock count, and only food has a preparation time.
-            ...($this->foodForm()
-                ? ['sku' => '', ...($this->variableForm() ? [] : ['stock_qty' => ''])]
-                : ['prep_minutes' => '']),
-            // Always the signed-in store. The form carries no field for this.
-            'seller_id' => (int) $store->id,
-            // This screen only ever writes products; UpsertItemAction refuses
-            // one for a store that does not sell them.
-            'kind' => ItemKind::Product,
-            // Not a form field: kept on edit so the item's URL never moves,
-            // and made from the name on create.
-            'slug' => $item?->slug ?? app(ItemSlug::class)->free((string) $this->form['name'], (int) $store->id),
-        ]);
-
-        $publish = app(PublishOwnItemAction::class);
-        $upserted = app(UpsertItemAction::class)->handle($data, $item);
-        $this->persistAttributes($upserted);
-        $this->persistNewVariants($upserted);
-        $saved = $publish->handle($upserted->refresh(), auth()->user());
-        // Variations follow the product's name, subcategory and status.
-        app(SyncItemVariantsAction::class)->handle($saved);
-        $this->persistPhotos($saved);
-
-        // Publishing is where the store is asked for a plan: the item is kept
-        // as a draft and the seller is taken to choose one.
-        session()->flash('success', '"'.$saved->name.'" saved'
-            .($saved->status->canSell() ? '. It shows to customers while your store is published.' : '.')
-            .($item === null && $saved->isVariable() ? ' Add or change variations in the Variations card below.' : ''));
-
-        // Saved anyway: selling below cost is the seller's call, not an error.
-        if ($saved->sellsBelowCost()) {
-            session()->flash('warning', 'The purchase price of "'.$saved->name.'" is higher than its selling price.');
-        }
-
-        return route('seller.item.edit', ['id' => $saved->id]);
     }
 
     /** Another subcategory has its own specifications and variation options. */
@@ -208,36 +145,6 @@ final class ItemForm extends ResourceForm
     protected function variableForm(): bool
     {
         return ($this->form['product_type'] ?? '') === ProductType::Variable->value;
-    }
-
-    /** Type changes never delete variations silently (point 50, decision 12). */
-    private function typeChangeProblem(?Item $item): ?string
-    {
-        if ($item === null || $item->product_type->value === ($this->form['product_type'] ?? '')) {
-            return null;
-        }
-
-        $count = $item->variants()->count();
-
-        if ($count === 0) {
-            return null;
-        }
-
-        return $item->isVariable()
-            ? "Remove its {$count} variations first, in the Variations card below, to make it a simple product."
-            : "Remove its {$count} older sizes or packs first, in the card below, to make it a variable product.";
-    }
-
-    /** A Variable product's variations are built on its subcategory's attributes. */
-    private function subcategoryChangeProblem(?Item $item): ?string
-    {
-        if ($item === null || ! $item->isVariable() || (int) $item->category_id === (int) ($this->form['category_id'] ?? 0)) {
-            return null;
-        }
-
-        return $item->variants()->exists()
-            ? 'Its variations use the options of its current subcategory. Remove them first to move it to another subcategory.'
-            : null;
     }
 
     /** @return array<string, mixed> */

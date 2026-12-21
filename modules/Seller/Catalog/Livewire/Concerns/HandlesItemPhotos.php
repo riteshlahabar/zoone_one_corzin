@@ -8,6 +8,7 @@ use App\Actions\Catalog\Data\ItemPhotoReplacement;
 use App\Actions\Catalog\SaveItemPhotosAction;
 use App\Livewire\Concerns\WithGuardedUploads;
 use App\Models\Item;
+use App\Support\Approval\ProductContents;
 use App\Support\ItemPhotoUrl;
 use Illuminate\Http\UploadedFile;
 use Livewire\Attributes\Locked;
@@ -53,9 +54,12 @@ trait HandlesItemPhotos
 
     private function loadPhotos(Item $item): void
     {
-        $paths = collect([$item->image_path])->merge($item->images->pluck('path'))
-            ->filter(fn ($path): bool => is_string($path) && $path !== '')->unique()->values();
+        $this->loadPhotoPaths(ProductContents::photos($item));
+    }
 
+    /** @param  list<string>  $paths  read from the database, cover first */
+    private function loadPhotoPaths(array $paths): void
+    {
         foreach ($paths as $index => $path) {
             $this->storedPhotos['s'.$index] = $path;
             $this->photoOrder[] = 's'.$index;
@@ -247,6 +251,15 @@ trait HandlesItemPhotos
      */
     private function persistPhotos(Item $item, ?array $order = null): void
     {
+        app(SaveItemPhotosAction::class)->handle($item, $this->orderedPhotos($order));
+    }
+
+    /**
+     * @param  list<string>|null  $order
+     * @return list<string|UploadedFile|ItemPhotoReplacement>
+     */
+    private function orderedPhotos(?array $order = null): array
+    {
         $ordered = [];
 
         foreach ($order ?? $this->photoOrder as $token) {
@@ -260,6 +273,6 @@ trait HandlesItemPhotos
             }
         }
 
-        app(SaveItemPhotosAction::class)->handle($item, $ordered);
+        return $ordered;
     }
 }

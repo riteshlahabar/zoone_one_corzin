@@ -139,7 +139,13 @@ trait WithCrudImport
         $this->reset(['importFile', 'importErrors', 'importSummary']);
         $this->resetPage();
 
-        session()->flash('success', "{$written} ".str('row')->plural($written).' imported.');
+        session()->flash('success', $this->importedMessage($written));
+    }
+
+    /** What the list says after an import. A screen overrides it to add what happens next. */
+    protected function importedMessage(int $written): string
+    {
+        return "{$written} ".str('row')->plural($written).' imported.';
     }
 
     /** Said inside the window, which stays open: a notice on the page would sit behind it. */

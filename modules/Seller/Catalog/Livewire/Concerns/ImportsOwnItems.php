@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Catalog\Livewire\Concerns;
 
+use App\Actions\Catalog\Approval\SaveApprovedProductAction;
+use App\Actions\Catalog\Approval\SaveOwnVariantAction;
 use App\Actions\Catalog\Data\ItemData;
 use App\Actions\Catalog\Data\VariantData;
 use App\Actions\Catalog\PublishOwnItemAction;
-use App\Actions\Catalog\SaveItemVariantAction;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\BusinessType;
+use App\Enums\ChangeOutcome;
 use App\Enums\FoodType;
 use App\Enums\ItemKind;
 use App\Livewire\Crud\Concerns\WithCrudImport;
@@ -17,6 +19,7 @@ use App\Livewire\Crud\Import\ImportRefusal;
 use App\Models\CartLine;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
+use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 use Closure;
 use RuntimeException;
 use Throwable;
@@ -33,15 +36,15 @@ use Throwable;
  *
  * A row whose slug already exists in this store updates it, so re-uploading a
  * corrected price sheet is an update rather than a unique-index failure.
- * A fresh row goes live at once, like one saved from the form; a row
- * ZooneOne has taken down stays down.
+ * Approval is the same as on the form: a new product waits for ZooneOne, and
+ * on an approved one price and stock change at once while the rest waits.
  *
  * `subcategory` is the name of an admin subcategory of the store's own
  * marketplace category (ResolvesSubcategoryName; UpsertItemAction re-checks).
  */
 trait ImportsOwnItems
 {
-    use ResolvesSubcategoryName, WithCrudImport;
+    use ItemImportSample, ResolvesSubcategoryName, WithCrudImport;
 
     /** The expected header, in order. Deliberately without seller_slug. */
     public const IMPORT_COLUMNS = [
@@ -104,12 +107,22 @@ trait ImportsOwnItems
         ];
     }
 
+    /** @var array<int, true> products this file sent for approval, by id */
+    private array $importSent = [];
+
+    protected function importedMessage(int $written): string
+    {
+        $sent = count($this->importSent);
+
+        return "{$written} ".str('row')->plural($written).' imported.'.($sent === 0 ? ''
+            : " {$sent} ".str('product')->plural($sent).($sent === 1 ? ' was' : ' were').' sent to ZooneOne for approval. Price and stock of approved products changed at once.');
+    }
+
     /** @param  list<array<string, mixed>>  $rows */
     protected function persistImportRows(array $rows): int
     {
-        $action = app(UpsertItemAction::class);
-        $publish = app(PublishOwnItemAction::class);
         $items = app(ItemRepositoryContract::class);
+        $this->importSent = [];
 
         $store = $this->store();
         $sellerId = (int) $store->id;
@@ -125,7 +138,23 @@ trait ImportsOwnItems
                     continue;
                 }
 
-                $data = ItemData::fromArray([
+                $slug = ItemData::slugFor((string) $row['name'], (string) ($row['slug'] ?? ''));
+                $existing = $items->findBySlug($sellerId, $slug);
+
+                if ($existing !== null && $existing->kind !== ItemKind::Product) {
+                    throw new RuntimeException("\"{$slug}\" is one of your services; edit it from its service screen.");
+                }
+
+                if ($existing !== null && $existing->parent_item_id !== null) {
+                    throw new RuntimeException("\"{$slug}\" is a size or variation of another product; name that product in \"Variant of\".");
+                }
+
+                // A variable product's price and stock live on its variations (point 19).
+                if ($existing !== null && $existing->isVariable()) {
+                    throw new RuntimeException("\"{$slug}\" is a variable product; change its variations on its edit screen.");
+                }
+
+                $this->importProduct($existing?->id, ItemData::fromArray([
                     // Never from the file. This is the line that makes the
                     // import safe, so it stays in one place.
                     'seller_id' => $sellerId,
@@ -135,7 +164,9 @@ trait ImportsOwnItems
                     'kind' => ItemKind::Product,
                     'category_id' => $this->subcategoryIdForName((string) $row['subcategory']),
                     'name' => $row['name'],
-                    'slug' => $row['slug'] ?? '',
+                    'slug' => $slug,
+                    // Not in the sheet, so an update keeps what the form saved.
+                    'description' => $existing?->description,
                     'sku' => $row['sku'] ?? null,
                     'unit_label' => $row['unit_label'],
                     'price_rupees' => $row['price_rupees'],
@@ -148,20 +179,7 @@ trait ImportsOwnItems
                         array_intersect_key($row, array_flip(self::EXTRA_COLUMNS)),
                         fn (mixed $cell): bool => trim((string) $cell) !== '',
                     ),
-                ]);
-
-                $existing = $items->findBySlug($sellerId, $data->slug);
-
-                if ($existing !== null && $existing->kind !== ItemKind::Product) {
-                    throw new RuntimeException("\"{$data->slug}\" is one of your services; edit it from its service screen.");
-                }
-
-                // A variable product's price and stock live on its variations (point 19).
-                if ($existing !== null && $existing->isVariable()) {
-                    throw new RuntimeException("\"{$data->slug}\" is a variable product; change its variations on its edit screen.");
-                }
-
-                $publish->handle($action->handle($data, $existing), auth()->user());
+                ]));
             } catch (Throwable $e) {
                 // Named by line, since the whole file is rolled back on one bad row.
                 throw ImportRefusal::atRow($index, $e);
@@ -171,6 +189,23 @@ trait ImportsOwnItems
         }
 
         return $written;
+    }
+
+    /** The same two ways as the form: an approved product is staged, any other is written and sent. */
+    private function importProduct(?int $id, ItemData $data): void
+    {
+        $existing = $id === null ? null : app(ProductApprovalRepositoryContract::class)->lock($id, $data->sellerId);
+
+        if ($existing?->isApprovedProduct()) {
+            $sent = app(SaveApprovedProductAction::class)->handle($existing, $data)->outcome === ChangeOutcome::Sent;
+        } else {
+            $existing = app(PublishOwnItemAction::class)->handle(app(UpsertItemAction::class)->handle($data, $existing), auth()->user());
+            $sent = $existing->isNewForApproval();
+        }
+
+        if ($sent) {
+            $this->importSent[(int) $existing->id] = true;
+        }
     }
 
     /**
@@ -200,7 +235,7 @@ trait ImportsOwnItems
         $existing = app(ItemVariantRepositoryContract::class)->findByLabel($product, (string) $row['unit_label']);
         $stock = trim((string) ($row['stock_qty'] ?? ''));
 
-        app(SaveItemVariantAction::class)->handle($product, VariantData::fromArray([
+        $saved = app(SaveOwnVariantAction::class)->handle((int) $product->id, $sellerId, VariantData::fromArray([
             'label' => $row['unit_label'],
             'price_rupees' => $row['price_rupees'],
             'sku' => $row['sku'] ?? null,
@@ -208,7 +243,11 @@ trait ImportsOwnItems
             'stock_qty' => $stock !== '' ? (int) $stock
                 : ($product->businessType() === BusinessType::Food ? '' : (int) ($existing?->stock_qty ?? 0)),
             'is_in_stock' => $this->truthy($row['is_in_stock'] ?? '1'),
-        ]), $existing);
+        ]), $existing, fromFile: true);
+
+        if ($saved?->outcome === ChangeOutcome::Sent) {
+            $this->importSent[(int) $product->id] = true;
+        }
     }
 
     /**
@@ -227,43 +266,6 @@ trait ImportsOwnItems
     {
         return $this->store()->loadMissing('category.parent')->businessType() === BusinessType::Food;
     }
-
-    /**
-     * "Download sample": a product and one more size of it as a variant row.
-     *
-     * @return list<array<string, string>>
-     */
-    private function ownItemSample(): array
-    {
-        $subcategory = $this->sampleSubcategoryName('Fruits');
-
-        if ($this->foodStore()) {
-            return [
-                ['subcategory' => $subcategory, 'name' => 'Paneer Tikka', 'slug' => 'paneer-tikka',
-                    'unit_label' => 'Half', 'price_rupees' => '180.00', 'is_in_stock' => 'yes',
-                    'purchase_rupees' => '', 'hsn_code' => '', 'max_per_order' => '5', 'food_type' => 'veg'],
-                ['name' => '', 'unit_label' => 'Full', 'price_rupees' => '320', 'is_in_stock' => 'yes',
-                    'variant_of' => 'paneer-tikka'],
-            ];
-        }
-
-        return [
-            ['subcategory' => $subcategory, 'name' => 'Alphonso Mango', 'slug' => 'alphonso-mango', 'sku' => 'MANGO-1KG',
-                'unit_label' => '1 kg', 'price_rupees' => '349.00', 'is_in_stock' => 'yes', 'stock_qty' => '40',
-                'purchase_rupees' => '280', 'hsn_code' => '0804', 'max_per_order' => '5', 'food_type' => 'veg'],
-            ['name' => '', 'sku' => 'MANGO-2KG', 'unit_label' => '2 kg', 'price_rupees' => '679', 'is_in_stock' => 'yes',
-                'stock_qty' => '20', 'variant_of' => 'alphonso-mango'],
-        ];
-    }
-
-    /** @var array<string, string> */
-    private const SAMPLE_NOTES = [
-        'subcategory' => 'Name of a subcategory of your marketplace category (ask ZooneOne to add one). Blank on a variant row.',
-        'slug' => 'An existing slug updates that product; blank makes one from the name.',
-        'variant_of' => 'Slug of one of your products (earlier rows count) to add this row as another size or pack.',
-        'hsn_code' => '4 to 8 digits, e.g. 0804 (keep the leading zero).',
-        'food_type' => 'Veg, Non-veg, Egg or Not applicable.',
-    ];
 
     private function truthy(mixed $value): bool
     {

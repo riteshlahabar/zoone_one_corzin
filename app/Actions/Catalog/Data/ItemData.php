@@ -49,7 +49,7 @@ final readonly class ItemData
             // A subcategory of the store's category; UpsertItemAction checks it.
             categoryId: (int) ($input['category_id'] ?? 0),
             name: $name,
-            slug: Str::slug($slug !== '' ? $slug : $name),
+            slug: self::slugFor($name, $slug),
             sku: self::nullIfBlank($input['sku'] ?? null),
             unitLabel: trim((string) $input['unit_label']),
             description: self::nullIfBlank($input['description'] ?? null),
@@ -58,6 +58,11 @@ final readonly class ItemData
             isInStock: (bool) ($input['is_in_stock'] ?? true),
             optional: self::optionalFrom($input),
         );
+    }
+
+    public static function slugFor(string $name, string $slug): string
+    {
+        return Str::slug(trim($slug) !== '' ? trim($slug) : trim($name));
     }
 
     /**

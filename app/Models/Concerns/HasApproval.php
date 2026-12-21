@@ -56,6 +56,27 @@ trait HasApproval
         return $this->isApprovedProduct() && $this->changeRequest?->isPending() === true;
     }
 
+    /** The status as its seller reads it: a live product may have a change waiting. */
+    public function sellerStatusLabel(): string
+    {
+        return match (true) {
+            $this->hasChangeWaiting() => $this->status->label().' · Change waiting',
+            $this->isApprovedProduct() && $this->changeRequest !== null => $this->status->label().' · Change rejected',
+            default => $this->status->label(),
+        };
+    }
+
+    /** Why ZooneOne refused the product, or its last change; null when nothing is refused. */
+    protected function rejectionReason(): Attribute
+    {
+        return Attribute::get(fn (): ?string => match (true) {
+            ! $this->needsApproval() => null,
+            $this->status === ItemStatus::Rejected => $this->status_reason,
+            $this->isApprovedProduct() && $this->changeRequest?->isPending() === false => $this->changeRequest->reason,
+            default => null,
+        });
+    }
+
     /** Column words for the approvals list and its export. */
     protected function approvalLabel(): Attribute
     {

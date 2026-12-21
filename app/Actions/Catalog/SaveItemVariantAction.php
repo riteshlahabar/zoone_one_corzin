@@ -116,7 +116,11 @@ final class SaveItemVariantAction
             throw new InvalidArgumentException('A food portion has no stock count: mark it available or unavailable.');
         }
 
-        if ($data->originalPrice !== null && $data->price->toPaise() > $data->originalPrice->toPaise()) {
+        // Prices already saved are not judged again when something else changes.
+        $samePrices = $variant !== null && $data->price->toPaise() === $variant->price_paise
+            && $data->originalPrice?->toPaise() === $variant->compare_at_price_paise;
+
+        if (! $samePrices && $data->originalPrice !== null && $data->price->toPaise() > $data->originalPrice->toPaise()) {
             throw new InvalidArgumentException('The selling price cannot be more than the original price.', self::FIELD_PRICE);
         }
 

@@ -24,7 +24,9 @@ trait BuildsItemFormConfig
             ->hint('Price already includes GST. No GSTIN on your store means no GST is charged.');
 
         $config = FormConfig::make($this->isEditing() ? 'Edit item' : 'Add item')
-            ->subtitle('Your item goes live on the storefront as soon as you save it.')
+            ->section('Approval', [
+                Field::view('approval', 'Status', 'seller-catalog::approval-notice')->fullWidth(),
+            ], null, 'fa-solid fa-circle-check')
             ->section('Basic details', [
                 ...$this->kindFields(),
                 Field::text('name', 'Item name')->required()->width(6)
@@ -90,10 +92,7 @@ trait BuildsItemFormConfig
             ->section('Product page', $this->productPageFields(),
                 'What customers read in the Description, Specifications and Delivery & Returns tabs.',
                 'fa-solid fa-file-lines')
-            ->section('Status', [
-                Field::view('status', 'Status', 'seller-catalog::review-field'),
-            ], null, 'fa-solid fa-circle-check')
-            ->submitLabel($this->isEditing() ? 'Save item' : 'Create item')
+            ->submitLabel($this->isEditing() ? 'Save item' : 'Send for approval')
             ->cancelRoute('seller.item.index');
 
         // Variations (or older sizes and packs), once the product exists.

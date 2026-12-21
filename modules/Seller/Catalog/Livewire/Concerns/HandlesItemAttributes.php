@@ -103,9 +103,10 @@ trait HandlesItemAttributes
         ];
     }
 
-    private function loadAttributes(Item $item): void
+    /** @param  array<int, mixed>|null  $proposed  a change's own values, when it has any */
+    private function loadAttributes(Item $item, ?array $proposed = null): void
     {
-        $this->attrs = app(SaveItemAttributeValuesAction::class)->formValues($item);
+        $this->attrs = $proposed ?? app(SaveItemAttributeValuesAction::class)->formValues($item);
         $this->prepareMultiSelects($this->attributeDefinitions());
     }
 

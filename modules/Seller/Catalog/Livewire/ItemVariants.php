@@ -4,21 +4,23 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Catalog\Livewire;
 
+use App\Actions\Catalog\Approval\RemoveOwnVariantAction;
+use App\Actions\Catalog\Approval\SaveOwnVariantAction;
 use App\Actions\Catalog\Data\VariantData;
-use App\Actions\Catalog\DeleteItemVariantAction;
 use App\Actions\Catalog\SaveItemAttributeValuesAction;
 use App\Actions\Catalog\SaveItemVariantAction;
 use App\Enums\BusinessType;
+use App\Enums\ItemKind;
 use App\Exceptions\DeleteBlockedException;
 use App\Models\CatalogAttribute;
 use App\Models\Item;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Modules\Seller\Catalog\Livewire\Concerns\EditsWaitingVariants;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesVariant;
 use Modules\Seller\Shell\CurrentStore;
@@ -28,9 +30,13 @@ use Modules\Seller\Shell\CurrentStore;
  * are combinations of its subcategory's variation attributes, each with its
  * own original price, selling price, stock, SKU and optional photos, the
  * first being its cover (HandlesItemPhotos). A Simple product's older size or pack variants keep working as before.
+ *
+ * On an approved product only a price or stock change, or removing a
+ * variation, reaches customers at once (SaveOwnVariantAction).
  */
 final class ItemVariants extends Component
 {
+    use EditsWaitingVariants;
     use HandlesItemPhotos;
     use ValidatesVariant;
 
@@ -57,13 +63,19 @@ final class ItemVariants extends Component
 
     public function render(): View
     {
-        $product = $this->productOrFail();
+        $live = $this->productOrFail();
+        $product = $this->asProposed($live);
+        $change = $this->proposal($live);
 
         return view('seller-catalog::variants', [
             'product' => $product,
             'food' => $product->businessType() === BusinessType::Food,
             'variants' => $product->variants()->with(['attributeValues.option', 'images'])->get(),
             'axes' => $this->variationAttributes($product),
+            'approved' => $live->isApprovedProduct(),
+            'changedIds' => array_keys($change->variants),
+            'waiting' => $change->newVariants,
+            'refused' => $change->isEmpty() === false && ! $live->hasChangeWaiting(),
         ]);
     }
 
@@ -83,17 +95,7 @@ final class ItemVariants extends Component
 
         $this->resetVariant();
         $this->editingId = (int) $variant->id;
-        $this->variant = [
-            'label' => $variant->unit_label,
-            'options' => $variant->attributeValues()->pluck('attribute_option_id', 'attribute_id')
-                ->map(fn ($id) => (string) $id)->all(),
-            'compare_at_rupees' => $variant->originalPrice()?->toRupees() ?? '',
-            'price_rupees' => $variant->price()->toRupees(),
-            'sku' => $variant->sku ?? '',
-            'stock_qty' => $variant->stock_qty === null ? '' : (string) $variant->stock_qty,
-            'is_in_stock' => (bool) $variant->is_in_stock,
-        ];
-        $this->loadPhotos($variant);
+        $this->fillFromSaved($variant);
         $this->showForm = true;
     }
 
@@ -105,7 +107,7 @@ final class ItemVariants extends Component
     public function save(): void
     {
         $this->resetValidation();
-        $product = $this->productOrFail();
+        $product = $this->asProposed($this->productOrFail());
         $existing = $this->editingId === null ? null : $this->ownVariant($this->editingId);
 
         // Removed in another tab since it was opened.
@@ -131,15 +133,14 @@ final class ItemVariants extends Component
 
         try {
             // All or nothing: a refused photo leaves no variation behind.
-            $saved = DB::transaction(function () use ($product, $existing): Item {
-                $saved = app(SaveItemVariantAction::class)->handle($product, VariantData::fromArray($this->variant), $existing);
-
-                if ($product->isVariable()) {
-                    $this->persistPhotos($saved);
-                }
-
-                return $saved;
-            });
+            $result = app(SaveOwnVariantAction::class)->handle(
+                productId: $this->itemId,
+                sellerId: $this->storeId(),
+                data: VariantData::fromArray($this->variant),
+                variant: $existing,
+                key: $this->editingKey,
+                photos: $product->isVariable() ? $this->orderedPhotos() : null,
+            );
         } catch (InvalidArgumentException $e) {
             $this->addError(match ($e->getCode()) {
                 SaveItemVariantAction::FIELD_SKU => 'variant.sku',
@@ -150,8 +151,14 @@ final class ItemVariants extends Component
             return;
         }
 
-        $this->notice('success', 'Variation "'.$saved->unit_label.'" saved.');
+        $this->notice('success', match (true) {
+            $result !== null && $existing !== null => $result->message((string) $existing->unit_label),
+            $result !== null => 'New variation sent to ZooneOne for approval. Customers see it once it is approved.',
+            $product->isNewForApproval() => 'Variation saved. ZooneOne approves it together with the product.',
+            default => 'Variation saved. Save the item above to send the product for approval.',
+        });
         $this->resetVariant();
+        $this->dispatch('item-change-saved');
     }
 
     public function delete(int $id): void
@@ -163,7 +170,8 @@ final class ItemVariants extends Component
         }
 
         try {
-            app(DeleteItemVariantAction::class)->handle($variant);
+            app(RemoveOwnVariantAction::class)->saved($variant);
+            $this->dispatch('item-change-saved');
             $this->notice('success', 'Variation "'.$variant->unit_label.'" removed.');
         } catch (DeleteBlockedException) {
             $this->notice('danger', 'Variation "'.$variant->unit_label.'" has been ordered, so it stays in your order history. Switch it out of stock instead.');
@@ -212,6 +220,7 @@ final class ItemVariants extends Component
     {
         $this->variant = ['label' => '', 'options' => [], 'compare_at_rupees' => '', 'price_rupees' => '', 'sku' => '', 'stock_qty' => '', 'is_in_stock' => true];
         $this->editingId = null;
+        $this->editingKey = null;
         $this->showForm = false;
         $this->resetPhotos();
         $this->resetValidation();
@@ -228,7 +237,7 @@ final class ItemVariants extends Component
     {
         $item = app(ItemRepositoryContract::class)->findForSeller($id, $this->storeId());
 
-        return $item !== null && $item->parent_item_id === null ? $item : null;
+        return $item !== null && $item->parent_item_id === null && $item->kind === ItemKind::Product ? $item : null;
     }
 
     private function productOrFail(): Item

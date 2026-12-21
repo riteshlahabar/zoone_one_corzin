@@ -84,7 +84,7 @@ final class StockBoard extends OwnCatalogTable
             ->defaultSort('name')
             ->perPage(25)
             ->searchPlaceholder('Item name…')
-            ->emptyMessage('Nothing on sale yet. Add an item and it appears here as soon as you save it.')
+            ->emptyMessage('Nothing on sale yet. Add an item and it appears here once ZooneOne approves it.')
             ->exportAs('my-stock');
     }
 

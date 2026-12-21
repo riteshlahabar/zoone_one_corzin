@@ -26,6 +26,11 @@
             <div class="alert alert-light-{{ $flash['type'] }} py-2">{{ $flash['text'] }}</div>
         @endif
 
+        @if ($approved)
+            <p class="f-light f-12">Customers already see this product. A new variation, or a change to the options, SKU or photos of one, goes to ZooneOne for approval.
+                Price, stock and removing a variation change at once.</p>
+        @endif
+
         @if ($variable && $axes->isEmpty())
             <div class="alert alert-light-warning py-2">This subcategory has no variation options yet. Please contact ZooneOne.</div>
         @endif
@@ -77,7 +82,12 @@
                                     @endif
                                 </td>
                             @endif
-                            <td>{{ $row->unit_label }}</td>
+                            <td>
+                                {{ $row->unit_label }}
+                                @if (in_array((int) $row->id, $changedIds, true))
+                                    <span class="badge badge-light-{{ $refused ? 'danger' : 'warning' }} ms-1">{{ $refused ? 'Change rejected' : 'Change waiting' }}</span>
+                                @endif
+                            </td>
                             <td class="text-end">{{ $row->originalPrice()?->format() ?? '—' }}</td>
                             <td class="text-end">
                                 {{ $row->price()->format() }}
@@ -88,8 +98,9 @@
                                 <td class="text-end">{{ $row->stock_qty ?? '—' }}</td>
                             @endunless
                             <td class="text-center">
-                                <span class="badge badge-light-{{ $row->isSellable() ? 'success' : 'warning' }}">
-                                    {{ $row->isSellable() ? 'Yes' : ($row->isSoldOut() ? 'Sold out' : 'No') }}</span>
+                                @php($inStock = $row->is_in_stock && ! $row->isSoldOut() && ! $row->is_stock_blocked)
+                                <span class="badge badge-light-{{ $inStock ? 'success' : 'warning' }}">
+                                    {{ $inStock ? 'Yes' : ($row->isSoldOut() ? 'Sold out' : 'No') }}</span>
                             </td>
                             <td class="text-end text-nowrap">
                                 <button type="button" class="btn btn-sm btn-outline-primary"
@@ -100,10 +111,13 @@
                             </td>
                         </tr>
                     @empty
-                        @if ($variable)
+                        @if ($variable && $waiting === [])
                             <tr><td colspan="{{ $food ? 6 : 8 }}" class="text-center f-light">No variations yet. Customers can buy this product once it has one.</td></tr>
                         @endif
                     @endforelse
+                    @foreach ($waiting as $entry)
+                        @include('seller-catalog::waiting-variant-row', ['entry' => $entry])
+                    @endforeach
                 </tbody>
             </table>
         </div>
@@ -114,7 +128,7 @@
 
         @if ($showForm)
             <div class="border rounded p-3 mt-3">
-                <h6 class="f-w-600 mb-3">{{ $editingId ? 'Edit variation' : 'New variation' }}</h6>
+                <h6 class="f-w-600 mb-3">{{ $editingId || $editingKey ? 'Edit variation' : 'New variation' }}</h6>
                 @error('variant.options')<div class="alert alert-light-danger py-2">{{ $message }}</div>@enderror
                 <div class="row g-3">
                     @if ($variable)
