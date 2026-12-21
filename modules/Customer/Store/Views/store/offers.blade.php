@@ -22,7 +22,7 @@
                     @php($inCart = $cartCoupon?->id === $offer->id)
                     @php($isChosen = $chosen?->id === $offer->id)
                     <article class="shopoffer {{ $isChosen || $inCart ? 'chosen' : '' }}" wire:key="offer-{{ $offer->id }}">
-                        <img src="{{ $P::image($offer, $store) }}" alt="" loading="lazy">
+                        <img src="{{ $P::cardImage($offer, $store) }}" alt="" loading="lazy">
                         <div class="offertext">
                             <span class="offerbadge">{{ $P::badge($offer) }}</span>
                             <h4>{{ $offer->title }}</h4>

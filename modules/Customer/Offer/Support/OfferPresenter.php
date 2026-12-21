@@ -32,9 +32,11 @@ final class OfferPresenter
     }
 
     /** The same picture for a card: the small copy when there is one. */
-    public static function cardImage(Coupon $coupon): string
+    public static function cardImage(Coupon $coupon, ?Seller $store = null): string
     {
-        return $coupon->smallImageUrl() ?? $coupon->seller?->smallCoverUrl() ?? asset('assets/customer/placeholder.svg');
+        $store ??= $coupon->seller;
+
+        return $coupon->smallImageUrl() ?? $store?->smallCoverUrl() ?? asset('assets/customer/placeholder.svg');
     }
 
     /** "30% OFF" / "₹100 OFF". */
