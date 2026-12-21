@@ -147,7 +147,6 @@
     <style>
         #serviceDetail{--soft:#f7f6fc}
         #serviceDetail .monogram{display:grid;place-items:center;background:#f0eaff;color:var(--purple);font-weight:900;font-size:20px}
-        #serviceDetail .slot[disabled]{opacity:.45;cursor:not-allowed;text-decoration:line-through}
         #serviceDetail .package.chosen{border-color:var(--purple);background:#faf8ff}
         #serviceDetail .package del{color:var(--muted);font-size:12px;margin-left:6px}
         #serviceDetail .notice{font-size:12px;margin:8px 0 0}

@@ -138,10 +138,7 @@ final class ManageBooking extends Component
 
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->newDate) === 1) {
             $day = CarbonImmutable::createFromFormat('Y-m-d', $this->newDate, IstDate::TIMEZONE)->startOfDay();
-            $slots = array_values(array_filter(
-                $calendar->slotsOn((int) $booking->seller_id, $day, (int) $booking->duration_max_minutes, (int) $booking->id),
-                fn (array $slot): bool => $slot['available'],
-            ));
+            $slots = $calendar->freeSlotsOn((int) $booking->seller_id, $day, (int) $booking->duration_max_minutes, (int) $booking->id);
         }
 
         return view('customer::service.manage-booking', [

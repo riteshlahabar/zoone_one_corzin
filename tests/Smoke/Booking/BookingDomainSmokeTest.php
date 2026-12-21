@@ -92,16 +92,15 @@ final class BookingDomainSmokeTest extends TestCase
         $this->place($at);
     }
 
-    public function test_slots_show_taken_after_a_booking(): void
+    public function test_a_slot_is_no_longer_offered_after_a_booking(): void
     {
         $at = $this->tomorrowAt('13:00');
         $this->place($at);
 
-        $slots = app(SlotCalendar::class)->slotsOn($this->store->id, $at->setTimezone(IstDate::TIMEZONE), 180);
-        $byTime = collect($slots)->keyBy('time');
+        $slots = app(SlotCalendar::class)->freeSlotsOn($this->store->id, $at->setTimezone(IstDate::TIMEZONE), 180);
 
-        $this->assertFalse($byTime['13:00']['available']);
-        $this->assertTrue($byTime['17:00']['available']);
+        $this->assertNotContains('13:00', array_column($slots, 'time'));
+        $this->assertContains('17:00', array_column($slots, 'time'));
     }
 
     public function test_the_provider_drives_the_status_and_the_customer_cannot(): void

@@ -25,12 +25,13 @@ final class ApproveRescheduleAction
 
     public function handle(Booking $booking): Booking
     {
-        if (! $booking->hasPendingReschedule()) {
-            throw new BookingBlockedException('There is no reschedule request to approve.');
-        }
-
         DB::transaction(function () use ($booking): void {
             DB::table('sellers')->where('id', $booking->seller_id)->lockForUpdate()->first();
+
+            // Read again under the lock: it may have been cancelled or asked anew since.
+            if (! $booking->refresh()->hasPendingReschedule() || ! $booking->status->holdsSlot()) {
+                throw new BookingBlockedException('There is no reschedule request to approve.');
+            }
 
             $startsAt = StoredTime::of($booking->reschedule_starts_at);
             $max = (int) $booking->duration_max_minutes;

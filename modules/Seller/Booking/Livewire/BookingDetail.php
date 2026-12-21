@@ -9,9 +9,10 @@ use App\Actions\Booking\CompleteBookingAction;
 use App\Actions\Booking\ConfirmBookingAction;
 use App\Actions\Booking\DeclineBookingAction;
 use App\Actions\Booking\DeclineRescheduleAction;
-use App\Actions\Booking\ProposeBookingChangeAction;
 use App\Actions\Booking\StartBookingAction;
 use App\Booking\BookingPaymentPosition;
+use App\Booking\SlotCalendar;
+use App\Booking\StoredTime;
 use App\Enums\BookingActor;
 use App\Enums\BookingStatus;
 use App\Exceptions\BookingBlockedException;
@@ -20,8 +21,6 @@ use App\Models\Booking;
 use App\Repositories\Contracts\BookingRepositoryContract;
 use App\StateMachine\BookingStateMachine;
 use App\Support\IstDate;
-use App\Support\Money;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -38,6 +37,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 final class BookingDetail extends Component
 {
     use Concerns\CancelsAsProvider;
+    use Concerns\ProposesChange;
 
     public int $bookingId;
 
@@ -46,13 +46,6 @@ final class BookingDetail extends Component
     public string $reason = '';
 
     public string $rescheduleNote = '';
-
-    /** Another time, a revised price or a quotation for the customer to accept (decision #56). */
-    public string $proposedAt = '';
-
-    public string $proposedPrice = '';
-
-    public string $proposalNote = '';
 
     public function mount(int $id): void
     {
@@ -101,37 +94,6 @@ final class BookingDetail extends Component
         $this->redirectRoute('seller.booking.show', ['id' => $this->bookingId], navigate: true);
     }
 
-    public function propose(ProposeBookingChangeAction $propose): void
-    {
-        $this->validate([
-            'proposedAt' => ['nullable', 'date'],
-            'proposedPrice' => ['nullable', 'numeric', 'min:1', 'max:42949672'],
-            'proposalNote' => ['nullable', 'string', 'max:500'],
-        ], [
-            'proposedAt.date' => 'Pick a valid date and time.',
-            'proposedPrice.numeric' => 'The price must be a number, such as 1499.',
-            'proposedPrice.min' => 'Enter a price of at least ₹1.',
-            'proposalNote.max' => 'Keep the note under 500 characters.',
-        ]);
-
-        try {
-            $propose->handle(
-                $this->booking(),
-                $this->proposedAt === '' ? null : CarbonImmutable::parse($this->proposedAt, IstDate::TIMEZONE),
-                $this->proposedPrice === '' ? null : Money::fromRupees($this->proposedPrice),
-                $this->proposalNote,
-            );
-        } catch (BookingBlockedException $e) {
-            $this->addError(in_array($e->field, ['proposed_price'], true) ? 'proposedPrice' : 'proposedAt', $e->getMessage());
-
-            return;
-        }
-
-        $this->reset('proposedAt', 'proposedPrice', 'proposalNote');
-        session()->flash('success', 'Sent to the customer. The booking is confirmed once they accept.');
-        $this->redirectRoute('seller.booking.show', ['id' => $this->bookingId], navigate: true);
-    }
-
     public function cancelDecline(): void
     {
         $this->reset('declining', 'reason');
@@ -159,7 +121,7 @@ final class BookingDetail extends Component
         }
     }
 
-    public function render(): View
+    public function render(SlotCalendar $calendar): View
     {
         $booking = $this->booking();
 
@@ -168,6 +130,15 @@ final class BookingDetail extends Component
             'payment' => BookingPaymentPosition::of($booking),
             'moves' => $this->moves($booking),
             'canCancel' => $this->providerMayCancel($booking),
+            'timeSlots' => $this->proposableSlots($booking),
+            'minDate' => IstDate::forInput(IstDate::today()),
+            'maxDate' => IstDate::forInput(IstDate::today()->addDays(SlotCalendar::HORIZON_DAYS)),
+            'askedTimeIsFree' => $booking->hasPendingReschedule() && $calendar->isFree(
+                (int) $booking->seller_id,
+                StoredTime::of($booking->reschedule_starts_at),
+                (int) $booking->duration_max_minutes,
+                (int) $booking->id,
+            ),
         ])->layoutData([
             'pageTitle' => $booking->reference,
             'breadcrumbs' => [['label' => 'Bookings', 'route' => 'seller.booking.index'], ['label' => $booking->reference]],
