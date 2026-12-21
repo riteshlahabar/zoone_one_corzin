@@ -17,7 +17,7 @@ use App\Support\Money;
 use Illuminate\Support\Collection;
 
 /**
- * The dashboard's "Payments and refunds waiting for you": what is pending now,
+ * The dashboard's "Payment and Refunds": what is pending now,
  * whatever period is chosen. Display only — each figure links to the screen
  * where the admin already pays, decides or refunds.
  */
