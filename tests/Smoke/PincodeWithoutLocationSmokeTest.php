@@ -87,7 +87,7 @@ final class PincodeWithoutLocationSmokeTest extends TestCase
 
     public function test_places_lists_the_stores_of_an_unplaced_pincode_by_name(): void
     {
-        $page = app(NearbyPlaceRepositoryContract::class)->page(['pincode' => self::NEW, 'sort' => 'nearest'], 10, 1);
+        $page = app(NearbyPlaceRepositoryContract::class)->page(['pincode' => self::NEW, 'sort' => 'nearest'], 10, 1)->rows;
 
         $this->assertSame([$this->store->id], $page->getCollection()->map(fn ($p) => $p->store->id)->all());
         $this->assertNull($page->getCollection()->first()->distanceKm);

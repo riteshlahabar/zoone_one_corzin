@@ -12,8 +12,8 @@ use Illuminate\Database\Eloquent\Builder;
  * everything in the pincode itself, plus everything within `$km` of its
  * centre. A pincode with no map location is matched exactly, with no distance.
  *
- * Two steps, so no raw SQL is needed: narrow() filters in SQL with a square,
- * covers() trims its corners in PHP.
+ * narrow() filters in SQL with a square, covers() trims its corners in PHP.
+ * nearestFirst() orders in SQL, so a query can stop after the nearest few.
  */
 final class AroundPincode
 {
@@ -33,6 +33,32 @@ final class AroundPincode
                 $near->orWhere(fn (Builder $box) => $box->withinBox((float) $this->centre->lat, (float) $this->centre->lng, $this->km));
             }
         });
+    }
+
+    /** Whether the pincode has a map location to measure from. */
+    public function isMeasured(): bool
+    {
+        return $this->centre !== null;
+    }
+
+    /**
+     * rank() for SQL, near enough to pick which rows to load: the pincode's
+     * own, then the nearest on a flat map, then rows without a pin. Sort the
+     * loaded rows by rank().
+     */
+    public function nearestFirst(Builder $query): Builder
+    {
+        $query->reorder()->orderByRaw('case when pincode = ? then 0 when lat is null or lng is null then 2 else 1 end', [$this->pincode]);
+
+        if ($this->centre !== null) {
+            $lat = (float) $this->centre->lat;
+            $lng = (float) $this->centre->lng;
+
+            // A degree of longitude shrinks with cos(latitude).
+            $query->orderByRaw('(lat - ?) * (lat - ?) + (lng - ?) * (lng - ?) * ?', [$lat, $lat, $lng, $lng, cos(deg2rad($lat)) ** 2]);
+        }
+
+        return $query->orderBy('id');
     }
 
     /** From the pincode's centre to a pin; null when either has no location. */

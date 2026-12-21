@@ -7,8 +7,8 @@
     approved-store listing (place.nearby-stores). Google only draws the map. Page CSS is in
     place.nearby-styles and place.nearby-list-styles, scoped to #nearbyPlaces.
 
-    Expects: $type (property), $tabs (categories), $radii, $locationLabel, plus the
-    partial's own data.
+    Expects: $type (property), $tabs (categories), $radii, $km, $measured, $centre,
+    $found (NearbyPage), $locationLabel, plus the partial's own data.
 --}}
 <main id="nearbyPlaces" class="wrap">
     <div class="breadcrumb">
@@ -41,11 +41,11 @@
     <div class="location-strip">
         @if ($locationLabel !== null)
             <span>&#8982; Exploring around <b>pincode {{ $locationLabel }}</b></span>
-            @if (! $measured)
+            @if (! $measured && $found->reach === \App\Places\NearbyReach::Near)
                 <small>We can't measure distance from this pincode yet, so only places in it are listed.</small>
             @endif
         @else
-            <span>&#8982; <b>Choose your location</b> to see places around you and how far each one is.</span>
+            <span>&#8982; <b>Choose your location</b> to see the nearest places first and how far each one is.</span>
         @endif
         <span class="loc-actions">
             <button type="button" class="loc-btn" onclick="window.zoUseMyLocation(this)">Use my current location</button>

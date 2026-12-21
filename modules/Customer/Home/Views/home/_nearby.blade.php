@@ -1,8 +1,8 @@
 {{--
     The nearby explorer. The map shows our own places and stores around the
-    chosen pincode (Storefront::nearbyMap). Each row is a category with a place
-    or store there; its Explore opens /places?type=<slug>, which asks for a
-    location when none is set. Without any, the rows open All and the stores.
+    chosen pincode, else the nearest, or all without one (Storefront::nearbyMap).
+    Each row is a category with a place or store; its Explore opens
+    /places?type=<slug>. Without any, the rows open All and the stores.
 --}}
 @push('styles')
     <style>
@@ -45,7 +45,7 @@
             $places[] = [
                 'image' => \App\Support\CategoryImageUrl::small($category->image_path),
                 'title' => $category->name,
-                'text' => $locationLabel === null ? 'Choose your location to see what is close' : 'Places and stores around you',
+                'text' => 'See its places and stores',
                 'type' => $category->slug,
             ];
         }
@@ -71,9 +71,11 @@
                 <x-map.google :pins="$nearbyMap['pins']" :centre="$nearbyMap['centre']" label="Map of places near you" />
                 <div class="map-reference-note">
                     @if ($locationLabel === null)
-                        Share your location or choose a pincode in the header, then explore a row.
+                        Explore any row now, or set your location in the header to see the nearest first.
                     @elseif ($nearbyMap['pins'] === [])
-                        No places added yet around {{ $nearbyMap['label'] }}.
+                        No places on the map yet.
+                    @elseif ($nearbyMap['note'] !== null)
+                        {{ $nearbyMap['note'] }}
                     @else
                         {{ count($nearbyMap['pins']) }} {{ \Illuminate\Support\Str::plural('place', count($nearbyMap['pins'])) }} around {{ $nearbyMap['label'] }}
                     @endif

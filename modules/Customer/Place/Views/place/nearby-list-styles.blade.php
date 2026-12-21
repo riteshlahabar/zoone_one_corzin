@@ -43,7 +43,8 @@
         #nearbyPlaces .public-place .place-actions{display:flex;gap:7px;margin-top:12px}
         #nearbyPlaces .public-place .place-actions a{border:1px solid #e4def2;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800;color:var(--purple);background:var(--white)}
         #nearbyPlaces .public-place .place-actions .directions{background:#f0eaff;border-color:#f0eaff}
-        #nearbyPlaces .empty-actions{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+        #nearbyPlaces .reach-note{margin:14px 0 0;padding:11px 14px;border-radius:12px;background:var(--orange-soft);color:var(--navy);font-size:12.5px;line-height:1.5}
+        #nearbyPlaces .results>.empty{margin-top:14px}
 
         @media(max-width:720px){
             #nearbyPlaces .types{gap:9px}

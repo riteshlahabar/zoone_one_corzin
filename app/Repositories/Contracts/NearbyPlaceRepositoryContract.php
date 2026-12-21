@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Repositories\Contracts;
 
 use App\Models\Seller;
+use App\Places\NearbyPage;
 use App\Serviceability\AroundPincode;
 use App\Support\NearbyPlace;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 
 /**
@@ -30,27 +31,54 @@ interface NearbyPlaceRepositoryContract
      * One page of places.
      *
      * With a pincode: the stores serving it that are in it or within
-     * `within_km` of it (see AroundPincode). Without one: every approved
-     * store by name, with no distance — an unfiltered list is a better
-     * answer than an empty one.
+     * `within_km` of it (see AroundPincode); when there are none, the nearest
+     * further away, serving it or not. Without one, or when one that cannot be
+     * measured has none: every approved store by name, with no distance — an
+     * unfiltered list is a better answer than an empty one.
      *
      * @param  array{pincode?: ?string, search?: string, business_type?: string, within_km?: int, open_now?: bool, sort?: string}  $filters
-     * @return LengthAwarePaginator<int, NearbyPlace>
+     * @return NearbyPage<NearbyPlace>
      */
-    public function page(array $filters, int $perPage, int $page): LengthAwarePaginator;
+    public function page(array $filters, int $perPage, int $page): NearbyPage;
 
     /**
      * Approved stores that serve a pincode and are near it, unsorted, each
-     * with its further categories. `category_id` is a marketplace category the
-     * store sells in, main or further.
+     * with its further categories: the nearest, at most one more than
+     * NearbyPage::CAP. `category_id` is a marketplace category the store sells
+     * in, main or further.
      *
      * @param  array{search?: string, business_type?: string, open_now?: bool, category_id?: ?int}  $filters
      * @return Collection<int, NearbyPlace>
      */
     public function around(AroundPincode $around, array $filters = []): Collection;
 
-    /** @return list<int> the marketplace categories of those stores, or of every approved store */
-    public function categoryIds(?AroundPincode $around): array;
+    /**
+     * As around(), however far away they are and whether or not they serve
+     * the pincode: a store that does not can still be visited.
+     *
+     * @param  array{search?: string, business_type?: string, open_now?: bool, category_id?: ?int}  $filters
+     * @return Collection<int, NearbyPlace>
+     */
+    public function nearest(AroundPincode $around, array $filters = []): Collection;
+
+    /**
+     * id, name and is_store (1) of every approved store, unordered, for a
+     * union with the places' names().
+     *
+     * @param  array{search?: string, open_now?: bool, category_id?: ?int}  $filters
+     */
+    public function names(array $filters): QueryBuilder;
+
+    /**
+     * The approved stores of the given ids, unsorted, without a distance.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, NearbyPlace>
+     */
+    public function byIds(array $ids): Collection;
+
+    /** @return list<int> the marketplace categories, main and further, of every approved store */
+    public function categoryIds(): array;
 
     /** One place for `/places/{id}`, measured from the pincode when it can be. */
     public function find(int $sellerId, ?string $pincode): ?NearbyPlace;

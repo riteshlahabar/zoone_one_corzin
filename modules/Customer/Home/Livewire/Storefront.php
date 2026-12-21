@@ -12,6 +12,8 @@ use Illuminate\Database\QueryException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Modules\Customer\Home\Livewire\Concerns\BuildsStorefrontCards;
+use Modules\Customer\Place\Livewire\NearbyPlaces;
+use Modules\Customer\Place\Support\NearbyNote;
 use Modules\Customer\Place\Support\PlacePins;
 use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
 
@@ -68,31 +70,34 @@ final class Storefront extends Component
     }
 
     /**
-     * The nearby map: the admin's places and approved stores around the chosen
-     * pincode, by the same rule as `/places`. Display only — no listing filters
+     * The nearby map: the admin's places and approved stores of the All tab of
+     * `/places`, by the same rule: around the chosen pincode, else the nearest
+     * further away, or all of them without one. Display only — no listing filters
      * on it, so the no-coordinate rule above holds. The rows beside it are the
      * categories `/places` has a tab for.
      *
-     * @return array{categories: iterable<Category>, pins: list<array<string, mixed>>, centre: ?array{lat: float, lng: float}, label: ?string}
+     * @return array{categories: iterable<Category>, pins: list<array<string, mixed>>, centre: ?array{lat: float, lng: float}, label: ?string, note: ?string}
      */
     private function nearbyMap(): array
     {
         $location = app(CustomerLocation::class);
 
         try {
-            $entries = app(NearbyListing::class)->near($location->pincode());
-            $categories = app(NearbyListing::class)->categories($location->pincode())->take(self::NEARBY_ROWS);
+            $found = app(NearbyListing::class)->look($location->pincode(), NearbyPlaces::PER_PAGE);
+            $categories = app(NearbyListing::class)->categories()->take(self::NEARBY_ROWS);
         } catch (QueryException $e) {
             // The places table is not migrated yet: the rest of the home page still works.
             report($e);
-            $entries = $categories = [];
+            $found = null;
+            $categories = [];
         }
 
         return [
             'categories' => $categories,
-            'pins' => PlacePins::forEntries($entries),
+            'pins' => PlacePins::forEntries($found?->onMap ?? []),
             'centre' => PlacePins::centre($location->point()),
             'label' => $location->label(),
+            'note' => $found === null ? null : NearbyNote::for($found, $location->pincode(), NearbyListing::DEFAULT_KM),
         ];
     }
 }

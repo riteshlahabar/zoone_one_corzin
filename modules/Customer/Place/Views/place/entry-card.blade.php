@@ -18,9 +18,9 @@
         <div class="place-type">{{ $entry->categoryLabel }}</div>
         <div class="place-meta">
             @if ($entry->distanceLabel() !== null)
-                <span>{{ $entry->distanceLabel() }} away</span>
+                <span>{{ $entry->distanceLabel() }} away &bull;</span>
             @endif
-            <span>&bull; {{ $entry->city }} {{ $entry->pincode }}</span>
+            <span>{{ $entry->city }} {{ $entry->pincode }}</span>
             @if ($entry->isStore)
                 <span>&bull; {{ \App\Support\BusinessName::current() }} store</span>
             @endif

@@ -14,7 +14,7 @@
         </section>
 
         <style>
-            .coverage-notice{background:var(--purple-soft);border-bottom:1px solid var(--line)}
+            .coverage-notice{padding:0;background:var(--purple-soft);border-bottom:1px solid var(--line)}
             .coverage-notice__inner{max-width:1280px;margin:auto;padding-left:28px;padding-right:28px;display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
             .coverage-notice__icon{width:32px;height:32px;border-radius:10px;background:var(--white);color:var(--purple);display:grid;place-items:center;font-size:17px}
             .coverage-notice__text{margin:0;flex:1;min-width:200px;color:var(--ink);font-size:15px}

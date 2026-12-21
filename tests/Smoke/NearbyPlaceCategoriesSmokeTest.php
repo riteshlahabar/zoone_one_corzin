@@ -53,11 +53,11 @@ final class NearbyPlaceCategoriesSmokeTest extends TestCase
         app(CustomerLocation::class)->set(self::PINCODE);
     }
 
-    public function test_only_categories_with_something_near_have_a_tab_in_category_order(): void
+    public function test_only_categories_with_something_have_a_tab_in_category_order(): void
     {
         $this->category('Empty Shelf', 'product', null, 1);
 
-        $names = app(NearbyListing::class)->categories(self::PINCODE)->pluck('name')->all();
+        $names = app(NearbyListing::class)->categories()->pluck('name')->all();
 
         $this->assertSame([$this->marketplaceCategory->name, 'Hospitals'], $names);
         $this->get(route('customer.places'))->assertOk()->assertSee("selectType('hospitals')", false)->assertDontSee('Empty Shelf');

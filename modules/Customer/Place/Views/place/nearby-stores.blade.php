@@ -3,7 +3,8 @@
     NearbyPlaceRepository. The map shows this page's stores; each card's
     Directions opens Google Maps.
 
-    Expects: $places, $pins, $centre, $measured, $verticals, $radii, $sortOptions, $locationLabel
+    Expects: $found (NearbyPage of NearbyPlace), $filtered, $pins, $centre, $measured,
+    $verticals, $radii, $km, $sortOptions, $locationLabel
 --}}
 <div class="categories">
     <button type="button" class="cat {{ $businessType === '' ? 'active' : '' }}"
@@ -24,57 +25,36 @@
 
     <div class="results">
         <div class="toolbar">
-            <div class="field" data-field="withinKm">
-                <label class="sr-only" for="placeRadius">Distance</label>
-                <select id="placeRadius" wire:model.live="withinKm" @disabled($locationLabel === null)>
-                    @foreach ($radii as $km)
-                        <option value="{{ $km }}">Within {{ $km }} km</option>
-                    @endforeach
-                </select>
-                @error('withinKm')
-                    <span class="field-error">{{ $message }}</span>
-                @enderror
-            </div>
+            @include('customer::place.radius-field')
             <label class="check" data-field="openNow">
                 <input type="checkbox" wire:model.live="openNow"> Open now
             </label>
-            <div class="field" data-field="sort">
-                <label class="sr-only" for="placeSort">Sort places</label>
-                <select id="placeSort" wire:model.live="sort">
-                    @foreach ($sortOptions as $key => $label)
-                        <option value="{{ $key }}">Sort: {{ $label }}</option>
-                    @endforeach
-                </select>
-                @error('sort')
-                    <span class="field-error">{{ $message }}</span>
-                @enderror
-            </div>
+            {{-- A list by name has no distance to sort. --}}
+            @if (in_array($found->reach, [\App\Places\NearbyReach::Near, \App\Places\NearbyReach::Further], true))
+                <div class="field" data-field="sort">
+                    <label class="sr-only" for="placeSort">Sort places</label>
+                    <select id="placeSort" wire:model.live="sort">
+                        @foreach ($sortOptions as $key => $label)
+                            <option value="{{ $key }}">Sort: {{ $label }}</option>
+                        @endforeach
+                    </select>
+                    @error('sort')
+                        <span class="field-error">{{ $message }}</span>
+                    @enderror
+                </div>
+            @endif
             <button type="button" class="clear" wire:click="clearFilters">Clear filters</button>
         </div>
 
-        <p class="count">{{ $places->total() }} {{ \Illuminate\Support\Str::plural('store', $places->total()) }}
-            found{{ $search === '' ? '' : ' for “'.$search.'”' }}.</p>
+        @include('customer::place.results-summary', ['noun' => 'store', 'nothing' => 'stores'])
 
-        @if ($places->isEmpty())
-            <div class="empty">
-                @if ($locationLabel !== null)
-                    <b>No stores listed near pincode {{ $locationLabel }}</b>
-                    Try a wider distance, another category, or &ldquo;Show everywhere&rdquo; in the
-                    location box.
-                @else
-                    <b>No stores match your filters</b>
-                    Try a different search, or clear some filters.
-                @endif
-            </div>
-        @else
-            <div class="places">
-                @foreach ($places as $place)
-                    @include('customer::place.place-card', ['place' => $place])
-                @endforeach
-            </div>
-        @endif
+        <div class="places">
+            @foreach ($found->rows as $place)
+                @include('customer::place.place-card', ['place' => $place])
+            @endforeach
+        </div>
 
-        @include('customer::place.pager', ['paginator' => $places, 'noun' => 'store'])
+        @include('customer::place.pager', ['paginator' => $found->rows, 'noun' => 'store'])
     </div>
 </div>
 
