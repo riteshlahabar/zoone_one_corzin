@@ -96,7 +96,8 @@ trait SavesOwnProduct
             ...$this->form,
             // A Variable product's own price, stock and SKU are not entered:
             // SyncItemVariantsAction keeps them from its variations.
-            ...($this->variableForm() ? ['price_rupees' => '0', 'unit_label' => '', 'sku' => '', 'stock_qty' => '0', 'compare_at_rupees' => ''] : []),
+            ...($this->variableForm() ? ['price_rupees' => '0', 'sku' => '', 'stock_qty' => '0', 'compare_at_rupees' => ''] : []),
+            ...$this->unitInput($item),
             // Each form writes only its own fields (decision #58): food has no
             // SKU or stock count, and only food has a preparation time.
             ...($this->foodForm()

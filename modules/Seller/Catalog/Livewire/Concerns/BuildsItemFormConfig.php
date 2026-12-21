@@ -57,12 +57,10 @@ trait BuildsItemFormConfig
         $config->section($food ? 'Price & availability' : 'Price & stock', $variable
             ? [$gst, ...($food ? [$this->prepField()] : []), ...$this->extraPriceFields()]
             : [
-                Field::text('unit_label', $food ? 'Portion' : 'Selling unit')->required()->width(4)
-                    ->placeholder($food ? '1 plate' : '1 kg')
-                    ->hint($food ? 'What one serving is: 1 plate, 6 pieces, 500 ml.' : 'What one of these is: 1 kg, 500 ml, 1 plate.'),
-                Field::money('compare_at_rupees', $food ? 'Original price' : 'Original price (MRP)')->width(4)
+                ...$this->unitFields(),
+                Field::money('compare_at_rupees', $food ? 'Original price' : 'Original price (MRP)')->width(3)
                     ->hint('Optional. Shown struck through, with the discount worked out.'),
-                Field::money('price_rupees', 'Selling price')->required()->width(4),
+                Field::money('price_rupees', 'Selling price')->required()->width(3),
                 ...($food ? [] : [Field::text('sku', 'SKU')->width(4)
                     ->hint('Optional. Your own code, unique in your store.')]),
                 $gst,

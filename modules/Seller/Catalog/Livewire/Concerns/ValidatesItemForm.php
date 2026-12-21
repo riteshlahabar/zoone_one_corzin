@@ -54,7 +54,7 @@ trait ValidatesItemForm
             ...$this->subcategoryMessages(),
             'form.name.required' => 'Enter the name customers will see.',
             'form.name.max' => 'The item name cannot exceed 150 characters.',
-            'form.unit_label.required' => 'Enter what one of these is, such as 1 kg or 1 plate.',
+            ...$this->unitMessages(),
             'form.price_rupees.required' => 'Enter the price in rupees.',
             'form.price_rupees.numeric' => 'The price must be a number, such as 249 or 249.50.',
             'form.price_rupees.min' => 'A price cannot be negative.',
@@ -95,7 +95,7 @@ trait ValidatesItemForm
     private function simplePriceRules(): array
     {
         return [
-            'form.unit_label' => ['required', 'string', 'max:40'],
+            ...$this->unitRules(),
             'form.compare_at_rupees' => ['nullable', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES],
             'form.price_rupees' => ['required', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES,
                 function (string $attribute, mixed $value, Closure $fail): void {
