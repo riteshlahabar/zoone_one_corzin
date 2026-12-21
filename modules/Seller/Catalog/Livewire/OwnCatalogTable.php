@@ -17,6 +17,7 @@ use App\Support\SubscriptionGate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
+use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\Concerns\UsesStoreWords;
 use Modules\Seller\Shell\CurrentStore;
 
@@ -31,7 +32,7 @@ use Modules\Seller\Shell\CurrentStore;
 #[Layout('cuba.layouts.master')]
 abstract class OwnCatalogTable extends DataTable
 {
-    use UsesStoreWords;
+    use StaysOnItsStore, UsesStoreWords;
 
     /** This screen's own title, columns and actions. */
     abstract protected function catalogConfig(): TableConfig;

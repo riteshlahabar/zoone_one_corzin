@@ -9,6 +9,7 @@ use App\Enums\StaffPermission;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Modules\Seller\Access\PanelGate;
+use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
@@ -22,6 +23,8 @@ use Modules\Seller\Shell\CurrentStore;
  */
 final class StoreShutter extends Component
 {
+    use StaysOnItsStore;
+
     /** It sits on the dashboard, which every staff user opens, so it checks its own permission on every call. */
     public function boot(PanelGate $gate): void
     {

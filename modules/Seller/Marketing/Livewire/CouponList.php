@@ -20,6 +20,7 @@ use App\Support\IstDate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
+use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
@@ -33,7 +34,7 @@ use Modules\Seller\Shell\CurrentStore;
 #[Layout('cuba.layouts.master')]
 final class CouponList extends DataTable
 {
-    use WithCrudImport;
+    use StaysOnItsStore, WithCrudImport;
 
     protected function tableQuery(): Builder
     {
