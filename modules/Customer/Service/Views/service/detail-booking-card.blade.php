@@ -16,10 +16,9 @@
         <span class="field-label">Available time slots <span class="req">*</span></span>
         <div class="slots" wire:loading.class="loading" wire:target="date,selectPackage">
             @forelse ($timeSlots as $slot)
-                <button type="button" class="slot {{ $time === $slot['time'] ? 'active' : '' }}" wire:click="selectSlot('{{ $slot['time'] }}')"
-                    @disabled(! $slot['available'])>{{ $slot['label'] }}</button>
+                <button type="button" class="slot {{ $time === $slot['time'] ? 'active' : '' }}" wire:click="selectSlot('{{ $slot['time'] }}')">{{ $slot['label'] }}</button>
             @empty
-                <span class="empty-slots">No slots left on this day. Try another date.</span>
+                <span class="empty-slots">{{ $noFreeTime }}</span>
             @endforelse
         </div>
         @error('time') <span class="field-error">{{ $message }}</span> @enderror

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Customer\Service\Livewire;
 
 use App\Booking\SlotCalendar;
+use App\Enums\BookingDayState;
+use App\Models\Item;
 use App\Repositories\Contracts\AddressRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Support\IstDate;
@@ -17,12 +19,13 @@ use Modules\Customer\Service\Support\BookingDraft;
 
 /**
  * `/book/{id}/time` — step 3: a month calendar of the dates the provider
- * has slots on and the live slots of the chosen day. A slot is free when fewer
- * bookings than its capacity overlap the package's longest duration.
+ * has slots on and the free times of the chosen day. A date whose slots are
+ * all taken for the package's length says Full and cannot be picked.
  */
 #[Layout('customer::layouts.app')]
 final class BookingSlot extends Component
 {
+    use Concerns\OffersFreeSlots;
     use Concerns\ReportsBookingErrors;
     use Concerns\ResolvesPublicService;
 
@@ -65,15 +68,28 @@ final class BookingSlot extends Component
         }
     }
 
-    public function pickDate(string $date, SlotCalendar $calendar): void
+    public function pickDate(string $date, SlotCalendar $calendar, BookingDraft $draft): void
     {
         $day = $this->parseDay($date);
 
-        if ($day !== null && $calendar->isWithinHorizon($day)) {
-            $this->date = $day->format('Y-m-d');
-            $this->time = '';
-            $this->resetErrorBag();
+        if ($day === null) {
+            return;
         }
+
+        $this->resetErrorBag();
+        $service = $this->service();
+        $duration = (int) $this->package($service, $draft)->duration_max_minutes;
+        $state = $calendar->dayStates((int) $service->seller_id, $day, $day, $duration)[$day->format('Y-m-d')];
+
+        if (! $state->canBePicked()) {
+            $this->addError('date', $this->noFreeTimeMessage());
+            $this->dispatch('crud-focus-invalid', field: 'date');
+
+            return;
+        }
+
+        $this->date = $day->format('Y-m-d');
+        $this->time = '';
     }
 
     public function pickTime(string $time): void
@@ -102,7 +118,7 @@ final class BookingSlot extends Component
         $startsAt = $this->time === '' ? null : CarbonImmutable::createFromFormat('Y-m-d H:i', $this->date.' '.$this->time, IstDate::TIMEZONE);
 
         if ($startsAt === null || ! $calendar->isFree((int) $service->seller_id, $startsAt, (int) $package->duration_max_minutes)) {
-            $this->addError('time', $startsAt === null ? 'Choose a time slot.' : 'That slot was just taken. Please pick another.');
+            $this->addError('time', $startsAt === null ? 'Choose a time slot.' : $this->slotTakenMessage());
             $this->dispatch('crud-focus-invalid', field: 'time');
 
             return null;
@@ -117,7 +133,8 @@ final class BookingSlot extends Component
     public function render(SlotCalendar $calendar, BookingDraft $draft, ReviewRepositoryContract $reviews, AddressRepositoryContract $addresses): View
     {
         $service = $this->service();
-        $package = $service->packages->firstWhere('id', $draft->packageId($service->id)) ?? $service->packages->first();
+        $package = $this->package($service, $draft);
+        $duration = (int) $package->duration_max_minutes;
         $day = $this->parseDay($this->date);
         $addressId = $draft->get($service->id)['address_id'] ?? null;
 
@@ -125,26 +142,32 @@ final class BookingSlot extends Component
             'service' => $service,
             'package' => $package,
             'monthStart' => $this->monthStart(),
-            'days' => $this->days($calendar, (int) $service->seller_id),
-            'timeSlots' => $day === null ? [] : $calendar->slotsOn((int) $service->seller_id, $day, (int) $package->duration_max_minutes),
+            'days' => $this->days($calendar, (int) $service->seller_id, $duration),
+            'timeSlots' => $this->freeSlots((int) $service->seller_id, $day, $duration),
+            'noFreeTime' => $this->noFreeTimeMessage(),
             'chosenDay' => $day,
             'rating' => $reviews->ratingForSeller((int) $service->seller_id),
             'address' => $addressId === null ? null : $addresses->findForCustomer((int) $addressId, (int) Auth::id()),
         ])->title('Pick a time · '.$service->name);
     }
 
-    /** @return list<?array{date: string, day: int, open: bool}> null pads the first week */
-    private function days(SlotCalendar $calendar, int $sellerId): array
+    private function package(Item $service, BookingDraft $draft): Item
+    {
+        return $service->packages->firstWhere('id', $draft->packageId($service->id)) ?? $service->packages->first();
+    }
+
+    /** @return list<?array{date: string, day: int, state: BookingDayState}> null pads the first week */
+    private function days(SlotCalendar $calendar, int $sellerId, int $durationMaxMinutes): array
     {
         $start = $this->monthStart();
-        $open = $calendar->openDates($sellerId, $start, $start->endOfMonth()->startOfDay());
+        $states = $calendar->dayStates($sellerId, $start, $start->endOfMonth()->startOfDay(), $durationMaxMinutes);
         $cells = array_fill(0, $start->isoWeekday() - 1, null);
 
         for ($d = $start; $d->month === $start->month; $d = $d->addDay()) {
             $cells[] = [
                 'date' => $d->format('Y-m-d'),
                 'day' => $d->day,
-                'open' => in_array($d->format('Y-m-d'), $open, true),
+                'state' => $states[$d->format('Y-m-d')],
             ];
         }
 

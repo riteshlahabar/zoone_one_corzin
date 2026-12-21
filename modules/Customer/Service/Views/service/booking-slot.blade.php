@@ -1,7 +1,8 @@
 {{--
     `/book/{id}/time` — step 3. Content is the <main> of
     `zoone_one_service_date_time.html`, scoped to #bookingSlot. Days are the
-    dates the provider has slots on, inside the booking horizon; slots are live.
+    dates the provider has a free slot on, inside the booking horizon; only free
+    times are listed.
 --}}
 <main id="bookingSlot" class="wrap">
     <div class="breadcrumb">
@@ -50,8 +51,8 @@
                         @if ($cell === null)
                             <div></div>
                         @else
-                            <button type="button" class="day {{ $date === $cell['date'] ? 'selected' : '' }}" @disabled(! $cell['open']) wire:click="pickDate('{{ $cell['date'] }}')">
-                                <strong>{{ $cell['day'] }}</strong><small>{{ $cell['open'] ? 'Open' : 'Closed' }}</small></button>
+                            <button type="button" class="day {{ $date === $cell['date'] ? 'selected' : '' }}" @disabled(! $cell['state']->canBePicked()) wire:click="pickDate('{{ $cell['date'] }}')">
+                                <strong>{{ $cell['day'] }}</strong><small>{{ $cell['state']->label() }}</small></button>
                         @endif
                     @endforeach
                 </div>
@@ -68,10 +69,10 @@
                 <div class="slothead"><strong>Available slots</strong><span>Local time &middot; India</span></div>
                 <div class="slots">
                     @forelse ($timeSlots as $slot)
-                        <button type="button" class="slot {{ $time === $slot['time'] ? 'selected' : '' }}" @disabled(! $slot['available']) wire:click="pickTime('{{ $slot['time'] }}')">
-                            {{ $slot['label'] }}<small>{{ $slot['available'] ? $slot['period'] : 'Full' }}</small></button>
+                        <button type="button" class="slot {{ $time === $slot['time'] ? 'selected' : '' }}" wire:click="pickTime('{{ $slot['time'] }}')">
+                            {{ $slot['label'] }}<small>{{ $slot['period'] }}</small></button>
                     @empty
-                        <p class="sub">{{ $chosenDay ? 'No slots left on this day. Try another date.' : '' }}</p>
+                        <p class="sub">{{ $chosenDay ? $noFreeTime : '' }}</p>
                     @endforelse
                 </div>
                 @error('time') <span class="field-error">{{ $message }}</span> @enderror

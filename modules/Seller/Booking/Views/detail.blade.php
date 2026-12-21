@@ -26,7 +26,7 @@
                         <table class="table table-bordernone">
                             <tbody>
                                 <tr><th scope="row" class="f-light">Service</th><td>{{ $booking->service_name }} · {{ $booking->package_name }}</td></tr>
-                                <tr><th scope="row" class="f-light">When</th><td>{{ IstDate::dateTime($booking->starts_at) }} – {{ $booking->ends_at->setTimezone(IstDate::TIMEZONE)->format('H:i') }} (blocks up to {{ $booking->duration()->label() }})</td></tr>
+                                <tr><th scope="row" class="f-light">When</th><td>{{ IstDate::dateTime($booking->starts_at) }} – {{ $booking->ends_at->setTimezone(IstDate::TIMEZONE)->format('H:i') }} ({{ $booking->duration()->label() }})</td></tr>
                                 <tr><th scope="row" class="f-light">Where</th><td>{{ $booking->location->label() }}@if ($booking->address_text)<br>{{ $booking->address_text }}@endif</td></tr>
                                 @foreach ($booking->answerList() as $row)
                                     <tr><th scope="row" class="f-light">{{ $row['label'] }}</th><td>{{ $row['answer'] }}</td></tr>
