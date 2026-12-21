@@ -1,7 +1,9 @@
 {{-- Top of the item form (ShowsWaitingChange): where the product stands with
      ZooneOne, and what a save does. An approved product stays live while its
      change waits. --}}
-@php($state = $this->approvalState())
+@php
+    $state = $this->approvalState();
+@endphp
 @if ($state === null)
     <div class="alert alert-light-primary mb-0">
         ZooneOne checks every new product with its details and photos. Customers see it once it is approved.
