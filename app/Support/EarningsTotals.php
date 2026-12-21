@@ -94,14 +94,19 @@ final class EarningsTotals
         return $this->gross->add($this->delivery);
     }
 
-    /** "3 orders delivered · 1 booking completed", leaving out a zero side. */
-    public function countLabel(string $suffix = ''): string
+    /**
+     * "3 orders delivered · 1 booking completed". The first side is always
+     * said, even at zero; the other only when it has any. A service store
+     * leads with its bookings.
+     */
+    public function countLabel(string $suffix = '', bool $bookingsFirst = false): string
     {
-        $parts = [$this->orders.' '.str('order')->plural($this->orders).' delivered'];
+        $orders = $this->orders.' '.str('order')->plural($this->orders).' delivered';
+        $bookings = $this->bookings.' '.str('booking')->plural($this->bookings).' completed';
 
-        if ($this->bookings > 0) {
-            $parts[] = $this->bookings.' '.str('booking')->plural($this->bookings).' completed';
-        }
+        $parts = $bookingsFirst
+            ? [$bookings, ...($this->orders > 0 ? [$orders] : [])]
+            : [$orders, ...($this->bookings > 0 ? [$bookings] : [])];
 
         return implode(' · ', $parts).$suffix;
     }

@@ -137,6 +137,27 @@ final class BookingRepository implements BookingRepositoryContract
         ];
     }
 
+    public function recentForSeller(int $sellerId, int $limit = 5): Collection
+    {
+        // events: the status label names the provider when it cancelled.
+        return Booking::query()->forSeller($sellerId)->with(['customer:id,name', 'service', 'events'])
+            ->where('status', '!=', BookingStatus::PendingPayment->value)
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    public function appointmentCountForSeller(int $sellerId, \DateTimeInterface $from, \DateTimeInterface $to): int
+    {
+        return Booking::query()->forSeller($sellerId)
+            ->whereBetween('starts_at', [$from, $to])
+            ->inStatuses([
+                BookingStatus::AwaitingProvider, BookingStatus::AwaitingCustomer,
+                BookingStatus::Confirmed, BookingStatus::InProgress, BookingStatus::Completed,
+            ])
+            ->count();
+    }
+
     public function slotLoad(int $sellerId, CarbonImmutable $from, CarbonImmutable $to, ?int $ignoreBookingId = null): Collection
     {
         return Booking::query()

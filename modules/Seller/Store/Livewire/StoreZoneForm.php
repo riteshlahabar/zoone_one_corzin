@@ -11,6 +11,7 @@ use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Models\Seller;
 use App\Support\SellerItemKinds;
+use Modules\Seller\Shell\Concerns\UsesStoreWords;
 
 /**
  * Where the store sits and how far around it the store will serve.
@@ -21,6 +22,8 @@ use App\Support\SellerItemKinds;
  */
 final class StoreZoneForm extends StoreSettingsForm
 {
+    use UsesStoreWords;
+
     protected function routeName(): string
     {
         return 'seller.store.zone';
@@ -31,7 +34,7 @@ final class StoreZoneForm extends StoreSettingsForm
         // A pincode new to our list has no location yet, so neither has the store.
         $placed = $this->store()->hasLocation();
 
-        $form = FormConfig::make('Delivery zone')
+        $form = FormConfig::make($this->words()->zone)
             ->subtitle(($this->sellsServices() ? 'Where your shop is on the map.' : 'How customers get their order, and where your shop is on the map.')
                 .' Where you sell is set on My store → Sales coverage.');
 
@@ -55,7 +58,7 @@ final class StoreZoneForm extends StoreSettingsForm
                     ->step('any')->placeholder('73.8567437')
                     ->hint(($placed ? '' : 'Optional: your shop has no map location yet, so customers see no distance. ').'Open your shop in Google Maps, long-press the pin and paste the two numbers it shows.'),
             ])
-            ->submitLabel('Save zone')
+            ->submitLabel($this->sellsServices() ? 'Save location' : 'Save zone')
             ->cancelRoute('seller.dashboard');
     }
 

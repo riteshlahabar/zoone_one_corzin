@@ -27,6 +27,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\PicksSubcategory;
 use Modules\Seller\Catalog\Livewire\Concerns\SavesOwnProduct;
 use Modules\Seller\Catalog\Livewire\Concerns\ShowsWaitingChange;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesItemForm;
+use Modules\Seller\Shell\Concerns\UsesStoreWords;
 
 /**
  * Add or edit one of this store's own items. Create and edit are one screen,
@@ -50,7 +51,7 @@ final class ItemForm extends ResourceForm
         uploadLimits as private itemPhotoLimits;
     }
     use LoadsOwnCatalogItem, PicksSellingUnit, PicksSubcategory, SavesOwnProduct, SavesPicturesWithRecord;
-    use ShowsWaitingChange, ValidatesItemForm;
+    use ShowsWaitingChange, UsesStoreWords, ValidatesItemForm;
 
     #[Locked]
     public ?int $itemId = null;
@@ -103,12 +104,13 @@ final class ItemForm extends ResourceForm
 
     public function render(): View
     {
-        $title = $this->isEditing() ? 'Edit item' : 'Add item';
+        $words = $this->words();
+        $title = $this->isEditing() ? $words->editItem : $words->addItem;
 
         return parent::render()->layoutData([
             'pageTitle' => $title,
             'breadcrumbs' => [
-                ['label' => 'Catalog', 'route' => 'seller.item.index'],
+                ['label' => $words->catalogGroup, 'route' => 'seller.item.index'],
                 ['label' => $title],
             ],
         ]);

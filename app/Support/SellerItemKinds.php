@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Enums\BusinessType;
 use App\Enums\ItemKind;
 use App\Models\Seller;
 
@@ -15,12 +16,16 @@ use App\Models\Seller;
  */
 final class SellerItemKinds
 {
+    /** The store's business type; Product for a store (or category) that has none yet. */
+    public static function type(?Seller $seller): BusinessType
+    {
+        return $seller?->loadMissing('category.parent')->businessType() ?? BusinessType::Product;
+    }
+
     /** @return list<ItemKind> */
     public static function for(Seller $seller): array
     {
-        $type = $seller->loadMissing('category.parent')->businessType();
-
-        return [$type?->itemKind() ?? ItemKind::Product];
+        return [self::type($seller)->itemKind()];
     }
 
     public static function allows(Seller $seller, ItemKind $kind): bool

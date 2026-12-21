@@ -15,7 +15,7 @@ use Tests\TestCase;
 
 /**
  * The seller sidebar per store type: products sit under Catalog, services
- * and everything bookings need under their own Services group.
+ * under Services, and everything a booking needs under Bookings.
  *
  *   php artisan test --filter=SellerServicesMenuSmokeTest
  */
@@ -41,11 +41,9 @@ final class SellerServicesMenuSmokeTest extends TestCase
         $menu = $this->menu();
 
         $this->assertArrayNotHasKey('Catalog', $menu);
-        $this->assertArrayNotHasKey('Bookings', $menu);
-        $this->assertSame(
-            ['All services', 'Add service', 'Bookings', 'Time slots', 'Enquiries', 'Booking rules'],
-            $this->childLabels($menu, 'Services'),
-        );
+        $this->assertArrayNotHasKey('Orders', $menu);
+        $this->assertSame(['All services', 'Add service'], $this->childLabels($menu, 'Services'));
+        $this->assertSame(['Bookings', 'Time slots', 'Enquiries', 'Booking rules'], $this->childLabels($menu, 'Bookings'));
     }
 
     public function test_a_both_store_splits_products_and_services(): void

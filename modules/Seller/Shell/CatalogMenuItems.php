@@ -10,9 +10,9 @@ use App\Support\SellerItemKinds;
 
 /**
  * The sidebar's Catalog group: products only. Services live in their own
- * group (ServiceMenuItems), so a Services store gets no Catalog group, a
- * Both store's list is renamed "All products", and a Product store's group
- * is unchanged.
+ * group (ServiceMenuItems), so a Services store gets no Catalog group. A food
+ * store's reads Food Menu (StoreWords), and a Both store's list is renamed
+ * "All products".
  */
 final class CatalogMenuItems
 {
@@ -23,16 +23,16 @@ final class CatalogMenuItems
             return [];
         }
 
-        $both = SellerItemKinds::chooses($seller);
+        $words = StoreWords::for($seller);
 
         return [[
-            'label' => 'Catalog',
+            'label' => $words->catalogGroup,
             'icon' => 'package',
             'active' => ['seller.item.*'],
             'children' => [
-                ['label' => $both ? 'All products' : 'All items', 'route' => 'seller.item.index', 'active' => ['seller.item.index', 'seller.item.edit']],
-                ['label' => 'Add item', 'route' => 'seller.item.create', 'active' => 'seller.item.create'],
-                ['label' => 'Stock & price', 'route' => 'seller.item.stock', 'active' => 'seller.item.stock'],
+                ['label' => SellerItemKinds::chooses($seller) ? 'All products' : $words->allItems, 'route' => 'seller.item.index', 'active' => ['seller.item.index', 'seller.item.edit']],
+                ['label' => $words->addItem, 'route' => 'seller.item.create', 'active' => 'seller.item.create'],
+                ['label' => $words->board, 'route' => 'seller.item.stock', 'active' => 'seller.item.stock'],
             ],
         ]];
     }

@@ -33,7 +33,7 @@ final class StockBoard extends OwnCatalogTable
 
     protected function breadcrumb(): string
     {
-        return 'Stock & price';
+        return $this->words()->board;
     }
 
     /** Opens on published rows: nothing else can sell, so nothing else matters here. */
@@ -48,13 +48,15 @@ final class StockBoard extends OwnCatalogTable
 
     protected function catalogConfig(): TableConfig
     {
-        return TableConfig::make('Stock & price')
+        $words = $this->words();
+
+        return TableConfig::make($words->board)
             ->columns([
-                Column::text('name', 'Item')->clamp()->sortable()->searchable(),
+                Column::text('name', ucfirst($words->noun))->clamp()->sortable()->searchable(),
                 Column::text('unit_label', 'Unit'),
                 Column::money('price_paise', 'Price')->sortable(),
-                Column::number('stock_total', 'Qty')->sortable(),
-                Column::boolean('has_stock', 'In stock')->sortable(),
+                ...($words->countsStock ? [Column::number('stock_total', 'Qty')->sortable()] : []),
+                Column::boolean('has_stock', ucfirst($words->available))->sortable(),
                 // Why a row will not sell, in one cell, so a seller is not left
                 // guessing which of the three conditions is the problem.
                 Column::view('availability', 'On sale', 'seller-catalog::availability-cell')
@@ -63,29 +65,22 @@ final class StockBoard extends OwnCatalogTable
             ])
             ->filters([
                 Filter::select('status', 'Status', ItemStatus::options()),
-                Filter::boolean('has_stock', 'In stock')->custom(),
+                Filter::boolean('has_stock', ucfirst($words->available))->custom(),
             ])
             ->rowActions([
-                RowAction::make('stock', 'In stock / out of stock')->icon('package')->variant('secondary'),
+                RowAction::make('stock', ucfirst($words->available).' / '.$words->unavailable)->icon('package')->variant('secondary'),
                 RowAction::edit('Edit price'),
             ])
             ->bulkActions([
-                BulkAction::make('in-stock', 'Mark in stock')->icon('check-circle')->variant('success'),
-                BulkAction::make('out-of-stock', 'Mark out of stock')
-                    ->icon('slash')->variant('warning')
-                    ->confirm(
-                        'Mark the selected items out of stock?',
-                        'They stop selling immediately. You can put them back at any time.',
-                        'Mark out of stock',
-                    ),
+                ...$this->availabilityActions(),
                 BulkAction::make('price', 'Change price')->icon('percent')->variant('primary'),
             ])
             ->bulkView('seller-catalog::bulk-price')
             ->defaultSort('name')
             ->perPage(25)
-            ->searchPlaceholder('Item name…')
-            ->emptyMessage('Nothing on sale yet. Add an item and it appears here once ZooneOne approves it.')
-            ->exportAs('my-stock');
+            ->searchPlaceholder(ucfirst($words->noun).' name…')
+            ->emptyMessage($words->emptyBoard)
+            ->exportAs($words->countsStock ? 'my-stock' : 'my-prices');
     }
 
     protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
@@ -109,7 +104,7 @@ final class StockBoard extends OwnCatalogTable
     private function openEdit(int $id): void
     {
         if ($this->ownItem($id) === null) {
-            session()->flash('error', 'That item is not in your catalog.');
+            session()->flash('error', "That {$this->words()->noun} is not {$this->words()->inCatalog}.");
 
             return;
         }

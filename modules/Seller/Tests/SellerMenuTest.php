@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Tests;
 
+use App\Enums\BusinessType;
 use App\Enums\SellerStatus;
+use App\Models\Category;
 use App\Models\Seller;
-use App\Repositories\Contracts\OrderRepositoryContract;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Route;
 use Modules\Seller\Shell\SellerMenu;
@@ -24,7 +25,7 @@ final class SellerMenuTest extends TestCase
     {
         parent::setUp();
 
-        $this->menu = new SellerMenu(app(OrderRepositoryContract::class));
+        $this->menu = app(SellerMenu::class);
     }
 
     public function test_an_approved_store_sees_the_trading_groups(): void
@@ -43,6 +44,33 @@ final class SellerMenuTest extends TestCase
             ['Store Management', 'Dashboard', 'Orders', 'Catalog', 'My store', 'Reviews', 'Marketing', 'Earnings', 'Wallet', 'Subscription', 'Shop QR Code', 'KYC documents', 'Profile', 'Support'],
             $labels,
         );
+    }
+
+    /** A category with no type yet, like no category at all, reads as a product store. */
+    public function test_a_store_without_a_business_type_gets_the_product_menu(): void
+    {
+        $seller = $this->seller(SellerStatus::Approved);
+        $seller->setRelation('category', new Category);
+
+        $this->assertSame(
+            ['All items', 'Add item', 'Stock & price'],
+            array_column($this->group($seller, 'Catalog')['children'], 'label'),
+        );
+    }
+
+    public function test_a_food_store_reads_food_menu_over_the_same_routes(): void
+    {
+        $food = $this->seller(SellerStatus::Approved);
+        $food->setRelation('category', (new Category)->forceFill(['business_type' => BusinessType::Food->value]));
+
+        $menu = $this->group($food, 'Food Menu');
+
+        $this->assertSame(['All dishes', 'Add dish', 'Price & availability'], array_column($menu['children'], 'label'));
+        $this->assertSame(
+            array_column($this->group($this->seller(SellerStatus::Approved), 'Catalog')['children'], 'route'),
+            array_column($menu['children'], 'route'),
+        );
+        $this->assertNotContains('Catalog', $this->labels($this->menu->for($food, mayTrade: true)));
     }
 
     public function test_a_pending_store_sees_only_what_it_may_act_on(): void
@@ -170,6 +198,15 @@ final class SellerMenuTest extends TestCase
 
         $this->assertNotContains('Orders', $labels);
         $this->assertContains('Account status', $labels);
+    }
+
+    /** @return array<string, mixed> */
+    private function group(Seller $seller, string $label): array
+    {
+        $group = collect($this->menu->for($seller, mayTrade: true))->firstWhere('label', $label);
+        $this->assertNotNull($group, "No {$label} group.");
+
+        return $group;
     }
 
     private function seller(SellerStatus $status): Seller

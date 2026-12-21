@@ -18,25 +18,26 @@ trait BuildsItemFormConfig
         // Decision #58: the Food form is the Product form without SKU, MRP
         // wording or a stock count, and with a preparation time.
         $food = $this->foodForm();
+        $words = $this->words();
         $legacyVariants = ! $variable && $this->existingVariantCount() > 0;
         $gst = Field::select('gst_rate_id', 'GST rate', app(GstRateRepositoryContract::class)->options())->width(4)
             ->placeholder('Use the category default')
             ->hint('Price already includes GST. No GSTIN on your store means no GST is charged.');
 
-        $config = FormConfig::make($this->isEditing() ? 'Edit item' : 'Add item')
+        $config = FormConfig::make($this->isEditing() ? $words->editItem : $words->addItem)
             ->section('Approval', [
                 Field::view('approval', 'Status', 'seller-catalog::approval-notice')->fullWidth(),
             ], null, 'fa-solid fa-circle-check')
             ->section('Basic details', [
                 ...$this->kindFields(),
-                Field::text('name', 'Item name')->required()->width(6)
+                Field::text('name', ucfirst($words->noun).' name')->required()->width(6)
                     ->placeholder($food ? 'Paneer Butter Masala' : 'Green Capsicum'),
                 $this->subcategoryField(),
                 Field::textarea('short_description', 'Short description')->width(6)->rows(2)
                     ->placeholder($food ? 'Soft paneer in a rich, creamy tomato gravy.' : 'Crisp green capsicum, farm fresh.')
                     ->hint('Optional. One or two lines shown near the name.'),
                 ...$this->foodTypeFields(),
-            ], 'What the item is and where customers find it.', 'fa-solid fa-tag');
+            ], "What the {$words->noun} is and where customers find it.", 'fa-solid fa-tag');
 
         if (($specifications = $this->attributeSectionFields()) !== []) {
             $config->section('Specifications', $specifications,
@@ -85,12 +86,12 @@ trait BuildsItemFormConfig
 
         $config
             ->section('Photos', [
-                Field::view('photos', 'Product photos', 'seller-catalog::photos-field'),
+                Field::view('photos', $food ? 'Dish photos' : 'Product photos', 'seller-catalog::photos-field'),
             ], 'Up to 8 photos, JPG, PNG or WebP, 10 MB each. We reduce them automatically. The first photo is the main image.', 'fa-solid fa-images')
             ->section('Product page', $this->productPageFields(),
                 'What customers read in the Description, Specifications and Delivery & Returns tabs.',
                 'fa-solid fa-file-lines')
-            ->submitLabel($this->isEditing() ? 'Save item' : 'Send for approval')
+            ->submitLabel($this->isEditing() ? 'Save '.$words->noun : 'Send for approval')
             ->cancelRoute('seller.item.index');
 
         // Variations (or older sizes and packs), once the product exists.

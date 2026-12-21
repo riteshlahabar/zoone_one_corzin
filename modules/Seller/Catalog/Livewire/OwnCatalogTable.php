@@ -17,6 +17,7 @@ use App\Support\SubscriptionGate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
+use Modules\Seller\Shell\Concerns\UsesStoreWords;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
@@ -30,6 +31,8 @@ use Modules\Seller\Shell\CurrentStore;
 #[Layout('cuba.layouts.master')]
 abstract class OwnCatalogTable extends DataTable
 {
+    use UsesStoreWords;
+
     /** This screen's own title, columns and actions. */
     abstract protected function catalogConfig(): TableConfig;
 
@@ -39,7 +42,7 @@ abstract class OwnCatalogTable extends DataTable
     /** Breadcrumb root: the sidebar group this screen sits under. */
     protected function breadcrumbRoot(): string
     {
-        return 'Catalog';
+        return $this->words()->catalogGroup;
     }
 
     /**
@@ -116,7 +119,7 @@ abstract class OwnCatalogTable extends DataTable
         $item = $this->ownItem($id);
 
         if ($item === null) {
-            session()->flash('error', 'That listing is not in your catalog.');
+            session()->flash('error', 'That listing is not '.$this->words()->inCatalog.'.');
 
             return;
         }
@@ -141,20 +144,24 @@ abstract class OwnCatalogTable extends DataTable
         $item = $this->ownItem($id);
 
         if ($item === null) {
-            session()->flash('error', 'That item is not in your catalog.');
+            session()->flash('error', "That {$this->words()->noun} is not {$this->words()->inCatalog}.");
 
             return;
         }
 
         $updated = app(ToggleStockAction::class)->handle($item);
+        $words = $this->words();
 
         session()->flash(
             'success',
             match (true) {
                 $updated->is_stock_blocked => "\"{$updated->name}\" was updated, but ZooneOne has withdrawn it from sale, so it still will not sell.",
-                $updated->isMarkedInStock() && ! $updated->has_stock => "\"{$updated->name}\" is marked in stock, but its quantity is 0. Enter a quantity to sell it.",
-                $updated->isMarkedInStock() => "\"{$updated->name}\" is back in stock.",
-                default => "\"{$updated->name}\" is marked out of stock.",
+                $updated->isMarkedInStock() && ! $updated->has_stock => $words->countsStock
+                    ? "\"{$updated->name}\" is marked in stock, but its quantity is 0. Enter a quantity to sell it."
+                    // A row from before food lost its stock count: saving its form clears it.
+                    : "\"{$updated->name}\" is marked available, but an old stock count of 0 holds it back. Open it and save it once to clear that.",
+                $updated->isMarkedInStock() => "\"{$updated->name}\" is {$words->availableAgain}.",
+                default => "\"{$updated->name}\" is marked {$words->unavailable}.",
             },
         );
     }

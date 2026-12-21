@@ -226,6 +226,11 @@ final class OrderRepository implements OrderRepositoryContract
         return Order::query()->forSeller($sellerId)->awaitingSeller()->count();
     }
 
+    public function existsForSeller(int $sellerId): bool
+    {
+        return Order::query()->forSeller($sellerId)->exists();
+    }
+
     public function liveCountForSeller(int $sellerId): int
     {
         return Order::query()->forSeller($sellerId)->live()->count();

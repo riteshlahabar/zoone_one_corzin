@@ -10,10 +10,9 @@ use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Support\SellerItemKinds;
 
 /**
- * The sidebar's Services group, for a Services or Both store only: the
- * store's services, adding one, and everything a booking needs. Decided by
- * the super-category's type, never by its slug. The booking routes keep
- * their seller.booking.* / seller.enquiry.* names; only the group moved.
+ * The sidebar's Bookings and Services groups, only for a store that sells
+ * services: everything a booking needs, then the services themselves. Decided
+ * by the marketplace category's business type, never by its slug.
  */
 final class ServiceMenuItems
 {
@@ -30,14 +29,12 @@ final class ServiceMenuItems
         $badge = $waiting > 0 ? (string) $waiting : null;
 
         return [[
-            'label' => 'Services',
+            'label' => 'Bookings',
             'icon' => 'calendar',
-            'active' => ['seller.service.*', 'seller.booking.*', 'seller.enquiry.*'],
+            'active' => ['seller.booking.*', 'seller.enquiry.*'],
             'badge' => $badge,
             'badgeColour' => 'danger',
             'children' => [
-                ['label' => 'All services', 'route' => 'seller.service.index', 'active' => ['seller.service.index', 'seller.service.edit']],
-                ['label' => 'Add service', 'route' => 'seller.service.create', 'active' => 'seller.service.create'],
                 [
                     'label' => 'Bookings',
                     'route' => 'seller.booking.index',
@@ -48,6 +45,14 @@ final class ServiceMenuItems
                 ['label' => 'Time slots', 'route' => 'seller.booking.slots', 'active' => 'seller.booking.slots'],
                 ['label' => 'Enquiries', 'route' => 'seller.enquiry.index', 'active' => 'seller.enquiry.*'],
                 ['label' => 'Booking rules', 'route' => 'seller.booking.rules', 'active' => 'seller.booking.rules'],
+            ],
+        ], [
+            'label' => 'Services',
+            'icon' => 'package',
+            'active' => 'seller.service.*',
+            'children' => [
+                ['label' => 'All services', 'route' => 'seller.service.index', 'active' => ['seller.service.index', 'seller.service.edit']],
+                ['label' => 'Add service', 'route' => 'seller.service.create', 'active' => 'seller.service.create'],
             ],
         ]];
     }
