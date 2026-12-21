@@ -53,8 +53,10 @@ final class ItemVariantSmokeTest extends TestCase
             ->set('variant.stock_qty', '4')
             ->call('save')
             ->assertHasNoErrors()
-            ->assertSee('2 kg');
+            ->assertSee('2 kg')->assertSee('New, waiting for approval');
 
+        $this->assertSame(0, $this->product->variants()->count(), 'Not for sale before approval.');
+        $this->approveProduct($this->product);
         $variant = $this->product->variants()->firstOrFail();
 
         $this->assertSame('Tomatoes', $variant->name);
@@ -167,6 +169,7 @@ final class ItemVariantSmokeTest extends TestCase
             ->call('submit')
             ->assertHasNoErrors();
 
+        $this->approveProduct($this->product);
         $this->assertSame(
             ['html' => '<p><strong>Origin:</strong> Nashik</p><ul><li>Grade A</li></ul>'],
             $this->product->refresh()->specifications,

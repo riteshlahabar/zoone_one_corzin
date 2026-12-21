@@ -128,7 +128,7 @@ final class SubscriptionSmokeTest extends TestCase
             ->call('submit')
             ->assertHasNoErrors();
 
-        $this->assertSame(ItemStatus::Published, Item::query()->where('name', 'Paneer tikka')->firstOrFail()->status);
+        $this->assertSame(ItemStatus::PendingReview, Item::query()->where('name', 'Paneer tikka')->firstOrFail()->status);
     }
 
     public function test_a_paid_plan_needs_a_reference_then_an_admin_activates_it(): void

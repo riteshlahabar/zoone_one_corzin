@@ -115,7 +115,7 @@ trait ImportsOwnItems
         $sent = count($this->importSent);
 
         return "{$written} ".str('row')->plural($written).' imported.'.($sent === 0 ? ''
-            : " {$sent} ".str('product')->plural($sent).($sent === 1 ? ' was' : ' were').' sent to ZooneOne for approval. Price and stock of approved products changed at once.');
+            : " {$sent} ".str('product')->plural($sent).($sent === 1 ? ' was' : ' were').' sent to ZooneOne for approval.');
     }
 
     /** @param  list<array<string, mixed>>  $rows */

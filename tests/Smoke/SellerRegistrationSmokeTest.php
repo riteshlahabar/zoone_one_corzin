@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Actions\Catalog\Data\ItemData;
-use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Actions\Seller\CreateStoreAction;
 use App\Actions\Seller\Data\StoreData;
@@ -31,6 +30,7 @@ use Livewire\Livewire;
 use Modules\Seller\Shell\CurrentStore;
 use Modules\Seller\Store\Livewire\StoreCreateForm;
 use Modules\Seller\Store\Livewire\StoreView;
+use Tests\Smoke\Concerns\ApprovesProducts;
 use Tests\Smoke\Concerns\OpensAStore;
 use Tests\TestCase;
 
@@ -47,7 +47,7 @@ use Tests\TestCase;
  */
 final class SellerRegistrationSmokeTest extends TestCase
 {
-    use OpensAStore, RefreshDatabase;
+    use ApprovesProducts, OpensAStore, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -216,10 +216,10 @@ final class SellerRegistrationSmokeTest extends TestCase
             'phone' => '9876543210', 'address_line' => '12 Shivaji Road', 'city' => 'Pune', 'state' => 'Maharashtra', 'pincode' => '411001',
         ]));
         $shelf = Category::query()->create(['parent_id' => $this->registrationCategory->id, 'name' => 'Milk', 'slug' => 'milk', 'sort_order' => 1, 'is_active' => true]);
-        $add = fn (string $name) => app(PublishOwnItemAction::class)->handle(
+        $add = fn (string $name) => $this->approveProduct(
             app(UpsertItemAction::class)->handle(ItemData::fromArray([
                 'seller_id' => $store->id, 'category_id' => $shelf->id, 'name' => $name, 'unit_label' => '1 l', 'price_rupees' => '60', 'stock_qty' => '5',
-            ])), $account->owner);
+            ])));
 
         $add('Cow milk');
         $page = Livewire::test(StoreView::class, ['id' => $store->id])

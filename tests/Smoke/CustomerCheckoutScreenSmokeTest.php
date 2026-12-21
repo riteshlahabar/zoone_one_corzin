@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Actions\Catalog\Data\ItemData;
-use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Actions\Seller\ApproveSellerAction;
 use App\Enums\DeliveryType;
@@ -304,6 +303,6 @@ final class CustomerCheckoutScreenSmokeTest extends TestCase
             'unit_label' => '1 cup', 'price_rupees' => $price, 'stock_qty' => '50',
         ]));
 
-        return app(PublishOwnItemAction::class)->handle($item, $this->marketplaceAdmin);
+        return $this->approveProduct($item);
     }
 }

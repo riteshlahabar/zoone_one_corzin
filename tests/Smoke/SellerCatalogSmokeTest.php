@@ -76,8 +76,8 @@ final class SellerCatalogSmokeTest extends TestCase
             ->assertNotFound();
     }
 
-    /** A new row goes live at once, in the signed-in store, whatever the form says. */
-    public function test_a_seller_creates_an_item_that_is_published_at_once(): void
+    /** A new row waits for ZooneOne, in the signed-in store, whatever the form says. */
+    public function test_a_seller_creates_an_item_that_waits_for_approval(): void
     {
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class)
@@ -92,7 +92,7 @@ final class SellerCatalogSmokeTest extends TestCase
         $item = Item::query()->where('name', 'Paneer tikka')->firstOrFail();
 
         $this->assertSame((int) $this->store->id, (int) $item->seller_id);
-        $this->assertSame(ItemStatus::Published, $item->status);
+        $this->assertSame(ItemStatus::PendingReview, $item->status);
         // Rupees in, integer paise stored — never a float.
         $this->assertSame(18050, (int) $item->price_paise);
         $this->assertSame('paneer-tikka', $item->slug);
@@ -208,8 +208,8 @@ final class SellerCatalogSmokeTest extends TestCase
         $this->assertSame(ItemStatus::Published, $item->status);
     }
 
-    /** A leftover draft goes live the next time the seller saves it. */
-    public function test_saving_an_old_draft_publishes_it(): void
+    /** A leftover draft is sent for approval the next time the seller saves it. */
+    public function test_saving_an_old_draft_sends_it_for_approval(): void
     {
         $draft = $this->makeDraftItem();
 
@@ -220,11 +220,11 @@ final class SellerCatalogSmokeTest extends TestCase
             ->call('submit')
             ->assertHasNoErrors();
 
-        $this->assertSame(ItemStatus::Published, $draft->refresh()->status);
+        $this->assertSame(ItemStatus::PendingReview, $draft->refresh()->status);
     }
 
-    /** A row rejected under the old admin review goes live again when its seller saves it (decision 9). */
-    public function test_saving_a_formerly_rejected_item_publishes_it(): void
+    /** Saving a rejected product sends it to ZooneOne again. */
+    public function test_saving_a_rejected_item_sends_it_again(): void
     {
         $item = $this->makePublishedItem();
         $item->forceFill(['status' => ItemStatus::Rejected, 'status_reason' => 'Wrong photo'])->save();
@@ -237,6 +237,7 @@ final class SellerCatalogSmokeTest extends TestCase
             ->call('submit')
             ->assertHasNoErrors();
 
-        $this->assertSame(ItemStatus::Published, $item->refresh()->status);
+        $this->assertSame(ItemStatus::PendingReview, $item->refresh()->status);
+        $this->assertNull($item->status_reason);
     }
 }

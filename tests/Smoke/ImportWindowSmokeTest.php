@@ -95,7 +95,7 @@ final class ImportWindowSmokeTest extends TestCase
 
         // A file that still has the two columns, left blank, imports.
         $screen->call('openImport')->set('importFile', $this->file($good))->call('import')->assertSet('showImport', false);
-        $this->assertSame('1 row imported.', $screen->get('notice')['text']);
+        $this->assertSame('1 row imported. 1 product was sent to ZooneOne for approval.', $screen->get('notice')['text']);
         $item = Item::query()->sole();
         $this->assertNull($item->sku);
         $this->assertNull($item->stock_qty);

@@ -148,7 +148,7 @@ final class SellerCatalogBulkSmokeTest extends TestCase
         $item = Item::query()->where('name', 'Imported dosa')->firstOrFail();
 
         $this->assertSame((int) $this->store->id, (int) $item->seller_id);
-        $this->assertSame(ItemStatus::Published, $item->status);
+        $this->assertSame(ItemStatus::PendingReview, $item->status);
         $this->assertSame(6000, (int) $item->price_paise);
     }
 

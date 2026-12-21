@@ -24,6 +24,7 @@ use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\IstDate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
+use Tests\Smoke\Concerns\ApprovesProducts;
 use Tests\TestCase;
 
 /**
@@ -35,7 +36,7 @@ use Tests\TestCase;
  */
 final class ItemCatalogSmokeTest extends TestCase
 {
-    use RefreshDatabase;
+    use ApprovesProducts, RefreshDatabase;
 
     private User $admin;
 
@@ -121,6 +122,10 @@ final class ItemCatalogSmokeTest extends TestCase
         $this->assertSame('Draft', $item->unavailableReason());
 
         $item = app(PublishOwnItemAction::class)->handle($item, $this->admin);
+        $this->assertSame(ItemStatus::PendingReview, $item->status, 'Whoever saves it, it waits for approval.');
+        $this->assertFalse($item->isSellable());
+
+        $item = $this->approveProduct($item);
 
         $this->assertTrue($item->isSellable());
         $this->assertNull($item->unavailableReason());
@@ -131,7 +136,7 @@ final class ItemCatalogSmokeTest extends TestCase
 
     public function test_an_earlier_admin_withdrawal_outlives_the_sellers_own_stock_toggle(): void
     {
-        $item = app(PublishOwnItemAction::class)->handle($this->makeItem(), $this->admin);
+        $item = $this->approveProduct($this->makeItem());
         // A withdrawal made before admin listing management was removed (12-12-2026).
         $item->forceFill(['is_stock_blocked' => true])->save();
 
@@ -146,17 +151,16 @@ final class ItemCatalogSmokeTest extends TestCase
         $this->assertFalse($item->isSellable());
     }
 
-    public function test_a_formerly_rejected_item_is_published_again_by_its_seller(): void
+    public function test_a_rejected_item_saved_again_waits_for_approval_again(): void
     {
-        $item = app(PublishOwnItemAction::class)->handle($this->makeItem(), $this->admin);
-        // Rejected under the old admin review (removed 12-12-2026, decision 9).
+        $item = $this->approveProduct($this->makeItem());
         $item->forceFill(['status' => ItemStatus::Rejected, 'status_reason' => 'No FSSAI licence on file.'])->save();
         $this->assertFalse($item->refresh()->isSellable());
 
         $item = app(PublishOwnItemAction::class)->handle($item, $this->admin);
 
-        $this->assertSame(ItemStatus::Published, $item->status);
-        $this->assertTrue($item->isSellable());
+        $this->assertSame(ItemStatus::PendingReview, $item->status);
+        $this->assertFalse($item->isSellable());
     }
 
     public function test_an_item_cannot_be_listed_under_another_verticals_category(): void

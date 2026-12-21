@@ -292,7 +292,7 @@ final class VariationPhotosSmokeTest extends TestCase
 
     public function test_the_product_page_leads_with_every_photo_of_the_chosen_variation(): void
     {
-        $product = $this->savedPhone();
+        $product = $this->approveProduct($this->savedPhone());
         $main = $this->pathsOf($product);
         $black = $this->variation('Black');
         $blue = $this->variation('Blue');

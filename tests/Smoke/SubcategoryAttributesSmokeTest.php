@@ -143,7 +143,7 @@ final class SubcategoryAttributesSmokeTest extends TestCase
 
     public function test_a_listing_card_sends_the_customer_to_choose_a_variation(): void
     {
-        $shirt = $this->savedShirt();
+        $shirt = $this->approveProduct($this->savedShirt());
 
         Livewire::actingAs($this->customer)->test(ItemListing::class, ['category' => $this->shirts->slug])
             ->assertSee('Choose Option')

@@ -197,6 +197,7 @@ final class ItemImagesVariantsSmokeTest extends TestCase
         ItemImage::query()->create(['item_id' => $item->id, 'path' => 'products/1/../../../.env', 'position' => 5]);
         ItemImage::query()->create(['item_id' => $item->id, 'path' => 'javascript:alert(1)', 'position' => 6]);
 
+        $this->approveProduct($item);
         $page = $this->get(route('customer.item', ['id' => $item->id]))->assertOk();
 
         foreach ($this->pathsOf($item) as $index => $path) {
@@ -242,12 +243,14 @@ final class ItemImagesVariantsSmokeTest extends TestCase
         $this->assertSame(60000, $variant->compare_at_price_paise);
         $this->assertSame(55000, $product->price_paise, 'The product row shows its cheapest variation.');
         $this->assertSame(0, $product->stock_qty, 'Only variations sell.');
-        $this->assertTrue($variant->status->canSell(), 'Live with its product.');
-        $this->assertStringContainsString('Variations card below', (string) session('success'));
+        $this->assertFalse($variant->status->canSell(), 'Waits with its product.');
+        $this->assertStringContainsString('Sent to ZooneOne for approval', (string) session('success'));
 
         Livewire::actingAs($this->owner)->test(ItemForm::class, ['id' => $product->id])
             ->assertSee('1 variation');
 
+        $this->approveProduct($product);
+        $this->assertTrue($variant->refresh()->status->canSell(), 'Live with its product.');
         $this->get(route('customer.item', ['id' => $product->id]))->assertOk()
             ->assertSee('5 kg')->assertSee('₹550.00')->assertSee('6 in stock')
             ->assertDontSee('20 in stock');

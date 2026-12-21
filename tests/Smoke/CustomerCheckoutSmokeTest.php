@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Actions\Catalog\Data\ItemData;
-use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Actions\Order\CancelOrderAction;
 use App\Actions\Order\Data\PlaceOrderData;
@@ -149,7 +148,7 @@ final class CustomerCheckoutSmokeTest extends TestCase
         $phone = app(UpsertItemAction::class)->handle(ItemData::fromArray([
             'seller_id' => $this->store->id, 'category_id' => $phones->id, 'name' => 'Phone', 'unit_label' => '1 pc', 'price_rupees' => '100',
         ]));
-        $phone = app(PublishOwnItemAction::class)->handle($phone, $this->marketplaceAdmin);
+        $phone = $this->approveProduct($phone);
 
         $sellers = app(SellerRepositoryContract::class);
         $this->assertSame('Category commission', $sellers->commissionWithSource($this->store->refresh(), $electronics->id)['source']);

@@ -142,6 +142,7 @@ final class ItemExtraFieldsSmokeTest extends TestCase
         $item = Item::query()->where('name', 'Chicken roll')->firstOrFail();
         $this->assertSame(FoodType::NonVeg, $item->food_type);
 
+        $this->approveProduct($item);
         $this->get(route('customer.item', ['id' => $item->id]))
             ->assertOk()->assertSee('food-dot', false)->assertSee('Non-veg');
     }
@@ -175,6 +176,7 @@ final class ItemExtraFieldsSmokeTest extends TestCase
 
         // Available again: sellable without any stock count.
         $item->forceFill(['is_in_stock' => true])->save();
+        $this->approveProduct($item);
         $this->get(route('customer.item', ['id' => $item->id]))->assertOk()->assertSee('Ready in about');
     }
 

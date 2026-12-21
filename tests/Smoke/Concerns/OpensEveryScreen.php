@@ -29,7 +29,7 @@ trait OpensEveryScreen
         'admin.attribute' => 'attributes', 'admin.banner' => 'home_banners', 'admin.booking' => 'bookings', 'admin.category' => 'roots',
         'admin.commission' => 'commission_slabs', 'admin.customer' => 'customers', 'admin.gst' => 'gst_rates', 'admin.order' => 'orders',
         'admin.cms' => 'cms_pages', 'admin.refund' => 'refund_requests', 'admin.review' => 'reviews', 'admin.seller' => 'sellers',
-        'admin.payout' => 'payouts', 'admin.subcategory' => 'children', 'admin.subscription.plan' => 'subscription_plans',
+        'admin.product-approval' => 'products', 'admin.payout' => 'payouts', 'admin.subcategory' => 'children', 'admin.subscription.plan' => 'subscription_plans',
         'admin.subscription.coupon' => 'subscription_coupons', 'admin.subscription' => 'seller_subscriptions', 'admin.support' => 'support_tickets', 'admin.vendor' => 'seller_accounts',
         'customer.booking' => 'bookings', 'customer.order' => 'orders', 'customer.offer' => 'coupons', 'customer.place' => 'sellers',
         'customer.store' => 'sellers', 'customer.item' => 'items', 'customer.book' => 'service', 'customer.services' => 'service',

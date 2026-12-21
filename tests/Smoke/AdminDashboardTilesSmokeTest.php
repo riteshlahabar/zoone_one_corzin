@@ -63,6 +63,7 @@ final class AdminDashboardTilesSmokeTest extends TestCase
 
         $tiles = [
             'Active stores' => route('admin.seller.index', ['f' => ['visibility' => 'live']]),
+            'Products waiting for approval' => route('admin.product-approval.index'),
             'Physical products' => null,
             'Food items' => null,
             'Services' => null,

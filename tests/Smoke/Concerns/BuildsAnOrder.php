@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Smoke\Concerns;
 
 use App\Actions\Catalog\Data\ItemData;
-use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Actions\Order\Data\OrderLineData;
 use App\Actions\Order\Data\OrderTotals;
@@ -31,7 +30,7 @@ use App\Support\OrderNumber;
  */
 trait BuildsAnOrder
 {
-    use BuildsASellerStore;
+    use ApprovesProducts, BuildsASellerStore;
 
     private User $customer;
 
@@ -84,7 +83,7 @@ trait BuildsAnOrder
             'price_rupees' => $price,
         ]));
 
-        return app(PublishOwnItemAction::class)->handle($item, $this->marketplaceAdmin);
+        return $this->approveProduct($item);
     }
 
     /**
@@ -180,7 +179,7 @@ trait BuildsAnOrder
             'price_rupees' => '150',
         ]));
 
-        return app(PublishOwnItemAction::class)->handle($item, $this->marketplaceAdmin);
+        return $this->approveProduct($item);
     }
 
     /** An order belonging to the rival store, for the cross-store IDOR check. */
