@@ -24,7 +24,7 @@
         </div>
     </section>
 
-    <div class="profile-card">
+    <div class="profile-card @if ($takesTables) takes-tables @endif">
         @if ($store->logoUrl())
             <img class="brandmark" src="{{ $store->smallLogoUrl() }}" alt="{{ $store->store_name }} logo">
         @else
@@ -195,6 +195,10 @@
         #storeProfile .stat b{display:block;font-size:15px;color:var(--navy)}
         #storeProfile .stat span{font-size:10px;color:var(--muted)}
         #storeProfile .profile-actions{display:flex;gap:8px;margin-left:12px}
+        /* Three buttons do not fit beside the figures, so they get a line of their own. */
+        #storeProfile .takes-tables{flex-wrap:wrap}
+        #storeProfile .takes-tables .profile-actions{flex:1 0 100%;justify-content:flex-end;margin-left:0}
+        #storeProfile .takes-tables .btn{white-space:nowrap}
 
         #storeProfile .quickinfo{display:flex;gap:20px;flex-wrap:wrap;padding:17px 5px 20px;font-size:12px;color:var(--muted)}
         #storeProfile .quickinfo span{display:flex;align-items:center;gap:7px}
@@ -268,6 +272,7 @@
             #storeProfile .stats{width:100%;margin:4px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
             #storeProfile .profile-actions{width:100%;flex-wrap:wrap}
             #storeProfile .profile-actions .btn{flex:1 1 auto;padding:13px 12px;white-space:nowrap}
+            #storeProfile .takes-tables .savebtnwrap{display:flex;flex:1 1 auto}
             #storeProfile .products{grid-template-columns:repeat(2,minmax(0,1fr))}
             #storeProfile .sidecols{grid-template-columns:1fr}
             #storeProfile .aboutgrid{grid-template-columns:1fr}
