@@ -45,7 +45,7 @@ final class ItemStockSmokeTest extends TestCase
             ->test(ItemForm::class)
             ->set('form.category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.name', 'Paneer')
-            ->set('form.unit_label', '200 g')
+            ->set('form.unit_quantity', '200')->set('form.selling_unit_id', $this->unitId('g'))
             ->set('form.price_rupees', '90')
             ->set('form.stock_qty', '')
             ->call('submit')

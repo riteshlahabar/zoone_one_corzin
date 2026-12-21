@@ -158,7 +158,7 @@ final class PictureUploadPlacesSmokeTest extends TestCase
     {
         $form = Livewire::actingAs($this->owner)->test(ItemForm::class)
             ->set('form.category_id', (string) $this->ownCategory($this->category)->id)
-            ->set('form.name', 'Half Saved')->set('form.unit_label', '1 kg')->set('form.price_rupees', '120')->set('form.stock_qty', '20')
+            ->set('form.name', 'Half Saved')->set('form.unit_quantity', '1')->set('form.selling_unit_id', $this->unitId('kg'))->set('form.price_rupees', '120')->set('form.stock_qty', '20')
             ->set('incomingPhotos', [UploadedFile::fake()->image('ok.jpg', 60, 60), $this->damaged()])->assertHasNoErrors();
         [, $second] = $form->get('photoOrder');
 

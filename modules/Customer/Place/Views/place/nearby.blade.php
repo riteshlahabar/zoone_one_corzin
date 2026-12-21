@@ -16,7 +16,8 @@
         <b>Nearby Places</b>
     </div>
 
-    <section class="hero">
+    <section @class(['hero', 'has-page-banner' => $pageBanner])>
+        @includeWhen($pageBanner, 'customer::shell.page-banner')
         <div class="hero-copy">
             <div class="eyebrow">DISCOVER WHAT'S AROUND YOU</div>
             <h1>Find useful places<br>nearby.</h1>

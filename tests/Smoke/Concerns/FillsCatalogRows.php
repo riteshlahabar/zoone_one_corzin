@@ -11,6 +11,7 @@ use App\Enums\CouponType;
 use App\Enums\FoodType;
 use App\Enums\HomeBannerLinkType;
 use App\Enums\ItemStatus;
+use App\Enums\PageBannerPage;
 
 /** Listings, coupons, banners, pages and other catalog rows of every type. Part of BuildsEveryStatus. */
 trait FillsCatalogRows
@@ -37,6 +38,10 @@ trait FillsCatalogRows
                 'link_type' => $type->value, 'link_url' => $type === HomeBannerLinkType::Url ? 'https://example.test/offer' : null,
                 'link_target_id' => $type === HomeBannerLinkType::Store ? $this->store->id : null,
             ]);
+        }
+
+        foreach (PageBannerPage::cases() as $index => $page) {
+            $this->row('page_banners', ['page' => $page->value, 'image_path' => 'banners/page-'.$index.'.jpg', 'is_active' => true]);
         }
 
         foreach (CouponAppliesTo::cases() as $index => $appliesTo) {

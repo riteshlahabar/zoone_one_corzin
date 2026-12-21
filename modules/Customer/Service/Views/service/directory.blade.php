@@ -10,7 +10,8 @@
         <b>Services</b>
     </div>
 
-    <section class="hero">
+    <section @class(['hero', 'has-page-banner' => $pageBanner])>
+        @includeWhen($pageBanner, 'customer::shell.page-banner')
         <div class="hero-copy">
             <div class="eyebrow">LOCAL SERVICES, MADE SIMPLE</div>
             <h1>Find the right help.<br>Right around the corner.</h1>
@@ -26,11 +27,13 @@
                 @error('search') <span class="field-error">{{ $message }}</span> @enderror
             </div>
         </div>
-        <div class="hero-art" aria-hidden="true">
-            <div class="orb"></div>
-            <div class="float one">&#10022; &nbsp; Local experts</div>
-            <div class="float two">&check; &nbsp; Easy booking</div>
-        </div>
+        @unless ($pageBanner)
+            <div class="hero-art" aria-hidden="true">
+                <div class="orb"></div>
+                <div class="float one">&#10022; &nbsp; Local experts</div>
+                <div class="float two">&check; &nbsp; Easy booking</div>
+            </div>
+        @endunless
     </section>
 
     @if ($categories->isNotEmpty())

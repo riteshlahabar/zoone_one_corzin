@@ -12,7 +12,8 @@
         <b>Offers &amp; Deals</b>
     </div>
 
-    <section class="hero">
+    <section @class(['hero', 'has-page-banner' => $pageBanner])>
+        @includeWhen($pageBanner, 'customer::shell.page-banner')
         <div class="hero-copy">
             <div class="eyebrow">SMART SHOPPING STARTS HERE</div>
             <h1>Great deals.<br>Right around you.</h1>
@@ -30,9 +31,6 @@
                     <span class="field-error">{{ $message }}</span>
                 @enderror
             </div>
-        </div>
-        <div class="hero-art">
-            <img src="{{ asset('assets/customer/placeholder.svg') }}" alt="">
         </div>
     </section>
 

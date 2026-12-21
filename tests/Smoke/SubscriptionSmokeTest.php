@@ -122,7 +122,7 @@ final class SubscriptionSmokeTest extends TestCase
             ->test(ItemForm::class)
             ->set('form.category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.name', 'Paneer tikka')
-            ->set('form.unit_label', '250 g')
+            ->set('form.unit_quantity', '250')->set('form.selling_unit_id', $this->unitId('g'))
             ->set('form.price_rupees', '180')
             ->set('form.stock_qty', '5')
             ->call('submit')

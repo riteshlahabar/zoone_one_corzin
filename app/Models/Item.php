@@ -13,6 +13,7 @@ use App\Enums\ProductType;
 use App\Enums\ServicePriceType;
 use App\Models\Concerns\HasApproval;
 use App\Models\Concerns\HasItemExtras;
+use App\Models\Concerns\HasSellingUnit;
 use App\Models\Concerns\HasVariantOptions;
 use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
@@ -31,7 +32,7 @@ use Illuminate\Support\Facades\DB;
  */
 #[Fillable([
     'seller_id', 'category_id', 'kind', 'product_type', 'price_type', 'name', 'slug', 'sku',
-    'unit_label', 'description', 'short_description', 'specifications', 'return_policy',
+    'unit_label', 'unit_quantity', 'selling_unit_id', 'description', 'short_description', 'specifications', 'return_policy',
     'image_path', 'price_paise', 'is_in_stock', 'stock_qty', 'gst_rate_id',
     // Services (lane C): a package is a child row of its service.
     'parent_item_id', 'compare_at_price_paise', 'duration_min_minutes',
@@ -53,7 +54,7 @@ class Item extends Model
         'visit_fee_paise' => 'visit_fee',
     ];
 
-    use HasApproval, HasItemExtras, HasVariantOptions;
+    use HasApproval, HasItemExtras, HasSellingUnit, HasVariantOptions;
 
     /**
      * The cost price is the seller's business alone: never in a toArray() or

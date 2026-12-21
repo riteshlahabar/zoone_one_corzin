@@ -30,6 +30,12 @@ final class ApprovalRules
     /** What one sale costs and how many there are. Belongs to the variations on a Variable product. */
     public const SELLING = ['price_paise', 'compare_at_price_paise', 'stock_qty', 'is_in_stock'];
 
+    /**
+     * The selling unit: the text customers read, and what it was made of. One
+     * change, staged, shown and applied together under 'unit_label'.
+     */
+    public const UNIT = ['unit_label', 'unit_quantity', 'selling_unit_id'];
+
     /** Set by the system, never by an edit. */
     private const NOT_EDITED = ['seller_id', 'slug', 'kind', 'image_path'];
 
@@ -68,7 +74,7 @@ final class ApprovalRules
         $waits = [];
 
         foreach ($attributes as $column => $value) {
-            if (in_array($column, self::NOT_EDITED, true)) {
+            if (in_array($column, [...self::NOT_EDITED, ...self::UNIT], true)) {
                 continue;
             }
 
@@ -90,7 +96,53 @@ final class ApprovalRules
             }
         }
 
+        $unit = self::unitChange($live, $attributes);
+
+        // The same text, now picked from the list: customers see no change.
+        array_key_exists('unit_label', $unit) ? $waits += $unit : $now += $unit;
+
         return ['now' => $now, 'waits' => $waits];
+    }
+
+    /**
+     * The selling unit when any part of it differs, as one: all three columns
+     * for a new text, the two behind it when the text stays the same.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    private static function unitChange(Item $live, array $attributes): array
+    {
+        $unit = array_intersect_key($attributes, array_flip(self::UNIT));
+        $changed = array_filter($unit, fn (mixed $value, string $column): bool => self::differs($column, $live->getAttribute($column), $value), ARRAY_FILTER_USE_BOTH);
+
+        if ($changed === []) {
+            return [];
+        }
+
+        if (! array_key_exists('unit_label', $changed)) {
+            unset($unit['unit_label']);
+        }
+
+        return array_combine(array_keys($unit), array_map(self::plain(...), array_keys($unit), $unit));
+    }
+
+    /**
+     * The columns of a stored proposal that may be applied: those the admin is
+     * shown, with the unit whole. A text proposed before units came from a
+     * list has nothing behind it, so it does not keep the live quantity.
+     *
+     * @param  array<string, mixed>  $fields
+     * @return array<string, mixed>
+     */
+    public static function applicable(array $fields): array
+    {
+        $shown = array_intersect_key($fields, self::LABELS);
+
+        return array_key_exists('unit_label', $shown) ? $shown + [
+            'unit_quantity' => $fields['unit_quantity'] ?? null,
+            'selling_unit_id' => $fields['selling_unit_id'] ?? null,
+        ] : $shown;
     }
 
     public static function differs(string $column, mixed $was, mixed $now): bool

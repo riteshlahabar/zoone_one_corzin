@@ -83,7 +83,7 @@ final class SellerCatalogSmokeTest extends TestCase
             ->test(ItemForm::class)
             ->set('form.category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.name', 'Paneer tikka')
-            ->set('form.unit_label', '250 g')
+            ->set('form.unit_quantity', '250')->set('form.selling_unit_id', $this->unitId('g'))
             ->set('form.price_rupees', '180.50')
             ->set('form.stock_qty', '10')
             ->call('submit')
@@ -104,14 +104,15 @@ final class SellerCatalogSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(ItemForm::class)
             ->set('form.name', '')
-            ->set('form.unit_label', '')
+            ->set('form.unit_quantity', '')
             ->set('form.price_rupees', '')
             ->set('form.stock_qty', '10')
             ->call('submit')
             ->assertHasErrors([
                 'form.category_id' => 'required',
                 'form.name' => 'required',
-                'form.unit_label' => 'required',
+                'form.unit_quantity' => 'required',
+                'form.selling_unit_id' => 'required',
                 'form.price_rupees' => 'required',
             ])
             // The first invalid field in on-screen order, not the first reported.
@@ -127,7 +128,7 @@ final class SellerCatalogSmokeTest extends TestCase
             ->test(ItemForm::class)
             ->set('form.category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.name', 'Family pack')
-            ->set('form.unit_label', '1 kg')
+            ->set('form.unit_quantity', '1')->set('form.selling_unit_id', $this->unitId('kg'))
             ->set('form.price_rupees', '100')
             ->set('form.stock_qty', '10')
             ->call('submit')
@@ -164,7 +165,7 @@ final class SellerCatalogSmokeTest extends TestCase
             ->test(ItemForm::class)
             ->set('form.category_id', (string) $this->ownCategory($this->category)->id)
             ->set('form.name', 'Shared name')
-            ->set('form.unit_label', '1 kg')
+            ->set('form.unit_quantity', '1')->set('form.selling_unit_id', $this->unitId('kg'))
             ->set('form.price_rupees', '100')
             ->set('form.stock_qty', '10')
             ->call('submit')
@@ -182,7 +183,7 @@ final class SellerCatalogSmokeTest extends TestCase
             ->test(ItemForm::class)
             ->set('form.category_id', (string) $other->id)
             ->set('form.name', 'Cough syrup')
-            ->set('form.unit_label', '100 ml')
+            ->set('form.unit_quantity', '100')->set('form.selling_unit_id', $this->unitId('ml'))
             ->set('form.price_rupees', '90')
             ->set('form.stock_qty', '10')
             ->call('submit')

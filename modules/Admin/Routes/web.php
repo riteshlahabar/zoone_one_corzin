@@ -7,8 +7,6 @@ use Modules\Admin\Attribute\Livewire\AttributeForm;
 use Modules\Admin\Attribute\Livewire\AttributeList;
 use Modules\Admin\Auth\Http\Controllers\LogoutController;
 use Modules\Admin\Auth\Livewire\LoginForm;
-use Modules\Admin\Banner\Livewire\HomeBannerForm;
-use Modules\Admin\Banner\Livewire\HomeBannerList;
 use Modules\Admin\Booking\Livewire\BookingDetail;
 use Modules\Admin\Booking\Livewire\BookingList;
 use Modules\Admin\BookingQuestion\Livewire\BookingQuestions;
@@ -98,9 +96,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         ->name('logout');
 
     Route::middleware([EnsureAdmin::class, ShareAdminNavigation::class])->group(function (): void {
-
         Route::get('/', Dashboard::class)->name('dashboard');
         require __DIR__.'/product-approvals.php';
+        require __DIR__.'/selling-units.php';
 
         // Menu 2 — marketplace categories and subcategories: the same two
         // screens, with the level fixed by the route.
@@ -264,12 +262,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('create', CmsPageForm::class)->name('create');
             Route::get('{id}/edit', CmsPageForm::class)->whereNumber('id')->name('edit');
         });
-        // Home hero banners shown on the storefront home page.
-        Route::prefix('banners')->name('banner.')->group(function (): void {
-            Route::get('/', HomeBannerList::class)->name('index');
-            Route::get('create', HomeBannerForm::class)->name('create');
-            Route::get('{id}/edit', HomeBannerForm::class)->whereNumber('id')->name('edit');
-        });
+        require __DIR__.'/banners.php';
         require __DIR__.'/places.php';
         // Store coupons: list, export, deactivate for abuse, create for a store. No {id} route.
         Route::get('coupons', SellerCouponList::class)->name('coupon.index');

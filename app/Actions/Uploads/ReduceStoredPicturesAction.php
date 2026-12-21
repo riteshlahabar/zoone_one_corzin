@@ -155,8 +155,8 @@ final class ReduceStoredPicturesAction
         return match ($target) {
             'categories.image_path' => PicturePurpose::Category,
             'coupons.image_path' => PicturePurpose::Coupon,
-            'home_banners.image_path' => PicturePurpose::BannerDesktop,
-            'home_banners.mobile_image_path' => PicturePurpose::BannerMobile,
+            'home_banners.image_path', 'page_banners.image_path' => PicturePurpose::BannerDesktop,
+            'home_banners.mobile_image_path', 'page_banners.mobile_image_path' => PicturePurpose::BannerMobile,
             'sellers.logo_path' => PicturePurpose::StoreLogo,
             'sellers.cover_path' => PicturePurpose::StoreCover,
             'business_settings.logo_path' => PicturePurpose::BusinessLogo,
