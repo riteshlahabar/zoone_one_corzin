@@ -27,7 +27,7 @@ use Modules\Seller\Shell\CurrentStore;
  * seller is sent to All Stores, which shows the KYC message; the action
  * checks it again. The business type is chosen here (not at registration),
  * then the one marketplace category of that type, the store's name, contact
- * and address. Further categories are added later, on the store's own page.
+ * and address.
  * Nothing about KYC, bank or GSTIN is asked again, and there is no commission
  * field: commission is ZooneOne's.
  */

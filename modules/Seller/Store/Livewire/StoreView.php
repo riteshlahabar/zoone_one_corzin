@@ -61,24 +61,10 @@ final class StoreView extends Component
         $this->notice = $message;
     }
 
-    public string $addCategoryId = '';
-
     public string $fssaiNumber = '';
 
     /** @var TemporaryUploadedFile|null */
     public $fssaiFile = null;
-
-    /** Requirement 3.7: add an existing category of the store's business type. */
-    public function addCategory(): void
-    {
-        try {
-            app(UpdateStoreCategoriesAction::class)->add($this->ownStore($this->storeId), (int) $this->addCategoryId, auth()->user());
-            $this->say('success', 'Category added. Its subcategories are now open for your listings.');
-            $this->addCategoryId = '';
-        } catch (InvalidArgumentException $e) {
-            $this->addError('addCategoryId', $e->getMessage());
-        }
-    }
 
     /** Answer 8: refused while the category still has listings. */
     public function removeCategory(int $categoryId): void
@@ -157,10 +143,6 @@ final class StoreView extends Component
             'plansApply' => $gate->enforced(),
             'running' => $subscriptions->runningFor((int) $store->id),
             'categoryRows' => $this->categoryRows($store),
-            'addable' => array_diff_key(
-                $store->businessType() === null ? [] : app(CatalogRepositoryContract::class)->activeCategoryOptions($store->businessType()),
-                array_flip($store->marketplaceCategoryIds()),
-            ),
             'fssaiDoc' => $store->fssaiDocument,
             'revenueModel' => ($store->revenue_model ?? RevenueModel::SubscriptionCommission)->label(),
             'plans' => $this->needsPlan ? $subscriptions->activePlans($store->category_id === null ? null : (int) $store->category_id, false) : collect(),

@@ -353,14 +353,14 @@ final class ItemExtraFieldsSmokeTest extends TestCase
         $this->assertTrue($item->refresh()->isSellable());
     }
 
-    /** Requirements 3.7–3.9, answer 8: add a category; removing one with listings is blocked. */
-    public function test_store_categories_are_added_and_removal_waits_for_listings(): void
+    /** Requirements 3.8–3.9, answer 8: an extra category is removed only once it has no listings. */
+    public function test_removing_an_extra_store_category_waits_for_its_listings(): void
     {
         $extra = Category::query()->create(['business_type' => $this->marketplaceCategory->business_type?->value, 'name' => 'Stationery', 'slug' => 'stationery', 'sort_order' => 8, 'is_active' => true]);
         $pens = Category::query()->create(['parent_id' => $extra->id, 'name' => 'Pens', 'slug' => 'pens', 'sort_order' => 1, 'is_active' => true]);
         $action = app(UpdateStoreCategoriesAction::class);
 
-        $action->add($this->store, (int) $extra->id, $this->owner);
+        $this->store->extraCategories()->attach($extra->id);
         $this->assertContains((int) $extra->id, $this->store->refresh()->marketplaceCategoryIds());
 
         $item = app(UpsertItemAction::class)->handle(ItemData::fromArray([
