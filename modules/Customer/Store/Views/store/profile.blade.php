@@ -2,10 +2,8 @@
     `/stores/{id}` — one store's public profile.
 
     Content is the <main> of `zoone_one_vendor_store_profile.html` only; the
-    shell owns the header, footer and toast. The design's Reviews, Offers and
-    Services tabs, its rating/review stats and its Follow button are not here:
-    the domain has no reviews, offers or bookings table and inventing one would
-    be speculative code. What remains is the store's own record and its shelf.
+    shell owns the header, footer and toast. The design's Offers and Services
+    tabs and its Follow button are not here.
 --}}
 <main id="storeProfile" class="wrap">
     <div class="breadcrumb">
@@ -149,6 +147,8 @@
 
                     @include('customer::store.pager', ['paginator' => $shelf, 'noun' => 'item'])
                 </div>
+            @elseif ($tab === 'reviews')
+                @include('customer::store.reviews-tab')
             @else
                 <div class="tabcontent">
                     <div class="sectiontitle">
@@ -186,6 +186,7 @@
     </div>
 </main>
 
+@include('customer::catalog.reviews-styles')
 @push('styles')
     <style>
         /* Page CSS for /stores/{id}. Scoped to #storeProfile; shared
