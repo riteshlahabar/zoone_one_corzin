@@ -33,6 +33,8 @@ trait OpensEveryScreen
         'admin.selling-unit' => 'selling_units',
         'admin.product-approval' => 'products', 'admin.payout' => 'payouts', 'admin.subcategory' => 'children', 'admin.subscription.plan' => 'subscription_plans',
         'admin.subscription.coupon' => 'subscription_coupons', 'admin.subscription' => 'seller_subscriptions', 'admin.support' => 'support_tickets', 'admin.vendor' => 'seller_accounts',
+        'admin.table-booking' => 'table_bookings', 'customer.table.book' => 'sellers', 'customer.table.show' => 'table_bookings',
+        'seller.table-booking.tables' => 'dining_tables', 'seller.table-booking' => 'table_bookings',
         'customer.booking' => 'bookings', 'customer.order' => 'orders', 'customer.offer' => 'coupons', 'customer.place' => 'sellers',
         'customer.store' => 'sellers', 'customer.item' => 'items', 'customer.book' => 'service', 'customer.services' => 'service',
         'seller.booking' => 'bookings', 'seller.coupon' => 'coupons', 'seller.enquiry' => 'enquiries', 'seller.item' => 'products',

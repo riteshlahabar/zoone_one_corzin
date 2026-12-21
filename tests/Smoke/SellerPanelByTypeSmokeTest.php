@@ -35,7 +35,7 @@ final class SellerPanelByTypeSmokeTest extends TestCase
         $this->buildApprovedStore('type-food', BusinessType::Food);
         $this->actingAs($this->owner);
 
-        $this->assertSame(['Orders', 'Food Menu'], $this->sellingGroups());
+        $this->assertSame(['Orders', 'Table Bookings', 'Food Menu'], $this->sellingGroups());
 
         $this->get(route('seller.dashboard'))->assertOk()
             ->assertSeeText(['Add dish', 'Incoming orders', 'Price & availability', 'Store timings', 'Recent orders'])
