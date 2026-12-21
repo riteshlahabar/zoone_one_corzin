@@ -121,6 +121,17 @@ body.dark-only :is(.tone-dark, .badge-light-dark) { --tone: #4b5468; --tone-soft
 .statside { flex: none; margin-left: auto; }
 .linktitle { font-size: 15px; font-weight: 600; color: var(--panel-head-text); }
 
+/* Small cards that pick the store the seller panel works on (All Stores). */
+.storepick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: var(--panel-gap-sm); margin-bottom: var(--panel-gap); }
+.storepick.card { position: relative; overflow: visible; gap: 10px; padding: 10px 12px; border-left-width: 0; }
+.storepick .staticon { width: 36px; height: 36px; border-radius: 10px; font-size: 15px; }
+.storepick-name { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--panel-head-text); }
+.storepick-tick { position: absolute; top: -7px; right: -5px; font-size: 18px; border-radius: 50%; color: var(--tone-text); background: var(--white, #fff); }
+.storepick.card:disabled { transform: none; opacity: 1 !important; cursor: not-allowed; background: var(--panel-line); }
+.page-body .storepick.card[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--tone-text) !important; } /* Cuba's dark cards drop the ring */
+.storepick:disabled .staticon { filter: grayscale(1); }
+@media (max-width: 575.98px) { .storepick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* --- Banner at the top of a screen ---------------------------------------- */
 .panel-hero.card { border: 0; color: #fff; background: linear-gradient(120deg, #5b4ce0 0%, #1b6aa5 100%); }
 .panel-hero.is-off { background: linear-gradient(120deg, #2c323f 0%, #5b4ce0 100%); }

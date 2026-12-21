@@ -15,6 +15,7 @@
             <x-panel.stat-card label="Wallet balance across all stores" :value="$walletTotal->format()" icon="fa-wallet"
                 tone="success" hint="read-only total; each store has its own wallet and settlements" data-wallet-total />
         </div>
+        @include('seller-store::stores.pick-cards')
     @endif
 
     <div class="card">
@@ -69,7 +70,6 @@
                                 <div class="action crud-row-actions" role="group" aria-label="Actions for {{ $store->store_name }}">
                                     <a class="crud-row-action crud-row-action-view" href="{{ $page }}" title="View" aria-label="View"><i class="fa-solid fa-eye" aria-hidden="true"></i></a>
                                     <button type="button" class="crud-row-action crud-row-action-edit" wire:click="openStore({{ $store->id }}, 'edit')" title="Edit" aria-label="Edit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
-                                    <button type="button" class="crud-row-action" wire:click="openStore({{ $store->id }}, 'listings')" title="Manage Listings" aria-label="Manage Listings"><i class="fa-solid fa-box" aria-hidden="true"></i></button>
                                     @php($publish = $store->is_published ? 'Unpublish' : 'Publish')
                                     <a class="crud-row-action" href="{{ $page }}#publish" title="{{ $publish }}" aria-label="{{ $publish }}"><i class="fa-solid {{ $store->is_published ? 'fa-circle-pause' : 'fa-circle-play' }}" aria-hidden="true"></i></a>
                                 </div>

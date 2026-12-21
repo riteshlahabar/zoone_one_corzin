@@ -39,7 +39,7 @@
                 </div>
                 @if ($hasOtherStores)
                     <div class="card-footer f-12 f-light">
-                        Each store has its own code. To get another store's, press Edit or Manage Listings on it in
+                        Each store has its own code. To get another store's, select its card at the top of
                         <a class="f-12" href="{{ route('seller.stores.index') }}">All Stores</a>, then come back here.
                     </div>
                 @endif

@@ -60,10 +60,10 @@ final class FinalChromeRoundSmokeTest extends TestCase
     public function test_the_store_list_uses_the_panel_row_buttons(): void
     {
         $html = Livewire::actingAs($this->owner)->test(StoreList::class)
-            ->assertSeeInOrder(['aria-label="View"', 'aria-label="Edit"', 'aria-label="Manage Listings"', 'aria-label="Unpublish"'], false)
-            ->assertDontSee('btn-xs', false)->html();
+            ->assertSeeInOrder(['aria-label="View"', 'aria-label="Edit"', 'aria-label="Unpublish"'], false)
+            ->assertDontSee('btn-xs', false)->assertDontSee('Manage Listings')->html();
 
-        $this->assertSame(4, substr_count($html, 'class="crud-row-action'));
+        $this->assertSame(3, substr_count($html, 'class="crud-row-action'));
     }
 
     public function test_the_404_page_shows_the_uploaded_logo(): void
