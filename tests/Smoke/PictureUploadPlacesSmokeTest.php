@@ -29,7 +29,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Modules\Admin\Banner\Livewire\HomeBannerForm;
-use Modules\Admin\Category\CategoryLevel;
 use Modules\Admin\Category\Livewire\CategoryForm;
 use Modules\Customer\Order\Livewire\OrderReturns;
 use Modules\Seller\Account\Livewire\KycDocuments;
@@ -180,8 +179,8 @@ final class PictureUploadPlacesSmokeTest extends TestCase
             ->set('form.image', UploadedFile::fake()->image('hero.jpg', 1200, 900))->set('form.mobile_image', $this->damaged())
             ->call('submit')->assertHasErrors('form.mobile_image')->assertHasNoErrors('form.image');
 
-        Livewire::test(CategoryForm::class, ['level' => CategoryLevel::Subcategory])
-            ->set('form.parent_id', (string) $this->marketplaceCategory->id)->set('form.name', 'Fruits')->set('form.sort_order', '0')
+        Livewire::test(CategoryForm::class)
+            ->set('form.business_type', 'product')->set('form.name', 'Fruits')->set('form.sort_order', '0')
             ->set('image', $this->damaged())->call('submit')->assertHasErrors('image');
         $this->assertSame(0, Category::query()->where('name', 'Fruits')->count());
 

@@ -64,7 +64,7 @@ class CategoryForm extends ResourceForm
             return;
         }
 
-        $this->currentImage = $record->image_path;
+        $this->currentImage = $this->takesImage() ? $record->image_path : null;
         $this->fillForm([
             'business_type' => (string) ($record->business_type?->value ?? ''),
             'parent_id' => (string) ($record->parent_id ?? ''),
@@ -87,13 +87,18 @@ class CategoryForm extends ResourceForm
                 Field::number('sort_order', 'Sort order')->required()->width(4),
                 ...$this->gstFields(),
                 Field::checkbox('is_active', 'Active')->width(4),
-                Field::view('image', 'Image', 'admin::category.image-field')->width(6),
+                ...($this->takesImage() ? [Field::view('image', 'Image', 'admin::category.image-field')->width(6)] : []),
             ])
             ->submitLabel($editing ? 'Save changes' : "Create {$noun}")
             ->cancelRoute('admin.'.$this->level->routeName('index'));
     }
 
-    /** The one field that differs: what a marketplace category sells, or where a subcategory belongs. */
+    protected function takesImage(): bool
+    {
+        return ! $this->level->isSubcategory();
+    }
+
+    /** The first field differs: what a marketplace category sells, or where a subcategory belongs. */
     private function levelField(): Field
     {
         $catalog = app(CatalogRepositoryContract::class);
@@ -136,7 +141,7 @@ class CategoryForm extends ResourceForm
             'form.name' => ['required', 'string', 'max:120'],
             'form.sort_order' => ['required', 'integer', 'min:0', 'max:65535'],
             'form.is_active' => ['boolean'],
-            ...$this->imageRules(),
+            ...($this->takesImage() ? $this->imageRules() : []),
         ];
     }
 

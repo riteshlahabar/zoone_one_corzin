@@ -22,7 +22,7 @@ use Modules\Admin\Category\Livewire\Concerns\ImportsCategories;
 /**
  * Menu 2 — the Marketplace Categories list and the Subcategories list. One
  * component; the route says which level it shows. Only the subcategory list
- * names a marketplace category.
+ * names a marketplace category, and only the marketplace list has images.
  */
 #[Layout('cuba.layouts.master')]
 class CategoryList extends DataTable
@@ -54,7 +54,7 @@ class CategoryList extends DataTable
 
         $config = TableConfig::make($sub ? 'Subcategories' : 'Marketplace Categories')
             ->columns([
-                Column::view('image_thumb', 'Image', 'admin::category.image-cell')->notExportable(),
+                ...($sub ? [] : [Column::view('image_thumb', 'Image', 'admin::category.image-cell')->notExportable()]),
                 Column::text('name', 'Name')->sortable()->searchable(),
                 ...($sub ? [Column::text('parent.name', 'Marketplace category')->searchable()] : []),
                 Column::text('business_type_label', 'Business type'),
@@ -67,7 +67,7 @@ class CategoryList extends DataTable
                 Column::boolean('is_active', 'Is active')->exportOnly(),
                 Column::date('created_at', 'Created')->sortable(),
                 // Import ignores an image path: files are uploaded per category.
-                Column::text('image_path', 'Image path')->exportOnly(),
+                ...($sub ? [] : [Column::text('image_path', 'Image path')->exportOnly()]),
             ])
             ->filters([
                 ...($sub ? [Filter::select('parent_id', 'Marketplace category', $catalog->rootCategoryOptions())->searchable('category')] : []),

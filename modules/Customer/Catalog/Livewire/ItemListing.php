@@ -7,6 +7,7 @@ namespace Modules\Customer\Catalog\Livewire;
 use App\Models\Category;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Support\CategoryImageUrl;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -62,6 +63,8 @@ final class ItemListing extends Component
         // properties reach the view under their own names.
         return view('customer::catalog.listing', [
             'shelf' => $category,
+            // Only marketplace categories have an image: a subcategory shows its category's.
+            'heroImage' => CategoryImageUrl::orPlaceholder(($category->parent ?? $category)->image_path),
             'subcategories' => $category->children,
             'items' => $this->listedItems(),
             'locationLabel' => $this->locationPincode(),

@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Modules\Admin\Category\CategoryLevel;
@@ -20,7 +21,7 @@ use Tests\Smoke\Concerns\ReadsAnExport;
 use Tests\TestCase;
 
 /**
- * Admin side of category / super-category images: upload validation,
+ * Admin side of marketplace category images (a subcategory has none): upload validation,
  * storage under random names, replace and remove deleting the old file,
  * the list thumbnail + export column, no icon field, admin-only access.
  */
@@ -62,8 +63,8 @@ final class CategoryImagesAdminSmokeTest extends TestCase
         ];
 
         foreach ($cases as $file) {
-            Livewire::test(CategoryForm::class, ['level' => CategoryLevel::Subcategory])
-                ->set('form.parent_id', (string) $this->product->id)
+            Livewire::test(CategoryForm::class)
+                ->set('form.business_type', 'product')
                 ->set('form.name', 'Fruits')
                 ->set('form.sort_order', '0')
                 ->set('image', $file)
@@ -78,14 +79,14 @@ final class CategoryImagesAdminSmokeTest extends TestCase
 
     public function test_create_stores_a_random_name_under_categories(): void
     {
-        Livewire::test(CategoryForm::class, ['level' => CategoryLevel::Subcategory])
-            ->set('form.parent_id', (string) $this->product->id)
+        Livewire::test(CategoryForm::class)
+            ->set('form.business_type', 'product')
             ->set('form.name', 'Fruits')
             ->set('form.sort_order', '0')
             ->set('image', UploadedFile::fake()->image('my fruits.png', 800, 800))
             ->call('submit')
             ->assertHasNoErrors()
-            ->assertRedirect(route('admin.subcategory.index'));
+            ->assertRedirect(route('admin.category.index'));
 
         $path = (string) Category::query()->where('name', 'Fruits')->value('image_path');
         $this->assertMatchesRegularExpression('#^categories/[A-Za-z0-9]{40}\.png$#', $path);
@@ -125,7 +126,7 @@ final class CategoryImagesAdminSmokeTest extends TestCase
     public function test_saving_without_a_file_keeps_the_image(): void
     {
         $category = Category::query()->create([
-            'parent_id' => $this->product->id, 'name' => 'Tea', 'slug' => 'tea',
+            'business_type' => 'product', 'name' => 'Tea', 'slug' => 'tea',
             'image_path' => 'categories/abc123.png', 'sort_order' => 0,
         ]);
 
@@ -139,7 +140,7 @@ final class CategoryImagesAdminSmokeTest extends TestCase
     {
         Storage::disk('public')->put('products/1/keep.png', 'x');
         $category = Category::query()->create([
-            'parent_id' => $this->product->id, 'name' => 'Odd', 'slug' => 'odd',
+            'business_type' => 'product', 'name' => 'Odd', 'slug' => 'odd',
             'image_path' => 'products/1/keep.png', 'sort_order' => 0,
         ]);
 
@@ -159,15 +160,66 @@ final class CategoryImagesAdminSmokeTest extends TestCase
     public function test_list_shows_a_thumbnail_and_export_carries_the_path(): void
     {
         Category::query()->create([
-            'parent_id' => $this->product->id, 'name' => 'Rice', 'slug' => 'rice',
+            'business_type' => 'product', 'name' => 'Rice', 'slug' => 'rice',
             'image_path' => 'categories/Rice01.jpg', 'sort_order' => 0,
         ]);
 
-        Livewire::test(CategoryList::class, ['level' => CategoryLevel::Subcategory])->assertSeeHtml('/uploads/categories/Rice01.jpg');
+        Livewire::test(CategoryList::class)->assertSeeHtml('/uploads/categories/Rice01.jpg');
 
-        $csv = $this->csvFrom(Livewire::test(CategoryList::class, ['level' => CategoryLevel::Subcategory])->call('export', 'csv'));
+        $csv = $this->csvFrom(Livewire::test(CategoryList::class)->call('export', 'csv'));
         $this->assertStringContainsString('Image path', $csv);
         $this->assertStringContainsString('categories/Rice01.jpg', $csv);
+    }
+
+    public function test_a_subcategory_form_has_no_image_and_leaves_a_stored_one_alone(): void
+    {
+        $tea = $this->subcategoryWithImage();
+
+        foreach ([route('admin.subcategory.create'), route('admin.subcategory.edit', ['id' => $tea->id])] as $url) {
+            $this->get($url)->assertOk()->assertDontSee('800 × 800 px')->assertDontSee('data-upload-label', false)
+                ->assertDontSee('Remove image')->assertDontSee('Tea01.png');
+        }
+
+        // A plain save, then one with a crafted "remove image".
+        $form = fn () => Livewire::test(CategoryForm::class, ['id' => $tea->id]);
+        $form()->set('form.name', 'Green Tea')->call('submit')->assertHasNoErrors()->assertRedirect(route('admin.subcategory.index'));
+        $form()->set('removeImage', true)->call('submit')->assertHasNoErrors();
+
+        // A crafted upload is refused at both ends.
+        $form()->call('_startUpload', 'image', [['name' => 'a.png', 'size' => 10, 'type' => 'image/png']], false)->assertForbidden();
+        $form()->call('_finishUpload', 'image', [TemporaryUploadedFile::signPath('a.png')], false)->assertForbidden();
+
+        $this->assertSame('Green Tea', $tea->refresh()->name);
+        $this->assertSame('categories/Tea01.png', $tea->image_path);
+        Storage::disk('public')->assertExists('categories/Tea01.png');
+
+        Livewire::test(CategoryForm::class, ['level' => CategoryLevel::Subcategory])
+            ->set('form.parent_id', (string) $this->product->id)->set('form.name', 'Rice')
+            ->call('submit')->assertHasNoErrors();
+        $this->assertNull(Category::query()->where('name', 'Rice')->sole()->image_path);
+    }
+
+    public function test_the_subcategory_list_and_export_have_no_image(): void
+    {
+        $this->subcategoryWithImage();
+        $list = fn () => Livewire::test(CategoryList::class, ['level' => CategoryLevel::Subcategory]);
+
+        $list()->assertSee('Tea')->assertDontSeeHtml('Tea01.png');
+        $csv = $this->csvFrom($list()->call('export', 'csv'));
+        $this->assertStringContainsString('Tea', $csv);
+        $this->assertStringNotContainsString('Image', $csv);
+        $this->assertStringNotContainsString('Tea01.png', $csv);
+    }
+
+    /** One from before subcategories lost their image field. */
+    private function subcategoryWithImage(): Category
+    {
+        Storage::disk('public')->put('categories/Tea01.png', 'x');
+
+        return Category::query()->create([
+            'parent_id' => $this->product->id, 'name' => 'Tea', 'slug' => 'tea',
+            'image_path' => 'categories/Tea01.png', 'sort_order' => 0,
+        ]);
     }
 
     public function test_non_admins_are_refused(): void

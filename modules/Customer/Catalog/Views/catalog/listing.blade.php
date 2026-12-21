@@ -36,7 +36,7 @@
 
             <div class="hero-row">
                 <div class="hero-title">
-                    <img class="hero-thumb" src="{{ \App\Support\CategoryImageUrl::orPlaceholder($shelf->image_path) }}"
+                    <img class="hero-thumb" src="{{ $heroImage }}"
                         alt="{{ $shelf->name }}">
                     <div>
                     <h1>Explore {{ $shelf->name }}</h1>

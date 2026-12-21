@@ -57,6 +57,23 @@ final class CategoryImagesStorefrontSmokeTest extends TestCase
             ->assertDontSee('evil.test', false);
     }
 
+    public function test_a_subcategory_page_shows_its_marketplace_category_image(): void
+    {
+        foreach (['fruits' => null, 'bare' => 'categories/OldSub01.png'] as $parent => $ownImage) {
+            Category::query()->create([
+                'parent_id' => Category::query()->where('slug', $parent)->sole()->id, 'name' => 'Sub '.$parent,
+                'slug' => 'sub-'.$parent, 'image_path' => $ownImage, 'sort_order' => 0, 'is_active' => true,
+            ]);
+        }
+
+        $this->get(route('customer.catalog', ['category' => 'sub-fruits']))->assertOk()
+            ->assertSee('/uploads/categories/Fruit01.png', false);
+
+        // No image on the category: the placeholder, not a picture the admin can no longer see.
+        $this->get(route('customer.catalog', ['category' => 'sub-bare']))->assertOk()
+            ->assertSee(self::PLACEHOLDER, false)->assertDontSee('OldSub01.png', false);
+    }
+
     public function test_services_and_offers_pages_render_images(): void
     {
         $this->get(route('customer.services'))->assertOk()

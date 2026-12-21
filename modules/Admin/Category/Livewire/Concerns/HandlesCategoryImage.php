@@ -12,18 +12,21 @@ use App\Pictures\PicturePurpose;
 use App\Rules\ProcessablePicture;
 use App\Support\CategoryImageUrl;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
- * The Image field shared by the category and super-category forms: upload,
- * preview and replace. A saved image is locked: there is no remove, only
- * Replace. The file binds to its own `$image` property
+ * The Image field of a marketplace category: upload, preview, replace and
+ * remove. A subcategory has no image: its form shows no field, an upload is
+ * refused and a stored path is left alone. The file binds to its own `$image` property
  * (not `$form`), so its error key is `image`. Validated by extension, real
  * mime type and size; the Action does the storing and the old-file delete.
  */
 trait HandlesCategoryImage
 {
-    use SavesPicturesWithRecord, WithGuardedUploads;
+    use SavesPicturesWithRecord, WithGuardedUploads {
+        _startUpload as private livewireStartUpload;
+    }
 
     public ?TemporaryUploadedFile $image = null;
 
@@ -33,6 +36,23 @@ trait HandlesCategoryImage
     /** The stored path, read from the row on mount — never from the browser. */
     #[Locked]
     public ?string $currentImage = null;
+
+    /** False for a subcategory. */
+    abstract protected function takesImage(): bool;
+
+    /** No upload address is handed out when the form has no image field. */
+    #[Renderless]
+    public function _startUpload($name, $fileInfo, $isMultiple): void
+    {
+        abort_unless($this->takesImage(), 403);
+
+        $this->livewireStartUpload($name, $fileInfo, $isMultiple);
+    }
+
+    public function updatingImage(): void
+    {
+        abort_unless($this->takesImage(), 403);
+    }
 
     public function updatedImage(): void
     {
@@ -94,6 +114,11 @@ trait HandlesCategoryImage
 
     protected function saveImage(Category $record): void
     {
+        // A crafted "remove image" must not delete a subcategory's stored file.
+        if (! $this->takesImage()) {
+            return;
+        }
+
         if ($this->image !== null) {
             app(SaveCategoryImageAction::class)->handle($record, $this->image);
         } elseif ($this->removeImage) {
