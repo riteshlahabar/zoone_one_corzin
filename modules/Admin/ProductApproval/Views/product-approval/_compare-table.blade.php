@@ -9,7 +9,7 @@
                 <tr>
                     <td class="f-w-600">{{ $row['label'] }}</td>
                     @foreach (['old', 'new'] as $side)
-                        <td class="text-break {{ $side === 'new' ? 'bg-light-success' : '' }}">
+                        <td class="text-break {{ $side === 'new' ? 'border-start border-3 border-success' : '' }}">
                             @if ($row[$side] === '')
                                 <span class="f-light">Empty</span>
                             @elseif ($row['html'])

@@ -68,7 +68,7 @@
                                 <span>{{ $item['label'] }}</span>
                                 @if (! empty($item['badge']))
                                     <span
-                                        class="badge badge-light-{{ $item['badgeColour'] ?? 'primary' }} ms-2">{{ $item['badge'] }}</span>
+                                        class="badge badge-light-{{ $item['badgeColour'] ?? 'primary' }} ms-2 position-static flex-shrink-0">{{ $item['badge'] }}</span>
                                 @endif
                             </a>
 
