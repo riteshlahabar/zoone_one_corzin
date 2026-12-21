@@ -86,17 +86,19 @@ final class AdminPageBannersSmokeTest extends TestCase
     public function test_the_page_shows_its_banner_only_while_active(PageBannerPage $page): void
     {
         $url = route($page->routeName());
-        $this->get($url)->assertOk()->assertDontSee('<picture class="page-banner">', false);
+        $this->get($url)->assertOk()->assertDontSee('<picture class="page-banner', false)->assertSee('class="eyebrow"', false);
 
         $banner = $this->banner($page, withMobile: true);
         $this->get($url)->assertOk()
-            ->assertSee('<picture class="page-banner">', false)
+            ->assertSee('<picture class="page-banner own-mobile">', false)
+            ->assertSee('<h1 class="sr-only">', false)
+            ->assertDontSee('class="eyebrow"', false)
             ->assertSee('src="'.$banner->imageUrl().'" alt=""', false)
             ->assertSee('srcset="'.$banner->mobileImageUrl().'"', false);
 
         Livewire::actingAs($this->admin())->test(PageBannerList::class)
             ->call('setActive', $page->value, false)->assertSee("The {$page->label()} banner is off.");
-        $this->get($url)->assertOk()->assertDontSee('<picture class="page-banner">', false);
+        $this->get($url)->assertOk()->assertDontSee('<picture class="page-banner', false);
     }
 
     public function test_a_banner_shows_on_its_own_page_only(): void

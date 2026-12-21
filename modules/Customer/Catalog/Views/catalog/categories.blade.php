@@ -20,23 +20,26 @@
     @endpush
 
     <section @class(['hero', 'has-page-banner' => $pageBanner])>
-        @includeWhen($pageBanner, 'customer::shell.page-banner')
         <div class="wrap">
             <div class="breadcrumb">
                 <a href="{{ route('customer.home') }}">Home</a> &nbsp;/&nbsp; All Categories
             </div>
+        </div>
 
-            <div class="hero-grid">
-                <div>
-                    <span class="eyebrow">EXPLORE THE POSSIBILITIES</span>
-                    <h1>Everything you need,<br><span>all in one place.</span></h1>
-                    <p>
-                        Discover products from local stores across every category on {{ \App\Support\BusinessName::current() }}.
-                        Find what you need, right where you need it.
-                    </p>
-                </div>
+        @if ($pageBanner)
+            @include('customer::shell.page-banner', ['heading' => 'Everything you need, all in one place.'])
+        @else
+            <div class="wrap">
+                <div class="hero-grid">
+                    <div>
+                        <span class="eyebrow">EXPLORE THE POSSIBILITIES</span>
+                        <h1>Everything you need,<br><span>all in one place.</span></h1>
+                        <p>
+                            Discover products from local stores across every category on {{ \App\Support\BusinessName::current() }}.
+                            Find what you need, right where you need it.
+                        </p>
+                    </div>
 
-                @unless ($pageBanner)
                     <div class="hero-art">
                         <div class="artcopy">
                             <small>ONE PLATFORM &middot; ENDLESS CHOICES</small>
@@ -45,9 +48,9 @@
                         </div>
                         <div class="articon" aria-hidden="true">&#8982;</div>
                     </div>
-                @endunless
+                </div>
             </div>
-        </div>
+        @endif
     </section>
 
     @if ($verticals->isEmpty())

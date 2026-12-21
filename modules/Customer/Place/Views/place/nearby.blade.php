@@ -17,12 +17,14 @@
     </div>
 
     <section @class(['hero', 'has-page-banner' => $pageBanner])>
-        @includeWhen($pageBanner, 'customer::shell.page-banner')
+        @includeWhen($pageBanner, 'customer::shell.page-banner', ['heading' => 'Find useful places nearby.'])
         <div class="hero-copy">
-            <div class="eyebrow">DISCOVER WHAT'S AROUND YOU</div>
-            <h1>Find useful places<br>nearby.</h1>
-            <p>Discover everyday essentials, important destinations and local favourites
-                around your location.</p>
+            @unless ($pageBanner)
+                <div class="eyebrow">DISCOVER WHAT'S AROUND YOU</div>
+                <h1>Find useful places<br>nearby.</h1>
+                <p>Discover everyday essentials, important destinations and local favourites
+                    around your location.</p>
+            @endunless
 
             <div class="herofield" data-field="search">
                 <label class="sr-only" for="placeSearch">Search nearby places</label>
