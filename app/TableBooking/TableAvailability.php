@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\TableBooking;
+
+use App\Models\DiningTable;
+use Carbon\CarbonImmutable;
+
+/**
+ * The start times one party can book on one day, each with the table it would
+ * get; or, when there is none, why. `field` is the form field to change.
+ */
+final readonly class TableAvailability
+{
+    /** @param  array<string, array{start: CarbonImmutable, table: DiningTable}>  $times  by H:i */
+    private function __construct(
+        public array $times,
+        public ?string $notice = null,
+        public string $field = 'time',
+        public bool $callRestaurant = false,
+    ) {}
+
+    /** @param  array<string, array{start: CarbonImmutable, table: DiningTable}>  $times */
+    public static function of(array $times): self
+    {
+        return new self($times);
+    }
+
+    public static function none(string $notice, string $field, bool $callRestaurant = false): self
+    {
+        return new self([], $notice, $field, $callRestaurant);
+    }
+}
