@@ -9,6 +9,7 @@
 #tableBooking .fieldname{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
 #tableBooking .times{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 #tableBooking .times.busy{opacity:.5}
+#tableBooking .hint{margin:8px 0 0;font-size:13px;color:var(--navy);font-weight:700}
 #tableBooking .time{border:1px solid var(--line);border-radius:10px;background:var(--white);color:var(--ink);min-height:42px;padding:0 6px;font-size:13px;font-weight:700}
 #tableBooking .time:hover{border-color:var(--purple)}
 #tableBooking .time.selected{background:var(--purple);border-color:var(--purple);color:var(--white)}

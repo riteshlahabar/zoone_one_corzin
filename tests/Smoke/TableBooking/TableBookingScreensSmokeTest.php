@@ -8,6 +8,7 @@ use App\Enums\BusinessType;
 use App\Enums\TableBookingStatus;
 use App\Enums\UserRole;
 use App\Models\TableBooking;
+use App\Models\TableBookingSlot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Admin\TableBooking\Livewire\TableBookingDetail as AdminDetail;
@@ -38,7 +39,7 @@ final class TableBookingScreensSmokeTest extends TestCase
         $this->get(route('customer.store', ['id' => $this->store->id]))->assertOk()->assertSee($page, false);
         $this->get($page)->assertRedirect(route('customer.login'));
 
-        $this->actingAs($this->diner)->get($page)->assertOk()->assertSeeText(['12:00 PM', '09:30 PM']);
+        $this->actingAs($this->diner)->get($page)->assertOk()->assertSeeText(['12:00 PM', '01:30 PM', '10:00 PM']);
         $form = Livewire::test(BookTable::class, ['id' => $this->store->id])
             ->set('contactPhone', '123')->call('book')->assertHasErrors(['time', 'contactPhone'])
             ->set('guests', '')->assertOk()->set('guests', '9')->assertSee('Please call the restaurant')
@@ -50,7 +51,7 @@ final class TableBookingScreensSmokeTest extends TestCase
         $this->get(route('customer.bookings'))->assertOk()->assertSeeText($booking->reference);
 
         Livewire::test(TableBookingPage::class, ['id' => $booking->id])->call('startChanging')
-            ->call('changeTime')->assertHasErrors('time')->call('pickTime', '20:00')->call('changeTime')->assertHasNoErrors()
+            ->call('changeTime')->assertHasErrors('time')->call('pickTime', '20:30')->assertSee('08:30 PM to 09:30 PM')->call('changeTime')->assertHasNoErrors()
             ->call('cancel')->assertSee('Cancelled by you');
     }
 
@@ -93,13 +94,23 @@ final class TableBookingScreensSmokeTest extends TestCase
         $this->assertSame(TableBookingStatus::Cancelled, $second->refresh()->status);
     }
 
-    public function test_the_settings_name_each_wrong_timing(): void
+    public function test_the_slot_calendar_names_each_wrong_field(): void
     {
-        Livewire::actingAs($this->owner)->test(TableBookingSetup::class)
-            ->call('addSession', 7)->call('save')->assertHasErrors(['sessions.7.0.opens', 'sessions.7.0.closes'])
-            ->set('sessions.7.0.opens', '12:00')->set('sessions.7.0.closes', '12:30')->call('save')->assertHasErrors('sessions.7.0.closes')
-            ->set('sessions.7.0.closes', '15:00')->call('save')->assertHasNoErrors()
+        $screen = Livewire::actingAs($this->owner)->test(TableBookingSetup::class)
+            ->assertSee(['Gap between slots', 'minutes', '12:00 PM – 01:00 PM', '01:30 PM – 02:30 PM'])
+            ->set('form.gap', '')->set('form.tables', '9')->call('create')->assertHasErrors(['form.gap', 'form.tables'])
+            ->assertSee('Enter between 1 and 3 tables')
+            ->set('form.gap', '200')->call('create')->assertSee('0 to 180')
+            ->set('form.gap', '0')->set('form.tables', '1')->set('form.weekly', false)
+            ->set('form.from', '2026-12-27')->set('form.to', '2026-12-27')->set('form.from_time', '19:00')->set('form.to_time', '22:00')
+            ->set('form.breaks', [])->call('create')->assertHasNoErrors()
+            ->assertSee(['3 slots created.', '07:00 PM – 08:00 PM', '09:00 PM – 10:00 PM', 'This date only']);
+
+        $slot = TableBookingSlot::query()->where('slot_date', '2026-12-27')->orderBy('starts_at')->firstOrFail();
+        $screen->call('ask', 'edit', $slot->id)->set('editTables', '5')->call('applyTask')->assertHasErrors('task.tables')
+            ->set('editTables', '2')->call('applyTask')->assertHasNoErrors()->assertSee('Slot saved.')
             ->call('addClosedDate')->assertHasErrors('closedOn')
             ->set('closedOn', '2026-12-25')->call('addClosedDate')->assertHasNoErrors()->assertSee('25/12/2026');
+        $this->assertSame(2, $slot->refresh()->tables);
     }
 }

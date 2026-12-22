@@ -9,7 +9,6 @@ use App\Booking\StoredTime;
 use App\Enums\TableBookingStatus;
 use App\Exceptions\TableBookingRefusedException;
 use App\Models\TableBooking;
-use App\Repositories\Contracts\TableBookingSetupRepositoryContract;
 use App\TableBooking\TableBookingCutoff;
 use App\TableBooking\TableBookingDoor;
 use App\TableBooking\TableCalendar;
@@ -28,7 +27,6 @@ final class ChangeTableBookingTimeAction
     public function __construct(
         private readonly TableBookingDoor $door,
         private readonly TableCalendar $calendar,
-        private readonly TableBookingSetupRepositoryContract $setup,
         private readonly TableBookingCutoff $cutoff,
     ) {}
 
@@ -53,14 +51,13 @@ final class ChangeTableBookingTimeAction
                 throw new TableBookingRefusedException('That is the time you already have. Choose another one.', 'time');
             }
 
-            $table = $this->claimTable($this->calendar, $sellerId, $startsAt, $row->guests, (int) $row->id);
-            $settings = $this->setup->settings($sellerId);
+            $slot = $this->claimTable($this->calendar, $sellerId, $startsAt, $row->guests, (int) $row->id);
 
             $row->fill([
-                'dining_table_id' => $table->id,
-                'table_name' => $table->name,
+                'dining_table_id' => $slot['table']->id,
+                'table_name' => $slot['table']->name,
                 'starts_at' => StoredTime::of($startsAt),
-                'ends_at' => StoredTime::of($startsAt->addMinutes($settings->holdMinutes)),
+                'ends_at' => StoredTime::of($slot['end']),
             ])->forceFill([
                 'status' => TableBookingStatus::Requested->value,
             ])->save();

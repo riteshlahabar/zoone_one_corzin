@@ -7,6 +7,7 @@ namespace App\TableBooking;
 use App\Booking\StoredTime;
 use App\Models\DiningTable;
 use App\Models\TableBooking;
+use App\Models\TableBookingSlot;
 use App\Repositories\Contracts\DiningTableRepositoryContract;
 use App\Repositories\Contracts\TableBookingRepositoryContract;
 use App\Repositories\Contracts\TableBookingSetupRepositoryContract;
@@ -15,9 +16,11 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * Which tables are free, and when. A party gets the smallest active table
- * that seats it and has nothing else in the hold time. The actions ask again
- * under a lock on the store before they write (ClaimsATable).
+ * Which time slots a party can still book on a day, and the table each gives.
+ * A slot is offered while fewer bookings stand on it than it has tables, and
+ * the party gets the smallest active table that seats it and is not held in
+ * the slot's time. Past slots, switched-off slots and closed dates are not
+ * offered. The actions ask again under a lock on the store (ClaimsATable).
  */
 final class TableCalendar
 {
@@ -25,6 +28,7 @@ final class TableCalendar
         private readonly DiningTableRepositoryContract $tables,
         private readonly TableBookingRepositoryContract $bookings,
         private readonly TableBookingSetupRepositoryContract $setup,
+        private readonly TableSlotResolver $slots,
     ) {}
 
     /** @param  ?int  $ignoreBookingId  the booking being moved: it does not stand in its own way */
@@ -45,65 +49,52 @@ final class TableCalendar
             return TableAvailability::none('Choose a date from today up to '.TableBookingSettings::HORIZON_DAYS.' days ahead.', 'date');
         }
 
-        $hold = $this->setup->settings($sellerId)->holdMinutes;
-        $starts = $this->startsOn($sellerId, $day, $hold);
+        $slots = $this->setup->isClosedOn($sellerId, $day) ? collect() : $this->slots->openOn($sellerId, $day);
 
-        if ($starts === []) {
+        if ($slots->isEmpty()) {
             return TableAvailability::none('The restaurant takes no table bookings on '.IstDate::date($day).'. Please choose another date.', 'date');
         }
 
-        $starts = array_values(array_filter($starts, fn (CarbonImmutable $start): bool => $start > IstDate::now()));
+        $slots = $slots->map(fn (TableBookingSlot $slot): array => [
+            'slot' => $slot,
+            'start' => $start = $day->setTimeFromTimeString($slot->startLabel()),
+            'end' => $start->addMinutes($slot->duration_minutes),
+        ])->filter(fn (array $slot): bool => $slot['start'] > IstDate::now())->values();
 
-        if ($starts === []) {
-            return TableAvailability::none('Booking times for today are over. Please choose another date.', 'date');
+        if ($slots->isEmpty()) {
+            return TableAvailability::none('Booking times for '.IstDate::date($day).' are over. Please choose another date.', 'date');
         }
 
-        $times = $this->freeTimes($sellerId, $starts, $hold, $tables->filter(fn (DiningTable $t): bool => $t->seats >= $guests), $ignoreBookingId);
+        $times = $this->freeTimes($sellerId, $slots, $tables->filter(fn (DiningTable $t): bool => $t->seats >= $guests), $ignoreBookingId);
 
         return $times === []
             ? TableAvailability::none("No table for {$guests} ".($guests === 1 ? 'guest' : 'guests').' is free on '.IstDate::date($day).'. Please try another date.', 'date')
             : TableAvailability::of($times);
     }
 
-    /** @return list<CarbonImmutable> every start the sessions of this day give, in order */
-    private function startsOn(int $sellerId, CarbonImmutable $day, int $hold): array
-    {
-        if ($this->setup->isClosedOn($sellerId, $day)) {
-            return [];
-        }
-
-        $starts = [];
-
-        foreach ($this->setup->sessions($sellerId)->where('weekday', $day->isoWeekday()) as $session) {
-            foreach (SessionTimes::starts($day, (string) $session->opens_at, (string) $session->closes_at, $hold) as $start) {
-                $starts[$start->format('H:i')] = $start;
-            }
-        }
-
-        ksort($starts);
-
-        return array_values($starts);
-    }
-
     /**
-     * @param  non-empty-list<CarbonImmutable>  $starts
+     * @param  Collection<int, array{slot: TableBookingSlot, start: CarbonImmutable, end: CarbonImmutable}>  $slots  earliest first
      * @param  Collection<int, DiningTable>  $tables  smallest first
-     * @return array<string, array{start: CarbonImmutable, table: DiningTable}>
+     * @return array<string, array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable}>
      */
-    private function freeTimes(int $sellerId, array $starts, int $hold, Collection $tables, ?int $ignoreBookingId): array
+    private function freeTimes(int $sellerId, Collection $slots, Collection $tables, ?int $ignoreBookingId): array
     {
         $held = $this->bookings->holding(
-            $sellerId, StoredTime::of($starts[0]), StoredTime::of(end($starts)->addMinutes($hold)), $ignoreBookingId,
-        )->groupBy('dining_table_id');
+            $sellerId, StoredTime::of($slots->first()['start']), StoredTime::of($slots->max('end')), $ignoreBookingId,
+        );
         $times = [];
 
-        foreach ($starts as $start) {
-            $end = $start->addMinutes($hold);
-            $table = $tables->first(fn (DiningTable $table): bool => ! $held->get($table->id, collect())
-                ->contains(fn (TableBooking $booking): bool => $booking->starts_at < $end && $booking->ends_at > $start));
+        foreach ($slots as ['slot' => $slot, 'start' => $start, 'end' => $end]) {
+            if ($held->filter(fn (TableBooking $booking): bool => $booking->starts_at->equalTo($start))->count() >= $slot->tables) {
+                continue;
+            }
+
+            $table = $tables->first(fn (DiningTable $table): bool => ! $held->contains(
+                fn (TableBooking $booking): bool => $booking->dining_table_id === $table->id && $booking->starts_at < $end && $booking->ends_at > $start,
+            ));
 
             if ($table !== null) {
-                $times[$start->format('H:i')] = ['start' => $start, 'table' => $table];
+                $times[$start->format('H:i')] = ['start' => $start, 'end' => $end, 'table' => $table];
             }
         }
 

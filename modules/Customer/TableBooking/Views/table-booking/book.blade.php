@@ -1,4 +1,4 @@
-{{-- `/stores/{id}/table`. Expects: $store, $settings, $week, $availability, $maxGuests, $minDate, $maxDate --}}
+{{-- `/stores/{id}/table`. Expects: $store, $availability, $maxGuests, $minDate, $maxDate --}}
 @php use App\TableBooking\TableBookingSettings; @endphp
 <main id="tableBooking" class="wrap">
     <div class="breadcrumb">
@@ -42,18 +42,10 @@
             <div class="panel">
                 <h2>Good to know</h2>
                 <ul class="tips">
+                    <li>Pick a date to see the times with a table free. Full times are not shown.</li>
                     <li>The restaurant accepts each booking itself. Your table is held until it answers.</li>
-                    <li>The table is yours for {{ TableBookingSettings::durationLabel($settings->holdMinutes) }}.</li>
                     <li>You can cancel or change the time until {{ TableBookingSettings::cutoffLabel() }} before.</li>
                 </ul>
-            </div>
-            <div class="panel">
-                <h2>Booking hours</h2>
-                <dl class="facts">
-                    @foreach (\App\Support\TradingHours::DAY_NAMES as $weekday => $day)
-                        <div><dt>{{ $day }}</dt><dd>@forelse ($week->get($weekday, []) as $session){{ $session->label() }}@unless ($loop->last)<br>@endunless @empty No bookings @endforelse</dd></div>
-                    @endforeach
-                </dl>
             </div>
         </aside>
     </div>

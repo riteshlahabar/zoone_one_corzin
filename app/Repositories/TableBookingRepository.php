@@ -87,6 +87,14 @@ final class TableBookingRepository implements TableBookingRepositoryContract
         return $query;
     }
 
+    public function upcomingStarts(int $sellerId): Collection
+    {
+        $query = TableBooking::query()->where('seller_id', $sellerId)->where('starts_at', '>', StoredTime::now());
+        $this->whereHolds($query);
+
+        return $query->get(['starts_at'])->map(fn (TableBooking $booking): CarbonImmutable => $booking->starts_at->toImmutable())->values();
+    }
+
     public function referenceExists(string $reference): bool
     {
         return TableBooking::query()->where('reference', $reference)->exists();

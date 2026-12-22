@@ -11,9 +11,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Finds the table for a start time. Call inside a transaction, before any
- * other read: the lock on the store's row is what keeps two customers from
- * getting the same table at the same moment.
+ * Finds the slot and table for a start time. Call inside a transaction,
+ * before any other read: the lock on the store's row is what keeps two
+ * customers from getting the last table of a slot at the same moment.
  */
 trait ClaimsATable
 {
@@ -22,7 +22,8 @@ trait ClaimsATable
         DB::table('sellers')->where('id', $sellerId)->lockForUpdate()->first();
     }
 
-    private function claimTable(TableCalendar $calendar, int $sellerId, CarbonImmutable $startsAt, int $guests, ?int $ignoreBookingId = null): DiningTable
+    /** @return array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable} */
+    private function claimTable(TableCalendar $calendar, int $sellerId, CarbonImmutable $startsAt, int $guests, ?int $ignoreBookingId = null): array
     {
         $day = $calendar->on($sellerId, $startsAt, $guests, $ignoreBookingId);
 
@@ -36,6 +37,6 @@ trait ClaimsATable
             throw new TableBookingRefusedException('That time is not free any more. Please choose another time.', 'time');
         }
 
-        return $slot['table'];
+        return $slot;
     }
 }

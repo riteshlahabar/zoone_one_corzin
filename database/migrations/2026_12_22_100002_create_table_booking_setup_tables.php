@@ -8,9 +8,15 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * How a restaurant takes table bookings: one settings row (no row = switched
- * off), any number of sessions per ISO weekday (1 = Monday) in IST wall-clock
- * time, and the dates it takes none. A session that closes at or before its
- * opening time runs past midnight.
+ * off), its time slots and the dates it takes none.
+ *
+ * A slot works like a service slot (provider_slots): `tables` tables may be
+ * booked at `starts_at` (IST wall clock), each held for `duration_minutes`,
+ * either on one `slot_date` or, without one, every `weekday` (ISO, 1 = Monday)
+ * from `starts_on` to `ends_on` (both included, null = open). A dated row
+ * with `replaces_slot_id` stands in for that repeating slot on its date; with
+ * `is_removed` it only hides it there. Duplicates are refused by the slot
+ * actions under a lock on the seller row, as for services.
  */
 return new class extends Migration
 {
@@ -20,19 +26,26 @@ return new class extends Migration
             $table->id();
             $table->foreignId('seller_id')->unique()->constrained()->cascadeOnDelete();
             $table->boolean('is_enabled')->default(false);
-            $table->unsignedSmallInteger('hold_minutes')->default(90);
             $table->timestamps();
         });
 
-        Schema::create('table_booking_sessions', function (Blueprint $table): void {
+        Schema::create('table_booking_slots', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('seller_id')->constrained()->cascadeOnDelete();
             $table->unsignedTinyInteger('weekday');
-            $table->time('opens_at');
-            $table->time('closes_at');
+            $table->date('slot_date')->nullable();
+            $table->date('starts_on')->nullable();
+            $table->date('ends_on')->nullable();
+            $table->time('starts_at');
+            $table->unsignedSmallInteger('duration_minutes');
+            $table->unsignedSmallInteger('tables');
+            $table->boolean('is_active')->default(true);
+            $table->boolean('is_removed')->default(false);
+            $table->foreignId('replaces_slot_id')->nullable()->constrained('table_booking_slots')->cascadeOnDelete();
             $table->timestamps();
 
-            $table->unique(['seller_id', 'weekday', 'opens_at'], 'table_sessions_unique');
+            $table->index(['seller_id', 'slot_date'], 'table_slots_date_index');
+            $table->index(['seller_id', 'weekday'], 'table_slots_weekday_index');
         });
 
         Schema::create('table_booking_closures', function (Blueprint $table): void {
@@ -49,7 +62,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('table_booking_closures');
-        Schema::dropIfExists('table_booking_sessions');
+        Schema::dropIfExists('table_booking_slots');
         Schema::dropIfExists('table_booking_settings');
     }
 };

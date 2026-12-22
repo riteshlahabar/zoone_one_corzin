@@ -9,7 +9,6 @@ use App\Actions\TableBooking\PlaceTableBookingAction;
 use App\Actions\TableBooking\SaveDiningTableAction;
 use App\Exceptions\TableBookingRefusedException;
 use App\Models\Seller;
-use App\Repositories\Contracts\TableBookingSetupRepositoryContract;
 use App\Support\IstDate;
 use App\TableBooking\TableBookingDoor;
 use Illuminate\Contracts\View\View;
@@ -89,15 +88,13 @@ final class BookTable extends Component
         $this->redirectRoute('customer.table.show', ['id' => $booking->id], navigate: true);
     }
 
-    public function render(TableBookingSetupRepositoryContract $setup): View
+    public function render(): View
     {
         $store = $this->store();
         $guests = filter_var($this->guests, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => SaveDiningTableAction::MAX_SEATS]]);
 
         return view('customer::table-booking.book', [
             'store' => $store,
-            'settings' => $setup->settings($this->storeId),
-            'week' => $setup->sessions($this->storeId)->groupBy('weekday'),
             'availability' => $guests === false ? null : $this->availability($this->storeId, $guests),
             'maxGuests' => SaveDiningTableAction::MAX_SEATS,
             ...$this->dateLimits(),

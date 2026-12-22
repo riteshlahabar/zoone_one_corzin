@@ -17,6 +17,7 @@ use App\Exceptions\DeleteBlockedException;
 use App\Exceptions\TableBookingRefusedException;
 use App\Models\SellerHoliday;
 use App\Repositories\Contracts\TableBookingRepositoryContract;
+use App\TableBooking\TableCalendar;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -36,13 +37,13 @@ final class TableBookingRulesSmokeTest extends TestCase
         $this->setUpRestaurant();
     }
 
-    public function test_the_smallest_free_table_is_given_and_never_twice(): void
+    public function test_the_smallest_free_table_is_given_and_a_full_slot_is_refused(): void
     {
         $this->assertSame('T1', $this->book('2026-12-22 19:00')->table_name);
-        $this->assertSame('T2', $this->book('2026-12-22 19:30')->table_name, 'T1 is still taken at 07:30 PM.');
-        $this->assertSame('T1', $this->book('2026-12-22 20:30')->table_name, 'Back to back is free.');
-        $this->assertSame('T3', $this->book('2026-12-22 19:00')->table_name);
-        $this->refuses('time', fn () => $this->book('2026-12-22 19:00'));
+        $this->assertSame('T2', $this->book('2026-12-22 19:00')->table_name);
+        $this->refuses('time', fn () => $this->book('2026-12-22 19:00'), 'not free any more');
+        $this->assertSame('T1', $this->book('2026-12-22 20:30')->table_name, 'The next slot is free again.');
+        $this->assertArrayNotHasKey('19:00', app(TableCalendar::class)->on($this->store->id, $this->at('2026-12-22'), 2)->times, 'A full slot is not offered.');
     }
 
     public function test_a_party_no_table_seats_is_asked_to_call(): void
@@ -52,9 +53,9 @@ final class TableBookingRulesSmokeTest extends TestCase
         $this->refuses('guests', fn () => $this->book('2026-12-22 12:00', 5));
     }
 
-    public function test_only_free_times_inside_an_open_session_can_be_booked(): void
+    public function test_only_the_slots_of_an_open_date_can_be_booked(): void
     {
-        foreach (['2026-12-22 16:00', '2026-12-22 14:00', '2026-12-22 12:10'] as $when) {
+        foreach (['2026-12-22 16:00', '2026-12-22 13:00', '2026-12-22 12:10', '2026-12-22 21:00'] as $when) {
             $this->refuses('time', fn () => $this->book($when));
         }
 
@@ -66,23 +67,25 @@ final class TableBookingRulesSmokeTest extends TestCase
         SellerHoliday::query()->create(['seller_id' => $this->store->id, 'closed_on' => '2026-12-24']);
         $this->refuses('date', fn () => $this->book('2026-12-25 12:00'));
         $this->refuses('date', fn () => $this->book('2026-12-24 12:00'));
-        $this->travelTo($this->at('2026-12-21 13:10'));
-        $this->refuses('time', fn () => $this->book('2026-12-21 13:00'));
+        $this->travelTo($this->at('2026-12-21 13:40'));
+        $this->refuses('time', fn () => $this->book('2026-12-21 13:30'));
+        $this->assertSame(['19:00', '20:30', '22:00'], array_keys(app(TableCalendar::class)->on($this->store->id, $this->at('2026-12-21'), 2)->times));
     }
 
     public function test_the_seller_answers_and_a_changed_time_waits_again(): void
     {
         $booking = $this->book('2026-12-23 12:00');
         $this->assertSame(TableBookingStatus::Requested, $booking->status);
+        $this->assertSame('2026-12-23 13:00', $booking->ends_at->format('Y-m-d H:i'), 'Held for the length of the slot.');
 
         $this->assertSame(TableBookingStatus::Confirmed, app(AcceptTableBookingAction::class)->handle($booking)->status);
-        $changed = app(ChangeTableBookingTimeAction::class)->handle($booking->refresh(), $this->at('2026-12-23 13:00'));
+        $changed = app(ChangeTableBookingTimeAction::class)->handle($booking->refresh(), $this->at('2026-12-23 13:30'));
         $this->assertSame(TableBookingStatus::Requested, $changed->status);
         $this->assertSame('T1', $changed->table_name, 'Its own old time does not stand in its way.');
 
         $this->refuses('reason', fn () => app(RejectTableBookingAction::class)->handle($changed, 'no'));
         app(RejectTableBookingAction::class)->handle($changed, 'Kitchen closed');
-        $this->assertSame('T1', $this->book('2026-12-23 13:00')->table_name, 'A rejected booking lets go of its table.');
+        $this->assertSame('T1', $this->book('2026-12-23 13:30')->table_name, 'A rejected booking lets go of its table.');
     }
 
     public function test_an_unanswered_request_expires_and_frees_the_table(): void
@@ -99,10 +102,10 @@ final class TableBookingRulesSmokeTest extends TestCase
 
     public function test_the_customer_cancels_until_an_hour_before(): void
     {
-        $booking = $this->book('2026-12-21 13:00');
+        $booking = $this->book('2026-12-21 13:30');
         $late = app(AcceptTableBookingAction::class)->handle($this->book('2026-12-21 12:00', 4));
         app(CancelTableBookingAction::class)->handle($booking);
-        $this->assertSame('T1', $this->book('2026-12-21 13:00')->table_name);
+        $this->assertSame('T1', $this->book('2026-12-21 13:30')->table_name);
 
         $this->travelTo($this->at('2026-12-21 11:30'));
         $this->refuses('cancel', fn () => app(CancelTableBookingAction::class)->handle($late));

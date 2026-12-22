@@ -25,11 +25,11 @@ trait FillsTableBookingRows
         $restaurant = $this->storeIn(SellerStatus::Approved, $root, 'Masala House');
         $this->restaurantOwner = User::query()->findOrFail($restaurant->user_id);
 
-        $this->row('table_booking_settings', ['seller_id' => $restaurant->id, 'is_enabled' => true, 'hold_minutes' => 90]);
+        $this->row('table_booking_settings', ['seller_id' => $restaurant->id, 'is_enabled' => true]);
         $this->row('table_booking_closures', ['seller_id' => $restaurant->id, 'closed_on' => now()->addDays(20)->toDateString(), 'note' => 'Private party']);
 
         foreach (range(1, 7) as $weekday) {
-            $this->row('table_booking_sessions', ['seller_id' => $restaurant->id, 'weekday' => $weekday, 'opens_at' => '12:00:00', 'closes_at' => '15:00:00']);
+            $this->row('table_booking_slots', ['seller_id' => $restaurant->id, 'weekday' => $weekday, 'starts_at' => '12:00:00', 'duration_minutes' => 90, 'tables' => 3]);
         }
 
         foreach (DiningArea::cases() as $index => $area) {

@@ -4,120 +4,151 @@ declare(strict_types=1);
 
 namespace Modules\Seller\TableBooking\Livewire;
 
+use App\Actions\TableBooking\CreateTableSlotsAction;
+use App\Actions\TableBooking\Data\TableSlotBreaks;
+use App\Actions\TableBooking\Data\TableSlotPlan;
 use App\Actions\TableBooking\SaveTableBookingSetupAction;
 use App\Exceptions\TableBookingRefusedException;
+use App\Repositories\Contracts\DiningTableRepositoryContract;
 use App\Repositories\Contracts\TableBookingSetupRepositoryContract;
 use App\Support\IstDate;
-use App\Support\TradingHours;
-use App\TableBooking\SessionTimes;
 use App\TableBooking\TableBookingDoor;
-use App\TableBooking\TableBookingSettings;
+use App\TableBooking\TableSlotBookings;
+use App\TableBooking\TableSlotResolver;
 use Illuminate\Contracts\View\View;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
- * Table Bookings → Timings & settings: the switch, how long a table is held,
- * the week's sessions and the closed dates. No {id}: the store is always the
- * open one.
+ * Table Bookings → Timings & settings: the switch, a month calendar of time
+ * slots like the service Time slots screen, the form that makes slots, the
+ * clicked date's slots and the closed dates. No {id}: the store is always
+ * the open one.
  */
 #[Layout('cuba.layouts.master')]
 final class TableBookingSetup extends Component
 {
+    use Concerns\BrowsesSlotCalendar;
     use Concerns\ManagesClosedDates;
+    use Concerns\ManagesTableSlots;
     use Concerns\OpensFoodStore;
-
-    private const MAX_PER_DAY = 4;
+    use Concerns\ValidatesAndFocuses;
 
     public bool $enabled = false;
 
-    public string $holdMinutes = '';
+    /** @var array<string, mixed> the create form; read through TableSlotPlan */
+    public array $form = [];
 
-    /** @var array<int, list<array{opens: string, closes: string}>> by ISO weekday */
-    public array $sessions = [];
-
-    public function mount(TableBookingSetupRepositoryContract $setup): void
+    public function mount(TableBookingSetupRepositoryContract $setup, DiningTableRepositoryContract $tables): void
     {
-        $settings = $setup->settings($this->storeId());
-        $this->enabled = $settings->enabled;
-        $this->holdMinutes = (string) $settings->holdMinutes;
-        $saved = $setup->sessions($this->storeId())->groupBy('weekday');
-
-        foreach (array_keys(TradingHours::DAY_NAMES) as $weekday) {
-            $this->sessions[$weekday] = [];
-
-            foreach ($saved->get($weekday, []) as $session) {
-                $this->sessions[$weekday][] = ['opens' => substr((string) $session->opens_at, 0, 5), 'closes' => substr((string) $session->closes_at, 0, 5)];
-            }
-        }
-    }
-
-    public function addSession(int $weekday): void
-    {
-        $this->sessions = $this->week();
-
-        if (isset($this->sessions[$weekday]) && count($this->sessions[$weekday]) < self::MAX_PER_DAY) {
-            $this->sessions[$weekday][] = ['opens' => '', 'closes' => ''];
-        }
-
-        $this->resetValidation();
-    }
-
-    public function removeSession(int $weekday, int $index): void
-    {
-        $this->sessions = $this->week();
-        unset($this->sessions[$weekday][$index]);
-        $this->sessions = $this->week();
-        $this->resetValidation();
-    }
-
-    /** Gives every day the timings of this one. */
-    public function copyToAllDays(int $weekday): void
-    {
-        $week = $this->week();
-        $this->sessions = array_map(fn (): array => $week[$weekday] ?? [], $week);
-        $this->resetValidation();
-    }
-
-    public function save(SaveTableBookingSetupAction $save, TableBookingDoor $door): void
-    {
-        $this->sessions = $this->week();
-        $this->validateAndFocus([
-            'enabled' => ['boolean'],
-            'holdMinutes' => ['required', Rule::in(TableBookingSettings::HOLD_OPTIONS)],
-        ], [
-            'holdMinutes.*' => 'Choose how long a table is held.',
-        ], fn (): array => SessionTimes::problems($this->sessions, (int) $this->holdMinutes));
-
         $storeId = $this->storeId();
+        $today = IstDate::today();
+        $this->enabled = $setup->settings($storeId)->enabled;
+        $this->month = $today->format('Y-m');
+        $this->selected = $today->format('Y-m-d');
+        $this->form = [
+            'from' => $this->selected, 'to' => $this->selected, 'weekly' => false, 'days' => [$today->isoWeekday()],
+            'from_time' => '12:00', 'to_time' => '15:00', 'breaks' => [], 'length' => 60, 'gap' => '0',
+            'tables' => (string) max(1, $tables->activeForSeller($storeId)->count()),
+        ];
+    }
 
-        try {
-            $save->handle($storeId, new TableBookingSettings($this->enabled, (int) $this->holdMinutes), $this->sessions);
-        } catch (TableBookingRefusedException $e) {
-            $this->addError($e->field, $e->getMessage());
-            $this->dispatch('crud-focus-invalid', field: $e->field);
+    /** The switch saves on its own, as soon as it is flipped. */
+    public function updatedEnabled(): void
+    {
+        app(SaveTableBookingSetupAction::class)->handle($this->storeId(), $this->enabled);
+        session()->now('success', match (true) {
+            ! $this->enabled => 'Table booking is off. Bookings already made stay.',
+            app(TableBookingDoor::class)->missing($this->storeId()) === [] => 'Table booking is on. Customers can book a table on your store page.',
+            default => 'Table booking is on. Finish the steps above so customers can see it.',
+        });
+    }
+
+    public function updatedForm(mixed $value, string $key): void
+    {
+        $this->resetValidation('form.'.$key);
+
+        // A repeat without an end is the usual case; one day is no period.
+        if ($key === 'weekly' && ($this->form['weekly'] ?? false) && ($this->form['to'] ?? '') === ($this->form['from'] ?? '')) {
+            $this->form['to'] = '';
+        }
+
+        // Emptying the end of a repeat keeps the days chosen for it.
+        if ($key === 'from' || ($key === 'to' && $value !== '' && $value !== null)) {
+            $this->syncDays();
+        }
+    }
+
+    public function addBreak(): void
+    {
+        $breaks = is_array($this->form['breaks'] ?? null) ? array_values($this->form['breaks']) : [];
+
+        if (count($breaks) < TableSlotBreaks::MAX) {
+            $breaks[] = ['from' => '', 'to' => ''];
+        }
+
+        $this->form['breaks'] = $breaks;
+    }
+
+    public function removeBreak(int $index): void
+    {
+        $breaks = is_array($this->form['breaks'] ?? null) ? $this->form['breaks'] : [];
+        unset($breaks[$index]);
+        $this->form['breaks'] = array_values($breaks);
+        $this->resetValidation();
+    }
+
+    public function create(CreateTableSlotsAction $create, DiningTableRepositoryContract $tables): void
+    {
+        $this->resetValidation();
+        $errors = TableSlotPlan::errors($this->form, $tables->activeForSeller($this->storeId())->count());
+
+        if ($errors !== []) {
+            foreach ($errors as $field => $message) {
+                $this->addError('form.'.$field, $message);
+            }
+
+            $this->dispatch('crud-focus-invalid', field: 'form.'.array_key_first($errors));
 
             return;
         }
 
-        session()->now('success', $this->enabled && $door->missing($storeId) === []
-            ? 'Saved. Customers can book a table on your store page.'
-            : 'Saved. Bookings already made are not changed.');
+        try {
+            $result = $create->handle($this->storeId(), $this->form);
+        } catch (TableBookingRefusedException $e) {
+            $this->showRefusal($e, 'form.');
+
+            return;
+        }
+
+        $this->selected = $result->first->format('Y-m-d');
+        $this->month = substr($this->selected, 0, 7);
+        session()->now($result->created > 0 ? 'success' : 'warning', $result->message());
     }
 
-    public function render(TableBookingSetupRepositoryContract $setup, TableBookingDoor $door): View
+    public function render(TableBookingSetupRepositoryContract $setup, TableBookingDoor $door, TableSlotResolver $resolver, TableSlotBookings $bookings, DiningTableRepositoryContract $tables): View
     {
         $storeId = $this->storeId();
-        $this->sessions = $this->week();
+        $month = $this->monthStart();
+        $day = $this->selectedDay();
+        $days = $resolver->between($storeId, $month, $month->endOfMonth()->startOfDay());
+        $daySlots = $days[$day->format('Y-m-d')] ?? $resolver->on($storeId, $day);
+        $activeTables = $tables->activeForSeller($storeId)->count();
 
         return view('seller-tablebooking::setup', [
             'missing' => $door->missing($storeId),
-            'live' => $setup->settings($storeId)->enabled,
-            'days' => TradingHours::DAY_NAMES,
-            'maxPerDay' => self::MAX_PER_DAY,
-            'holdOptions' => TableBookingSettings::holdOptions(),
+            'monthStart' => $month,
+            'canGoBack' => $this->isMonthShown($month->subMonth()),
+            'canGoOn' => $this->isMonthShown($month->addMonth()),
+            'cells' => $this->cells($month, $days, $setup->closedDatesBetween($storeId, $month, $month->endOfMonth()), $bookings->byDate($storeId)),
+            'day' => $day,
+            'dayClosed' => $setup->isClosedOn($storeId, $day),
+            'daySlots' => $daySlots,
+            'dayBooked' => $bookings->byTimeOn($storeId, $day),
+            'activeTables' => $activeTables,
+            'plan' => $this->preview($activeTables),
+            'breaks' => is_array($this->form['breaks'] ?? null) ? array_values($this->form['breaks']) : [],
+            'target' => $this->slotId === null ? null : $daySlots->firstWhere('id', $this->slotId),
             'closures' => $setup->upcomingClosures($storeId),
             'today' => IstDate::today()->format('Y-m-d'),
         ])->layoutData([
@@ -126,66 +157,12 @@ final class TableBookingSetup extends Component
         ]);
     }
 
-    /** "First table 07:00 PM, last table 09:30 PM", or '' until both times make sense. */
-    public function sessionHint(int $weekday, int $index): string
+    private function preview(int $activeTables): ?TableSlotPlan
     {
-        $session = $this->week()[$weekday][$index] ?? ['opens' => '', 'closes' => ''];
-        $hold = (int) $this->holdMinutes;
-
-        if (SessionTimes::problems([$weekday => [$session]], $hold) !== [] || ! in_array($hold, TableBookingSettings::HOLD_OPTIONS, true)) {
-            return '';
-        }
-
-        $starts = SessionTimes::starts(IstDate::today(), $session['opens'], $session['closes'], $hold);
-
-        return 'First table '.IstDate::time($starts[0]).', last table '.IstDate::time(end($starts));
-    }
-
-    /**
-     * The week as the browser sent it, cut to its own shape: seven days, a few
-     * sessions each, two strings per session.
-     *
-     * @return array<int, list<array{opens: string, closes: string}>>
-     */
-    private function week(): array
-    {
-        $week = [];
-
-        foreach (array_keys(TradingHours::DAY_NAMES) as $weekday) {
-            $rows = $this->sessions[$weekday] ?? [];
-            $week[$weekday] = [];
-
-            foreach (array_slice(is_array($rows) ? array_values($rows) : [], 0, self::MAX_PER_DAY) as $row) {
-                $time = fn (string $key): string => is_array($row) && is_string($row[$key] ?? null) ? substr($row[$key], 0, 5) : '';
-                $week[$weekday][] = ['opens' => $time('opens'), 'closes' => $time('closes')];
-            }
-        }
-
-        return $week;
-    }
-
-    /**
-     * Shows every message at its field and moves to the first one.
-     *
-     * @param  array<string, mixed>  $rules
-     * @param  array<string, string>  $messages
-     * @param  ?callable(): array<string, string>  $more  problems no rule can say, by field
-     */
-    private function validateAndFocus(array $rules, array $messages, ?callable $more = null): void
-    {
-        $this->resetValidation();
-        $validator = validator($this->only(array_keys($rules)), $rules, $messages);
-        $validator->after(function ($validator) use ($more): void {
-            foreach ($more === null ? [] : $more() as $field => $message) {
-                $validator->errors()->add($field, $message);
-            }
-        });
-
-        if ($validator->fails()) {
-            $this->setErrorBag($validator->errors());
-            $this->dispatch('crud-focus-invalid', field: (string) array_key_first($validator->errors()->messages()));
-
-            throw new ValidationException($validator);
+        try {
+            return TableSlotPlan::from($this->form, $activeTables);
+        } catch (TableBookingRefusedException) {
+            return null;
         }
     }
 }

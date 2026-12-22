@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Smoke\TableBooking;
 
+use App\Actions\TableBooking\CreateTableSlotsAction;
 use App\Actions\TableBooking\Data\DiningTableData;
 use App\Actions\TableBooking\Data\PlaceTableBookingData;
 use App\Actions\TableBooking\PlaceTableBookingAction;
@@ -15,13 +16,14 @@ use App\Enums\UserRole;
 use App\Models\DiningTable;
 use App\Models\TableBooking;
 use App\Models\User;
-use App\TableBooking\TableBookingSettings;
 use Carbon\CarbonImmutable;
 use Tests\Smoke\Concerns\BuildsASellerStore;
 
 /**
- * A restaurant with tables for 2, 4 and 6, lunch 12-3 PM and dinner 7-11 PM
- * from Monday to Saturday. The clock stands at Monday 21/12/2026, 10 AM.
+ * A restaurant with tables for 2, 4 and 6 and slots of one hour, 2 tables
+ * each, every Monday to Saturday: 12:00 PM to 11:00 PM with a 30 minute gap
+ * and a break from 3 PM to 7 PM, so 12:00 PM, 01:30 PM, 07:00 PM, 08:30 PM
+ * and 10:00 PM. The clock stands at Monday 21/12/2026, 10 AM.
  */
 trait SetsUpARestaurant
 {
@@ -42,13 +44,23 @@ trait SetsUpARestaurant
             $this->tables[$name] = app(SaveDiningTableAction::class)->handle($this->store->id, new DiningTableData($name, $seats, DiningArea::Indoor, true));
         }
 
+        app(CreateTableSlotsAction::class)->handle($this->store->id, $this->slotForm());
         $this->takeBookings();
+    }
+
+    /** @param  array<string, mixed>  $change */
+    private function slotForm(array $change = []): array
+    {
+        return [
+            'from' => '2026-12-21', 'to' => '', 'weekly' => true, 'days' => [1, 2, 3, 4, 5, 6],
+            'from_time' => '12:00', 'to_time' => '23:00', 'breaks' => [['from' => '15:00', 'to' => '19:00']],
+            'length' => '60', 'gap' => '30', 'tables' => '2', ...$change,
+        ];
     }
 
     private function takeBookings(bool $enabled = true): void
     {
-        $day = [['opens' => '12:00', 'closes' => '15:00'], ['opens' => '19:00', 'closes' => '23:00']];
-        app(SaveTableBookingSetupAction::class)->handle($this->store->id, new TableBookingSettings($enabled, 90), array_fill(1, 6, $day));
+        app(SaveTableBookingSetupAction::class)->handle($this->store->id, $enabled);
     }
 
     private function book(string $when, int $guests = 2, ?User $diner = null): TableBooking

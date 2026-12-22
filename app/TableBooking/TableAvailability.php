@@ -8,12 +8,12 @@ use App\Models\DiningTable;
 use Carbon\CarbonImmutable;
 
 /**
- * The start times one party can book on one day, each with the table it would
+ * The time slots one party can book on one day, each with the table it would
  * get; or, when there is none, why. `field` is the form field to change.
  */
 final readonly class TableAvailability
 {
-    /** @param  array<string, array{start: CarbonImmutable, table: DiningTable}>  $times  by H:i */
+    /** @param  array<string, array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable}>  $times  by H:i */
     private function __construct(
         public array $times,
         public ?string $notice = null,
@@ -21,7 +21,7 @@ final readonly class TableAvailability
         public bool $callRestaurant = false,
     ) {}
 
-    /** @param  array<string, array{start: CarbonImmutable, table: DiningTable}>  $times */
+    /** @param  array<string, array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable}>  $times */
     public static function of(array $times): self
     {
         return new self($times);

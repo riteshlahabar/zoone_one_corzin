@@ -6,7 +6,6 @@ namespace App\Repositories;
 
 use App\Models\SellerHoliday;
 use App\Models\TableBookingClosure;
-use App\Models\TableBookingSession;
 use App\Models\TableBookingSetting;
 use App\Repositories\Contracts\TableBookingSetupRepositoryContract;
 use App\Support\IstDate;
@@ -21,15 +20,18 @@ final class TableBookingSetupRepository implements TableBookingSetupRepositoryCo
         return TableBookingSettings::fromRow(TableBookingSetting::query()->where('seller_id', $sellerId)->first());
     }
 
-    public function sessions(int $sellerId): Collection
-    {
-        return TableBookingSession::query()->where('seller_id', $sellerId)->orderBy('weekday')->orderBy('opens_at')->get();
-    }
-
     public function isClosedOn(int $sellerId, CarbonImmutable $day): bool
     {
-        return $this->findClosure($sellerId, $day) !== null
-            || SellerHoliday::query()->where('seller_id', $sellerId)->whereDate('closed_on', $day->format('Y-m-d'))->exists();
+        return $this->closedDatesBetween($sellerId, $day, $day) !== [];
+    }
+
+    public function closedDatesBetween(int $sellerId, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $range = [$from->format('Y-m-d'), $to->format('Y-m-d')];
+        $dates = TableBookingClosure::query()->where('seller_id', $sellerId)->whereDate('closed_on', '>=', $range[0])->whereDate('closed_on', '<=', $range[1])->pluck('closed_on')
+            ->concat(SellerHoliday::query()->where('seller_id', $sellerId)->whereDate('closed_on', '>=', $range[0])->whereDate('closed_on', '<=', $range[1])->pluck('closed_on'));
+
+        return $dates->map(fn ($date): string => substr((string) $date, 0, 10))->unique()->sort()->values()->all();
     }
 
     public function findClosure(int $sellerId, CarbonImmutable $day): ?TableBookingClosure

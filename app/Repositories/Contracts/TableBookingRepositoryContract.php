@@ -44,5 +44,8 @@ interface TableBookingRepositoryContract
     /** Bookings that hold this table from now on. */
     public function upcomingOnTable(int $tableId): Builder;
 
+    /** @return Collection<int, CarbonImmutable> the starts of a store's bookings still to come that hold a table */
+    public function upcomingStarts(int $sellerId): Collection;
+
     public function referenceExists(string $reference): bool;
 }

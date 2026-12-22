@@ -11,7 +11,6 @@ use App\Enums\TableBookingStatus;
 use App\Exceptions\TableBookingRefusedException;
 use App\Models\TableBooking;
 use App\Repositories\Contracts\TableBookingRepositoryContract;
-use App\Repositories\Contracts\TableBookingSetupRepositoryContract;
 use App\Support\BookingReference;
 use App\TableBooking\TableBookingDoor;
 use App\TableBooking\TableCalendar;
@@ -28,7 +27,6 @@ final class PlaceTableBookingAction
     public function __construct(
         private readonly TableBookingDoor $door,
         private readonly TableCalendar $calendar,
-        private readonly TableBookingSetupRepositoryContract $setup,
         private readonly TableBookingRepositoryContract $bookings,
     ) {}
 
@@ -44,19 +42,18 @@ final class PlaceTableBookingAction
 
         return DB::transaction(function () use ($data): TableBooking {
             $this->lockStore($data->sellerId);
-            $table = $this->claimTable($this->calendar, $data->sellerId, $data->startsAt, $data->guests);
-            $settings = $this->setup->settings($data->sellerId);
+            $slot = $this->claimTable($this->calendar, $data->sellerId, $data->startsAt, $data->guests);
             $note = trim((string) $data->note);
 
             $booking = new TableBooking([
                 'reference' => $this->uniqueReference(),
                 'customer_id' => $data->customerId,
                 'seller_id' => $data->sellerId,
-                'dining_table_id' => $table->id,
-                'table_name' => $table->name,
+                'dining_table_id' => $slot['table']->id,
+                'table_name' => $slot['table']->name,
                 'guests' => $data->guests,
                 'starts_at' => StoredTime::of($data->startsAt),
-                'ends_at' => StoredTime::of($data->startsAt->addMinutes($settings->holdMinutes)),
+                'ends_at' => StoredTime::of($slot['end']),
                 'contact_name' => mb_substr(trim($data->contactName), 0, 80),
                 'contact_phone' => $data->contactPhone,
                 'note' => $note === '' ? null : mb_substr($note, 0, 300),

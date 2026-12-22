@@ -8,14 +8,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 /** One restaurant's row. Read it as App\TableBooking\TableBookingSettings. */
-#[Fillable(['seller_id', 'is_enabled', 'hold_minutes'])]
+#[Fillable(['seller_id', 'is_enabled'])]
 class TableBookingSetting extends Model
 {
     protected function casts(): array
     {
-        return [
-            'is_enabled' => 'boolean',
-            'hold_minutes' => 'integer',
-        ];
+        return ['is_enabled' => 'boolean'];
     }
 }

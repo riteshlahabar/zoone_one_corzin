@@ -18,5 +18,8 @@
             @endforeach
         @endif
     </div>
+    @if ($availability?->notice === null && isset($availability->times[$time]))
+        <p class="hint" role="status">Your table: {{ \App\Support\IstDate::time($availability->times[$time]['start']) }} to {{ \App\Support\IstDate::time($availability->times[$time]['end']) }}.</p>
+    @endif
     @error('time')<span class="field-error">{{ $message }}</span>@enderror
 </div>
