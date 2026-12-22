@@ -11,8 +11,8 @@
     @if ($step === 'code')
         @php($wait = $this->resendIn())
         <form wire:submit="verify" novalidate>
-            <p class="sent-to">
-                Code sent for <b>+91 {{ $this->maskedPhone() }}</b> on WhatsApp.
+            <p class="sent-to" role="status">
+                Sign-in code sent on WhatsApp to <b>+91 {{ $this->maskedPhone() }}</b>
                 {{-- Hidden on the owner's request 22/12/2026 (email fallback still works): ", or by email if WhatsApp was not working." --}}
             </p>
 
@@ -66,6 +66,11 @@
                 @error('phone')
                     <span class="field-error">{{ $message }}</span>
                 @enderror
+                @if ($notRegistered)
+                    <button type="button" class="btn light create-account" wire:click="createAccount">
+                        Create account
+                    </button>
+                @endif
             </div>
 
             <button class="btn primary submit" type="submit" wire:loading.attr="disabled">

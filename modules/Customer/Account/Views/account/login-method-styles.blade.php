@@ -66,5 +66,10 @@
             min-height: 32px;
             font-size: 13px;
         }
+
+        #account-login .create-account {
+            margin-top: 10px;
+            width: 100%;
+        }
     </style>
 @endpush

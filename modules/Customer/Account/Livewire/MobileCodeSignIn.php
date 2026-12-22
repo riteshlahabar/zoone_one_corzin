@@ -6,8 +6,8 @@ namespace Modules\Customer\Account\Livewire;
 
 use App\Actions\Auth\RequestPhoneOtpAction;
 use App\Actions\Auth\VerifyPhoneOtpAction;
+use App\Enums\PhoneCodeOutcome;
 use App\Exceptions\OtpRejectedException;
-use App\Support\BusinessName;
 use App\WhatsApp\WhatsAppNumber;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -23,9 +23,10 @@ use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
  * number on the account, or to the account's email when WhatsApp is down.
  * Lives inside LoginRegister, which has already called arrive() for the page.
  *
- * It never says whether an account exists: step one always advances with the
- * same sentence, which names both places the code may go. It signs in only;
- * creating an account stays with LoginRegister.
+ * An unregistered number is told so, with a button to Create account (owner's
+ * decision 22/12/2026); a seller's or admin's number reads the same, and every
+ * lookup counts against the rate limits, so numbers cannot be checked in bulk.
+ * It signs in only; creating an account stays with LoginRegister.
  */
 final class MobileCodeSignIn extends Component
 {
@@ -43,6 +44,14 @@ final class MobileCodeSignIn extends Component
 
     public string $code = '';
 
+    /** The number the code went to. Verify reads this, never the editable field. */
+    #[Locked]
+    public string $sentTo = '';
+
+    /** The last number tried has no customer account: offer Create account. */
+    #[Locked]
+    public bool $notRegistered = false;
+
     /** When the last code was asked for (Unix time), for the resend countdown. */
     #[Locked]
     public int $sentAt = 0;
@@ -57,6 +66,7 @@ final class MobileCodeSignIn extends Component
     public function sendCode(RequestPhoneOtpAction $request): void
     {
         $this->phone = trim($this->phone);
+        $this->notRegistered = false;
         $this->validateAndFocus(
             ['phone' => ['required', 'string', 'max:16', function (string $attribute, mixed $value, \Closure $fail): void {
                 if (WhatsAppNumber::tenDigits((string) $value) === null) {
@@ -73,19 +83,23 @@ final class MobileCodeSignIn extends Component
         $this->ensureCanRequestPhoneCode();
         $this->countPhoneCodeRequest();
 
-        $request->handle($this->phone, request()->ip());
+        $outcome = $request->handle($this->phone, request()->ip());
 
+        if ($outcome !== PhoneCodeOutcome::Sent) {
+            $this->refuse($outcome);
+
+            return;
+        }
+
+        $this->sentTo = (string) WhatsAppNumber::tenDigits($this->phone);
         $this->step = 'code';
         $this->sentAt = now()->getTimestamp();
         $this->reset('code');
         $this->resetValidation();
-
-        session()->now(
-            'success',
-            'If that number has a '.BusinessName::current().' account, a sign-in code is on its way on WhatsApp.',
-            // Email-fallback sentence hidden on the owner's request 22/12/2026 (the fallback itself still works):
-            // .' If WhatsApp is not working, it goes to the email address on the account.'
-        );
+        // The view says "Sign-in code sent on WhatsApp to +91 98XXXXXX44" for as long as the
+        // code step shows. The email-fallback sentence that went with it is hidden on the
+        // owner's request 22/12/2026 (the fallback itself still works):
+        // 'If WhatsApp is not working, it goes to the email address on the account.'
     }
 
     /** "Resend code": the same request, once the countdown has run out. */
@@ -106,9 +120,17 @@ final class MobileCodeSignIn extends Component
         $this->sendCode($request);
     }
 
+    /** "Create account" under a number that has none: the parent opens that tab with it filled in. */
+    public function createAccount(): void
+    {
+        $this->dispatch('start-register', phone: (string) WhatsAppNumber::tenDigits($this->phone))
+            ->to(LoginRegister::class);
+    }
+
     public function changePhone(): void
     {
         $this->step = 'phone';
+        $this->sentTo = '';
         $this->reset('code');
         $this->resetValidation();
     }
@@ -124,11 +146,13 @@ final class MobileCodeSignIn extends Component
             ['code'],
         );
 
+        // A crafted request may edit $phone; the code belongs to the number it went to.
+        $this->phone = $this->sentTo;
         $this->ensureCanEnterPhoneCode();
         $this->countPhoneCodeEntry();
 
         try {
-            $user = $verify->handle($this->phone, $this->code);
+            $user = $verify->handle($this->sentTo, $this->code);
         } catch (OtpRejectedException $e) {
             $this->addError($e->field, $e->getMessage());
             $this->dispatch('crud-focus-invalid', field: $e->field);
@@ -155,6 +179,18 @@ final class MobileCodeSignIn extends Component
 
     public function maskedPhone(): string
     {
-        return WhatsAppNumber::masked($this->phone);
+        return WhatsAppNumber::masked($this->sentTo !== '' ? $this->sentTo : $this->phone);
+    }
+
+    private function refuse(PhoneCodeOutcome $outcome): void
+    {
+        $this->notRegistered = $outcome === PhoneCodeOutcome::NotRegistered;
+
+        $this->addError('phone', match ($outcome) {
+            PhoneCodeOutcome::SwitchedOff => 'This account is switched off. Please contact support.',
+            PhoneCodeOutcome::SharedNumber => 'This number is on more than one account. Please sign in with your email.',
+            default => 'This number is not registered. Please create an account first.',
+        });
+        $this->dispatch('crud-focus-invalid', field: 'phone');
     }
 }
