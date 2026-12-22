@@ -43,6 +43,12 @@ enum BusinessType: string
         };
     }
 
+    /** What customers call one thing ordered from a store of this type: Dish, else Product (an order holds no service). */
+    public static function orderedNoun(?self $storeType): string
+    {
+        return ($storeType === self::Food ? self::Food : self::Product)->listingNoun();
+    }
+
     /** The listing kind this business type adds. */
     public function itemKind(): ItemKind
     {

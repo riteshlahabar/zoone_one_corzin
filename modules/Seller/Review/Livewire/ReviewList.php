@@ -43,11 +43,14 @@ final class ReviewList extends DataTable
         $trades = app(StoreTrades::class);
         $orders = $trades->takesOrders($store);
         $bookings = $trades->takesBookings($store);
+        $words = StoreWords::for($store);
 
         return TableConfig::make('Customer reviews')
             ->columns([
-                Column::text('subject_label', 'Type'),
-                Column::text('item.name', $orders && $bookings ? 'Product or service' : ucfirst(StoreWords::for($store)->noun))->clamp()->searchable(),
+                // A food store's ordered item is a "Dish", as in its menu.
+                Column::text('subject_label', 'Type')->wordedBy(fn (Review $review): string => $review->isOfShop() || $review->booking_id !== null
+                    ? $review->subject_label : ucfirst($words->product)),
+                Column::text('item.name', $orders && $bookings ? 'Product or service' : ucfirst($words->noun))->clamp()->searchable(),
                 ...($orders ? [Column::text('order.order_number', 'Order')->under('item.name', 'Order')->searchable()] : []),
                 ...($bookings ? [Column::text('booking.reference', 'Booking')->under('item.name', 'Booking')->searchable()] : []),
                 Column::text('customer.name', 'Customer')->searchable(),

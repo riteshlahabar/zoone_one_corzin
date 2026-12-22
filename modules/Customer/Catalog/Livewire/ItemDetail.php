@@ -7,6 +7,7 @@ namespace Modules\Customer\Catalog\Livewire;
 use App\Actions\Cart\AddToCartAction;
 use App\Actions\Engagement\CountItemViewAction;
 use App\Actions\Engagement\RecordItemViewAction;
+use App\Enums\BusinessType;
 use App\Enums\ItemKind;
 use App\Enums\UserRole;
 use App\Exceptions\CartLineDeniedException;
@@ -130,6 +131,8 @@ final class ItemDetail extends Component
             'maxQuantity' => OrderQuantityLimit::for($selected),
             'orderCap' => $selected->orderCap(),
             ...$this->reviewData($item),
+            // "dish" for food, else "product": the Reviews tab's word for this item (its category is loaded).
+            'reviewNoun' => mb_strtolower(BusinessType::orderedNoun($item->category?->businessType())),
         ])->layoutData(['title' => $item->name]);
     }
 
