@@ -6,6 +6,7 @@ namespace App\WhatsApp;
 
 use App\Models\BookingEvent;
 use App\Models\OrderStatusEvent;
+use App\Models\TableBooking;
 use App\Repositories\Contracts\PhoneOtpRepositoryContract;
 use App\Repositories\Contracts\WhatsAppMessageRepositoryContract;
 use App\Repositories\Contracts\WhatsAppMessageSettingRepositoryContract;
@@ -15,12 +16,13 @@ use App\Repositories\WhatsAppMessageSettingRepository;
 use App\WhatsApp\Contracts\WhatsAppGateway;
 use App\WhatsApp\Hooks\BookingEventObserver;
 use App\WhatsApp\Hooks\OrderEventObserver;
+use App\WhatsApp\Hooks\TableBookingObserver;
 use Illuminate\Support\ServiceProvider;
 
 /**
  * WhatsApp's wiring, in one place: the engine client, its repositories, and
- * the two hooks on the order and booking event rows. The order and booking
- * Actions stay untouched — they already write one event row per change.
+ * the hooks on the order and booking event rows and the table booking row.
+ * The Actions stay untouched — each already saves one row per change.
  */
 final class WhatsAppServiceProvider extends ServiceProvider
 {
@@ -41,5 +43,6 @@ final class WhatsAppServiceProvider extends ServiceProvider
     {
         OrderStatusEvent::observe(OrderEventObserver::class);
         BookingEvent::observe(BookingEventObserver::class);
+        TableBooking::observe(TableBookingObserver::class);
     }
 }
