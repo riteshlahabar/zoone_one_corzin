@@ -23,8 +23,10 @@ use Throwable;
  * the same fallback as sign-in. The caller has already checked the details
  * (number and email free) and must rate-limit every call.
  *
- * The code is a Register code with no account: it can never sign anybody in,
- * and a sign-in code can never create an account. Plain text lives only here.
+ * The code is a sign-up code (Register, or SellerRegister for /seller/register)
+ * with no account: it can never sign anybody in, a sign-in code can never
+ * create an account, and a customer sign-up code never opens a seller account.
+ * Plain text lives only here.
  */
 final class RequestRegisterPhoneOtpAction
 {
@@ -33,24 +35,28 @@ final class RequestRegisterPhoneOtpAction
         private readonly LoginCodeSender $whatsApp,
     ) {}
 
-    public function handle(string $phone, string $fallbackEmail, ?string $ip = null): void
-    {
+    public function handle(
+        string $phone,
+        string $fallbackEmail,
+        ?string $ip = null,
+        PhoneOtpPurpose $purpose = PhoneOtpPurpose::Register,
+    ): void {
         $phone = WhatsAppNumber::tenDigits($phone)
             ?? throw new InvalidArgumentException('A sign-up code needs a valid 10-digit mobile number.');
 
-        $this->codes->supersede($phone, PhoneOtpPurpose::Register);
+        $this->codes->supersede($phone, $purpose);
 
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         PhoneOtp::query()->create([
             'phone' => $phone,
-            'purpose' => PhoneOtpPurpose::Register,
+            'purpose' => $purpose,
             'code_hash' => Hash::make($code),
             'expires_at' => IstDate::now()->addMinutes(RequestPhoneOtpAction::VALID_MINUTES),
             'requested_ip' => $ip,
         ]);
 
-        if (! $this->whatsApp->send($phone, $code, RequestPhoneOtpAction::VALID_MINUTES, PhoneOtpPurpose::Register)) {
+        if (! $this->whatsApp->send($phone, $code, RequestPhoneOtpAction::VALID_MINUTES, $purpose)) {
             $this->byEmail($fallbackEmail, $code);
         }
     }

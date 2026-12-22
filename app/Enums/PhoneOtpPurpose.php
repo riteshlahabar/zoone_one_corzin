@@ -12,4 +12,7 @@ enum PhoneOtpPurpose: string
 
     /** Creating an account with the number; no account exists yet. */
     case Register = 'register';
+
+    /** Opening a seller account at /seller/register; no account exists yet. */
+    case SellerRegister = 'seller-register';
 }

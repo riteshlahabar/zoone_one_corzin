@@ -32,10 +32,12 @@ final class LoginCodeSender
         }
 
         $business = BusinessName::current();
-        $text = $purpose === PhoneOtpPurpose::Register
-            ? "{$code} is your {$business} code to create your account. It expires in {$validMinutes} minutes."
-            : "{$code} is your {$business} sign-in code. It works for {$validMinutes} minutes. "
-                .'Do not share it with anyone, not even our staff.';
+        $text = match ($purpose) {
+            PhoneOtpPurpose::Register => "{$code} is your {$business} code to create your account. It expires in {$validMinutes} minutes.",
+            PhoneOtpPurpose::SellerRegister => "{$code} is your {$business} code to register your store. It expires in {$validMinutes} minutes.",
+            PhoneOtpPurpose::SignIn => "{$code} is your {$business} sign-in code. It works for {$validMinutes} minutes. "
+                .'Do not share it with anyone, not even our staff.',
+        };
 
         return $this->gateway->send($number, $text, self::TIMEOUT_SECONDS) === SendOutcome::Sent;
     }

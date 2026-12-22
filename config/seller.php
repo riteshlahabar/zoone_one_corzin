@@ -22,12 +22,6 @@ return [
     */
 
     /*
-    | The vendor registration verification code. Fixed until an SMS or mail
-    | sender is wired in; set SELLER_REGISTRATION_OTP to change it.
-    */
-    'registration_otp' => (string) env('SELLER_REGISTRATION_OTP', '123456'),
-
-    /*
     | Wallet. The smallest withdrawal a store may request, in paise
     | (50000 = ₹500). Set SELLER_WITHDRAWAL_MIN_PAISE to change it.
     */

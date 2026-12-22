@@ -55,7 +55,8 @@ trait ValidatesRegistration
             'password.required' => 'Create a password.',
             'password.min' => 'A password needs at least 8 characters.',
             'acceptTerms.accepted' => 'Agree to the Partner Terms and Privacy Policy to continue.',
-            'otp.required' => 'Enter the verification code.',
+            'otp.required' => 'Enter the six-digit code we sent on WhatsApp.',
+            'otp.digits' => 'The code is six digits.',
         ];
     }
 }
