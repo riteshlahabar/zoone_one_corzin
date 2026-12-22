@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Modules\Customer\Account\Livewire\Concerns\FocusesFirstInvalidField;
 use Modules\Customer\Account\Livewire\Concerns\ThrottlesCustomerLogin;
@@ -29,13 +30,11 @@ use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
  * modules/Seller/Auth/Livewire/Login.php exactly, which is the point: the
  * storefront must not be a softer front door than the panel.
  *
- * The design's *mobile* OTP and "Continue with Google" affordances are still
- * not here: neither has a backend, and inventing one would be speculative
- * code. The OTP idea itself landed on email instead — OtpLogin at
- * `/login/code`, linked from the sign-in tab — because Firebase SMS pricing
- * made phone codes the expensive way to answer the same question. Creating an
- * account stays here: a code proves somebody can read an inbox, not what to
- * call them.
+ * Sign in offers two ways, mobile first (owner's decision 22/12/2026): a
+ * code on WhatsApp (the MobileCodeSignIn child) or email and password here,
+ * with the emailed code at `/login/code` for a forgotten password. Creating
+ * an account stays here: a code proves somebody can read a phone or an inbox,
+ * not what to call them. "Continue with Google" is still not built.
  */
 #[Layout('customer::layouts.app')]
 #[Title('Sign in')]
@@ -47,6 +46,10 @@ final class LoginRegister extends Component
 
     /** 'login' or 'register'. Drives the tabs and which rule set runs. */
     public string $mode = 'login';
+
+    /** Sign in with 'mobile' (WhatsApp code) or 'email' (password). In the address so links can pick one. */
+    #[Url(except: 'mobile')]
+    public string $via = 'mobile';
 
     public string $name = '';
 
@@ -63,6 +66,7 @@ final class LoginRegister extends Component
     public function mount(ReturnAfterSignIn $return): void
     {
         $return->arrive();
+        $this->updatedVia();
     }
 
     public function render(): View
@@ -78,8 +82,19 @@ final class LoginRegister extends Component
         $this->reset('password', 'passwordConfirmation');
     }
 
+    /** The Mobile number | Email switch; anything but 'email' reads as mobile. */
+    public function updatedVia(): void
+    {
+        $this->via = $this->via === 'email' ? 'email' : 'mobile';
+
+        $this->resetValidation();
+        $this->reset('password');
+    }
+
     public function signIn(): mixed
     {
+        // Only the email form calls this, so its messages must stay on screen.
+        $this->via = 'email';
         $this->validateAndFocus($this->signInRules(), $this->signInMessages(), ['email', 'password']);
 
         $this->ensureNotThrottled();
@@ -104,10 +119,11 @@ final class LoginRegister extends Component
 
     public function register(): mixed
     {
+        $this->phone = trim($this->phone);
         $this->validateAndFocus(
             $this->registerRules(),
             $this->registerMessages(),
-            ['name', 'email', 'phone', 'password', 'passwordConfirmation'],
+            ['phone', 'name', 'email', 'password', 'passwordConfirmation'],
         );
 
         $this->ensureSignupNotThrottled();
@@ -178,7 +194,9 @@ final class LoginRegister extends Component
         return [
             'name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')],
-            'phone' => ['nullable', 'string', 'regex:/^[6-9][0-9]{9}$/'],
+            // Unique among customers only: a seller's number may also shop.
+            'phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/',
+                Rule::unique('users', 'phone')->where('role', UserRole::Customer->value)],
             'password' => ['required', 'string', 'min:8', 'same:passwordConfirmation'],
             'passwordConfirmation' => ['required', 'string'],
         ];
@@ -194,7 +212,9 @@ final class LoginRegister extends Component
             'email.email' => 'That does not look like a valid email address.',
             'email.unique' => 'An account already uses that email address. Sign in instead.',
             'email.max' => 'An email address cannot exceed 150 characters.',
+            'phone.required' => 'Enter your 10-digit mobile number. Sign-in codes come to it on WhatsApp.',
             'phone.regex' => 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9.',
+            'phone.unique' => 'An account already uses that mobile number. Sign in instead.',
             'password.required' => 'Please choose a password.',
             'password.min' => 'A password needs at least 8 characters.',
             'password.same' => 'The two passwords do not match.',

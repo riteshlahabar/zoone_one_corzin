@@ -11,29 +11,29 @@ use App\Support\BusinessName;
 use App\WhatsApp\WhatsAppNumber;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Attributes\Layout;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Customer\Account\Livewire\Concerns\FocusesFirstInvalidField;
 use Modules\Customer\Account\Livewire\Concerns\ThrottlesPhoneOtpLogin;
 use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
-use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 
 /**
- * Sign in with a code sent on WhatsApp to the mobile number on the account;
- * when WhatsApp is down the code goes to the account's email instead.
+ * The "Mobile number" side of the Sign in tab: a code sent on WhatsApp to the
+ * number on the account, or to the account's email when WhatsApp is down.
+ * Lives inside LoginRegister, which has already called arrive() for the page.
  *
- * Like OtpLogin it never says whether an account exists: step one always
- * advances with the same sentence, which names both places the code may go.
- * It signs in only; creating an account stays with LoginRegister.
+ * It never says whether an account exists: step one always advances with the
+ * same sentence, which names both places the code may go. It signs in only;
+ * creating an account stays with LoginRegister.
  */
-#[Layout('customer::layouts.app')]
-#[Title('Sign in with WhatsApp')]
-final class PhoneOtpLogin extends Component
+final class MobileCodeSignIn extends Component
 {
     use FocusesFirstInvalidField;
     use ThrottlesPhoneOtpLogin;
+
+    /** Seconds before "Resend code" works, so one tap cannot send a burst. */
+    public const RESEND_AFTER = 30;
 
     /** 'phone' while asking for the number, 'code' once one has been sent. */
     #[Locked]
@@ -43,16 +43,15 @@ final class PhoneOtpLogin extends Component
 
     public string $code = '';
 
-    public int $validMinutes = RequestPhoneOtpAction::VALID_MINUTES;
-
-    public function mount(ReturnAfterSignIn $return): void
-    {
-        $return->arrive();
-    }
+    /** When the last code was asked for (Unix time), for the resend countdown. */
+    #[Locked]
+    public int $sentAt = 0;
 
     public function render(): View
     {
-        return view('customer::account.phone-otp-login');
+        return view('customer::account.mobile-code-sign-in', [
+            'validMinutes' => RequestPhoneOtpAction::VALID_MINUTES,
+        ]);
     }
 
     public function sendCode(RequestPhoneOtpAction $request): void
@@ -77,6 +76,7 @@ final class PhoneOtpLogin extends Component
         $request->handle($this->phone, request()->ip());
 
         $this->step = 'code';
+        $this->sentAt = now()->getTimestamp();
         $this->reset('code');
         $this->resetValidation();
 
@@ -85,6 +85,24 @@ final class PhoneOtpLogin extends Component
             'If that number has a '.BusinessName::current().' account, a sign-in code is on its way on WhatsApp. '
                 .'If WhatsApp is not working, it goes to the email address on the account.',
         );
+    }
+
+    /** "Resend code": the same request, once the countdown has run out. */
+    public function resend(RequestPhoneOtpAction $request): void
+    {
+        $wait = $this->resendIn();
+
+        if ($wait > 0) {
+            $minutes = (int) ceil($wait / 60);
+
+            throw ValidationException::withMessages([
+                'phone' => $wait > 60
+                    ? "Wait about {$minutes} minutes before asking for a new code."
+                    : "Wait {$wait} seconds before asking for a new code.",
+            ]);
+        }
+
+        $this->sendCode($request);
     }
 
     public function changePhone(): void
@@ -124,6 +142,14 @@ final class PhoneOtpLogin extends Component
         session()->regenerate();
 
         return $this->redirect(app(ContinueAfterSignIn::class)->url($user));
+    }
+
+    /** Seconds until "Resend code" works: the short pause, or the rate limit's own wait. */
+    public function resendIn(): int
+    {
+        $pause = $this->sentAt + self::RESEND_AFTER - now()->getTimestamp();
+
+        return max(0, $pause, $this->phoneCodeWaitSeconds());
     }
 
     public function maskedPhone(): string

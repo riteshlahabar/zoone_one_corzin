@@ -62,6 +62,7 @@ final class CustomerAccountSmokeTest extends TestCase
         $data = CustomerRegistrationData::fromArray([
             'name' => 'Sneaky',
             'email' => 'sneaky@example.com',
+            'phone' => '9876501235',
             'password' => 'secret-password',
             // Posted alongside the real fields, and dropped by the data object.
             'role' => UserRole::Admin->value,
@@ -74,18 +75,19 @@ final class CustomerAccountSmokeTest extends TestCase
         $this->assertFalse($user->isAdmin());
     }
 
-    public function test_an_optional_phone_is_null_rather_than_empty(): void
+    /** The mobile is required since 22/12/2026: it is how the customer signs in. */
+    public function test_the_mobile_is_kept_trimmed(): void
     {
         $user = app(RegisterCustomerAction::class)->handle(
             CustomerRegistrationData::fromArray([
-                'name' => 'No Phone',
-                'email' => 'nophone@example.com',
-                'phone' => '   ',
+                'name' => 'Phone Shopper',
+                'email' => 'phone@example.com',
+                'phone' => ' 9876501236 ',
                 'password' => 'secret-password',
             ]),
         );
 
-        $this->assertNull($user->phone);
+        $this->assertSame('9876501236', $user->phone);
     }
 
     public function test_the_first_address_becomes_the_default(): void

@@ -95,7 +95,7 @@
                     </button>
 
                     <p class="terms">
-                        Prefer a password? <a href="{{ route('customer.login') }}" wire:navigate>Sign in
+                        Prefer a password? <a href="{{ route('customer.login', ['via' => 'email']) }}" wire:navigate>Sign in
                             the usual way</a>. New to {{ \App\Support\BusinessName::current() }}? Codes sign you in to an existing
                         account — <a href="{{ route('customer.login') }}" wire:navigate>create one
                             first</a>.

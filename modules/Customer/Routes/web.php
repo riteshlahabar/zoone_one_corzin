@@ -128,9 +128,9 @@ Route::middleware('guest')->group(function (): void {
      */
     Route::livewire('login/code', 'customer.account.otp-login')->name('login.code');
 
-    // The same, with the code sent on WhatsApp to the mobile number (email if
-    // WhatsApp is down). PhoneOtpLogin carries its own throttles.
-    Route::livewire('login/whatsapp', 'customer.account.phone-otp-login')->name('login.whatsapp');
+    // The WhatsApp code is now the Sign in tab's own first choice
+    // (MobileCodeSignIn). The old address stays so links to it still work.
+    Route::redirect('login/whatsapp', '/login')->name('login.whatsapp');
 });
 
 /* -------------------------------------------------------------- customer */
