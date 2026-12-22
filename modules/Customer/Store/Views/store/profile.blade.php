@@ -47,20 +47,21 @@
                 <b>{{ $shelfCount }}</b>
                 <span>{{ \Illuminate\Support\Str::plural('Product', $shelfCount) }}</span>
             </div>
-            <div class="stat">
-                <b>{{ $store->minOrder()->format() }}</b>
-                <span>Minimum order</span>
-            </div>
+            {{-- A service is booked, not ordered: no minimum order or preparation time. --}}
             @if ($takesOrders)
+                <div class="stat">
+                    <b>{{ $store->minOrder()->format() }}</b>
+                    <span>Minimum order</span>
+                </div>
                 <div class="stat">
                     <b>{{ \App\Support\DeliveryText::offer($store) }}</b>
                     <span>{{ \App\Support\DeliveryText::pickupNote($store) ?? 'How you get it' }}</span>
                 </div>
+                <div class="stat">
+                    <b>~{{ $store->prep_minutes }} min</b>
+                    <span>Prep time</span>
+                </div>
             @endif
-            <div class="stat">
-                <b>~{{ $store->prep_minutes }} min</b>
-                <span>Prep time</span>
-            </div>
             @if ($reach !== null && $reach['distance'] !== null)
                 <div class="stat">
                     <b>{{ $reach['distance'] }}</b>

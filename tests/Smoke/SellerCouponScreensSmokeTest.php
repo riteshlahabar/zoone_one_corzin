@@ -56,7 +56,7 @@ final class SellerCouponScreensSmokeTest extends TestCase
     {
         $this->actingAs($this->owner);
         $this->get(route('seller.coupon.index'))->assertOk()->assertSee('Coupons');
-        $this->get(route('seller.coupon.create'))->assertOk()->assertSee('Coupon Code')->assertSee('Applies to');
+        $this->get(route('seller.coupon.create'))->assertOk()->assertSee('Coupon Code')->assertDontSee('Applies to');
         $this->get(route('admin.coupon.index'))->assertForbidden();
 
         $this->actingAs($this->marketplaceAdmin)->get(route('admin.coupon.index'))->assertOk()->assertSee('Seller coupons');

@@ -9,9 +9,12 @@ use App\Actions\Seller\UpdateStoreProfileAction;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Models\Seller;
+use App\Support\DeliveryText;
 use App\Support\IndianStates;
 use App\Support\Pincode;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Modules\Seller\Shell\Concerns\UsesStoreWords;
 
 /**
  * The store's own identity, licences and address.
@@ -19,9 +22,14 @@ use Illuminate\Validation\Rule;
  * The fields a seller may not change — slug, vertical, status, commission —
  * are not on this form at all, so there is no field to post and no rule to
  * reject. UpdateStoreProfileAction takes the same narrow view.
+ *
+ * A service store is booked, not delivered: it is not asked for an FSSAI
+ * licence or a return policy, and keeps whatever it had saved.
  */
 final class StoreProfileForm extends StoreSettingsForm
 {
+    use UsesStoreWords;
+
     protected function routeName(): string
     {
         return 'seller.store.profile';
@@ -29,23 +37,25 @@ final class StoreProfileForm extends StoreSettingsForm
 
     protected function formConfig(): FormConfig
     {
-        return FormConfig::make('Store profile')
+        $orders = $this->takesOrders();
+
+        $config = FormConfig::make('Store profile')
             ->subtitle('Your store URL, category and commission are set by ZooneOne and are not editable here.')
             ->section('Identity', [
                 Field::text('store_name', 'Store name')->required()->width(4),
                 Field::text('phone', 'Phone')->required()->width(4)
                     ->placeholder('9876543210')
-                    ->hint('The number customers and delivery staff are given.'),
+                    ->hint($orders ? 'The number customers and delivery staff are given.' : 'The number customers are given.'),
                 Field::email('email', 'Email')->width(4)
-                    ->hint('Optional. Used for order and payout notices.'),
+                    ->hint('Optional. Used for '.Str::singular($this->words()->orders).' and payout notices.'),
             ])
             ->section('Licences', [
                 Field::text('gstin', 'GSTIN (your account — shared by all your stores)')->width(6)
                     ->placeholder('27AAAAA0000A1Z5')
                     ->hint('Optional, 15 characters. Leave blank if you are not registered.'),
-                Field::text('fssai', 'FSSAI licence')->width(6)
+                ...($orders ? [Field::text('fssai', 'FSSAI licence')->width(6)
                     ->placeholder('12345678901234')
-                    ->hint('Optional, 14 digits. Required by law if you sell food.'),
+                    ->hint('Optional, 14 digits. Required by law if you sell food.')] : []),
             ])
             ->section('Address', [
                 Field::text('address_line', 'Address line 1')->required()->width(12)
@@ -60,13 +70,14 @@ final class StoreProfileForm extends StoreSettingsForm
                 Field::text('pincode', 'Pincode')->required()->width(4)
                     ->placeholder('411001'),
             ])
-            ->section('Delivery & returns', [
-                Field::textarea('return_policy', 'Return & replacement policy')
-                    ->placeholder('e.g. Fresh produce can be replaced at delivery if damaged. Packaged goods: return unopened within 2 days.')
-                    ->hint('Shown on every product page under Delivery & Returns, unless an item has its own policy.'),
-            ])
             ->submitLabel('Save profile')
             ->cancelRoute('seller.dashboard');
+
+        return $orders ? $config->section('Delivery & returns', [
+            Field::textarea('return_policy', 'Return & replacement policy')
+                ->placeholder('e.g. Fresh produce can be replaced at delivery if damaged. Packaged goods: return unopened within 2 days.')
+                ->hint('Shown on every '.$this->words()->product.' page under Delivery & Returns, unless an item has its own policy.'),
+        ]) : $config;
     }
 
     protected function valuesFrom(Seller $store): array
@@ -96,7 +107,7 @@ final class StoreProfileForm extends StoreSettingsForm
             // Case-insensitive on purpose: StoreProfileData uppercases a GSTIN
             // on the way in, so rejecting lowercase would only be rude.
             'form.gstin' => ['nullable', 'string', 'size:15', 'regex:/^[0-9A-Za-z]{15}$/'],
-            'form.fssai' => ['nullable', 'digits:14'],
+            'form.fssai' => $this->takesOrders() ? ['nullable', 'digits:14'] : ['exclude'],
             'form.address_line' => ['required', 'string', 'max:255'],
             'form.address_line_2' => ['nullable', 'string', 'max:255'],
             'form.landmark' => ['nullable', 'string', 'max:150'],
@@ -106,7 +117,7 @@ final class StoreProfileForm extends StoreSettingsForm
             // The store's pincode is what the customer-side location filter
             // falls back to, so the two must agree on what a pincode is.
             'form.pincode' => ['required', Pincode::RULE],
-            'form.return_policy' => ['nullable', 'string', 'max:2000'],
+            'form.return_policy' => $this->takesOrders() ? ['nullable', 'string', 'max:2000'] : ['exclude'],
         ];
     }
 
@@ -135,6 +146,15 @@ final class StoreProfileForm extends StoreSettingsForm
 
     protected function save(Seller $store): void
     {
-        app(UpdateStoreProfileAction::class)->handle($store, StoreProfileData::fromArray($this->form));
+        app(UpdateStoreProfileAction::class)->handle($store, StoreProfileData::fromArray([
+            ...$this->form,
+            // Not asked of a service store: the saved values stay as they are.
+            ...($this->takesOrders() ? [] : ['fssai' => $store->fssai, 'return_policy' => $store->return_policy]),
+        ]));
+    }
+
+    private function takesOrders(): bool
+    {
+        return DeliveryText::appliesTo($this->store());
     }
 }

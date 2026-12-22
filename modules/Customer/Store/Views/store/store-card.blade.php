@@ -42,17 +42,20 @@
             @endif
             {{-- Weekly hours are IST times-of-day, not dates: no conversion. --}}
             <span>&#9711; {{ $store->tradingHours()->todayLabel() }}</span>
-            <span>&#9201; Ready in ~{{ $store->prep_minutes }} min</span>
+            @if (\App\Support\DeliveryText::appliesTo($store))
+                <span>&#9201; Ready in ~{{ $store->prep_minutes }} min</span>
+            @endif
         </div>
 
-        <div class="moneyline">
-            <span>Minimum order <b>{{ $store->minOrder()->format() }}</b></span>
-            @if (\App\Support\DeliveryText::appliesTo($store))
+        {{-- A service is booked, not ordered: no minimum order or delivery line. --}}
+        @if (\App\Support\DeliveryText::appliesTo($store))
+            <div class="moneyline">
+                <span>Minimum order <b>{{ $store->minOrder()->format() }}</b></span>
                 <span>
                     <b @class(['freefee' => $store->deliveryFee()->isZero()])>{{ \App\Support\DeliveryText::forStore($store) }}</b>
                 </span>
-            @endif
-        </div>
+            </div>
+        @endif
 
         <div class="store-actions">
             <a class="view" href="{{ route('customer.store', ['id' => $store->id]) }}"

@@ -17,6 +17,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 use Modules\Seller\Shell\CurrentStore;
+use Modules\Seller\Shell\StoreTrades;
 
 /**
  * Wallet → Balance & ledger: the balance tiles over every ledger row.
@@ -35,12 +36,14 @@ final class WalletLedger extends DataTable
 
     protected function tableConfig(): TableConfig
     {
+        [$orders, $bookings] = $this->trades();
+
         return TableConfig::make('Wallet ledger')
             ->columns([
                 Column::dateTime('created_at', 'Date')->sortable(),
                 Column::badge('type', 'Type')->sortable(),
-                Column::text('order_number', 'Order'),
-                Column::text('booking.reference', 'Booking'),
+                ...($orders ? [Column::text('order_number', 'Order')] : []),
+                ...($bookings ? [Column::text('booking.reference', 'Booking')] : []),
                 Column::badge('direction', 'Credit / debit')->sortable(),
                 Column::money('amount_paise', 'Amount')->sortable(),
                 Column::badge('hold_status', 'Hold')->sortable(),
@@ -55,7 +58,7 @@ final class WalletLedger extends DataTable
             ])
             ->defaultSort('created_at', 'desc')
             ->searchPlaceholder('Note…')
-            ->emptyMessage('No wallet entries yet. Each delivered order adds one.')
+            ->emptyMessage('No wallet entries yet. Each '.($orders && $bookings ? 'delivered order or completed booking' : ($orders ? 'delivered order' : 'completed booking')).' adds one.')
             ->exportAs('wallet-ledger');
     }
 
@@ -67,10 +70,21 @@ final class WalletLedger extends DataTable
             'summary' => app(SellerWallet::class)->summary($this->sellerId()),
             'config' => $config,
             'rows' => $this->rows($config),
+            // Only orders are held for a return window; a booking never is.
+            'showsHold' => $this->trades()[0],
         ])->layoutData([
             'pageTitle' => 'Wallet',
             'breadcrumbs' => [['label' => 'Wallet'], ['label' => 'Balance & ledger']],
         ]);
+    }
+
+    /** @return array{0: bool, 1: bool} whether the store takes orders, and bookings */
+    private function trades(): array
+    {
+        $store = app(CurrentStore::class)->orFail();
+        $trades = app(StoreTrades::class);
+
+        return [$trades->takesOrders($store), $trades->takesBookings($store)];
     }
 
     private function sellerId(): int

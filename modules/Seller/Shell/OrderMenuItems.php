@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Shell;
 
-use App\Enums\ItemKind;
 use App\Models\Seller;
 use App\Repositories\Contracts\OrderRepositoryContract;
-use App\Support\SellerItemKinds;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -16,12 +14,15 @@ use Illuminate\Support\Facades\Route;
  */
 final class OrderMenuItems
 {
-    public function __construct(private readonly OrderRepositoryContract $orders) {}
+    public function __construct(
+        private readonly OrderRepositoryContract $orders,
+        private readonly StoreTrades $trades,
+    ) {}
 
     /** @return list<array<string, mixed>> */
     public function for(Seller $seller): array
     {
-        if (! SellerItemKinds::allows($seller, ItemKind::Product) && ! $this->orders->existsForSeller((int) $seller->getKey())) {
+        if (! $this->trades->takesOrders($seller)) {
             return [];
         }
 

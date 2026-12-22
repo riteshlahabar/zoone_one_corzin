@@ -3,7 +3,7 @@
     <div class="card-header pb-0">
         <h5 class="mb-1">Holidays</h5>
         <p class="f-light mb-0">
-            On these dates (IST) your store shows as closed and takes no orders, whatever the weekly hours say.
+            On these dates (IST) your store shows as closed and takes no {{ $orders }}, whatever the weekly hours say.
         </p>
     </div>
 

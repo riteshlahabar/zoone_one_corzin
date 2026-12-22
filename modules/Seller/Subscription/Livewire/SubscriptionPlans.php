@@ -19,6 +19,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Modules\Seller\Shell\CurrentStore;
+use Modules\Seller\Shell\StoreWords;
 use Modules\Seller\Subscription\Livewire\Concerns\AppliesPlanCoupon;
 use Modules\Seller\Subscription\Livewire\Concerns\PaysOnline;
 
@@ -207,6 +208,7 @@ final class SubscriptionPlans extends Component
             'coupon' => $coupon,
             'due' => $coupon?->total() ?? $selectedPlan?->price(),
             'online' => $this->onlinePayments(),
+            'words' => StoreWords::for($this->store()),
         ])->layoutData([
             'pageTitle' => 'Subscription',
             'breadcrumbs' => [['label' => 'Account'], ['label' => 'Subscription']],

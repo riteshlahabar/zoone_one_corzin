@@ -14,10 +14,12 @@ use App\Pictures\PicturePurpose;
 use App\Pictures\PictureStore;
 use App\Rules\MinImageSize;
 use App\Rules\ProcessablePicture;
+use App\Support\DeliveryText;
 
 /**
- * What customers see of the store: logo, cover image, description and the
- * average preparation time.
+ * What customers see of the store: logo, cover image, description and, for a
+ * store that takes orders, the average preparation time. A service store is
+ * booked for a time, so it is not asked one and keeps the value it has.
  *
  * Images are validated by mime and size here, per field, and re-checked by
  * UpdateStoreStorefrontAction against the real file before it is stored.
@@ -51,9 +53,9 @@ final class StoreStorefrontForm extends StoreSettingsForm
                 Field::textarea('description', 'Description')
                     ->placeholder('What you sell, what you are known for, anything a first-time customer should know.')
                     ->hint('Up to '.UpdateStoreStorefrontAction::DESCRIPTION_MAX.' characters.'),
-                Field::number('prep_minutes', 'Average preparation time')->required()->width(4)
+                ...($this->asksPrepTime() ? [Field::number('prep_minutes', 'Average preparation time')->required()->width(4)
                     ->suffix('min')->step('1')
-                    ->hint('How long an order usually takes to get ready. Shown to customers.'),
+                    ->hint('How long an order usually takes to get ready. Shown to customers.')] : []),
             ])
             ->submitLabel('Save storefront')
             ->cancelRoute('seller.dashboard');
@@ -80,7 +82,7 @@ final class StoreStorefrontForm extends StoreSettingsForm
             'form.logo' => ['nullable', 'image', $mimes, 'max:'.UpdateStoreStorefrontAction::LOGO_MAX_KILOBYTES, new ProcessablePicture(PicturePurpose::StoreLogo)],
             'form.cover' => ['nullable', 'image', $mimes, 'max:'.UpdateStoreStorefrontAction::COVER_MAX_KILOBYTES, new MinImageSize(...self::COVER_MIN_SIZE, label: 'The cover image'), new ProcessablePicture(PicturePurpose::StoreCover)],
             'form.description' => ['nullable', 'string', 'max:'.UpdateStoreStorefrontAction::DESCRIPTION_MAX],
-            'form.prep_minutes' => ['required', 'integer', 'min:5', 'max:240'],
+            ...($this->asksPrepTime() ? ['form.prep_minutes' => ['required', 'integer', 'min:5', 'max:240']] : []),
         ];
     }
 
@@ -105,10 +107,18 @@ final class StoreStorefrontForm extends StoreSettingsForm
     {
         app(UpdateStoreStorefrontAction::class)->handle($store, StoreStorefrontData::fromArray([
             ...$this->form,
+            // Not asked of a service store: the saved value stays as it is.
+            ...($this->asksPrepTime() ? [] : ['prep_minutes' => $store->prep_minutes]),
             'remove_logo' => $this->removeImages['logo'],
             'remove_cover' => $this->removeImages['cover'],
         ]));
         $this->removeImages = ['logo' => false, 'cover' => false];
+    }
+
+    /** Only a store that takes orders has a preparation time (decision #51). */
+    private function asksPrepTime(): bool
+    {
+        return DeliveryText::appliesTo($this->store());
     }
 
     /** @var array{logo: bool, cover: bool} ticked by Remove: cleared and the file deleted on save */

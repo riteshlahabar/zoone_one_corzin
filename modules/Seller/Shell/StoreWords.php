@@ -7,6 +7,7 @@ namespace Modules\Seller\Shell;
 use App\Enums\BusinessType;
 use App\Models\Seller;
 use App\Support\SellerItemKinds;
+use Illuminate\Support\Str;
 
 /**
  * What the seller panel calls things for each business type. The defaults are
@@ -39,6 +40,12 @@ final readonly class StoreWords
         public string $zone = 'Delivery zone',
         public string $orders = 'orders',
     ) {}
+
+    /** The noun in the plural: items, dishes, services. */
+    public function nouns(): string
+    {
+        return Str::plural($this->noun);
+    }
 
     public static function for(?Seller $seller): self
     {
