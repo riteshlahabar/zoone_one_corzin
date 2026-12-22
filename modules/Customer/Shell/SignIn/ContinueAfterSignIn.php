@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Customer\Shell\SignIn;
 
 use App\Actions\Cart\AddToCartAction;
+use App\Actions\Engagement\SaveToWishlistAction;
+use App\Enums\ItemKind;
 use App\Exceptions\CartLineDeniedException;
 use App\Models\Item;
 use App\Models\User;
@@ -15,9 +17,9 @@ use Throwable;
 
 /**
  * The step after every storefront sign-in (password, new account, email code):
- * finishes the purchase the guest had started, if any, and answers with the
- * page to open. The purchase goes through the same lookup and AddToCartAction
- * as the buttons, so nothing in the session is trusted.
+ * finishes the purchase or the wishlist save the guest had started, if any,
+ * and answers with the page to open. Both go through the same lookup and
+ * action as the buttons, so nothing in the session is trusted.
  */
 final class ContinueAfterSignIn
 {
@@ -31,6 +33,8 @@ final class ContinueAfterSignIn
         private readonly ItemRepositoryContract $items,
         private readonly AddToCartAction $addToCart,
         private readonly CartRepositoryContract $carts,
+        private readonly PendingWishlistSave $saves,
+        private readonly SaveToWishlistAction $saveToWishlist,
     ) {}
 
     public function url(User $customer): string
@@ -39,6 +43,8 @@ final class ContinueAfterSignIn
         $purchase = $this->purchases->take();
 
         if ($purchase === null) {
+            $this->saveWaitingItem($customer);
+
             return $back;
         }
 
@@ -84,6 +90,27 @@ final class ContinueAfterSignIn
         $line = $cart === null ? null : $this->carts->findLine($cart, (int) $option->id);
 
         return route('customer.checkout', ['buy' => $line?->id]);
+    }
+
+    /** The heart a guest tapped on a product card: saved now, and the page they were on says so. */
+    private function saveWaitingItem(User $customer): void
+    {
+        $itemId = $this->saves->take();
+
+        if ($itemId === null) {
+            return;
+        }
+
+        $item = $this->items->findForItemPage($itemId);
+
+        if ($item === null || $item->kind === ItemKind::Service) {
+            $this->tell('That item is no longer available.', failed: true);
+
+            return;
+        }
+
+        $this->saveToWishlist->handle($customer, $item);
+        $this->tell("{$item->name} is saved to your wishlist.");
     }
 
     /** Only the product itself or one of its own variations; never a substitute. */

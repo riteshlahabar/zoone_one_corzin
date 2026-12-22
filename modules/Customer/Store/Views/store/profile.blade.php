@@ -131,6 +131,10 @@
                                     @php($photo = (string) (\App\Support\ItemPhotoUrl::small($item->image_path) ?? ''))
                                     @php($itemUrl = $item->publicUrl())
                                     @php($tag = \App\Support\PriceTag::for($item))
+                                    {{-- Outside the link, so a tap saves without opening the product. A service is booked, not saved. --}}
+                                    @if ($item->kind !== \App\Enums\ItemKind::Service)
+                                        @include('customer::engagement.card-heart', ['itemId' => $item->id])
+                                    @endif
                                     <a href="{{ $itemUrl }}" wire:navigate tabindex="-1" aria-hidden="true">
                                         <img src="{{ preg_match('#^https?://#i', $photo) === 1 ? $photo : asset('assets/customer/placeholder.svg') }}"
                                             alt="{{ $item->name }}" loading="lazy">
@@ -216,7 +220,7 @@
 
         #storeProfile .products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
         #storeProfile .shelfhead{grid-column:1/-1;margin:8px 0 0;font-family:var(--font-display);font-size:15px;color:var(--navy)}
-        #storeProfile .product{border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:.2s}
+        #storeProfile .product{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:.2s}
         #storeProfile .product:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
         #storeProfile .product img{width:100%;height:130px;object-fit:cover;background:var(--bg)}
         #storeProfile .productbody{padding:11px}

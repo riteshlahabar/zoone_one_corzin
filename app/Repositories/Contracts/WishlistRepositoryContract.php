@@ -30,5 +30,13 @@ interface WishlistRepositoryContract
      */
     public function savedAmong(int $customerId, array $itemIds): array;
 
+    /**
+     * Every item id the customer has saved, in one query — for the hearts on
+     * the product cards of a storefront page, whatever builds those cards.
+     *
+     * @return list<int>
+     */
+    public function savedItemIds(int $customerId): array;
+
     public function countForCustomer(int $customerId): int;
 }

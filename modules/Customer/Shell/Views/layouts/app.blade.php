@@ -38,6 +38,7 @@
     <link rel="stylesheet" href="{{ $versioned('assets/customer/tokens.css') }}">
     <link rel="stylesheet" href="{{ $versioned('assets/customer/chrome.css') }}">
     <link rel="stylesheet" href="{{ $versioned('assets/css/zooneone-viewer.css') }}">
+    <link rel="stylesheet" href="{{ $versioned('assets/css/zooneone-card-heart.css') }}">
 
     @stack('styles')
 
@@ -67,6 +68,8 @@
     <script src="{{ $versioned('assets/js/zooneone-picture-shrink.js') }}"></script>
     {{-- Pictures open in one popup on the page (links with data-viewer). --}}
     <x-viewer.scripts />
+    {{-- The wishlist heart on every product card (customer::engagement.card-heart). --}}
+    <script src="{{ $versioned('assets/js/zooneone-card-heart.js') }}"></script>
 
     @livewireScripts
 
