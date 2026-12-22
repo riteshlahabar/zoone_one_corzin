@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Enums\UserRole;
+use App\Models\PhoneOtp;
+use App\Models\User;
+use App\Repositories\Contracts\PhoneOtpRepositoryContract;
+use App\Support\IstDate;
+use Illuminate\Database\Eloquent\Builder;
+
+/** Every query behind mobile code sign-in. The number is always bound. */
+final class PhoneOtpRepository implements PhoneOtpRepositoryContract
+{
+    public function soleActiveCustomerFor(string $phone): ?User
+    {
+        $found = $this->customers()->where('phone', $phone)->limit(2)->get();
+
+        return $found->count() === 1 ? $found->first() : null;
+    }
+
+    public function activeCustomer(int $userId, string $phone): ?User
+    {
+        return $this->customers()->whereKey($userId)->where('phone', $phone)->first();
+    }
+
+    public function latestUnconsumed(string $phone): ?PhoneOtp
+    {
+        return PhoneOtp::query()
+            ->where('phone', $phone)
+            ->whereNull('consumed_at')
+            ->latest('id')
+            ->first();
+    }
+
+    public function supersede(string $phone): int
+    {
+        return PhoneOtp::query()
+            ->where('phone', $phone)
+            ->whereNull('consumed_at')
+            ->update(['consumed_at' => IstDate::now()]);
+    }
+
+    public function pruneExpired(): int
+    {
+        return PhoneOtp::query()->where('expires_at', '<', IstDate::now())->delete();
+    }
+
+    /** Role and active flag inside the query: no panel account gets a storefront code. */
+    private function customers(): Builder
+    {
+        return User::query()
+            ->where('role', UserRole::Customer->value)
+            ->where('is_active', true);
+    }
+}

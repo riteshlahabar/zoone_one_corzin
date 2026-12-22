@@ -7,7 +7,7 @@
     and the design has one login visual. The two extra rules at the bottom are
     the flash banner and the code box, neither of which the password form needs.
 --}}
-<main id="account-otp-login">
+<main id="account-otp-login" class="otp-screen">
     <div class="authshell">
         <div class="visual">
             <div class="visual-content">
@@ -108,46 +108,4 @@
 
 @include('customer::account.login-styles')
 
-<style>
-    /* The two things the password form has no use for. */
-    #account-otp-login .otp-flash {
-        border-radius: 12px;
-        padding: 13px 15px;
-        font-size: 11px;
-        font-weight: 700;
-        margin-bottom: 16px;
-        background: rgba(22, 134, 91, .10);
-        color: #16865b;
-    }
-
-    #account-otp-login .otp-code {
-        letter-spacing: .55em;
-        font-size: 22px;
-        font-weight: 700;
-        text-align: center;
-    }
-
-    #account-otp-login .otp-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 18px;
-        margin-top: 14px;
-    }
-
-    #account-otp-login .linkish {
-        background: none;
-        border: 0;
-        padding: 0;
-        font: inherit;
-        font-size: 12px;
-        font-weight: 700;
-        color: var(--brand, #e8552a);
-        cursor: pointer;
-        text-decoration: underline;
-    }
-
-    #account-otp-login .linkish:disabled {
-        opacity: .55;
-        cursor: default;
-    }
-</style>
+@include('customer::account.otp-styles')

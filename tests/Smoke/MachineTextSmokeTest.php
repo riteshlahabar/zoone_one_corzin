@@ -41,7 +41,7 @@ final class MachineTextSmokeTest extends TestCase
 
     /** Shown only before signing in, so read by the guest test. */
     private const SIGN_IN_SCREENS = [
-        'admin.login', 'customer.login', 'customer.login.code', 'seller.login', 'seller.password.forgot', 'seller.register',
+        'admin.login', 'customer.login', 'customer.login.code', 'customer.login.whatsapp', 'seller.login', 'seller.password.forgot', 'seller.register',
     ];
 
     /** Bank form: on to KYC. No-access: an owner goes to the dashboard. Zone: now part of Profile. */

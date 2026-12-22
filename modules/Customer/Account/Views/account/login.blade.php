@@ -140,8 +140,9 @@
 
                     <p class="terms">
                         Forgotten your password, or would rather not type one?
-                        <a href="{{ route('customer.login.code') }}" wire:navigate>Email me a sign-in
-                            code</a> instead.
+                        <a href="{{ route('customer.login.whatsapp') }}" wire:navigate>Get a sign-in code
+                            on WhatsApp</a>, or <a href="{{ route('customer.login.code') }}" wire:navigate>email
+                            me a code</a> instead.
                     </p>
 
                     <p class="terms">
