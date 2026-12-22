@@ -135,7 +135,7 @@ final class SellerAddsPincodeSmokeTest extends TestCase
             ->call('addNewPincode')->assertHasErrors(['newCity' => 'required', 'newState' => 'required'])
             ->assertDispatched('crud-focus-invalid', field: 'newCity')
             ->set('newCity', 'BENGALURU')->set('newState', 'Karnataka')->call('addNewPincode')
-            ->assertHasNoErrors()->assertSet('pincodes', [self::NEW]);
+            ->assertHasNoErrors()->assertSet('newPlaces', [self::NEW => ['city' => 'BENGALURU', 'state' => 'Karnataka']]);
         $this->assertNull(PincodeCentroid::query()->find(self::NEW), 'Nothing is written before Save.');
 
         $screen->call('save')->assertHasNoErrors();

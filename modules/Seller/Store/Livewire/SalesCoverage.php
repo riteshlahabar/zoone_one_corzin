@@ -8,13 +8,12 @@ use App\Actions\Seller\Data\SalesCoverageData;
 use App\Actions\Seller\SaveSalesCoverageAction;
 use App\Enums\CoverageLevel;
 use App\Exceptions\CoverageRejectedException;
-use App\Models\PincodeCentroid;
 use App\Models\Seller;
 use App\Repositories\Contracts\PincodeRepositoryContract;
 use App\Repositories\Contracts\SellerCoverageRepositoryContract;
 use App\Support\IndianStates;
-use App\Support\Pincode;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
@@ -23,105 +22,52 @@ use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\Concerns\UsesStoreWords;
 use Modules\Seller\Shell\CurrentStore;
 use Modules\Seller\Store\Livewire\Concerns\AddsNewPincodes;
+use Modules\Seller\Store\Livewire\Concerns\CascadesAreaPicks;
+use Modules\Seller\Store\Livewire\Concerns\DescribesAreaDropdowns;
 
 /**
  * "Delivery Areas" ("Service Areas" for a service store): where the signed-in
- * store sells — all India, states,
- * cities, single pincodes, in any mix. The shop's own pincode is always on.
+ * store sells. All India, or State → City → Pincode dropdowns with ticks
+ * (CascadesAreaPicks), plus single pincodes new to the list (AddsNewPincodes).
+ * The shop's own pincode is always on.
  *
  * Nothing posted names a store: the store is CurrentStore, re-read on every
- * call, so one seller cannot read or write another's coverage (no IDOR).
- * All 36 states are offered; cities come from the pincode master.
- * SaveSalesCoverageAction re-checks each one before saving. A single pincode
- * may be new to the master: see AddsNewPincodes.
+ * call, so one seller cannot read or write another's areas (no IDOR).
+ * SaveSalesCoverageAction re-checks every pick against the pincode list.
  */
 #[Layout('cuba.layouts.master')]
 final class SalesCoverage extends Component
 {
-    use AddsNewPincodes, StaysOnItsStore, UsesStoreWords;
+    use AddsNewPincodes, CascadesAreaPicks, DescribesAreaDropdowns, StaysOnItsStore, UsesStoreWords;
 
-    private const FIELD_ORDER = ['states', 'cities', 'pincodes'];
+    private const FIELD_ORDER = ['states', 'cities', 'pincodes', 'pincodeTerm'];
 
     public bool $allIndia = false;
-
-    /** @var list<string> */
-    public array $states = [];
-
-    /** @var list<string> "State|City" keys */
-    public array $cities = [];
-
-    /** @var list<string> */
-    public array $pincodes = [];
-
-    public string $cityTerm = '';
-
-    public string $pincodeTerm = '';
 
     public function mount(): void
     {
         $store = $this->store();
         $this->allIndia = (bool) $store->covers_all_india;
+        $rows = app(SellerCoverageRepositoryContract::class)->forSeller((int) $store->id);
 
-        foreach (app(SellerCoverageRepositoryContract::class)->forSeller((int) $store->id) as $row) {
-            match ($row->level) {
-                CoverageLevel::State => $this->states[] = $row->state,
-                CoverageLevel::City => $this->cities[] = $row->state.'|'.$row->city,
-                CoverageLevel::Pincode => $this->pincodes[] = (string) $row->pincode,
-            };
-        }
-    }
-
-    public function addCity(string $key): void
-    {
-        [$state, $city] = array_pad(explode('|', $key, 2), 2, '');
-
-        if (! app(PincodeRepositoryContract::class)->cityExists($state, $city)) {
-            $this->fail('cities', 'Choose a city from the suggestions.');
-
-            return;
-        }
-
-        $this->cities = array_values(array_unique([...$this->cities, $state.'|'.$city]));
-        $this->cityTerm = '';
-        $this->resetErrorBag('cities');
-    }
-
-    public function removeCity(string $key): void
-    {
-        $this->cities = array_values(array_diff($this->cities, [$key]));
-    }
-
-    public function addPincode(string $pincode): void
-    {
-        $pincode = Pincode::normalise($pincode);
-
-        if (! Pincode::isValid($pincode)) {
-            $this->fail('pincodes', Pincode::MESSAGE);
-
-            return;
-        }
-
-        if (! isset($this->newPlaces[$pincode]) && app(PincodeRepositoryContract::class)->centroid($pincode) === null) {
-            $this->fail('pincodes', CoverageRejectedException::unknownPincode($pincode)->getMessage());
-
-            return;
-        }
-
-        $this->choosePincode($pincode);
-    }
-
-    public function removePincode(string $pincode): void
-    {
-        $this->pincodes = array_values(array_diff($this->pincodes, [$pincode]));
+        $this->loadPicks($rows, app(PincodeRepositoryContract::class)->placesOf(
+            $rows->where('level', CoverageLevel::Pincode)->pluck('pincode')->map(fn ($pincode): string => (string) $pincode)->values()->all(),
+        ));
     }
 
     public function save(): mixed
     {
-        $this->validateAndFocus();
+        if (! $this->allIndia) {
+            $this->validateAndFocus();
+        }
 
         try {
             app(SaveSalesCoverageAction::class)->handle($this->store(), SalesCoverageData::fromInput(
-                $this->allIndia, $this->states, $this->cities, $this->pincodes, $this->newPlaces,
+                $this->allIndia,
+                $this->allCities,
+                $this->allPincodes,
+                [...array_map(fn (string $key): string => Str::afterLast($key, '|'), $this->pincodes), ...array_map('strval', array_keys($this->newPlaces))],
+                $this->newPlaces,
             ));
         } catch (CoverageRejectedException $e) {
             $this->fail($e->field, $e->getMessage());
@@ -136,55 +82,65 @@ final class SalesCoverage extends Component
 
     public function render(): View
     {
-        $pincodes = app(PincodeRepositoryContract::class);
         $store = $this->store();
         $words = $this->words();
-        $cityTerm = trim($this->cityTerm);
-        $citySuggestions = mb_strlen($cityTerm) >= 2 ? $pincodes->suggestCities($cityTerm) : [];
+        $known = $this->typedPincodeRow();
 
         return view('seller-store::coverage', [
-            'newPincode' => $this->pincodeToPlace(),
             'title' => $words->areas,
-            'allStates' => IndianStates::options(),
+            'dropdowns' => $this->areaDropdowns(),
             'shopPincode' => (string) $store->pincode,
-            'citySuggestions' => $citySuggestions,
-            'unknownCity' => mb_strlen($cityTerm) >= 2 && $citySuggestions === [] ? $cityTerm : null,
-            'pincodeSuggestions' => mb_strlen(trim($this->pincodeTerm)) >= 3
-                ? $pincodes->suggest($this->pincodeTerm)->map(fn (PincodeCentroid $r): array => [
-                    'pincode' => (string) $r->pincode, 'label' => $r->label(),
-                ])->all()
-                : [],
+            'newPincode' => $this->pincodeToPlace(),
+            'knownPincode' => $known === null ? null : $this->knownPincodeMessage($known),
+            'allStates' => IndianStates::options(),
         ])->layoutData([
             'pageTitle' => $words->areas,
             'breadcrumbs' => [['label' => 'My store'], ['label' => $words->areas]],
         ]);
     }
 
-    private function choosePincode(string $pincode): void
-    {
-        $this->pincodes = array_values(array_unique([...$this->pincodes, $pincode]));
-        $this->pincodeTerm = '';
-        $this->resetErrorBag('pincodes');
-    }
-
     private function validateAndFocus(): void
     {
         $this->validateNamingFirstInvalid([
-            'allIndia' => ['boolean'],
             'states' => ['array', 'max:36'],
             'states.*' => ['string', Rule::in(IndianStates::ALL)],
             'cities' => ['array', 'max:300'],
             'cities.*' => ['string', 'max:170'],
             'pincodes' => ['array', 'max:500'],
-            'pincodes.*' => ['string', Pincode::RULE],
+            'pincodes.*' => ['string', 'max:180', 'regex:/\|[1-9][0-9]{5}$/'],
         ], [
-            'states.max' => 'Choose at most 36 states — or pick All India.',
+            'states.max' => 'Choose at most 36 states, or turn on all India.',
             'states.*.in' => 'Choose states from the list only.',
-            'cities.max' => 'Choose at most 300 cities — or pick their states instead.',
-            'cities.*.max' => 'Choose cities from the suggestions only.',
-            'pincodes.max' => 'Choose at most 500 pincodes — or pick their cities instead.',
-            'pincodes.*.regex' => 'Enter a valid 6-digit pincode.',
+            'cities.max' => 'Choose at most 300 cities, or tick All for their states.',
+            'cities.*.max' => 'Choose cities from the list only.',
+            'pincodes.max' => 'Choose at most 500 pincodes, or tick All for their cities.',
+            'pincodes.*.max' => 'Choose pincodes from the list only.',
+            'pincodes.*.regex' => 'Choose pincodes from the list only.',
         ], self::FIELD_ORDER);
+
+        $this->requireAPickUnderEachTick();
+    }
+
+    /** A state not on All needs a ticked city, a city not on All a ticked pincode. */
+    private function requireAPickUnderEachTick(): void
+    {
+        $parent = fn (string $key): string => Str::beforeLast($key, '|');
+        $messages = array_filter([
+            'cities' => array_map(
+                fn (string $state): string => "Choose the cities of {$state}, or tick All.",
+                array_values(array_diff($this->states, $this->allCities, array_map($parent, $this->cities))),
+            ),
+            'pincodes' => array_map(
+                fn (string $city): string => 'Choose the pincodes of '.Str::after($city, '|').', or tick All.',
+                array_values(array_diff($this->cities, $this->allPincodes, array_map($parent, $this->pincodes))),
+            ),
+        ]);
+
+        if ($messages !== []) {
+            $this->dispatch('crud-focus-invalid', field: array_key_first($messages));
+
+            throw ValidationException::withMessages($messages);
+        }
     }
 
     /**

@@ -59,9 +59,27 @@ interface PincodeRepositoryContract
     public function cityExists(string $state, string $city): bool;
 
     /**
-     * Cities (districts) whose name starts with `$term`, each with its state.
+     * The cities (districts) of the given states, A–Z: the Delivery Areas city list.
      *
-     * @return list<array{city: string, state: string}>
+     * @param  list<string>  $states
+     * @return array<string, list<string>> state => its cities
      */
-    public function suggestCities(string $term, int $limit = 8): array;
+    public function citiesOfStates(array $states): array;
+
+    /**
+     * The pincodes of the given cities, each city matched within its state:
+     * the Delivery Areas pincode list.
+     *
+     * @param  list<array{state: string, city: string}>  $cities
+     * @return list<array{state: string, city: string, pincode: string}>
+     */
+    public function pincodesOfCities(array $cities): array;
+
+    /**
+     * Where the list places each of these pincodes; one missing from the list is left out.
+     *
+     * @param  list<string>  $pincodes
+     * @return array<string, array{state: string, city: string}> pincode => its place
+     */
+    public function placesOf(array $pincodes): array;
 }

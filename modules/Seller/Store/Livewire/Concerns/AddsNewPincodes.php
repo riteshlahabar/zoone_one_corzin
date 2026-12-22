@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Store\Livewire\Concerns;
 
+use App\Models\PincodeCentroid;
 use App\Repositories\Contracts\PincodeRepositoryContract;
 use App\Support\IndianStates;
 use App\Support\Pincode;
@@ -12,10 +13,14 @@ use Livewire\Attributes\Locked;
 
 /**
  * Delivery Areas: a pincode the list does not hold yet. The seller gives its
- * city and state here; it joins the pincode list when the coverage is saved.
+ * city and state here; it joins the pincode list when the areas are saved,
+ * as a pincode on its own. A pincode the list holds is chosen in the
+ * State, City and Pincode dropdowns instead.
  */
 trait AddsNewPincodes
 {
+    public string $pincodeTerm = '';
+
     public string $newCity = '';
 
     public string $newState = '';
@@ -30,10 +35,24 @@ trait AddsNewPincodes
 
     public function addNewPincode(): void
     {
-        $pincode = $this->pincodeToPlace();
+        $pincode = Pincode::normalise($this->pincodeTerm);
 
-        if ($pincode === null) {
-            $this->addPincode($this->pincodeTerm);
+        if (! Pincode::isValid($pincode)) {
+            $this->fail('pincodeTerm', Pincode::MESSAGE);
+
+            return;
+        }
+
+        $known = $this->typedPincodeRow();
+
+        if ($known !== null) {
+            $this->fail('pincodeTerm', $this->knownPincodeMessage($known));
+
+            return;
+        }
+
+        if (isset($this->newPlaces[$pincode])) {
+            $this->reset('pincodeTerm');
 
             return;
         }
@@ -49,17 +68,34 @@ trait AddsNewPincodes
         ], ['newCity', 'newState']);
 
         $this->newPlaces[$pincode] = ['city' => trim($this->newCity), 'state' => $this->newState];
-        $this->choosePincode($pincode);
-        $this->reset('newCity', 'newState');
+        $this->reset('newCity', 'newState', 'pincodeTerm');
+        $this->resetErrorBag('pincodeTerm');
     }
 
-    /** The typed pincode when it is complete but not in the list, so its place must be asked. */
+    public function removeNewPincode(string $pincode): void
+    {
+        unset($this->newPlaces[$pincode]);
+    }
+
+    /** The typed pincode when it is complete, new to the list and not added yet, so its place must be asked. */
     private function pincodeToPlace(): ?string
     {
         $pincode = Pincode::normalise($this->pincodeTerm);
 
-        return Pincode::isValid($pincode)
-            && ! isset($this->newPlaces[$pincode])
-            && app(PincodeRepositoryContract::class)->centroid($pincode) === null ? $pincode : null;
+        return Pincode::isValid($pincode) && ! isset($this->newPlaces[$pincode]) && $this->typedPincodeRow() === null
+            ? $pincode : null;
+    }
+
+    /** The list's row of the typed pincode, when it is complete and in the list. */
+    private function typedPincodeRow(): ?PincodeCentroid
+    {
+        $pincode = Pincode::normalise($this->pincodeTerm);
+
+        return Pincode::isValid($pincode) ? app(PincodeRepositoryContract::class)->centroid($pincode) : null;
+    }
+
+    private function knownPincodeMessage(PincodeCentroid $row): string
+    {
+        return "{$row->pincode} is already in our list ({$row->label()}). Choose it with the State, City and Pincode dropdowns above.";
     }
 }
