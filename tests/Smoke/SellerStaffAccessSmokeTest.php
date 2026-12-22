@@ -6,6 +6,7 @@ namespace Tests\Smoke;
 
 use App\Actions\Order\MarkOrderPlacedAction;
 use App\Actions\SellerStaff\SetStaffActiveAction;
+use App\Enums\BusinessType;
 use App\Enums\OrderStatus;
 use App\Enums\SellerStatus;
 use App\Enums\StaffPermission;
@@ -40,6 +41,7 @@ final class SellerStaffAccessSmokeTest extends TestCase
     private const PAGES = [
         'orders' => 'seller.order.incoming',
         'bookings' => 'seller.booking.index',
+        'tables' => 'seller.table-booking.index',
         'products' => 'seller.item.index',
         'stock' => 'seller.item.stock',
         'settings' => 'seller.store.profile',
@@ -57,6 +59,8 @@ final class SellerStaffAccessSmokeTest extends TestCase
     {
         parent::setUp();
         $this->buildOrderFixture('smoke-staff');
+        // A restaurant, so the Table bookings area has a page to open too.
+        $this->marketplaceCategory->forceFill(['business_type' => BusinessType::Food->value])->save();
     }
 
     public function test_every_seller_route_has_an_area(): void

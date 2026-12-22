@@ -13,9 +13,12 @@ final class BookingReference
 {
     public const PREFIX = 'ZSV';
 
+    /** Table bookings of restaurants. */
+    public const TABLE_PREFIX = 'ZTB';
+
     private const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
-    public static function generate(): string
+    public static function generate(string $prefix = self::PREFIX): string
     {
         $alphabet = self::ALPHABET;
         $last = strlen($alphabet) - 1;
@@ -25,6 +28,6 @@ final class BookingReference
             $part .= $alphabet[random_int(0, $last)];
         }
 
-        return self::PREFIX.'-'.IstDate::now()->format('ymd').'-'.$part;
+        return $prefix.'-'.IstDate::now()->format('ymd').'-'.$part;
     }
 }

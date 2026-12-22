@@ -43,7 +43,7 @@ final class RouteAreas
         'seller.order.*' => StaffPermission::Orders,
         'seller.booking.*' => StaffPermission::Bookings,
         'seller.enquiry.*' => StaffPermission::Bookings,
-        // Table bookings of a Food store: add 'seller.table-booking.*' => StaffPermission::Tables here.
+        'seller.table-booking.*' => StaffPermission::Tables,
         'seller.item.stock' => StaffPermission::Stock,
         'seller.item.*' => StaffPermission::Products,
         'seller.service.*' => StaffPermission::Products,

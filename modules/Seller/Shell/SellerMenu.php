@@ -18,7 +18,7 @@ use Modules\Seller\Access\PanelGate;
  *  2. Existence. An item whose route is not registered yet is dropped, so the
  *     panel stays usable while the remaining screens are still being built.
  *  3. Business type. The open store's type picks the selling groups
- *     (OrderMenuItems, CatalogMenuItems, ServiceMenuItems) and the wording
+ *     (OrderMenuItems, TableBookingMenuItems, CatalogMenuItems, ServiceMenuItems) and the wording
  *     (StoreWords); the rest of Shop and Account is the same for all.
  *  4. Permission. A staff user keeps only the items it may open (PanelGate), so
  *     an item needs no check of its own here.
@@ -61,6 +61,7 @@ final class SellerMenu
             ['heading' => 'Selling'],
             // Orders, products and services each decide by the store's type.
             ...app(OrderMenuItems::class)->for($seller),
+            ...app(TableBookingMenuItems::class)->for($seller),
             ...app(CatalogMenuItems::class)->for($seller),
             ...app(ServiceMenuItems::class)->for($seller),
             ['heading' => 'Shop'],

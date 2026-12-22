@@ -8,6 +8,7 @@ use App\Enums\BusinessType;
 use App\Enums\SellerStatus;
 use App\Models\Category;
 use App\Models\Seller;
+use App\Repositories\Contracts\TableBookingRepositoryContract;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Route;
 use Modules\Seller\Shell\SellerMenu;
@@ -25,6 +26,8 @@ final class SellerMenuTest extends TestCase
     {
         parent::setUp();
 
+        // No database here: a Food store's table badge reads no waiting requests.
+        $this->mock(TableBookingRepositoryContract::class, fn ($mock) => $mock->shouldReceive('waitingCount')->andReturn(0));
         $this->menu = app(SellerMenu::class);
     }
 

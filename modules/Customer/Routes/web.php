@@ -203,6 +203,10 @@ Route::middleware('customer')->group(function (): void {
      * a 404 on every render.
      */
     Route::livewire('book/{id}', 'customer.service.booking-form')->whereNumber('id')->name('book');
+
+    // Restaurant tables: the first {id} is a store (TableBookingDoor), the second a booking of this customer.
+    Route::livewire('stores/{id}/table', 'customer.table-booking.book-table')->whereNumber('id')->name('table.book');
+    Route::livewire('table-bookings/{id}', 'customer.table-booking.table-booking-page')->whereNumber('id')->name('table.show');
     Route::livewire('book/{id}/time', 'customer.service.booking-slot')->whereNumber('id')->name('book.time');
     Route::livewire('book/{id}/review', 'customer.service.booking-checkout')->whereNumber('id')->name('book.review');
     Route::livewire('account/bookings', 'customer.service.my-bookings')->name('bookings');

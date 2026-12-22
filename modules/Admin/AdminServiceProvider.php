@@ -79,6 +79,8 @@ use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
 use Modules\Admin\Support\Livewire\TicketDetail;
 use Modules\Admin\Support\Livewire\TicketList;
+use Modules\Admin\TableBooking\Livewire\TableBookingDetail;
+use Modules\Admin\TableBooking\Livewire\TableBookingList;
 use Modules\Admin\Vendor\Livewire\VendorCreateForm;
 use Modules\Admin\Vendor\Livewire\VendorList;
 use Modules\Admin\Vendor\Livewire\VendorListings;
@@ -148,6 +150,8 @@ class AdminServiceProvider extends ServiceProvider
         'admin.ticket-detail' => TicketDetail::class,
         'admin.booking-list' => BookingList::class,
         'admin.booking-detail' => BookingDetail::class,
+        'admin.table-booking-list' => TableBookingList::class,
+        'admin.table-booking-detail' => TableBookingDetail::class,
         'admin.system-settings' => SystemSettings::class,
         'admin.mail-settings-form' => MailSettingsForm::class,
         'admin.review-settings-form' => ReviewSettingsForm::class,

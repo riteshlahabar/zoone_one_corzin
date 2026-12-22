@@ -51,6 +51,11 @@ use Modules\Seller\Store\Livewire\StoreView;
 use Modules\Seller\Store\Livewire\StoreZoneForm;
 use Modules\Seller\Subscription\Livewire\SubscriptionPlans;
 use Modules\Seller\Support\Livewire\SupportTickets;
+use Modules\Seller\TableBooking\Livewire\DiningTableForm;
+use Modules\Seller\TableBooking\Livewire\DiningTableList;
+use Modules\Seller\TableBooking\Livewire\TableBookingDetail;
+use Modules\Seller\TableBooking\Livewire\TableBookingQueue;
+use Modules\Seller\TableBooking\Livewire\TableBookingSetup;
 use Modules\Seller\Wallet\Livewire\WalletLedger;
 use Modules\Seller\Wallet\Livewire\WithdrawalForm;
 use Modules\Seller\Wallet\Livewire\WithdrawalList;
@@ -210,6 +215,17 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu', 'seller.area
             Route::get('slots', SlotSchedule::class)->name('slots');
             Route::get('rules', BookingRulesForm::class)->name('rules');
             Route::get('{id}', BookingDetail::class)->whereNumber('id')->name('show');
+        });
+
+        // Restaurant tables, for Food stores only (OpensFoodStore). Every id is
+        // looked up inside the open store.
+        Route::prefix('table-bookings')->name('table-booking.')->group(function (): void {
+            Route::get('/', TableBookingQueue::class)->name('index');
+            Route::get('tables', DiningTableList::class)->name('tables');
+            Route::get('tables/create', DiningTableForm::class)->name('tables.create');
+            Route::get('tables/{id}/edit', DiningTableForm::class)->whereNumber('id')->name('tables.edit');
+            Route::get('setup', TableBookingSetup::class)->name('setup');
+            Route::get('{id}', TableBookingDetail::class)->whereNumber('id')->name('show');
         });
 
         Route::prefix('enquiries')->name('enquiry.')->group(function (): void {

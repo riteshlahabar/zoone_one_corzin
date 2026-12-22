@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories\Contracts;
+
+use App\Models\TableBooking;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+
+/** Table bookings, always scoped to the customer, the store or (for admin) none. */
+interface TableBookingRepositoryContract
+{
+    /** The pseudo status of filterByStatus() for what is not over yet. */
+    public const OPEN = 'open';
+
+    /** Every booking, with what a list shows. For the admin panel. */
+    public function listQuery(): Builder;
+
+    public function sellerQuery(int $sellerId): Builder;
+
+    public function customerQuery(int $customerId): Builder;
+
+    public function find(int $id): ?TableBooking;
+
+    public function findForSeller(int $id, int $sellerId): ?TableBooking;
+
+    public function findForCustomer(int $id, int $customerId): ?TableBooking;
+
+    /** Narrows to a TableBookingStatus as people read it, or to OPEN. Anything else is ignored. */
+    public function filterByStatus(Builder $query, string $status): void;
+
+    /** Requests the restaurant still has to answer. */
+    public function waitingCount(int $sellerId): int;
+
+    /**
+     * Bookings that hold a table at some moment between the two.
+     *
+     * @return Collection<int, TableBooking>
+     */
+    public function holding(int $sellerId, CarbonImmutable $from, CarbonImmutable $to, ?int $ignoreId = null): Collection;
+
+    /** Bookings that hold this table from now on. */
+    public function upcomingOnTable(int $tableId): Builder;
+
+    /** @return Collection<int, CarbonImmutable> the starts of a store's bookings still to come that hold a table */
+    public function upcomingStarts(int $sellerId): Collection;
+
+    public function referenceExists(string $reference): bool;
+}

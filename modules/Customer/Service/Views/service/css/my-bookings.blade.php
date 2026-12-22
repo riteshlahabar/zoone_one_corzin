@@ -54,7 +54,7 @@
 #myBookings .btn{border:1px solid #e2e4ed;border-radius:8px;background:#fff;color:#5e6680;padding:8px 11px;font-size:11px;font-weight:800}
 #myBookings .btn.primary{background:var(--purple);border-color:var(--purple);color:#fff}
 #myBookings .btn.orange{background:#fff4e8;border-color:#ffe2bf;color:#a75c00}
-#myBookings .empty{display:none;text-align:center;padding:40px 15px;color:#81889e}
+#myBookings .empty{text-align:center;padding:40px 15px;color:#81889e}
 #myBookings .empty strong{display:block;color:var(--navy);margin-bottom:7px}
 #myBookings .toast{display:none;background:#eaf7ef;border:1px solid #ccebd6;color:#247343;padding:12px 15px;border-radius:10px;font-size:13px}
 #myBookings .foot{text-align:center;color:#a0a5b5;font-size:11px;margin-top:10px}

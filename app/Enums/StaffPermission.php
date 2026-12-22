@@ -22,7 +22,7 @@ enum StaffPermission: string
 
     case Bookings = 'bookings';
 
-    // Table bookings of a Food store: add `case Tables = 'tables';` here.
+    case Tables = 'tables';
 
     case Products = 'products';
 
@@ -41,6 +41,7 @@ enum StaffPermission: string
         return match ($this) {
             self::Orders => 'Orders',
             self::Bookings => 'Bookings',
+            self::Tables => 'Table bookings',
             self::Products => 'Products and services',
             self::Stock => 'Stock and price',
             self::Settings => 'Shop settings',
@@ -55,6 +56,7 @@ enum StaffPermission: string
         return match ($this) {
             self::Orders => 'Accept, reject and move orders, invoices and refund requests.',
             self::Bookings => 'Bookings, time slots, enquiries and booking rules.',
+            self::Tables => 'Food shops: table bookings, tables and their timings.',
             self::Products => 'Add, edit, import and delete, with their price and stock.',
             self::Stock => 'Only the stock and price list: price, in stock or not.',
             self::Settings => 'Profile, storefront, timings, location, coverage, open or closed, QR code.',
