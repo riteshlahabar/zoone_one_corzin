@@ -114,9 +114,9 @@ final class ChromeRoundLeftoversSmokeTest extends TestCase
     public function test_registration_shows_a_message_under_each_field(): void
     {
         Livewire::test(LoginRegister::class)->call('setMode', 'register')
-            ->assertSeeHtml('<form wire:submit="register" novalidate>')
+            ->assertSeeHtml('<form wire:submit="sendRegisterCode" novalidate>')
             ->set('email', 'not-an-address')->set('phone', '12')
-            ->call('register')
+            ->call('sendRegisterCode')
             ->assertSeeInOrder(['Enter a 10-digit mobile number', 'Please enter your full name.',
                 'That does not look like a valid email address.', 'Please choose a password.', 'Repeat the password to confirm it.'])
             ->assertDispatched('crud-focus-invalid', field: 'phone')

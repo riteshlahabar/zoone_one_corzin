@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\PhoneOtpPurpose;
 use App\Enums\UserRole;
 use App\Models\PhoneOtp;
 use App\Models\User;
@@ -12,7 +13,7 @@ use App\Support\IstDate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
-/** Every query behind mobile code sign-in. The number is always bound. */
+/** Every query behind mobile codes. The number and the purpose are always bound. */
 final class PhoneOtpRepository implements PhoneOtpRepositoryContract
 {
     public function customersWithPhone(string $phone): Collection
@@ -30,19 +31,21 @@ final class PhoneOtpRepository implements PhoneOtpRepositoryContract
         return $this->customers()->whereKey($userId)->where('phone', $phone)->first();
     }
 
-    public function latestUnconsumed(string $phone): ?PhoneOtp
+    public function latestUnconsumed(string $phone, PhoneOtpPurpose $purpose): ?PhoneOtp
     {
         return PhoneOtp::query()
             ->where('phone', $phone)
+            ->where('purpose', $purpose->value)
             ->whereNull('consumed_at')
             ->latest('id')
             ->first();
     }
 
-    public function supersede(string $phone): int
+    public function supersede(string $phone, PhoneOtpPurpose $purpose): int
     {
         return PhoneOtp::query()
             ->where('phone', $phone)
+            ->where('purpose', $purpose->value)
             ->whereNull('consumed_at')
             ->update(['consumed_at' => IstDate::now()]);
     }

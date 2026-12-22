@@ -17,6 +17,7 @@ use Modules\Customer\Account\Livewire\LoginRegister;
 use Modules\Customer\Account\Livewire\MobileCodeSignIn;
 use Modules\Customer\Catalog\Livewire\ItemDetail;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
+use Tests\Smoke\Concerns\CompletesRegisterCode;
 use Tests\Smoke\WhatsApp\Concerns\FakesWhatsAppEngine;
 use Tests\TestCase;
 
@@ -29,6 +30,7 @@ use Tests\TestCase;
 final class MobileFirstSignInSmokeTest extends TestCase
 {
     use BuildsACustomerBasket;
+    use CompletesRegisterCode;
     use FakesWhatsAppEngine;
     use RefreshDatabase;
 
@@ -146,7 +148,7 @@ final class MobileFirstSignInSmokeTest extends TestCase
             $screen->set($field, $value);
         }
 
-        return $screen->call('register');
+        return $this->sendAndVerifyRegisterCode($screen);
     }
 
     private function lastCode(): string

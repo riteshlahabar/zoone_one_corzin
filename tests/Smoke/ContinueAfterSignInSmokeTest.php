@@ -23,6 +23,8 @@ use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
 use Modules\Customer\Shell\SignIn\PendingPurchase;
 use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
+use Tests\Smoke\Concerns\CompletesRegisterCode;
+use Tests\Smoke\WhatsApp\Concerns\FakesWhatsAppEngine;
 use Tests\TestCase;
 
 /**
@@ -33,6 +35,8 @@ use Tests\TestCase;
 final class ContinueAfterSignInSmokeTest extends TestCase
 {
     use BuildsACustomerBasket;
+    use CompletesRegisterCode;
+    use FakesWhatsAppEngine;
     use RefreshDatabase;
 
     private Item $item;
@@ -41,6 +45,7 @@ final class ContinueAfterSignInSmokeTest extends TestCase
     {
         parent::setUp();
 
+        $this->fakeEngine();
         $this->buildBasketFixture('continue');
         $this->item = $this->makePublishedItem(name: 'Copper Kettle', price: '249');
     }
@@ -122,15 +127,14 @@ final class ContinueAfterSignInSmokeTest extends TestCase
     {
         $this->guestPresses('buyNow');
 
-        Livewire::test(LoginRegister::class)
+        $this->sendAndVerifyRegisterCode(Livewire::test(LoginRegister::class)
             ->assertSee('Sign in or register to continue with your purchase.')
             ->call('setMode', 'register')
             ->set('name', 'New Shopper')
             ->set('phone', '9876501299')
             ->set('email', 'new.shopper@example.com')
             ->set('password', 'secret-password')
-            ->set('passwordConfirmation', 'secret-password')
-            ->call('register')
+            ->set('passwordConfirmation', 'secret-password'))
             ->assertRedirect($this->buyNowCheckout());
 
         $this->assertSame(1, CartLine::query()->count());

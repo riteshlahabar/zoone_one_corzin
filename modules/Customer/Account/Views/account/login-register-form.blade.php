@@ -1,5 +1,9 @@
-{{-- The Create account tab of login.blade.php. Mobile first: it is how the customer signs in. --}}
-<form wire:submit="register" novalidate>
+{{-- The Create account tab of login.blade.php. Mobile first: it is how the customer signs in.
+     Step one checks every field and sends a code on WhatsApp; step two is register-code-step. --}}
+@if ($registerStep === 'code')
+    @include('customer::account.register-code-step')
+@else
+<form wire:submit="sendRegisterCode" novalidate>
     <div class="field" data-field="phone">
         <label for="reg-phone">Mobile number<span class="req">*</span></label>
         <div class="phonerow">
@@ -51,7 +55,8 @@
     </div>
 
     <button class="btn primary submit" type="submit" wire:loading.attr="disabled">
-        Create my account
+        <span wire:loading.remove wire:target="sendRegisterCode">Send code on WhatsApp</span>
+        <span wire:loading wire:target="sendRegisterCode">Sending…</span>
     </button>
 
     <p class="terms">
@@ -59,3 +64,4 @@
         are used to manage your {{ \App\Support\BusinessName::current() }} account and orders.
     </p>
 </form>
+@endif

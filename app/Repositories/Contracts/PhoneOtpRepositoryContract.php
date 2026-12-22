@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Repositories\Contracts;
 
+use App\Enums\PhoneOtpPurpose;
 use App\Models\PhoneOtp;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 
-/** Mobile sign-in codes, and the account lookup they need. */
+/** Mobile codes (sign-in and sign-up), and the account lookup they need. */
 interface PhoneOtpRepositoryContract
 {
     /**
@@ -22,10 +23,10 @@ interface PhoneOtpRepositoryContract
     /** The customer the code was issued to, if still active and still on that number. */
     public function activeCustomer(int $userId, string $phone): ?User;
 
-    public function latestUnconsumed(string $phone): ?PhoneOtp;
+    public function latestUnconsumed(string $phone, PhoneOtpPurpose $purpose): ?PhoneOtp;
 
-    /** Marks every open code for the number used, so a new one kills the old. */
-    public function supersede(string $phone): int;
+    /** Marks every open code of this purpose for the number used, so a new one kills the old. */
+    public function supersede(string $phone, PhoneOtpPurpose $purpose): int;
 
     public function pruneExpired(): int;
 }

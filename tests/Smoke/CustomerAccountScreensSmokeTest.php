@@ -14,6 +14,8 @@ use Livewire\Livewire;
 use Modules\Customer\Account\Livewire\LoginRegister;
 use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
+use Tests\Smoke\Concerns\CompletesRegisterCode;
+use Tests\Smoke\WhatsApp\Concerns\FakesWhatsAppEngine;
 use Tests\TestCase;
 
 /**
@@ -34,12 +36,15 @@ use Tests\TestCase;
 final class CustomerAccountScreensSmokeTest extends TestCase
 {
     use BuildsACustomerBasket;
+    use CompletesRegisterCode;
+    use FakesWhatsAppEngine;
     use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
 
+        $this->fakeEngine();
         $this->buildBasketFixture('account-screens');
     }
 
@@ -198,14 +203,13 @@ final class CustomerAccountScreensSmokeTest extends TestCase
 
     public function test_registering_creates_an_active_customer_and_signs_them_in(): void
     {
-        Livewire::test(LoginRegister::class)
+        $this->sendAndVerifyRegisterCode(Livewire::test(LoginRegister::class)
             ->call('setMode', 'register')
             ->set('name', 'New Shopper')
             ->set('email', 'New.Shopper@Example.com')
             ->set('phone', '9876501234')
             ->set('password', 'secret-password')
-            ->set('passwordConfirmation', 'secret-password')
-            ->call('register')
+            ->set('passwordConfirmation', 'secret-password'))
             ->assertRedirect(route('customer.home'));
 
         $created = User::query()->where('email', 'new.shopper@example.com')->firstOrFail();
@@ -224,7 +228,7 @@ final class CustomerAccountScreensSmokeTest extends TestCase
             ->set('phone', '1234567890')
             ->set('password', 'secret-password')
             ->set('passwordConfirmation', 'something-else')
-            ->call('register')
+            ->call('sendRegisterCode')
             ->assertHasErrors(['email' => 'unique', 'phone' => 'regex', 'password' => 'same'])
             ->assertSee('An account already uses that email address. Sign in instead.')
             ->assertSee('Enter a 10-digit mobile number starting with 6, 7, 8 or 9.')
@@ -258,13 +262,14 @@ final class CustomerAccountScreensSmokeTest extends TestCase
     /** One well-formed signup, so the throttle test reads as five attempts. */
     private function signUp(int $n): Testable
     {
-        return Livewire::test(LoginRegister::class)
+        $screen = Livewire::test(LoginRegister::class)
             ->call('setMode', 'register')
             ->set('name', 'New Shopper')
             ->set('email', "shopper-{$n}@example.com")
             ->set('phone', '987650123'.$n)
             ->set('password', 'secret-password')
-            ->set('passwordConfirmation', 'secret-password')
-            ->call('register');
+            ->set('passwordConfirmation', 'secret-password');
+
+        return $this->sendAndVerifyRegisterCode($screen);
     }
 }
