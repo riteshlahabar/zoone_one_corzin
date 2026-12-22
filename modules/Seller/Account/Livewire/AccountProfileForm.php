@@ -88,15 +88,21 @@ final class AccountProfileForm extends ResourceForm
 
     protected function formConfig(): FormConfig
     {
+        // A staff user's name, email and mobile are the owner's to change
+        // (UpdateAccountDetailsAction keeps them), so they are shown locked.
+        $staff = app(PanelGate::class)->isStaff();
+
         return FormConfig::make('Your profile')
-            ->subtitle('These are your login details. Your store name, address and licences are under My store → Profile.')
+            ->subtitle($staff
+                ? 'Your name, email and mobile number are set by the shop owner. Ask the owner to change them. You can change your password here.'
+                : 'These are your login details. Your store name, address and licences are under My store → Profile.')
             ->section('Your details', [
-                Field::text('name', 'Your name')->required()->width(4),
-                Field::email('email', 'Login email')->required()->width(4)
+                Field::text('name', 'Your name')->required(! $staff)->disabled($staff)->width(4),
+                Field::email('email', 'Login email')->required(! $staff)->disabled($staff)->width(4)
                     ->hint('You sign in with this address.'),
-                Field::text('phone', 'Contact number')->width(4)
+                Field::text('phone', $staff ? 'Mobile number' : 'Contact number')->disabled($staff)->width(4)
                     ->placeholder('9876543210')
-                    ->hint('Optional. How ZooneOne reaches you about your account.'),
+                    ->hint($staff ? 'You can sign in with this number too.' : 'Optional. How ZooneOne reaches you about your account.'),
             ])
             ->section('Change password', [
                 Field::password('current_password', 'Current password')->width(4)
