@@ -12,8 +12,7 @@
             @if ($option === \App\Enums\DeliveryType::Pickup)
                 <strong>{{ \App\Support\DeliveryText::PICKUP }}</strong>
                 <small>
-                    Pick it up at {{ $cart->seller->address_line }},
-                    {{ $cart->seller->city }} {{ $cart->seller->pincode }}.
+                    Pick it up at {{ \App\Support\StoreAddress::line($cart->seller) }}.
                     Usually ready in about {{ $cart->seller->prep_minutes }} min.
                 </small>
             @else

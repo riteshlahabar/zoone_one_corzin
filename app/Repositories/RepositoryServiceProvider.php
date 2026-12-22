@@ -18,6 +18,7 @@ use App\Repositories\Contracts\CouponRepositoryContract;
 use App\Repositories\Contracts\CustomerRepositoryContract;
 use App\Repositories\Contracts\CustomerReturnRepositoryContract;
 use App\Repositories\Contracts\DashboardRepositoryContract;
+use App\Repositories\Contracts\DiningTableRepositoryContract;
 use App\Repositories\Contracts\EmailOtpRepositoryContract;
 use App\Repositories\Contracts\EnquiryRepositoryContract;
 use App\Repositories\Contracts\FavouriteStoreRepositoryContract;
@@ -54,6 +55,7 @@ use App\Repositories\Contracts\SellerHolidayRepositoryContract;
 use App\Repositories\Contracts\SellerLedgerRepositoryContract;
 use App\Repositories\Contracts\SellerPasswordResetRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Repositories\Contracts\SellerStaffRepositoryContract;
 use App\Repositories\Contracts\SellingUnitRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
@@ -62,6 +64,9 @@ use App\Repositories\Contracts\StorefrontSearchRepositoryContract;
 use App\Repositories\Contracts\SubscriptionCouponRepositoryContract;
 use App\Repositories\Contracts\SubscriptionReportRepositoryContract;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
+use App\Repositories\Contracts\TableBookingRepositoryContract;
+use App\Repositories\Contracts\TableBookingSetupRepositoryContract;
+use App\Repositories\Contracts\TableBookingSlotRepositoryContract;
 use App\Repositories\Contracts\TopRatedStoreRepositoryContract;
 use App\Repositories\Contracts\UploadPathRepositoryContract;
 use App\Repositories\Contracts\WishlistRepositoryContract;
@@ -89,6 +94,7 @@ class RepositoryServiceProvider extends ServiceProvider
         CouponRepositoryContract::class => CouponRepository::class,
         CustomerRepositoryContract::class => CustomerRepository::class,
         CustomerReturnRepositoryContract::class => CustomerReturnRepository::class,
+        DiningTableRepositoryContract::class => DiningTableRepository::class,
         EmailOtpRepositoryContract::class => EmailOtpRepository::class,
         EnquiryRepositoryContract::class => EnquiryRepository::class,
         FavouriteStoreRepositoryContract::class => FavouriteStoreRepository::class,
@@ -97,6 +103,9 @@ class RepositoryServiceProvider extends ServiceProvider
         MailSettingRepositoryContract::class => MailSettingRepository::class,
         GstRateRepositoryContract::class => GstRateRepository::class,
         ReviewSettingRepositoryContract::class => ReviewSettingRepository::class,
+        TableBookingRepositoryContract::class => TableBookingRepository::class,
+        TableBookingSetupRepositoryContract::class => TableBookingSetupRepository::class,
+        TableBookingSlotRepositoryContract::class => TableBookingSlotRepository::class,
         TopRatedStoreRepositoryContract::class => TopRatedStoreRepository::class,
         MarketplaceReportRepositoryContract::class => MarketplaceReportRepository::class,
         NearbyPlaceRepositoryContract::class => NearbyPlaceRepository::class,
@@ -119,6 +128,7 @@ class RepositoryServiceProvider extends ServiceProvider
         SellerBookingRuleRepositoryContract::class => SellerBookingRuleRepository::class,
         SellerHolidayRepositoryContract::class => SellerHolidayRepository::class,
         SellerPasswordResetRepositoryContract::class => SellerPasswordResetRepository::class,
+        SellerStaffRepositoryContract::class => SellerStaffRepository::class,
         SellerRepositoryContract::class => SellerRepository::class,
         SellingUnitRepositoryContract::class => SellingUnitRepository::class,
         ServiceRepositoryContract::class => ServiceRepository::class,
@@ -140,10 +150,15 @@ class RepositoryServiceProvider extends ServiceProvider
         StoredPictureRepositoryContract::class => StoredPictureRepository::class,
     ];
 
+    /** Repositories that remember what one page read: a new one each time, so a memo never outlives its page. */
+    private const PER_USE = [StorefrontSearchRepositoryContract::class];
+
     public function register(): void
     {
         foreach ($this->repositories as $contract => $implementation) {
-            $this->app->singleton($contract, $implementation);
+            in_array($contract, self::PER_USE, true)
+                ? $this->app->bind($contract, $implementation)
+                : $this->app->singleton($contract, $implementation);
         }
     }
 

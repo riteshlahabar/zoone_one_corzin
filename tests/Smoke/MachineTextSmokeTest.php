@@ -41,11 +41,11 @@ final class MachineTextSmokeTest extends TestCase
 
     /** Shown only before signing in, so read by the guest test. */
     private const SIGN_IN_SCREENS = [
-        'admin.login', 'customer.login', 'customer.login.code', 'seller.login', 'seller.password.forgot', 'seller.register',
+        'admin.login', 'customer.login', 'customer.login.code', 'customer.login.whatsapp', 'seller.login', 'seller.password.forgot', 'seller.register',
     ];
 
-    /** Sends the seller on to the KYC screen, which holds the bank form now. */
-    private const REDIRECTS = ['seller.wallet.bank'];
+    /** Bank form: on to KYC. No-access: an owner goes to the dashboard. Zone: now part of Profile. */
+    private const REDIRECTS = ['seller.wallet.bank', 'seller.no-access', 'seller.store.zone'];
 
     public function test_admin_screens_show_words(): void
     {
@@ -58,6 +58,7 @@ final class MachineTextSmokeTest extends TestCase
         $this->assertAllOpened('seller.', [
             ...$this->openAll('seller.', $this->owner),
             ...$this->openAll('seller.', $this->providerOwner),
+            ...$this->openAll('seller.table-booking', $this->restaurantOwner),
         ]);
         $this->assertOnlyWords();
     }
@@ -94,7 +95,7 @@ final class MachineTextSmokeTest extends TestCase
     {
         $tables = 0;
 
-        foreach (['admin.' => $this->marketplaceAdmin, 'seller.' => $this->owner, 'seller.booking' => $this->providerOwner, 'seller.service' => $this->providerOwner] as $prefix => $user) {
+        foreach (['admin.' => $this->marketplaceAdmin, 'seller.' => $this->owner, 'seller.booking' => $this->providerOwner, 'seller.service' => $this->providerOwner, 'seller.table-booking' => $this->restaurantOwner] as $prefix => $user) {
             foreach ($this->screens($prefix) as $route) {
                 $class = $this->componentOf($route);
 

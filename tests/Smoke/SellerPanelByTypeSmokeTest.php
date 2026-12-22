@@ -35,7 +35,7 @@ final class SellerPanelByTypeSmokeTest extends TestCase
         $this->buildApprovedStore('type-food', BusinessType::Food);
         $this->actingAs($this->owner);
 
-        $this->assertSame(['Orders', 'Food Menu'], $this->sellingGroups());
+        $this->assertSame(['Orders', 'Table Bookings', 'Food Menu'], $this->sellingGroups());
 
         $this->get(route('seller.dashboard'))->assertOk()
             ->assertSeeText(['Add dish', 'Incoming orders', 'Price & availability', 'Store timings', 'Recent orders'])
@@ -57,8 +57,8 @@ final class SellerPanelByTypeSmokeTest extends TestCase
         $this->get(route('seller.dashboard'))->assertOk()
             ->assertSeeText(['Add service', 'New bookings', 'Time slots', 'Store timings', "Today's bookings", 'Recent bookings'])
             ->assertDontSeeText(['Low / out of stock', 'Recent orders', 'Minimum order', 'Incoming orders']);
-        $this->get(route('seller.store.zone'))->assertOk()
-            ->assertSeeText(['Shop location', 'My store → Service Areas'])->assertDontSeeText(['Delivery zone', 'Delivery Areas']);
+        $this->get(route('seller.store.profile'))->assertOk()
+            ->assertSeeText('Shop location')->assertDontSeeText(['Delivery zone', 'Delivery Areas', 'How does the customer get the order?']);
         $this->get(route('seller.store.coverage'))->assertOk()
             ->assertSeeText('Save Service Areas')->assertDontSeeText('Delivery Areas');
     }

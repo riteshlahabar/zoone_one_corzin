@@ -33,7 +33,7 @@ final class MailRenderingSmokeTest extends TestCase
             'password reset' => [fn () => new SellerPasswordResetMail('731204', 10), ['731204', '10 minutes']],
             'plan ending' => [fn () => new SubscriptionExpiringMail(
                 (new SellerSubscription)->forceFill(['plan_name' => 'Starter', 'ends_at' => '2026-12-20 06:30:00', 'auto_renew' => false]), 'Smoke Kitchen', 3,
-            ), ['Starter', 'Smoke Kitchen', '20-12-2026']],
+            ), ['Starter', 'Smoke Kitchen', '20/12/2026']],
         ];
     }
 

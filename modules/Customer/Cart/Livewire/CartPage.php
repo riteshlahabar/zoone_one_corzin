@@ -17,7 +17,8 @@ use Modules\Customer\Shell\Concerns\AppliesCoupons;
 /**
  * The basket screen — one card per store, because one cart is one store.
  *
- * It owns exactly one number: how many of each line. Every rupee on the page
+ * It owns exactly one number, how many of each line, and the tick saying which
+ * lines go to the next checkout (PicksCartLines). Every rupee on the page
  * is CartPricer's answer, recomputed from the catalog on each render, so there
  * is no price, fee, discount or total the browser could post. The screen never
  * loads a cart or a line by id alone either: CartRepository joins on the
@@ -33,6 +34,7 @@ final class CartPage extends Component
 {
     use AppliesCoupons;
     use Concerns\EditsCartLines;
+    use Concerns\PicksCartLines;
     use Concerns\PricesTheBaskets;
 
     /**

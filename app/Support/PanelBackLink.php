@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use Closure;
 use Illuminate\Routing\Router;
 use Illuminate\Routing\UrlGenerator;
 
@@ -31,15 +32,17 @@ final class PanelBackLink
     /**
      * @param  array<string, mixed>  $parameters  The current route's own.
      * @param  string  $home  Route name of the panel's home, one this account may open.
+     * @param  (Closure(string): bool)|null  $mayOpen  A list this account may not open gives way to the home.
      * @return ?string Null on the home itself, which has no Back button.
      */
-    public function url(?string $route, array $parameters, string $home): ?string
+    public function url(?string $route, array $parameters, string $home, ?Closure $mayOpen = null): ?string
     {
         if ($route === $home) {
             return null;
         }
 
-        $parent = $this->parent((string) $route) ?? $home;
+        $parent = $this->parent((string) $route);
+        $parent = $parent !== null && ($mayOpen === null || $mayOpen($parent)) ? $parent : $home;
         $wanted = $this->router->getRoutes()->getByName($parent)?->parameterNames() ?? [];
 
         return $this->urls->route($parent, array_intersect_key($parameters, array_flip($wanted)));

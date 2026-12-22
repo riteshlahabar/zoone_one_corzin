@@ -96,10 +96,10 @@ final class ImportRuleDescriber
         return 'One of: '.implode(' | ', $lower);
     }
 
-    /** "d-m-Y H:i" → "dd-mm-yyyy HH:mm". */
+    /** "d/m/Y h:i A" → "dd/mm/yyyy hh:mm AM/PM". */
     private function humanDate(string $format): string
     {
-        return strtr($format, ['d' => 'dd', 'm' => 'mm', 'Y' => 'yyyy', 'H' => 'HH', 'i' => 'mm']);
+        return strtr($format, ['d' => 'dd', 'm' => 'mm', 'Y' => 'yyyy', 'H' => 'HH', 'h' => 'hh', 'i' => 'mm', 'A' => 'AM/PM']);
     }
 
     /**

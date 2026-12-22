@@ -45,6 +45,8 @@ final class SellerEventDetails
             // A trading-settings change records the stored columns as they are.
             $key === 'delivery_type' => DeliveryType::tryFrom((string) $value)?->label() ?? (string) $value,
             str_ends_with($key, '_paise') && is_numeric($value) => Money::fromPaise((int) $value)->format(),
+            // Written as text; older events hold dd-mm-yyyy.
+            $key === 'period', $key === 'effective_from' => (string) preg_replace('/\b(\d{2})-(\d{2})-(\d{4})\b/', '$1/$2/$3', (string) $value),
             default => (string) $value,
         };
     }

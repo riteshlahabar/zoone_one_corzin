@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Modules\Seller\Shell;
 
 use App\Models\Seller;
+use Modules\Seller\Access\PanelGate;
 
 /**
  * The seller sidebar, as data for the shared Cuba partial.
  *
- * Three rules decide what a seller sees:
+ * Four rules decide what a seller sees:
  *
  *  1. Status. Only an approved store may trade, so a pending or rejected seller
  *     is shown the two things it may actually do — KYC and its approval status —
@@ -17,8 +18,10 @@ use App\Models\Seller;
  *  2. Existence. An item whose route is not registered yet is dropped, so the
  *     panel stays usable while the remaining screens are still being built.
  *  3. Business type. The open store's type picks the selling groups
- *     (OrderMenuItems, CatalogMenuItems, ServiceMenuItems) and the wording
+ *     (OrderMenuItems, TableBookingMenuItems, CatalogMenuItems, ServiceMenuItems) and the wording
  *     (StoreWords); the rest of Shop and Account is the same for all.
+ *  4. Permission. A staff user keeps only the items it may open (PanelGate), so
+ *     an item needs no check of its own here.
  *
  * Route names follow docs/rules/naming.md: `panel.module.action`, with the
  * module singular — `seller.order.incoming`, matching `admin.seller.index`.
@@ -26,6 +29,7 @@ use App\Models\Seller;
 final class SellerMenu
 {
     public function __construct(
+        private readonly PanelGate $gate,
         private readonly SellerMenuPruner $pruner = new SellerMenuPruner,
     ) {}
 
@@ -36,7 +40,10 @@ final class SellerMenu
      */
     public function for(?Seller $seller, bool $mayTrade): array
     {
-        return $this->pruner->prune($seller !== null && $mayTrade ? $this->tradingMenu($seller) : $this->restrictedMenu());
+        return $this->pruner->prune(
+            $seller !== null && $mayTrade ? $this->tradingMenu($seller) : $this->restrictedMenu(),
+            $this->gate->isStaff() ? $this->gate->mayOpen(...) : null,
+        );
     }
 
     /** The full menu, for an approved store. */
@@ -54,6 +61,7 @@ final class SellerMenu
             ['heading' => 'Selling'],
             // Orders, products and services each decide by the store's type.
             ...app(OrderMenuItems::class)->for($seller),
+            ...app(TableBookingMenuItems::class)->for($seller),
             ...app(CatalogMenuItems::class)->for($seller),
             ...app(ServiceMenuItems::class)->for($seller),
             ['heading' => 'Shop'],
@@ -65,7 +73,6 @@ final class SellerMenu
                     ['label' => 'Profile', 'route' => 'seller.store.profile', 'active' => 'seller.store.profile'],
                     ['label' => 'Storefront', 'route' => 'seller.store.storefront', 'active' => 'seller.store.storefront'],
                     ['label' => 'Timings & holidays', 'route' => 'seller.store.timings', 'active' => 'seller.store.timings'],
-                    ['label' => StoreWords::for($seller)->zone, 'route' => 'seller.store.zone', 'active' => 'seller.store.zone'],
                     ['label' => StoreWords::for($seller)->areas, 'route' => 'seller.store.coverage', 'active' => 'seller.store.coverage'],
                 ],
             ],
@@ -89,7 +96,8 @@ final class SellerMenu
                 'active' => 'seller.payout.*',
                 'children' => [
                     ['label' => 'Summary', 'route' => 'seller.payout.index', 'active' => 'seller.payout.index'],
-                    ['label' => 'Statements', 'route' => 'seller.payout.statements', 'active' => 'seller.payout.statements'],
+                    // The statement lists orders only: a service store sees it while it has any.
+                    ...(app(StoreTrades::class)->takesOrders($seller) ? [['label' => 'Statements', 'route' => 'seller.payout.statements', 'active' => 'seller.payout.statements']] : []),
                 ],
             ],
             [
@@ -114,6 +122,12 @@ final class SellerMenu
                 'route' => 'seller.shop-qr',
                 'icon' => 'widget',
                 'active' => 'seller.shop-qr',
+            ],
+            [
+                'label' => 'Staff',
+                'route' => 'seller.staff.index',
+                'icon' => 'social',
+                'active' => 'seller.staff.*',
             ],
             ...$this->accountItems(),
         ];
@@ -163,7 +177,7 @@ final class SellerMenu
                 'active' => 'seller.kyc',
             ],
             [
-                'label' => 'Profile',
+                'label' => 'Change password',
                 'route' => 'seller.account',
                 'icon' => 'user',
                 'active' => 'seller.account',

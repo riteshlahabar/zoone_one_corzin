@@ -8,6 +8,7 @@ use App\Livewire\Crud\ResourceForm;
 use App\Models\Seller;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
+use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
@@ -24,6 +25,8 @@ use Modules\Seller\Shell\CurrentStore;
 #[Layout('cuba.layouts.master')]
 abstract class StoreSettingsForm extends ResourceForm
 {
+    use StaysOnItsStore;
+
     /**
      * Form values read off the store, keyed by field.
      *

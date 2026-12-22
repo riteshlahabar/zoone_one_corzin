@@ -8,6 +8,7 @@ use App\Support\SellerPanelAccess;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
+use Modules\Seller\Access\PanelGate;
 use Modules\Seller\Shell\CurrentStore;
 use Modules\Seller\Shell\SellerMenu;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,7 +32,13 @@ final class ShareSellerMenu
             'panelMenu' => $this->menu->for($seller, $mayTrade),
             'panelHome' => 'seller.dashboard',
             // The Back button's last resort: the dashboard is closed until the store may trade.
-            'panelBackHome' => $mayTrade ? 'seller.dashboard' : 'seller.status',
+            'panelBackHome' => match (true) {
+                $mayTrade => 'seller.dashboard',
+                app(PanelGate::class)->isOwner() => 'seller.status',
+                default => 'seller.no-access',
+            },
+            // A staff user's Back button never leads to a list it may not open.
+            'panelMayOpen' => app(PanelGate::class)->isStaff() ? app(PanelGate::class)->mayOpen(...) : null,
             'panelTitle' => 'Seller',
             'panelLabel' => $seller?->store_name ?? 'Seller panel',
             'logoutRoute' => 'seller.logout',

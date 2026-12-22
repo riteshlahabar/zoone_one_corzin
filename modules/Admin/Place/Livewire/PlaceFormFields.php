@@ -42,7 +42,7 @@ final class PlaceFormFields
                 Field::number('lat', 'Latitude')->required()->width(6)->step('any')->placeholder('18.5204303'),
                 Field::number('lng', 'Longitude')->required()->width(6)->step('any')->placeholder('73.8567437'),
             ], 'Click the map or drag the marker to the exact spot. You can also type the numbers.', 'fa-solid fa-map')
-            ->section('Opening hours', self::hours(), 'IST. Optional: leave every day empty when you do not know them. For all day use 00:00 to 23:59. A closing time earlier than the opening time runs past midnight.', 'fa-solid fa-clock')
+            ->section('Opening hours', self::hours(), 'IST. Optional: leave every day empty when you do not know them. For all day use 12:00 AM to 11:59 PM. A closing time earlier than the opening time runs past midnight.', 'fa-solid fa-clock')
             ->submitLabel($editing ? 'Save changes' : 'Add place')
             ->cancelRoute('admin.place.index');
     }

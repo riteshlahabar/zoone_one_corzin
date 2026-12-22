@@ -1,6 +1,7 @@
 {{-- Polls on its own: a new order must show without a refresh, and only these
      four tiles need re-rendering for it. No websocket on shared hosting. --}}
 <div class="statgrid" wire:poll.15s>
+    @if ($worksList)
     <x-panel.stat-card label="Waiting on you" :value="$waiting"
         :hint="$waiting === 0 ? 'No orders to accept right now' : 'Accept or reject these'"
         icon="fa-bell"
@@ -15,9 +16,12 @@
         hint="Received since midnight IST"
         icon="fa-bag-shopping"
         tone="info" />
+    @endif
+    @if ($seesEarnings)
     <x-panel.stat-card label="Today's earnings" :value="$today->net->format()"
         :hint="$today->countLabel(' today')"
         icon="fa-indian-rupee-sign"
         tone="success"
         :href="route('seller.payout.index')" />
+    @endif
 </div>

@@ -19,6 +19,17 @@ final class CheckoutBlockedException extends RuntimeException
         return new self('Your basket is empty.');
     }
 
+    public static function nothingSelected(string $storeName): self
+    {
+        return new self("No products from {$storeName} are ticked. Tick the products you want to buy in your cart.");
+    }
+
+    /** The ticks or quantities changed after the checkout page was drawn. */
+    public static function selectionChanged(): self
+    {
+        return new self('Your cart changed since this page opened. Check the products below and place the order again.');
+    }
+
     public static function storeNotTrading(string $storeName): self
     {
         return new self("{$storeName} is closed right now, so this order cannot be placed.");
@@ -28,7 +39,7 @@ final class CheckoutBlockedException extends RuntimeException
     public static function itemsUnavailable(array $itemNames): self
     {
         return new self(
-            'Remove these from your basket before placing the order: '
+            'Untick or remove these in your basket before placing the order: '
             .implode(', ', $itemNames).'.'
         );
     }

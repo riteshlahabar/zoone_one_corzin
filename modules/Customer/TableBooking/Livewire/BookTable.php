@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Customer\TableBooking\Livewire;
+
+use App\Actions\TableBooking\Data\PlaceTableBookingData;
+use App\Actions\TableBooking\PlaceTableBookingAction;
+use App\Actions\TableBooking\SaveDiningTableAction;
+use App\Exceptions\TableBookingRefusedException;
+use App\Models\Seller;
+use App\Support\IstDate;
+use App\TableBooking\TableBookingDoor;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+/**
+ * `/stores/{id}/table` — book a table at a restaurant. The `customer` gate
+ * sends a guest to sign in and back here. The store is looked up through
+ * TableBookingDoor on every request: one that is not listed, not a restaurant
+ * or not taking table bookings is a 404.
+ */
+#[Layout('customer::layouts.app')]
+final class BookTable extends Component
+{
+    use Concerns\PicksATime;
+
+    #[Locked]
+    public int $storeId;
+
+    public string $guests = '2';
+
+    public string $contactName = '';
+
+    public string $contactPhone = '';
+
+    public string $note = '';
+
+    public function mount(int $id): void
+    {
+        $this->storeId = $id;
+        $this->store();
+        $this->date = IstDate::today()->format('Y-m-d');
+        $this->contactName = (string) Auth::user()?->name;
+        $this->contactPhone = (string) Auth::user()?->phone;
+    }
+
+    public function updatedGuests(): void
+    {
+        $this->time = '';
+        $this->resetValidation(['guests', 'time']);
+    }
+
+    public function book(PlaceTableBookingAction $place): void
+    {
+        $this->validateAndFocus([
+            'guests' => ['bail', 'required', 'integer', 'between:1,'.SaveDiningTableAction::MAX_SEATS],
+            ...$this->timeRules(),
+            'contactName' => ['required', 'string', 'max:80'],
+            'contactPhone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/D'],
+            'note' => ['nullable', 'string', 'max:300'],
+        ], $this->timeMessages() + [
+            'guests.required' => 'Enter the number of guests.',
+            'guests.integer' => 'Enter the number of guests as a whole number.',
+            'guests.between' => 'Enter between 1 and '.SaveDiningTableAction::MAX_SEATS.' guests.',
+            'contactName.required' => 'Enter the name for the booking.',
+            'contactName.max' => 'Keep the name to 80 characters or fewer.',
+            'contactPhone.required' => 'Enter a mobile number the restaurant can call.',
+            'contactPhone.regex' => 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9.',
+            'note.max' => 'Keep the note to 300 characters or fewer.',
+        ]);
+
+        try {
+            $booking = $place->handle(new PlaceTableBookingData(
+                (int) Auth::id(), $this->storeId, $this->startsAt(), (int) $this->guests,
+                $this->contactName, $this->contactPhone, $this->note,
+            ));
+        } catch (TableBookingRefusedException $e) {
+            $this->showRefusal($e);
+
+            return;
+        }
+
+        session()->flash('table_booking_done', 'Your request was sent. The restaurant will accept or reject it; you see the answer here.');
+        $this->redirectRoute('customer.table.show', ['id' => $booking->id], navigate: true);
+    }
+
+    public function render(): View
+    {
+        $store = $this->store();
+        $guests = filter_var($this->guests, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => SaveDiningTableAction::MAX_SEATS]]);
+
+        return view('customer::table-booking.book', [
+            'store' => $store,
+            'availability' => $guests === false ? null : $this->availability($this->storeId, $guests),
+            'maxGuests' => SaveDiningTableAction::MAX_SEATS,
+            ...$this->dateLimits(),
+        ])->title('Book a table · '.$store->store_name);
+    }
+
+    private function store(): Seller
+    {
+        return app(TableBookingDoor::class)->openStore($this->storeId) ?? abort(404);
+    }
+}

@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Support\EarningsTotals;
 use App\Support\RefundWindow;
+use App\Support\StoreAddress;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -71,7 +72,7 @@ final class OrderRepository implements OrderRepositoryContract
     public function findForCustomer(int $id, int $customerId): ?Order
     {
         return Order::query()
-            ->with(['seller:id,seller_account_id,is_published,store_name,phone,address_line,city,pincode', ...self::LINE_PHOTOS, 'statusEvents', 'refundRequests.lines'])
+            ->with(['seller:id,seller_account_id,is_published,store_name,phone,'.StoreAddress::COLUMNS, ...self::LINE_PHOTOS, 'statusEvents', 'refundRequests.lines'])
             ->forCustomer($customerId)
             ->whereKey($id)
             ->first();

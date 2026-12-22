@@ -9,8 +9,10 @@ use App\Actions\Seller\UpdateStoreTimingsAction;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Models\Seller;
+use App\Support\DeliveryText;
 use App\Support\Money;
 use App\Support\TradingHours;
+use Modules\Seller\Shell\Concerns\UsesStoreWords;
 
 /**
  * Weekly trading hours and the order floor. Holidays are the card below the
@@ -19,9 +21,14 @@ use App\Support\TradingHours;
  * Times are IST wall-clock. An overnight window (opens 18:00, closes 02:00)
  * is legitimate, so on an open day the two times are only required to
  * differ. A closed day keeps its times, so re-opening it restores them.
+ *
+ * A service store has no order floor (a booking has no minimum), so it is
+ * not asked one and keeps the value it has.
  */
 final class StoreTimingsForm extends StoreSettingsForm
 {
+    use UsesStoreWords;
+
     protected function routeName(): string
     {
         return 'seller.store.timings';
@@ -38,14 +45,18 @@ final class StoreTimingsForm extends StoreSettingsForm
             $fields[] = Field::checkbox("{$prefix}_closed", 'Closed')->width(2);
         }
 
-        return FormConfig::make('Store timings')
-            ->subtitle('All times are IST. Within these hours your store still has to be switched on to take orders.')
-            ->section('Weekly hours', $fields, 'A closing time earlier than the opening time runs past midnight.')
-            ->section('Order floor', [
+        $config = FormConfig::make('Store timings')
+            ->subtitle('All times are IST. Within these hours your store still has to be switched on to take '.$this->words()->orders.'.')
+            ->section('Weekly hours', $fields, 'A closing time earlier than the opening time runs past midnight.');
+
+        if ($this->hasOrderFloor()) {
+            $config->section('Order floor', [
                 Field::money('min_order_rupees', 'Minimum order')->width(4)
                     ->hint($this->floorHint()),
-            ])
-            ->submitLabel('Save timings')
+            ]);
+        }
+
+        return $config->submitLabel('Save timings')
             ->cancelRoute('seller.dashboard')
             ->after('seller-store::holidays-panel');
     }
@@ -80,7 +91,7 @@ final class StoreTimingsForm extends StoreSettingsForm
             $rules["form.{$prefix}_closed"] = ['boolean'];
         }
 
-        $rules['form.min_order_rupees'] = ['nullable', 'numeric', 'min:0', 'max:999999'];
+        $rules['form.min_order_rupees'] = $this->hasOrderFloor() ? ['nullable', 'numeric', 'min:0', 'max:999999'] : ['exclude'];
 
         return $rules;
     }
@@ -92,9 +103,9 @@ final class StoreTimingsForm extends StoreSettingsForm
         foreach (StoreTimingsData::PREFIXES as $weekday => $prefix) {
             $day = TradingHours::DAY_NAMES[$weekday];
             $messages["form.{$prefix}_opens.required"] = "Please set the time your store opens on {$day}.";
-            $messages["form.{$prefix}_opens.date_format"] = "Enter {$day}'s opening time as HH:MM, for example 09:00.";
+            $messages["form.{$prefix}_opens.date_format"] = "Enter {$day}'s opening time, for example 09:00 AM.";
             $messages["form.{$prefix}_closes.required"] = "Please set the time your store closes on {$day}.";
-            $messages["form.{$prefix}_closes.date_format"] = "Enter {$day}'s closing time as HH:MM, for example 21:00.";
+            $messages["form.{$prefix}_closes.date_format"] = "Enter {$day}'s closing time, for example 09:00 PM.";
             $messages["form.{$prefix}_closes.different"] = "{$day}'s closing time cannot be the same as its opening time.";
         }
 
@@ -107,7 +118,15 @@ final class StoreTimingsForm extends StoreSettingsForm
     /** StoreTimingsData widens HH:mm to HH:mm:ss itself; one copy of that rule. */
     protected function save(Seller $store): void
     {
-        app(UpdateStoreTimingsAction::class)->handle($store, StoreTimingsData::fromArray($this->form));
+        $form = $this->hasOrderFloor() ? $this->form : [...$this->form, 'min_order_rupees' => $this->valuesFrom($store)['min_order_rupees']];
+
+        app(UpdateStoreTimingsAction::class)->handle($store, StoreTimingsData::fromArray($form));
+    }
+
+    /** Only a basket has a minimum; a booking does not. */
+    private function hasOrderFloor(): bool
+    {
+        return DeliveryText::appliesTo($this->store());
     }
 
     /** No store-level minimum means no minimum order. */

@@ -12,8 +12,6 @@ use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
 use App\Repositories\Contracts\CatalogRepositoryContract;
-use App\Support\IndianStates;
-use App\Support\Pincode;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use Livewire\Attributes\Layout;
@@ -34,7 +32,7 @@ use Modules\Seller\Shell\CurrentStore;
 #[Layout('cuba.layouts.master')]
 final class StoreCreateForm extends ResourceForm
 {
-    use Concerns\ManagesOwnStores;
+    use Concerns\EditsStoreAddress, Concerns\ManagesOwnStores;
 
     public function mount(): void
     {
@@ -50,7 +48,7 @@ final class StoreCreateForm extends ResourceForm
             'business_type' => BusinessType::Product->value,
             'category_id' => '', 'store_name' => '',
             'phone' => (string) $account->owner->phone, 'email' => (string) $account->owner->email,
-            'address_line' => '', 'address_line_2' => '', 'landmark' => '', 'city' => '', 'state' => '', 'pincode' => '',
+            'address_line' => '', 'address_line_2' => '', 'city' => '', 'landmark' => '', 'district' => '', 'state' => '', 'pincode' => '',
             'delivery_type' => DeliveryType::Seller->value, 'fssai' => '',
         ];
     }
@@ -84,14 +82,7 @@ final class StoreCreateForm extends ResourceForm
                 ...($type === BusinessType::Service ? [] : [Field::select('delivery_type', 'How customers get their order', DeliveryType::options())->required()->width(4)]),
                 ...($type === BusinessType::Food ? [Field::text('fssai', 'FSSAI licence')->width(4)->hint('Optional, 14 digits. Required by law if you sell food.')] : []),
             ], null, 'fa-solid fa-store')
-            ->section('Address', [
-                Field::text('address_line', 'Address line 1')->required()->width(12)->placeholder('Shop number, building, street'),
-                Field::text('address_line_2', 'Address line 2')->width(6),
-                Field::text('landmark', 'Landmark')->width(6),
-                Field::text('city', 'City')->required()->width(4),
-                Field::select('state', 'State', IndianStates::options())->required()->width(4)->placeholder('Select state / union territory'),
-                Field::text('pincode', 'Pincode')->required()->width(4),
-            ], null, 'fa-solid fa-location-dot')
+            ->section('Address', $this->addressFields(), null, 'fa-solid fa-location-dot')
             ->submitLabel('Create store')
             ->cancelRoute('seller.stores.index');
     }
@@ -109,12 +100,7 @@ final class StoreCreateForm extends ResourceForm
             'form.email' => ['nullable', 'email', 'max:150'],
             'form.delivery_type' => $type === BusinessType::Service ? ['exclude'] : ['required', Rule::in(DeliveryType::values())],
             'form.fssai' => $type === BusinessType::Food ? ['nullable', 'regex:/^[0-9]{14}$/'] : ['prohibited'],
-            'form.address_line' => ['required', 'string', 'max:255'],
-            'form.address_line_2' => ['nullable', 'string', 'max:255'],
-            'form.landmark' => ['nullable', 'string', 'max:150'],
-            'form.city' => ['required', 'string', 'max:80'],
-            'form.state' => ['required', 'string', Rule::in(IndianStates::ALL)],
-            'form.pincode' => ['required', 'string', Pincode::RULE],
+            ...$this->addressRules(),
         ];
     }
 
@@ -134,12 +120,7 @@ final class StoreCreateForm extends ResourceForm
             'form.delivery_type.in' => 'Choose delivery, pickup or both from the list.',
             'form.fssai.regex' => 'An FSSAI licence number is 14 digits.',
             'form.fssai.prohibited' => 'An FSSAI licence is for food stores only.',
-            'form.address_line.required' => 'Enter address line 1: shop number, building and street.',
-            'form.city.required' => 'Enter the city or district.',
-            'form.state.required' => 'Choose the state or union territory.',
-            'form.state.in' => 'Choose a state or union territory from the list.',
-            'form.pincode.required' => 'Enter the 6-digit pincode.',
-            'form.pincode.regex' => Pincode::MESSAGE,
+            ...$this->addressMessages(),
         ];
     }
 
@@ -159,7 +140,7 @@ final class StoreCreateForm extends ResourceForm
         }
 
         app(CurrentStore::class)->select((int) $store->id);
-        session()->flash('success', '"'.$store->store_name.'" is created. Add your items, then publish it.');
+        session()->flash('success', '"'.$store->store_name.'" is created. Check its pin in My store → Profile, add your items, then publish it.');
 
         return route('seller.stores.show', ['id' => $store->id]);
     }

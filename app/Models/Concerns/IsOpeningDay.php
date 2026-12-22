@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models\Concerns;
 
+use App\Support\IstDate;
+
 /** App\Support\OpeningDay for a row with opens_at, closes_at and is_closed. */
 trait IsOpeningDay
 {
@@ -16,6 +18,6 @@ trait IsOpeningDay
     {
         return $this->is_closed
             ? 'Closed'
-            : substr((string) $this->opens_at, 0, 5).' – '.substr((string) $this->closes_at, 0, 5);
+            : IstDate::time((string) $this->opens_at).' – '.IstDate::time((string) $this->closes_at);
     }
 }

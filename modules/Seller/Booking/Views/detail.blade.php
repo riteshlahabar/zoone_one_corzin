@@ -26,7 +26,7 @@
                         <table class="table table-bordernone">
                             <tbody>
                                 <tr><th scope="row" class="f-light">Service</th><td>{{ $booking->service_name }} · {{ $booking->package_name }}</td></tr>
-                                <tr><th scope="row" class="f-light">When</th><td>{{ IstDate::dateTime($booking->starts_at) }} – {{ $booking->ends_at->setTimezone(IstDate::TIMEZONE)->format('H:i') }} (blocks up to {{ $booking->duration()->label() }})</td></tr>
+                                <tr><th scope="row" class="f-light">When</th><td>{{ IstDate::dateTime($booking->starts_at) }} – {{ IstDate::time($booking->ends_at) }} ({{ $booking->duration()->label() }})</td></tr>
                                 <tr><th scope="row" class="f-light">Where</th><td>{{ $booking->location->label() }}@if ($booking->address_text)<br>{{ $booking->address_text }}@endif</td></tr>
                                 @foreach ($booking->answerList() as $row)
                                     <tr><th scope="row" class="f-light">{{ $row['label'] }}</th><td>{{ $row['answer'] }}</td></tr>
@@ -85,23 +85,20 @@
                                 You can send a revised proposal below.
                             </div>
                         @endif
-                        <div class="mb-2" data-crud-field="proposedAt">
-                            <label class="form-label" for="proposedAt">New time @if ($priceFixed)<span class="text-danger" aria-hidden="true">*</span>@else{{ $quote ? '(optional)' : '' }}@endif</label>
-                            <input id="proposedAt" type="datetime-local" class="form-control @error('proposedAt') is-invalid @enderror" wire:model="proposedAt">
-                            @error('proposedAt')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                        </div>
+                        @include('seller-booking::proposed-time')
                         <div class="mb-2" data-crud-field="proposedPrice">
                             @if ($priceFixed)
                                 <p class="f-light f-12 mb-0" data-price-fixed>{{ \App\Booking\BookingPaymentPosition::PRICE_FIXED }}</p>
                             @else
-                                <label class="form-label" for="proposedPrice">{{ $quote ? 'Quoted price (₹)' : 'Revised price (₹, optional)' }}</label>
+                                <label class="form-label" for="proposedPrice">{{ $quote ? 'Quoted price (₹)' : 'Revised price (₹, optional)' }}@if ($quote) <span class="text-danger" aria-hidden="true">*</span>@endif</label>
                                 <input id="proposedPrice" type="number" min="1" step="0.01" class="form-control @error('proposedPrice') is-invalid @enderror" wire:model="proposedPrice">
                                 @error('proposedPrice')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                             @endif
                         </div>
-                        <div class="mb-3">
+                        <div class="mb-3" data-crud-field="proposalNote">
                             <label class="form-label" for="proposalNote">Note to the customer</label>
-                            <input id="proposalNote" class="form-control" maxlength="500" wire:model="proposalNote">
+                            <input id="proposalNote" class="form-control @error('proposalNote') is-invalid @enderror" maxlength="500" wire:model="proposalNote">
+                            @error('proposalNote')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                         </div>
                         <button type="button" class="btn btn-primary" wire:click="propose" wire:loading.attr="disabled">
                             {{ $quote ? 'Send quotation' : 'Send proposal' }}
@@ -116,10 +113,13 @@
                         <p class="f-light mb-0">The customer asks for {{ IstDate::dateTime($booking->reschedule_starts_at) }}.</p></div>
                     <div class="card-body">
                         <p class="mb-2">{{ $booking->reschedule_reason }}@if ($booking->reschedule_note) — {{ $booking->reschedule_note }}@endif</p>
+                        <p class="mb-2 f-w-600 {{ $askedTimeIsFree ? 'txt-success' : 'txt-danger' }}" data-asked-time>
+                            {{ $askedTimeIsFree ? 'This time is still free.' : ($askedTimeBreak ?? 'This time is no longer free.').' Keep the original, so the customer can ask for another.' }}
+                        </p>
                         <label class="form-label" for="rescheduleNote">Note to the customer (if declining)</label>
                         <input id="rescheduleNote" class="form-control mb-3" maxlength="300" wire:model="rescheduleNote">
                         <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-primary" wire:click="approveReschedule" wire:loading.attr="disabled">Approve new time</button>
+                            <button type="button" class="btn btn-primary" wire:click="approveReschedule" wire:loading.attr="disabled" @disabled(! $askedTimeIsFree)>Approve new time</button>
                             <button type="button" class="btn btn-outline-danger" wire:click="declineReschedule" wire:loading.attr="disabled">Keep original</button>
                         </div>
                     </div>

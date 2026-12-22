@@ -142,7 +142,8 @@ final class SearchableCategorySelectSmokeTest extends TestCase
         $form = Livewire::actingAs($this->owner)->test(StoreCreateForm::class)
             ->set('form.business_type', 'product')
             ->set('form.store_name', 'Page Turner')->set('form.phone', '9876543210')
-            ->set('form.address_line', '12 Shivaji Road')->set('form.city', 'Pune')
+            ->set('form.address_line', '12 Shivaji Road')->set('form.address_line_2', 'Kothrud')
+            ->set('form.city', 'Pune')->set('form.district', 'Pune')
             ->set('form.state', 'Maharashtra')->set('form.pincode', '411001');
 
         // Nothing chosen, a category of another business type, and one that does not exist.

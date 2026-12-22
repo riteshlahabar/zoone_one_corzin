@@ -94,7 +94,8 @@ final class Login extends Component
         return [
             ...$identity,
             'password' => $this->password,
-            'role' => UserRole::Seller->value,
+            // The owner or a staff user; a list is matched with whereIn.
+            'role' => UserRole::sellerLogins(),
             'is_active' => true,
         ];
     }

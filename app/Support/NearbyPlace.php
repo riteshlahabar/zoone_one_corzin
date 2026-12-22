@@ -28,10 +28,9 @@ final class NearbyPlace
         return DistanceLabel::for($this->distanceKm);
     }
 
-    /** A Google Maps directions link to the store's pin, or its address when it has none. */
     public function directionsUrl(): string
     {
-        return 'https://www.google.com/maps/search/?api=1&query='.urlencode($this->store->mapQuery());
+        return $this->store->directionsUrl();
     }
 
     /** The keyless Google Maps embed the design uses for its map preview. */

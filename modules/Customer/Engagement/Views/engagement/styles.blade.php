@@ -25,6 +25,8 @@
         .eg-info h3 a:hover{color:var(--purple)}
         .eg-meta{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)}
         .eg-off{font-size:12px;font-weight:700;color:var(--red)}
+        .eg-directions{align-self:flex-start;padding:6px 0;font-size:12px;font-weight:800;color:var(--purple)}
+        .eg-directions:hover{text-decoration:underline}
         .eg-actions{display:flex;gap:8px;margin-top:auto;padding-top:8px}
         .eg-actions .btn{flex:1;justify-content:center;padding:9px 10px;font-size:12px}
         .eg-empty{background:var(--white);border:1px dashed var(--line);border-radius:var(--radius-md);padding:38px 20px;text-align:center;color:var(--muted)}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Customer\Home\Livewire\Concerns;
 
 use App\Enums\BusinessType;
+use App\Enums\ItemKind;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\PopularItemRepositoryContract;
 use App\Repositories\Contracts\ReviewSettingRepositoryContract;
@@ -102,7 +103,7 @@ trait BuildsStorefrontCards
 
     /**
      * @return list<array{
-     *     name: string, store: string, category: string,
+     *     id: int, name: string, service: bool, store: string, category: string,
      *     price: string, photo: string, url: string
      * }>
      */
@@ -116,7 +117,10 @@ trait BuildsStorefrontCards
 
         foreach ($items as $item) {
             $cards[] = [
+                'id' => (int) $item->id,
                 'name' => (string) $item->name,
+                // A service is booked, not saved: its card gets no wishlist heart.
+                'service' => $item->kind === ItemKind::Service,
                 'store' => (string) ($item->seller?->store_name ?? ''),
                 'category' => (string) ($item->category?->name ?? ''),
                 'price' => $item->listingPriceLabel(),
@@ -138,7 +142,7 @@ trait BuildsStorefrontCards
      *
      * @return array{topRated: bool, cards: list<array{
      *     name: string, vertical: string, city: string, isOpen: bool,
-     *     photo: string, url: string, rating: ?string
+     *     photo: string, url: string, directionsUrl: string, rating: ?string
      * }>}
      */
     private function storeCards(?string $servesPincode): array
@@ -168,6 +172,7 @@ trait BuildsStorefrontCards
                 'isOpen' => $store->isOpenNow(),
                 'photo' => $store->smallCoverUrl() ?? self::placeholder(),
                 'url' => route('customer.store', ['id' => (int) $store->id]),
+                'directionsUrl' => $store->directionsUrl(),
                 'rating' => $topRated
                     ? number_format((float) $store->reviews_avg, 1).' ('.(int) $store->reviews_total.' '.Str::plural('review', (int) $store->reviews_total).')'
                     : null,

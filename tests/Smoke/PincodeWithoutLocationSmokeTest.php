@@ -19,7 +19,7 @@ use Livewire\Livewire;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
 use Modules\Customer\Offer\Support\OfferAudience;
 use Modules\Customer\Service\Support\ProviderFacts;
-use Modules\Seller\Store\Livewire\StoreZoneForm;
+use Modules\Seller\Store\Livewire\StoreProfileForm;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\TestCase;
 
@@ -72,7 +72,7 @@ final class PincodeWithoutLocationSmokeTest extends TestCase
                 route('customer.search', ['q' => $pincode]),
             ] as $url) {
                 $html = (string) $this->get($url)->assertOk()->getContent();
-                $this->assertDoesNotMatchRegularExpression('/[\d.,]+ k?m away|Under 1 km|query=(0|%2C)/', $html, $url);
+                $this->assertDoesNotMatchRegularExpression('/[\d.,]+ k?m away|Under 1 km|(query|destination)=(0|%2C)/', $html, $url);
                 $this->assertStringNotContainsString('0.0000,0.0000', $html, $url);
             }
 
@@ -113,9 +113,9 @@ final class PincodeWithoutLocationSmokeTest extends TestCase
         $this->assertDatabaseHas('orders', ['seller_id' => $this->store->id]);
     }
 
-    public function test_the_zone_forms_do_not_demand_a_location_the_store_never_had(): void
+    public function test_the_location_forms_do_not_demand_a_location_the_store_never_had(): void
     {
-        Livewire::actingAs($this->owner)->test(StoreZoneForm::class)
+        Livewire::actingAs($this->owner)->test(StoreProfileForm::class)
             ->assertSet('form.lat', '')->call('submit')->assertHasNoErrors()
             ->set('form.lat', '12.97')->call('submit')->assertHasErrors(['form.lng' => 'required_with']);
         $this->assertFalse($this->store->refresh()->hasLocation());
@@ -124,7 +124,7 @@ final class PincodeWithoutLocationSmokeTest extends TestCase
             ->assertSet('form.lat', '')->call('submit')->assertHasNoErrors();
         $this->get(route('admin.seller.review', ['id' => $this->store->id]))->assertOk()->assertSeeText('No map location yet');
 
-        Livewire::actingAs($this->owner)->test(StoreZoneForm::class)
+        Livewire::actingAs($this->owner)->test(StoreProfileForm::class)
             ->set('form.lat', '12.97')->set('form.lng', '77.59')->call('submit')->assertHasNoErrors()
             ->set('form.lat', '')->call('submit')->assertHasErrors(['form.lat' => 'required']);
     }

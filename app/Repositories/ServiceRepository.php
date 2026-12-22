@@ -172,6 +172,17 @@ final class ServiceRepository implements ServiceRepositoryContract
             ->get();
     }
 
+    public function longestPackage(int $sellerId): ?Item
+    {
+        return Item::query()
+            ->forSeller($sellerId)
+            ->where(fn (Builder $package) => $this->bookablePackage($package))
+            ->whereHas('parent', fn (Builder $service) => $this->bookableService($service))
+            ->with('parent:id,name')
+            ->orderByDesc('duration_max_minutes')
+            ->first();
+    }
+
     public function findOwnedService(int $id, int $sellerId): ?Item
     {
         return Item::query()

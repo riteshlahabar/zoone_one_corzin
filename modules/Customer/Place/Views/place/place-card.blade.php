@@ -25,8 +25,7 @@
             @endif
         </div>
         <div class="place-actions">
-            <a class="ghost" target="_blank" rel="noopener noreferrer"
-                href="{{ $place->directionsUrl() }}">Directions</a>
+            <x-shop.directions class="ghost" :url="$place->directionsUrl()" :name="$store->store_name" />
             <a class="solid" href="{{ route('customer.place', ['id' => $store->id]) }}"
                 wire:navigate>View details</a>
         </div>

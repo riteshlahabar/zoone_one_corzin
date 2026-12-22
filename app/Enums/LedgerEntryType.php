@@ -31,7 +31,8 @@ enum LedgerEntryType: string
     public function label(): string
     {
         return match ($this) {
-            self::OrderEarning => 'Order earning',
+            // Orders and completed bookings both post it; the stored value stays order_earning.
+            self::OrderEarning => 'Earning',
             self::CommissionDue => 'Commission due (COD)',
             self::Payout => 'Settlement paid',
             self::Withdrawal => 'Withdrawal',

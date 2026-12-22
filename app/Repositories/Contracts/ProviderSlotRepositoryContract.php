@@ -23,12 +23,6 @@ interface ProviderSlotRepositoryContract
     public function between(int $sellerId, string $from, string $to): Collection;
 
     /**
-     * Repeating rows of a weekday and time whose period touches this one.
-     * A null bound is open.
-     */
-    public function repeatingExists(int $sellerId, int $weekday, string $time, ?string $from, ?string $to, ?int $exceptId = null): bool;
-
-    /**
      * Rows open to customers on one IST date (Y-m-d), for a subquery over many
      * sellers. The same rule as SlotResolver::openOn(), in SQL.
      *

@@ -82,6 +82,9 @@
                                             <span>{{ $store->isOpenNow() ? 'Open now' : 'Closed now' }}</span>
                                         @endif
                                     </div>
+                                    @if ($trading)
+                                        <x-shop.directions class="eg-directions" :url="$store->directionsUrl()" :name="$row->store_name" />
+                                    @endif
                                     <div class="eg-actions">
                                         <button type="button" class="btn light"
                                             wire:click="remove({{ (int) $row->seller_id }})">Remove</button>

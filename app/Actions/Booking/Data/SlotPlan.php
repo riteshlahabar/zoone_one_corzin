@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Booking\Data;
 
+use App\Booking\ClockTime;
 use App\Exceptions\BookingBlockedException;
 use App\Models\ProviderSlot;
 use App\Support\IstDate;
@@ -11,8 +12,8 @@ use Carbon\CarbonImmutable;
 
 /**
  * What a provider asked for on the slot form: which dates (or, repeating,
- * which weekdays between two dates) and which start times. Built only
- * through from(), so a plan that exists is valid.
+ * which weekdays between two dates) and which start times, breaks left out.
+ * Built only through from(), so a plan that exists is valid.
  */
 final readonly class SlotPlan
 {
@@ -32,6 +33,8 @@ final readonly class SlotPlan
     /**
      * @param  list<int>  $weekdays  ISO 1–7
      * @param  list<string>  $times  "09:00"
+     * @param  int  $interval  minutes one slot lasts
+     * @param  list<array{from: string, to: string}>  $breaks  earliest first
      */
     private function __construct(
         public CarbonImmutable $from,
@@ -40,6 +43,8 @@ final readonly class SlotPlan
         public array $weekdays,
         public array $times,
         public int $capacity,
+        public int $interval,
+        public array $breaks,
     ) {}
 
     /** @param array<string, mixed> $form */
@@ -58,6 +63,8 @@ final readonly class SlotPlan
             self::weekdays($form),
             self::times($form),
             (int) $form['capacity'],
+            self::whole($form['interval']),
+            SlotBreaks::from($form),
         );
     }
 
@@ -92,13 +99,14 @@ final readonly class SlotPlan
                 default => null,
             },
             'days' => $days === [] ? 'Choose at least one day of the week.' : null,
-            'from_time' => self::isTime($form['from_time'] ?? null) ? null : 'Enter the from time.',
+            'from_time' => ClockTime::isValid($form['from_time'] ?? null) ? null : 'Enter the from time.',
             'to_time' => match (true) {
-                ! self::isTime($form['to_time'] ?? null) => 'Enter the to time.',
-                self::isTime($form['from_time'] ?? null) && $form['to_time'] <= $form['from_time'] => 'The to time must be after the from time.',
+                ! ClockTime::isValid($form['to_time'] ?? null) => 'Enter the to time.',
+                ClockTime::isValid($form['from_time'] ?? null) && $form['to_time'] <= $form['from_time'] => 'The to time must be after the from time.',
                 default => null,
             },
-            'interval' => isset(self::INTERVALS[self::whole($form['interval'] ?? null)]) ? null : 'Choose the slot length.',
+            ...SlotBreaks::errors($form),
+            'interval' => self::intervalError($form['interval'] ?? null),
             'capacity' => self::capacityError($form['capacity'] ?? null),
         ];
         $errors = array_filter($errors);
@@ -112,7 +120,11 @@ final readonly class SlotPlan
 
         return array_filter([
             'days' => $dates === 0 ? 'None of these days falls between the two dates.' : null,
-            'to_time' => $times === 0 ? 'The time between is shorter than one slot.' : null,
+            'to_time' => match (true) {
+                $times > 0 => null,
+                SlotBreaks::from($form) === [] => 'The time between is shorter than one slot.',
+                default => 'No slot fits between these times and breaks.',
+            },
             'to' => $dates * $times > self::MAX_SLOTS ? 'That makes more than '.self::MAX_SLOTS.' slots. Choose fewer dates or a longer slot.' : null,
         ]);
     }
@@ -127,9 +139,10 @@ final readonly class SlotPlan
             : null;
     }
 
-    public static function isTime(mixed $time): bool
+    /** The message for a slot length that is not offered, or null. */
+    public static function intervalError(mixed $interval): ?string
     {
-        return is_string($time) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $time) === 1;
+        return isset(self::INTERVALS[self::whole($interval)]) ? null : 'Choose the slot length.';
     }
 
     /** @return list<CarbonImmutable> the dates to make, or for a weekly plan the first date of each weekday */
@@ -159,16 +172,20 @@ final readonly class SlotPlan
         return $dates;
     }
 
-    /** @return list<string> every start whose slot ends by the to time */
+    /** @return list<string> every start whose slot ends by the to time and touches no break */
     private static function times(array $form): array
     {
-        $minutes = static fn (string $time): int => (int) substr($time, 0, 2) * 60 + (int) substr($time, 3, 2);
         $step = self::whole($form['interval']);
-        $end = $minutes($form['to_time']);
+        $at = ClockTime::minutes($form['from_time']);
         $times = [];
 
-        for ($at = $minutes($form['from_time']); $at + $step <= $end; $at += $step) {
-            $times[] = sprintf('%02d:%02d', intdiv($at, 60), $at % 60);
+        // Up to each break, then on from its end; last, up to the to time.
+        foreach ([...SlotBreaks::from($form), ['from' => $form['to_time'], 'to' => $form['to_time']]] as $break) {
+            for ($until = ClockTime::minutes($break['from']); $at + $step <= $until; $at += $step) {
+                $times[] = ClockTime::of($at);
+            }
+
+            $at = ClockTime::minutes($break['to']);
         }
 
         return $times;

@@ -52,7 +52,6 @@ final class SellerPanelSmokeTest extends TestCase
             route('seller.item.stock'),
             route('seller.store.profile'),
             route('seller.store.timings'),
-            route('seller.store.zone'),
             route('seller.payout.index'),
             route('seller.payout.statements'),
             route('seller.kyc'),
@@ -99,7 +98,6 @@ final class SellerPanelSmokeTest extends TestCase
             route('seller.item.stock'),
             route('seller.store.profile'),
             route('seller.store.timings'),
-            route('seller.store.zone'),
             route('seller.payout.index'),
             route('seller.payout.statements'),
         ];

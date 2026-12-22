@@ -7,6 +7,7 @@ namespace Modules\Seller\Http\Middleware;
 use App\Actions\Seller\TouchSellerActivityAction;
 use Closure;
 use Illuminate\Http\Request;
+use Modules\Seller\Access\PanelGate;
 use Modules\Seller\Shell\CurrentStore;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -21,14 +22,20 @@ use Symfony\Component\HttpFoundation\Response;
  * active seller. Every panel screen is a real request — Livewire's own
  * /livewire/update endpoint is outside this group, so an order handled on the
  * detail screen is still covered by the GET that opened it.
+ *
+ * A staff user does not count: the rule (config/seller.php) is about an owner
+ * who has not opened the panel.
  */
 final class TouchSellerActivity
 {
-    public function __construct(private readonly TouchSellerActivityAction $touch) {}
+    public function __construct(
+        private readonly TouchSellerActivityAction $touch,
+        private readonly PanelGate $gate,
+    ) {}
 
     public function handle(Request $request, Closure $next): Response
     {
-        $seller = app(CurrentStore::class)->get();
+        $seller = $this->gate->isOwner() ? app(CurrentStore::class)->get() : null;
 
         if ($seller !== null) {
             $this->touch->handle($seller);

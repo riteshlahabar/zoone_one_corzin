@@ -113,6 +113,8 @@
 .related h2{font-family:var(--font-display);font-size:29px;font-weight:800;color:var(--navy);margin:0}
 .related p{color:var(--muted);font-size:14px;margin:6px 0 0}
 .related-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:20px}
+.related-cell{position:relative;display:flex;min-width:0}
+.related-cell>.related-card{flex:1;min-width:0}
 .related-card{display:block;background:var(--white);border:1px solid var(--line);border-radius:17px;padding:15px}
 .related-card:hover{box-shadow:var(--shadow-sm);transform:translateY(-2px)}
 .related-card img{width:100%;height:150px;object-fit:contain}

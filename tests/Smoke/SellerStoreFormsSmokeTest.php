@@ -14,7 +14,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Seller\Store\Livewire\StoreProfileForm;
 use Modules\Seller\Store\Livewire\StoreTimingsForm;
-use Modules\Seller\Store\Livewire\StoreZoneForm;
 use Tests\Smoke\Concerns\BuildsASellerStore;
 use Tests\TestCase;
 
@@ -141,11 +140,10 @@ final class SellerStoreFormsSmokeTest extends TestCase
             ->assertDispatched('crud-focus-invalid', field: 'wed_closes');
     }
 
-    public function test_the_zone_form_saves_the_pin_and_delivery_type(): void
+    public function test_the_profile_form_saves_the_pin_and_delivery_type(): void
     {
         Livewire::actingAs($this->owner)
-            ->test(StoreZoneForm::class)
-            ->assertDontSee('Service radius')
+            ->test(StoreProfileForm::class)
             ->set('form.lat', '19.0759837')
             ->set('form.lng', '72.8776559')
             ->assertSet('form.offers_delivery', true)
@@ -160,10 +158,10 @@ final class SellerStoreFormsSmokeTest extends TestCase
         $this->assertSame(DeliveryType::Both, $this->store->delivery_type);
     }
 
-    public function test_the_zone_form_rejects_a_latitude_off_the_globe(): void
+    public function test_the_profile_form_rejects_a_latitude_off_the_globe(): void
     {
         Livewire::actingAs($this->owner)
-            ->test(StoreZoneForm::class)
+            ->test(StoreProfileForm::class)
             ->set('form.lat', '500')
             ->call('submit')
             ->assertHasErrors(['form.lat' => 'between']);
@@ -192,7 +190,9 @@ final class SellerStoreFormsSmokeTest extends TestCase
             'slug' => 'rival-kitchen',
             'phone' => '9900110033',
             'address_line' => '2 Test Road',
+            'address_line_2' => 'College Road',
             'city' => 'Nashik',
+            'district' => 'Nashik',
             'state' => 'Maharashtra',
             'pincode' => '411004',
             'lat' => '19.9974533',
@@ -214,10 +214,10 @@ final class SellerStoreFormsSmokeTest extends TestCase
         $this->assertSame('Smoke Kitchen', $this->store->refresh()->store_name);
     }
 
-    public function test_the_zone_form_rejects_coordinates_off_the_globe(): void
+    public function test_the_profile_form_rejects_coordinates_off_the_globe(): void
     {
         Livewire::actingAs($this->owner)
-            ->test(StoreZoneForm::class)
+            ->test(StoreProfileForm::class)
             ->set('form.lat', '99.5')
             ->set('form.lng', 'not-a-number')
             ->call('submit')

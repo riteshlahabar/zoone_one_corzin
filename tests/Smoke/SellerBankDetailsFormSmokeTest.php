@@ -13,8 +13,8 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Customer\Account\Livewire\AccountProfile;
 use Modules\Customer\Account\Livewire\AccountSecurity;
-use Modules\Seller\Account\Livewire\AccountProfileForm;
 use Modules\Seller\Account\Livewire\BankDetailsForm;
+use Modules\Seller\Account\Livewire\ChangePasswordForm;
 use Tests\Smoke\Concerns\BuildsASellerStore;
 use Tests\TestCase;
 
@@ -153,21 +153,18 @@ final class SellerBankDetailsFormSmokeTest extends TestCase
     {
         $cleared = 'cleared for safety';
 
-        Livewire::actingAs($this->owner)->test(AccountProfileForm::class)
-            ->set('form.phone', '123')
-            ->set('form.current_password', 'password')
+        Livewire::actingAs($this->owner)->test(ChangePasswordForm::class)
+            ->set('form.current_password', 'wrong-password')
             ->set('form.password', 'new-password')
             ->set('form.password_confirmation', 'new-password')
             ->call('submit')
-            ->assertHasErrors(['form.phone'])
+            ->assertHasErrors(['form.current_password'])
             ->assertSet('form.password', '')
-            ->assertSet('form.phone', '123')
             ->assertSee($cleared);
 
-        Livewire::actingAs($this->owner)->test(AccountProfileForm::class)
-            ->set('form.phone', '123')
+        Livewire::actingAs($this->owner)->test(ChangePasswordForm::class)
             ->call('submit')
-            ->assertHasNoErrors(['form.password'])
+            ->assertHasErrors(['form.password' => 'required'])
             ->assertDontSee($cleared);
 
         $customer = User::factory()->create(['role' => UserRole::Customer, 'password' => 'password']);

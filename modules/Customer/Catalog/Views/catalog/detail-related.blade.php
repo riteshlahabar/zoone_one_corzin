@@ -19,12 +19,17 @@
 
             <div class="related-grid">
                 @foreach ($strip as $other)
-                    <a class="related-card" href="{{ $other->publicUrl() }}"
-                        wire:key="strip-{{ $other->id }}">
-                        <img src="{{ \App\Support\ItemPhotoUrl::small($other->image_path) ?? $placeholder }}" alt="{{ $other->name }}" loading="lazy">
-                        <b>@include('customer::catalog.food-dot', ['foodType' => $other->foodType()]) {{ $other->name }}</b>
-                        @include('customer::catalog.price-tag', ['tag' => \App\Support\PriceTag::for($other)])
-                    </a>
+                    {{-- The heart sits beside the link, not in it, so a tap saves without opening the product. --}}
+                    <div class="related-cell" wire:key="strip-{{ $other->id }}">
+                        @if ($other->kind !== \App\Enums\ItemKind::Service)
+                            @include('customer::engagement.card-heart', ['itemId' => $other->id])
+                        @endif
+                        <a class="related-card" href="{{ $other->publicUrl() }}">
+                            <img src="{{ \App\Support\ItemPhotoUrl::small($other->image_path) ?? $placeholder }}" alt="{{ $other->name }}" loading="lazy">
+                            <b>@include('customer::catalog.food-dot', ['foodType' => $other->foodType()]) {{ $other->name }}</b>
+                            @include('customer::catalog.price-tag', ['tag' => \App\Support\PriceTag::for($other)])
+                        </a>
+                    </div>
                 @endforeach
             </div>
         </div>

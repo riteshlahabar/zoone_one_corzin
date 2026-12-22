@@ -49,15 +49,15 @@ final class TradingHours
         return $this->openWindow() !== null;
     }
 
-    /** "21:00" — when the window the store is in right now ends; null when shut. */
+    /** "09:00 PM" — when the window the store is in right now ends; null when shut. */
     public function closesAtLabel(): ?string
     {
         $window = $this->openWindow();
 
-        return $window === null ? null : substr((string) $window->closes_at, 0, 5);
+        return $window === null ? null : IstDate::time((string) $window->closes_at);
     }
 
-    /** "09:00 – 21:00", "Closed today" or "Closed today (holiday)". */
+    /** "09:00 AM – 09:00 PM", "Closed today" or "Closed today (holiday)". */
     public function todayLabel(): string
     {
         if ($this->isHoliday($this->now)) {
@@ -69,14 +69,14 @@ final class TradingHours
         return $today === null || $today->is_closed ? 'Closed today' : $today->label();
     }
 
-    /** The soonest holiday from today on, as dd-mm-yyyy; null when none is listed. */
+    /** The soonest holiday from today on, as dd/mm/yyyy; null when none is listed. */
     public function nextHolidayLabel(): ?string
     {
         $today = $this->now->format('Y-m-d');
         $upcoming = array_values(array_filter($this->holidays, fn (string $date): bool => $date >= $today));
         sort($upcoming);
 
-        return $upcoming === [] ? null : CarbonImmutable::createFromFormat('Y-m-d', $upcoming[0])->format(IstDate::DATE);
+        return $upcoming === [] ? null : IstDate::date(IstDate::parseDate($upcoming[0]));
     }
 
     /**

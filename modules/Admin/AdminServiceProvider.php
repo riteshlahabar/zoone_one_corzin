@@ -79,10 +79,17 @@ use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
 use Modules\Admin\Support\Livewire\TicketDetail;
 use Modules\Admin\Support\Livewire\TicketList;
+use Modules\Admin\TableBooking\Livewire\TableBookingDetail;
+use Modules\Admin\TableBooking\Livewire\TableBookingList;
 use Modules\Admin\Vendor\Livewire\VendorCreateForm;
 use Modules\Admin\Vendor\Livewire\VendorList;
 use Modules\Admin\Vendor\Livewire\VendorListings;
 use Modules\Admin\Vendor\Livewire\VendorReview;
+use Modules\Admin\WhatsApp\Livewire\WhatsAppConnection;
+use Modules\Admin\WhatsApp\Livewire\WhatsAppLog;
+use Modules\Admin\WhatsApp\Livewire\WhatsAppMessages;
+use Modules\Admin\WhatsApp\Livewire\WhatsAppPage;
+use Modules\Admin\WhatsApp\Livewire\WhatsAppTestMessage;
 
 /**
  * One provider for the Admin module. Presentation only — it registers routes,
@@ -92,6 +99,11 @@ class AdminServiceProvider extends ServiceProvider
 {
     /** @var array<string, class-string> alias => component */
     private const COMPONENTS = [
+        'admin.whatsapp-page' => WhatsAppPage::class,
+        'admin.whatsapp-connection' => WhatsAppConnection::class,
+        'admin.whatsapp-test-message' => WhatsAppTestMessage::class,
+        'admin.whatsapp-messages' => WhatsAppMessages::class,
+        'admin.whatsapp-log' => WhatsAppLog::class,
         'admin.login-form' => LoginForm::class,
         'admin.dashboard' => Dashboard::class,
         'admin.category-list' => CategoryList::class,
@@ -148,6 +160,8 @@ class AdminServiceProvider extends ServiceProvider
         'admin.ticket-detail' => TicketDetail::class,
         'admin.booking-list' => BookingList::class,
         'admin.booking-detail' => BookingDetail::class,
+        'admin.table-booking-list' => TableBookingList::class,
+        'admin.table-booking-detail' => TableBookingDetail::class,
         'admin.system-settings' => SystemSettings::class,
         'admin.mail-settings-form' => MailSettingsForm::class,
         'admin.review-settings-form' => ReviewSettingsForm::class,

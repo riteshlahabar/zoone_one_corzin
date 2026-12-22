@@ -1,7 +1,7 @@
 {{--
     The step strip. Every value comes from DerivesStatusTrail::statusTrail(),
     which reads the order's status events — the view decides nothing about
-    where an order has got to. Reached steps carry their dd-mm-yyyy HH:mm IST
+    where an order has got to. Reached steps carry their dd/mm/yyyy hh:mm AM/PM IST
     time; unreached steps stay grey; a stop step (rejected, cancelled,
     refunded) carries its own time, and its reason in the note below.
 

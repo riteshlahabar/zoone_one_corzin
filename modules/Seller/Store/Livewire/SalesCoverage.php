@@ -19,6 +19,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\Concerns\UsesStoreWords;
 use Modules\Seller\Shell\CurrentStore;
 use Modules\Seller\Store\Livewire\Concerns\AddsNewPincodes;
@@ -37,7 +38,7 @@ use Modules\Seller\Store\Livewire\Concerns\AddsNewPincodes;
 #[Layout('cuba.layouts.master')]
 final class SalesCoverage extends Component
 {
-    use AddsNewPincodes, UsesStoreWords;
+    use AddsNewPincodes, StaysOnItsStore, UsesStoreWords;
 
     private const FIELD_ORDER = ['states', 'cities', 'pincodes'];
 

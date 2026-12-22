@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    /*
+     * The owner's own WhatsApp engine (Node + Baileys). Address and key come
+     * from the environment only, never from a screen, so no admin form can
+     * point the server at another host. Empty means WhatsApp is quietly off.
+     */
+    'whatsapp' => [
+        'base_url' => env('WHATSAPP_BASE_URL', ''),
+        'api_key' => env('WHATSAPP_API_KEY', ''),
+        'timeout' => (int) env('WHATSAPP_TIMEOUT', 10),
+    ],
+
 ];

@@ -47,9 +47,10 @@
         .notice{margin:0 0 10px;padding:9px 12px;border-radius:var(--radius-sm);font-size:10px;font-weight:700}
         .notice.warn{background:var(--orange-soft);color:var(--amber)}
         .notice.bad{background:rgba(214,75,75,.08);color:var(--red)}
+        .notice.info{background:var(--purple-soft);color:var(--purple)}
 
         /* --- One line ----------------------------------------------------- */
-        .item{display:grid;grid-template-columns:112px minmax(0,1fr) 78px;gap:17px;padding:16px 0;border-top:1px solid var(--line);align-items:center}
+        .item{display:grid;grid-template-columns:20px 112px minmax(0,1fr) 78px;gap:17px;padding:16px 0;border-top:1px solid var(--line);align-items:center}
         .item:first-of-type{border-top:0}
         .item.gone .productimg,.item.gone .iteminfo h3{opacity:.55}
         .productimg{width:112px;height:105px;object-fit:cover;border-radius:12px;background:var(--bg)}
@@ -59,6 +60,13 @@
         .stock{font-size:9px;font-weight:750;color:var(--green)}
         .stock.out{color:var(--red)}
         .itemtotal{font-size:13px;font-weight:900;color:var(--navy);white-space:nowrap;text-align:right;align-self:start;padding-top:4px}
+        /* The tick per line and the store's select-all. An unticked line stays
+           visible but faded: it is not in this checkout. */
+        .pick{display:flex;align-items:center;justify-content:center;cursor:pointer}
+        .pick input{width:18px;height:18px;margin:0;accent-color:var(--purple);cursor:pointer}
+        .item.unpicked .productimg,.item.unpicked .iteminfo h3,.item.unpicked .itemtotal{opacity:.5}
+        .item.unpicked .itemtotal{text-decoration:line-through}
+        .vendor.unpicked .vendorfoot b{color:var(--muted)}
 
         /* --- Quantity: the shell's form kit, shrunk to fit the row -------- */
         .itemcontrols{display:flex;align-items:flex-start;gap:11px;margin-top:9px}
@@ -122,7 +130,7 @@
             .vendorname{font-size:10px}
             .vendorloc{font-size:8px}
             .delivery{font-size:8px;padding:6px 8px}
-            .item{grid-template-columns:83px minmax(0,1fr);gap:11px;padding:13px 0 17px;position:relative}
+            .item{grid-template-columns:20px 83px minmax(0,1fr);gap:11px;padding:13px 0 17px;position:relative}
             .productimg{width:83px;height:88px;border-radius:10px}
             .iteminfo h3{font-size:11px}
             .iteminfo p{font-size:9px}

@@ -21,6 +21,8 @@ enum PicturePurpose
     case ItemPhoto;
     case ReturnPhoto;
     case Document;
+    /** The KYC "Shop photograph": kept like any document, and a store without a cover shows it. */
+    case ShopPhoto;
 
     /** Longest side of the stored picture, in pixels. Smaller pictures are never enlarged. */
     public function maxSide(): int
@@ -34,13 +36,13 @@ enum PicturePurpose
             self::Category => 1000,
             self::Coupon, self::ItemPhoto, self::ReturnPhoto => 1600,
             // About 200 dots per inch on an A4 page: small print stays readable.
-            self::Document => 2400,
+            self::Document, self::ShopPhoto => 2400,
         };
     }
 
     /**
      * Longest side of the small copy lists and cards show; null = no copy
-     * (private pictures, logo and favicon of the business). About one and a
+     * (private pictures but the shop photo, logo and favicon of the business). About one and a
      * half to two times the widest card: product, category and offer cards
      * are up to 395 px wide, store cards 460, store logos 76 (220 on a
      * favourite), and a banner fills a phone or a 565 px frame.
@@ -49,7 +51,7 @@ enum PicturePurpose
     {
         return match ($this) {
             self::ItemPhoto, self::Category, self::Coupon => 600,
-            self::StoreCover => 800,
+            self::StoreCover, self::ShopPhoto => 800,
             self::StoreLogo => 320,
             self::BannerDesktop, self::BannerMobile => 960,
             default => null,
@@ -61,7 +63,7 @@ enum PicturePurpose
     {
         return match ($this) {
             self::BannerDesktop, self::BannerMobile => 110_000,
-            self::StoreCover => 80_000,
+            self::StoreCover, self::ShopPhoto => 80_000,
             self::StoreLogo => 25_000,
             default => 55_000,
         };
@@ -71,7 +73,7 @@ enum PicturePurpose
     public function qualityRange(): array
     {
         return match ($this) {
-            self::Document => [90, 65],
+            self::Document, self::ShopPhoto => [90, 65],
             // Only a step on the way to a PNG, so nothing visible is lost.
             self::Favicon => [100, 85],
             default => [85, 50],
@@ -81,6 +83,6 @@ enum PicturePurpose
     /** Documents are viewed as PDF, JPG or PNG only, on a white page. A favicon is chosen as PNG or JPG. */
     public function allowsWebp(): bool
     {
-        return $this !== self::Document && $this !== self::Favicon;
+        return ! in_array($this, [self::Document, self::ShopPhoto, self::Favicon], true);
     }
 }

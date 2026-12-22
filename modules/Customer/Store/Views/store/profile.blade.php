@@ -12,10 +12,10 @@
     </div>
 
     <section class="storecover">
-        {{-- The seller's cover, its small copy on phones; the neutral placeholder when it has none. --}}
-        @php([$cover, $smallCover] = [$store->coverUrl(), $store->smallCoverUrl()])
-        <img src="{{ $cover ?? asset('assets/customer/placeholder.svg') }}"
-            @if ($smallCover !== $cover) srcset="{{ $smallCover }} 800w, {{ $cover }} 1920w" sizes="(max-width: 1280px) 100vw, 1224px" @endif
+        {{-- The seller's cover, its small copy on phones; else the full shop photograph or the neutral placeholder. --}}
+        @php($srcset = $store->coverSrcset())
+        <img src="{{ $store->coverUrl() ?? asset('assets/customer/placeholder.svg') }}"
+            @if ($srcset !== null) srcset="{{ $srcset }}" sizes="(max-width: 1280px) 100vw, 1224px" @endif
             alt="{{ $store->store_name }} storefront" fetchpriority="high">
         <div class="covercopy">
             <span>LOCAL BUSINESS &bull; {{ mb_strtoupper(\App\Support\BusinessName::current()) }}</span>
@@ -24,7 +24,7 @@
         </div>
     </section>
 
-    <div class="profile-card">
+    <div class="profile-card @if ($takesTables) takes-tables @endif">
         @if ($store->logoUrl())
             <img class="brandmark" src="{{ $store->smallLogoUrl() }}" alt="{{ $store->store_name }} logo">
         @else
@@ -45,22 +45,23 @@
             </div>
             <div class="stat">
                 <b>{{ $shelfCount }}</b>
-                <span>{{ \Illuminate\Support\Str::plural('Product', $shelfCount) }}</span>
+                <span>{{ \Illuminate\Support\Str::plural($listingNoun, $shelfCount) }}</span>
             </div>
-            <div class="stat">
-                <b>{{ $store->minOrder()->format() }}</b>
-                <span>Minimum order</span>
-            </div>
+            {{-- A service is booked, not ordered: no minimum order or preparation time. --}}
             @if ($takesOrders)
+                <div class="stat">
+                    <b>{{ $store->minOrder()->format() }}</b>
+                    <span>Minimum order</span>
+                </div>
                 <div class="stat">
                     <b>{{ \App\Support\DeliveryText::offer($store) }}</b>
                     <span>{{ \App\Support\DeliveryText::pickupNote($store) ?? 'How you get it' }}</span>
                 </div>
+                <div class="stat">
+                    <b>~{{ $store->prep_minutes }} min</b>
+                    <span>Prep time</span>
+                </div>
             @endif
-            <div class="stat">
-                <b>~{{ $store->prep_minutes }} min</b>
-                <span>Prep time</span>
-            </div>
             @if ($reach !== null && $reach['distance'] !== null)
                 <div class="stat">
                     <b>{{ $reach['distance'] }}</b>
@@ -70,12 +71,12 @@
         </div>
 
         <div class="profile-actions">
+            @if ($takesTables)
+                <a class="btn primary" href="{{ route('customer.table.book', ['id' => $store->id]) }}" wire:navigate>Book a Table</a>
+            @endif
             {{-- Lane B: favourite this store. Nested so this page owns nothing about favourites. --}}
             <livewire:customer.engagement.favourite-store-button :seller-id="$store->id" :key="'favourite-'.$store->id" />
-            <a class="btn primary" target="_blank" rel="noopener noreferrer"
-                href="https://www.google.com/maps/search/?api=1&amp;query={{ urlencode($store->mapQuery()) }}">
-                Directions &#8599;
-            </a>
+            <x-shop.directions class="btn primary" :url="$store->directionsUrl()" :name="$store->store_name" />
         </div>
     </div>
 
@@ -98,7 +99,7 @@
                 @foreach (\Modules\Customer\Store\Livewire\StoreProfile::TABS as $key => $label)
                     <button type="button" role="tab" class="tab {{ $tab === $key ? 'active' : '' }}"
                         aria-selected="{{ $tab === $key ? 'true' : 'false' }}"
-                        wire:click="showTab('{{ $key }}')">{{ $label }}</button>
+                        wire:click="showTab('{{ $key }}')">{{ $key === 'products' ? \Illuminate\Support\Str::plural($listingNoun) : $label }}</button>
                 @endforeach
             </div>
 
@@ -114,7 +115,7 @@
                     @if ($shelf->isEmpty())
                         <div class="shelfempty">
                             <b>Nothing on sale here just now</b>
-                            This store has no published items in stock at the moment.
+                            This store has no published {{ \Illuminate\Support\Str::lower(\Illuminate\Support\Str::plural($listingNoun)) }}{{ $takesOrders ? ' in stock' : '' }} at the moment.
                         </div>
                     @else
                         <div class="products">
@@ -131,6 +132,10 @@
                                     @php($photo = (string) (\App\Support\ItemPhotoUrl::small($item->image_path) ?? ''))
                                     @php($itemUrl = $item->publicUrl())
                                     @php($tag = \App\Support\PriceTag::for($item))
+                                    {{-- Outside the link, so a tap saves without opening the product. A service is booked, not saved. --}}
+                                    @if ($item->kind !== \App\Enums\ItemKind::Service)
+                                        @include('customer::engagement.card-heart', ['itemId' => $item->id])
+                                    @endif
                                     <a href="{{ $itemUrl }}" wire:navigate tabindex="-1" aria-hidden="true">
                                         <img src="{{ preg_match('#^https?://#i', $photo) === 1 ? $photo : asset('assets/customer/placeholder.svg') }}"
                                             alt="{{ $item->name }}" loading="lazy">
@@ -192,6 +197,10 @@
         #storeProfile .stat b{display:block;font-size:15px;color:var(--navy)}
         #storeProfile .stat span{font-size:10px;color:var(--muted)}
         #storeProfile .profile-actions{display:flex;gap:8px;margin-left:12px}
+        /* Three buttons do not fit beside the figures, so they get a line of their own. */
+        #storeProfile .takes-tables{flex-wrap:wrap}
+        #storeProfile .takes-tables .profile-actions{flex:1 0 100%;justify-content:flex-end;margin-left:0}
+        #storeProfile .takes-tables .btn{white-space:nowrap}
 
         #storeProfile .quickinfo{display:flex;gap:20px;flex-wrap:wrap;padding:17px 5px 20px;font-size:12px;color:var(--muted)}
         #storeProfile .quickinfo span{display:flex;align-items:center;gap:7px}
@@ -212,7 +221,7 @@
 
         #storeProfile .products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
         #storeProfile .shelfhead{grid-column:1/-1;margin:8px 0 0;font-family:var(--font-display);font-size:15px;color:var(--navy)}
-        #storeProfile .product{border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:.2s}
+        #storeProfile .product{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:.2s}
         #storeProfile .product:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
         #storeProfile .product img{width:100%;height:130px;object-fit:cover;background:var(--bg)}
         #storeProfile .productbody{padding:11px}
@@ -263,8 +272,9 @@
             #storeProfile .profile-card{margin:-25px 9px 0;padding:14px;gap:10px}
             #storeProfile .brandmark{flex-basis:58px;width:58px;height:58px;border-radius:13px;font-size:22px}
             #storeProfile .stats{width:100%;margin:4px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-            #storeProfile .profile-actions{width:100%}
+            #storeProfile .profile-actions{width:100%;flex-wrap:wrap}
             #storeProfile .profile-actions .btn{flex:1 1 auto;padding:13px 12px;white-space:nowrap}
+            #storeProfile .takes-tables .savebtnwrap{display:flex;flex:1 1 auto}
             #storeProfile .products{grid-template-columns:repeat(2,minmax(0,1fr))}
             #storeProfile .sidecols{grid-template-columns:1fr}
             #storeProfile .aboutgrid{grid-template-columns:1fr}

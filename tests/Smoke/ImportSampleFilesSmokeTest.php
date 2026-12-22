@@ -25,12 +25,14 @@ use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Modules\Admin\Category\Livewire\CategoryList;
 use Modules\Admin\Cms\Livewire\CmsPageList;
 use Modules\Admin\Gst\Livewire\GstRateList;
+use Modules\Admin\Place\Livewire\PlaceList;
 use Modules\Admin\SellingUnit\Livewire\SellingUnitList;
 use Modules\Admin\Subscription\Livewire\PlanCouponList;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
 use Modules\Seller\Catalog\Livewire\ItemList as SellerItemList;
 use Modules\Seller\Catalog\Livewire\ServiceList;
 use Modules\Seller\Marketing\Livewire\CouponList;
+use Modules\Seller\TableBooking\Livewire\DiningTableList;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use ReflectionClass;
 use ReflectionMethod;
@@ -44,8 +46,6 @@ use Tests\TestCase;
  * "Download sample" on every CRUD-kit import screen: the button shows, the
  * xlsx header is the importer's column list in words, the example rows import
  * back cleanly, and the action is gated like the import itself.
- *
- *   php artisan test --filter=ImportSampleFilesSmokeTest
  */
 final class ImportSampleFilesSmokeTest extends TestCase
 {
@@ -56,12 +56,14 @@ final class ImportSampleFilesSmokeTest extends TestCase
         CategoryList::class => ['admin.category.index', 'admin'],
         CmsPageList::class => ['admin.cms.index', 'admin'],
         GstRateList::class => ['admin.gst.index', 'admin'],
+        PlaceList::class => ['admin.place.index', 'admin'],
         SellingUnitList::class => ['admin.selling-unit.index', 'admin'],
         SubscriptionPlanList::class => ['admin.subscription.plan.index', 'admin'],
         PlanCouponList::class => ['admin.subscription.coupon.index', 'admin'],
         SellerItemList::class => ['seller.item.index', 'seller'],
         ServiceList::class => ['seller.service.index', 'seller'],
         CouponList::class => ['seller.coupon.index', 'seller'],
+        DiningTableList::class => ['seller.table-booking.tables', 'seller'],
     ];
 
     private User $admin;
@@ -233,10 +235,10 @@ final class ImportSampleFilesSmokeTest extends TestCase
         return (string) stream_get_contents($handle);
     }
 
-    /** A store has one business type: the services screen is opened as a Service store. */
+    /** A store has one business type: the screen decides which. */
     private function storeSells(string $class): void
     {
-        $type = $class === ServiceList::class ? BusinessType::Service : BusinessType::Product;
+        $type = [ServiceList::class => BusinessType::Service, DiningTableList::class => BusinessType::Food][$class] ?? BusinessType::Product;
         Category::query()->whereNull('parent_id')->update(['business_type' => $type->value]);
         $this->owner = $this->owner->fresh();
     }

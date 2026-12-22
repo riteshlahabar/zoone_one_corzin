@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Modules\Seller\Account\Http\Controllers\KycDocumentController;
 use Modules\Seller\Account\Http\Controllers\ShopQrDownloadController;
-use Modules\Seller\Account\Livewire\AccountProfileForm;
+use Modules\Seller\Account\Livewire\ChangePasswordForm;
 use Modules\Seller\Account\Livewire\KycDocuments;
 use Modules\Seller\Account\Livewire\ShopQrCode;
 use Modules\Seller\Auth\Livewire\ApprovalStatus;
@@ -24,6 +24,7 @@ use Modules\Seller\Catalog\Livewire\ServiceForm;
 use Modules\Seller\Catalog\Livewire\ServiceList;
 use Modules\Seller\Catalog\Livewire\StockBoard;
 use Modules\Seller\Http\Controllers\LogoutController;
+use Modules\Seller\Http\Controllers\NoAccessController;
 use Modules\Seller\Http\Controllers\OrderInvoiceController;
 use Modules\Seller\Http\Controllers\RazorpayWebhookController;
 use Modules\Seller\Http\Controllers\RefundPhotoController;
@@ -38,6 +39,8 @@ use Modules\Seller\Payout\Livewire\EarningsStatement;
 use Modules\Seller\Payout\Livewire\EarningsSummary;
 use Modules\Seller\Review\Livewire\ReviewList;
 use Modules\Seller\Shell\Livewire\Dashboard;
+use Modules\Seller\Staff\Livewire\StaffForm;
+use Modules\Seller\Staff\Livewire\StaffList;
 use Modules\Seller\Store\Livewire\SalesCoverage;
 use Modules\Seller\Store\Livewire\StoreCreateForm;
 use Modules\Seller\Store\Livewire\StoreList;
@@ -45,9 +48,13 @@ use Modules\Seller\Store\Livewire\StoreProfileForm;
 use Modules\Seller\Store\Livewire\StoreStorefrontForm;
 use Modules\Seller\Store\Livewire\StoreTimingsForm;
 use Modules\Seller\Store\Livewire\StoreView;
-use Modules\Seller\Store\Livewire\StoreZoneForm;
 use Modules\Seller\Subscription\Livewire\SubscriptionPlans;
 use Modules\Seller\Support\Livewire\SupportTickets;
+use Modules\Seller\TableBooking\Livewire\DiningTableForm;
+use Modules\Seller\TableBooking\Livewire\DiningTableList;
+use Modules\Seller\TableBooking\Livewire\TableBookingDetail;
+use Modules\Seller\TableBooking\Livewire\TableBookingQueue;
+use Modules\Seller\TableBooking\Livewire\TableBookingSetup;
 use Modules\Seller\Wallet\Livewire\WalletLedger;
 use Modules\Seller\Wallet\Livewire\WithdrawalForm;
 use Modules\Seller\Wallet\Livewire\WithdrawalList;
@@ -55,10 +62,14 @@ use Modules\Seller\Wallet\Livewire\WithdrawalList;
 /*
  * Seller panel. Prefixed /seller and named seller.* by SellerServiceProvider.
  *
- * Three layers of gate, outside in:
+ * Four layers of gate, outside in:
  *   guest        — login, registration and password reset
- *   seller.role  — a signed-in, active seller account
+ *   seller.role  — a signed-in, active seller account or staff user
+ *   seller.area     — the owner, or a staff user with the route's permission
  *   seller.approved — a store that may actually trade
+ *
+ * Which permission a route needs is declared in Modules\Seller\Access\RouteAreas.
+ * A new route is the owner's alone until it is listed there.
  *
  * seller.activity is not a gate: it stamps last_active_at so the nightly
  * inactivity sweep can tell a working store from an abandoned one.
@@ -98,7 +109,7 @@ Route::middleware('guest')->group(function (): void {
  * define — a 500 instead of a redirect. EnsureSellerRole already refuses a
  * guest and sends it to /seller/login, exactly as EnsureAdmin does for /admin.
  */
-Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(function (): void {
+Route::middleware(['seller.role', 'seller.activity', 'seller.menu', 'seller.area'])->group(function (): void {
     Route::post('logout', LogoutController::class)->name('logout');
 
     // Reachable at any status — this is where a pending store is sent.
@@ -107,9 +118,9 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
     /*
      * Account. Outside the `seller.approved` gate on purpose: these two
      * screens are what a pending or rejected store is here to use. KYC is
-     * how it gets approved, and the profile holds the login email a decision
-     * is sent to, so gating them behind approval would be a locked door with
-     * the key on the other side.
+     * how it gets approved, and a password can need changing at any time.
+     * The seller's own name, email and mobile are on My store > Profile, and
+     * on the status screen above until that opens.
      *
      * The document route carries an id, like the order and item routes do.
      * KycDocumentController scopes the lookup to CurrentStore, so another
@@ -120,7 +131,17 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
         ->whereNumber('document')
         ->name('kyc.document');
 
-    Route::get('account', AccountProfileForm::class)->name('account');
+    Route::get('account', ChangePasswordForm::class)->name('account');
+
+    // Staff users: the owner's screens. Every {id} is scoped by findForAccount().
+    Route::prefix('staff')->name('staff.')->group(function (): void {
+        Route::get('/', StaffList::class)->name('index');
+        Route::get('create', StaffForm::class)->name('create');
+        Route::get('{id}/edit', StaffForm::class)->whereNumber('id')->name('edit');
+    });
+
+    // What a staff user sees when no shop is open to it.
+    Route::get('no-access', NoAccessController::class)->name('no-access');
 
     // Requirement 10.2: support tickets, at any account status.
     Route::get('support', SupportTickets::class)->name('support');
@@ -195,6 +216,17 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
             Route::get('{id}', BookingDetail::class)->whereNumber('id')->name('show');
         });
 
+        // Restaurant tables, for Food stores only (OpensFoodStore). Every id is
+        // looked up inside the open store.
+        Route::prefix('table-bookings')->name('table-booking.')->group(function (): void {
+            Route::get('/', TableBookingQueue::class)->name('index');
+            Route::get('tables', DiningTableList::class)->name('tables');
+            Route::get('tables/create', DiningTableForm::class)->name('tables.create');
+            Route::get('tables/{id}/edit', DiningTableForm::class)->whereNumber('id')->name('tables.edit');
+            Route::get('setup', TableBookingSetup::class)->name('setup');
+            Route::get('{id}', TableBookingDetail::class)->whereNumber('id')->name('show');
+        });
+
         Route::prefix('enquiries')->name('enquiry.')->group(function (): void {
             Route::get('/', EnquiryInbox::class)->name('index');
             Route::get('{id}', EnquiryReply::class)->whereNumber('id')->name('show');
@@ -246,7 +278,8 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu'])->group(func
             Route::get('profile', StoreProfileForm::class)->name('profile');
             Route::get('storefront', StoreStorefrontForm::class)->name('storefront');
             Route::get('timings', StoreTimingsForm::class)->name('timings');
-            Route::get('zone', StoreZoneForm::class)->name('zone');
+            // The shop location and fulfilment moved into the profile; old bookmarks still work.
+            Route::redirect('zone', '/seller/store/profile')->name('zone');
             // Delivery / Service Areas: always the signed-in store's own, never an id.
             Route::get('coverage', SalesCoverage::class)->name('coverage');
         });

@@ -72,6 +72,8 @@ use Modules\Admin\Subscription\Livewire\SubscriptionPlanForm;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
 use Modules\Admin\Support\Livewire\TicketDetail;
 use Modules\Admin\Support\Livewire\TicketList;
+use Modules\Admin\TableBooking\Livewire\TableBookingDetail;
+use Modules\Admin\TableBooking\Livewire\TableBookingList;
 // Disabled 16-12-2026 at the owner's request (Add Vendor):
 // use Modules\Admin\Vendor\Livewire\VendorCreateForm;
 use Modules\Admin\Vendor\Livewire\VendorList;
@@ -81,6 +83,7 @@ use Modules\Admin\Wallet\Livewire\AdjustmentForm;
 use Modules\Admin\Wallet\Livewire\BankAccountList;
 use Modules\Admin\Wallet\Livewire\LedgerList;
 use Modules\Admin\Wallet\Livewire\WithdrawalQueue;
+use Modules\Admin\WhatsApp\Livewire\WhatsAppPage;
 
 /*
  * The admin panel. Sign-in is always /admin/login; every other route sits
@@ -225,10 +228,14 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('{id}', TicketDetail::class)->whereNumber('id')->name('show');
         });
 
-        // Point 80 / requirement 13: service bookings — view and cancel with a reason.
+        // Point 80 / requirement 13: service and table bookings — view and cancel with a reason.
         Route::prefix('bookings')->name('booking.')->group(function (): void {
             Route::get('/', BookingList::class)->name('index');
             Route::get('{id}', BookingDetail::class)->whereNumber('id')->name('show');
+        });
+        Route::prefix('table-bookings')->name('table-booking.')->group(function (): void {
+            Route::get('/', TableBookingList::class)->name('index');
+            Route::get('{id}', TableBookingDetail::class)->whereNumber('id')->name('show');
         });
 
         // Subscription plans sellers buy beside commission, and the stores'
@@ -288,6 +295,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('mail', MailSettingsForm::class)->name('mail');
             Route::get('reviews', ReviewSettingsForm::class)->name('reviews');
             Route::get('business', BusinessSettingsForm::class)->name('business');
+            // Engine address and key come from .env only; this page never edits them.
+            Route::get('whatsapp', WhatsAppPage::class)->name('whatsapp');
         });
     });
 });

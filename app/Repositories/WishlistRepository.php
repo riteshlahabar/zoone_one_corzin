@@ -48,6 +48,15 @@ final class WishlistRepository implements WishlistRepositoryContract
             ->all();
     }
 
+    public function savedItemIds(int $customerId): array
+    {
+        return WishlistItem::query()
+            ->forCustomer($customerId)
+            ->pluck('item_id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+    }
+
     public function countForCustomer(int $customerId): int
     {
         return WishlistItem::query()->forCustomer($customerId)->count();

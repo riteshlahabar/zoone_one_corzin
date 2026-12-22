@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Enums\BusinessType;
+use App\Enums\ItemStatus;
 use App\Enums\UserRole;
 use App\Livewire\Crud\Import\ImportRefusal;
 use App\Models\GstRate;
@@ -163,7 +164,9 @@ final class ImportWindowSmokeTest extends TestCase
         $screen = $this->import("subcategory,name,slug,unit_label,price_rupees,is_in_stock,variant_of,purchase_rupees,hsn_code,max_per_order,food_type\n"
             .'Starters,Paneer Tikka,,1 plate,180,yes,,,,,veg');
 
-        $this->assertTrue(Item::query()->sole()->status->canSell());
+        // A new dish goes to ZooneOne for approval (82e747a0), plan or no plan.
+        $this->assertSame(ItemStatus::PendingReview, Item::query()->sole()->status);
+        $this->assertSame('1 row imported. 1 dish was sent to ZooneOne for approval.', $screen->get('notice')['text']);
         $screen->assertSee('You need an active subscription plan to publish your store.')
             ->assertSee('Customers see it only while your store is published.')
             ->assertDontSee('drafts');

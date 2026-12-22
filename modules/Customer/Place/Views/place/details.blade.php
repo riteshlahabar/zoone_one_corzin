@@ -78,7 +78,7 @@
                     <p class="about">{{ $store->store_name }} is a {{ strtolower((string) $store->category?->name) ?: 'local' }}
                         business in {{ $store->city }}, listed and verified on {{ \App\Support\BusinessName::current() }}.</p>
                     <ul class="info-list">
-                        <li><span>Address</span><b>{{ $store->address_line }}, {{ $store->city }}, {{ $store->state }} {{ $store->pincode }}</b></li>
+                        <li><span>Address</span><b>{{ \App\Support\StoreAddress::line($store) }}</b></li>
                         <li><span>Phone</span><b>{{ $store->phone }}</b></li>
                         <li><span>Minimum order</span><b>{{ $store->minOrder()->format() }}</b></li>
                     </ul>
@@ -103,8 +103,7 @@
                 {{ $store->isOpenNow() ? 'Open now' : 'Closed now' }} &middot;
                 Today {{ $store->tradingHours()->todayLabel() }}
             </p>
-            <a class="act primary" target="_blank" rel="noopener noreferrer"
-                href="{{ $place->directionsUrl() }}">Get Directions</a>
+            <x-shop.directions class="act primary" :url="$place->directionsUrl()" :name="$store->store_name" />
             <a class="act" href="tel:{{ preg_replace('/[^0-9+]/', '', (string) $store->phone) }}">Call this place</a>
             <a class="act" href="{{ route('customer.store', ['id' => $store->id]) }}" wire:navigate>Shop this store</a>
             <div class="act-row">
@@ -127,12 +126,13 @@
             </div>
             <div class="related-grid">
                 @foreach ($related as $other)
-                    <a class="rel" href="{{ route('customer.place', ['id' => $other->store->id]) }}" wire:navigate
-                        wire:key="rel-{{ $other->store->id }}">
+                    {{-- The name's link covers the whole card; the directions link lies above it. --}}
+                    <article class="rel" wire:key="rel-{{ $other->store->id }}">
                         <img src="{{ asset('assets/customer/placeholder.svg') }}" alt="" loading="lazy">
-                        <b>{{ $other->store->store_name }}</b>
+                        <a class="rel-name" href="{{ route('customer.place', ['id' => $other->store->id]) }}" wire:navigate>{{ $other->store->store_name }}</a>
                         <span>{{ $other->store->category?->name }}{{ $other->distanceLabel() ? ' · '.$other->distanceLabel() : '' }}</span>
-                    </a>
+                        <x-shop.directions class="rel-directions" :url="$other->directionsUrl()" :name="$other->store->store_name" />
+                    </article>
                 @endforeach
             </div>
         </section>

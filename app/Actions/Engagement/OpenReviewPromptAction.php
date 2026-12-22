@@ -16,7 +16,7 @@ use Illuminate\Database\QueryException;
  */
 final class OpenReviewPromptAction
 {
-    /** SQLSTATE of a missing table. */
+    /** SQLSTATE of a missing table on MySQL. */
     private const NO_TABLE = '42S02';
 
     public function handle(Order|Booking $finished): void
@@ -35,8 +35,14 @@ final class OpenReviewPromptAction
         } catch (QueryException $e) {
             // New code, migration still to run: the delivery stands, without a popup.
             // Anything else (a deadlock undoes the whole transaction) must fail.
-            throw_unless($e->getCode() === self::NO_TABLE, $e);
+            throw_unless($this->isMissingTable($e), $e);
             report($e);
         }
+    }
+
+    /** SQLite reports a missing table as a general error, so its message is read too. */
+    private function isMissingTable(QueryException $e): bool
+    {
+        return $e->getCode() === self::NO_TABLE || str_contains($e->getMessage(), 'no such table: review_prompts');
     }
 }

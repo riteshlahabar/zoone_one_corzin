@@ -6,10 +6,13 @@ namespace Modules\Seller\Store\Livewire;
 
 use App\Models\Seller;
 use App\Models\SellerAccount;
+use App\Repositories\Contracts\SellerLedgerRepositoryContract;
+use App\Support\Money;
 use App\Support\SellerPanelAccess;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Modules\Seller\Access\PanelGate;
 use Modules\Seller\Account\AccountKycStatus;
 use Modules\Seller\Shell\CurrentStore;
 
@@ -48,11 +51,15 @@ final class StoreList extends Component
 
     public function render(): View
     {
+        if (app(PanelGate::class)->isStaff()) {
+            return $this->staffView();
+        }
+
         $account = $this->sellerAccount();
         $kyc = app(AccountKycStatus::class);
         $state = $kyc->of($account);
         $stores = $account->stores()->with(['category.parent', 'extraCategories'])->get();
-        $ledger = app(\App\Repositories\Contracts\SellerLedgerRepositoryContract::class);
+        $ledger = app(SellerLedgerRepositoryContract::class);
         // Requirement 9.5: each store keeps its own wallet; the total is read-only.
         $balances = $stores->mapWithKeys(fn ($s) => [(int) $s->id => $ledger->balance((int) $s->id)]);
 
@@ -61,7 +68,7 @@ final class StoreList extends Component
         return view('seller-store::stores.list', [
             'currentId' => (int) app(CurrentStore::class)->get()?->id,
             'rows' => $stores->map(fn ($store) => ['store' => $store, 'blocked' => $this->blockedReason($store, $accountBlocked), 'balance' => $balances[(int) $store->id], ...$this->storeFacts($store)]),
-            'walletTotal' => \App\Support\Money::fromPaise((int) $balances->sum(fn ($m) => $m->toPaise())),
+            'walletTotal' => Money::fromPaise((int) $balances->sum(fn ($m) => $m->toPaise())),
             'mayCreate' => $state === AccountKycStatus::APPROVED,
             'state' => $state,
             'message' => $kyc->message($state),
@@ -69,6 +76,21 @@ final class StoreList extends Component
         ])->layoutData([
             'pageTitle' => 'All stores',
             'breadcrumbs' => [['label' => 'Store Management'], ['label' => 'All stores']],
+        ]);
+    }
+
+    /** A staff user gets the switcher alone: no wallet, commission, KYC message, Add Store or Publish. */
+    private function staffView(): View
+    {
+        $accountBlocked = $this->accountBlockedReason($this->sellerAccount()) === null ? null : 'Not open right now';
+
+        return view('seller-store::stores.staff-list', [
+            'currentId' => (int) app(CurrentStore::class)->get()?->id,
+            'rows' => (app(CurrentStore::class)->stores()?->orderBy('id')->get() ?? collect())
+                ->map(fn (Seller $store): array => ['store' => $store, 'blocked' => $this->blockedReason($store, $accountBlocked)]),
+        ])->layoutData([
+            'pageTitle' => 'Your shops',
+            'breadcrumbs' => [['label' => 'Your shops']],
         ]);
     }
 

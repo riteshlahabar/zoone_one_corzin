@@ -62,7 +62,7 @@ final class OrderLifecycleSmokeTest extends TestCase
         $this->assertSame(OrderStatus::Placed, $order->status);
         $this->assertNotNull($order->placed_at);
         $this->assertMatchesRegularExpression(
-            '/^\d{2}-\d{2}-\d{4} \d{2}:\d{2}$/',
+            '/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2} (AM|PM)$/',
             IstDate::dateTime($order->placed_at),
         );
 

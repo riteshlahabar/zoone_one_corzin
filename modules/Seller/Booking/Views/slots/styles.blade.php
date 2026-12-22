@@ -9,7 +9,19 @@
     .slot-cal-day.all-off { background: rgba(255, 170, 5, .14); border-color: #ffaa05; }
     .slot-cal-day.in-range { box-shadow: inset 0 0 0 2px rgba(115, 102, 255, .45); }
     .slot-cal-day.selected { box-shadow: inset 0 0 0 3px var(--theme-deafult, #7366ff); }
+    .slot-cal-booked { color: #4b3fd1; font-weight: 600; }
+    .slot-day:focus { outline: none; }
+    .slot-day { scroll-margin-top: 90px; }
+    .slot-booking + .slot-booking { margin-top: 6px; }
+    .slot-break { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: start; margin-bottom: 10px; }
+    .slot-break > .btn { margin-top: 32px; }
     @media (max-width: 575.98px) {
+        .slot-table, .slot-table tbody { display: block; }
+        .slot-table thead { display: none; }
+        .slot-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(115, 102, 255, .2); }
+        .slot-table td { border: 0; padding: 4px 2px; }
+        .slot-table td[colspan] { grid-column: 1 / -1; }
+        .slot-table .slot-booked { grid-column: 1 / -1; grid-row: 2; }
         .slot-cal { gap: 3px; }
         .slot-cal-day { min-height: 54px; padding: 4px 1px; }
         .slot-cal-day small { font-size: 10px; }

@@ -49,7 +49,7 @@ class VendorCreateForm extends ResourceForm
     {
         return [
             'form.name' => ['required', 'string', 'max:150'],
-            'form.phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/', Rule::unique('users', 'phone')->where('role', UserRole::Seller->value)],
+            'form.phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/', Rule::unique('users', 'phone')->whereIn('role', UserRole::sellerLogins())],
             'form.email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')],
             'form.password' => ['required', 'string', 'min:8'],
         ];

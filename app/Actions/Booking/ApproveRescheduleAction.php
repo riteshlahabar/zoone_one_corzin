@@ -25,18 +25,21 @@ final class ApproveRescheduleAction
 
     public function handle(Booking $booking): Booking
     {
-        if (! $booking->hasPendingReschedule()) {
-            throw new BookingBlockedException('There is no reschedule request to approve.');
-        }
-
         DB::transaction(function () use ($booking): void {
             DB::table('sellers')->where('id', $booking->seller_id)->lockForUpdate()->first();
+
+            // Read again under the lock: it may have been cancelled or asked anew since.
+            if (! $booking->refresh()->hasPendingReschedule() || ! $booking->status->holdsSlot()) {
+                throw new BookingBlockedException('There is no reschedule request to approve.');
+            }
 
             $startsAt = StoredTime::of($booking->reschedule_starts_at);
             $max = (int) $booking->duration_max_minutes;
 
             if (! $this->calendar->isFree((int) $booking->seller_id, $startsAt, $max, (int) $booking->id)) {
-                throw new BookingBlockedException('That time has filled up since the request. Decline it so the customer can pick again.');
+                $break = $this->calendar->breakInTheWay((int) $booking->seller_id, $startsAt, $max, (int) $booking->id);
+
+                throw new BookingBlockedException(($break ?? 'That time has filled up since the request.').' Decline it so the customer can pick again.');
             }
 
             $booking->forceFill([

@@ -43,17 +43,17 @@ final class IndianStates
         return array_combine(self::ALL, self::ALL);
     }
 
+    /** @return array<string, string> every accepted spelling, in lower case with "and" for "&" => the list's own */
+    public static function spellings(): array
+    {
+        return [...array_combine(array_map(strtolower(...), self::ALL), self::ALL), ...self::ALIASES];
+    }
+
     /** The list's spelling of `$name`, or null when it is not a state or UT. */
     public static function canonical(string $name): ?string
     {
         $key = strtolower(trim((string) preg_replace('/\s+/', ' ', str_replace('&', 'and', $name))));
 
-        foreach (self::ALL as $state) {
-            if (strtolower($state) === $key) {
-                return $state;
-            }
-        }
-
-        return self::ALIASES[$key] ?? null;
+        return self::spellings()[$key] ?? null;
     }
 }

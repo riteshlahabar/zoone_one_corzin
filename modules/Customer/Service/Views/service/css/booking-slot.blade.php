@@ -51,9 +51,8 @@
 #bookingSlot .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 #bookingSlot .slot{border:1px solid #e5e4ed;background:#fff;border-radius:10px;padding:12px 8px;text-align:center;font-size:10px;font-weight:800;color:#5d6275;cursor:pointer;transition:.15s}
 #bookingSlot .slot small{display:block;font-size:8px;color:#999ead;font-weight:500;margin-top:4px}
-#bookingSlot .slot:hover:not(:disabled){border-color:#b7a8da}
+#bookingSlot .slot:hover{border-color:#b7a8da}
 #bookingSlot .slot.selected{background:#f4f0fb;border:1.5px solid var(--purple);color:var(--purple)}
-#bookingSlot .slot:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
 #bookingSlot .note-field{margin-top:16px}
 #bookingSlot .note-field label{display:block;font-size:10px;color:#62677a;font-weight:850;margin-bottom:7px}
 #bookingSlot .note-field textarea{width:100%;min-height:64px;border:1px solid #e5e5ed;border-radius:10px;padding:11px;font:inherit;font-size:10px;resize:vertical;outline:none}

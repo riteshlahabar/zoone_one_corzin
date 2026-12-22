@@ -11,7 +11,9 @@ use App\Repositories\Contracts\SellerHolidayRepositoryContract;
 use App\Support\IstDate;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
+use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\CurrentStore;
+use Modules\Seller\Shell\StoreWords;
 
 /**
  * The holidays card under the timings form: dates the store is shut all day.
@@ -23,6 +25,8 @@ use Modules\Seller\Shell\CurrentStore;
  */
 final class StoreHolidays extends Component
 {
+    use StaysOnItsStore;
+
     /** Upcoming holidays one store may hold; past dates drop off by themselves. */
     public const MAX_UPCOMING = 60;
 
@@ -37,6 +41,7 @@ final class StoreHolidays extends Component
     {
         return view('seller-store::holidays', [
             'holidays' => app(SellerHolidayRepositoryContract::class)->upcomingForSeller((int) $this->store()->id),
+            'orders' => StoreWords::for($this->store())->orders,
         ]);
     }
 

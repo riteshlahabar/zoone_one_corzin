@@ -34,6 +34,7 @@ use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 #[Layout('customer::layouts.app')]
 final class ServiceDetail extends Component
 {
+    use Concerns\OffersFreeSlots;
     use Concerns\ReportsBookingErrors;
     use Concerns\ResolvesPublicService;
     use ShowsReviews;
@@ -103,6 +104,7 @@ final class ServiceDetail extends Component
         if ($this->service()->packages->contains('id', $packageId)) {
             $this->packageId = $packageId;
             $this->time = '';
+            $this->resetErrorBag('time');
         }
     }
 
@@ -115,6 +117,7 @@ final class ServiceDetail extends Component
     public function updatedDate(): void
     {
         $this->time = '';
+        $this->resetErrorBag('time');
         $this->validateFieldAndFocus('date');
     }
 
@@ -149,7 +152,7 @@ final class ServiceDetail extends Component
         $startsAt = CarbonImmutable::createFromFormat('Y-m-d H:i', "{$this->date} {$this->time}", IstDate::TIMEZONE);
 
         if (! $calendar->isFree((int) $service->seller_id, $startsAt, (int) $package->duration_max_minutes)) {
-            $this->showBlocked(new BookingBlockedException('That slot was just taken. Please pick another.', 'time'));
+            $this->showBlocked(new BookingBlockedException($this->notFreeMessage((int) $service->seller_id, $startsAt, (int) $package->duration_max_minutes), 'time'));
 
             return null;
         }
@@ -190,7 +193,7 @@ final class ServiceDetail extends Component
         $this->enquirySent = true;
     }
 
-    public function render(ServiceRepositoryContract $services, SlotCalendar $calendar): View
+    public function render(ServiceRepositoryContract $services): View
     {
         $service = $this->service();
         $package = $service->packages->firstWhere('id', $this->packageId) ?? $service->packages->first();
@@ -200,7 +203,7 @@ final class ServiceDetail extends Component
         return view('customer::service.detail', [
             'service' => $service,
             'package' => $package,
-            'timeSlots' => $day === null ? [] : $calendar->slotsOn((int) $service->seller_id, $day, (int) $package->duration_max_minutes),
+            ...$this->freeSlots((int) $service->seller_id, $day, (int) $package->duration_max_minutes),
             ...$reviewData,
             'rating' => $reviewData['storeRating'],
             'related' => $services->relatedServices($service),

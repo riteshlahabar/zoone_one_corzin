@@ -23,6 +23,7 @@ use Livewire\Component;
 use Modules\Seller\Catalog\Livewire\Concerns\EditsWaitingVariants;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesVariant;
+use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\CurrentStore;
 use Modules\Seller\Shell\StoreWords;
 
@@ -39,6 +40,7 @@ final class ItemVariants extends Component
 {
     use EditsWaitingVariants;
     use HandlesItemPhotos;
+    use StaysOnItsStore;
     use ValidatesVariant;
 
     #[Locked]

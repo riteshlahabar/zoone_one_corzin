@@ -24,7 +24,7 @@
             <div class="ico" aria-hidden="true">&#9635;</div>
             <div>
                 <b>Collect from {{ $order->seller->store_name }}</b>
-                <p>{{ $order->seller->address_line }}, {{ $order->seller->city }} {{ $order->seller->pincode }}<br>{{ $order->seller->phone }}</p>
+                <p>{{ \App\Support\StoreAddress::line($order->seller) }}<br>{{ $order->seller->phone }}</p>
             </div>
         </div>
     @endif

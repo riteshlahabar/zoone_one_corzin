@@ -7,6 +7,7 @@ use Modules\Customer\Http\Controllers\BrandLogoController;
 use Modules\Customer\Http\Controllers\LogoutController;
 use Modules\Customer\Http\Controllers\OrderInvoiceController;
 use Modules\Customer\Http\Controllers\StoreShopPhotoController;
+use Modules\Customer\Http\Controllers\WishlistHeartController;
 
 /*
  * The customer storefront. Mounted at the site root and named customer.* by
@@ -103,6 +104,13 @@ Route::get('brand/favicon', [BrandLogoController::class, 'favicon'])->name('bran
 Route::get('favicon.ico', [BrandLogoController::class, 'rootFavicon'])->name('brand.root-favicon');
 // A store with no cover shows its KYC shop photograph (see StoreShopPhotoController).
 Route::get('stores/{id}/photo', StoreShopPhotoController::class)->whereNumber('id')->name('store.photo');
+/*
+ * The heart on every product card. Public so a guest's tap can send them to
+ * sign in; the controller saves only for the signed-in customer and re-loads
+ * the item through findForItemPage(). CSRF from `web`, plus a rate limit.
+ */
+Route::post('wishlist/items/{id}', WishlistHeartController::class)
+    ->whereNumber('id')->middleware('throttle:60,1')->name('wishlist.heart');
 
 /*
  * Sign in and register are one screen, as the design has them. `guest` keeps
@@ -119,6 +127,10 @@ Route::middleware('guest')->group(function (): void {
      * them. OtpLogin carries its own, stricter throttles.
      */
     Route::livewire('login/code', 'customer.account.otp-login')->name('login.code');
+
+    // The same, with the code sent on WhatsApp to the mobile number (email if
+    // WhatsApp is down). PhoneOtpLogin carries its own throttles.
+    Route::livewire('login/whatsapp', 'customer.account.phone-otp-login')->name('login.whatsapp');
 });
 
 /* -------------------------------------------------------------- customer */
@@ -203,6 +215,10 @@ Route::middleware('customer')->group(function (): void {
      * a 404 on every render.
      */
     Route::livewire('book/{id}', 'customer.service.booking-form')->whereNumber('id')->name('book');
+
+    // Restaurant tables: the first {id} is a store (TableBookingDoor), the second a booking of this customer.
+    Route::livewire('stores/{id}/table', 'customer.table-booking.book-table')->whereNumber('id')->name('table.book');
+    Route::livewire('table-bookings/{id}', 'customer.table-booking.table-booking-page')->whereNumber('id')->name('table.show');
     Route::livewire('book/{id}/time', 'customer.service.booking-slot')->whereNumber('id')->name('book.time');
     Route::livewire('book/{id}/review', 'customer.service.booking-checkout')->whereNumber('id')->name('book.review');
     Route::livewire('account/bookings', 'customer.service.my-bookings')->name('bookings');

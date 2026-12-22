@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Support;
 
 use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
 use DateTimeInterface;
 
 /**
- * Every date the user sees. Display is Asia/Kolkata, dd-mm-yyyy, and
- * date-time dd-mm-yyyy HH:mm. No screen, export or PDF formats one any
- * other way.
+ * Every date and clock time the user sees. Display is Asia/Kolkata:
+ * dd/mm/yyyy, dd/mm/yyyy hh:mm AM/PM and hh:mm AM/PM. No screen, export or
+ * PDF formats one any other way.
+ *
+ * The display formats are for people only. A key, a URL, an HTML input or a
+ * column uses Y-m-d and H:i, and a filename cannot hold the slash.
  *
  * On storage: the project rule is UTC, but APP_TIMEZONE is Asia/Kolkata, so
  * what the timestamp columns actually hold is an IST wall-clock reading. This
@@ -23,9 +27,11 @@ final class IstDate
 {
     public const TIMEZONE = 'Asia/Kolkata';
 
-    public const DATE = 'd-m-Y';
+    public const DATE = 'd/m/Y';
 
-    public const DATE_TIME = 'd-m-Y H:i';
+    public const DATE_TIME = 'd/m/Y h:i A';
+
+    public const TIME = 'h:i A';
 
     /** HTML date inputs only accept ISO, so this is the one exception. */
     public const INPUT_DATE = 'Y-m-d';
@@ -34,21 +40,31 @@ final class IstDate
 
     public static function date(?DateTimeInterface $value): string
     {
-        return $value === null
-            ? ''
-            : CarbonImmutable::instance($value)->setTimezone(self::TIMEZONE)->format(self::DATE);
+        return self::shown($value, self::DATE);
     }
 
     public static function dateTime(?DateTimeInterface $value): string
     {
-        return $value === null
-            ? ''
-            : CarbonImmutable::instance($value)->setTimezone(self::TIMEZONE)->format(self::DATE_TIME);
+        return self::shown($value, self::DATE_TIME);
     }
 
     /**
-     * Parse what a user typed (dd-mm-yyyy) into an instant on the IST clock.
-     * Falls back to Carbon's own parsing so ISO input from a date picker also works.
+     * "02:30 PM", from a moment or from a wall-clock value such as the "14:30"
+     * of an input or the "14:30:00" of a `time` column. Blank when there is none.
+     */
+    public static function time(DateTimeInterface|string|null $value): string
+    {
+        if (is_string($value)) {
+            $clock = IstDateReader::clock($value);
+            $value = $clock === null ? null : self::today()->setTimeFromTimeString($clock);
+        }
+
+        return self::shown($value, self::TIME);
+    }
+
+    /**
+     * Parse what a user typed (dd/mm/yyyy, day first; see IstDateReader) into
+     * an instant on the IST clock. ISO input from a date picker also works.
      *
      * It is returned in IST rather than converted, because that is the clock
      * the timestamp columns are written in: APP_TIMEZONE is Asia/Kolkata, so
@@ -56,6 +72,8 @@ final class IstDate
      * here moved every bound back 5½ hours, which is how a "today" filter lost
      * each evening and gained the one before. The conversion belongs here only
      * once the columns genuinely hold UTC.
+     *
+     * @throws InvalidFormatException for anything that is not a real date
      */
     public static function parse(?string $value, bool $endOfDay = false): ?CarbonImmutable
     {
@@ -65,23 +83,7 @@ final class IstDate
             return null;
         }
 
-        foreach ([self::DATE_TIME, self::DATE, self::INPUT_DATE_TIME, self::INPUT_DATE] as $format) {
-            $parsed = CarbonImmutable::canBeCreatedFromFormat($value, $format)
-                ? CarbonImmutable::createFromFormat($format, $value, self::TIMEZONE)
-                : null;
-
-            if ($parsed !== null) {
-                $isDateOnly = $format === self::DATE || $format === self::INPUT_DATE;
-
-                if ($isDateOnly) {
-                    $parsed = $endOfDay ? $parsed->endOfDay() : $parsed->startOfDay();
-                }
-
-                return $parsed;
-            }
-        }
-
-        return CarbonImmutable::parse($value, self::TIMEZONE);
+        return IstDateReader::read($value, $endOfDay) ?? self::parseIso($value);
     }
 
     /**
@@ -91,18 +93,7 @@ final class IstDate
      */
     public static function tryParse(mixed $value, bool $endOfDay = false): ?CarbonImmutable
     {
-        $value = is_string($value) ? trim($value) : '';
-
-        foreach ([self::DATE_TIME, self::DATE, self::INPUT_DATE_TIME, self::INPUT_DATE] as $format) {
-            $read = \DateTimeImmutable::createFromFormat('!'.$format, $value);
-
-            // Comparing it back refuses 31-02-2026, which PHP would roll into March.
-            if ($read !== false && $read->format($format) === $value) {
-                return self::parse($value, $endOfDay);
-            }
-        }
-
-        return null;
+        return is_string($value) ? IstDateReader::read($value, $endOfDay) : null;
     }
 
     /**
@@ -114,31 +105,13 @@ final class IstDate
      */
     public static function parseDate(?string $value): ?CarbonImmutable
     {
-        $value = trim((string) $value);
-
-        if ($value === '') {
-            return null;
-        }
-
-        foreach ([self::DATE, self::INPUT_DATE] as $format) {
-            if (CarbonImmutable::canBeCreatedFromFormat($value, $format)) {
-                return CarbonImmutable::createFromFormat($format, $value, self::TIMEZONE)->startOfDay();
-            }
-        }
-
-        return CarbonImmutable::parse($value, self::TIMEZONE)->startOfDay();
+        return self::parse($value)?->startOfDay();
     }
 
     /** Value for an <input type="date"> / "datetime-local">, in IST. */
     public static function forInput(?DateTimeInterface $value, bool $withTime = false): string
     {
-        if ($value === null) {
-            return '';
-        }
-
-        return CarbonImmutable::instance($value)
-            ->setTimezone(self::TIMEZONE)
-            ->format($withTime ? self::INPUT_DATE_TIME : self::INPUT_DATE);
+        return self::shown($value, $withTime ? self::INPUT_DATE_TIME : self::INPUT_DATE);
     }
 
     public static function now(): CarbonImmutable
@@ -149,5 +122,25 @@ final class IstDate
     public static function today(): CarbonImmutable
     {
         return self::now()->startOfDay();
+    }
+
+    private static function shown(?DateTimeInterface $value, string $format): string
+    {
+        return $value === null
+            ? ''
+            : CarbonImmutable::instance($value)->setTimezone(self::TIMEZONE)->format($format);
+    }
+
+    /**
+     * An ISO moment that names its own offset. Nothing else is guessed at:
+     * PHP reads 05/06/2026 month first.
+     */
+    private static function parseIso(string $value): CarbonImmutable
+    {
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})T/', $value, $part) === 1 && checkdate((int) $part[2], (int) $part[3], (int) $part[1])) {
+            return CarbonImmutable::parse($value, self::TIMEZONE);
+        }
+
+        throw new InvalidFormatException("\"{$value}\" is not a date as dd/mm/yyyy.");
     }
 }

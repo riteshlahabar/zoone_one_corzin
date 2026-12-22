@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\TableBooking;
+
+use App\Booking\StoredTime;
+use App\Models\DiningTable;
+use App\Models\TableBooking;
+use App\Models\TableBookingSlot;
+use App\Repositories\Contracts\DiningTableRepositoryContract;
+use App\Repositories\Contracts\TableBookingRepositoryContract;
+use App\Repositories\Contracts\TableBookingSetupRepositoryContract;
+use App\Support\IstDate;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+
+/**
+ * Which time slots a party can still book on a day, and the table each gives.
+ * A slot is offered while fewer bookings stand on it than it has tables, and
+ * the party gets the smallest active table that seats it and is not held in
+ * the slot's time. Past slots, switched-off slots and closed dates are not
+ * offered. The actions ask again under a lock on the store (ClaimsATable).
+ */
+final class TableCalendar
+{
+    public function __construct(
+        private readonly DiningTableRepositoryContract $tables,
+        private readonly TableBookingRepositoryContract $bookings,
+        private readonly TableBookingSetupRepositoryContract $setup,
+        private readonly TableSlotResolver $slots,
+    ) {}
+
+    /** @param  ?int  $ignoreBookingId  the booking being moved: it does not stand in its own way */
+    public function on(int $sellerId, CarbonImmutable $day, int $guests, ?int $ignoreBookingId = null): TableAvailability
+    {
+        $day = $day->setTimezone(IstDate::TIMEZONE)->startOfDay();
+        $tables = $this->tables->activeForSeller($sellerId);
+        $largest = (int) $tables->max('seats');
+
+        if ($guests > $largest) {
+            return TableAvailability::none(
+                "No table here is big enough for {$guests} guests; the largest seats {$largest}. Please call the restaurant to arrange it.",
+                'guests', callRestaurant: true,
+            );
+        }
+
+        if ($day < IstDate::today() || $day > IstDate::today()->addDays(TableBookingSettings::HORIZON_DAYS)) {
+            return TableAvailability::none('Choose a date from today up to '.TableBookingSettings::HORIZON_DAYS.' days ahead.', 'date');
+        }
+
+        $slots = $this->setup->isClosedOn($sellerId, $day) ? collect() : $this->slots->openOn($sellerId, $day);
+
+        if ($slots->isEmpty()) {
+            return TableAvailability::none('The restaurant takes no table bookings on '.IstDate::date($day).'. Please choose another date.', 'date');
+        }
+
+        $slots = $slots->map(fn (TableBookingSlot $slot): array => [
+            'slot' => $slot,
+            'start' => $start = $day->setTimeFromTimeString($slot->startLabel()),
+            'end' => $start->addMinutes($slot->duration_minutes),
+        ])->filter(fn (array $slot): bool => $slot['start'] > IstDate::now())->values();
+
+        if ($slots->isEmpty()) {
+            return TableAvailability::none('Booking times for '.IstDate::date($day).' are over. Please choose another date.', 'date');
+        }
+
+        $times = $this->freeTimes($sellerId, $slots, $tables->filter(fn (DiningTable $t): bool => $t->seats >= $guests), $ignoreBookingId);
+
+        return $times === []
+            ? TableAvailability::none("No table for {$guests} ".($guests === 1 ? 'guest' : 'guests').' is free on '.IstDate::date($day).'. Please try another date.', 'date')
+            : TableAvailability::of($times);
+    }
+
+    /**
+     * @param  Collection<int, array{slot: TableBookingSlot, start: CarbonImmutable, end: CarbonImmutable}>  $slots  earliest first
+     * @param  Collection<int, DiningTable>  $tables  smallest first
+     * @return array<string, array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable}>
+     */
+    private function freeTimes(int $sellerId, Collection $slots, Collection $tables, ?int $ignoreBookingId): array
+    {
+        $held = $this->bookings->holding(
+            $sellerId, StoredTime::of($slots->first()['start']), StoredTime::of($slots->max('end')), $ignoreBookingId,
+        );
+        $times = [];
+
+        foreach ($slots as ['slot' => $slot, 'start' => $start, 'end' => $end]) {
+            if ($held->filter(fn (TableBooking $booking): bool => $booking->starts_at->equalTo($start))->count() >= $slot->tables) {
+                continue;
+            }
+
+            $table = $tables->first(fn (DiningTable $table): bool => ! $held->contains(
+                fn (TableBooking $booking): bool => $booking->dining_table_id === $table->id && $booking->starts_at < $end && $booking->ends_at > $start,
+            ));
+
+            if ($table !== null) {
+                $times[$start->format('H:i')] = ['start' => $start, 'end' => $end, 'table' => $table];
+            }
+        }
+
+        return $times;
+    }
+}

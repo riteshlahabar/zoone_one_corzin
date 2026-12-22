@@ -22,7 +22,7 @@ use Tests\TestCase;
  * What this file guards is the rule these four cannot be allowed to break —
  * every order lookup carries the signed-in customer id, so another customer's
  * order id is a 404 and never a receipt — plus the two it inherits from
- * CLAUDE.md: money is paise formatted by Money, and a date is dd-mm-yyyy HH:mm
+ * CLAUDE.md: money is paise formatted by Money, and a date is dd/mm/yyyy hh:mm AM/PM
  * in IST. The list behaviour of /orders is in CustomerOrderHistorySmokeTest.
  *
  *   php artisan test --filter=CustomerOrdersSmokeTest
@@ -97,7 +97,7 @@ final class CustomerOrdersSmokeTest extends TestCase
             ->assertNotFound();
     }
 
-    /** Money is paise formatted by Money; dates are dd-mm-yyyy HH:mm in IST. */
+    /** Money is paise formatted by Money; dates are dd/mm/yyyy hh:mm AM/PM in IST. */
     public function test_totals_and_dates_are_formatted_the_house_way(): void
     {
         $order = $this->makePlacedOrder([[$this->item, 2]]);
@@ -108,7 +108,7 @@ final class CustomerOrdersSmokeTest extends TestCase
             ->assertSee(IstDate::dateTime($order->placed_at));
 
         $this->assertMatchesRegularExpression(
-            '/^\d{2}-\d{2}-\d{4} \d{2}:\d{2}$/',
+            '/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2} (AM|PM)$/',
             IstDate::dateTime($order->placed_at),
         );
     }

@@ -145,8 +145,8 @@
         }
     }
 
-    /** The picker's one marker. Moves the view only when the spot is off screen. */
-    function putMarker(state, position, maps) {
+    /** The picker's one marker. Moves the view only when the spot is off screen, or when told to. */
+    function putMarker(state, position, maps, goThere) {
         if (state.marker) {
             state.marker.setPosition(position);
         } else {
@@ -154,7 +154,7 @@
             state.marker.addListener('dragend', function (event) { state.picked(event.latLng); });
         }
 
-        if (!state.map.getBounds() || !state.map.getBounds().contains(position)) {
+        if (goThere || !state.map.getBounds() || !state.map.getBounds().contains(position)) {
             state.map.setCenter(position);
             state.map.setZoom(16);
         }
@@ -236,13 +236,26 @@
         },
 
         /** Moves a picker's marker to typed numbers; half-typed ones are ignored. */
-        place: function (el, lat, lng) {
+        place: function (el, lat, lng, goThere) {
             var state = el && states.get(el);
             var position = { lat: parseFloat(lat), lng: parseFloat(lng) };
 
             if (state && state.map && !refused && Math.abs(position.lat) <= 90 && Math.abs(position.lng) <= 180) {
-                putMarker(state, position, window.google.maps);
+                putMarker(state, position, window.google.maps, goThere);
             }
+        },
+
+        /** Google's Geocoder, for finding an address in this browser; rejects when the script or the key is refused. */
+        geocoder: function (key) {
+            return google(key).then(function (maps) {
+                return maps.importLibrary('geocoding');
+            }).then(function (geocoding) {
+                if (refused) {
+                    throw new Error('zo-map-refused');
+                }
+
+                return new geocoding.Geocoder();
+            });
         },
     };
 

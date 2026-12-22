@@ -10,8 +10,8 @@
         @endif
         @if (! $store->is_open)
             <span class="d-block f-w-600 font-danger mt-1">
-                Your store is closed. Customers see &ldquo;Closed now&rdquo; and cannot order. Turn the switch on to
-                take orders.
+                Your store is closed. Customers see &ldquo;Closed now&rdquo; and cannot {{ $orders === 'orders' ? 'order' : 'book' }}. Turn the switch on to
+                take {{ $orders }}.
             </span>
         @endif
         <a href="{{ route('seller.store.timings') }}" class="d-block mt-1" wire:navigate>
@@ -23,7 +23,7 @@
         <input id="store-shutter" class="form-check-input" type="checkbox" role="switch"
             wire:click="toggle" wire:loading.attr="disabled" @checked($store->is_open)>
         <label class="form-check-label visually-hidden" for="store-shutter">
-            Accept orders
+            Accept {{ $orders }}
         </label>
     </span>
 </x-panel.stat-card>

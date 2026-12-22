@@ -56,9 +56,9 @@
                     <a class="edit" href="{{ route('customer.book.time', ['id' => $service->id]) }}" wire:navigate>Edit</a></div>
                 <div class="detailgrid">
                     <div class="detail"><span class="detail-icon">&#9638;</span><div><strong>DATE &amp; TIME</strong>
-                        <small>{{ $ist->format('l') }}, {{ \App\Support\IstDate::date($ist) }}<br>{{ $ist->format('h:i A') }} &ndash; {{ $ist->addMinutes((int) $package->duration_max_minutes)->format('h:i A') }} (at most)</small></div></div>
+                        <small>{{ $ist->format('l') }}, {{ \App\Support\IstDate::date($ist) }}<br>{{ \App\Support\IstDate::time($ist) }} &ndash; {{ \App\Support\IstDate::time($ist->addMinutes((int) $package->duration_max_minutes)) }} (at most)</small></div></div>
                     <div class="detail"><span class="detail-icon">&#8982;</span><div><strong>{{ $atCustomer ? 'SERVICE ADDRESS' : 'PROVIDER ADDRESS' }}</strong>
-                        <small>{{ $atCustomer ? $address?->summary() : $service->seller->address_line.', '.$service->seller->city.' '.$service->seller->pincode }}</small></div></div>
+                        <small>{{ $atCustomer ? $address?->summary() : \App\Support\StoreAddress::line($service->seller) }}</small></div></div>
                 </div>
                 <div data-field="slot">@error('slot') <span class="field-error">{{ $message }}</span> @enderror</div>
                 <div data-field="address">@error('address') <span class="field-error">{{ $message }}</span> @enderror</div>

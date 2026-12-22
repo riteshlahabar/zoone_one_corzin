@@ -20,6 +20,8 @@
                     <span class="tag">&#9639; &nbsp; Service appointments</span>
                 </div>
 
+                <livewire:customer.table-booking.my-table-bookings />
+
                 <section class="panel">
                     <div class="toolbar">
                         <div class="search"><label class="sr-only" for="bookingSearch">Search bookings</label>
@@ -49,7 +51,7 @@
                                     <div class="provider">{{ $booking->seller?->store_name }} &middot; {{ $booking->package_name }}</div>
                                     <div class="meta">
                                         <span>&#9635; &nbsp; {{ $start->format('D') }}, {{ \App\Support\IstDate::date($start) }}</span>
-                                        <span>&#9711; &nbsp; {{ $start->format('h:i A') }} &ndash; {{ $booking->ends_at->setTimezone(\App\Support\IstDate::TIMEZONE)->format('h:i A') }}</span>
+                                        <span>&#9711; &nbsp; {{ \App\Support\IstDate::time($start) }} &ndash; {{ \App\Support\IstDate::time($booking->ends_at) }}</span>
                                         <span>&#8982; &nbsp; {{ $booking->location->shortLabel() }}</span>
                                     </div>
                                 </div>
@@ -71,7 +73,7 @@
                         </article>
                     @empty
                         <div class="empty">
-                            <h3>{{ $search !== '' ? 'No booking matches that search' : 'No bookings yet' }}</h3>
+                            <h3>{{ $search !== '' ? 'No booking matches that search' : 'No service bookings yet' }}</h3>
                             <p>Book a local professional and your appointments will show here.</p>
                             <a class="btn primary" href="{{ route('customer.services') }}" wire:navigate>Browse services</a>
                         </div>

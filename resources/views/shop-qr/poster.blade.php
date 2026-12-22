@@ -1,13 +1,9 @@
-@php
-    // A long store name steps down in size, so the poster always stays one page.
-    $length = mb_strlen($storeName);
-    $nameSize = $length > 90 ? 16 : ($length > 45 ? 22 : ($length > 24 ? 28 : 36));
-@endphp
+{{-- The words and their order come from App\ShopQr\PosterContent, shared with the PNG. --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>{{ $storeName }}</title>
+    <title>{{ $content->storeName }}</title>
     <style>
         @page { margin: 14mm; }
         * { font-family: DejaVu Sans, sans-serif; }
@@ -22,13 +18,13 @@
 </head>
 <body>
     @if ($logo)
-        <img class="logo" src="{{ $logo }}" alt="{{ $marketplace }}">
+        <img class="logo" src="{{ $logo }}" alt="{{ $content->marketplace }}">
     @else
-        <div class="marketplace">{{ $marketplace }}</div>
+        <div class="marketplace">{{ $content->marketplace }}</div>
     @endif
-    <div class="name" style="font-size: {{ $nameSize }}px">{{ $storeName }}</div>
+    <div class="name" style="font-size: {{ $content->nameSize() }}px">{{ $content->storeName }}</div>
     <img class="qr" src="{{ $qr }}" alt="QR code">
-    <div class="scan">Scan to see our shop and order online</div>
-    <div class="link">{{ $linkLabel }}</div>
+    <div class="scan">{{ $content->scanLine() }}</div>
+    <div class="link">{{ $content->linkLabel }}</div>
 </body>
 </html>

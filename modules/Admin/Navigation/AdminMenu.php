@@ -135,12 +135,13 @@ final class AdminMenu
             [
                 'label' => 'Orders',
                 'icon' => 'ecommerce',
-                'active' => ['admin.order.*', 'admin.booking.*'],
+                'active' => ['admin.order.*', 'admin.booking.*', 'admin.table-booking.*'],
                 'children' => [
                     ['label' => 'All Orders', 'route' => 'admin.order.index', 'active' => ['admin.order.index', 'admin.order.show']],
                     ['label' => 'Product Orders', 'route' => 'admin.order.index', 'params' => ['f' => ['business_type' => 'product']]],
                     ['label' => 'Food Orders', 'route' => 'admin.order.index', 'params' => ['f' => ['business_type' => 'food']]],
                     ['label' => 'Service Bookings', 'route' => 'admin.booking.index', 'active' => ['admin.booking.index', 'admin.booking.show']],
+                    ['label' => 'Table Bookings', 'route' => 'admin.table-booking.index', 'active' => 'admin.table-booking.*'],
                 ],
             ],
 
@@ -259,6 +260,7 @@ final class AdminMenu
                 'icon' => 'email',
                 'active' => 'admin.setting.mail',
             ],
+            ['label' => 'WhatsApp', 'route' => 'admin.setting.whatsapp', 'icon' => 'chat', 'active' => 'admin.setting.whatsapp'],
             [
                 'label' => 'Tax Settings',
                 'route' => 'admin.gst.index',

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Smoke\Concerns;
 
+use App\Actions\SellerStaff\CreateStaffAction;
+use App\Actions\SellerStaff\Data\StaffData;
 use App\Enums\DeliveryType;
 use App\Enums\RevenueModel;
 use App\Enums\SellerEvent;
 use App\Enums\SellerEventActor;
 use App\Enums\SellerStatus;
+use App\Enums\StaffPermission;
 use App\Models\SupportTicket;
 
 /** Stores, account history and support tickets in every state. Part of BuildsEveryStatus. */
@@ -55,5 +58,11 @@ trait FillsSellerRows
                 $this->row('support_ticket_messages', ['support_ticket_id' => $ticket, 'user_id' => $userId, 'body' => 'Please check my payment.']);
             }
         }
+
+        // One staff user of the owner, so the Staff edit screen has a row.
+        app(CreateStaffAction::class)->handle($this->store->account()->firstOrFail(), StaffData::fromArray([
+            'name' => 'Counter Staff', 'phone' => '9822222299', 'email' => 'counter-staff@zooneone.test',
+            'password' => 'password', 'store_ids' => [(int) $this->store->id], 'permissions' => [StaffPermission::Orders->value],
+        ]), $this->owner);
     }
 }

@@ -1,0 +1,146 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Smoke\WhatsApp;
+
+use App\Actions\Auth\RequestPhoneOtpAction;
+use App\Actions\Auth\VerifyPhoneOtpAction;
+use App\Enums\UserRole;
+use App\Exceptions\OtpRejectedException;
+use App\Mail\LoginOtpMail;
+use App\Models\PhoneOtp;
+use App\Models\User;
+use App\Models\WhatsAppMessage;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Livewire\Livewire;
+use Modules\Customer\Account\Livewire\PhoneOtpLogin;
+use Tests\Smoke\WhatsApp\Concerns\FakesWhatsAppEngine;
+use Tests\TestCase;
+
+/**
+ * Sign in with a code sent on WhatsApp, or by email when WhatsApp is down.
+ * Mostly about what it refuses: enumeration, guessing, replay, logging.
+ *
+ *   php artisan test --filter=PhoneOtpLoginSmokeTest
+ */
+final class PhoneOtpLoginSmokeTest extends TestCase
+{
+    use FakesWhatsAppEngine;
+    use RefreshDatabase;
+
+    private User $customer;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->fakeEngine();
+        Mail::fake();
+        $this->customer = User::query()->create([
+            'name' => 'Phone Shopper', 'email' => 'phone-shopper@zooneone.test', 'phone' => '9811100011',
+            'password' => 'password', 'role' => UserRole::Customer, 'is_active' => true,
+        ]);
+    }
+
+    public function test_the_screen_loads_for_a_guest_and_the_login_page_links_to_it(): void
+    {
+        $this->get(route('customer.login.whatsapp'))->assertOk()->assertSee('Sign in with WhatsApp');
+        $this->get(route('customer.login'))->assertSee(route('customer.login.whatsapp'));
+    }
+
+    public function test_the_code_goes_on_whatsapp_and_only_its_hash_is_kept(): void
+    {
+        app(RequestPhoneOtpAction::class)->handle('+91 98111 00011', '127.0.0.1');
+
+        $this->assertCount(1, $this->sentToEngine);
+        $this->assertSame('919811100011', $this->sentToEngine[0]['phone']);
+        preg_match('/\b(\d{6})\b/', $this->sentToEngine[0]['message'], $m);
+        $code = $m[1];
+
+        $row = PhoneOtp::query()->sole();
+        $this->assertNotSame($code, $row->code_hash);
+        $this->assertStringNotContainsString($code, (string) $row->code_hash);
+        $this->assertSame(0, WhatsAppMessage::query()->count(), 'a code never enters the outbox or its log');
+        Mail::assertNothingSent();
+
+        $this->assertTrue(app(VerifyPhoneOtpAction::class)->handle('9811100011', $code)->is($this->customer));
+
+        $this->expectException(OtpRejectedException::class);
+        app(VerifyPhoneOtpAction::class)->handle('9811100011', $code);
+    }
+
+    public function test_when_whatsapp_is_down_the_code_goes_by_email(): void
+    {
+        $this->engineMode = 'qr';
+
+        app(RequestPhoneOtpAction::class)->handle('9811100011', '127.0.0.1');
+
+        $this->assertSame([], $this->sentToEngine);
+        Mail::assertSent(LoginOtpMail::class, fn (LoginOtpMail $mail): bool => $mail->hasTo('phone-shopper@zooneone.test'));
+    }
+
+    public function test_unknown_shared_and_seller_numbers_get_nothing(): void
+    {
+        User::query()->create([
+            'name' => 'Seller', 'email' => 's@zooneone.test', 'phone' => '9811100022',
+            'password' => 'password', 'role' => UserRole::Seller, 'is_active' => true,
+        ]);
+        foreach (['a', 'b'] as $who) {
+            User::query()->create([
+                'name' => $who, 'email' => "{$who}@zooneone.test", 'phone' => '9811100033',
+                'password' => 'password', 'role' => UserRole::Customer, 'is_active' => true,
+            ]);
+        }
+
+        foreach (['9811100099', '9811100022', '9811100033'] as $phone) {
+            app(RequestPhoneOtpAction::class)->handle($phone, '127.0.0.1');
+        }
+
+        $this->assertSame(0, PhoneOtp::query()->count());
+        $this->assertSame([], $this->sentToEngine);
+        Mail::assertNothingSent();
+    }
+
+    public function test_five_wrong_guesses_kill_the_code(): void
+    {
+        app(RequestPhoneOtpAction::class)->handle('9811100011', '127.0.0.1');
+        preg_match('/\b(\d{6})\b/', $this->sentToEngine[0]['message'], $m);
+        $wrong = $m[1] === '000000' ? '111111' : '000000';
+
+        for ($i = 0; $i < 5; $i++) {
+            try {
+                app(VerifyPhoneOtpAction::class)->handle('9811100011', $wrong);
+            } catch (OtpRejectedException) {
+            }
+        }
+
+        $this->expectExceptionMessage('Too many wrong codes');
+        app(VerifyPhoneOtpAction::class)->handle('9811100011', $m[1]);
+    }
+
+    public function test_the_screen_says_the_same_thing_for_any_number_and_throttles_requests(): void
+    {
+        foreach (['9811100011', '9811100099'] as $phone) {
+            Livewire::test(PhoneOtpLogin::class)
+                ->set('phone', $phone)->call('sendCode')
+                ->assertHasNoErrors()->assertSet('step', 'code')
+                ->assertSee('If that number has a');
+        }
+
+        $screen = Livewire::test(PhoneOtpLogin::class)->set('phone', '9811100011');
+        $screen->call('sendCode')->call('sendCode');
+        $screen->call('sendCode')->assertHasErrors('phone');
+
+        Livewire::test(PhoneOtpLogin::class)->set('phone', '123')->call('sendCode')->assertHasErrors('phone');
+    }
+
+    public function test_the_screen_signs_the_customer_in(): void
+    {
+        $screen = Livewire::test(PhoneOtpLogin::class)->set('phone', '9811100011')->call('sendCode');
+        preg_match('/\b(\d{6})\b/', $this->sentToEngine[0]['message'], $m);
+
+        $screen->set('code', $m[1])->call('verify')->assertHasNoErrors()->assertRedirect();
+        $this->assertAuthenticatedAs($this->customer);
+    }
+}

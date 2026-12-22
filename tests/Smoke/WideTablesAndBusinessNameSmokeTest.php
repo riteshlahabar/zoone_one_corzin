@@ -74,7 +74,9 @@ final class WideTablesAndBusinessNameSmokeTest extends TestCase
                 preg_match("/Column::\w+\('".preg_quote($parent, '/')."',.*/", $file->getContents(), $line);
 
                 $this->assertNotEmpty($line, "{$file->getFilename()}: no column {$parent}.");
-                $this->assertDoesNotMatchRegularExpression('/->(under|exportOnly|hidden)\(/', $line[0], $file->getFilename());
+                // Only the column's own chain: the column stacked under it may follow on the same line.
+                $own = preg_split('/,\s*(?=\$|Column::)/', $line[0])[0];
+                $this->assertDoesNotMatchRegularExpression('/->(under|exportOnly|hidden)\(/', $own, $file->getFilename());
                 $checked++;
             }
         }

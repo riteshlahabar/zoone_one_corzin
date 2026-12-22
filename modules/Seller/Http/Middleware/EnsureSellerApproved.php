@@ -8,6 +8,7 @@ use App\Support\SellerPanelAccess;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
+use Modules\Seller\Access\PanelGate;
 use Modules\Seller\Shell\CurrentStore;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -20,6 +21,9 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * An approved seller whose changed KYC paper is being checked again comes in
  * too, with a notice on every screen (SellerPanelAccess).
+ *
+ * A staff user passes on exactly the owner's terms. Refused, it is sent to a
+ * plain message instead of the status and KYC screens, which are the owner's.
  */
 final class EnsureSellerApproved
 {
@@ -31,11 +35,17 @@ final class EnsureSellerApproved
         $access = app(SellerPanelAccess::class);
 
         // Account-level: KYC approval and the common papers verified, or being checked again.
+        $owner = app(PanelGate::class)->isOwner();
+
         if ($account === null || ! $access->allowsAccount($account)) {
-            return redirect()->route('seller.status');
+            return redirect()->route($owner ? 'seller.status' : 'seller.no-access');
         }
 
         $seller = $current->get();
+
+        if ($seller === null && ! $owner) {
+            return redirect()->route('seller.no-access');
+        }
 
         if ($seller === null) {
             return redirect()->route('seller.stores.index')
@@ -48,7 +58,7 @@ final class EnsureSellerApproved
         }
 
         if ($access->isRechecking($account)) {
-            View::share('panelNotice', [
+            View::share('panelNotice', ! $owner ? ['message' => SellerPanelAccess::RECHECK_STAFF_NOTICE] : [
                 'message' => SellerPanelAccess::RECHECK_NOTICE,
                 'label' => 'View KYC documents',
                 'url' => route('seller.kyc'),

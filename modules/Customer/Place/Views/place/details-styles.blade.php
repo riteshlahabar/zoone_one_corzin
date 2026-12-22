@@ -42,10 +42,15 @@
         #placeDetails .act-row .share{margin-top:0;flex:1}
         #placeDetails .related{margin-top:34px}
         #placeDetails .related-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-        #placeDetails .rel{display:block;padding-bottom:14px;border:1px solid var(--line);border-radius:18px;background:var(--white);overflow:hidden;box-shadow:var(--shadow-sm);transition:.25s}
+        #placeDetails .rel{position:relative;display:block;padding-bottom:14px;border:1px solid var(--line);border-radius:18px;background:var(--white);overflow:hidden;box-shadow:var(--shadow-sm);transition:.25s}
         #placeDetails .rel:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
         #placeDetails .rel img{width:100%;height:140px;object-fit:cover;margin-bottom:10px}
-        #placeDetails .rel b{display:block;padding:0 14px;font-family:var(--font-display);font-size:15px;color:var(--navy)}
+        #placeDetails .rel-name{display:block;padding:0 14px;font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--navy)}
+        #placeDetails .rel-name:after{content:"";position:absolute;inset:0;border-radius:18px}
+        #placeDetails .rel-name:focus-visible{outline:0}
+        #placeDetails .rel-name:focus-visible:after{outline:3px solid var(--purple);outline-offset:-3px}
+        #placeDetails .rel-directions{position:relative;z-index:1;display:inline-block;margin:6px 6px 0;padding:8px;font-size:12px;font-weight:800;color:var(--purple)}
+        #placeDetails .rel-directions:hover{text-decoration:underline}
         #placeDetails .rel span{display:block;padding:3px 14px 0;font-size:12px;color:var(--muted)}
         @media(max-width:950px){
             #placeDetails .detail-layout{grid-template-columns:1fr}

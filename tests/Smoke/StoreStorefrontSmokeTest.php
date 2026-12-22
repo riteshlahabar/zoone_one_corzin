@@ -10,8 +10,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Modules\Customer\Store\Livewire\StoreProfile;
+use Modules\Seller\Store\Livewire\StoreProfileForm;
 use Modules\Seller\Store\Livewire\StoreStorefrontForm;
-use Modules\Seller\Store\Livewire\StoreZoneForm;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\TestCase;
 
@@ -152,7 +152,7 @@ final class StoreStorefrontSmokeTest extends TestCase
     public function test_the_two_switches_set_delivery_type_and_both_off_is_refused(): void
     {
         Livewire::actingAs($this->owner)
-            ->test(StoreZoneForm::class)
+            ->test(StoreProfileForm::class)
             ->set('form.offers_delivery', false)
             ->set('form.offers_pickup', false)
             ->call('submit')
@@ -161,7 +161,7 @@ final class StoreStorefrontSmokeTest extends TestCase
         $this->assertSame(DeliveryType::Seller, $this->store->fresh()->delivery_type);
 
         Livewire::actingAs($this->owner)
-            ->test(StoreZoneForm::class)
+            ->test(StoreProfileForm::class)
             ->set('form.offers_delivery', false)
             ->set('form.offers_pickup', true)
             ->call('submit')

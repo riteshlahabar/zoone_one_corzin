@@ -9,6 +9,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Modules\Seller\Payout\MonthlyEarnings;
 use Modules\Seller\Shell\CurrentStore;
+use Modules\Seller\Shell\StoreTrades;
 
 /**
  * What the store has earned: the month in progress, the one before it, and the
@@ -32,7 +33,9 @@ final class EarningsSummary extends Component
     {
         // The store always comes off the session, never a URL: there is no id
         // on any Earnings route for a seller to swap for a rival's.
-        $sellerId = (int) app(CurrentStore::class)->orFail()->id;
+        $store = app(CurrentStore::class)->orFail();
+        $sellerId = (int) $store->id;
+        $trades = app(StoreTrades::class);
 
         $earnings = app(MonthlyEarnings::class);
 
@@ -43,6 +46,9 @@ final class EarningsSummary extends Component
             'lastMonthLabel' => $earnings->label(1),
             'lifetime' => $earnings->lifetime($sellerId),
             'months' => $earnings->lastMonths($sellerId),
+            // Orders and bookings are shown only for a store that takes them.
+            'orders' => $trades->takesOrders($store),
+            'bookings' => $trades->takesBookings($store),
         ])->layoutData([
             'pageTitle' => 'Earnings',
             'breadcrumbs' => [['label' => 'Earnings'], ['label' => 'Summary']],

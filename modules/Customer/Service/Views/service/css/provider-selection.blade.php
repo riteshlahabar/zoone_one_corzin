@@ -42,6 +42,8 @@
 #providerSelection .stars{color:#c18a18}
 #providerSelection .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 #providerSelection .tags span{font-size:8px;color:#666b7d;background:#f5f5f8;padding:5px 7px;border-radius:6px}
+#providerSelection .provider-directions{display:inline-block;margin-top:6px;padding:7px 0;font-size:11px;font-weight:800;color:var(--purple)}
+#providerSelection .provider-directions:hover{text-decoration:underline}
 #providerSelection .pricebox{text-align:right;border-left:1px solid #eeeeF3;padding-left:12px}
 #providerSelection .pricebox small{font-size:9px;color:#8c91a1}
 #providerSelection .pricebox strong{display:block;font-size:18px;color:var(--navy);margin:4px 0}

@@ -12,6 +12,7 @@ use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Seller\Access\PanelGate;
 
 /**
  * Stock and price only — the screen a shop opens at the start of a shift to
@@ -69,7 +70,8 @@ final class StockBoard extends OwnCatalogTable
             ])
             ->rowActions([
                 RowAction::make('stock', ucfirst($words->available).' / '.$words->unavailable)->icon('package')->variant('secondary'),
-                RowAction::edit('Edit price'),
+                // The item's own form belongs to Products.
+                ...(app(PanelGate::class)->mayOpen('seller.item.edit') ? [RowAction::edit('Edit price')] : []),
             ])
             ->bulkActions([
                 ...$this->availabilityActions(),

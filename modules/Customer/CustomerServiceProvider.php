@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
+use Modules\Customer\Engagement\Support\CardHearts;
 use Modules\Customer\Home\Composers\HeroBannerComposer;
 use Modules\Customer\Http\Middleware\EnsureCustomer;
 use Modules\Customer\Http\Middleware\ShowMaintenancePage;
@@ -89,6 +90,7 @@ final class CustomerServiceProvider extends ServiceProvider
         // Account
         'customer.account.login-register' => 'Modules\Customer\Account\Livewire\LoginRegister',
         'customer.account.otp-login' => 'Modules\Customer\Account\Livewire\OtpLogin',
+        'customer.account.phone-otp-login' => 'Modules\Customer\Account\Livewire\PhoneOtpLogin',
         'customer.account.account-profile' => 'Modules\Customer\Account\Livewire\AccountProfile',
         'customer.account.address-book' => 'Modules\Customer\Account\Livewire\AddressBook',
         'customer.account.account-dashboard' => 'Modules\Customer\Account\Livewire\AccountDashboard',
@@ -120,7 +122,16 @@ final class CustomerServiceProvider extends ServiceProvider
         'customer.service.booking-tracking' => 'Modules\Customer\Service\Livewire\BookingTracking',
         'customer.service.manage-booking' => 'Modules\Customer\Service\Livewire\ManageBooking',
         'customer.service.my-bookings' => 'Modules\Customer\Service\Livewire\MyBookings',
+        'customer.table-booking.book-table' => 'Modules\Customer\TableBooking\Livewire\BookTable',
+        'customer.table-booking.table-booking-page' => 'Modules\Customer\TableBooking\Livewire\TableBookingPage',
+        'customer.table-booking.my-table-bookings' => 'Modules\Customer\TableBooking\Livewire\MyTableBookings',
     ];
+
+    public function register(): void
+    {
+        // One wishlist read per request for every product-card heart on the page.
+        $this->app->scoped(CardHearts::class);
+    }
 
     public function boot(Router $router): void
     {

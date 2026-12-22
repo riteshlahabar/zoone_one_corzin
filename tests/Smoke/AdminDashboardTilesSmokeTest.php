@@ -116,7 +116,7 @@ final class AdminDashboardTilesSmokeTest extends TestCase
     public function test_a_bad_period_in_the_address_shows_the_message(array $query, string $message, ?string $absent = null): void
     {
         $page = $this->get(route('admin.dashboard', $query))->assertOk()->assertSee($message)
-            ->assertSee('01-12-2026 – 31-12-2026');
+            ->assertSee('01/12/2026 – 31/12/2026');
 
         if ($absent !== null) {
             $page->assertDontSee($absent);
@@ -140,16 +140,16 @@ final class AdminDashboardTilesSmokeTest extends TestCase
     public function test_a_good_custom_period_and_a_stale_date_still_work(): void
     {
         $this->get(route('admin.dashboard', ['period' => 'custom', 'from' => '2026-12-05', 'to' => '2026-12-10']))
-            ->assertOk()->assertSee('05-12-2026 – 10-12-2026');
+            ->assertOk()->assertSee('05/12/2026 – 10/12/2026');
 
         // Dates belong to the custom period only: a leftover one cannot spoil "today".
         $this->get(route('admin.dashboard', ['period' => 'today', 'from' => 'garbage']))
-            ->assertOk()->assertSee('16-12-2026 – 16-12-2026');
+            ->assertOk()->assertSee('16/12/2026 – 16/12/2026');
 
         Livewire::test(Dashboard::class)->set('from', '2026-12-10')->assertHasErrors('to')
             ->set('to', '2026-12-01')->assertHasErrors('to')
             ->set('to', '2026-12-12')->assertHasNoErrors()
-            ->assertSee('10-12-2026 – 12-12-2026');
+            ->assertSee('10/12/2026 – 12/12/2026');
     }
 
     /** The link around the tile with this label, or null when it has none. */

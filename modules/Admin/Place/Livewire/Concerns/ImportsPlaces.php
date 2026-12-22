@@ -46,14 +46,28 @@ trait ImportsPlaces
 
         return $config
             ->importable(['category', 'subcategory', ...array_keys(PlaceRules::details()), 'is_active', ...self::hourColumns()], optional: ['id'])
-            ->importSample(fn (): array => [[...$sample, ...$this->sampleCategory(), ...array_fill_keys(self::hourColumns(), 'Open 24 hours')]])
+            ->importSample(fn (): array => [
+                [...$sample, ...$this->sampleCategory(), ...array_fill_keys(self::hourColumns(), 'Open 24 hours')],
+                [...$sample, ...$this->sampleCategory(), ...self::cafeSample()],
+            ])
             ->importNotes([
                 'category' => 'The name of a category on the Marketplace Categories page. While that category is switched off, customers do not see the place.',
                 'subcategory' => 'The name of a subcategory of that category, or blank.',
                 'facilities' => 'Separate them with commas.',
                 'is_active' => 'A new place stays inactive until you add its main photo on the Edit screen.',
-                ...array_fill_keys(self::hourColumns(), 'e.g. 09:00-21:00, Closed or Open 24 hours. Fill all seven days, or none.'),
+                ...array_fill_keys(self::hourColumns(), 'e.g. 09:00 AM - 09:00 PM, Closed or Open 24 hours. Fill all seven days, or none.'),
             ]);
+    }
+
+    /** The second example row: a cafe with day hours, closed on Sunday. @return array<string, string> */
+    private static function cafeSample(): array
+    {
+        return [
+            'name' => 'Green Leaf Cafe', 'short_description' => 'Fresh snacks and filter coffee.', 'price_range' => 'Budget',
+            'facilities' => 'Wi-Fi, Outdoor seating', 'phone' => '02025535678', 'address_line' => '4 FC Road', 'area' => 'Deccan',
+            'pincode' => '411004', 'lat' => '18.5196', 'lng' => '73.8410',
+            ...array_fill_keys(self::hourColumns(), '09:00-21:00'), 'sunday_hours' => 'Closed',
+        ];
     }
 
     /** A category that exists, so the sample imports as it is. @return array{category: string, subcategory: string} */
@@ -148,7 +162,7 @@ trait ImportsPlaces
         $messages['lng.required'] = 'Enter the longitude, e.g. 73.8567437.';
 
         foreach (self::hourColumns() as $weekday => $column) {
-            $messages["{$column}.regex"] = 'Write '.TradingHours::DAY_NAMES[$weekday].'\'s hours as 09:00-21:00, Closed or Open 24 hours.';
+            $messages["{$column}.regex"] = 'Write '.TradingHours::DAY_NAMES[$weekday].'\'s hours as 09:00 AM - 09:00 PM, Closed or Open 24 hours.';
         }
 
         return $messages;

@@ -1,5 +1,5 @@
 /**
- * CRUD kit browser behaviour. Three jobs only:
+ * CRUD kit browser behaviour. Four jobs only:
  *   1. Scroll to and highlight the first invalid field (docs/rules/validation.md).
  *   2. Drive the shared confirm modal, so no destructive row button uses confirm(),
  *      which would block Livewire for the rest of the page.
@@ -48,6 +48,25 @@
         if (field) {
             focusInvalidField(field, event.target);
         }
+    });
+
+    /**
+     * Seller panel, StaysOnItsStore: the screen is not drawn again, so what was
+     * typed is still there. The text names stores, so it is never read as HTML.
+     */
+    document.addEventListener('seller-store-switched', function (event) {
+        var note = document.querySelector('[data-store-switched]');
+
+        if (!note) {
+            note = document.createElement('div');
+            note.className = 'alert alert-danger dark';
+            note.setAttribute('role', 'alert');
+            note.setAttribute('data-store-switched', '');
+            event.target.prepend(note);
+        }
+
+        note.textContent = event.detail.message;
+        note.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
 
     /** Row and bulk buttons marked data-crud-confirm route through the Bootstrap modal. */

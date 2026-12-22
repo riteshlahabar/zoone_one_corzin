@@ -36,7 +36,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable([
     'user_id', 'seller_account_id', 'category_id', 'store_name', 'slug',
     'phone', 'email', 'fssai',
-    'address_line', 'address_line_2', 'landmark', 'city', 'state', 'pincode', 'lat', 'lng',
+    'address_line', 'address_line_2', 'landmark', 'district', 'city', 'state', 'pincode', 'lat', 'lng',
     'zone_radius_km', 'delivery_type', 'is_open', 'prep_minutes', 'description',
     'logo_path', 'cover_path',
     'min_order_paise', 'delivery_fee_paise', 'return_policy',

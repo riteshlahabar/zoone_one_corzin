@@ -12,7 +12,7 @@
 @push('styles')
     <style>
         .productgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-        .product{border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;background:var(--white);box-shadow:var(--shadow-sm);transition:.2s}
+        .product{position:relative;border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;background:var(--white);box-shadow:var(--shadow-sm);transition:.2s}
         .product:hover{transform:translateY(-4px);box-shadow:0 18px 38px rgba(17,27,80,.11)}
         .productvisual{height:190px;position:relative;overflow:hidden;background:var(--surface)}
         .productvisual img{width:100%;height:100%;object-fit:cover;transition:.4s}
@@ -57,6 +57,10 @@
             <div class="productgrid">
                 @foreach ($productCards as $card)
                     <article class="product">
+                        {{-- Outside the link, so a tap saves without opening the product. --}}
+                        @unless ($card['service'])
+                            @include('customer::engagement.card-heart', ['itemId' => $card['id']])
+                        @endunless
                         <a href="{{ $card['url'] }}">
                             <div class="productvisual">
                                 <img src="{{ $card['photo'] }}" alt="{{ $card['name'] }}" loading="lazy">

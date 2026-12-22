@@ -7,6 +7,7 @@ namespace Modules\Customer\Checkout\Livewire;
 use App\Actions\Payment\CancelUnpaidAction;
 use App\Actions\Payment\ConfirmCheckoutPaymentAction;
 use App\Actions\Payment\StartCheckoutPaymentAction;
+use App\Booking\BookingPaymentPosition;
 use App\Enums\BookingStatus;
 use App\Enums\OrderStatus;
 use App\Exceptions\PaymentFailedException;
@@ -85,6 +86,12 @@ final class PayPage extends Component
         }
 
         $booking = $this->booking();
+
+        if ($booking !== null && in_array($booking->status, BookingStatus::stopped(), true)) {
+            $this->notice = 'This booking was cancelled before your payment arrived. '.BookingPaymentPosition::of($booking)->afterCancelling();
+
+            return;
+        }
 
         if ($booking !== null) {
             session()->flash('success', 'Payment received. Your booking has been sent to the provider.');

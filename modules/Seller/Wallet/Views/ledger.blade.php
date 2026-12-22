@@ -6,8 +6,10 @@
         <div class="statgrid">
             <x-panel.stat-card label="Available to withdraw" :value="$summary->available()->format()" icon="fa-wallet"
                 tone="success" :hint="'minimum '.$summary->minimumWithdrawal->format()" />
-            <x-panel.stat-card label="On hold" :value="$summary->onHold->format()" icon="fa-hourglass-half"
-                tone="warning" hint="online orders inside the return window — release dates below" />
+            @if ($showsHold)
+                <x-panel.stat-card label="On hold" :value="$summary->onHold->format()" icon="fa-hourglass-half"
+                    tone="warning" hint="online orders inside the return window — release dates below" />
+            @endif
             @if ($summary->hasDues())
                 <x-panel.stat-card label="Dues to ZooneOne" :value="$summary->dues()->format()" icon="fa-file-invoice-dollar"
                     tone="danger" hint="COD commission you collected and owe" />

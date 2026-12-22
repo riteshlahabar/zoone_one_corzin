@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Smoke\Booking;
 
-use App\Actions\Booking\Data\PlaceBookingData;
-use App\Actions\Booking\PlaceBookingAction;
 use App\Booking\SlotCalendar;
+use App\Enums\BookingDayState;
 use App\Enums\ServiceLocation;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
@@ -19,8 +18,9 @@ use Tests\Smoke\Booking\Concerns\BuildsAServiceProvider;
 use Tests\TestCase;
 
 /**
- * "Full" means booked up. A slot that has passed or starts inside the minimum
- * notice is hidden instead. The provider has 09:00, 13:00 and 17:00 daily.
+ * A slot that has passed or starts inside the minimum notice is hidden, and a
+ * day with nothing but such slots is Closed, not Full. The provider has 09:00,
+ * 13:00 and 17:00 daily.
  *
  *   php artisan test --filter=PassedSlotsSmokeTest
  */
@@ -54,41 +54,24 @@ final class PassedSlotsSmokeTest extends TestCase
         $this->assertFalse(app(SlotCalendar::class)->isFree($this->store->id, $this->todayAt('13:00'), 180));
     }
 
-    public function test_a_booked_slot_still_says_full(): void
-    {
-        $this->travelTo($this->todayAt('07:00'));
-        app(PlaceBookingAction::class)->handle(new PlaceBookingData(
-            customerId: $this->customer->id,
-            serviceId: $this->service->id,
-            packageId: $this->basic->id,
-            location: ServiceLocation::AtCustomer,
-            addressId: $this->home->id,
-            startsAt: $this->todayAt('13:00'),
-        ));
-
-        Livewire::test(BookingSlot::class, ['id' => $this->service->id])
-            ->call('pickDate', $this->today())
-            ->assertSee('01:00 PM')
-            ->assertSeeHtml('<small>Full</small>');
-    }
-
     public function test_a_day_with_no_slot_left_is_closed(): void
     {
         $this->travelTo($this->todayAt('16:30'));
         $today = IstDate::today();
 
         $this->assertSame(
-            [$today->addDay()->format('Y-m-d')],
-            app(SlotCalendar::class)->openDates($this->store->id, $today, $today->addDay()),
+            [$this->today() => BookingDayState::Closed, $today->addDay()->format('Y-m-d') => BookingDayState::Open],
+            app(SlotCalendar::class)->dayStates($this->store->id, $today, $today->addDay(), 180),
         );
 
         Livewire::test(BookingSlot::class, ['id' => $this->service->id])
             ->call('pickDate', $this->today())
-            ->assertSee('No slots left on this day.');
+            ->assertSet('date', '')
+            ->assertSee('No free time on this day.');
 
         Livewire::test(ServiceDetail::class, ['id' => $this->service->id])
             ->set('date', $this->today())
-            ->assertSee('No slots left on this day.');
+            ->assertSee('No free time on this day.');
     }
 
     public function test_the_service_description_keeps_its_line_breaks_and_stays_escaped(): void
