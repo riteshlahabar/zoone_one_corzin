@@ -8,6 +8,7 @@ use App\Models\Item;
 use App\Models\ItemChangeRequest;
 use App\Models\SellingUnit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Modules\Admin\ProductApproval\Livewire\ProductApprovalReview;
 use Modules\Seller\Catalog\Livewire\ItemForm;
@@ -31,6 +32,8 @@ final class ItemSellingUnitSmokeTest extends TestCase
     {
         parent::setUp();
 
+        // An import error file goes to the private disk.
+        Storage::fake('local');
         $this->buildOrderFixture('item-selling-unit');
         $this->ownCategory($this->category);
         $this->item = $this->makePublishedItem('Rice');
@@ -139,8 +142,10 @@ final class ItemSellingUnitSmokeTest extends TestCase
         $this->assertSame(['Family pack', null, null], $this->live());
         $this->assertSame(21000, (int) $this->item->price_paise);
 
-        $failure = $this->import('2 sacks')->get('importFailure');
-        $this->assertStringContainsString('Row 2 — "2 sacks" is not a selling unit you can use.', $failure);
+        [$failure] = $this->import('2 sacks')->get('importErrors');
+        $this->assertSame(2, $failure['line']);
+        $failure = $failure['message'];
+        $this->assertStringContainsString('"2 sacks" is not a selling unit you can use.', $failure);
         $this->assertStringContainsString('kg', $failure);
 
         $this->import('500gm')->assertSet('importFailure', null);

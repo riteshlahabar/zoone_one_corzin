@@ -12,6 +12,7 @@ use App\Models\Category;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Tests\Smoke\Concerns\BuildsASellerStore;
@@ -34,6 +35,8 @@ final class SellerItemKindImportSmokeTest extends TestCase
 
     private function storeOfType(BusinessType $type): void
     {
+        // A refused row's error file goes to the private disk.
+        Storage::fake('local');
         $this->buildApprovedStore('import-'.$type->value, $type);
 
         $this->category = Category::query()->create([

@@ -38,6 +38,7 @@ final class WhatsAppScheduleSmokeTest extends TestCase
             'sellers:deactivate-inactive' => '30 2 * * *',
             'otp:prune' => '45 2 * * *',
             'item-views:prune' => '50 2 * * *',
+            'import-errors:prune' => '55 2 * * *',
             'wallet:release-holds' => '*/5 * * * *',
             'payments:cancel-unpaid' => '*/5 * * * *',
             'table-bookings:refund-expired' => '*/5 * * * *',

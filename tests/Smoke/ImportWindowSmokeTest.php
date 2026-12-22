@@ -15,6 +15,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -40,6 +41,8 @@ final class ImportWindowSmokeTest extends TestCase
 
     private function store(BusinessType $type): void
     {
+        // Error files go to the private disk.
+        Storage::fake('local');
         $this->buildApprovedStore('window', $type);
         $this->ownCategory($this->marketplaceCategory, name: 'Starters');
     }
@@ -76,22 +79,24 @@ final class ImportWindowSmokeTest extends TestCase
             ."Starters,Paneer Tikka,,PT-1,1 plate,180,yes,,,,,,veg\n";
         $good = str_replace('PT-1', '', $bad);
 
-        $screen = $this->import($bad)->assertDispatched('import-refused');
-        $this->assertRefused($screen, 'The import failed and nothing was saved: Row 2 — A food item has no SKU.');
+        // A refused row is named in the window, with the error file to fix it in.
+        $screen = $this->import($bad);
+        $this->assertRowRefused($screen, 'A food item has no SKU.');
         $this->assertSame(0, Item::query()->count());
 
-        // A new file, then reopening, each clear it.
+        // A file that cannot be read is still refused whole. A new file, then reopening, each clear it.
         $screen->set('importFile', $this->file('Nothing'));
         $this->assertNull($screen->get('importFailure'));
-        $screen->call('import');
+        $screen->call('import')->assertDispatched('import-refused');
         $this->assertStringContainsString('The file is missing a', $screen->get('importFailure'));
-        $screen->call('closeImport')->call('openImport')->assertDontSeeHtml('data-import-failure>');
+        $screen->call('closeImport')->call('openImport')->assertDontSeeHtml('data-import-failure>')->assertDontSee('not saved');
 
-        // A retry of the same file clears it, once what it lacked is there.
-        $screen->set('importFile', $this->file(str_replace('Starters', 'Tandoor', $good)))->call('import');
-        $this->assertRefused($screen, 'The import failed and nothing was saved: Row 2 — "Tandoor" is not a subcategory of your category. Ask ZooneOne to add it.');
+        // The same row imports once what it lacked is there.
+        $tandoor = str_replace('Starters', 'Tandoor', $good);
+        $screen->set('importFile', $this->file($tandoor))->call('import');
+        $this->assertRowRefused($screen, '"Tandoor" is not a subcategory of your category. Ask ZooneOne to add it.');
         $this->ownCategory($this->marketplaceCategory, name: 'Tandoor');
-        $screen->call('import')->assertSet('importFailure', null)->assertSet('showImport', false);
+        $screen->set('importFile', $this->file($tandoor))->call('import')->assertSet('importFailure', null)->assertSet('showImport', false);
         Item::query()->sole()->delete();
 
         // A file that still has the two columns, left blank, imports.
@@ -107,13 +112,12 @@ final class ImportWindowSmokeTest extends TestCase
         $this->store(BusinessType::Food);
         Item::creating(fn () => DB::select('select * from secret_table'));
 
-        $this->assertRefused(
-            $this->import("subcategory,name,slug,unit_label,price_rupees,is_in_stock,variant_of,purchase_rupees,hsn_code,max_per_order,food_type\n"
-                .'Starters,Paneer Tikka,,1 plate,180,yes,,,,,veg'),
-            'The import failed and nothing was saved: Row 2 — '.ImportRefusal::UNEXPECTED,
-        );
+        $screen = $this->import("subcategory,name,slug,unit_label,price_rupees,is_in_stock,variant_of,purchase_rupees,hsn_code,max_per_order,food_type\n"
+            .'Starters,Paneer Tikka,,1 plate,180,yes,,,,,veg');
+        $this->assertRowRefused($screen, ImportRefusal::UNEXPECTED);
+        $screen->assertDontSee('secret_table')->assertDontSee('SQLSTATE');
 
-        // The same on a screen that does not name the row.
+        // The same on a screen that imports every row or none.
         GstRate::creating(fn () => DB::select('select * from secret_table'));
         $screen = Livewire::actingAs($this->admin())->test(GstRateList::class)->call('openImport')
             ->set('importFile', $this->file("name,percent,is_active\nGST 7,7,yes"))->call('import');
@@ -203,6 +207,16 @@ final class ImportWindowSmokeTest extends TestCase
         $this->assertSame(1, preg_match_all(self::ALERT, $screen->html(), $found));
         $this->assertSame($message, html_entity_decode($found[1][0], ENT_QUOTES));
         $screen->assertDontSee('secret_table')->assertDontSee('SQLSTATE');
+    }
+
+    /** A one-row file whose row was not saved: the window stays open, names why, and offers the error file. */
+    private function assertRowRefused(Testable $screen, string $reason): void
+    {
+        $this->assertTrue($screen->get('showImport'));
+        $this->assertNull($screen->get('importFailure'));
+        $this->assertSame('0 saved, 1 not saved.', $screen->get('importSummary'));
+        $this->assertSame([$reason], array_column($screen->get('importErrors'), 'message'));
+        $screen->assertSee($reason)->assertSee('Download error file');
     }
 
     /** @return array{0: bool, 1: bool} whether the window lists SKU, and Stock quantity */

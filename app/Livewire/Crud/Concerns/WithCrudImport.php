@@ -8,6 +8,7 @@ use App\Livewire\Concerns\WithGuardedUploads;
 use App\Livewire\Crud\Import\ImportRefusal;
 use App\Livewire\Crud\Import\ImportResult;
 use App\Livewire\Crud\Import\ImportSampleWriter;
+use App\Livewire\Crud\Import\ImportSheet;
 use App\Livewire\Crud\ImportHandler;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
@@ -17,7 +18,8 @@ use Throwable;
 /**
  * Import for a list screen, built once here. The screen supplies only its rules
  * and how to write a row; the parse, per-field validation, transaction and
- * failed-row report are shared.
+ * failed-row report are shared. Every row is written or none is; a screen
+ * whose rows stand alone may use WithRowByRowImport instead.
  */
 trait WithCrudImport
 {
@@ -29,7 +31,7 @@ trait WithCrudImport
 
     public bool $showImport = false;
 
-    /** @var list<array{line: int, field: string, message: string, values: array<string, mixed>}> */
+    /** @var list<array{line: int, field: string, message: string, values?: array<string, mixed>}> values: whole-file mode only */
     public array $importErrors = [];
 
     public ?string $importSummary = null;
@@ -97,18 +99,25 @@ trait WithCrudImport
         );
 
         $config = $this->tableConfig();
-        $handler = app(ImportHandler::class);
 
         try {
-            $rows = $handler->parse($this->importFile, $config->importColumns, $config->optionalImportColumns);
-            $result = $handler->validateRows($rows, $this->importRules(), $this->importMessages());
+            $sheet = app(ImportHandler::class)->read($this->importFile, $config->importColumns, $config->optionalImportColumns);
         } catch (Throwable $e) {
-            // A wrong file is the user's to fix; only a surprise is logged.
-            if (! ImportRefusal::isOurs($e)) {
-                report($e);
-            }
+            $this->refuseUnreadable($e);
 
-            $this->refuseImport(ImportRefusal::message($e));
+            return;
+        }
+
+        $this->writeImport($sheet);
+    }
+
+    /** Every row or none. WithRowByRowImport replaces this for a screen whose rows stand alone. */
+    protected function writeImport(ImportSheet $sheet): void
+    {
+        try {
+            $result = app(ImportHandler::class)->validateRows($sheet->values(), $this->importRules(), $this->importMessages());
+        } catch (Throwable $e) {
+            $this->refuseUnreadable($e);
 
             return;
         }
@@ -135,11 +144,27 @@ trait WithCrudImport
             return;
         }
 
+        $this->finishImport($written);
+    }
+
+    /** Every row was written: the window closes and the list says how many. */
+    private function finishImport(int $written): void
+    {
         $this->showImport = false;
         $this->reset(['importFile', 'importErrors', 'importSummary']);
         $this->resetPage();
 
         session()->flash('success', $this->importedMessage($written));
+    }
+
+    /** A file that cannot be read as one. A wrong file is the user's to fix; only a surprise is logged. */
+    private function refuseUnreadable(Throwable $e): void
+    {
+        if (! ImportRefusal::isOurs($e)) {
+            report($e);
+        }
+
+        $this->refuseImport(ImportRefusal::message($e));
     }
 
     /** What the list says after an import. A screen overrides it to add what happens next. */

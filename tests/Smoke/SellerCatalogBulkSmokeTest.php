@@ -7,6 +7,7 @@ namespace Tests\Smoke;
 use App\Enums\ItemStatus;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Modules\Seller\Catalog\Livewire\StockBoard;
@@ -31,6 +32,8 @@ final class SellerCatalogBulkSmokeTest extends TestCase
     {
         parent::setUp();
 
+        // An import error file goes to the private disk.
+        Storage::fake('local');
         $this->buildOrderFixture('smoke-seller-bulk');
     }
 
@@ -187,10 +190,10 @@ final class SellerCatalogBulkSmokeTest extends TestCase
         $this->assertSame(0, Item::query()->where('name', 'Cough syrup')->count());
     }
 
-    /** A bad row rolls the whole file back, so no half-import is left behind. */
-    public function test_one_bad_row_imports_nothing(): void
+    /** A bad row is skipped and listed; the good row beside it is saved. */
+    public function test_one_bad_row_does_not_stop_the_good_ones(): void
     {
-        Livewire::actingAs($this->owner)
+        $list = Livewire::actingAs($this->owner)
             ->test(ItemList::class)
             ->set('importFile', $this->sellerImportFile([
                 [$this->ownCategory($this->category)->name, 'Good row', '', '', '1 kg', '100', '1'],
@@ -198,7 +201,9 @@ final class SellerCatalogBulkSmokeTest extends TestCase
             ]))
             ->call('import');
 
-        $this->assertSame(0, Item::query()->where('name', 'Good row')->count());
+        $this->assertSame(1, Item::query()->where('name', 'Good row')->count());
+        $this->assertStringStartsWith('1 saved, 1 not saved.', $list->get('importSummary'));
+        $this->assertSame([3], array_unique(array_column($list->get('importErrors'), 'line')));
     }
 
     public function test_the_list_exports(): void
