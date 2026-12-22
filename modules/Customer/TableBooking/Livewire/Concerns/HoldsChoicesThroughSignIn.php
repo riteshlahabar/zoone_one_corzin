@@ -8,6 +8,7 @@ use App\Exceptions\TableBookingRefusedException;
 use App\TableBooking\TableAvailability;
 use App\TableBooking\TableDish;
 use App\TableBooking\TableFoodOrder;
+use App\TableBooking\TableSlotOptions;
 use Modules\Customer\Shell\SignIn\PendingBooking;
 use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 use Modules\Customer\TableBooking\Support\KeptTableChoices;
@@ -28,7 +29,7 @@ trait HoldsChoicesThroughSignIn
         try {
             $dishes = $this->bookableChoice();
         } catch (TableBookingRefusedException $e) {
-            $this->showRefusal($e);
+            $this->refuse($e);
 
             return;
         }
@@ -47,7 +48,8 @@ trait HoldsChoicesThroughSignIn
     }
 
     /**
-     * The time is free for this party and every dish is on the menu now.
+     * The time is free for this party, its slot offers the option chosen and
+     * every dish is on the menu now.
      *
      * @return list<TableDish>
      */
@@ -63,6 +65,8 @@ trait HoldsChoicesThroughSignIn
         if (! isset($day->times[$this->time])) {
             throw new TableBookingRefusedException(TableAvailability::TAKEN, 'time');
         }
+
+        TableSlotOptions::assertOffered($day->times[$this->time], $this->withFood(), 'order', TableSlotOptions::CHOOSE_AGAIN);
 
         return $this->withFood() ? app(TableFoodOrder::class)->pick($this->storeId, $this->plates) : [];
     }

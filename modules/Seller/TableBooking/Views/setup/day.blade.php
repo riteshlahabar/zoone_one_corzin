@@ -24,7 +24,10 @@
                     @forelse ($daySlots as $slot)
                         @php($booked = $dayBooked[$slot->startLabel()] ?? 0)
                         <tr wire:key="slot-{{ $slot->id }}">
-                            <td class="text-nowrap">{{ $slot->rangeLabel() }}</td>
+                            <td>
+                                <span class="text-nowrap">{{ $slot->rangeLabel() }}</span>
+                                <div class="f-light small">{{ implode(' · ', array_map(fn (string $option): string => \App\TableBooking\TableSlotOptions::LABELS[$option], $slot->bookingOptions())) }}</div>
+                            </td>
                             <td>{{ $slot->tables }}</td>
                             <td>
                                 @if ($booked >= $slot->tables)

@@ -52,7 +52,7 @@ trait ChangesTableSlots
         }
 
         return new TableBookingSlot([
-            ...$slot->only(['seller_id', 'weekday', 'starts_at', 'duration_minutes', 'tables', 'is_active']),
+            ...$slot->only(['seller_id', 'weekday', 'starts_at', 'duration_minutes', 'tables', 'allows_table_only', 'allows_food_now', 'is_active']),
             'slot_date' => $day->format('Y-m-d'),
             'replaces_slot_id' => $slot->id,
         ]);

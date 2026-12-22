@@ -19,6 +19,7 @@ use App\TableBooking\TableBookingDoor;
 use App\TableBooking\TableCalendar;
 use App\TableBooking\TableDish;
 use App\TableBooking\TableFoodOrder;
+use App\TableBooking\TableSlotOptions;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -27,7 +28,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Table only: the table's booking charge is paid online; a free table has no
  * payment step and goes straight to the restaurant. Table + food: no charge,
- * the dishes are paid online in full. Every amount is read here.
+ * the dishes are paid online in full. Every amount is read here. Either is
+ * refused in a slot the restaurant did not tick it for.
  */
 final class PlaceTableBookingAction
 {
@@ -56,6 +58,7 @@ final class PlaceTableBookingAction
         return DB::transaction(function () use ($data, $store, $dishes): TableBooking {
             $this->lockStore($data->sellerId);
             $slot = $this->claimTable($this->calendar, $data->sellerId, $data->startsAt, $data->guests);
+            TableSlotOptions::assertOffered($slot, $data->withFood, 'order', TableSlotOptions::CHOOSE_AGAIN);
             $charge = $data->withFood ? 0 : (int) $slot['table']->booking_charge_paise;
             $money = $this->commission->forBooking($store, $charge, $dishes);
             $this->assertPayable($money['total_paise']);

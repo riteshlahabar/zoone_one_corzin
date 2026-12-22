@@ -12,24 +12,31 @@ use App\Models\TableBookingSlot;
 use App\Repositories\Contracts\DiningTableRepositoryContract;
 use App\Support\IstDate;
 use App\TableBooking\TableSlotClashes;
+use App\TableBooking\TableSlotOptions;
 use Carbon\CarbonImmutable;
 
 /**
- * Changes the time and the number of tables of one slot, on one date or on
- * every week of a repeating one. Dates changed on their own keep their own
- * values. Never fewer tables than are booked, never more than are switched on, and never over another slot of the same date.
+ * Changes the time, the number of tables and what customers may book (Table
+ * only, Table + order food now; null keeps them) of one slot, on one date or
+ * on every week of a repeating one. Dates changed on their own keep their
+ * own values. Never fewer tables than are booked, never more than are
+ * switched on, and never over another slot of the same date. Bookings
+ * already made keep what they chose.
  */
 final class UpdateTableSlotAction
 {
     use ChangesTableSlots;
 
-    public function handle(int $sellerId, int $slotId, CarbonImmutable $day, bool $everyWeek, string $time, int|string $tables): void
+    /** @param  ?list<string>  $options  TableSlotOptions values ticked */
+    public function handle(int $sellerId, int $slotId, CarbonImmutable $day, bool $everyWeek, string $time, int|string $tables, ?array $options = null): void
     {
         if (! ClockTime::isValid($time)) {
             throw new TableBookingRefusedException('Enter a start time like 07:00 PM.', 'time');
         }
 
-        $this->change($sellerId, $slotId, $day, function (TableBookingSlot $slot) use ($sellerId, $day, $everyWeek, $time, $tables): void {
+        $columns = $options === null ? [] : TableSlotOptions::columns($options);
+
+        $this->change($sellerId, $slotId, $day, function (TableBookingSlot $slot) use ($sellerId, $day, $everyWeek, $time, $tables, $columns): void {
             $error = TableSlotPlan::tablesError($tables, app(DiningTableRepositoryContract::class)->activeForSeller($sellerId)->count());
 
             if ($error !== null) {
@@ -49,7 +56,7 @@ final class UpdateTableSlotAction
             }
 
             $row = $everyWeek ? $slot : $this->rowForDate($slot, $day);
-            $row->fill(['starts_at' => $time.':00', 'tables' => (int) $tables])->save();
+            $row->fill(['starts_at' => $time.':00', 'tables' => (int) $tables, ...$columns])->save();
         });
     }
 

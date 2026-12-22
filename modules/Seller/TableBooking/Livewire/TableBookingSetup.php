@@ -14,6 +14,7 @@ use App\Repositories\Contracts\TableBookingSetupRepositoryContract;
 use App\Support\IstDate;
 use App\TableBooking\TableBookingDoor;
 use App\TableBooking\TableSlotBookings;
+use App\TableBooking\TableSlotOptions;
 use App\TableBooking\TableSlotResolver;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -50,6 +51,7 @@ final class TableBookingSetup extends Component
             'from' => $this->selected, 'to' => $this->selected, 'weekly' => false, 'days' => [$today->isoWeekday()],
             'from_time' => '12:00', 'to_time' => '15:00', 'breaks' => [], 'length' => 60, 'gap' => '10',
             'tables' => (string) max(1, $tables->activeForSeller($storeId)->count()),
+            'options' => array_keys(TableSlotOptions::LABELS),
         ];
     }
 

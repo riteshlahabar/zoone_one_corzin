@@ -1,8 +1,8 @@
-{{-- The dishes to order with the table: name, price, − plates +. Expects: $menu, $plates, $foodTotal --}}
+{{-- The dishes to order with the table: name, price, − plates +. Expects: $menu, $plates, $foodTotal, $offered --}}
 <div class="field" data-field="dishes">
     <span class="fieldname" id="dishesLabel">Dishes <span class="req">*</span></span>
     @if ($menu->isEmpty())
-        <p class="notice">This restaurant has no dishes to order right now. Choose table only.</p>
+        <p class="notice">This restaurant has no dishes to order right now. {{ count($offered) > 1 ? 'Choose table only.' : 'Please choose another time.' }}</p>
     @else
         <ul class="dishes" aria-labelledby="dishesLabel">
             @foreach ($menu as $item)

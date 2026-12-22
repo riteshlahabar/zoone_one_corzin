@@ -1,5 +1,6 @@
 {{-- Makes slots: from date – to date, from time – to time, breaks, how long
-     a slot lasts, the gap between slots and the tables in each. --}}
+     a slot lasts, the gap between slots, the tables in each and what
+     customers can book in them. --}}
 @php
     use App\Actions\TableBooking\Data\TableSlotPlan;
     use App\Support\IstDate;
@@ -84,6 +85,11 @@
                 <input id="slot-tables" type="number" min="1" max="{{ max(1, $activeTables) }}" step="1" inputmode="numeric" class="form-control {{ $error('tables') }}" wire:model.live.debounce.400ms="form.tables">
                 <div class="form-text">Up to {{ $activeTables }}, your active tables.</div>
                 @error('form.tables')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+            </div>
+            <div class="col-12" data-crud-field="form.options">
+                <span class="form-label d-block" id="slot-options-label">Customers can book <span class="text-danger">*</span></span>
+                @include('seller-tablebooking::setup.options', ['model' => 'form.options', 'prefix' => 'slot-option', 'invalid' => $errors->has('form.options')])
+                @error('form.options')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
             </div>
         </div>
 

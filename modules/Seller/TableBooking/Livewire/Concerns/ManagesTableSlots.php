@@ -30,6 +30,9 @@ trait ManagesTableSlots
 
     public int|string|null $editTables = 1;
 
+    /** @var list<string> TableSlotOptions values ticked in the edit dialog */
+    public array $editOptions = [];
+
     public function ask(string $task, int $id): void
     {
         $slot = $this->daySlot($id);
@@ -46,6 +49,7 @@ trait ManagesTableSlots
         $this->scope = 'date';
         $this->editTime = $slot->startLabel();
         $this->editTables = $slot->tables;
+        $this->editOptions = $slot->bookingOptions();
 
         // Nothing to choose: one date, switched at once.
         if ($task === 'toggle' && ! $slot->repeats()) {
@@ -89,13 +93,13 @@ trait ManagesTableSlots
 
     public function closeTask(): void
     {
-        $this->reset('task', 'slotId', 'scope', 'editTime', 'editTables');
+        $this->reset('task', 'slotId', 'scope', 'editTime', 'editTables', 'editOptions');
         $this->resetValidation();
     }
 
     private function saveSlot(array $args): string
     {
-        app(UpdateTableSlotAction::class)->handle(...$args, time: $this->editTime, tables: (string) ($this->editTables ?? ''));
+        app(UpdateTableSlotAction::class)->handle(...$args, time: $this->editTime, tables: (string) ($this->editTables ?? ''), options: $this->editOptions);
 
         return 'Slot saved.';
     }

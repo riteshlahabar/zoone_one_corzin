@@ -6,6 +6,7 @@ namespace App\Actions\TableBooking\Concerns;
 
 use App\Exceptions\TableBookingRefusedException;
 use App\Models\DiningTable;
+use App\Models\TableBookingSlot;
 use App\TableBooking\TableAvailability;
 use App\TableBooking\TableCalendar;
 use Carbon\CarbonImmutable;
@@ -23,7 +24,7 @@ trait ClaimsATable
         DB::table('sellers')->where('id', $sellerId)->lockForUpdate()->first();
     }
 
-    /** @return array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable} */
+    /** @return array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable, slot: TableBookingSlot} */
     private function claimTable(TableCalendar $calendar, int $sellerId, CarbonImmutable $startsAt, int $guests, ?int $ignoreBookingId = null): array
     {
         $day = $calendar->on($sellerId, $startsAt, $guests, $ignoreBookingId);
