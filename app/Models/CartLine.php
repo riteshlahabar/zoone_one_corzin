@@ -10,8 +10,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A quantity against a catalog item. The price is the item's, read live.
+ * `selected` is the customer's tick: only ticked lines go to checkout, the
+ * rest stay in the cart for later.
  */
-#[Fillable(['item_id', 'quantity'])]
+#[Fillable(['item_id', 'quantity', 'selected'])]
 class CartLine extends Model
 {
     /**
@@ -25,6 +27,7 @@ class CartLine extends Model
     {
         return [
             'quantity' => 'integer',
+            'selected' => 'boolean',
         ];
     }
 

@@ -8,6 +8,7 @@ use App\Actions\Cart\AddToCartAction;
 use App\Exceptions\CartLineDeniedException;
 use App\Models\Item;
 use App\Models\User;
+use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use Illuminate\Contracts\Session\Session;
 use Throwable;
@@ -29,6 +30,7 @@ final class ContinueAfterSignIn
         private readonly PendingPurchase $purchases,
         private readonly ItemRepositoryContract $items,
         private readonly AddToCartAction $addToCart,
+        private readonly CartRepositoryContract $carts,
     ) {}
 
     public function url(User $customer): string
@@ -65,7 +67,7 @@ final class ContinueAfterSignIn
         }
 
         if ($purchase['buy']) {
-            return route('customer.checkout');
+            return $this->buyNowUrl($customer, $option);
         }
 
         $this->tell($item->hasVariants()
@@ -73,6 +75,15 @@ final class ContinueAfterSignIn
             : "{$item->name} is in your basket.", option: $option);
 
         return $back;
+    }
+
+    /** Buy Now orders just this item's line; the rest of the cart and its ticks stay. */
+    private function buyNowUrl(User $customer, Item $option): string
+    {
+        $cart = $this->carts->findForStore((int) $customer->id, (int) $option->seller_id);
+        $line = $cart === null ? null : $this->carts->findLine($cart, (int) $option->id);
+
+        return route('customer.checkout', ['buy' => $line?->id]);
     }
 
     /** Only the product itself or one of its own variations; never a substitute. */

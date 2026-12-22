@@ -18,7 +18,9 @@
             <div class="kicker">Almost there</div>
             <h1>Complete your order</h1>
             <p class="sub">
-                @if (count($checkout['stores']) > 1)
+                @if ($buyNow)
+                    Buy Now: only this item is ordered. The rest of your cart stays as it is.
+                @elseif (count($checkout['stores']) > 1)
                     {{ count($checkout['stores']) }} stores, one checkout. Each store gets its own order.
                 @else
                     Confirm how and where this order should arrive, then place it.
@@ -35,7 +37,13 @@
                 <div class="cardhead">
                     <h2>There is nothing to check out</h2>
                 </div>
-                <p class="sub">Your basket is empty. Add something to it and come back.</p>
+                @if ($buyNow)
+                    <p class="sub">That item is no longer in your cart. It may have been ordered or removed.</p>
+                @elseif ($cartHasItems)
+                    <p class="sub">Nothing is ticked in your cart. Tick the products you want to buy, then check out.</p>
+                @else
+                    <p class="sub">Your basket is empty. Add something to it and come back.</p>
+                @endif
                 <p class="ckactions">
                     <a class="btn primary" href="{{ route('customer.home') }}">Browse stores</a>
                     <a class="btn light" href="{{ route('customer.cart') }}">Go to basket</a>

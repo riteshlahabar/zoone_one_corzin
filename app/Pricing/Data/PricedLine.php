@@ -28,9 +28,12 @@ final readonly class PricedLine
         public Money $unitPrice,
         public Money $lineTotal,
         public ?string $unavailableReason,
+        // The customer's tick: only ticked lines are priced into the totals.
+        public bool $selected = true,
     ) {}
 
-    public static function fromCartLine(CartLine $line): self
+    /** @param  bool|null  $selected  forces the tick (Buy Now); null reads the stored one */
+    public static function fromCartLine(CartLine $line, ?bool $selected = null): self
     {
         $item = $line->item;
         $quantity = (int) $line->quantity;
@@ -43,6 +46,8 @@ final readonly class PricedLine
             lineTotal: $item->price()->multiply($quantity),
             // A service left in a basket from before is booked on its own page.
             unavailableReason: $item->kind === ItemKind::Service ? self::SERVICE : $item->unavailableReason(),
+            // Unset only on a row not read back yet; the column defaults to ticked.
+            selected: $selected ?? (bool) ($line->selected ?? true),
         );
     }
 
