@@ -35,7 +35,7 @@
             <table class="table align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Store</th><th>Categories</th><th class="text-end">Listings</th>
+                        <th>Store</th><th>Categories</th><th class="text-end">Items</th>
                         <th>Commission</th><th class="text-end">Wallet</th><th>Status</th><th class="text-end crud-pinned">Actions</th>
                     </tr>
                 </thead>

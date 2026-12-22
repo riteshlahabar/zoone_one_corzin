@@ -202,7 +202,7 @@ final class ItemExtraFieldsSmokeTest extends TestCase
         $this->store->forceFill(['category_id' => $foodRoot->id])->save();
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('A product listing cannot become a food listing.');
+        $this->expectExceptionMessage('A product item cannot become a food item.');
 
         app(UpsertItemAction::class)->handle(ItemData::fromArray([
             'seller_id' => $this->store->id, 'category_id' => $foodSub->id, 'name' => 'Plain rice',
@@ -371,7 +371,7 @@ final class ItemExtraFieldsSmokeTest extends TestCase
             $action->remove($this->store, (int) $extra->id, $this->owner);
             $this->fail('A category with listings cannot be removed.');
         } catch (\InvalidArgumentException $e) {
-            $this->assertStringContainsString('1 listing', $e->getMessage());
+            $this->assertStringContainsString('1 item', $e->getMessage());
         }
 
         $item->delete();

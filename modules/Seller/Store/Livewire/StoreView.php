@@ -127,7 +127,7 @@ final class StoreView extends Component
     public function unpublish(): void
     {
         app(PublishStoreAction::class)->unpublish($this->ownStore($this->storeId), auth()->user());
-        $this->say('success', 'Your store is unpublished. Customers no longer see it or its listings; nothing was deleted.');
+        $this->say('success', 'Your store is unpublished. Customers no longer see it or its items; nothing was deleted.');
     }
 
     public function render(): View
