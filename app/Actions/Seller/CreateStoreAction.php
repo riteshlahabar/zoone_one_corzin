@@ -92,6 +92,7 @@ final class CreateStoreAction
                 'address_line' => $data->addressLine,
                 'address_line_2' => $data->addressLine2,
                 'landmark' => $data->landmark,
+                'district' => $data->district,
                 'city' => $data->city,
                 'state' => $data->state,
                 'pincode' => $centroid->pincode,

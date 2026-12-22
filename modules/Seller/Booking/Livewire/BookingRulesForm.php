@@ -13,6 +13,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
@@ -22,6 +23,8 @@ use Modules\Seller\Shell\CurrentStore;
 #[Layout('cuba.layouts.master')]
 final class BookingRulesForm extends Component
 {
+    use StaysOnItsStore;
+
     public int|string $cancelCutoffHours = 2;
 
     public int|string $rescheduleCutoffHours = 2;

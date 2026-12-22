@@ -13,7 +13,13 @@ final class GoogleMapsLinks
 {
     public static function directions(float $lat, float $lng): string
     {
-        return 'https://www.google.com/maps/dir/?'.http_build_query(['api' => '1', 'destination' => self::point($lat, $lng)]);
+        return self::directionsTo(self::point($lat, $lng));
+    }
+
+    /** To a written address, for a shop that has no position yet. */
+    public static function directionsTo(string $destination): string
+    {
+        return 'https://www.google.com/maps/dir/?'.http_build_query(['api' => '1', 'destination' => $destination]);
     }
 
     /** The embed with one pin on the point. */

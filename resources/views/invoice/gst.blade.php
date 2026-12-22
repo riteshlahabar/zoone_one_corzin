@@ -37,8 +37,7 @@
             </td>
             <td class="r">
                 <strong>{{ $seller->store_name }}</strong><br>
-                {{ $seller->address_line }}<br>
-                {{ $seller->city }}, {{ $seller->state }} {{ $seller->pincode }}<br>
+                {{ \App\Support\StoreAddress::line($seller) }}<br>
                 @if ($registered) GSTIN: {{ $order->seller_gstin }} @else Not registered under GST @endif
             </td>
         </tr>

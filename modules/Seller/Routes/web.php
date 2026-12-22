@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Modules\Seller\Account\Http\Controllers\KycDocumentController;
 use Modules\Seller\Account\Http\Controllers\ShopQrDownloadController;
-use Modules\Seller\Account\Livewire\AccountProfileForm;
+use Modules\Seller\Account\Livewire\ChangePasswordForm;
 use Modules\Seller\Account\Livewire\KycDocuments;
 use Modules\Seller\Account\Livewire\ShopQrCode;
 use Modules\Seller\Auth\Livewire\ApprovalStatus;
@@ -48,7 +48,6 @@ use Modules\Seller\Store\Livewire\StoreProfileForm;
 use Modules\Seller\Store\Livewire\StoreStorefrontForm;
 use Modules\Seller\Store\Livewire\StoreTimingsForm;
 use Modules\Seller\Store\Livewire\StoreView;
-use Modules\Seller\Store\Livewire\StoreZoneForm;
 use Modules\Seller\Subscription\Livewire\SubscriptionPlans;
 use Modules\Seller\Support\Livewire\SupportTickets;
 use Modules\Seller\TableBooking\Livewire\DiningTableForm;
@@ -119,9 +118,9 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu', 'seller.area
     /*
      * Account. Outside the `seller.approved` gate on purpose: these two
      * screens are what a pending or rejected store is here to use. KYC is
-     * how it gets approved, and the profile holds the login email a decision
-     * is sent to, so gating them behind approval would be a locked door with
-     * the key on the other side.
+     * how it gets approved, and a password can need changing at any time.
+     * The seller's own name, email and mobile are on My store > Profile, and
+     * on the status screen above until that opens.
      *
      * The document route carries an id, like the order and item routes do.
      * KycDocumentController scopes the lookup to CurrentStore, so another
@@ -132,7 +131,7 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu', 'seller.area
         ->whereNumber('document')
         ->name('kyc.document');
 
-    Route::get('account', AccountProfileForm::class)->name('account');
+    Route::get('account', ChangePasswordForm::class)->name('account');
 
     // Staff users: the owner's screens. Every {id} is scoped by findForAccount().
     Route::prefix('staff')->name('staff.')->group(function (): void {
@@ -279,7 +278,8 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu', 'seller.area
             Route::get('profile', StoreProfileForm::class)->name('profile');
             Route::get('storefront', StoreStorefrontForm::class)->name('storefront');
             Route::get('timings', StoreTimingsForm::class)->name('timings');
-            Route::get('zone', StoreZoneForm::class)->name('zone');
+            // The shop location and fulfilment moved into the profile; old bookmarks still work.
+            Route::redirect('zone', '/seller/store/profile')->name('zone');
             // Delivery / Service Areas: always the signed-in store's own, never an id.
             Route::get('coverage', SalesCoverage::class)->name('coverage');
         });

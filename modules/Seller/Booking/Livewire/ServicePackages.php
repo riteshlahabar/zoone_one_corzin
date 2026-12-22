@@ -12,6 +12,7 @@ use App\Repositories\Contracts\ServiceRepositoryContract;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
@@ -21,6 +22,8 @@ use Modules\Seller\Shell\CurrentStore;
  */
 final class ServicePackages extends Component
 {
+    use StaysOnItsStore;
+
     #[Locked]
     public int $serviceId = 0;
 

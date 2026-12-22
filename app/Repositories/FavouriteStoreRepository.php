@@ -6,13 +6,14 @@ namespace App\Repositories;
 
 use App\Models\FavouriteStore;
 use App\Repositories\Contracts\FavouriteStoreRepositoryContract;
+use App\Support\StoreAddress;
 use Illuminate\Database\Eloquent\Builder;
 
 final class FavouriteStoreRepository implements FavouriteStoreRepositoryContract
 {
-    /** What a favourite card shows. No KYC, commission or contact column. */
+    /** What a favourite card shows. No KYC, commission or contact column; the address is for directions. */
     private const SELLER_COLUMNS = 'seller:id,seller_account_id,is_published,store_name,slug,city,status,is_open,cover_path,logo_path,'
-        .'delivery_type,category_id';
+        .'delivery_type,category_id,lat,lng,'.StoreAddress::COLUMNS;
 
     public function listQuery(int $customerId): Builder
     {

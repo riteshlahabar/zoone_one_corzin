@@ -8,9 +8,9 @@
 @push('styles')
     <style>
         .storegrid-modern{display:grid;grid-template-columns:repeat(4,1fr);gap:17px}
-        .store-modern{border:1px solid var(--line);border-radius:21px;overflow:hidden;background:var(--white);box-shadow:var(--shadow-sm);transition:.25s}
+        .store-modern{position:relative;border:1px solid var(--line);border-radius:21px;overflow:hidden;background:var(--white);box-shadow:var(--shadow-sm);transition:.25s}
         .store-modern:hover{transform:translateY(-5px);box-shadow:0 18px 38px rgba(17,27,80,.11)}
-        .store-modern>a>img{display:block;width:100%;height:175px;object-fit:cover}
+        .store-modern>img{display:block;width:100%;height:175px;object-fit:cover}
         .store-modern-body{padding:17px}
         .store-label{display:flex;justify-content:space-between;gap:8px;color:var(--purple);font-size:10px;font-weight:800;letter-spacing:.45px}
         .store-open{color:var(--green);letter-spacing:0;font-size:12px}
@@ -21,11 +21,16 @@
         .store-bottom small{font-size:11px;color:var(--muted)}
         .store-bottom span{font-size:12px;color:var(--purple);font-weight:800;white-space:nowrap}
         .store-rating{font-weight:700;color:var(--ink,#111b50)!important}.store-rating span{color:#f5a524}
+        .store-link:after{content:"";position:absolute;inset:0;border-radius:21px}
+        .store-link:focus-visible{outline:0}
+        .store-link:focus-visible:after{outline:3px solid var(--purple);outline-offset:-3px}
+        .store-directions{position:relative;z-index:1;display:inline-block;margin:6px 0 -6px -8px;padding:8px;font-size:12px;font-weight:800;color:var(--purple)}
+        .store-directions:hover{text-decoration:underline}
         .store-empty{color:var(--muted);font-size:14px;margin:0}
         @media(max-width:1050px){.storegrid-modern{grid-template-columns:repeat(2,1fr)}}
         @media(max-width:760px){
             .storegrid-modern{grid-template-columns:1fr 1fr;gap:11px}
-            .store-modern>a>img{height:130px}
+            .store-modern>img{height:130px}
             .store-modern-body{padding:12px}
             .store-modern h3{font-size:18px}
             .store-modern p{font-size:11px;min-height:55px}
@@ -59,29 +64,29 @@
             <div class="storegrid storegrid-modern">
                 @foreach ($storeCards as $card)
                     <article class="store-modern">
-                        <a href="{{ $card['url'] }}">
-                            <img src="{{ $card['photo'] }}" alt="{{ $card['name'] }}" loading="lazy">
-                            <div class="store-modern-body">
-                                <div class="store-label">
-                                    <span>{{ \Illuminate\Support\Str::upper($card['vertical']) }}</span>
-                                    @if ($card['isOpen'])
-                                        <span class="store-open">&#9673; Open now</span>
-                                    @else
-                                        <span class="store-shut">&#9673; Closed</span>
-                                    @endif
-                                </div>
-                                <h3>{{ $card['name'] }}</h3>
-                                @if ($card['rating'])
-                                    <p class="store-rating"><span>&#9733;</span> {{ $card['rating'] }}</p>
+                        {{-- The name's link covers the whole card; the directions link lies above it. --}}
+                        <img src="{{ $card['photo'] }}" alt="{{ $card['name'] }}" loading="lazy">
+                        <div class="store-modern-body">
+                            <div class="store-label">
+                                <span>{{ \Illuminate\Support\Str::upper($card['vertical']) }}</span>
+                                @if ($card['isOpen'])
+                                    <span class="store-open">&#9673; Open now</span>
                                 @else
-                                    <p>{{ $card['vertical'] }} store on {{ \App\Support\BusinessName::current() }}.</p>
+                                    <span class="store-shut">&#9673; Closed</span>
                                 @endif
-                                <div class="store-bottom">
-                                    <small>&#9673; {{ $card['city'] }}</small>
-                                    <span>Visit store &#8599;</span>
-                                </div>
                             </div>
-                        </a>
+                            <h3><a class="store-link" href="{{ $card['url'] }}">{{ $card['name'] }}</a></h3>
+                            @if ($card['rating'])
+                                <p class="store-rating"><span>&#9733;</span> {{ $card['rating'] }}</p>
+                            @else
+                                <p>{{ $card['vertical'] }} store on {{ \App\Support\BusinessName::current() }}.</p>
+                            @endif
+                            <div class="store-bottom">
+                                <small>&#9673; {{ $card['city'] }}</small>
+                                <span>Visit store &#8599;</span>
+                            </div>
+                            <x-shop.directions class="store-directions" :url="$card['directionsUrl']" :name="$card['name']" />
+                        </div>
                     </article>
                 @endforeach
             </div>

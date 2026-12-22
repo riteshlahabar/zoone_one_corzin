@@ -41,14 +41,11 @@
     <div class="sidepanel">
         <h3>Visit this store</h3>
         <div class="address">
-            {{ $store->address_line }}, {{ $store->city }}, {{ $store->state }} {{ $store->pincode }}
+            {{ \App\Support\StoreAddress::line($store) }}
         </div>
         <div class="mapbox" aria-hidden="true">&#8982; Store location</div>
         <div class="side-cta">
-            <a class="btn primary" target="_blank" rel="noopener noreferrer"
-                href="https://www.google.com/maps/search/?api=1&amp;query={{ urlencode($store->mapQuery()) }}">
-                Get directions &#8599;
-            </a>
+            <x-shop.directions class="btn primary" :url="$store->directionsUrl()" :name="$store->store_name" />
         </div>
     </div>
 

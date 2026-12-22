@@ -26,7 +26,7 @@
             @endif
         </div>
         <div class="place-actions">
-            <a class="directions" target="_blank" rel="noopener noreferrer" href="{{ $entry->directionsUrl }}">Directions &#8599;</a>
+            <x-shop.directions class="directions" :url="$entry->directionsUrl" :name="$entry->name" />
             <a href="{{ \Modules\Customer\Place\Support\PlacePins::url($entry) }}" wire:navigate>View details</a>
         </div>
     </div>

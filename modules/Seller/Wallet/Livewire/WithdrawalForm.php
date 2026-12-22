@@ -15,6 +15,7 @@ use App\Support\Wallet\WalletSummary;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
@@ -25,6 +26,8 @@ use Modules\Seller\Shell\CurrentStore;
 #[Layout('cuba.layouts.master')]
 final class WithdrawalForm extends ResourceForm
 {
+    use StaysOnItsStore;
+
     public function mount(): void
     {
         $this->form = $this->blankForm();

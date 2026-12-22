@@ -8,7 +8,11 @@
     <div class="info"><span class="ico">&#9638;</span><div><strong>DATE &amp; TIME</strong>
         <small>{{ $start->format('l') }}, {{ \App\Support\IstDate::date($start) }}<br>{{ \App\Support\IstDate::time($start) }} &ndash; {{ \App\Support\IstDate::time($end) }} (at most)</small></div></div>
     <div class="info"><span class="ico">&#8982;</span><div><strong>{{ $atCustomer ? 'SERVICE ADDRESS' : 'PROVIDER ADDRESS' }}</strong>
-        <small>{{ $atCustomer ? $booking->address_text : $booking->seller?->address_line.', '.$booking->seller?->city.' '.$booking->seller?->pincode }}</small></div></div>
+        <small>{{ $atCustomer ? $booking->address_text : \App\Support\StoreAddress::line($booking->seller) }}</small>
+        @if ($booking->location === \App\Enums\ServiceLocation::AtProvider && $booking->seller)
+            <x-shop.directions class="info-directions" :url="$booking->seller->directionsUrl()" :name="$booking->seller->store_name" />
+        @endif
+    </div></div>
     <div class="info"><span class="ico">&#8962;</span><div><strong>SERVICE</strong>
         <small>{{ $booking->service_name }}<br>{{ $booking->package_name }} &middot; {{ $booking->location->label() }}</small></div></div>
     <div class="info"><span class="ico">&#9742;</span><div><strong>CONTACT NUMBER</strong>

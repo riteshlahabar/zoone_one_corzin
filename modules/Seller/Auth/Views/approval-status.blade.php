@@ -41,7 +41,7 @@
                         @if ($storeCount > 0)
                             <a class="btn btn-outline-primary" href="{{ route('seller.stores.index') }}">All stores</a>
                         @endif
-                        <a class="btn btn-outline-primary" href="{{ route('seller.account') }}">Profile</a>
+                        <a class="btn btn-outline-primary" href="{{ route('seller.account') }}">Change password</a>
                         <form method="POST" action="{{ route('seller.logout') }}" class="ms-sm-auto">
                             @csrf
                             <button type="submit" class="btn btn-light">Log out</button>
@@ -49,6 +49,10 @@
                     </div>
                 </div>
             </div>
+
+            @if ($editsDetails)
+                <livewire:seller.account.own-details />
+            @endif
         </div>
 
         <div class="col-xl-5">

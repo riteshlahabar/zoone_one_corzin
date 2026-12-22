@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Actions\Seller\Data;
 
+use App\Enums\DeliveryType;
+
 /**
- * The identity and address fields a seller may change about its own store.
+ * The identity, address, map location and fulfilment a seller may change about
+ * its own store.
  *
  * Deliberately absent: slug (public URLs would break), category_id and
  * status (admin decisions). A seller cannot promote itself by posting a field.
+ *
+ * A null delivery type means the store was not asked, and keeps its own.
  */
 final readonly class StoreProfileData
 {
@@ -25,6 +30,10 @@ final readonly class StoreProfileData
         public ?string $returnPolicy = null,
         public ?string $addressLine2 = null,
         public ?string $landmark = null,
+        public ?string $district = null,
+        public ?string $lat = null,
+        public ?string $lng = null,
+        public ?DeliveryType $deliveryType = null,
     ) {}
 
     /** @param  array<string, mixed>  $input */
@@ -43,10 +52,14 @@ final readonly class StoreProfileData
             returnPolicy: self::nullIfBlank($input['return_policy'] ?? null),
             addressLine2: self::nullIfBlank($input['address_line_2'] ?? null),
             landmark: self::nullIfBlank($input['landmark'] ?? null),
+            district: self::nullIfBlank($input['district'] ?? null),
+            lat: self::nullIfBlank($input['lat'] ?? null),
+            lng: self::nullIfBlank($input['lng'] ?? null),
+            deliveryType: DeliveryType::fromToggles((bool) ($input['offers_delivery'] ?? false), (bool) ($input['offers_pickup'] ?? false)),
         );
     }
 
-    /** @return array<string, mixed> */
+    /** Everything but the map location, which UpdateStoreProfileAction decides. @return array<string, mixed> */
     public function toAttributes(): array
     {
         return [
@@ -57,10 +70,12 @@ final readonly class StoreProfileData
             'address_line' => $this->addressLine,
             'address_line_2' => $this->addressLine2,
             'landmark' => $this->landmark,
+            'district' => $this->district,
             'city' => $this->city,
             'state' => $this->state,
             'pincode' => $this->pincode,
             'return_policy' => $this->returnPolicy,
+            ...($this->deliveryType === null ? [] : ['delivery_type' => $this->deliveryType->value]),
         ];
     }
 

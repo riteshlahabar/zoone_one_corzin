@@ -21,6 +21,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
@@ -31,7 +32,7 @@ use Modules\Seller\Shell\CurrentStore;
 #[Layout('cuba.layouts.master')]
 final class CouponForm extends ResourceForm
 {
-    use HandlesCouponImage;
+    use HandlesCouponImage, StaysOnItsStore;
 
     #[Locked]
     public ?int $couponId = null;

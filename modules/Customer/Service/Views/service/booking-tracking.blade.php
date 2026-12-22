@@ -67,7 +67,11 @@
                 <div class="info"><span class="ico">&#9638;</span><div><strong>DATE &amp; TIME</strong>
                     <small>{{ $start->format('l') }}, {{ \App\Support\IstDate::date($start) }}<br>{{ \App\Support\IstDate::time($start) }} &ndash; {{ \App\Support\IstDate::time($booking->ends_at) }} (at most)</small></div></div>
                 <div class="info"><span class="ico">&#8982;</span><div><strong>{{ $booking->location === \App\Enums\ServiceLocation::AtCustomer ? 'SERVICE ADDRESS' : 'PROVIDER ADDRESS' }}</strong>
-                    <small>{{ $booking->location === \App\Enums\ServiceLocation::AtCustomer ? $booking->address_text : $booking->seller?->address_line.', '.$booking->seller?->city }}</small></div></div>
+                    <small>{{ $booking->location === \App\Enums\ServiceLocation::AtCustomer ? $booking->address_text : \App\Support\StoreAddress::line($booking->seller) }}</small>
+                    @if ($booking->location === \App\Enums\ServiceLocation::AtProvider && $booking->seller)
+                        <x-shop.directions class="info-directions" :url="$booking->seller->directionsUrl()" :name="$booking->seller->store_name" />
+                    @endif
+                </div></div>
             </div>
         </section>
         <aside>

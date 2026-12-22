@@ -8,11 +8,12 @@ use App\Actions\Pincode\AddSellerPincodeAction;
 use App\Actions\Seller\Data\StoreProfileData;
 use App\Models\PincodeCentroid;
 use App\Models\Seller;
-use App\Repositories\Contracts\PincodeRepositoryContract;
+use App\Support\ShopPin;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A seller editing its own store identity and address.
+ * A seller editing its own store: identity, address, place on the map and how
+ * customers get their order.
  *
  * Narrower than UpdateSellerZoneAction on purpose: that one is the admin
  * changing serviceability, this one is the shop correcting its own details.
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 final class UpdateStoreProfileAction
 {
     public function __construct(
-        private readonly PincodeRepositoryContract $pincodes,
+        private readonly ShopPin $pin,
         private readonly AddSellerPincodeAction $addPincode,
     ) {}
 
@@ -29,7 +30,7 @@ final class UpdateStoreProfileAction
         return DB::transaction(function () use ($seller, $data): Seller {
             $place = $this->addPincode->handle($data->pincode, $data->city, $data->state);
 
-            $seller->update([...$data->toAttributes(), ...$this->locationAt($seller, $place)]);
+            $seller->update([...$data->toAttributes(), ...$this->location($seller, $data, $place)]);
             // The GSTIN is the seller account's, shared by every store of it.
             $seller->account()->firstOrFail()->update(['gstin' => $data->gstin]);
 
@@ -38,26 +39,23 @@ final class UpdateStoreProfileAction
     }
 
     /**
-     * The map location follows the pincode, unless the seller set its own pin
-     * on the Delivery zone screen: that one is kept.
+     * A pin the form moved wins. One it left alone follows a new pincode,
+     * unless it is the shop's own: that one stays. Otherwise nothing is
+     * written, so an unchanged form never touches the position.
      *
-     * @return array{lat?: ?float, lng?: ?float}
+     * @return array{lat?: float|string|null, lng?: float|string|null}
      */
-    private function locationAt(Seller $seller, PincodeCentroid $place): array
+    private function location(Seller $seller, StoreProfileData $data, PincodeCentroid $place): array
     {
-        if ($seller->hasLocation() && ((string) $seller->pincode === (string) $place->pincode || $this->hasOwnPin($seller))) {
+        if ($data->lat !== null && $data->lng !== null
+            && (! $seller->hasLocation() || ! ShopPin::samePlace($data->lat, $data->lng, $seller->lat, $seller->lng))) {
+            return ['lat' => $data->lat, 'lng' => $data->lng];
+        }
+
+        if ($seller->hasLocation() && ((string) $seller->pincode === (string) $place->pincode || $this->pin->isOwn($seller))) {
             return [];
         }
 
         return ['lat' => $place->lat, 'lng' => $place->lng];
-    }
-
-    private function hasOwnPin(Seller $seller): bool
-    {
-        $old = $this->pincodes->located((string) $seller->pincode);
-
-        return $old === null
-            || abs((float) $seller->lat - (float) $old->lat) > 0.000001
-            || abs((float) $seller->lng - (float) $old->lng) > 0.000001;
     }
 }

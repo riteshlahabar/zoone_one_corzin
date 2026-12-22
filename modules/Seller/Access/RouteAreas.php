@@ -34,7 +34,7 @@ final class RouteAreas
 
         'seller.logout' => self::EVERYONE,
         'seller.dashboard' => self::EVERYONE,
-        // Own password; UpdateAccountDetailsAction keeps a staff user's name, email and mobile.
+        // Change password: the login's own, and nothing else on the page.
         'seller.account' => self::EVERYONE,
         'seller.no-access' => self::EVERYONE,
         // The store switcher. It lists only the shops the user may open.

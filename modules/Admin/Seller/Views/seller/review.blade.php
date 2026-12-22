@@ -33,6 +33,7 @@
         'Area / locality' => $seller->address_line_2 ?: '—',
         'City / village' => $seller->city,
         'Landmark' => $seller->landmark ?: '—',
+        'District' => $seller->district ?: '—',
         'State' => $seller->state,
         'Pincode' => $seller->pincode,
         'Coordinates' => $seller->hasLocation() ? $seller->lat . ', ' . $seller->lng : 'No map location yet',

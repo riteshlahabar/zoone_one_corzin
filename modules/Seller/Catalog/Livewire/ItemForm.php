@@ -27,6 +27,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\PicksSubcategory;
 use Modules\Seller\Catalog\Livewire\Concerns\SavesOwnProduct;
 use Modules\Seller\Catalog\Livewire\Concerns\ShowsWaitingChange;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesItemForm;
+use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\Concerns\UsesStoreWords;
 
 /**
@@ -51,7 +52,7 @@ final class ItemForm extends ResourceForm
         uploadLimits as private itemPhotoLimits;
     }
     use LoadsOwnCatalogItem, PicksSellingUnit, PicksSubcategory, SavesOwnProduct, SavesPicturesWithRecord;
-    use ShowsWaitingChange, UsesStoreWords, ValidatesItemForm;
+    use ShowsWaitingChange, StaysOnItsStore, UsesStoreWords, ValidatesItemForm;
 
     #[Locked]
     public ?int $itemId = null;

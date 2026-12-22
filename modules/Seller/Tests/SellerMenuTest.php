@@ -37,14 +37,14 @@ final class SellerMenuTest extends TestCase
             'seller.dashboard', 'seller.order.incoming', 'seller.order.active',
             'seller.order.completed', 'seller.item.index', 'seller.item.create',
             'seller.item.stock', 'seller.store.profile', 'seller.store.timings',
-            'seller.store.zone', 'seller.payout.index', 'seller.payout.statements',
+            'seller.payout.index', 'seller.payout.statements',
             'seller.kyc', 'seller.account',
         ]);
 
         $labels = $this->labels($this->menu->for($this->seller(SellerStatus::Approved), mayTrade: true));
 
         $this->assertSame(
-            ['Store Management', 'Dashboard', 'Orders', 'Catalog', 'My store', 'Reviews', 'Marketing', 'Earnings', 'Wallet', 'Subscription', 'Shop QR Code', 'Staff', 'KYC documents', 'Profile', 'Support'],
+            ['Store Management', 'Dashboard', 'Orders', 'Catalog', 'My store', 'Reviews', 'Marketing', 'Earnings', 'Wallet', 'Subscription', 'Shop QR Code', 'Staff', 'KYC documents', 'Change password', 'Support'],
             $labels,
         );
     }
@@ -82,7 +82,7 @@ final class SellerMenuTest extends TestCase
 
         $labels = $this->labels($this->menu->for($this->seller(SellerStatus::Pending), mayTrade: false));
 
-        $this->assertSame(['Store Management', 'Account status', 'KYC documents', 'Profile', 'Support'], $labels);
+        $this->assertSame(['Store Management', 'Account status', 'KYC documents', 'Change password', 'Support'], $labels);
         $this->assertNotContains('Orders', $labels);
     }
 
@@ -115,7 +115,7 @@ final class SellerMenuTest extends TestCase
         $menu = $this->menu->for($this->seller(SellerStatus::Approved), mayTrade: true);
 
         $this->assertSame(
-            ['Store Management', 'Dashboard', 'Orders', 'Catalog', 'My store', 'Reviews', 'Marketing', 'Earnings', 'Wallet', 'Subscription', 'Shop QR Code', 'Staff', 'KYC documents', 'Profile', 'Support'],
+            ['Store Management', 'Dashboard', 'Orders', 'Catalog', 'My store', 'Reviews', 'Marketing', 'Earnings', 'Wallet', 'Subscription', 'Shop QR Code', 'Staff', 'KYC documents', 'Change password', 'Support'],
             $this->labels($menu),
         );
         $this->assertSame(['Store Management', 'Store: ', 'Selling', 'Shop', 'Account'], $this->headings($menu));
@@ -136,14 +136,14 @@ final class SellerMenuTest extends TestCase
             'seller.dashboard', 'seller.order.incoming', 'seller.order.active',
             'seller.order.completed', 'seller.item.index', 'seller.item.create',
             'seller.item.stock', 'seller.store.profile', 'seller.store.timings',
-            'seller.store.zone', 'seller.payout.index', 'seller.payout.statements',
+            'seller.payout.index', 'seller.payout.statements',
             'seller.account',
         ]);
 
         $menu = $this->menu->for($this->seller(SellerStatus::Approved), mayTrade: true);
 
         $this->assertNotContains('KYC documents', $this->labels($menu));
-        $this->assertContains('Profile', $this->labels($menu));
+        $this->assertContains('Change password', $this->labels($menu));
         $this->assertContains('Account', $this->headings($menu));
     }
 

@@ -25,7 +25,7 @@
                             'Categories' => implode(', ', $categories),
                             'Phone' => $store->phone,
                             'Email' => $store->email,
-                            'Address' => trim(implode(', ', array_filter([$store->address_line, $store->address_line_2, $store->landmark, $store->city, $store->state.' '.$store->pincode]))),
+                            'Address' => \App\Support\StoreAddress::line($store),
                             'Total items' => (string) $listings,
                             'Commission' => $commission,
                             'Revenue model' => $revenueModel,

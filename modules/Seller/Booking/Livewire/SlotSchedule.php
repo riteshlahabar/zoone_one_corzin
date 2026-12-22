@@ -17,6 +17,7 @@ use App\Support\IstDate;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
@@ -29,6 +30,7 @@ final class SlotSchedule extends Component
     use Concerns\AddsDaySlot;
     use Concerns\ManagesDaySlots;
     use Concerns\PicksSlotDates;
+    use StaysOnItsStore;
 
     /** @var array<string, mixed> the create form; read through SlotPlan */
     public array $form = [];
