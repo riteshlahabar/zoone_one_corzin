@@ -12,6 +12,10 @@
         @else
             <img loading="lazy" src="{{ $card['photo'] }}" alt="{{ $card['name'] }}">
         @endif
+        {{-- Products only: a service is booked, not saved for later. --}}
+        @unless ($card['service'])
+            @include('customer::engagement.card-heart', ['itemId' => $card['id']])
+        @endunless
     </div>
     <div class="product-info">
         <div class="vendor">{{ $card['store'] }} &middot; {{ $card['category'] }}</div>

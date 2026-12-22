@@ -7,6 +7,7 @@ use Modules\Customer\Http\Controllers\BrandLogoController;
 use Modules\Customer\Http\Controllers\LogoutController;
 use Modules\Customer\Http\Controllers\OrderInvoiceController;
 use Modules\Customer\Http\Controllers\StoreShopPhotoController;
+use Modules\Customer\Http\Controllers\WishlistHeartController;
 
 /*
  * The customer storefront. Mounted at the site root and named customer.* by
@@ -103,6 +104,13 @@ Route::get('brand/favicon', [BrandLogoController::class, 'favicon'])->name('bran
 Route::get('favicon.ico', [BrandLogoController::class, 'rootFavicon'])->name('brand.root-favicon');
 // A store with no cover shows its KYC shop photograph (see StoreShopPhotoController).
 Route::get('stores/{id}/photo', StoreShopPhotoController::class)->whereNumber('id')->name('store.photo');
+/*
+ * The heart on every product card. Public so a guest's tap can send them to
+ * sign in; the controller saves only for the signed-in customer and re-loads
+ * the item through findForItemPage(). CSRF from `web`, plus a rate limit.
+ */
+Route::post('wishlist/items/{id}', WishlistHeartController::class)
+    ->whereNumber('id')->middleware('throttle:60,1')->name('wishlist.heart');
 
 /*
  * Sign in and register are one screen, as the design has them. `guest` keeps

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
+use Modules\Customer\Engagement\Support\CardHearts;
 use Modules\Customer\Home\Composers\HeroBannerComposer;
 use Modules\Customer\Http\Middleware\EnsureCustomer;
 use Modules\Customer\Http\Middleware\ShowMaintenancePage;
@@ -121,6 +122,12 @@ final class CustomerServiceProvider extends ServiceProvider
         'customer.service.manage-booking' => 'Modules\Customer\Service\Livewire\ManageBooking',
         'customer.service.my-bookings' => 'Modules\Customer\Service\Livewire\MyBookings',
     ];
+
+    public function register(): void
+    {
+        // One wishlist read per request for every product-card heart on the page.
+        $this->app->scoped(CardHearts::class);
+    }
 
     public function boot(Router $router): void
     {

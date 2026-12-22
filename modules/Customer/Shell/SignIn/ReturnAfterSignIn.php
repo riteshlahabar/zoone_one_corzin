@@ -30,6 +30,7 @@ final class ReturnAfterSignIn
         private readonly Session $session,
         private readonly Request $request,
         private readonly PendingPurchase $purchases,
+        private readonly PendingWishlistSave $saves,
     ) {}
 
     /** Call just before sending a guest to sign in. */
@@ -76,6 +77,7 @@ final class ReturnAfterSignIn
     private function store(?string $url, ?string $from = null, ?int $sentAt = null): void
     {
         $this->purchases->forget();
+        $this->saves->forget();
         $this->session->put(self::KEY, ['url' => $url, 'from' => $from, 'sent_at' => $sentAt]);
     }
 
