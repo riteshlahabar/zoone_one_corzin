@@ -115,7 +115,7 @@
                     @if ($shelf->isEmpty())
                         <div class="shelfempty">
                             <b>Nothing on sale here just now</b>
-                            This store has no published items in stock at the moment.
+                            This store has no published {{ \Illuminate\Support\Str::lower(\Illuminate\Support\Str::plural($listingNoun)) }}{{ $takesOrders ? ' in stock' : '' }} at the moment.
                         </div>
                     @else
                         <div class="products">

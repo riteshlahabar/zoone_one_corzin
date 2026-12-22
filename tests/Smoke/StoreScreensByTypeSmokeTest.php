@@ -98,7 +98,9 @@ final class StoreScreensByTypeSmokeTest extends TestCase
 
         $this->get(route('customer.store', ['id' => $this->store->id]))->assertOk()
             ->assertSeeHtml('<span>Services</span>')->assertSeeHtml("wire:click=\"showTab('products')\">Services</button>")
-            ->assertDontSeeText(['Prep time', 'Minimum order']);
+            ->assertDontSeeText(['Prep time', 'Minimum order', 'published items'])
+            // The empty shelf names services, and a service has no stock.
+            ->assertSeeText('This store has no published services at the moment.');
     }
 
     public function test_wallet_money_in_is_called_an_earning(): void
