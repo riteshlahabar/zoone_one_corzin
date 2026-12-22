@@ -25,16 +25,17 @@
 
     <title>{{ isset($title) ? $title.' | '.\App\Support\BusinessName::current() : \App\Support\BusinessName::current().' — Discover Offers. Shop Smart.' }}</title>
 
-    {{-- The two display faces the design uses, nothing more. --}}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
+    {{-- The two faces the design uses, served from this site (fonts.css). The
+         latin files are asked for at once: the first text of every page needs
+         them. Same address as in fonts.css, so each is downloaded once. --}}
+    <link rel="preload" href="{{ asset('assets/customer/fonts/dm-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ asset('assets/customer/fonts/manrope-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
 
-    {{-- Tokens first, chrome second. Nothing else is global.
+    {{-- Fonts and tokens first, chrome second. Nothing else is global.
          ?v= is the file's mtime: the host caches assets for 7 days, so a
          deploy must change the URL or browsers keep the old CSS/JS. --}}
     @php($versioned = fn (string $path) => asset($path).'?v='.(@filemtime(public_path($path)) ?: '0'))
+    <link rel="stylesheet" href="{{ $versioned('assets/customer/fonts.css') }}">
     <link rel="stylesheet" href="{{ $versioned('assets/customer/tokens.css') }}">
     <link rel="stylesheet" href="{{ $versioned('assets/customer/chrome.css') }}">
     <link rel="stylesheet" href="{{ $versioned('assets/css/zooneone-viewer.css') }}">
