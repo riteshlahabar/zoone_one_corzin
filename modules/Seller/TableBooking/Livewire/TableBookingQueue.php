@@ -10,7 +10,9 @@ use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
+use App\Models\TableBooking;
 use App\Repositories\Contracts\TableBookingRepositoryContract;
+use App\TableBooking\TableBookingBill;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
@@ -50,11 +52,12 @@ final class TableBookingQueue extends DataTable
                 Column::dateTime('starts_at', 'Date and time')->sortable(),
                 Column::number('guests', 'Guests')->sortable(),
                 Column::text('table_label', 'Table'),
+                Column::text('total_paise', 'Payment')->wordedBy(fn (TableBooking $b): string => TableBookingBill::of($b)->listLine())->clamp(),
                 Column::text('note', 'Note')->clamp(),
                 Column::badge('current_status', 'Status'),
             ])
             ->filters([
-                Filter::select('status', 'Status', [TableBookingRepositoryContract::OPEN => 'Not over yet'] + TableBookingStatus::options())->custom(),
+                Filter::select('status', 'Status', [TableBookingRepositoryContract::OPEN => 'Not over yet'] + $this->statusOptions())->custom(),
                 Filter::dateRange('starts_at', 'Date'),
             ])
             ->rowActions([RowAction::view('Open')])
@@ -63,6 +66,12 @@ final class TableBookingQueue extends DataTable
             ->searchPlaceholder('Booking, guest or phone…')
             ->emptyMessage('No table bookings here yet.')
             ->exportAs('table-bookings');
+    }
+
+    /** @return array<string, string> a booking not paid yet is never the restaurant's, so it is no choice here */
+    private function statusOptions(): array
+    {
+        return array_diff_key(TableBookingStatus::options(), [TableBookingStatus::PendingPayment->value => true]);
     }
 
     protected function applyCustomFilter(Builder $query, string $key, mixed $value): void

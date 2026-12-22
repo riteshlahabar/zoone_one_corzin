@@ -7,6 +7,7 @@ namespace Modules\Customer\TableBooking\Livewire;
 use App\Actions\TableBooking\Data\PlaceTableBookingData;
 use App\Actions\TableBooking\PlaceTableBookingAction;
 use App\Actions\TableBooking\SaveDiningTableAction;
+use App\Enums\TableBookingStatus;
 use App\Exceptions\TableBookingRefusedException;
 use App\Models\Seller;
 use App\Support\IstDate;
@@ -18,14 +19,17 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * `/stores/{id}/table` — book a table at a restaurant. The `customer` gate
- * sends a guest to sign in and back here. The store is looked up through
- * TableBookingDoor on every request: one that is not listed, not a restaurant
- * or not taking table bookings is a 404.
+ * `/stores/{id}/table` — book a table at a restaurant, table only or with
+ * food ordered now. `?food=cart` (the basket's "Book a table") starts with
+ * food and this store's ticked basket dishes. The `customer` gate sends a
+ * guest to sign in and back here. The store is looked up through
+ * TableBookingDoor on every request: one that is not listed, not a
+ * restaurant or not taking table bookings is a 404.
  */
 #[Layout('customer::layouts.app')]
 final class BookTable extends Component
 {
+    use Concerns\OrdersFood;
     use Concerns\PicksATime;
 
     #[Locked]
@@ -46,6 +50,10 @@ final class BookTable extends Component
         $this->date = IstDate::today()->format('Y-m-d');
         $this->contactName = (string) Auth::user()?->name;
         $this->contactPhone = (string) Auth::user()?->phone;
+
+        if (request()->query('food') === 'cart') {
+            $this->fillFromCart($id);
+        }
     }
 
     public function updatedGuests(): void
@@ -57,12 +65,13 @@ final class BookTable extends Component
     public function book(PlaceTableBookingAction $place): void
     {
         $this->validateAndFocus([
+            ...$this->foodRules(),
             'guests' => ['bail', 'required', 'integer', 'between:1,'.SaveDiningTableAction::MAX_SEATS],
             ...$this->timeRules(),
             'contactName' => ['required', 'string', 'max:80'],
             'contactPhone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/D'],
             'note' => ['nullable', 'string', 'max:300'],
-        ], $this->timeMessages() + [
+        ], $this->foodMessages() + $this->timeMessages() + [
             'guests.required' => 'Enter the number of guests.',
             'guests.integer' => 'Enter the number of guests as a whole number.',
             'guests.between' => 'Enter between 1 and '.SaveDiningTableAction::MAX_SEATS.' guests.',
@@ -77,9 +86,16 @@ final class BookTable extends Component
             $booking = $place->handle(new PlaceTableBookingData(
                 (int) Auth::id(), $this->storeId, $this->startsAt(), (int) $this->guests,
                 $this->contactName, $this->contactPhone, $this->note,
+                $this->withFood(), $this->withFood() ? $this->plates : [], $this->cartItemIds,
             ));
         } catch (TableBookingRefusedException $e) {
             $this->showRefusal($e);
+
+            return;
+        }
+
+        if ($booking->status === TableBookingStatus::PendingPayment) {
+            $this->redirectRoute('customer.pay', ['reference' => $booking->reference], navigate: false);
 
             return;
         }
@@ -92,11 +108,13 @@ final class BookTable extends Component
     {
         $store = $this->store();
         $guests = filter_var($this->guests, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => SaveDiningTableAction::MAX_SEATS]]);
+        $availability = $guests === false ? null : $this->availability($this->storeId, $guests);
 
         return view('customer::table-booking.book', [
             'store' => $store,
-            'availability' => $guests === false ? null : $this->availability($this->storeId, $guests),
+            'availability' => $availability,
             'maxGuests' => SaveDiningTableAction::MAX_SEATS,
+            ...$this->foodView($this->withFood() ? $this->menu() : collect(), $availability),
             ...$this->dateLimits(),
         ])->title('Book a table · '.$store->store_name);
     }

@@ -73,6 +73,9 @@
         <div class="profile-actions">
             @if ($takesTables)
                 <a class="btn primary" href="{{ route('customer.table.book', ['id' => $store->id]) }}" wire:navigate>Book a Table</a>
+                @if ($tableWithBasket)
+                    <a class="btn" href="{{ route('customer.table.book', ['id' => $store->id, 'food' => 'cart']) }}" data-book-table-basket>Book a table with my basket</a>
+                @endif
             @endif
             {{-- Lane B: favourite this store. Nested so this page owns nothing about favourites. --}}
             <livewire:customer.engagement.favourite-store-button :seller-id="$store->id" :key="'favourite-'.$store->id" />

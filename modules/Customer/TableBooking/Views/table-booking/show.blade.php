@@ -3,7 +3,7 @@
     use App\Enums\TableBookingStatus;
     use App\Support\IstDate;
 @endphp
-<main id="tableBooking" class="wrap" @if ($booking->current_status === TableBookingStatus::Requested) wire:poll.15s @endif>
+<main id="tableBooking" class="wrap" @if (in_array($booking->current_status, [TableBookingStatus::PendingPayment, TableBookingStatus::Requested], true)) wire:poll.15s @endif>
     <div class="breadcrumb">
         <a href="{{ route('customer.home') }}" wire:navigate>Home</a> &nbsp;&rsaquo;&nbsp;
         <a href="{{ route('customer.bookings') }}" wire:navigate>My Bookings</a> &nbsp;&rsaquo;&nbsp;
@@ -38,6 +38,8 @@
                     </div>
                 @endif
             </section>
+
+            @include('customer::table-booking.paid')
 
             @if ($changing && $canChange)
                 <form class="panel" wire:submit="changeTime" novalidate>

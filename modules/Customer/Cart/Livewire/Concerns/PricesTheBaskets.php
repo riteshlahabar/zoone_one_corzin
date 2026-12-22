@@ -15,6 +15,7 @@ use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\CouponRepositoryContract;
 use App\Support\IstDate;
 use App\Support\Money;
+use App\TableBooking\TableBookingDoor;
 
 /**
  * The read side of the basket screen.
@@ -40,7 +41,7 @@ trait PricesTheBaskets
      * resolved here rather than in the view so the template asks a question
      * instead of making a decision; PlaceOrderAction still has the last word.
      *
-     * @return list<array{cart: Cart, priced: PricedCart, ready: bool}>
+     * @return list<array{cart: Cart, priced: PricedCart, ready: bool, takesTables: bool}>
      */
     private function baskets(): array
     {
@@ -60,6 +61,8 @@ trait PricesTheBaskets
                     // Nothing ticked: the store's coupon waits for a later order.
                     'coupon' => $priced->isEmpty() ? null : $coupons->quote($cart, $priced),
                     'offers' => $offers->liveForSeller((int) $cart->seller_id, IstDate::now(), CouponAppliesTo::Products),
+                    // A restaurant taking bookings: its dishes can be ordered with a table.
+                    'takesTables' => app(TableBookingDoor::class)->isOpenAt($cart->seller),
                 ];
             })
             ->values()

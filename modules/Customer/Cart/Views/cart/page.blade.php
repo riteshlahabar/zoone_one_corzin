@@ -48,6 +48,7 @@
                         'ready' => $basket['ready'],
                         'coupon' => $basket['coupon'],
                         'offers' => $basket['offers'],
+                        'takesTables' => $basket['takesTables'],
                     ])
                 @endforeach
             </section>

@@ -1,4 +1,4 @@
-{{-- Requirements 7.1, 7.3: one online payment for a checkout or a booking. --}}
+{{-- Requirements 7.1, 7.3: one online payment for a checkout, a booking or a table booking. --}}
 @php
     use App\Support\IstDate;
 @endphp
@@ -12,7 +12,9 @@
             <div class="kicker">Payment</div>
             <h1>{{ $pending ? 'Complete your payment' : 'Payment' }}</h1>
             <p class="sub">
-                @if ($booking)
+                @if ($table)
+                    Table booking {{ $table->reference }} · {{ $table->seller->store_name }}
+                @elseif ($booking)
                     Booking {{ $booking->reference }} · {{ $booking->service_name }}
                 @else
                     {{ $orders->count() }} {{ Str::plural('store order', $orders->count()) }}, one payment.
@@ -27,8 +29,10 @@
         <div class="layout">
             <div>
                 <div class="panel ckcard">
-                    <h2>{{ $booking ? 'Booking' : 'Orders in this payment' }}</h2>
-                    @if ($booking)
+                    <h2>{{ $booking || $table ? 'Booking' : 'Orders in this payment' }}</h2>
+                    @if ($table)
+                        @include('customer::checkout.pay-table')
+                    @elseif ($booking)
                         <div class="sumline"><span>{{ $booking->service_name }} — {{ $booking->package_name }}</span><strong>{{ $total->format() }}</strong></div>
                         <div class="sumline"><span>Status</span><strong>{{ $booking->status->label() }}</strong></div>
                     @else
@@ -54,7 +58,7 @@
                         @endif
                     @else
                         <p class="sub" data-pay-closed>Nothing is waiting for payment here.</p>
-                        <a class="btn primary" href="{{ $booking ? route('customer.booking', ['id' => $booking->id]) : route('customer.orders') }}">View {{ $booking ? 'booking' : 'orders' }}</a>
+                        <a class="btn primary" href="{{ $table ? route('customer.table.show', ['id' => $table->id]) : ($booking ? route('customer.booking', ['id' => $booking->id]) : route('customer.orders')) }}">View {{ $booking || $table ? 'booking' : 'orders' }}</a>
                     @endif
                 </div>
             </aside>
