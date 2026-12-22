@@ -11,6 +11,7 @@ use Livewire\Component;
 use Modules\Seller\Access\PanelGate;
 use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\CurrentStore;
+use Modules\Seller\Shell\StoreWords;
 
 /**
  * The shutter — the one control a seller touches many times a day, so it is
@@ -42,6 +43,7 @@ final class StoreShutter extends Component
             // The switch shows the shutter; the badge shows the whole truth,
             // which also takes the trading window and the status into account.
             'isOpenNow' => $store->isOpenNow(),
+            'orders' => StoreWords::for($store)->orders,
         ]);
     }
 

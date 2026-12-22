@@ -96,7 +96,8 @@ final class SellerMenu
                 'active' => 'seller.payout.*',
                 'children' => [
                     ['label' => 'Summary', 'route' => 'seller.payout.index', 'active' => 'seller.payout.index'],
-                    ['label' => 'Statements', 'route' => 'seller.payout.statements', 'active' => 'seller.payout.statements'],
+                    // The statement lists orders only: a service store sees it while it has any.
+                    ...(app(StoreTrades::class)->takesOrders($seller) ? [['label' => 'Statements', 'route' => 'seller.payout.statements', 'active' => 'seller.payout.statements']] : []),
                 ],
             ],
             [

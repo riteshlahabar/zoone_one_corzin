@@ -40,8 +40,8 @@
         \App\Support\SellerItemKinds::type($seller)->areasLabel() => app(\App\Support\CoverageSummary::class)->for($seller),
         'Delivery' => $sellsServices ? 'Not needed for services' : $seller->delivery_type->label(),
         'Today\'s hours' => $seller->tradingHours()->todayLabel() . ' IST',
-        'Prep time' => $seller->prep_minutes . ' min',
-        'Minimum order' => $seller->minOrder()->format(),
+        'Prep time' => $sellsServices ? 'Not needed for services' : $seller->prep_minutes . ' min',
+        'Minimum order' => $sellsServices ? 'Not needed for services' : $seller->minOrder()->format(),
         'Last active' => $seller->last_active_at ? IstDate::dateTime($seller->last_active_at) : '—',
     ] as $label => $value)
                             <div class="col-md-4">

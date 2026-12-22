@@ -58,6 +58,7 @@ trait ManagesOwnStores
     private function storeFacts(Seller $store): array
     {
         $count = app(StoreListingCount::class);
+        $words = StoreWords::for($store);
         $rates = app(SellerRepositoryContract::class)->commissionByCategory($store);
         $categories = collect([$store->category, ...$store->extraCategories])->filter()
             ->map(fn (Category $c): string => $c->name)->unique()->values()->all();
@@ -69,7 +70,10 @@ trait ManagesOwnStores
             'required' => $count->required(),
             'remaining' => $count->remaining($store),
             'noun' => $count->noun($store),
-            'addListing' => StoreWords::for($store)->addItem,
+            'addListing' => $words->addItem,
+            // What the store page calls its listings: items, dishes or services.
+            'itemsWord' => $words->nouns(),
+            'ordersWord' => $words->orders,
             // Read-only for sellers: set by ZooneOne (requirement 13).
             // Point 77: rate and source per marketplace category.
             'commission' => $rates === [] ? 'Not set' : collect($rates)

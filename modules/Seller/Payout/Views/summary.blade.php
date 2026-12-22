@@ -1,11 +1,12 @@
 {{-- Read-only. Every figure comes from the snapshot columns on delivered
      orders and completed bookings, so this screen cannot disagree with the Completed queue. --}}
+@php($what = $orders && $bookings ? 'Delivered orders and completed bookings' : ($bookings ? 'Completed bookings' : 'Delivered orders'))
 <div class="container-fluid">
     <div class="statgrid">
         <x-panel.stat-card :label="$thisMonthLabel" :value="$thisMonth->net->format()" icon="fa-wallet"
-            tone="success" :hint="$thisMonth->countLabel()" />
+            tone="success" :hint="$thisMonth->countLabel('', $bookings)" />
         <x-panel.stat-card :label="$lastMonthLabel" :value="$lastMonth->net->format()" icon="fa-calendar-check"
-            tone="info" :hint="$lastMonth->countLabel()" />
+            tone="info" :hint="$lastMonth->countLabel('', $bookings)" />
         <x-panel.stat-card label="Lifetime earnings" :value="$lifetime->net->format()" icon="fa-sack-dollar"
             tone="primary" :hint="'on '.$lifetime->sales()->format().' of sales'" />
         <x-panel.stat-card label="ZooneOne commission" :value="$thisMonth->commission->format()" icon="fa-percent"
@@ -18,11 +19,13 @@
                 <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div>
                         <h5>Last {{ count($months) }} months</h5>
-                        <span class="f-light f-12">Delivered orders and completed bookings, by Indian calendar month</span>
+                        <span class="f-light f-12">{{ $what }}, by Indian calendar month</span>
                     </div>
-                    <a class="btn btn-primary" href="{{ route('seller.payout.statements') }}" wire:navigate>
-                        Order-by-order statement
-                    </a>
+                    @if ($orders)
+                        <a class="btn btn-primary" href="{{ route('seller.payout.statements') }}" wire:navigate>
+                            Order-by-order statement
+                        </a>
+                    @endif
                 </div>
 
                 <div class="card-body p-0">
@@ -31,8 +34,12 @@
                             <thead class="table-light">
                                 <tr>
                                     <th scope="col">Month</th>
-                                    <th scope="col" class="text-end">Orders</th>
-                                    <th scope="col" class="text-end">Bookings</th>
+                                    @if ($orders)
+                                        <th scope="col" class="text-end">Orders</th>
+                                    @endif
+                                    @if ($bookings)
+                                        <th scope="col" class="text-end">Bookings</th>
+                                    @endif
                                     <th scope="col" class="text-end">Sales</th>
                                     <th scope="col" class="text-end">Commission</th>
                                     <th scope="col" class="text-end">Your earnings</th>
@@ -42,8 +49,12 @@
                                 @foreach ($months as $month)
                                     <tr>
                                         <td>{{ $month['label'] }}</td>
-                                        <td class="text-end">{{ $month['totals']->orders }}</td>
-                                        <td class="text-end">{{ $month['totals']->bookings }}</td>
+                                        @if ($orders)
+                                            <td class="text-end">{{ $month['totals']->orders }}</td>
+                                        @endif
+                                        @if ($bookings)
+                                            <td class="text-end">{{ $month['totals']->bookings }}</td>
+                                        @endif
                                         <td class="text-end">{{ $month['totals']->sales()->format() }}</td>
                                         <td class="text-end">{{ $month['totals']->commission->format() }}</td>
                                         <td class="text-end fw-bold">{{ $month['totals']->net->format() }}</td>
@@ -56,11 +67,13 @@
 
                 <div class="card-footer f-12 f-light">
                     @if ($lifetime->isEmpty())
-                        No delivered orders or completed bookings yet, so there is nothing to settle. An order
-                        counts here the moment you mark it delivered, a booking the moment you complete it.
+                        No {{ Str::lower($what) }} yet, so there is nothing to settle.
+                        @if ($orders) An order counts here the moment you mark it delivered. @endif
+                        @if ($bookings) A booking counts here the moment you complete it. @endif
                     @else
-                        Earnings are counted on delivery or on booking completion. Sales are what customers
-                        paid, with the delivery and visit fees you keep; sales less commission are your earnings.
+                        Earnings are counted {{ $orders && $bookings ? 'on delivery or on booking completion' : ($bookings ? 'on booking completion' : 'on delivery') }}.
+                        Sales are what customers paid, with the {{ $orders && $bookings ? 'delivery and visit fees' : ($bookings ? 'visit fees' : 'delivery fees') }}
+                        you keep; sales less commission are your earnings.
                     @endif
                 </div>
             </div>

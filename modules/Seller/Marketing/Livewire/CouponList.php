@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\CurrentStore;
+use Modules\Seller\Shell\StoreCoupons;
 
 /**
  * Marketing → Coupons: the store's own coupons. Every query and every row id
@@ -144,13 +145,14 @@ final class CouponList extends DataTable
     {
         $start = IstDate::now()->addDay()->startOfDay();
         $end = $start->addDays(30)->setTime(23, 59);
+        $appliesTo = StoreCoupons::appliesTo(app(CurrentStore::class)->orFail())->value;
         $dates = ['starts_at' => $start->format(CouponRules::IMPORT_DATE_TIME), 'ends_at' => $end->format(CouponRules::IMPORT_DATE_TIME)];
 
         return [
-            ['code' => 'DIWALI20', 'title' => '20% off up to Rs 100', 'type' => 'percent', 'applies_to' => 'both', 'percent_off' => '20',
+            ['code' => 'DIWALI20', 'title' => '20% off up to Rs 100', 'type' => 'percent', 'applies_to' => $appliesTo, 'percent_off' => '20',
                 'max_discount_rupees' => '100', 'min_order_rupees' => '499', 'usage_limit' => '500', 'per_customer_limit' => '1',
                 'first_order_only' => 'no', 'is_active' => 'yes', ...$dates],
-            ['code' => 'WELCOME50', 'title' => 'Rs 50 off your first order', 'type' => 'flat', 'applies_to' => 'products', 'flat_off_rupees' => '50',
+            ['code' => 'WELCOME50', 'title' => 'Rs 50 off your first order', 'type' => 'flat', 'applies_to' => $appliesTo, 'flat_off_rupees' => '50',
                 'min_order_rupees' => '299', 'per_customer_limit' => '1', 'first_order_only' => 'yes', 'is_active' => 'yes', ...$dates],
         ];
     }

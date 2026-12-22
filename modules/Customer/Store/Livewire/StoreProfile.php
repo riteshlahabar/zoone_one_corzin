@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Store\Livewire;
 
+use App\Enums\BusinessType;
 use App\Models\Seller;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
@@ -88,6 +89,8 @@ final class StoreProfile extends Component
             ] : []),
             'takesOrders' => DeliveryText::appliesTo($store),
             'takesTables' => app(TableBookingDoor::class)->isOpenAt($store),
+            // The store's own word for its listings: Product, Dish or Service.
+            'listingNoun' => ($store->businessType() ?? BusinessType::Product)->listingNoun(),
             'delivers' => DeliveryText::appliesTo($store) && $store->delivery_type->allowsDelivery(),
         ])->title($store->store_name);
     }

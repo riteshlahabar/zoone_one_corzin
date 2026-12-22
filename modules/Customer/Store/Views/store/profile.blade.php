@@ -45,22 +45,23 @@
             </div>
             <div class="stat">
                 <b>{{ $shelfCount }}</b>
-                <span>{{ \Illuminate\Support\Str::plural('Product', $shelfCount) }}</span>
+                <span>{{ \Illuminate\Support\Str::plural($listingNoun, $shelfCount) }}</span>
             </div>
-            <div class="stat">
-                <b>{{ $store->minOrder()->format() }}</b>
-                <span>Minimum order</span>
-            </div>
+            {{-- A service is booked, not ordered: no minimum order or preparation time. --}}
             @if ($takesOrders)
+                <div class="stat">
+                    <b>{{ $store->minOrder()->format() }}</b>
+                    <span>Minimum order</span>
+                </div>
                 <div class="stat">
                     <b>{{ \App\Support\DeliveryText::offer($store) }}</b>
                     <span>{{ \App\Support\DeliveryText::pickupNote($store) ?? 'How you get it' }}</span>
                 </div>
+                <div class="stat">
+                    <b>~{{ $store->prep_minutes }} min</b>
+                    <span>Prep time</span>
+                </div>
             @endif
-            <div class="stat">
-                <b>~{{ $store->prep_minutes }} min</b>
-                <span>Prep time</span>
-            </div>
             @if ($reach !== null && $reach['distance'] !== null)
                 <div class="stat">
                     <b>{{ $reach['distance'] }}</b>
@@ -98,7 +99,7 @@
                 @foreach (\Modules\Customer\Store\Livewire\StoreProfile::TABS as $key => $label)
                     <button type="button" role="tab" class="tab {{ $tab === $key ? 'active' : '' }}"
                         aria-selected="{{ $tab === $key ? 'true' : 'false' }}"
-                        wire:click="showTab('{{ $key }}')">{{ $label }}</button>
+                        wire:click="showTab('{{ $key }}')">{{ $key === 'products' ? \Illuminate\Support\Str::plural($listingNoun) : $label }}</button>
                 @endforeach
             </div>
 

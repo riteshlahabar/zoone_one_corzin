@@ -43,11 +43,11 @@
                         @elseif ($mayPublish)
                             <p class="mb-1 f-light text-uppercase f-12 f-w-600">Subscription</p>
                             <h3 class="mb-1">No plan needed yet</h3>
-                            <p class="mb-0">ZooneOne has not opened subscription plans yet, so your products publish as they are saved.</p>
+                            <p class="mb-0">ZooneOne has not opened subscription plans yet, so your {{ $words->nouns() }} publish as they are saved.</p>
                         @else
                             <p class="mb-1 f-light text-uppercase f-12 f-w-600">No active plan</p>
                             <h3 class="mb-1">Your store is hidden from customers</h3>
-                            <p class="mb-0">Without an active plan your store, products and services are not shown on ZOONE ONE and cannot take orders. Choose a plan to go live again.</p>
+                            <p class="mb-0">Without an active plan your store and its {{ $words->nouns() }} are not shown on ZOONE ONE and cannot take {{ $words->orders }}. Choose a plan to go live again.</p>
                         @endif
                     </div>
                     @if ($pending)

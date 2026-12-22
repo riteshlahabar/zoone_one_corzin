@@ -13,6 +13,7 @@ use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\CurrentStore;
+use Modules\Seller\Shell\StoreWords;
 
 /**
  * The holidays card under the timings form: dates the store is shut all day.
@@ -40,6 +41,7 @@ final class StoreHolidays extends Component
     {
         return view('seller-store::holidays', [
             'holidays' => app(SellerHolidayRepositoryContract::class)->upcomingForSeller((int) $this->store()->id),
+            'orders' => StoreWords::for($this->store())->orders,
         ]);
     }
 

@@ -6,12 +6,14 @@ namespace Modules\Seller\Store\Livewire;
 
 use App\Actions\Seller\Data\StoreProfileData;
 use App\Actions\Seller\UpdateStoreProfileAction;
+use App\Enums\BusinessType;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Models\Seller;
 use Illuminate\Support\Facades\DB;
 use Modules\Seller\Access\PanelGate;
 use Modules\Seller\Account\Livewire\Concerns\EditsOwnDetails;
+use Modules\Seller\Shell\Concerns\UsesStoreWords;
 
 /**
  * My store → Profile: the owner's own details, the shop's name, contact and
@@ -24,10 +26,14 @@ use Modules\Seller\Account\Livewire\Concerns\EditsOwnDetails;
  *
  * A staff user with the Shop settings permission opens this page too. The
  * owner's details and the licences are neither shown to it nor taken from it.
+ *
+ * Only a food store is asked for an FSSAI licence (as on Add Store), and a
+ * service store, booked rather than delivered, has no return policy. A field
+ * not asked keeps whatever was saved.
  */
 final class StoreProfileForm extends StoreSettingsForm
 {
-    use Concerns\ChoosesFulfilment, Concerns\EditsStoreAddress, Concerns\PlacesTheShop, EditsOwnDetails;
+    use Concerns\ChoosesFulfilment, Concerns\EditsStoreAddress, Concerns\PlacesTheShop, EditsOwnDetails, UsesStoreWords;
 
     public function mount(): void
     {
@@ -64,7 +70,7 @@ final class StoreProfileForm extends StoreSettingsForm
         $config->section('Shop details', [
             Field::text('store_name', 'Store name')->required()->width(4),
             Field::text('phone', 'Shop phone number')->required()->width(4)->placeholder('9876543210')
-                ->hint('The number customers and delivery staff are given.'),
+                ->hint($this->takesOrders() ? 'The number customers and delivery staff are given.' : 'The number customers are given.'),
             Field::email('email', 'Shop email')->width(4)->hint('Optional. Customers see it on your shop page.'),
         ], null, 'fa-solid fa-store');
 
@@ -73,9 +79,9 @@ final class StoreProfileForm extends StoreSettingsForm
                 Field::text('gstin', 'GSTIN (your account — shared by all your stores)')->width(6)
                     ->placeholder('27AAAAA0000A1Z5')
                     ->hint('Optional, 15 characters. Leave blank if you are not registered.'),
-                Field::text('fssai', 'FSSAI licence')->width(6)
+                ...($this->sellsFood() ? [Field::text('fssai', 'FSSAI licence')->width(6)
                     ->placeholder('12345678901234')
-                    ->hint('Optional, 14 digits. Required by law if you sell food.'),
+                    ->hint('Optional, 14 digits. Required by law if you sell food.')] : []),
             ], null, 'fa-solid fa-file-shield');
         }
 
@@ -86,12 +92,15 @@ final class StoreProfileForm extends StoreSettingsForm
             $config->section('How does the customer get the order?', $this->fulfilmentFields(), 'Keep at least one on.', 'fa-solid fa-truck-fast');
         }
 
-        return $config
-            ->section('Returns', [
+        if ($this->takesOrders()) {
+            $config->section('Returns', [
                 Field::textarea('return_policy', 'Return & replacement policy')
                     ->placeholder('e.g. Fresh produce can be replaced at delivery if damaged. Packaged goods: return unopened within 2 days.')
-                    ->hint('Shown on every product page under Delivery & Returns, unless an item has its own policy.'),
-            ], null, 'fa-solid fa-rotate-left')
+                    ->hint('Shown on every '.$this->words()->product.' page under Delivery & Returns, unless an item has its own policy.'),
+            ], null, 'fa-solid fa-rotate-left');
+        }
+
+        return $config
             ->submitLabel('Save profile')
             ->cancelRoute('seller.dashboard');
     }
@@ -117,7 +126,7 @@ final class StoreProfileForm extends StoreSettingsForm
                 // Case-insensitive on purpose: StoreProfileData uppercases a GSTIN
                 // on the way in, so rejecting lowercase would only be rude.
                 'form.gstin' => ['nullable', 'string', 'size:15', 'regex:/^[0-9A-Za-z]{15}$/'],
-                'form.fssai' => ['nullable', 'digits:14'],
+                'form.fssai' => $this->sellsFood() ? ['nullable', 'digits:14'] : ['exclude'],
             ] : []),
             'form.store_name' => ['required', 'string', 'max:150'],
             'form.phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/'],
@@ -125,7 +134,7 @@ final class StoreProfileForm extends StoreSettingsForm
             ...$this->addressRules(),
             ...$this->locationRules(),
             ...($this->takesOrders() ? $this->fulfilmentRules() : []),
-            'form.return_policy' => ['nullable', 'string', 'max:2000'],
+            'form.return_policy' => $this->takesOrders() ? ['nullable', 'string', 'max:2000'] : ['exclude'],
         ];
     }
 
@@ -154,7 +163,8 @@ final class StoreProfileForm extends StoreSettingsForm
         // Whatever a staff user posts, or a service store still holds, is replaced by what is stored.
         $kept = [
             ...($owner ? [] : ['gstin' => $store->gstin, 'fssai' => $store->fssai]),
-            ...($this->takesOrders() ? [] : $this->fulfilmentValues($store)),
+            ...($this->takesOrders() ? [] : [...$this->fulfilmentValues($store), 'return_policy' => $store->return_policy]),
+            ...($this->sellsFood() ? [] : ['fssai' => $store->fssai]),
         ];
 
         DB::transaction(function () use ($store, $owner, $kept): void {
@@ -164,6 +174,11 @@ final class StoreProfileForm extends StoreSettingsForm
 
             app(UpdateStoreProfileAction::class)->handle($store, StoreProfileData::fromArray([...$this->form, ...$kept]));
         });
+    }
+
+    private function sellsFood(): bool
+    {
+        return $this->store()->businessType() === BusinessType::Food;
     }
 
     /** The owner's login, and GSTIN and FSSAI, the account's KYC details, are only its owner's to see and change. */
