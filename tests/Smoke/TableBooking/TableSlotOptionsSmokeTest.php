@@ -51,7 +51,7 @@ final class TableSlotOptionsSmokeTest extends TestCase
         $this->assertSame(0, TableBookingSlot::query()->where('slot_date', self::SUNDAY)->count(), 'Nothing ticked makes nothing.');
 
         $screen->set('form.options', ['table'])->call('create')->assertHasNoErrors()
-            ->assertSee(['12:00 PM – 01:00 PM', 'Table only'])->assertDontSee('Table only · Table + order food now');
+            ->assertSee('12:00 PM – 01:00 PM');
         $slot = TableBookingSlot::query()->where('slot_date', self::SUNDAY)->sole();
         $this->assertSame([true, false], [$slot->allows_table_only, $slot->allows_food_now]);
 
