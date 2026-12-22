@@ -17,7 +17,7 @@ final class MakeSmallCopies extends Command
         {--dry-run : Only report what would be made}
         {--limit= : Stop after this many copies; run it again for the rest}';
 
-    protected $description = 'Make the small copies of public photos that lists and cards show (safe to repeat)';
+    protected $description = 'Make the small copies of public photos and shop photographs that lists and cards show (safe to repeat)';
 
     public function handle(MakeSmallCopiesAction $make): int
     {

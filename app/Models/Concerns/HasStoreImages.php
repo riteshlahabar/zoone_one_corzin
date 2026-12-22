@@ -28,10 +28,22 @@ trait HasStoreImages
             ?? StoreShopPhoto::url((int) $this->getKey());
     }
 
-    /** The cover for a card: its small copy when there is one. */
+    /** The cover or shop photograph for a card: its small copy when there is one. */
     public function smallCoverUrl(): ?string
     {
         return StoreImagePath::smallUrl($this->cover_path, (int) $this->getKey())
-            ?? StoreShopPhoto::url((int) $this->getKey());
+            ?? StoreShopPhoto::smallUrl((int) $this->getKey());
+    }
+
+    /**
+     * `srcset` for the store's own page: an uploaded cover's two sizes. Null
+     * without a copy, and for the shop photograph, which stays large there.
+     */
+    public function coverSrcset(): ?string
+    {
+        $full = StoreImagePath::url($this->cover_path, (int) $this->getKey());
+        $small = StoreImagePath::smallUrl($this->cover_path, (int) $this->getKey());
+
+        return $small === $full ? null : "{$small} 800w, {$full} 1920w";
     }
 }

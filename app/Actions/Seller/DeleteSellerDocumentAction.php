@@ -9,6 +9,7 @@ use App\Enums\SellerEvent;
 use App\Models\SellerAccount;
 use App\Models\SellerDocument;
 use App\Models\User;
+use App\Pictures\SmallCopy;
 use App\Repositories\Contracts\SellerDocumentRepositoryContract;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * A seller deleting one of its KYC papers, at any status. The row goes with
- * its history line; the private file goes once that has committed, so a
+ * its history line; the private file and its small copy go once that has committed, so a
  * failed delete never leaves a row without its file.
  */
 final class DeleteSellerDocumentAction
@@ -53,7 +54,7 @@ final class DeleteSellerDocumentAction
             return $papers;
         });
 
-        Storage::disk('local')->delete($removed->pluck('path')->all());
+        Storage::disk('local')->delete(SmallCopy::with($removed->pluck('path'), 'local'));
 
         return $removed->isNotEmpty();
     }

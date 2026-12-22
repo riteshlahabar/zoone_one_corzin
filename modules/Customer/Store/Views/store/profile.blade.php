@@ -12,10 +12,10 @@
     </div>
 
     <section class="storecover">
-        {{-- The seller's cover, its small copy on phones; the neutral placeholder when it has none. --}}
-        @php([$cover, $smallCover] = [$store->coverUrl(), $store->smallCoverUrl()])
-        <img src="{{ $cover ?? asset('assets/customer/placeholder.svg') }}"
-            @if ($smallCover !== $cover) srcset="{{ $smallCover }} 800w, {{ $cover }} 1920w" sizes="(max-width: 1280px) 100vw, 1224px" @endif
+        {{-- The seller's cover, its small copy on phones; else the full shop photograph or the neutral placeholder. --}}
+        @php($srcset = $store->coverSrcset())
+        <img src="{{ $store->coverUrl() ?? asset('assets/customer/placeholder.svg') }}"
+            @if ($srcset !== null) srcset="{{ $srcset }}" sizes="(max-width: 1280px) 100vw, 1224px" @endif
             alt="{{ $store->store_name }} storefront" fetchpriority="high">
         <div class="covercopy">
             <span>LOCAL BUSINESS &bull; {{ mb_strtoupper(\App\Support\BusinessName::current()) }}</span>

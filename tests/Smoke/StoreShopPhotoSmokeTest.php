@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
+use App\Actions\Seller\DeleteSellerDocumentAction;
+use App\Actions\Seller\StoreSellerDocumentAction;
 use App\Enums\SellerDocumentType;
 use App\Enums\SellerStatus;
 use App\Models\SellerDocument;
+use App\Pictures\SmallCopy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\Smoke\Concerns\BuildsASellerStore;
+use Tests\Smoke\Concerns\MakesPictures;
 use Tests\TestCase;
 
 /**
@@ -19,7 +23,7 @@ use Tests\TestCase;
  */
 final class StoreShopPhotoSmokeTest extends TestCase
 {
-    use BuildsASellerStore, RefreshDatabase;
+    use BuildsASellerStore, MakesPictures, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -75,6 +79,60 @@ final class StoreShopPhotoSmokeTest extends TestCase
         // The checks come first: a store that stopped trading gives nothing, whatever the browser holds.
         $this->store->forceFill(['status' => SellerStatus::Pending->value])->save();
         $this->get($plain, $etag)->assertRedirect(asset('assets/customer/placeholder.svg'));
+    }
+
+    private function uploaded(SellerDocumentType $type, int $seed = 7): SellerDocument
+    {
+        return app(StoreSellerDocumentAction::class)->handle($this->store->account, $type,
+            $this->upload('shop.jpg', $this->bytesOf($this->detailed(1600, 1200, $seed), 'jpg', 85)), $this->owner);
+    }
+
+    public function test_cards_get_a_private_small_copy_that_goes_with_its_paper(): void
+    {
+        $local = Storage::disk('local');
+        $first = $this->uploaded(SellerDocumentType::ShopPhoto);
+        $copy = (string) SmallCopy::existing($first->path, 'local');
+        $small = route('customer.store.photo', ['id' => $this->store->id, 'v' => $first->id, 'small' => 1]);
+
+        $this->assertSame($small, $this->store->smallCoverUrl());
+        $this->assertStringNotContainsString('small', (string) $this->store->coverUrl());
+        $this->assertNull($this->store->coverSrcset());
+        $this->assertSame([], Storage::disk('public')->allFiles());
+
+        $response = $this->get($small)->assertOk();
+        $this->assertSame($local->get($copy), $response->streamedContent());
+        $this->assertStringContainsString('max-age=2592000', (string) $response->headers->get('Cache-Control'));
+        $this->assertSame($local->get($first->path), $this->get((string) $this->store->coverUrl())->streamedContent());
+
+        // Broken: the photo itself, and the browser asks again next time.
+        $local->put($copy, 'broken');
+        $response = $this->get($small)->assertOk();
+        $this->assertSame($local->get($first->path), $response->streamedContent());
+        $this->assertStringContainsString('no-cache', (string) $response->headers->get('Cache-Control'));
+
+        $second = $this->uploaded(SellerDocumentType::ShopPhoto, 8);
+        $local->assertMissing([$first->path, $copy]);
+        $copy = (string) SmallCopy::existing($second->path, 'local');
+        $local->assertExists($copy);
+
+        $this->store->forceFill(['is_published' => false])->save();
+        $this->get($small)->assertRedirect(asset('assets/customer/placeholder.svg'));
+
+        app(DeleteSellerDocumentAction::class)->handle($this->store->account, SellerDocumentType::ShopPhoto, $this->owner);
+        $local->assertMissing([$second->path, $copy]);
+    }
+
+    public function test_the_command_makes_the_copy_of_a_shop_photograph_and_of_no_other_paper(): void
+    {
+        $shop = $this->uploaded(SellerDocumentType::ShopPhoto);
+        $pan = $this->uploaded(SellerDocumentType::PanCardFront);
+        $this->assertNull(SmallCopy::existing($pan->path, 'local'));
+        Storage::disk('local')->delete((string) SmallCopy::existing($shop->path, 'local'));
+
+        $this->artisan('pictures:make-small')->expectsOutputToContain('1 small copy made')->assertSuccessful();
+
+        $this->assertNotNull(SmallCopy::existing($shop->path, 'local'));
+        $this->assertNull(SmallCopy::existing($pan->path, 'local'));
     }
 
     public function test_a_set_cover_still_wins(): void

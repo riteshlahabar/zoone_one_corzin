@@ -13,18 +13,20 @@ use App\Support\CategoryImageUrl;
 use App\Support\ItemPhotoUrl;
 use App\Support\PlacePhotoUrl;
 use App\Support\StoreImagePath;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\Smoke\Concerns\MakesPictures;
 use Tests\TestCase;
 
 /**
- * The small copy kept beside each public photo. Needs no database.
+ * The small copy kept beside each public photo. The command also asks the
+ * database for shop photographs (StoreShopPhotoSmokeTest).
  *
  *   php artisan test --filter=SmallPhotoCopiesSmokeTest
  */
 final class SmallPhotoCopiesSmokeTest extends TestCase
 {
-    use MakesPictures;
+    use MakesPictures, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -105,6 +107,13 @@ final class SmallPhotoCopiesSmokeTest extends TestCase
             'seller-documents/account-1/a.jpg', 'refund-photos/1/a.jpg', 'products/5/a.small.webp'] as $path) {
             $this->assertNull(SmallCopy::purposeOf($path), $path);
             $this->assertSame([$path], SmallCopy::with($path), $path);
+        }
+
+        // The private disk: a KYC paper's own path only, never a store's FSSAI paper or anything else there.
+        $this->assertSame(PicturePurpose::ShopPhoto, SmallCopy::purposeOf('seller-documents/account-1/a.jpg', 'local'));
+        foreach (['seller-documents/account-1/../../a.jpg', 'seller-documents/store-1/a.jpg', 'seller-documents/account-1/a.pdf',
+            'seller-documents/account-1/a.small.webp', 'refund-photos/1/a.jpg', 'branding/a.png'] as $path) {
+            $this->assertNull(SmallCopy::purposeOf($path, 'local'), $path);
         }
 
         $this->assertFalse(ItemPhotoUrl::isStored('products/5/a.small.webp'));

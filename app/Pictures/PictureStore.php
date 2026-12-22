@@ -53,7 +53,7 @@ final class PictureStore
     }
 
     /**
-     * Writes the picture and, beside a public one, its small copy (SmallCopy).
+     * Writes the picture and, when its purpose has one, the small copy beside it (SmallCopy).
      *
      * @param  string|null  $name  file name without extension; random when null
      */
@@ -65,8 +65,8 @@ final class PictureStore
             throw new RuntimeException('The picture could not be stored. Please try again.');
         }
 
-        if ($disk === 'public' && $picture->small !== null) {
-            SmallCopy::save($path, $picture->small);
+        if ($picture->small !== null) {
+            SmallCopy::save($path, $picture->small, $disk);
         }
 
         return $path;
