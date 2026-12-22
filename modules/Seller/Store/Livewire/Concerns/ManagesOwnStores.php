@@ -14,7 +14,7 @@ use Modules\Seller\Shell\CurrentStore;
 use Modules\Seller\Shell\StoreWords;
 
 /**
- * Store Management screens: only the signed-in account's own stores, and the
+ * Store Management screens: only the stores the signed-in user may open, and the
  * figures each row and page shows — read from the database, never typed in
  * (requirement 7). Every action re-resolves the store through the account,
  * so an id from the browser never reaches another seller's store.
@@ -31,7 +31,7 @@ trait ManagesOwnStores
 
     private function ownStore(int $id): Seller
     {
-        $store = $this->sellerAccount()->stores()->with(['category', 'extraCategories'])->whereKey($id)->first();
+        $store = app(CurrentStore::class)->stores()?->with(['category', 'extraCategories'])->whereKey($id)->first();
         abort_if($store === null, 404);
 
         return $store;

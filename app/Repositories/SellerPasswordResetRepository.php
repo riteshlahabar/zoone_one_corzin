@@ -20,7 +20,7 @@ final class SellerPasswordResetRepository implements SellerPasswordResetReposito
     {
         return User::query()
             ->where('email', mb_strtolower(trim($email)))
-            ->where('role', UserRole::Seller->value)
+            ->whereIn('role', UserRole::sellerLogins())
             ->where('is_active', true)
             ->first();
     }

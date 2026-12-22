@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Modules\Seller\Order\Livewire;
 
 use App\Enums\OrderStatus;
+use App\Enums\StaffPermission;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Seller\Access\PanelGate;
 
 /**
  * Finished orders, however they finished: delivered, rejected, cancelled or
@@ -31,8 +33,11 @@ final class CompletedOrders extends OrderQueue
                 ...$this->sharedColumns(),
                 Column::badge('status', 'Outcome')->sortable(),
                 Column::money('refunded_paise', 'Refunded')->sortable(),
-                Column::money('net_commission_paise', 'Commission')->sortable(),
-                Column::money('net_payout_paise', 'Your earnings')->sortable(),
+                // Earnings is a permission of its own, on screen and in the file.
+                ...(app(PanelGate::class)->may(StaffPermission::Earnings) ? [
+                    Column::money('net_commission_paise', 'Commission')->sortable(),
+                    Column::money('net_payout_paise', 'Your earnings')->sortable(),
+                ] : []),
                 Column::dateTime('delivered_at', 'Delivered')->sortable(),
             ])
             ->filters([

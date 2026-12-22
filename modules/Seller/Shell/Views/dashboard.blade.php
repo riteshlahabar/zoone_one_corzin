@@ -75,32 +75,40 @@
 
     <div class="statgrid">
         {{-- Live, not a read-out: the shutter owns the trading state it shows. --}}
+        @sellerMay('seller.store.timings')
         @livewire('seller.store.shutter')
+        @endsellerMay
+        @sellerMay('seller.payout.index')
         <x-panel.stat-card label="Earned this month" :value="$month->net->format()"
             :hint="$month->countLabel(' · '.IstDate::now()->format('F Y'), $layout->takesBookings)"
             icon="fa-wallet"
             tone="success"
             :href="route('seller.payout.index')" />
+        @endsellerMay
+        @sellerMay($layout->listRoute)
         <x-panel.stat-card label="On sale now" :value="$onSale"
             :hint="'of '.$catalogSize.' '.Str::plural($words->noun, $catalogSize).' '.$words->inCatalog"
             icon="fa-tags"
             tone="info"
             :href="route($layout->listRoute)" />
+        @endsellerMay
         {{-- A booking has no minimum order. --}}
-        @unless ($layout->takesBookings)
+        @if (! $layout->takesBookings && app(\Modules\Seller\Access\PanelGate::class)->mayOpen('seller.store.storefront'))
             <x-panel.stat-card label="Minimum order" :value="$minOrder->format()"
                 :hint="$seller->min_order_paise === null ? 'No minimum' : 'Set by your store'"
                 icon="fa-cart-shopping"
                 tone="secondary" />
-        @endunless
+        @endif
     </div>
 
     <div class="row">
-        <div class="col-12 col-xl-8">
-            @include($layout->takesBookings ? 'seller-shell::partials.recent-bookings' : 'seller-shell::partials.recent-orders')
-        </div>
-        <div class="col-12 col-xl-4">
-            @includeWhen($layout->watchesStock, 'seller-shell::partials.low-stock')
+        @if ($worksList)
+            <div class="col-12 col-xl-8">
+                @include($layout->takesBookings ? 'seller-shell::partials.recent-bookings' : 'seller-shell::partials.recent-orders')
+            </div>
+        @endif
+        <div class="col-12 {{ $worksList ? 'col-xl-4' : 'col-xl-8' }}">
+            @includeWhen($watchesStock, 'seller-shell::partials.low-stock')
             @include('seller-shell::partials.store-card')
         </div>
     </div>

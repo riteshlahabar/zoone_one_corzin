@@ -1,5 +1,6 @@
 {{-- live-counts for a service store: the same four tiles, of bookings. Polls on its own. --}}
 <div class="statgrid" wire:poll.15s>
+    @if ($worksList)
     <x-panel.stat-card label="Waiting on you" :value="$waiting"
         :hint="$waiting === 0 ? 'No bookings to answer right now' : 'New bookings and open proposals'"
         icon="fa-bell"
@@ -13,9 +14,12 @@
         hint="Appointments for today (IST)"
         icon="fa-calendar-check"
         tone="info" />
+    @endif
+    @if ($seesEarnings)
     <x-panel.stat-card label="Today's earnings" :value="$today->net->format()"
         :hint="$today->countLabel(' today', true)"
         icon="fa-indian-rupee-sign"
         tone="success"
         :href="route('seller.payout.index')" />
+    @endif
 </div>

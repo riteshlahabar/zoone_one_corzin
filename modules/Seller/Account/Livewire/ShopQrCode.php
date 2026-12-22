@@ -36,7 +36,7 @@ final class ShopQrCode extends Component
             'url' => $link->url($store),
             'qr' => 'data:image/png;base64,'.base64_encode(app(QrPng::class)->render($link->url($store))),
             'notLive' => $live ? null : app(StoreLaunchStatus::class)->message($store),
-            'hasOtherStores' => $current->account()?->stores()->count() > 1,
+            'hasOtherStores' => $current->stores()?->count() > 1,
         ])->layoutData([
             'pageTitle' => 'Shop QR Code',
             'breadcrumbs' => [['label' => 'Account'], ['label' => 'Shop QR Code']],

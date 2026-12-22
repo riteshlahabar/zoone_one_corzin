@@ -26,6 +26,10 @@ final class SellerPanelAccess
         .'customers cannot see your stores or place new orders and bookings, and you cannot add or publish a store. '
         .'You can still finish the orders and bookings you already have.';
 
+    /** The same for a staff user, who has no KYC screen. */
+    public const RECHECK_STAFF_NOTICE = 'ZooneOne is checking this seller account again. Until that is done, customers cannot see the shops or place new orders and bookings. '
+        .'You can still finish the orders and bookings you already have.';
+
     /** Labels the history was written with before a paper was renamed => its label now. */
     private const RENAMED_PAPERS = ['PAN card — front' => 'PAN card'];
 

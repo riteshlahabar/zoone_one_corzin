@@ -8,9 +8,11 @@
                     <p class="mb-0 f-w-600">You need an active subscription plan to publish your store.</p>
                     <p class="mb-0 f-light">You can keep adding to your catalog now. Customers see it only while your store is published.</p>
                 </div>
-                <a href="{{ route('seller.subscription.index') }}" class="btn btn-warning btn-sm" wire:navigate>
-                    View plans
-                </a>
+                @sellerMay('seller.subscription.index')
+                    <a href="{{ route('seller.subscription.index') }}" class="btn btn-warning btn-sm" wire:navigate>
+                        View plans
+                    </a>
+                @endsellerMay
             </div>
         </div>
     @endif

@@ -14,6 +14,7 @@ use App\Repositories\Contracts\ReviewRepositoryContract;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
+use Modules\Seller\Access\PanelGate;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
@@ -47,7 +48,9 @@ final class ReviewList extends DataTable
                 Filter::select('rating', 'Stars', [1 => '1 ★', 2 => '2 ★', 3 => '3 ★', 4 => '4 ★', 5 => '5 ★']),
                 Filter::dateRange('created_at', 'Written'),
             ])
-            ->rowActions([RowAction::view('Open order or booking')])
+            ->rowActions([RowAction::view('Open order or booking')->visibleWhen(
+                fn (Review $review): bool => app(PanelGate::class)->mayOpen($review->booking_id !== null ? 'seller.booking.show' : 'seller.order.show'),
+            )])
             ->defaultSort('created_at', 'desc')
             ->searchPlaceholder('Item, order, booking, customer or text…')
             ->emptyMessage('No customer reviews here yet.')

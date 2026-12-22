@@ -7,6 +7,7 @@ namespace Modules\Seller\Shell;
 use App\Enums\BusinessType;
 use App\Models\Seller;
 use App\Support\SellerItemKinds;
+use Modules\Seller\Access\PanelGate;
 
 /**
  * Which parts the dashboard shows for the open store's business type: its
@@ -15,13 +16,21 @@ use App\Support\SellerItemKinds;
  */
 final readonly class DashboardLayout
 {
-    /** @param  list<array{label: string, route: string, icon: string}>  $buttons */
+    /** @var list<array{label: string, route: string, icon: string}> */
+    public array $buttons;
+
+    /** @param  list<array{label: string, route: string, icon: string}>  $buttons  only those the signed-in user may open */
     private function __construct(
-        public array $buttons,
+        array $buttons,
         public string $listRoute,
         public bool $takesBookings,
         public bool $watchesStock,
-    ) {}
+    ) {
+        $gate = app(PanelGate::class);
+        $this->buttons = $gate->isStaff()
+            ? array_values(array_filter($buttons, fn (array $button): bool => $gate->mayOpen($button['route'])))
+            : $buttons;
+    }
 
     public static function for(?Seller $seller): self
     {

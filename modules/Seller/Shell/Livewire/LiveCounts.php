@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Shell\Livewire;
 
+use App\Enums\StaffPermission;
 use App\Support\EarningsTotals;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
+use Modules\Seller\Access\PanelGate;
 use Modules\Seller\Shell\CurrentStore;
 use Modules\Seller\Shell\DashboardFigures;
 use Modules\Seller\Shell\DashboardLayout;
@@ -27,12 +29,24 @@ final class LiveCounts extends Component
     {
         $seller = app(CurrentStore::class)->withVertical();
 
-        if ($seller !== null && DashboardLayout::for($seller)->takesBookings) {
-            return view('seller-shell::live-booking-counts', app(DashboardFigures::class)->liveBookings((int) $seller->id));
+        $gate = app(PanelGate::class);
+        $takesBookings = $seller !== null && DashboardLayout::for($seller)->takesBookings;
+        $worksList = $gate->may($takesBookings ? StaffPermission::Bookings : StaffPermission::Orders);
+        $seesEarnings = $gate->may(StaffPermission::Earnings);
+
+        // A staff user with neither area has no tile here, and nothing to poll for.
+        if (! $worksList && ! $seesEarnings) {
+            return view('seller-shell::live-nothing');
         }
 
-        return view('seller-shell::live-counts', $seller === null
+        $shown = ['worksList' => $worksList, 'seesEarnings' => $seesEarnings];
+
+        if ($takesBookings) {
+            return view('seller-shell::live-booking-counts', $shown + app(DashboardFigures::class)->liveBookings((int) $seller->id));
+        }
+
+        return view('seller-shell::live-counts', $shown + ($seller === null
             ? ['waiting' => 0, 'inProgress' => 0, 'todayOrders' => 0, 'today' => EarningsTotals::empty()]
-            : app(DashboardFigures::class)->live((int) $seller->id));
+            : app(DashboardFigures::class)->live((int) $seller->id)));
     }
 }

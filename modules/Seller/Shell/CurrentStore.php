@@ -6,6 +6,7 @@ namespace Modules\Seller\Shell;
 
 use App\Models\Seller;
 use App\Models\SellerAccount;
+use App\Support\SellerMembership;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
@@ -20,16 +21,30 @@ use Illuminate\Support\Facades\Auth;
  *
  * Nothing in this class trusts an id from a request. The only way to change
  * the pick is select(), which checks ownership itself.
+ *
+ * Whose account and which of its stores is SellerMembership's answer: the
+ * owner has all of them, a staff user only the ones the owner ticked.
  */
 final class CurrentStore
 {
     private const SESSION_KEY = 'seller.store_id';
 
+    public function __construct(private readonly SellerMembership $membership) {}
+
+    /** The account this login works in: a staff user's is its employer's. */
     public function account(): ?SellerAccount
     {
-        $user = Auth::user();
+        return $this->membership->account(Auth::user());
+    }
 
-        return $user === null ? null : SellerAccount::query()->where('user_id', $user->getAuthIdentifier())->first();
+    /**
+     * Every store of the account this login may open; null without an account.
+     *
+     * @return Builder<Seller>|null
+     */
+    public function stores(): ?Builder
+    {
+        return $this->membership->stores(Auth::user());
     }
 
     public function get(): ?Seller
@@ -56,12 +71,10 @@ final class CurrentStore
         return $store;
     }
 
-    /** Switch to one of the account's own stores; false when it is not theirs. */
+    /** Switch to one of the stores this login may open; false for any other. */
     public function select(int $storeId): bool
     {
-        $account = $this->account();
-
-        if ($account === null || ! $account->stores()->whereKey($storeId)->exists()) {
+        if (! $this->stores()?->whereKey($storeId)->exists()) {
             return false;
         }
 
@@ -73,14 +86,13 @@ final class CurrentStore
     /** @return Builder<Seller>|null */
     private function query(): ?Builder
     {
-        $account = $this->account();
+        $stores = $this->stores();
 
-        if ($account === null) {
+        if ($stores === null) {
             return null;
         }
 
         $picked = (int) session(self::SESSION_KEY, 0);
-        $stores = Seller::query()->where('seller_account_id', $account->id);
 
         if ($picked > 0 && (clone $stores)->whereKey($picked)->exists()) {
             return $stores->whereKey($picked);

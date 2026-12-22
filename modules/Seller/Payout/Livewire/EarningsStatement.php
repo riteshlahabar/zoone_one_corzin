@@ -13,6 +13,7 @@ use App\Repositories\Contracts\OrderRepositoryContract;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
+use Modules\Seller\Access\PanelGate;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
@@ -56,7 +57,7 @@ final class EarningsStatement extends DataTable
                 // read in IST by Filter::dateRange().
                 Filter::dateRange('delivered_at', 'Delivered'),
             ])
-            ->rowActions([RowAction::view('View order')])
+            ->rowActions(app(PanelGate::class)->mayOpen('seller.order.show') ? [RowAction::view('View order')] : [])
             ->defaultSort('delivered_at', 'desc')
             ->searchPlaceholder('Order number or customer…')
             ->emptyMessage('No delivered orders yet. Completed service bookings are in the Summary and the Wallet.')
