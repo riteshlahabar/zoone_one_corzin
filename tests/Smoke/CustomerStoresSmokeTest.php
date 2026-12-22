@@ -189,7 +189,10 @@ final class CustomerStoresSmokeTest extends TestCase
         Livewire::test(StoreProfile::class, ['id' => $this->store->id])
             ->call('showTab', 'about')
             ->assertSet('tab', 'about')
+            // Reviews became a tab of its own (103ef235).
             ->call('showTab', 'reviews')
+            ->assertSet('tab', 'reviews')
+            ->call('showTab', 'orders')
             ->assertSet('tab', 'products');
     }
 
