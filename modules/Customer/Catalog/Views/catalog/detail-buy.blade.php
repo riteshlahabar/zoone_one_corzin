@@ -19,7 +19,7 @@
                 aria-checked="{{ $option->id === $selected->id ? 'true' : 'false' }}"
                 wire:click="chooseOption({{ $option->id }})" @disabled(! $available)>
                 <b>{{ $option->unit_label }}</b>
-                <span>{{ $available ? $option->price()->format() : 'Sold out' }}</span>
+                <span>{{ $available ? $option->price()->format() : ($option->isPaused() ? 'Not available' : 'Sold out') }}</span>
                 @if ($available && $option->stock_qty !== null)
                     <small class="option-stock">{{ $option->stock_qty }} in stock</small>
                 @endif
@@ -28,7 +28,10 @@
     </div>
 @endif
 
-@if ($soldOut)
+@if ($item->isPaused())
+    {{-- The shop's own pause: the page opens, but nothing can be bought. --}}
+    <p class="item-notice failed" role="status" data-paused>Not available right now. The shop has paused it for a while.</p>
+@elseif ($soldOut)
     <p class="item-notice failed" role="status" data-sold-out>Out of stock. This product cannot be ordered right now.</p>
 @else
 @if ($selected->stock_qty !== null && $selected->stock_qty <= 5 && $selected->stock_qty > 0)

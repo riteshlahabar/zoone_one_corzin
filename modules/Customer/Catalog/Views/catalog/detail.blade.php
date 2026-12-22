@@ -92,7 +92,9 @@
                         {{ \App\Support\DeliveryText::forStore($seller) }}
                     </div>
 
-                    @if ($soldOut)
+                    @if ($item->isPaused())
+                        <p class="stock-note closed">&#10007; Not available right now</p>
+                    @elseif ($soldOut)
                         <p class="stock-note closed">&#10007; Out of stock</p>
                     @elseif ($seller->isOpenNow())
                         <p class="stock-note">&#10003; {{ $item->businessType() === \App\Enums\BusinessType::Food ? 'Available' : 'In stock' }} &middot; {{ $seller->store_name }} is open now</p>

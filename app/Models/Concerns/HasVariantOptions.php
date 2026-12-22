@@ -61,7 +61,7 @@ trait HasVariantOptions
     {
         return match (true) {
             $this->isOnSale() => null,
-            $this->is_stock_blocked, ! $this->status->canSell() => $this->unavailableReason(),
+            $this->is_stock_blocked, ! $this->status->canSell(), $this->isPaused() => $this->unavailableReason(),
             default => 'Out of stock',
         };
     }
@@ -100,9 +100,19 @@ trait HasVariantOptions
         return $this->kind === ItemKind::Service ? collect([$this]) : $this->options();
     }
 
-    /** Published, not withdrawn and a row of its own: what sellable() asks besides stock. */
+    /** On its page and not paused by its shop: what sellable() asks besides stock. */
     #[Scope]
     protected function listed(Builder $query): void
+    {
+        $query->onItemPage()->where('is_paused', false);
+    }
+
+    /**
+     * Published, not withdrawn and a row of its own: what a product page opens.
+     * A paused row still opens there, only to say it is not available.
+     */
+    #[Scope]
+    protected function onItemPage(Builder $query): void
     {
         $query->where('status', ItemStatus::Published->value)->where('is_stock_blocked', false)->standalone();
     }
