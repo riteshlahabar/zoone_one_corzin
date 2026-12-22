@@ -7,10 +7,12 @@ namespace App\Actions\Payment;
 use App\Enums\BookingStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\TableBookingStatus;
 use App\Exceptions\PaymentFailedException;
 use App\Models\Booking;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\TableBooking;
 use App\Payment\Contracts\PaymentGateway;
 use App\Payment\Exceptions\GatewayRefusedException;
 use Illuminate\Support\Collection;
@@ -47,7 +49,7 @@ final class StartCheckoutPaymentAction
         }
 
         return $this->open(
-            $orders->map(fn (Order $o): array => ['order_id' => (int) $o->id, 'booking_id' => null, 'amount' => (int) $o->grand_total_paise]),
+            $orders->map(fn (Order $o): array => ['order_id' => (int) $o->id, 'booking_id' => null, 'table_booking_id' => null, 'amount' => (int) $o->grand_total_paise]),
             'chk_'.$checkoutReference,
             ['kind' => 'checkout', 'reference' => $checkoutReference],
         );
@@ -61,14 +63,28 @@ final class StartCheckoutPaymentAction
         }
 
         return $this->open(
-            collect([['order_id' => null, 'booking_id' => (int) $booking->id, 'amount' => (int) $booking->total_paise]]),
+            collect([['order_id' => null, 'booking_id' => (int) $booking->id, 'table_booking_id' => null, 'amount' => (int) $booking->total_paise]]),
             'bkg_'.$booking->reference,
             ['kind' => 'booking', 'reference' => (string) $booking->reference],
         );
     }
 
+    /** A restaurant table booking: its charge, or the food ordered with it. @return Collection<int, Payment> */
+    public function forTableBooking(TableBooking $booking): Collection
+    {
+        if ($booking->status !== TableBookingStatus::PendingPayment) {
+            throw new PaymentFailedException('This table booking is not waiting for payment.');
+        }
+
+        return $this->open(
+            collect([['order_id' => null, 'booking_id' => null, 'table_booking_id' => (int) $booking->id, 'amount' => (int) $booking->total_paise]]),
+            'tbl_'.$booking->reference,
+            ['kind' => 'table_booking', 'reference' => (string) $booking->reference],
+        );
+    }
+
     /**
-     * @param  Collection<int, array{order_id: ?int, booking_id: ?int, amount: int}>  $payables
+     * @param  Collection<int, array{order_id: ?int, booking_id: ?int, table_booking_id: ?int, amount: int}>  $payables
      * @return Collection<int, Payment>
      */
     private function open(Collection $payables, string $receipt, array $notes): Collection
@@ -76,7 +92,8 @@ final class StartCheckoutPaymentAction
         $existing = Payment::query()
             ->where(fn ($q) => $q
                 ->whereIn('order_id', $payables->pluck('order_id')->filter()->all())
-                ->orWhereIn('booking_id', $payables->pluck('booking_id')->filter()->all()))
+                ->orWhereIn('booking_id', $payables->pluck('booking_id')->filter()->all())
+                ->orWhereIn('table_booking_id', $payables->pluck('table_booking_id')->filter()->all()))
             ->where('status', PaymentStatus::Created->value)
             ->where('gateway', $this->gateway->key())
             ->whereNotNull('gateway_order_id')
@@ -109,6 +126,7 @@ final class StartCheckoutPaymentAction
             return $payables->map(fn (array $p): Payment => Payment::query()->create([
                 'order_id' => $p['order_id'],
                 'booking_id' => $p['booking_id'],
+                'table_booking_id' => $p['table_booking_id'],
                 'gateway' => $this->gateway->key(),
                 'gateway_order_id' => $opened->gatewayOrderId,
                 'amount_paise' => $p['amount'],

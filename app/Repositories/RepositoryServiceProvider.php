@@ -67,6 +67,7 @@ use App\Repositories\Contracts\SubscriptionRepositoryContract;
 use App\Repositories\Contracts\TableBookingRepositoryContract;
 use App\Repositories\Contracts\TableBookingSetupRepositoryContract;
 use App\Repositories\Contracts\TableBookingSlotRepositoryContract;
+use App\Repositories\Contracts\TableFoodMenuRepositoryContract;
 use App\Repositories\Contracts\TopRatedStoreRepositoryContract;
 use App\Repositories\Contracts\UploadPathRepositoryContract;
 use App\Repositories\Contracts\WishlistRepositoryContract;
@@ -106,6 +107,7 @@ class RepositoryServiceProvider extends ServiceProvider
         TableBookingRepositoryContract::class => TableBookingRepository::class,
         TableBookingSetupRepositoryContract::class => TableBookingSetupRepository::class,
         TableBookingSlotRepositoryContract::class => TableBookingSlotRepository::class,
+        TableFoodMenuRepositoryContract::class => TableFoodMenuRepository::class,
         TopRatedStoreRepositoryContract::class => TopRatedStoreRepository::class,
         MarketplaceReportRepositoryContract::class => MarketplaceReportRepository::class,
         NearbyPlaceRepositoryContract::class => NearbyPlaceRepository::class,

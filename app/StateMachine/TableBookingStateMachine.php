@@ -11,15 +11,17 @@ use App\Exceptions\TableBookingRefusedException;
 /**
  * Every legal move of a table booking and who may make it.
  *
- * | From      | To        | Actor                     |
- * |-----------|-----------|---------------------------|
- * | requested | confirmed | provider                  |
- * | requested | rejected  | provider                  |
- * | requested | cancelled | customer, admin           |
- * | confirmed | arrived   | provider                  |
- * | confirmed | no_show   | provider                  |
- * | confirmed | cancelled | customer, provider, admin |
- * | arrived   | completed | provider                  |
+ * | From            | To        | Actor                     |
+ * |-----------------|-----------|---------------------------|
+ * | pending_payment | requested | system (paid)             |
+ * | pending_payment | cancelled | customer, system, admin   |
+ * | requested       | confirmed | provider                  |
+ * | requested       | rejected  | provider                  |
+ * | requested       | cancelled | customer, admin           |
+ * | confirmed       | arrived   | provider                  |
+ * | confirmed       | no_show   | provider                  |
+ * | confirmed       | cancelled | customer, provider, admin |
+ * | arrived         | completed | provider                  |
  *
  * A changed time is not a move here: ChangeTableBookingTimeAction puts the
  * booking back to what a new one would get.
@@ -30,6 +32,10 @@ final class TableBookingStateMachine
     private function table(): array
     {
         return [
+            TableBookingStatus::PendingPayment->value => [
+                TableBookingStatus::Requested->value => [BookingActor::System],
+                TableBookingStatus::Cancelled->value => [BookingActor::Customer, BookingActor::System, BookingActor::Admin],
+            ],
             TableBookingStatus::Requested->value => [
                 TableBookingStatus::Confirmed->value => [BookingActor::Provider],
                 TableBookingStatus::Rejected->value => [BookingActor::Provider],

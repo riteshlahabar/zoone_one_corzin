@@ -11,9 +11,9 @@ use App\Models\TableBooking;
 use App\StateMachine\TableBookingStateMachine;
 
 /**
- * Until when the customer may cancel or move a booking. A request the
- * restaurant has not answered can be withdrawn until its time comes; anything
- * else closes TableBookingSettings::CHANGE_CUTOFF_MINUTES before it.
+ * Until when the customer may cancel or move a booking. A booking not paid
+ * yet, or a request the restaurant has not answered, can be withdrawn until
+ * its time comes; anything else closes TableBookingSettings::CHANGE_CUTOFF_MINUTES before it.
  */
 final class TableBookingCutoff
 {
@@ -26,7 +26,7 @@ final class TableBookingCutoff
             return 'This booking can no longer be cancelled.';
         }
 
-        return $booking->current_status === TableBookingStatus::Requested || ! $this->isTooLate($booking)
+        return in_array($booking->current_status, [TableBookingStatus::PendingPayment, TableBookingStatus::Requested], true) || ! $this->isTooLate($booking)
             ? null
             : 'You can cancel until '.TableBookingSettings::cutoffLabel().' before the booking. Please call the restaurant.';
     }

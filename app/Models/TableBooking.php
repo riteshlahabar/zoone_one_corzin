@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A table held for a party. The status and what goes with it are written by
@@ -29,6 +30,10 @@ class TableBooking extends Model
             'status' => TableBookingStatus::class,
             'cancelled_by' => BookingActor::class,
             'guests' => 'integer',
+            'with_food' => 'boolean',
+            'total_paise' => 'integer',
+            'commission_paise' => 'integer',
+            'seller_payout_paise' => 'integer',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
         ];
@@ -47,6 +52,17 @@ class TableBooking extends Model
     public function diningTable(): BelongsTo
     {
         return $this->belongsTo(DiningTable::class, 'dining_table_id');
+    }
+
+    /** The dishes ordered with the table, when it was booked with food. */
+    public function dishes(): HasMany
+    {
+        return $this->hasMany(TableBookingDish::class)->orderBy('id');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
     }
 
     /** What every screen shows. TableBookingRepository::filterByStatus() is the same rule in SQL. */

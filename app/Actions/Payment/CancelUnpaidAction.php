@@ -6,15 +6,18 @@ namespace App\Actions\Payment;
 
 use App\Actions\Booking\Concerns\ChangesBookingStatus;
 use App\Actions\Order\CancelOrderAction;
+use App\Actions\TableBooking\CancelUnpaidTableBookingAction;
 use App\Enums\BookingActor;
 use App\Enums\BookingEventKind;
 use App\Enums\BookingStatus;
 use App\Enums\OrderActor;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\TableBookingStatus;
 use App\Models\Booking;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\TableBooking;
 use App\Payment\Gateways\RazorpayGateway;
 use App\Payment\Razorpay\RazorpayClient;
 use Illuminate\Support\Collection;
@@ -23,7 +26,7 @@ use Throwable;
 
 /**
  * Answer 7: an online order or booking still unpaid 30 minutes after it was
- * placed is cancelled — stock and coupon go back, the slot is freed.
+ * placed is cancelled — stock and coupon go back, the slot or table is freed.
  *
  * Successful payments are never cancelled: before cancelling, Razorpay is
  * asked whether a payment was captured on the gateway order; if it was, the
@@ -54,6 +57,14 @@ final class CancelUnpaidAction
                 $payments = Payment::query()->where('booking_id', $booking->id)->where('status', PaymentStatus::Created->value)->get();
                 $this->sweep($payments, $result, function () use ($booking): void {
                     $this->move($booking->refresh(), BookingStatus::Cancelled, BookingActor::System, BookingEventKind::Cancelled, 'Not paid within '.self::MINUTES.' minutes.');
+                });
+            });
+
+        TableBooking::query()->where('status', TableBookingStatus::PendingPayment->value)->where('created_at', '<=', $cutoff)
+            ->orderBy('id')->each(function (TableBooking $booking) use (&$result): void {
+                $payments = Payment::query()->where('table_booking_id', $booking->id)->where('status', PaymentStatus::Created->value)->get();
+                $this->sweep($payments, $result, function () use ($booking): void {
+                    app(CancelUnpaidTableBookingAction::class)->handle($booking->refresh(), 'Not paid within '.self::MINUTES.' minutes.');
                 });
             });
 
