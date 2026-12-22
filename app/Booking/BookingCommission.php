@@ -7,9 +7,9 @@ namespace App\Booking;
 use App\Models\Booking;
 use App\Models\CommissionSlab;
 use App\Models\Item;
-use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Pricing\CommissionCharge;
+use App\Pricing\ItemCommissionRate;
 use App\Support\GstRateResolver;
-use App\Support\GstSplit;
 use App\Support\Money;
 
 /**
@@ -25,21 +25,20 @@ use App\Support\Money;
 final class BookingCommission
 {
     public function __construct(
-        private readonly SellerRepositoryContract $sellers,
+        private readonly ItemCommissionRate $rates,
         private readonly GstRateResolver $gstRates,
     ) {}
 
     /** @return array<string, int|null> the rate snapshot and the money columns of a new booking */
     public function forNewBooking(Item $service, int $pricePaise, int $visitFeePaise, int $discountPaise): array
     {
-        $category = $service->loadMissing('category')->category;
-        $marketplaceId = $category === null ? null : (int) ($category->parent_id ?? $category->id);
-        $slab = $this->sellers->commissionWithSource($service->seller, $marketplaceId)['slab'];
+        $rate = $this->rates->for($service->seller, $service);
+        $slab = $rate->slab;
 
         return [
             'commission_slab_id' => $slab?->exists ? (int) $slab->id : null,
             'commission_rate_bps' => (int) ($slab?->rate_bps ?? 0),
-            ...$this->amounts($slab, $this->gstRates->bpsFor($service, $service->seller), $pricePaise, $visitFeePaise, $discountPaise),
+            ...$this->amounts($slab, $rate->gstRateBps, $pricePaise, $visitFeePaise, $discountPaise),
         ];
     }
 
@@ -72,9 +71,8 @@ final class BookingCommission
     private function amounts(?CommissionSlab $rate, int $gstBps, int $price, int $visitFee, int $discount): array
     {
         $net = max(0, $price - $discount);
-        $base = Money::fromPaise(GstSplit::ofInclusive($net, $gstBps)->taxablePaise);
         // A flat fee never takes more than the customer pays for the service.
-        $commission = $rate === null ? 0 : min($rate->commissionOn($base)->toPaise(), $net);
+        $commission = $rate === null ? 0 : CommissionCharge::on($rate, Money::fromPaise($net), $gstBps)->toPaise();
         $total = $price + $visitFee - $discount;
 
         return [

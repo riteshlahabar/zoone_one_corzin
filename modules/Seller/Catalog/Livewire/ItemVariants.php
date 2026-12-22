@@ -22,6 +22,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Modules\Seller\Catalog\Livewire\Concerns\EditsWaitingVariants;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
+use Modules\Seller\Catalog\Livewire\Concerns\ShowsWhatYouReceive;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesVariant;
 use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\CurrentStore;
@@ -40,6 +41,7 @@ final class ItemVariants extends Component
 {
     use EditsWaitingVariants;
     use HandlesItemPhotos;
+    use ShowsWhatYouReceive;
     use StaysOnItsStore;
     use ValidatesVariant;
 
@@ -180,6 +182,12 @@ final class ItemVariants extends Component
         } catch (DeleteBlockedException) {
             $this->notice('danger', 'Variation "'.$variant->unit_label.'" has been ordered, so it stays in your order history. Mark it '.StoreWords::for(app(CurrentStore::class)->withVertical())->unavailable.' instead.');
         }
+    }
+
+    /** A variation is charged as its product: the product's subcategory and GST rate. */
+    protected function receiveItem(): Item
+    {
+        return $this->asProposed($this->productOrFail());
     }
 
     /** @return Collection<int, CatalogAttribute> */

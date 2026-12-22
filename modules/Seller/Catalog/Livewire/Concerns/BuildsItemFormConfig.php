@@ -20,7 +20,8 @@ trait BuildsItemFormConfig
         $food = $this->foodForm();
         $words = $this->words();
         $legacyVariants = ! $variable && $this->existingVariantCount() > 0;
-        $gst = Field::select('gst_rate_id', 'GST rate', app(GstRateRepositoryContract::class)->options())->width(4)
+        // Live: the GST rate changes the "You will receive" lines (commission is taken without GST).
+        $gst = Field::select('gst_rate_id', 'GST rate', app(GstRateRepositoryContract::class)->options())->width(4)->live()
             ->placeholder('Use the category default')
             ->hint('Price already includes GST. No GSTIN on your store means no GST is charged.');
 
@@ -61,7 +62,8 @@ trait BuildsItemFormConfig
                 ...$this->unitFields(),
                 Field::money('compare_at_rupees', $food ? 'Original price' : 'Original price (MRP)')->width(3)
                     ->hint('Optional. Shown struck through, with the discount worked out.'),
-                Field::money('price_rupees', 'Selling price')->required()->width(3),
+                Field::money('price_rupees', 'Selling price')->required()->width(3)
+                    ->below('seller-catalog::receive-line', ['for' => 'unit']),
                 ...($food ? [] : [Field::text('sku', 'SKU')->width(4)
                     ->hint('Optional. Your own code, unique in your store.')]),
                 $gst,
