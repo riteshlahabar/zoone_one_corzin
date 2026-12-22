@@ -24,6 +24,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
 use Modules\Seller\Catalog\Livewire\Concerns\PicksSellingUnit;
 use Modules\Seller\Catalog\Livewire\Concerns\PicksSubcategory;
+use Modules\Seller\Catalog\Livewire\Concerns\ReturnsToList;
 use Modules\Seller\Catalog\Livewire\Concerns\SavesOwnProduct;
 use Modules\Seller\Catalog\Livewire\Concerns\ShowsWaitingChange;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesItemForm;
@@ -51,7 +52,7 @@ final class ItemForm extends ResourceForm
     use HandlesItemPhotos {
         uploadLimits as private itemPhotoLimits;
     }
-    use LoadsOwnCatalogItem, PicksSellingUnit, PicksSubcategory, SavesOwnProduct, SavesPicturesWithRecord;
+    use LoadsOwnCatalogItem, PicksSellingUnit, PicksSubcategory, ReturnsToList, SavesOwnProduct, SavesPicturesWithRecord;
     use ShowsWaitingChange, StaysOnItsStore, UsesStoreWords, ValidatesItemForm;
 
     #[Locked]
@@ -145,6 +146,11 @@ final class ItemForm extends ResourceForm
     protected function formKind(): ItemKind
     {
         return ItemKind::Product;
+    }
+
+    protected function listRoute(): string
+    {
+        return 'seller.item.index';
     }
 
     protected function variableForm(): bool
