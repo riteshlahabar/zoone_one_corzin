@@ -1,6 +1,7 @@
 {{-- One hero image frame. $banner comes from HeroBannerComposer (null = neutral placeholder).
      Phones get the banner's mobile image when it has one, else the desktop image, either as
-     its small copy. A desktop screen takes the copy too where the 565px frame needs no more. --}}
+     its small copy. A desktop screen takes the copy too where the 565px frame needs no more.
+     The hidden slides' pictures come after the first one, which is the largest thing a phone paints. --}}
 <div class="hero-image-frame">
     @if ($banner === null)
         <img src="{{ asset('assets/customer/placeholder.svg') }}" alt="{{ $fallbackAlt }}">
@@ -15,7 +16,7 @@
             @endif
             <img src="{{ $banner['src'] }}"
                 @if ($banner['small_src']) srcset="{{ $banner['small_src'] }} 960w, {{ $banner['src'] }} 1920w" sizes="(max-width: 900px) 100vw, 565px" @endif
-                alt="{{ $fallbackAlt }}" @if ($banner['first']) fetchpriority="high" @else loading="lazy" @endif>
+                alt="{{ $fallbackAlt }}" @if ($banner['first']) fetchpriority="high" @else loading="lazy" fetchpriority="low" @endif>
         </picture>
         @if ($banner['href'] !== null)
             </a>
