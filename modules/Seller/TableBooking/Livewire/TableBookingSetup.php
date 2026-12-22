@@ -48,7 +48,7 @@ final class TableBookingSetup extends Component
         $this->selected = $today->format('Y-m-d');
         $this->form = [
             'from' => $this->selected, 'to' => $this->selected, 'weekly' => false, 'days' => [$today->isoWeekday()],
-            'from_time' => '12:00', 'to_time' => '15:00', 'breaks' => [], 'length' => 60, 'gap' => '0',
+            'from_time' => '12:00', 'to_time' => '15:00', 'breaks' => [], 'length' => 60, 'gap' => '10',
             'tables' => (string) max(1, $tables->activeForSeller($storeId)->count()),
         ];
     }

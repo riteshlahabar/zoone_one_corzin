@@ -97,14 +97,17 @@ final class TableBookingScreensSmokeTest extends TestCase
     public function test_the_slot_calendar_names_each_wrong_field(): void
     {
         $screen = Livewire::actingAs($this->owner)->test(TableBookingSetup::class)
-            ->assertSee(['Gap between slots', 'minutes', '12:00 PM – 01:00 PM', '01:30 PM – 02:30 PM'])
+            ->assertSet('form.gap', '10')->assertSet('form.length', 60)
+            ->assertSee(['Gap between slots', 'minutes', 'Each slot lasts', '12:00 PM – 01:00 PM', '01:10 PM'])
             ->set('form.gap', '')->set('form.tables', '9')->call('create')->assertHasErrors(['form.gap', 'form.tables'])
             ->assertSee('Enter between 1 and 3 tables')
             ->set('form.gap', '200')->call('create')->assertSee('0 to 180')
             ->set('form.gap', '0')->set('form.tables', '1')->set('form.weekly', false)
             ->set('form.from', '2026-12-27')->set('form.to', '2026-12-27')->set('form.from_time', '19:00')->set('form.to_time', '22:00')
-            ->set('form.breaks', [])->call('create')->assertHasNoErrors()
-            ->assertSee(['3 slots created.', '07:00 PM – 08:00 PM', '09:00 PM – 10:00 PM', 'This date only']);
+            ->set('form.breaks', [])->set('form.length', '90')->call('create')->assertHasNoErrors()
+            ->assertSee(['2 slots created.', '07:00 PM – 08:30 PM', '08:30 PM – 10:00 PM', 'This date only'])
+            ->call('create')->assertHasErrors('form.from_time')
+            ->assertSee('This clashes with the 07:00 PM – 08:30 PM slot on Sunday 27/12/2026.');
 
         $slot = TableBookingSlot::query()->where('slot_date', '2026-12-27')->orderBy('starts_at')->firstOrFail();
         $screen->call('ask', 'edit', $slot->id)->set('editTables', '5')->call('applyTask')->assertHasErrors('task.tables')

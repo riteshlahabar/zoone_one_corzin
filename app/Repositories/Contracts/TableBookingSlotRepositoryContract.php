@@ -17,9 +17,6 @@ interface TableBookingSlotRepositoryContract
      */
     public function between(int $sellerId, string $from, string $to): Collection;
 
-    /** A repeating slot of this weekday and time ("19:00") whose period touches [from, to]; null is an open end. */
-    public function repeatingExists(int $sellerId, int $weekday, string $time, ?string $from, ?string $to, ?int $exceptId = null): bool;
-
     /** Any slot switched on for a date from $from on. */
     public function hasActiveFrom(int $sellerId, string $from): bool;
 }

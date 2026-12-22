@@ -10,14 +10,14 @@ use App\Booking\ClockTime;
 use App\Exceptions\TableBookingRefusedException;
 use App\Models\TableBookingSlot;
 use App\Repositories\Contracts\DiningTableRepositoryContract;
-use App\Repositories\Contracts\TableBookingSlotRepositoryContract;
 use App\Support\IstDate;
+use App\TableBooking\TableSlotClashes;
 use Carbon\CarbonImmutable;
 
 /**
  * Changes the time and the number of tables of one slot, on one date or on
  * every week of a repeating one. Dates changed on their own keep their own
- * values. Never fewer tables than are booked, never more than are switched on.
+ * values. Never fewer tables than are booked, never more than are switched on, and never over another slot of the same date.
  */
 final class UpdateTableSlotAction
 {
@@ -45,7 +45,7 @@ final class UpdateTableSlotAction
 
             if ($time !== $slot->startLabel()) {
                 $this->refuseWhenBooked($slot, $everyWeek ? null : $day, 'Keep its time, or switch it off and create a new slot.');
-                $this->refuseTakenTime($sellerId, $slot, $day, $everyWeek, $time);
+                $this->refuseClash($sellerId, $slot, $day, $everyWeek, $time);
             }
 
             $row = $everyWeek ? $slot : $this->rowForDate($slot, $day);
@@ -53,14 +53,16 @@ final class UpdateTableSlotAction
         });
     }
 
-    private function refuseTakenTime(int $sellerId, TableBookingSlot $slot, CarbonImmutable $day, bool $everyWeek, string $time): void
+    /** Two slots of one date may touch, never overlap; every week counts each of its dates. */
+    private function refuseClash(int $sellerId, TableBookingSlot $slot, CarbonImmutable $day, bool $everyWeek, string $time): void
     {
-        $taken = $everyWeek
-            ? app(TableBookingSlotRepositoryContract::class)->repeatingExists($sellerId, $slot->weekday, $time, $slot->starts_on, $slot->ends_on, $slot->id)
-            : $this->resolver->on($sellerId, $day)->contains(fn (TableBookingSlot $other): bool => $other->id !== $slot->id && $other->startLabel() === $time);
+        $clashes = app(TableSlotClashes::class);
+        $clash = $everyWeek
+            ? $clashes->everyWeek($clashes->weekRows($sellerId, substr((string) $slot->starts_on, 0, 10), $slot->ends_on === null ? null : substr((string) $slot->ends_on, 0, 10)), $slot->weekday, $time, $slot->duration_minutes, $slot->id)
+            : $clashes->onDateOf($sellerId, $day, $time, $slot->duration_minutes, $slot->id);
 
-        if ($taken) {
-            throw new TableBookingRefusedException('You already have a slot at that time.', 'time');
+        if ($clash !== null) {
+            throw new TableBookingRefusedException($clash, 'time');
         }
 
         if (! $everyWeek && $day->format('Y-m-d').' '.$time <= IstDate::now()->format('Y-m-d H:i')) {

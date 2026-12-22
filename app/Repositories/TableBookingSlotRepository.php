@@ -23,17 +23,6 @@ final class TableBookingSlotRepository implements TableBookingSlotRepositoryCont
             ->get();
     }
 
-    public function repeatingExists(int $sellerId, int $weekday, string $time, ?string $from, ?string $to, ?int $exceptId = null): bool
-    {
-        return TableBookingSlot::query()
-            ->where('seller_id', $sellerId)
-            ->where('weekday', $weekday)
-            ->where('starts_at', $time.':00')
-            ->where(fn (Builder $q) => $this->repeatingIn($q, $from, $to))
-            ->when($exceptId !== null, fn (Builder $q) => $q->whereKeyNot($exceptId))
-            ->exists();
-    }
-
     public function hasActiveFrom(int $sellerId, string $from): bool
     {
         return TableBookingSlot::query()

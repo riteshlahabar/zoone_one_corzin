@@ -95,17 +95,44 @@ final class TableSlotRulesSmokeTest extends TestCase
         $this->assertContains('20:30', $this->timesOn('2027-01-05'));
     }
 
-    public function test_the_same_time_is_never_made_twice(): void
+    public function test_slots_never_overlap_on_create(): void
     {
-        $result = app(CreateTableSlotsAction::class)->handle($this->store->id, $this->slotForm());
-        $this->assertSame(0, $result->created);
-        $this->assertSame(5 * 6, $result->duplicates);
+        $this->refuses('from_time', fn () => app(CreateTableSlotsAction::class)->handle($this->store->id, $this->slotForm()),
+            'This clashes with the 12:00 PM – 01:00 PM slot every Monday.');
+        $this->refuses('from_time', fn () => app(CreateTableSlotsAction::class)->handle($this->store->id, $this->slotForm([
+            'from' => '2026-12-29', 'to' => '2026-12-29', 'weekly' => false, 'days' => [2], 'breaks' => [], 'from_time' => '19:30', 'to_time' => '20:30',
+        ])), 'This clashes with the 07:00 PM – 08:00 PM slot on Tuesday 29/12/2026.');
+        $this->assertSame(5, TableBookingSlot::query()->where('weekday', 2)->count(), 'A refused plan makes nothing.');
 
-        $once = app(CreateTableSlotsAction::class)->handle($this->store->id, $this->slotForm([
-            'from' => '2026-12-27', 'to' => '2026-12-27', 'weekly' => false, 'days' => [7], 'breaks' => [], 'gap' => '0', 'from_time' => '18:00', 'to_time' => '20:00',
-        ]));
-        $this->assertSame(2, $once->created);
+        $sunday = ['from' => '2026-12-27', 'to' => '2026-12-27', 'weekly' => false, 'days' => [7], 'breaks' => [], 'gap' => '0', 'from_time' => '18:00', 'to_time' => '20:00'];
+        $this->assertSame(2, app(CreateTableSlotsAction::class)->handle($this->store->id, $this->slotForm($sunday))->created);
         $this->assertSame(['18:00', '19:00'], $this->timesOn('2026-12-27'));
+
+        $this->refuses('from_time', fn () => app(CreateTableSlotsAction::class)->handle($this->store->id, $this->slotForm(['from' => '2026-12-27', 'days' => [7], 'breaks' => [], 'from_time' => '19:30', 'to_time' => '21:00'])),
+            'This clashes with the 07:00 PM – 08:00 PM slot on Sunday 27/12/2026.');
+        $touching = app(CreateTableSlotsAction::class)->handle($this->store->id, $this->slotForm(['from' => '2026-12-27', 'days' => [7], 'breaks' => [], 'from_time' => '20:00', 'to_time' => '21:00']));
+        $this->assertSame(1, $touching->created, 'A slot may start when another ends.');
+    }
+
+    public function test_a_moved_slot_never_overlaps(): void
+    {
+        $tuesday = $this->at('2026-12-22');
+        $slot = $this->slotAt($tuesday, '19:00');
+
+        $this->refuses('time', fn () => app(UpdateTableSlotAction::class)->handle($this->store->id, $slot->id, $tuesday, false, '20:00', '2'),
+            'This clashes with the 08:30 PM – 09:30 PM slot on Tuesday 22/12/2026.');
+        $this->refuses('time', fn () => app(UpdateTableSlotAction::class)->handle($this->store->id, $slot->id, $tuesday, true, '12:30', '2'),
+            'This clashes with the 12:00 PM – 01:00 PM slot every Tuesday.');
+
+        $this->assertSame(1, app(CreateTableSlotsAction::class)->handle($this->store->id, $this->slotForm([
+            'from' => '2027-01-05', 'to' => '2027-01-05', 'weekly' => false, 'days' => [2], 'breaks' => [], 'from_time' => '16:00', 'to_time' => '17:00',
+        ]))->created);
+        $this->refuses('time', fn () => app(UpdateTableSlotAction::class)->handle($this->store->id, $slot->id, $tuesday, true, '15:30', '2'),
+            'This clashes with the 04:00 PM – 05:00 PM slot on Tuesday 05/01/2027.');
+
+        app(UpdateTableSlotAction::class)->handle($this->store->id, $slot->id, $tuesday, false, '19:30', '2');
+        $this->assertSame(['12:00', '13:30', '19:30', '20:30', '22:00'], $this->timesOn('2026-12-22'), 'Touching the next slot is fine.');
+        $this->assertContains('19:00', $this->timesOn('2026-12-29'));
     }
 
     /** @return list<string> */
