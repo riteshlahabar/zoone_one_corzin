@@ -44,7 +44,7 @@ final class CreateProviderSlotsAction
                     : ['slot_date' => $day->format('Y-m-d'), 'starts_on' => null, 'ends_on' => null];
 
                 foreach ($plan->times as $time) {
-                    if (! $plan->weekly && $dates['slot_date'].' '.$time <= $now) {
+                    if (! $plan->weekly && $now >= $dates['slot_date'].' '.$time) {
                         $passed++;
                     } else {
                         $rows[] = $this->row($sellerId, $plan, $day->isoWeekday(), $time, $dates);

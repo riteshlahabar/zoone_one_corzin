@@ -74,6 +74,6 @@ class TableBooking extends Model
                 BookingActor::Provider => 'the restaurant',
                 BookingActor::Admin, BookingActor::System => BusinessName::current(),
             }
-            : $this->current_status->label();
+        : $this->current_status->label();
     }
 }
