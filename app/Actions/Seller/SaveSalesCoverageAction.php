@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\DB;
  * pincode that comes with its city and state is added to the master, because
  * sellers may sell to a pincode we did not know. The shop's own pincode is
  * always covered by the lookup itself, so it is never stored as a row.
+ * While all India is on, the areas are ignored: only all India is saved.
  *
  * It takes effect on the storefront only while the store trades (approved,
  * KYC verified, plan running): the lookup reads Seller::trading().
@@ -39,7 +40,7 @@ final class SaveSalesCoverageAction
     public function handle(Seller $seller, SalesCoverageData $data): void
     {
         DB::transaction(function () use ($seller, $data): void {
-            $rows = [...$this->stateRows($data), ...$this->cityRows($data), ...$this->pincodeRows($data)];
+            $rows = $data->allIndia ? [] : [...$this->stateRows($data), ...$this->cityRows($data), ...$this->pincodeRows($data)];
 
             $seller->forceFill(['covers_all_india' => $data->allIndia])->save();
             $seller->coverages()->delete();

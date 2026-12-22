@@ -21,7 +21,7 @@ final class CoverageRejectedException extends RuntimeException
 
     public static function unknownCity(string $city, string $state): self
     {
-        return new self('cities', "{$city}, {$state} is not in our pincode list. Remove it, then choose a city from the suggestions or add its pincodes.");
+        return new self('cities', "{$city}, {$state} is not a city in our list. Untick it, then choose its district from the list or add its pincodes.");
     }
 
     public static function unknownPincode(string $pincode): self

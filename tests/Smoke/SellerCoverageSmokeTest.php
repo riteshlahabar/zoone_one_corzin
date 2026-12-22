@@ -55,7 +55,7 @@ final class SellerCoverageSmokeTest extends TestCase
 
     public function test_pincode_level_coverage(): void
     {
-        $this->saveCoverage(pincodes: ['411004']);
+        $this->saveCoverage(states: ['Maharashtra'], cities: ['Maharashtra|Pune'], pincodes: ['Maharashtra|Pune|411004']);
 
         $this->assertServed('411004');
         $this->assertNotServed('411014');
@@ -63,7 +63,7 @@ final class SellerCoverageSmokeTest extends TestCase
 
     public function test_city_level_coverage_matches_city_within_its_state(): void
     {
-        $this->saveCoverage(cities: ['Maharashtra|Pimpri-Chinchwad']);
+        $this->saveCoverage(states: ['Maharashtra'], cities: ['Maharashtra|Pimpri-Chinchwad']);
 
         $this->assertServed('411017');
         $this->assertServed('411033');
@@ -89,8 +89,8 @@ final class SellerCoverageSmokeTest extends TestCase
     public function test_picks_outside_the_pincode_master_are_refused(): void
     {
         Livewire::actingAs($this->owner)->test(SalesCoverage::class)
-            ->call('addPincode', '999999')->assertHasErrors('pincodes')
-            ->call('addCity', 'Maharashtra|Atlantis')->assertHasErrors('cities')
+            ->set('pincodeTerm', '99999')->call('addNewPincode')->assertHasErrors('pincodeTerm')
+            ->set('states', ['Maharashtra'])->set('cities', ['Maharashtra|Atlantis'])->call('save')->assertHasErrors('cities')
             ->set('states', ['Narnia'])->call('save')->assertHasErrors('states.0');
 
         $this->assertSame(0, $this->store->coverages()->count());
@@ -146,7 +146,7 @@ final class SellerCoverageSmokeTest extends TestCase
         $this->actingAs($this->marketplaceAdmin)->get(route('admin.pincode.index'))->assertOk();
         $this->actingAs($this->owner)->get(route('admin.pincode.index'))->assertForbidden();
 
-        $this->saveCoverage(cities: ['Maharashtra|Mumbai']);
+        $this->saveCoverage(states: ['Maharashtra'], cities: ['Maharashtra|Mumbai']);
 
         Livewire::actingAs($this->marketplaceAdmin)->test(PincodeList::class)
             ->set('filters.has_sellers', 'yes')
@@ -183,7 +183,7 @@ final class SellerCoverageSmokeTest extends TestCase
     public function test_every_state_is_offered_and_saved_even_with_no_pincode_of_it_in_the_list(): void
     {
         $this->actingAs($this->owner)->get(route('seller.store.coverage'))->assertOk()
-            ->assertSee('<option value="Gujarat"', false)->assertSee('<option value="West Bengal"', false);
+            ->assertSee('value="Gujarat"', false)->assertSee('value="West Bengal"', false);
 
         $this->saveCoverage(states: IndianStates::ALL);
         $this->assertEqualsCanonicalizing(IndianStates::ALL, $this->store->coverages()->pluck('state')->all());
@@ -198,19 +198,12 @@ final class SellerCoverageSmokeTest extends TestCase
     public function test_a_failed_save_keeps_the_chosen_states_and_an_unknown_state_is_refused_by_the_action(): void
     {
         Livewire::actingAs($this->owner)->test(SalesCoverage::class)
-            ->set('states', ['Gujarat'])->set('cities', ['Maharashtra|Atlantis'])
-            ->call('save')->assertHasErrors('cities')->assertSet('states', ['Gujarat'])
-            ->set('cities', [])->call('save')->assertHasNoErrors();
+            ->set('states', ['Gujarat', 'Maharashtra'])->set('cities', ['Maharashtra|Atlantis'])
+            ->call('save')->assertHasErrors('cities')->assertSet('states', ['Gujarat', 'Maharashtra'])
+            ->set('cities', [])->set('allCities', ['Gujarat', 'Maharashtra'])->call('save')->assertHasNoErrors();
 
         $this->expectException(CoverageRejectedException::class);
         app(SaveSalesCoverageAction::class)->handle($this->store, SalesCoverageData::fromInput(false, ['Narnia'], [], []));
-    }
-
-    public function test_a_city_not_in_the_list_says_what_to_do_instead(): void
-    {
-        Livewire::actingAs($this->owner)->test(SalesCoverage::class)
-            ->set('cityTerm', 'Sur')->assertSee('No city or district starting with')->assertSee('add its pincodes')
-            ->set('cityTerm', 'Pun')->assertDontSee('No city or district starting with');
     }
 
     /* ------------------------------------------------------------ helpers */

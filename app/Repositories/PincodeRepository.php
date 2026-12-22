@@ -124,23 +124,66 @@ final class PincodeRepository implements PincodeRepositoryContract
         return PincodeCentroid::query()->where('state', $state)->where('city', $city)->exists();
     }
 
-    public function suggestCities(string $term, int $limit = 8): array
+    public function citiesOfStates(array $states): array
     {
-        $term = mb_substr(trim($term), 0, 80);
+        if ($states === []) {
+            return [];
+        }
 
-        if ($term === '') {
+        $cities = [];
+
+        // Distinct (state, city) pairs, read from the (state, city) index.
+        PincodeCentroid::query()
+            ->select(['state', 'city'])
+            ->distinct()
+            ->whereIn('state', $states)
+            ->orderBy('state')
+            ->orderBy('city')
+            ->toBase()
+            ->get()
+            ->each(function (object $row) use (&$cities): void {
+                $cities[(string) $row->state][] = (string) $row->city;
+            });
+
+        return $cities;
+    }
+
+    public function pincodesOfCities(array $cities): array
+    {
+        if ($cities === []) {
             return [];
         }
 
         return PincodeCentroid::query()
-            ->select(['city', 'state'])
-            ->distinct()
-            ->where('city', 'like', LikePattern::startsWith($term))
-            ->orderBy('city')
+            ->select(['state', 'city', 'pincode'])
+            ->where(function (Builder $any) use ($cities): void {
+                foreach ($cities as ['state' => $state, 'city' => $city]) {
+                    $any->orWhere(fn (Builder $one) => $one->where('state', $state)->where('city', $city));
+                }
+            })
             ->orderBy('state')
-            ->limit($limit)
+            ->orderBy('city')
+            ->orderBy('pincode')
+            ->toBase()
             ->get()
-            ->map(fn (PincodeCentroid $row): array => ['city' => (string) $row->city, 'state' => (string) $row->state])
+            ->map(fn (object $row): array => [
+                'state' => (string) $row->state, 'city' => (string) $row->city, 'pincode' => (string) $row->pincode,
+            ])
             ->all();
+    }
+
+    public function placesOf(array $pincodes): array
+    {
+        if ($pincodes === []) {
+            return [];
+        }
+
+        $places = [];
+
+        foreach (PincodeCentroid::query()->whereIn('pincode', $pincodes)->toBase()->get(['pincode', 'state', 'city']) as $row) {
+            $places[(string) $row->pincode] = ['state' => (string) $row->state, 'city' => (string) $row->city];
+        }
+
+        return $places;
     }
 }

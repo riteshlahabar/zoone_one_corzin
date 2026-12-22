@@ -108,3 +108,39 @@ body.dark-only :is(zo-search-select, zo-filter-list) mark { color: #fff; backgro
     .zo-search-box > input { height: 44px; font-size: 16px; } /* 16px, or an iPhone zooms the page in */
     .zo-search-box > button { width: 44px; }
 }
+
+/* --- x-panel.tick-dropdown: tick boxes, an "All" tick and a search box ------ */
+.zo-tick { position: relative; min-width: 0; }
+.zo-tick [x-cloak] { display: none !important; }
+
+.zo-tick-panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 1060;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 260px;
+    max-height: 380px;
+    padding: 8px;
+    border: 1px solid var(--panel-line);
+    border-radius: 10px;
+    color: var(--body-font-color, #2f2f3b);
+    background: #fff;
+    box-shadow: 0 14px 34px rgba(30, 25, 80, .18);
+}
+
+.zo-tick-list { flex: 1 1 auto; min-height: 0; margin-top: 8px; overflow-y: auto; overscroll-behavior: contain; }
+.zo-tick-row { display: flex; align-items: center; gap: 10px; min-height: 38px; margin: 0; padding: 7px 10px; border-radius: 7px; font-size: 14px; line-height: 1.35; cursor: pointer; }
+.zo-tick-row:hover { background: rgba(115, 102, 255, .07); }
+.zo-tick-row > .form-check-input { flex: none; margin: 0; }
+.zo-tick-row > span { min-width: 0; overflow-wrap: anywhere; }
+.zo-tick-all, .zo-tick-group { font-weight: 600; }
+.zo-tick-all { border-bottom: 1px solid var(--panel-line); border-radius: 7px 7px 0 0; }
+.zo-tick-group { margin-top: 4px; background: var(--panel-head); }
+body.dark-only .zo-tick-panel { color: rgba(255, 255, 255, .85); background: #262932; box-shadow: 0 14px 34px rgba(0, 0, 0, .5); }
+
+@media (max-width: 575.98px), (pointer: coarse) {
+    .zo-tick-row { min-height: 44px; }
+}
