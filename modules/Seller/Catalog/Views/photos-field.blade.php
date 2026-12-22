@@ -8,6 +8,8 @@
      never paths. --}}
 @php($tiles = $this->photoTiles())
 @php($idPrefix ??= '')
+{{-- The Variations card passes the store's $words; the forms have words(). --}}
+@include('seller-catalog::photo-tips', ['words' => $words ?? $this->words()])
 <div data-crud-field="incomingPhotos">
     @include('crud.image-upload-button', ['id' => $idPrefix.'field-photos', 'model' => 'incomingPhotos', 'hasImage' => false,
         'multiple' => true, 'invalid' => $errors->has('incomingPhotos') || $errors->has('photoOrder'),

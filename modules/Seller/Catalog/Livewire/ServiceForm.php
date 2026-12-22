@@ -30,6 +30,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\PicksSubcategory;
 use Modules\Seller\Catalog\Livewire\Concerns\ReturnsToList;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesServiceForm;
 use Modules\Seller\Shell\Concerns\StaysOnItsStore;
+use Modules\Seller\Shell\Concerns\UsesStoreWords;
 
 /**
  * Add or edit one of a Services or Both store's services. A service is a catalog
@@ -43,7 +44,7 @@ use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 final class ServiceForm extends ResourceForm
 {
     use HandlesItemAttributes, HandlesItemPhotos;
-    use LoadsOwnCatalogItem, PicksSubcategory, ReturnsToList, SavesPicturesWithRecord, StaysOnItsStore, ValidatesServiceForm;
+    use LoadsOwnCatalogItem, PicksSubcategory, ReturnsToList, SavesPicturesWithRecord, StaysOnItsStore, UsesStoreWords, ValidatesServiceForm;
 
     #[Locked]
     public ?int $itemId = null;

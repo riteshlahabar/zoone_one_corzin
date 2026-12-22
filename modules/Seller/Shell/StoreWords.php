@@ -38,6 +38,23 @@ final readonly class StoreWords
         public string $emptyList = 'Your catalog is empty. Add an item, or import a file.',
         public string $emptyBoard = 'Nothing on sale yet. Add an item and it appears here once ZooneOne approves it.',
         public string $orders = 'orders',
+        // The Photo tips box above each photo upload: rules, then example pictures
+        // (file in public/assets/images/photo-tips, right or wrong, caption).
+        /** @var list<string> */
+        public array $photoTips = [
+            'First photo shows the front of the product',
+            'Plain light background',
+            'No text, logo, watermark or price on the photo',
+            'Good light, sharp, not blurry',
+            'Show every side in the other photos',
+        ],
+        /** @var list<array{0: string, 1: bool, 2: string}> */
+        public array $photoExamples = [
+            ['product-good.svg', true, 'Plain background'],
+            ['product-busy.svg', false, 'Busy background'],
+            ['product-text.svg', false, 'Text or price on it'],
+            ['product-blurry.svg', false, 'Blurry'],
+        ],
     ) {}
 
     /** The noun in the plural: items, dishes, services. */
@@ -69,12 +86,36 @@ final readonly class StoreWords
                 countsStock: false,
                 emptyList: 'Your food menu is empty. Add a dish, or import a file.',
                 emptyBoard: 'Nothing on sale yet. Add a dish and it appears here once ZooneOne approves it.',
+                photoTips: [
+                    'First photo shows the dish on its plate, from above or at a slight angle',
+                    'Your real dish, not a photo from the internet',
+                    'Good light, sharp, not blurry',
+                    'No text, logo, watermark or price on the photo',
+                ],
+                photoExamples: [
+                    ['food-good.svg', true, 'Plate from above'],
+                    ['food-text.svg', false, 'Text or price on it'],
+                    ['food-blurry.svg', false, 'Blurry'],
+                    ['food-dark.svg', false, 'Too dark'],
+                ],
             ),
             BusinessType::Service => new self(
                 areas: $type->areasLabel(),
                 addItem: 'Add service',
                 noun: 'service',
                 orders: 'bookings',
+                photoTips: [
+                    'Real photos of your work or your shop',
+                    'No stock photos or photos from the internet',
+                    'No text, logo, watermark or price on the photo',
+                    'Good light, sharp, not blurry',
+                ],
+                photoExamples: [
+                    ['service-good.svg', true, 'Your real shop or work'],
+                    ['service-stock.svg', false, 'Stock or internet photo'],
+                    ['service-text.svg', false, 'Text or price on it'],
+                    ['service-blurry.svg', false, 'Blurry'],
+                ],
             ),
         };
     }
