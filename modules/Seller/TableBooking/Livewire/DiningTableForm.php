@@ -37,6 +37,7 @@ final class DiningTableForm extends ResourceForm
             'name' => $table->name,
             'seats' => (string) $table->seats,
             'area' => $table->area->value,
+            'booking_charge_rupees' => $table->bookingCharge()->toRupees(),
             'is_active' => $table->is_active,
         ]);
     }
@@ -49,6 +50,8 @@ final class DiningTableForm extends ResourceForm
                 Field::text('name', 'Name or number')->required()->placeholder('T1'),
                 Field::number('seats', 'Seats')->required()->placeholder('4'),
                 Field::select('area', 'Area', DiningArea::options())->required()->placeholder('Choose…'),
+                Field::money('booking_charge_rupees', 'Booking charge (₹)')->required()
+                    ->hint('What a customer pays online to book this table "table only", such as 100 for a table for 2. Enter 0 for free. Not charged when they order food with it.'),
                 Field::checkbox('is_active', 'Active')
                     ->hint('When off, the table takes no new bookings. Bookings it already has stay.'),
             ])
@@ -74,6 +77,7 @@ final class DiningTableForm extends ResourceForm
                 (int) $this->form['seats'],
                 DiningArea::from((string) $this->form['area']),
                 (bool) $this->form['is_active'],
+                DiningTableRules::chargePaise($this->form['booking_charge_rupees']),
             ), $this->table());
         } catch (TableBookingRefusedException $e) {
             $this->addError('form.'.$e->field, $e->getMessage());

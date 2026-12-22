@@ -41,7 +41,10 @@ final class SaveDiningTableAction
             }
 
             $table ??= new DiningTable(['seller_id' => $sellerId]);
-            $table->fill(['name' => $data->name, 'seats' => $data->seats, 'area' => $data->area, 'is_active' => $data->isActive])->save();
+            $table->fill([
+                'name' => $data->name, 'seats' => $data->seats, 'area' => $data->area,
+                'booking_charge_paise' => max(0, $data->bookingChargePaise), 'is_active' => $data->isActive,
+            ])->save();
 
             return $table;
         });

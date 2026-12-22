@@ -43,6 +43,7 @@ final class DiningTableList extends DataTable
                 Column::text('name', 'Name')->sortable()->searchable(),
                 Column::number('seats', 'Seats')->sortable(),
                 Column::text('area', 'Area')->sortable(),
+                Column::money('booking_charge_paise', 'Booking charge')->sortable(),
                 Column::boolean('is_active', 'Active')->sortable(),
             ])
             ->filters([
@@ -62,14 +63,15 @@ final class DiningTableList extends DataTable
             ->emptyMessage('No tables yet. Add one so customers can book it.')
             ->createButton('Add table', 'seller.table-booking.tables.create')
             ->exportAs('dining-tables')
-            ->importable(['name', 'seats', 'area', 'is_active'])
+            ->importable(['name', 'seats', 'area', 'booking_charge_rupees', 'is_active'])
             ->importSample(
-                ['name' => 'T1', 'seats' => '2', 'area' => 'Indoor', 'is_active' => 'yes'],
-                ['name' => 'T2', 'seats' => '6', 'area' => 'Family', 'is_active' => 'yes'],
+                ['name' => 'T1', 'seats' => '2', 'area' => 'Indoor', 'booking_charge_rupees' => '100', 'is_active' => 'yes'],
+                ['name' => 'T2', 'seats' => '6', 'area' => 'Family', 'booking_charge_rupees' => '0', 'is_active' => 'yes'],
             )
             ->importNotes([
                 'name' => 'A table whose name already exists is updated.',
                 'area' => implode(', ', DiningArea::options()).'.',
+                'booking_charge_rupees' => 'Rupees to book the table "table only", such as 100. 0 = free.',
                 'is_active' => 'Blank leaves an existing table as it is; a new one is active.',
             ]);
     }
@@ -130,6 +132,7 @@ final class DiningTableList extends DataTable
                     (int) $row['seats'],
                     DiningArea::fromInput((string) $row['area']) ?? DiningArea::Indoor,
                     $active === '' ? ($existing->is_active ?? true) : in_array($active, ['1', 'yes', 'true'], true),
+                    DiningTableRules::chargePaise($row['booking_charge_rupees']),
                 ), $existing);
             } catch (Throwable $e) {
                 throw ImportRefusal::atRow($index, $e);
