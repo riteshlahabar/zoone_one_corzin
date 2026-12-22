@@ -223,10 +223,34 @@
         shown = shown.filter(function (other) { return other.isConnected; }).concat(el);
         new MutationObserver(function () { draw(el); }).observe(el, { attributes: true, attributeFilter: WATCHED });
 
-        google(el.getAttribute('data-key')).then(
-            function (maps) { build(el, state, maps); },
-            function () { embed(el); },
-        );
+        whenNear(el, function () {
+            google(el.getAttribute('data-key')).then(
+                function (maps) { build(el, state, maps); },
+                function () { embed(el); },
+            );
+        });
+    }
+
+    /**
+     * A map of places starts once it is about a screen away, so Google's
+     * script (about 250 KB) never slows a page whose map is further down, as
+     * on the home page. A picker starts at once: its form is about the map.
+     */
+    function whenNear(el, start) {
+        if (el.hasAttribute('data-picker') || !('IntersectionObserver' in window)) {
+            start();
+
+            return;
+        }
+
+        var watcher = new IntersectionObserver(function (entries) {
+            if (entries.some(function (entry) { return entry.isIntersecting; })) {
+                watcher.disconnect();
+                start();
+            }
+        }, { rootMargin: '800px 0px' });
+
+        watcher.observe(el);
     }
 
     window.zoMap = {
