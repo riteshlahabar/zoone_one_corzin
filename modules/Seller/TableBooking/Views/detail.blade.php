@@ -31,6 +31,7 @@
                                 <tr><th scope="row" class="f-light">When</th><td>{{ $booking->starts_at->format('l') }}, {{ IstDate::dateTime($booking->starts_at) }}<div class="f-light f-12">Table held until {{ IstDate::time($booking->ends_at) }}</div></td></tr>
                                 <tr><th scope="row" class="f-light">Guests</th><td>{{ $booking->guests }}</td></tr>
                                 <tr><th scope="row" class="f-light">Table</th><td>{{ $booking->table_label }}</td></tr>
+                                @include('seller-tablebooking::payment')
                                 <tr><th scope="row" class="f-light">Name</th><td class="text-break">{{ $booking->contact_name }}</td></tr>
                                 <tr><th scope="row" class="f-light">Phone</th><td><a href="tel:{{ $booking->contact_phone }}">{{ $booking->contact_phone }}</a></td></tr>
                                 @if ($booking->note)<tr><th scope="row" class="f-light">Note</th><td class="text-break" style="white-space:pre-line">{{ $booking->note }}</td></tr>@endif
@@ -52,6 +53,7 @@
                     <div class="card-body">
                         @if ($asking !== '')
                             <form wire:submit="move('{{ $asking }}')" novalidate>
+                                @if ($refundNote = \App\TableBooking\TableBookingBill::of($booking)->beforeStopping())<p class="f-light mb-2" data-table-refund-note>{{ $refundNote }}</p>@endif
                                 <div data-crud-field="reason">
                                     <label class="form-label" for="reason">Reason <span class="text-danger" aria-hidden="true">*</span></label>
                                     <textarea id="reason" rows="3" maxlength="500" class="form-control @error('reason') is-invalid @enderror" wire:model="reason" placeholder="The customer reads this."></textarea>

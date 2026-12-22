@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Booking\StoredTime;
+use App\Enums\PaymentStatus;
 use App\Enums\TableBookingStatus as Status;
 use App\Models\TableBooking;
 use App\Repositories\Contracts\TableBookingRepositoryContract;
@@ -19,15 +20,18 @@ final class TableBookingRepository implements TableBookingRepositoryContract
         return TableBooking::query()->with(['seller:id,store_name,phone', 'customer:id,name', 'diningTable']);
     }
 
+    /** A booking not paid yet is not the restaurant's to see, as for service bookings. */
     public function sellerQuery(int $sellerId): Builder
     {
-        return TableBooking::query()->where('seller_id', $sellerId)->with('diningTable');
+        return TableBooking::query()->where('seller_id', $sellerId)
+            ->where('status', '!=', Status::PendingPayment->value)
+            ->with(['diningTable', 'dishes', 'payments']);
     }
 
     public function customerQuery(int $customerId): Builder
     {
         return TableBooking::query()->where('customer_id', $customerId)
-            ->with(['seller:id,store_name,phone,address_line,city,state,pincode', 'diningTable']);
+            ->with(['seller:id,store_name,phone,address_line,city,state,pincode', 'diningTable', 'dishes', 'payments']);
     }
 
     public function find(int $id): ?TableBooking
@@ -43,6 +47,11 @@ final class TableBookingRepository implements TableBookingRepositoryContract
     public function findForCustomer(int $id, int $customerId): ?TableBooking
     {
         return $this->customerQuery($customerId)->whereKey($id)->first();
+    }
+
+    public function findByReferenceForCustomer(string $reference, int $customerId): ?TableBooking
+    {
+        return $this->customerQuery($customerId)->where('reference', $reference)->first();
     }
 
     public function filterByStatus(Builder $query, string $status): void
@@ -100,11 +109,19 @@ final class TableBookingRepository implements TableBookingRepositoryContract
         return TableBooking::query()->where('reference', $reference)->exists();
     }
 
-    /** Confirmed, arrived, or a request that can still be answered. The rest release their table. */
+    public function expiredStillPaid(): Collection
+    {
+        $query = TableBooking::query()->whereHas('payments', fn (Builder $paid) => $paid->where('status', PaymentStatus::Paid->value));
+        $this->filterByStatus($query, Status::Expired->value);
+
+        return $query->orderBy('id')->get();
+    }
+
+    /** Waiting for payment, confirmed, arrived, or a request that can still be answered. The rest release their table. */
     private function whereHolds(Builder $query): void
     {
         $query->where(fn (Builder $any) => $any
-            ->whereIn('status', [Status::Confirmed->value, Status::Arrived->value])
+            ->whereIn('status', [Status::PendingPayment->value, Status::Confirmed->value, Status::Arrived->value])
             ->orWhere(fn (Builder $waiting) => $waiting
                 ->where('status', Status::Requested->value)->where('starts_at', '>', StoredTime::now())));
     }

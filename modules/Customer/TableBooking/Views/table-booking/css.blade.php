@@ -36,3 +36,22 @@
     #tableBooking h1{font-size:24px}
     #tableBooking .actions .btn{flex:1 1 100%}
 }
+#tableBooking .choice{display:flex;flex-wrap:wrap;gap:10px}
+#tableBooking .choice label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer}
+#tableBooking .choice input{width:18px;height:18px;min-height:0;margin:0;padding:0;flex:0 0 auto;accent-color:var(--purple)}
+#tableBooking .choice label:has(input:checked){border-color:var(--purple);background:#f2effa;color:var(--purple)}
+#tableBooking .dishes{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;max-height:420px;overflow:auto}
+#tableBooking .dishes li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
+#tableBooking .dishes li:last-child{border:0}
+#tableBooking .dishes li.picked{background:#faf9ff}
+#tableBooking .dishname{overflow-wrap:anywhere;color:var(--navy);font-weight:700}
+#tableBooking .dishprice{color:var(--muted);white-space:nowrap}
+#tableBooking .plates{display:flex;align-items:center;gap:8px}
+#tableBooking .plates button{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--white);font-size:18px;font-weight:800;color:var(--purple);cursor:pointer}
+#tableBooking .plates button:disabled{opacity:.4;cursor:default}
+#tableBooking .plates b{min-width:22px;text-align:center}
+#tableBooking .foodtotal,#tableBooking .topay{margin:10px 0 0;font-size:14px;color:var(--navy)}
+#tableBooking .bill{margin:0;padding:0;list-style:none;font-size:13px}
+#tableBooking .bill li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
+#tableBooking .bill li:last-child{border:0;font-weight:800}
+@media(max-width:480px){#tableBooking .dishes li{grid-template-columns:minmax(0,1fr) auto}#tableBooking .dishprice{grid-row:2;grid-column:1}#tableBooking .plates{grid-row:1/3;grid-column:2}}

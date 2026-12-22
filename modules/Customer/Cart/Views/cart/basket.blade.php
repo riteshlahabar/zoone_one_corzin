@@ -5,6 +5,7 @@
     $cart   — App\Models\Cart (the row; needed for its id)
     $priced — App\Pricing\Data\PricedCart (every figure on the card)
     $ready  — whether this basket may go to checkout
+    $takesTables — a restaurant taking table bookings: "Book a table" with these dishes
 --}}
 @php($tickedCount = count($priced->selectedLines()))
 @php($pickState = $tickedCount === 0 ? 'none' : ($tickedCount === count($priced->lines) ? 'all' : 'some'))
@@ -70,6 +71,10 @@
                 &middot; {{ $tickedCount }} of {{ count($priced->lines) }} products ticked
             @endif
         </span>
+        @if (($takesTables ?? false) && $tickedCount > 0)
+            {{-- Order these dishes with a table: paid online when booked; they leave the basket once paid. --}}
+            <a class="tablelink" href="{{ route('customer.table.book', ['id' => $cart->seller_id, 'food' => 'cart']) }}" data-book-table>Book a table</a>
+        @endif
         <button type="button" class="actionlink" wire:click="clearBasket({{ $cart->id }})"
             wire:confirm="Empty your {{ $priced->seller->store_name }} basket?">Clear basket</button>
     </div>

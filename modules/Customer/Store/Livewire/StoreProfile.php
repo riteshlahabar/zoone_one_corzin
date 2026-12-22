@@ -6,12 +6,14 @@ namespace Modules\Customer\Store\Livewire;
 
 use App\Enums\BusinessType;
 use App\Models\Seller;
+use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\DeliveryText;
 use App\TableBooking\TableBookingDoor;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -75,6 +77,7 @@ final class StoreProfile extends Component
         $store = $this->store();
         $items = app(ItemRepositoryContract::class);
         $reviews = app(ReviewRepositoryContract::class);
+        $takesTables = app(TableBookingDoor::class)->isOpenAt($store);
 
         return view('customer::store.profile', [
             'store' => $store,
@@ -88,11 +91,20 @@ final class StoreProfile extends Component
                     ->paginate(self::COMMENTS_PER_PAGE, ['*'], 'comments'),
             ] : []),
             'takesOrders' => DeliveryText::appliesTo($store),
-            'takesTables' => app(TableBookingDoor::class)->isOpenAt($store),
+            'takesTables' => $takesTables,
+            // Dishes of this restaurant ticked in the basket can be ordered with a table.
+            'tableWithBasket' => $takesTables && $this->hasTickedDishes(),
             // The store's own word for its listings: Product, Dish or Service.
             'listingNoun' => ($store->businessType() ?? BusinessType::Product)->listingNoun(),
             'delivers' => DeliveryText::appliesTo($store) && $store->delivery_type->allowsDelivery(),
         ])->title($store->store_name);
+    }
+
+    private function hasTickedDishes(): bool
+    {
+        $cart = Auth::check() ? app(CartRepositoryContract::class)->findForStore((int) Auth::id(), $this->storeId) : null;
+
+        return $cart !== null && $cart->lines()->where('selected', true)->exists();
     }
 
     /** Every load re-checks that this store is still publicly listed. */

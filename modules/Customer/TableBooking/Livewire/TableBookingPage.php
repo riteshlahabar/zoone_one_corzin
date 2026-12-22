@@ -10,6 +10,7 @@ use App\Enums\TableBookingStatus;
 use App\Exceptions\TableBookingRefusedException;
 use App\Models\TableBooking;
 use App\Repositories\Contracts\TableBookingRepositoryContract;
+use App\TableBooking\TableBookingBill;
 use App\TableBooking\TableBookingCutoff;
 use App\TableBooking\TableBookingDoor;
 use Illuminate\Contracts\View\View;
@@ -80,9 +81,9 @@ final class TableBookingPage extends Component
         $this->resetValidation();
 
         try {
-            $cancel->handle($this->booking());
+            $cancelled = $cancel->handle($this->booking());
             $this->changing = false;
-            $this->done = 'Your booking was cancelled.';
+            $this->done = 'Your booking was cancelled.'.((int) $cancelled->total_paise > 0 ? ' '.TableBookingBill::of($cancelled->load('payments'))->forCustomer() : '');
         } catch (TableBookingRefusedException $e) {
             $this->done = null;
             $this->addError('cancel', $e->getMessage());

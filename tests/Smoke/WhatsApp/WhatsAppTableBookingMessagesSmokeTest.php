@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Smoke\WhatsApp;
 
+use App\Actions\Payment\CancelUnpaidAction;
 use App\Actions\TableBooking\AcceptTableBookingAction;
 use App\Actions\TableBooking\CancelTableBookingAction;
 use App\Actions\TableBooking\CancelTableBookingAsStaffAction;
@@ -21,6 +22,7 @@ use App\WhatsApp\Messages\MessageType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Tests\Smoke\TableBooking\PaysForTables;
 use Tests\Smoke\TableBooking\SetsUpARestaurant;
 use Tests\Smoke\WhatsApp\Concerns\FakesWhatsAppEngine;
 use Tests\TestCase;
@@ -34,6 +36,7 @@ use Tests\TestCase;
 final class WhatsAppTableBookingMessagesSmokeTest extends TestCase
 {
     use FakesWhatsAppEngine;
+    use PaysForTables;
     use RefreshDatabase;
     use SetsUpARestaurant;
 
@@ -170,6 +173,23 @@ final class WhatsAppTableBookingMessagesSmokeTest extends TestCase
 
         $this->assertSame(TableBookingStatus::Confirmed, $booking->refresh()->status);
         $this->assertSame(0, WhatsAppMessage::query()->count());
+    }
+
+    public function test_a_paid_booking_is_announced_only_once_paid_and_an_unpaid_one_never(): void
+    {
+        $this->useSimulatedGateway();
+        $this->charge('T2', 100);
+        $booking = $this->book('2026-12-23 19:00', 4);
+        $this->assertSame([], $this->queuedTypes(), 'Nothing while unpaid.');
+
+        $this->pay($booking);
+        $this->assertSame(['table_booking_received', 'seller_new_table_booking'], $this->queuedTypes());
+
+        $unpaid = $this->book('2026-12-23 20:30', 4);
+        $this->travel(CancelUnpaidAction::MINUTES + 1)->minutes();
+        app(CancelUnpaidAction::class)->run();
+        $this->assertSame(TableBookingStatus::Cancelled, $unpaid->refresh()->status);
+        $this->assertSame(2, WhatsAppMessage::query()->count(), 'Cancelled unpaid: nothing sent.');
     }
 
     private function message(string $type, bool $last = false): WhatsAppMessage

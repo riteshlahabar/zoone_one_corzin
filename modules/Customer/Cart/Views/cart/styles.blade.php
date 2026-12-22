@@ -82,6 +82,8 @@
         .actionlink{border:0;background:none;color:var(--muted);font-size:9px;font-weight:700;padding:5px;margin-top:17px}
         .vendorfoot .actionlink{margin-top:0}
         .actionlink:hover{color:var(--red)}
+        .tablelink{margin-left:auto;margin-right:10px;padding:5px 10px;border:1px solid var(--purple);border-radius:8px;color:var(--purple);font-size:11px;font-weight:800;white-space:nowrap}
+        .tablelink:hover{background:var(--purple);color:var(--white)}
 
         /* --- Summary aside ------------------------------------------------ */
         .summary{position:sticky;top:var(--sticky-top);background:var(--white);border:1px solid var(--line);border-radius:19px;padding:23px;box-shadow:var(--shadow-sm)}

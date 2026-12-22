@@ -17,7 +17,9 @@ use App\WhatsApp\Messages\MessageType;
  *
  * Runs on the saved booking row, inside the transaction of the Action that
  * saved it, so each change queues its messages once and a rolled-back change
- * queues none. Table bookings are free, so there is no unpaid stage.
+ * queues none. A booking with something to pay is announced only once paid
+ * (pending_payment to requested reads as placed); until then, and if it is
+ * cancelled unpaid, nothing is sent, as for service bookings.
  *
  * Nobody is told about their own action, except the customer's receipt that
  * a booking or a new time is waiting for the restaurant. Arrived, completed
@@ -71,8 +73,12 @@ final class TableBookingMessages
     /** 'placed', 'time', or the status it moved to; null when nothing worth a message changed. */
     private function change(TableBooking $saved, bool $placed): ?string
     {
+        $unpaid = TableBookingStatus::PendingPayment->value;
+        $was = $placed ? null : $saved->getRawOriginal('status');
+
         return match (true) {
-            $placed => 'placed',
+            $saved->status === TableBookingStatus::PendingPayment, $was === $unpaid && $saved->status !== TableBookingStatus::Requested => null,
+            $placed, $was === $unpaid => 'placed',
             $saved->wasChanged('starts_at') => 'time',
             $saved->wasChanged('status') => $saved->status?->value,
             default => null,
