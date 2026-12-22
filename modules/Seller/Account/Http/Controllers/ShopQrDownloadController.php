@@ -5,34 +5,37 @@ declare(strict_types=1);
 namespace Modules\Seller\Account\Http\Controllers;
 
 use App\Models\Seller;
-use App\ShopQr\QrPng;
-use App\ShopQr\ShopLink;
+use App\ShopQr\PosterContentFactory;
+use App\ShopQr\PosterPng;
 use App\ShopQr\ShopQrPoster;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Modules\Seller\Shell\CurrentStore;
 
 /**
- * The shop QR code as a PNG or a printable A4 PDF. No id in either address:
- * the store is always CurrentStore, so there is nothing to swap for another
- * seller's.
+ * The shop QR poster as a PNG or a printable A4 PDF, both with the same
+ * branding. No id in either address: the store is always CurrentStore, so
+ * there is nothing to swap for another seller's.
  */
 final class ShopQrDownloadController
 {
-    public function __construct(private readonly CurrentStore $current) {}
+    public function __construct(
+        private readonly CurrentStore $current,
+        private readonly PosterContentFactory $content,
+    ) {}
 
-    public function png(ShopLink $link, QrPng $qr): Response
+    public function png(PosterPng $poster): Response
     {
         $store = $this->current->orFail();
 
-        return $this->download($qr->render($link->url($store)), 'image/png', $this->fileName($store, 'png'));
+        return $this->download($poster->render($this->content->for($store)), 'image/png', $this->fileName($store, 'png'));
     }
 
     public function pdf(ShopQrPoster $poster): Response
     {
         $store = $this->current->orFail();
 
-        return $this->download($poster->render($store), 'application/pdf', $this->fileName($store, 'pdf'));
+        return $this->download($poster->render($this->content->for($store)), 'application/pdf', $this->fileName($store, 'pdf'));
     }
 
     private function download(string $bytes, string $type, string $name): Response
