@@ -13,6 +13,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Modules\Customer\Shell\SignIn\PendingFavouriteStore;
 use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 
 /**
@@ -39,6 +40,10 @@ final class FavouriteStoreButton extends Component
 
         if ($customer === null || $customer->role !== UserRole::Customer) {
             app(ReturnAfterSignIn::class)->rememberThisPage(route('customer.store', ['id' => $this->sellerId]));
+            if ($customer === null) {
+                // Saved after sign-in by ContinueAfterSignIn, like the wishlist button.
+                app(PendingFavouriteStore::class)->remember($this->sellerId);
+            }
 
             return $this->redirectRoute('customer.login');
         }
