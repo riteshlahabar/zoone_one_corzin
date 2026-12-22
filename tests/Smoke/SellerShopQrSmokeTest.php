@@ -152,6 +152,7 @@ final class SellerShopQrSmokeTest extends TestCase
         ]);
         $store->save();
 
-        return $store;
+        // replicate() keeps the loaded relations: fresh() so owner is this store's, not the original's.
+        return $store->fresh();
     }
 }

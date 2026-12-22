@@ -61,6 +61,8 @@ trait BuildsAServiceProvider
 
         $service = app(UpsertItemAction::class)->handle(ItemData::fromArray([
             'seller_id' => $this->store->id,
+            // A service is saved as one, as ServiceForm does: only products wait for approval.
+            'kind' => ItemKind::Service,
             'category_id' => $this->serviceCategory->id,
             'name' => 'Deep Home Cleaning',
             'unit_label' => 'service',
@@ -68,7 +70,7 @@ trait BuildsAServiceProvider
             'price_rupees' => '1499.00',
         ]));
         $this->service = app(PublishOwnItemAction::class)->handle($service, $moderator);
-        $this->service->forceFill(['kind' => ItemKind::Service->value, 'visit_fee_paise' => 4900])->save();
+        $this->service->forceFill(['visit_fee_paise' => 4900])->save();
 
         $save = app(SaveServicePackageAction::class);
         $this->basic = $save->handle($this->service, $this->package('Basic', '1499', '1999', 120, 180));

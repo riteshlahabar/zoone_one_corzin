@@ -12,6 +12,7 @@ use App\Enums\FoodType;
 use App\Enums\HomeBannerLinkType;
 use App\Enums\ItemStatus;
 use App\Enums\PageBannerPage;
+use App\Places\PriceRange;
 
 /** Listings, coupons, banners, pages and other catalog rows of every type. Part of BuildsEveryStatus. */
 trait FillsCatalogRows
@@ -63,5 +64,21 @@ trait FillsCatalogRows
         $this->row('wishlist_items', ['customer_id' => $this->customer->id, 'item_id' => $this->item->id]);
         $this->row('favourite_stores', ['customer_id' => $this->customer->id, 'seller_id' => $this->store->id]);
         $this->row('recently_viewed_items', ['customer_id' => $this->customer->id, 'item_id' => $this->item->id, 'viewed_at' => now()], false);
+
+        $this->fillPlaceRows();
+    }
+
+    /** One nearby place per price range, under the services root, with its hours. */
+    private function fillPlaceRows(): void
+    {
+        foreach (PriceRange::cases() as $index => $range) {
+            $place = $this->row('places', [
+                'name' => 'Lake Garden '.$index, 'category_id' => $this->service->category->parent_id,
+                'short_description' => 'A quiet park', 'price_range' => $range->value, 'facilities' => '["Parking","Wi-Fi"]',
+                'phone' => '9900110088', 'address_line' => '3 Lake Road', 'area' => 'Camp', 'city' => 'Pune', 'district' => 'Pune',
+                'state' => 'Maharashtra', 'pincode' => '411001', 'lat' => '18.5204303', 'lng' => '73.8567437', 'is_active' => true,
+            ]);
+            $this->row('place_weekly_hours', ['place_id' => $place, 'weekday' => 1, 'opens_at' => '09:00:00', 'closes_at' => '18:00:00', 'is_closed' => $index === 1]);
+        }
     }
 }
