@@ -1,7 +1,8 @@
-{{-- A landing page's top banner, from Admin → Page Banners. Included first inside
-     `.hero.has-page-banner`. The picture is shown clean: its box has the recommended
-     proportions, so nothing moves when it arrives, and only the page's own search bar
-     (`.hero-copy`) goes on it. Where the bar would cover too much, it sits just below.
+{{-- A landing page's top banner, from Admin → Page Banners, inside `.hero.has-page-banner`
+     (first; on Categories after the breadcrumb). The picture is shown clean: no words,
+     shade or art over it. Its box has the recommended proportions, so nothing moves when
+     it arrives. Only the page's own search bar (`.hero-copy`, after this partial) goes on
+     it; where the bar would cover too much of the picture, it sits just below.
      Expects $pageBanner (PageBannerComposer) and $heading, the page's one h1. --}}
 <h1 class="sr-only">{{ $heading }}</h1>
 <picture @class(['page-banner', 'own-mobile' => $pageBanner['own_mobile']])>
@@ -30,12 +31,13 @@
             .page-banner.own-mobile{aspect-ratio:1}
             {{ $hero }} .own-mobile~.hero-copy{position:absolute;left:14px;right:14px;bottom:14px;margin:0}
             {{ $hero }} .own-mobile~.hero-copy .searchbar{flex-wrap:nowrap}
-            {{ $hero }} .own-mobile~.hero-copy .searchbar :is(input,button){flex:0 1 auto}
+            {{ $hero }} .own-mobile~.hero-copy .searchbar input{flex:1 1 0}
+            {{ $hero }} .own-mobile~.hero-copy .searchbar button{flex:0 0 auto;padding:11px 14px;font-size:13px;white-space:nowrap}
             {{ $hero }} .own-mobile~.hero-copy .field-error{position:absolute;left:0;bottom:calc(100% + 8px);margin:0;padding:8px 12px;border-radius:10px;background:var(--white);box-shadow:var(--shadow-sm)}
         }
         /* From this width the bar fits in the lowest quarter of the picture; its error goes beside it. */
-        @media(min-width:1100px){
-            {{ $hero }} .hero-copy{position:absolute;left:52px;bottom:5%;width:540px;margin:0}
+        @media(min-width:1200px){
+            {{ $hero }} .hero-copy{position:absolute;left:52px;bottom:14px;width:540px;margin:0}
             {{ $hero }} .field-error{position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);width:max-content;max-width:340px;margin:0;padding:8px 12px;border-radius:10px;background:var(--white);box-shadow:var(--shadow-sm)}
         }
     </style>

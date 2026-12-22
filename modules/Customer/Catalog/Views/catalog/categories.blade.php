@@ -24,12 +24,8 @@
             <div class="breadcrumb">
                 <a href="{{ route('customer.home') }}">Home</a> &nbsp;/&nbsp; All Categories
             </div>
-        </div>
 
-        @if ($pageBanner)
-            @include('customer::shell.page-banner', ['heading' => 'Everything you need, all in one place.'])
-        @else
-            <div class="wrap">
+            @unless ($pageBanner)
                 <div class="hero-grid">
                     <div>
                         <span class="eyebrow">EXPLORE THE POSSIBILITIES</span>
@@ -49,8 +45,9 @@
                         <div class="articon" aria-hidden="true">&#8982;</div>
                     </div>
                 </div>
-            </div>
-        @endif
+            @endunless
+        </div>
+        @includeWhen($pageBanner, 'customer::shell.page-banner', ['heading' => 'Everything you need, all in one place.'])
     </section>
 
     @if ($verticals->isEmpty())

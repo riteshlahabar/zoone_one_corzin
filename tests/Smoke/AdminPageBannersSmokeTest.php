@@ -11,6 +11,7 @@ use App\Models\PageBanner;
 use App\Models\User;
 use App\Repositories\Contracts\PageBannerRepositoryContract;
 use App\Repositories\Contracts\StoredPictureRepositoryContract;
+use App\Support\BannerImagePath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Schema;
@@ -94,7 +95,8 @@ final class AdminPageBannersSmokeTest extends TestCase
             ->assertSee('<h1 class="sr-only">', false)
             ->assertDontSee('class="eyebrow"', false)
             ->assertSee('src="'.$banner->imageUrl().'" alt=""', false)
-            ->assertSee('srcset="'.$banner->mobileImageUrl().'"', false);
+            // Phones get the small copy of the mobile picture.
+            ->assertSee('srcset="'.BannerImagePath::smallUrl($banner->mobile_image_path).'"', false);
 
         Livewire::actingAs($this->admin())->test(PageBannerList::class)
             ->call('setActive', $page->value, false)->assertSee("The {$page->label()} banner is off.");
