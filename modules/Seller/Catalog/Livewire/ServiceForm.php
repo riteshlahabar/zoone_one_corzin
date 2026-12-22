@@ -27,13 +27,14 @@ use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemAttributes;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
 use Modules\Seller\Catalog\Livewire\Concerns\PicksSubcategory;
+use Modules\Seller\Catalog\Livewire\Concerns\ReturnsToList;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesServiceForm;
 use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 
 /**
  * Add or edit one of a Services or Both store's services. A service is a catalog
  * item with no stock, so it gets its own fields: duration, where the job is
- * done and a visit fee. Its packages are managed below the form once saved.
+ * done and a visit fee. Its packages are managed below the form on Edit.
  *
  * The {id} loads through findOwnedService(), scoped to the signed-in store,
  * so another store's service, or a package row, is a 404.
@@ -42,7 +43,7 @@ use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 final class ServiceForm extends ResourceForm
 {
     use HandlesItemAttributes, HandlesItemPhotos;
-    use LoadsOwnCatalogItem, PicksSubcategory, SavesPicturesWithRecord, StaysOnItsStore, ValidatesServiceForm;
+    use LoadsOwnCatalogItem, PicksSubcategory, ReturnsToList, SavesPicturesWithRecord, StaysOnItsStore, ValidatesServiceForm;
 
     #[Locked]
     public ?int $itemId = null;
@@ -194,12 +195,17 @@ final class ServiceForm extends ResourceForm
         session()->flash('success', '"'.$saved->name.'" saved'
             .($saved->status->canSell() ? '. It shows to customers while your store is published.' : '.'));
 
-        return route('seller.service.edit', ['id' => $saved->id]);
+        return $this->backToList();
     }
 
     protected function formKind(): ItemKind
     {
         return ItemKind::Service;
+    }
+
+    protected function listRoute(): string
+    {
+        return 'seller.service.index';
     }
 
     /** @return array<string, mixed> */

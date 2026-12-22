@@ -53,7 +53,7 @@ trait SavesOwnProduct
             session()->flash('warning', 'The purchase price of "'.$saved->name.'" is higher than its selling price.');
         }
 
-        return route('seller.item.edit', ['id' => $saved->id]);
+        return $this->backToList();
     }
 
     private function saveApproved(Item $item, ItemData $data): Item
@@ -82,7 +82,7 @@ trait SavesOwnProduct
 
         session()->flash('success', match (true) {
             $saved->status !== ItemStatus::PendingReview => '"'.$saved->name.'" saved as a draft. '
-                .($saved->isVariable() ? 'Add a variation in the Variations card below, then save again to send it for approval.' : 'Choose its subcategory to send it for approval.'),
+                .($saved->isVariable() ? 'Open it, add a variation in its Variations card, then save again to send it for approval.' : 'Choose its subcategory to send it for approval.'),
             $before === ItemStatus::PendingReview => '"'.$saved->name.'" saved. It is still waiting for ZooneOne to approve it.',
             default => 'Sent to ZooneOne for approval. Customers see "'.$saved->name.'" once it is approved.',
         });
