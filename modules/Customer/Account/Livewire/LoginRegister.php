@@ -7,11 +7,13 @@ namespace Modules\Customer\Account\Livewire;
 use App\Actions\Customer\Data\CustomerRegistrationData;
 use App\Actions\Customer\RegisterCustomerAction;
 use App\Enums\UserRole;
+use App\WhatsApp\WhatsAppNumber;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -80,6 +82,14 @@ final class LoginRegister extends Component
 
         $this->resetValidation();
         $this->reset('password', 'passwordConfirmation');
+    }
+
+    /** "Create account" from the mobile sign-in: that tab, with the number filled in. */
+    #[On('start-register')]
+    public function startRegister(string $phone = ''): void
+    {
+        $this->setMode('register');
+        $this->phone = WhatsAppNumber::tenDigits($phone) ?? '';
     }
 
     /** The Mobile number | Email switch; anything but 'email' reads as mobile. */

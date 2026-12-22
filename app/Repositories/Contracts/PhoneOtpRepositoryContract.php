@@ -6,15 +6,18 @@ namespace App\Repositories\Contracts;
 
 use App\Models\PhoneOtp;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 
 /** Mobile sign-in codes, and the account lookup they need. */
 interface PhoneOtpRepositoryContract
 {
     /**
-     * The one active customer with this 10-digit number, or null when there
-     * is none, or more than one (the code could not say which to open).
+     * Customers (active or switched off) with this 10-digit number; a few at
+     * most, as the caller only needs none, one or more than one.
+     *
+     * @return Collection<int, User>
      */
-    public function soleActiveCustomerFor(string $phone): ?User;
+    public function customersWithPhone(string $phone): Collection;
 
     /** The customer the code was issued to, if still active and still on that number. */
     public function activeCustomer(int $userId, string $phone): ?User;

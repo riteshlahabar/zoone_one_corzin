@@ -6,6 +6,7 @@ namespace Tests\Smoke\WhatsApp;
 
 use App\Actions\Auth\RequestPhoneOtpAction;
 use App\Actions\Auth\VerifyPhoneOtpAction;
+use App\Enums\PhoneCodeOutcome;
 use App\Enums\UserRole;
 use App\Exceptions\OtpRejectedException;
 use App\Mail\LoginOtpMail;
@@ -21,7 +22,8 @@ use Tests\TestCase;
 
 /**
  * Sign in with a code sent on WhatsApp, or by email when WhatsApp is down.
- * Mostly about what it refuses: enumeration, guessing, replay, logging.
+ * Mostly about what it refuses: guessing, replay, logging, panel accounts.
+ * An unregistered number is told so (owner, 22/12/2026), under rate limits.
  *
  *   php artisan test --filter=PhoneOtpLoginSmokeTest
  */
@@ -95,9 +97,13 @@ final class PhoneOtpLoginSmokeTest extends TestCase
             ]);
         }
 
+        $outcomes = [];
         foreach (['9811100099', '9811100022', '9811100033'] as $phone) {
-            app(RequestPhoneOtpAction::class)->handle($phone, '127.0.0.1');
+            $outcomes[] = app(RequestPhoneOtpAction::class)->handle($phone, '127.0.0.1');
         }
+
+        // A seller's number reads exactly like a number nobody has.
+        $this->assertSame([PhoneCodeOutcome::NotRegistered, PhoneCodeOutcome::NotRegistered, PhoneCodeOutcome::SharedNumber], $outcomes);
 
         $this->assertSame(0, PhoneOtp::query()->count());
         $this->assertSame([], $this->sentToEngine);
@@ -121,14 +127,23 @@ final class PhoneOtpLoginSmokeTest extends TestCase
         app(VerifyPhoneOtpAction::class)->handle('9811100011', $m[1]);
     }
 
-    public function test_the_screen_says_the_same_thing_for_any_number_and_throttles_requests(): void
+    public function test_the_screen_sends_to_a_customer_and_turns_an_unknown_number_to_create_account(): void
     {
-        foreach (['9811100011', '9811100099'] as $phone) {
-            Livewire::test(MobileCodeSignIn::class)
-                ->set('phone', $phone)->call('sendCode')
-                ->assertHasNoErrors()->assertSet('step', 'code')
-                ->assertSee('If that number has a');
-        }
+        Livewire::test(MobileCodeSignIn::class)
+            ->set('phone', '9811100011')->call('sendCode')
+            ->assertHasNoErrors()->assertSet('step', 'code')
+            ->assertSee('Sign-in code sent on WhatsApp to')->assertSee('+91 98XXXXXX11')
+            // The email-fallback wording is hidden on the owner's request.
+            ->assertDontSee('it goes to the email address')
+            ->assertDontSee('or by email if WhatsApp')
+            ->assertDontSee('Check your email');
+
+        Livewire::test(MobileCodeSignIn::class)
+            ->set('phone', '9811100099')->call('sendCode')
+            ->assertHasErrors('phone')->assertSet('step', 'phone')->assertSet('notRegistered', true)
+            ->assertSee('This number is not registered. Please create an account first.')
+            ->assertSee('Create account');
+        $this->assertCount(1, $this->sentToEngine);
 
         $screen = Livewire::test(MobileCodeSignIn::class)->set('phone', '9811100011');
         $screen->call('sendCode')->call('sendCode');
@@ -179,7 +194,7 @@ final class PhoneOtpLoginSmokeTest extends TestCase
         $this->engineMode = 'qr';
 
         Livewire::test(MobileCodeSignIn::class)->set('phone', '9811100011')->call('sendCode')
-            ->assertHasNoErrors()->assertSee('If that number has a');
+            ->assertHasNoErrors()->assertSee('Sign-in code sent on WhatsApp to');
 
         Mail::assertSent(LoginOtpMail::class, fn (LoginOtpMail $mail): bool => $mail->hasTo('phone-shopper@zooneone.test'));
     }

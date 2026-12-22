@@ -10,15 +10,19 @@ use App\Models\User;
 use App\Repositories\Contracts\PhoneOtpRepositoryContract;
 use App\Support\IstDate;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 /** Every query behind mobile code sign-in. The number is always bound. */
 final class PhoneOtpRepository implements PhoneOtpRepositoryContract
 {
-    public function soleActiveCustomerFor(string $phone): ?User
+    public function customersWithPhone(string $phone): Collection
     {
-        $found = $this->customers()->where('phone', $phone)->limit(2)->get();
-
-        return $found->count() === 1 ? $found->first() : null;
+        return User::query()
+            ->where('role', UserRole::Customer->value)
+            ->where('phone', $phone)
+            ->orderBy('id')
+            ->limit(5)
+            ->get();
     }
 
     public function activeCustomer(int $userId, string $phone): ?User
