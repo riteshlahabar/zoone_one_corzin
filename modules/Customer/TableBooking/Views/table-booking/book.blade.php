@@ -28,6 +28,8 @@
                 @error('guests')<span class="field-error">{{ $message }}</span>@enderror
             </div>
             @include('customer::table-booking.time-picker', ['phone' => $store->phone])
+            {{-- A guest signs in on Book; the name and mobile then come from the account. --}}
+            @auth
             <div class="pair">
                 <div class="field" data-field="contactName">
                     <label for="contactName">Name <span class="req">*</span></label>
@@ -45,6 +47,7 @@
                 <textarea id="note" rows="3" maxlength="300" placeholder="Birthday, high chair, window seat…" wire:model="note"></textarea>
                 @error('note')<span class="field-error">{{ $message }}</span>@enderror
             </div>
+            @endauth
             <div class="field" data-field="payment">
                 <p class="topay" data-table-to-pay>
                     @if ($order === 'food')

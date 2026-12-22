@@ -14,9 +14,10 @@ use Throwable;
 
 /**
  * After sign-in, puts the guest's held service choices back into the booking
- * draft and opens the first booking step. Nothing is booked or paid here: the
- * customer still goes through the steps and presses confirm, and
- * PlaceBookingAction checks everything once more.
+ * draft and opens the first booking step; held table choices go to
+ * ContinueHeldTable. Nothing is booked or paid here: the customer still goes
+ * through the steps and presses confirm, and PlaceBookingAction checks
+ * everything once more.
  */
 final class ContinueHeldBooking
 {
@@ -28,6 +29,7 @@ final class ContinueHeldBooking
         private readonly ServiceRepositoryContract $services,
         private readonly SlotCalendar $calendar,
         private readonly BookingDraft $draft,
+        private readonly ContinueHeldTable $table,
     ) {}
 
     /** The page to open, or null when no booking was waiting. */
@@ -37,6 +39,10 @@ final class ContinueHeldBooking
 
         if ($held === null) {
             return null;
+        }
+
+        if (isset($held['table'])) {
+            return $this->table->url($held);
         }
 
         $service = $this->services->findPublicService($held['service']);

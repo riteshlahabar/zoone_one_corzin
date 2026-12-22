@@ -13,6 +13,8 @@ use Carbon\CarbonImmutable;
  */
 final readonly class TableAvailability
 {
+    public const TAKEN = 'That time is not free any more. Please choose another time.';
+
     /** @param  array<string, array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable}>  $times  by H:i */
     private function __construct(
         public array $times,
