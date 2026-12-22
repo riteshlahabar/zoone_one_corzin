@@ -62,7 +62,7 @@ final class AdminKycCardsSmokeTest extends TestCase
         $this->assertMatchesRegularExpression('#class="btn btn-sm btn-primary"[^>]*data-kyc-verify#', $html);
         $this->assertMatchesRegularExpression('#class="btn btn-sm btn-outline-danger"[^>]*data-kyc-reject data-viewer-action="reject"#', $html);
         $this->assertStringNotContainsString('target="_blank"', $html);
-        $this->assertMatchesRegularExpression('#Uploaded \d{2}[-/]\d{2}[-/]\d{4} \d{2}:\d{2} IST#', $html);
+        $this->assertMatchesRegularExpression('#Uploaded \d{2}/\d{2}/\d{4} \d{2}:\d{2} (AM|PM) IST#', $html);
     }
 
     /** An old PAN back stays viewable, with nothing to decide and no star. */

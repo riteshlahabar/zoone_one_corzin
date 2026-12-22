@@ -189,7 +189,7 @@ final class SellerStaffAccessSmokeTest extends TestCase
     public function test_every_link_to_a_user_is_known_to_the_delete_guard(): void
     {
         $never = [
-            'coupons.blocked_by', 'item_change_requests.reviewed_by', 'payouts.paid_by', 'refund_requests.decided_by', 'reviews.moderated_by',
+            'coupons.blocked_by', 'item_change_requests.reviewed_by', 'payouts.paid_by', 'phone_otps.user_id', 'refund_requests.decided_by', 'reviews.moderated_by',
             'seller_accounts.status_changed_by', 'seller_accounts.user_id', 'seller_bank_accounts.verified_by', 'seller_staff.user_id',
             'seller_subscriptions.decided_by', 'sellers.status_changed_by', 'sellers.user_id', 'support_ticket_messages.user_id',
             'support_tickets.user_id', 'withdrawal_requests.decided_by', 'withdrawal_requests.requested_by',

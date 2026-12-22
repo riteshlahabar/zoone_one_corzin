@@ -17,6 +17,8 @@ trait ReadsVisibleText
         '/\S+@\S+/', '/https?:\/\/\S+/', '/[\w.\-\/]+\.(pdf|jpe?g|png|webp|csv|xlsx?)\b/i',
         // Razorpay's own reference, copied into its dashboard to find a payment.
         '/\b(order|pay|rfnd|sub|plan)_[A-Za-z0-9]{8,}\b/',
+        // A WhatsApp message word in braces, such as {order_no}: the admin page says each is filled in.
+        '/\{[a-z]+(?:_[a-z]+)*\}/',
     ];
 
     private const MACHINE_TEXT = [
