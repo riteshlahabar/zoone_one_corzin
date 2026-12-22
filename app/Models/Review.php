@@ -16,14 +16,15 @@ use Illuminate\Support\Str;
 
 /**
  * One rating and write-up left by a customer: of a product or a service, or —
- * with no item — of the shop itself. One of order_id / booking_id is set.
+ * with no item — of the shop itself. One of order_id / booking_id /
+ * table_booking_id is set; a table booking rates only the shop.
  *
  * customer_id and seller_id are absent from $fillable on purpose. The customer
  * comes from the signed-in account and the seller is read off the order being
  * reviewed — both in app/Actions/Engagement — so no posted field can file a
  * review under someone else's name or against someone else's store.
  *
- * order_id, booking_id and item_id are absent for the same reason:
+ * order_id, booking_id, table_booking_id and item_id are absent for the same reason:
  * SubmitReviewAction and SubmitBookingReviewAction resolve them through
  * findForCustomer(), which is what stops a posted id from reviewing an order
  * or booking the customer never placed. store_review_key is ReviewWriter's.
@@ -65,6 +66,11 @@ class Review extends Model
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);
+    }
+
+    public function tableBooking(): BelongsTo
+    {
+        return $this->belongsTo(TableBooking::class);
     }
 
     public function item(): BelongsTo

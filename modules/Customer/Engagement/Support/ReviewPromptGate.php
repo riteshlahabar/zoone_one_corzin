@@ -25,7 +25,7 @@ final class ReviewPromptGate
     public const QUIET_ROUTES = [
         'customer.cart', 'customer.checkout', 'customer.pay', 'customer.login', 'customer.login.*',
         'customer.book', 'customer.book.*', 'customer.order.confirmation', 'customer.booking.confirmation',
-        'customer.account.reviews',
+        'customer.table.book', 'customer.account.reviews',
     ];
 
     private const RECHECK_MINUTES = 10;

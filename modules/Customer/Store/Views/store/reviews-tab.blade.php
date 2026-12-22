@@ -24,7 +24,7 @@
                 <strong>{{ $review->reviewerName() }}</strong>
                 <span class="rv-stars" role="img" aria-label="{{ $review->rating }} out of 5">{{ str_repeat('★', (int) $review->rating) }}{{ str_repeat('☆', 5 - (int) $review->rating) }}</span>
             </div>
-            <small class="rv-date">{{ $review->booking_id ? 'Verified booking' : 'Verified purchase' }} · {{ \App\Support\IstDate::date($review->created_at) }}</small>
+            <small class="rv-date">{{ match (true) { $review->booking_id !== null => 'Verified booking', $review->table_booking_id !== null => 'Verified visit', default => 'Verified purchase' } }} · {{ \App\Support\IstDate::date($review->created_at) }}</small>
             <p>{{ $review->body }}</p>
         </article>
     @empty

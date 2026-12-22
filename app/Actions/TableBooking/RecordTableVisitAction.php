@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\TableBooking;
 
+use App\Actions\Engagement\OpenReviewPromptAction;
 use App\Actions\TableBooking\Concerns\MovesTableBookings;
 use App\Booking\StoredTime;
 use App\Enums\BookingActor;
@@ -11,11 +12,13 @@ use App\Enums\TableBookingStatus;
 use App\Exceptions\TableBookingRefusedException;
 use App\Models\TableBooking;
 use App\Support\IstDate;
+use Illuminate\Support\Facades\DB;
 
 /**
  * What happened on the day: the party arrived, finished, or never came.
  * Arrived counts from the booked day on, because guests come early; a no-show
- * only once the booked time has passed.
+ * only once the booked time has passed. Completed owes the customer the
+ * review popup, written with the status.
  */
 final class RecordTableVisitAction
 {
@@ -29,13 +32,24 @@ final class RecordTableVisitAction
             throw new TableBookingRefusedException('That is not something to record about a visit.', 'status');
         }
 
-        return $this->move($booking, $result, BookingActor::Provider, check: function (TableBooking $row) use ($result): void {
+        return DB::transaction(fn (): TableBooking => $this->record($booking, $result));
+    }
+
+    private function record(TableBooking $booking, TableBookingStatus $result): TableBooking
+    {
+        $row = $this->move($booking, $result, BookingActor::Provider, check: function (TableBooking $row) use ($result): void {
             $refusal = $this->tooEarly($row, $result);
 
             if ($refusal !== null) {
                 throw new TableBookingRefusedException($refusal, 'status');
             }
         });
+
+        if ($result === TableBookingStatus::Completed) {
+            app(OpenReviewPromptAction::class)->handle($row);
+        }
+
+        return $row;
     }
 
     /** Why it cannot be recorded yet, or null. Also tells the screen which button to hold back. */

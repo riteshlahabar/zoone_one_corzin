@@ -8,8 +8,9 @@ use App\Enums\ReviewSource;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The review popup one finished order or booking is still owed. Nothing is
- * fillable: only the ReviewPrompt actions in app/Actions/Engagement write it.
+ * The review popup one finished order, booking or table booking is still
+ * owed. Nothing is fillable: only the ReviewPrompt actions in
+ * app/Actions/Engagement write it.
  */
 class ReviewPrompt extends Model
 {
@@ -22,7 +23,11 @@ class ReviewPrompt extends Model
 
     public function source(): ReviewSource
     {
-        return $this->order_id === null ? ReviewSource::Booking : ReviewSource::Order;
+        return match (true) {
+            $this->order_id !== null => ReviewSource::Order,
+            $this->table_booking_id !== null => ReviewSource::TableBooking,
+            default => ReviewSource::Booking,
+        };
     }
 
     public function subjectId(): int

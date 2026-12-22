@@ -1,8 +1,8 @@
 @php
     use App\Support\IstDate;
-    $waiting = $pending->total() + $pendingBookings->total();
+    $waiting = $pending->total() + $pendingBookings->total() + $pendingTables->total();
 @endphp
-{{-- Completed bookings, then delivered order lines, without a review. Expects: $pending, $pendingBookings --}}
+{{-- Completed bookings and table bookings, then delivered order lines, without a review. Expects: $pending, $pendingBookings, $pendingTables --}}
 <div class="panel rv-block">
     <div class="panelhead">
         <div>
@@ -27,6 +27,18 @@
         </div>
     @endforeach
     @include('customer::engagement.pager', ['paginator' => $pendingBookings, 'pageName' => 'pendingBookings'])
+
+    @foreach ($pendingTables as $visit)
+        <div class="rv-row" wire:key="pending-table-{{ $visit->id }}">
+            <div>
+                <strong>Table booking &middot; {{ $visit->seller?->store_name }}</strong>
+                <small>Booking {{ $visit->reference }} &middot; Visited {{ IstDate::date($visit->starts_at) }}</small>
+            </div>
+            <button type="button" class="btn primary" wire:click="startTableBookingReview({{ (int) $visit->id }})"
+                wire:loading.attr="disabled">Rate your visit</button>
+        </div>
+    @endforeach
+    @include('customer::engagement.pager', ['paginator' => $pendingTables, 'pageName' => 'pendingTables'])
 
     @foreach ($pending as $line)
         <div class="rv-row" wire:key="pending-{{ $line->id }}">

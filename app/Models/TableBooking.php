@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Booking\StoredTime;
 use App\Enums\BookingActor;
 use App\Enums\TableBookingStatus;
+use App\Models\Concerns\HasReviews;
 use App\Support\BusinessName;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -23,6 +24,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class TableBooking extends Model
 {
+    use HasReviews;
+
     protected function casts(): array
     {
         return [

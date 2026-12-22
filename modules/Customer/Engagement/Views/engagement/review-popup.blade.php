@@ -13,19 +13,20 @@
 
     @if ($checklist)
         @php($ordered = $checklist->source === \App\Enums\ReviewSource::Order)
+        @php($visited = $checklist->source === \App\Enums\ReviewSource::TableBooking)
         @include('customer::engagement.review-popup-styles')
         <div class="rp-overlay" x-data x-trap="true" x-on:keydown.escape.window="$wire.later()">
             <form class="rp-box" role="dialog" aria-modal="true" aria-labelledby="rp-title" wire:submit="submit" novalidate>
                 <div class="rp-head">
                     <div>
-                        <h2 id="rp-title" tabindex="-1" autofocus>{{ $ordered ? 'How was your order?' : 'How was your service?' }}</h2>
-                        <p>{{ $ordered ? 'Order' : 'Booking' }} {{ $checklist->reference }}</p>
+                        <h2 id="rp-title" tabindex="-1" autofocus>{{ $ordered ? 'How was your order?' : ($visited ? 'How was your visit?' : 'How was your service?') }}</h2>
+                        <p>{{ $ordered ? 'Order' : ($visited ? 'Table booking' : 'Booking') }} {{ $checklist->reference }}</p>
                     </div>
                     <button type="button" class="rp-close" aria-label="Close" wire:click="later">&times;</button>
                 </div>
 
                 <div class="rp-body">
-                    <p class="rp-note">Rate the shop or {{ $ordered ? 'at least one product' : 'the service' }}<span class="req">*</span>. Comments are optional.</p>
+                    <p class="rp-note">Rate the shop{{ $visited ? '' : ' or '.($ordered ? 'at least one product' : 'the service') }}<span class="req">*</span>. Comments are optional.</p>
 
                     @foreach ($checklist->parts as $part)
                         @if ($part->isDone())
@@ -55,7 +56,7 @@
                                     @if (blank($ratings[$part->key] ?? null) && blank($comments[$part->key] ?? null)) style="display:none" @endif>
                                     <label for="rp-comment-{{ $part->key }}">Comment (optional)</label>
                                     <textarea id="rp-comment-{{ $part->key }}" rows="2" maxlength="2000" wire:model="comments.{{ $part->key }}"
-                                        placeholder="{{ $part->isStore() ? 'Service, packing, delivery…' : 'What did you like? What could be better?' }}"></textarea>
+                                        placeholder="{{ $part->isStore() ? ($visited ? 'Food, service, ambience…' : 'Service, packing, delivery…') : 'What did you like? What could be better?' }}"></textarea>
                                     @error('comments.'.$part->key)
                                         <span class="field-error" role="alert">{{ $message }}</span>
                                     @enderror

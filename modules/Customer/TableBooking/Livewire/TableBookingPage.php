@@ -16,6 +16,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -24,6 +25,7 @@ use Livewire\Component;
  * every request.
  */
 #[Layout('customer::layouts.app')]
+#[On('purchase-reviewed')]
 final class TableBookingPage extends Component
 {
     use Concerns\PicksATime;

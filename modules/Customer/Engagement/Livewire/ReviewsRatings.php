@@ -18,11 +18,12 @@ use Livewire\WithPagination;
 /**
  * Account → Reviews & Ratings (`zoone_one_customer_reviews_ratings.html`).
  *
- * Three tiles, the completed bookings and delivered lines still waiting for a
- * review, and the customer's own submitted reviews — every read from
- * ReviewRepository with Auth::id(). Writing goes through
- * SubmitBookingReviewAction or SubmitReviewAction and editing through
- * UpdateReviewAction, all behind the WritesAReview modal.
+ * Three tiles, the completed bookings (service and table) and delivered lines
+ * still waiting for a review, and the customer's own submitted reviews — every
+ * read from ReviewRepository with Auth::id(). Writing goes through
+ * SubmitBookingReviewAction, SubmitReviewAction or (a table booking)
+ * RatePurchaseAction and editing through UpdateReviewAction, all behind the
+ * WritesAReview modal.
  *
  * Not built from the design: the Services / Products tabs.
  */
@@ -61,6 +62,8 @@ final class ReviewsRatings extends Component
                 ->paginate(self::PENDING_PER_PAGE, ['*'], 'pending'),
             'pendingBookings' => $reviews->pendingBookingsQuery($customerId)
                 ->paginate(self::PENDING_PER_PAGE, ['*'], 'pendingBookings'),
+            'pendingTables' => $reviews->pendingTableBookingsQuery($customerId)
+                ->paginate(self::PENDING_PER_PAGE, ['*'], 'pendingTables'),
             'given' => $reviews->ratingGivenByCustomer($customerId),
             'submittedCount' => $reviews->countForCustomer($customerId),
             'sorts' => $this->sortOptions($config, 'Newest first'),
@@ -89,6 +92,7 @@ final class ReviewsRatings extends Component
                 Column::text('seller.store_name', 'Store'),
                 Column::text('order.order_number', 'Order'),
                 Column::text('booking.reference', 'Booking'),
+                Column::text('tableBooking.reference', 'Table booking'),
                 Column::number('rating', 'Rating')->sortable('reviews.rating'),
                 Column::text('body', 'Review'),
                 Column::dateTime('created_at', 'Written')->sortable('reviews.created_at'),
