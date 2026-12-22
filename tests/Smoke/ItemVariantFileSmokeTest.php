@@ -6,6 +6,7 @@ namespace Tests\Smoke;
 
 use App\Actions\Catalog\Data\VariantData;
 use App\Actions\Catalog\SaveItemVariantAction;
+use App\Enums\ItemStatus;
 use App\Models\Item;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
@@ -49,7 +50,12 @@ final class ItemVariantFileSmokeTest extends TestCase
         $this->assertSame(56000, $variant->price_paise);
         $this->assertSame(8, $variant->stock_qty);
         $this->assertSame('Basmati rice', $variant->name);
-        $this->assertTrue($variant->status->canSell());
+        // A new product waits for ZooneOne's approval (82e747a0), its variations with it.
+        $this->assertSame(ItemStatus::PendingReview, $product->status);
+        $this->assertFalse($variant->status->canSell(), 'Not for sale before approval.');
+
+        $this->approveProduct($product);
+        $this->assertTrue($variant->refresh()->status->canSell());
     }
 
     public function test_a_re_import_updates_the_variant_by_its_unit(): void
