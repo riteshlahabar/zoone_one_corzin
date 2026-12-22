@@ -140,10 +140,15 @@ class RepositoryServiceProvider extends ServiceProvider
         StoredPictureRepositoryContract::class => StoredPictureRepository::class,
     ];
 
+    /** Repositories that remember what one page read: a new one each time, so a memo never outlives its page. */
+    private const PER_USE = [StorefrontSearchRepositoryContract::class];
+
     public function register(): void
     {
         foreach ($this->repositories as $contract => $implementation) {
-            $this->app->singleton($contract, $implementation);
+            in_array($contract, self::PER_USE, true)
+                ? $this->app->bind($contract, $implementation)
+                : $this->app->singleton($contract, $implementation);
         }
     }
 
