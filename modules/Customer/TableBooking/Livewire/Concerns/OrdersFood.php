@@ -10,6 +10,7 @@ use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\TableFoodMenuRepositoryContract;
 use App\Support\Money;
 use App\TableBooking\TableAvailability;
+use App\TableBooking\TableSlotOptions;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
@@ -22,9 +23,9 @@ use Livewire\Attributes\Locked;
  */
 trait OrdersFood
 {
-    public const TABLE_ONLY = 'table';
+    public const TABLE_ONLY = TableSlotOptions::TABLE_ONLY;
 
-    public const WITH_FOOD = 'food';
+    public const WITH_FOOD = TableSlotOptions::WITH_FOOD;
 
     public string $order = self::TABLE_ONLY;
 

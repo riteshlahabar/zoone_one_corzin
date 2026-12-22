@@ -4,20 +4,24 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Shell\SignIn;
 
+use App\Models\TableBookingSlot;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\TableFoodMenuRepositoryContract;
 use App\Support\IstDate;
 use App\TableBooking\TableAvailability;
 use App\TableBooking\TableBookingDoor;
 use App\TableBooking\TableCalendar;
+use App\TableBooking\TableSlotOptions;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 use Modules\Customer\TableBooking\Support\KeptTableChoices;
 
 /**
  * After sign-in, checks a guest's held table choices again and hands them to
- * the table form (KeptTableChoices). A time no longer free is left empty, a
- * dish no longer on the menu is dropped, and the form says why. Nothing is
- * booked or paid here: the customer presses the button on the form, and
+ * the table form (KeptTableChoices). A time no longer free is left empty, an
+ * option (table only, with food) its slot no longer offers becomes the one it
+ * does, a dish no longer on the menu is dropped, and the form says why.
+ * Nothing is booked or paid here: the customer presses the button on the form, and
  * PlaceTableBookingAction checks everything once more.
  */
 final class ContinueHeldTable
@@ -50,22 +54,25 @@ final class ContinueHeldTable
             return $this->tell("Signing in took a while, so your table choices at {$store->store_name} were not kept. Please choose again.", $form, failed: true);
         }
 
-        $slotProblem = $this->slotProblem((int) $store->id, $held);
+        [$time, $slotProblem] = $this->heldTime((int) $store->id, $held);
+        [$food, $optionProblem] = $this->optionStillOffered($time, $held['food']);
         [$plates, $dishProblem] = $this->dishesStillOnTheMenu((int) $store->id, $held);
+        $dishProblem = $food ? $dishProblem : null;
 
         $this->kept->keep((int) $store->id, [
             'date' => $held['date'],
             'time' => $slotProblem === null ? $held['time'] : '',
             'guests' => $held['guests'],
-            'food' => $held['food'],
+            'food' => $food,
             'plates' => $plates,
         ], array_filter([
             // A whole day's reason is shown where the times are listed already.
             'time' => $slotProblem === TableAvailability::TAKEN ? $slotProblem : null,
+            'order' => $optionProblem,
             'dishes' => $dishProblem,
         ]));
 
-        $problems = array_filter([$slotProblem, $dishProblem]);
+        $problems = array_filter([$slotProblem, $optionProblem, $dishProblem]);
 
         return $this->tell(implode(' ', [ContinueHeldBooking::KEPT, ...$problems]), $form, failed: $problems !== []);
     }
@@ -81,20 +88,42 @@ final class ContinueHeldTable
     }
 
     /**
-     * Why the held time cannot be booked now (full, closed or past), or null when it is free.
+     * The held time as the calendar lists it now, or why it cannot be booked (full, closed or past).
      *
      * @param  array{date: string, time: string, guests: int}  $held
+     * @return array{0: ?array{start: CarbonImmutable, slot: TableBookingSlot}, 1: ?string}
      */
-    private function slotProblem(int $storeId, array $held): ?string
+    private function heldTime(int $storeId, array $held): array
     {
         $day = IstDate::tryParse($held['date'])?->startOfDay();
         $availability = $day === null ? null : $this->calendar->on($storeId, $day, $held['guests']);
 
         if ($availability?->notice !== null) {
-            return $availability->notice;
+            return [null, $availability->notice];
         }
 
-        return isset($availability?->times[$held['time']]) ? null : TableAvailability::TAKEN;
+        $time = $availability?->times[$held['time']] ?? null;
+
+        return [$time, $time === null ? TableAvailability::TAKEN : null];
+    }
+
+    /**
+     * Table only or with food, as held while the time's slot still offers it;
+     * else the option it offers now, and why it changed.
+     *
+     * @param  ?array{start: CarbonImmutable, slot: TableBookingSlot}  $time
+     * @return array{0: bool, 1: ?string}
+     */
+    private function optionStillOffered(?array $time, bool $food): array
+    {
+        if ($time === null || $time['slot']->allows($food)) {
+            return [$food, null];
+        }
+
+        return [
+            $time['slot']->bookingOptions()[0] === TableSlotOptions::WITH_FOOD,
+            TableSlotOptions::onlyAt($time['slot'], $time['start']).' Your choice was changed to that; please check it before you book.',
+        ];
     }
 
     /**

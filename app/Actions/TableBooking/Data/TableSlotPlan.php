@@ -8,11 +8,13 @@ use App\Booking\ClockTime;
 use App\Exceptions\TableBookingRefusedException;
 use App\Support\IstDate;
 use App\Support\TradingHours;
+use App\TableBooking\TableSlotOptions;
 use Carbon\CarbonImmutable;
 
 /**
  * What a restaurant asked for on the slot form: which dates (or, repeating,
- * which weekdays between two dates) and which start times. Slots last
+ * which weekdays between two dates), which start times and what customers
+ * may book in them (Table only, Table + order food now). Slots last
  * `length` minutes with `gap` minutes between them, breaks left out: with a
  * 1 hour slot, gap 0 gives 07:00, 08:00, 09:00 and gap 30 gives 07:00,
  * 08:30, 10:00. Built only through from(), so a plan that exists is valid.
@@ -37,6 +39,7 @@ final readonly class TableSlotPlan
      * @param  list<int>  $weekdays  ISO 1–7
      * @param  list<string>  $times  "19:00"
      * @param  list<array{from: string, to: string}>  $breaks  earliest first
+     * @param  array{allows_table_only: bool, allows_food_now: bool}  $options  what customers may book (TableSlotOptions)
      */
     private function __construct(
         public CarbonImmutable $from,
@@ -47,6 +50,7 @@ final readonly class TableSlotPlan
         public int $length,
         public int $tables,
         public array $breaks,
+        public array $options,
     ) {}
 
     /**
@@ -68,6 +72,7 @@ final readonly class TableSlotPlan
             self::whole($form['length']),
             self::whole($form['tables']),
             TableSlotBreaks::from($form),
+            TableSlotOptions::columns($form['options'] ?? null),
         );
     }
 
@@ -112,6 +117,7 @@ final readonly class TableSlotPlan
             'length' => isset(self::LENGTHS[self::whole($form['length'] ?? null)]) ? null : 'Choose how long each slot lasts.',
             'gap' => self::gapError($form['gap'] ?? null),
             'tables' => self::tablesError($form['tables'] ?? null, $activeTables),
+            'options' => TableSlotOptions::error($form['options'] ?? null),
         ]);
 
         if ($errors !== []) {

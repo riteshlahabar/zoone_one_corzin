@@ -5,17 +5,19 @@ declare(strict_types=1);
 namespace App\TableBooking;
 
 use App\Models\DiningTable;
+use App\Models\TableBookingSlot;
 use Carbon\CarbonImmutable;
 
 /**
  * The time slots one party can book on one day, each with the table it would
- * get; or, when there is none, why. `field` is the form field to change.
+ * get and the slot it is in (what may be booked there); or, when there is
+ * none, why. `field` is the form field to change.
  */
 final readonly class TableAvailability
 {
     public const TAKEN = 'That time is not free any more. Please choose another time.';
 
-    /** @param  array<string, array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable}>  $times  by H:i */
+    /** @param  array<string, array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable, slot: TableBookingSlot}>  $times  by H:i */
     private function __construct(
         public array $times,
         public ?string $notice = null,
@@ -23,7 +25,7 @@ final readonly class TableAvailability
         public bool $callRestaurant = false,
     ) {}
 
-    /** @param  array<string, array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable}>  $times */
+    /** @param  array<string, array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable, slot: TableBookingSlot}>  $times */
     public static function of(array $times): self
     {
         return new self($times);

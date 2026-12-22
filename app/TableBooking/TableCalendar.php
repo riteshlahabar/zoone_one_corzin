@@ -75,7 +75,7 @@ final class TableCalendar
     /**
      * @param  Collection<int, array{slot: TableBookingSlot, start: CarbonImmutable, end: CarbonImmutable}>  $slots  earliest first
      * @param  Collection<int, DiningTable>  $tables  smallest first
-     * @return array<string, array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable}>
+     * @return array<string, array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable, slot: TableBookingSlot}>
      */
     private function freeTimes(int $sellerId, Collection $slots, Collection $tables, ?int $ignoreBookingId): array
     {
@@ -94,7 +94,7 @@ final class TableCalendar
             ));
 
             if ($table !== null) {
-                $times[$start->format('H:i')] = ['start' => $start, 'end' => $end, 'table' => $table];
+                $times[$start->format('H:i')] = ['start' => $start, 'end' => $end, 'table' => $table, 'slot' => $slot];
             }
         }
 

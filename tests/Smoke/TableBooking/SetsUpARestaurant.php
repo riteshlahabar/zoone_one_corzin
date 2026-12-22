@@ -54,7 +54,7 @@ trait SetsUpARestaurant
         return [
             'from' => '2026-12-21', 'to' => '', 'weekly' => true, 'days' => [1, 2, 3, 4, 5, 6],
             'from_time' => '12:00', 'to_time' => '23:00', 'breaks' => [['from' => '15:00', 'to' => '19:00']],
-            'length' => '60', 'gap' => '30', 'tables' => '2', ...$change,
+            'length' => '60', 'gap' => '30', 'tables' => '2', 'options' => ['table', 'food'], ...$change,
         ];
     }
 

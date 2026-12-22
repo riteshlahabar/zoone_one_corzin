@@ -49,6 +49,11 @@
                             <div class="form-text">Up to {{ $activeTables }}, your active tables.</div>
                             @error('task.tables')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                         </div>
+                        <div class="col-12" data-crud-field="task.options">
+                            <span class="form-label d-block" id="slot-edit-options-label">Customers can book <span class="text-danger">*</span></span>
+                            @include('seller-tablebooking::setup.options', ['model' => 'editOptions', 'prefix' => 'slot-edit-option', 'invalid' => $errors->has('task.options')])
+                            @error('task.options')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                        </div>
                     </div>
                 @endif
 

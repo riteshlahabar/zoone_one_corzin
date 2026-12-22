@@ -12,13 +12,15 @@ use App\Models\TableBooking;
 use App\TableBooking\TableBookingCutoff;
 use App\TableBooking\TableBookingDoor;
 use App\TableBooking\TableCalendar;
+use App\TableBooking\TableSlotOptions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
  * The customer moves a booking to another free time. It gets a table afresh,
  * as a new booking would, and waits for the restaurant to accept it
- * again. The old time is given up at once.
+ * again. The old time is given up at once. The new slot must offer what was
+ * booked (table only, or with food).
  */
 final class ChangeTableBookingTimeAction
 {
@@ -52,6 +54,7 @@ final class ChangeTableBookingTimeAction
             }
 
             $slot = $this->claimTable($this->calendar, $sellerId, $startsAt, $row->guests, (int) $row->id);
+            TableSlotOptions::assertOffered($slot, (bool) $row->with_food, 'time', 'Choose another time.');
 
             $row->fill([
                 'dining_table_id' => $slot['table']->id,

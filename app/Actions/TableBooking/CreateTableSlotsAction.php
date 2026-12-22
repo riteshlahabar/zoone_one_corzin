@@ -111,6 +111,7 @@ final class CreateTableSlotsAction
             'starts_at' => $time.':00',
             'duration_minutes' => $plan->length,
             'tables' => $plan->tables,
+            ...$plan->options,
             'is_active' => true,
             'is_removed' => false,
             'created_at' => $now,

@@ -55,3 +55,5 @@
 #tableBooking .bill li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
 #tableBooking .bill li:last-child{border:0;font-weight:800}
 @media(max-width:480px){#tableBooking .dishes li{grid-template-columns:minmax(0,1fr) auto}#tableBooking .dishprice{grid-row:2;grid-column:1}#tableBooking .plates{grid-row:1/3;grid-column:2}}
+#tableBooking .only{display:inline-block;margin:0;padding:10px 14px;border:1px solid var(--purple);border-radius:10px;background:#f2effa;color:var(--purple);font-size:14px;font-weight:700}
+#tableBooking .onlynote{margin:6px 0 0;font-size:13px;color:var(--muted)}

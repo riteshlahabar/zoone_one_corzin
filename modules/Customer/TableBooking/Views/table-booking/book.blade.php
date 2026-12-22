@@ -1,4 +1,4 @@
-{{-- `/stores/{id}/table`. Expects: $store, $availability, $maxGuests, $minDate, $maxDate, $menu, $foodTotal, $charge --}}
+{{-- `/stores/{id}/table`. Expects: $store, $availability, $maxGuests, $minDate, $maxDate, $offered, $shownOrder, $menu, $foodTotal, $charge --}}
 @php use App\TableBooking\TableBookingSettings; @endphp
 <main id="tableBooking" class="wrap">
     <div class="breadcrumb">
@@ -11,23 +11,17 @@
 
     <div class="columns">
         <form class="panel" wire:submit="book" novalidate>
-            <div class="field" data-field="order">
-                <span class="fieldname" id="orderLabel">What would you like? <span class="req">*</span></span>
-                <div class="choice" role="radiogroup" aria-labelledby="orderLabel">
-                    <label><input type="radio" name="order" value="table" wire:model.live="order"> Table only</label>
-                    <label><input type="radio" name="order" value="food" wire:model.live="order"> Table + order food now</label>
-                </div>
-                @error('order')<span class="field-error">{{ $message }}</span>@enderror
-            </div>
-            @if ($order === 'food')
-                @include('customer::table-booking.dishes')
-            @endif
             <div class="field" data-field="guests">
                 <label for="guests">Number of guests <span class="req">*</span></label>
                 <input type="number" id="guests" min="1" max="{{ $maxGuests }}" step="1" inputmode="numeric" wire:model.live.debounce.400ms="guests">
                 @error('guests')<span class="field-error">{{ $message }}</span>@enderror
             </div>
             @include('customer::table-booking.time-picker', ['phone' => $store->phone])
+            {{-- What can be booked depends on the time's slot, so it comes after the time. --}}
+            @include('customer::table-booking.order')
+            @if ($shownOrder === 'food')
+                @include('customer::table-booking.dishes')
+            @endif
             {{-- A guest signs in on Book; the name and mobile then come from the account. --}}
             @auth
             <div class="pair">
@@ -50,7 +44,7 @@
             @endauth
             <div class="field" data-field="payment">
                 <p class="topay" data-table-to-pay>
-                    @if ($order === 'food')
+                    @if ($shownOrder === 'food')
                         No table charge. Food total <b>{{ $foodTotal->format() }}</b>, paid online now.
                     @elseif ($charge === null)
                         Choose a time to see the table's booking charge.
@@ -63,7 +57,7 @@
                 @error('payment')<span class="field-error" role="alert">{{ $message }}</span>@enderror
             </div>
             <button type="submit" class="btn primary full" wire:loading.attr="disabled" wire:target="book">
-                {{ $order === 'food' || ($charge !== null && ! $charge->isZero()) ? 'Continue to payment' : 'Send request' }}
+                {{ $shownOrder === 'food' || ($charge !== null && ! $charge->isZero()) ? 'Continue to payment' : 'Send request' }}
             </button>
         </form>
 
