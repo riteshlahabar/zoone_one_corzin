@@ -13,15 +13,16 @@ use Illuminate\Database\Eloquent\Collection;
 interface PhoneOtpRepositoryContract
 {
     /**
-     * Customers (active or switched off) with this 10-digit number; a few at
-     * most, as the caller only needs none, one or more than one.
+     * Accounts (active or switched off) with this 10-digit number that a code
+     * of this purpose may sign in; a few at most, as the caller only needs
+     * none, one or more than one.
      *
      * @return Collection<int, User>
      */
-    public function customersWithPhone(string $phone): Collection;
+    public function accountsWithPhone(string $phone, PhoneOtpPurpose $purpose): Collection;
 
-    /** The customer the code was issued to, if still active and still on that number. */
-    public function activeCustomer(int $userId, string $phone): ?User;
+    /** The account the code was issued to, if still active, on that number and in a role the purpose allows. */
+    public function activeAccount(int $userId, string $phone, PhoneOtpPurpose $purpose): ?User;
 
     public function latestUnconsumed(string $phone, PhoneOtpPurpose $purpose): ?PhoneOtp;
 
