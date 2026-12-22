@@ -15,6 +15,7 @@ use App\Models\Concerns\HasApproval;
 use App\Models\Concerns\HasItemExtras;
 use App\Models\Concerns\HasSellingUnit;
 use App\Models\Concerns\HasVariantOptions;
+use App\Models\Concerns\PausedByShop;
 use App\Models\Concerns\StoresRupees;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -54,7 +55,7 @@ class Item extends Model
         'visit_fee_paise' => 'visit_fee',
     ];
 
-    use HasApproval, HasItemExtras, HasSellingUnit, HasVariantOptions;
+    use HasApproval, HasItemExtras, HasSellingUnit, HasVariantOptions, PausedByShop;
 
     /**
      * The cost price is the seller's business alone: never in a toArray() or
@@ -90,6 +91,7 @@ class Item extends Model
             'selling_price' => 'decimal:2',
             'is_in_stock' => 'boolean',
             'is_stock_blocked' => 'boolean',
+            'is_paused' => 'boolean',
             'stock_qty' => 'integer',
             'specifications' => 'array',
             'status_changed_at' => 'datetime',
@@ -284,8 +286,8 @@ class Item extends Model
     }
 
     /**
-     * Published, the seller has it, and admin has not pulled it. All three must
-     * hold — being published is not the same as being available.
+     * Published, the seller has it, admin has not pulled it and the shop has
+     * not paused it. All must hold: published is not the same as available.
      */
     public function isSellable(): bool
     {
@@ -293,6 +295,7 @@ class Item extends Model
             && $this->is_in_stock
             && ! $this->isSoldOut()
             && ! $this->is_stock_blocked
+            && ! $this->is_paused
             && $this->parentAllowsSale();
     }
 
@@ -305,7 +308,7 @@ class Item extends Model
         $parent = $this->parent_item_id === null ? null : $this->parent;
 
         return $parent === null
-            || ($parent->status->canSell() && ! $parent->is_stock_blocked);
+            || ($parent->status->canSell() && ! $parent->is_stock_blocked && ! $parent->is_paused);
     }
 
     /** A counted item with none left. A null count is not counted, never sold out. */
@@ -326,6 +329,7 @@ class Item extends Model
         return match (true) {
             $this->is_stock_blocked => 'Withdrawn by admin',
             ! $this->status->canSell() => $this->status->label(),
+            $this->isPaused() => self::PAUSED_REASON,
             ! $this->is_in_stock, $this->isSoldOut() => 'Out of stock',
             default => null,
         };

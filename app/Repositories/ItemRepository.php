@@ -70,7 +70,7 @@ final class ItemRepository implements ItemRepositoryContract
 
     public function findForItemPage(int $id): ?Item
     {
-        return $this->withPageDetails($this->ofTradingStores(Item::query()->listed()))->find($id);
+        return $this->withPageDetails($this->ofTradingStores(Item::query()->onItemPage()))->find($id);
     }
 
     private function withPageDetails(Builder $items): Builder

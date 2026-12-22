@@ -33,6 +33,7 @@ final class ItemList extends OwnCatalogTable
 {
     use Concerns\DecidesOwnItemsInBulk;
     use Concerns\ImportsOwnItems;
+    use Concerns\PausesOwnItems;
     use WithBulkActions;
 
     protected function breadcrumb(): string
@@ -68,9 +69,11 @@ final class ItemList extends OwnCatalogTable
                 Column::money('price_paise', 'Price')->sortable(),
                 // Price minus purchase price; blank until a cost is entered.
                 Column::money('margin_paise', 'Margin')->under('price_paise', 'Margin'),
-                Column::badge('status', 'Status')->wordedBy(fn (Item $item): string => $item->sellerStatusLabel())->sortable(),
+                // "Published · Paused": the shop's pause never hides what ZooneOne decided.
+                Column::badge('status', 'Status')->wordedBy(fn (Item $item): string => $item->sellerStatusLabel().($item->is_paused ? ' · Paused' : ''))->sortable(),
                 Column::view('approval', 'Note from ZooneOne', 'seller-catalog::approval-cell')->under('status')->notExportable(),
                 Column::text('rejection_reason', 'Reason from ZooneOne')->exportOnly(),
+                Column::view('is_paused', 'Active', 'seller-catalog::pause-cell')->sortable()->notExportable(),
                 // On screen a product shows the stock of all its options; in the
                 // file every option has its own row, so each carries its own.
                 ...$this->stockColumns(),
@@ -87,7 +90,7 @@ final class ItemList extends OwnCatalogTable
                 Column::text('food_type', 'Food type')->exportOnly(),
             ])
             ->filters([
-                Filter::select('status', 'Status', ItemStatus::options()),
+                Filter::select('status', 'Status', [...ItemStatus::options(), 'paused' => 'Paused'])->custom(),
                 Filter::select('approval', 'ZooneOne approval', [
                     'waiting' => 'Waiting for approval',
                     'rejected' => 'Rejected',
@@ -171,6 +174,17 @@ final class ItemList extends OwnCatalogTable
 
     protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
     {
+        if ($key === 'status') {
+            // Paused is the shop's own switch, not a status; any other value must be one.
+            if ($value === 'paused') {
+                $query->where('is_paused', true);
+            } elseif (($status = ItemStatus::tryFrom((string) $value)) !== null) {
+                $query->status($status);
+            }
+
+            return;
+        }
+
         match ($key === 'approval' ? 'approval-'.$value : $value) {
             'approval-waiting' => $query->awaitingApproval(),
             'approval-rejected' => $query->approvalRejected(),

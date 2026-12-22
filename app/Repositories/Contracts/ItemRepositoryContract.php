@@ -47,9 +47,9 @@ interface ItemRepositoryContract
     public function findPubliclyListed(int $id): ?Item;
 
     /**
-     * The same gate without the stock: a sold-out listing still has its page,
-     * so a saved link says "Out of stock" instead of "not found". Never for a
-     * list or a basket.
+     * The same gate without the stock or the shop's pause: a sold-out or
+     * paused listing still has its page, so a saved link says it cannot be
+     * bought instead of "not found". Never for a list or a basket.
      */
     public function findForItemPage(int $id): ?Item;
 
