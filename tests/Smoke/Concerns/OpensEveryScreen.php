@@ -36,7 +36,7 @@ trait OpensEveryScreen
         'customer.booking' => 'bookings', 'customer.order' => 'orders', 'customer.offer' => 'coupons', 'customer.place.listed' => 'places', 'customer.place' => 'sellers',
         'customer.store' => 'sellers', 'customer.item' => 'items', 'customer.book' => 'service', 'customer.services' => 'service',
         'seller.booking' => 'bookings', 'seller.coupon' => 'coupons', 'seller.enquiry' => 'enquiries', 'seller.item' => 'products',
-        'seller.order' => 'orders', 'seller.service' => 'service', 'seller.stores' => 'sellers',
+        'seller.order' => 'orders', 'seller.service' => 'service', 'seller.staff' => 'seller_staff', 'seller.stores' => 'sellers',
     ];
 
     /** @var array<string, list<string>> screen => machine text found on it */
