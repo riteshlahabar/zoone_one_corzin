@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Seller\Auth\Livewire\Register;
+use Tests\Smoke\WhatsApp\Concerns\FakesWhatsAppEngine;
 
 /**
  * The fixture the two registration smoke tests share: the active Product super-category
@@ -28,6 +29,8 @@ use Modules\Seller\Auth\Livewire\Register;
  */
 trait OpensAStore
 {
+    use FakesWhatsAppEngine;
+
     private BusinessType $vertical;
 
     /** The live marketplace category a registration picks. */
@@ -39,6 +42,7 @@ trait OpensAStore
     private function seedAVerticalAndAPincode(): void
     {
         RateLimiter::clear('seller-register:127.0.0.1');
+        $this->fakeEngine();
 
         CommissionSlab::query()->create([
             'name' => 'Registration smoke',
@@ -74,15 +78,20 @@ trait OpensAStore
     }
 
     /**
-     * The form filled in and not yet submitted, so a test can submit it and
-     * assert on the refusal. Every field is set even when the test cares about
-     * one of them: a missing field would fail on `required` instead.
+     * The form filled in, the code sent on (fake) WhatsApp and typed into the
+     * box, ready for the submit that creates the account. 'otpSent' => false
+     * stops before sending; 'otp' types that instead of the code sent. A
+     * refused form never sends, and its second submit is refused the same way.
      *
      * @param  array<string, mixed>  $overrides
      * @return Testable
      */
     private function fillTheForm(array $overrides = [])
     {
+        $send = (bool) ($overrides['otpSent'] ?? true);
+        $otp = $overrides['otp'] ?? null;
+        unset($overrides['otpSent'], $overrides['otp']);
+
         // Multiple stores: registration opens the seller account only.
         $fields = array_merge([
             'ownerName' => 'Anil Sharma',
@@ -90,9 +99,6 @@ trait OpensAStore
             'phone' => (string) (9876543210 + $this->registrations++),
             'password' => 'opensesame',
             'acceptTerms' => true,
-            // Straight to the verification step with the fixed code.
-            'otpSent' => true,
-            'otp' => '123456',
         ], $overrides);
 
         $component = Livewire::test(Register::class);
@@ -101,6 +107,18 @@ trait OpensAStore
             $component->set($field, $value);
         }
 
+        if ($send) {
+            $component->call('submit')->set('otp', $otp ?? $this->lastCodeSent());
+        }
+
         return $component;
+    }
+
+    /** The six digits in the newest WhatsApp the fake engine took, or a dud when none went. */
+    private function lastCodeSent(): string
+    {
+        $last = $this->sentToEngine === [] ? '' : $this->sentToEngine[array_key_last($this->sentToEngine)]['message'];
+
+        return preg_match('/\b(\d{6})\b/', $last, $m) === 1 ? $m[1] : '000000';
     }
 }

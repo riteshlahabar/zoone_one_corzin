@@ -50,7 +50,7 @@ final class SellerVendorAuthDesignSmokeTest extends TestCase
             ->call('submit')
             ->assertHasNoErrors()
             ->assertSet('otpSent', true)
-            ->assertSee('Enter verification code')
+            ->assertSee('Verify and create account')
             ->assertNoRedirect();
 
         $this->assertSame(0, SellerAccount::query()->count());
@@ -58,10 +58,11 @@ final class SellerVendorAuthDesignSmokeTest extends TestCase
 
     public function test_a_wrong_code_is_refused_on_its_field(): void
     {
-        $this->fillTheForm(['otp' => '000000'])
+        $form = $this->fillTheForm();
+        $form->set('otp', $this->lastCodeSent() === '000000' ? '111111' : '000000')
             ->call('submit')
             ->assertHasErrors('otp')
-            ->assertSee('That verification code is not correct.')
+            ->assertSee('That code is not right. 4 more tries before it stops working.')
             ->assertDispatched('crud-focus-invalid', field: 'otp');
 
         $this->assertSame(0, SellerAccount::query()->count());
