@@ -14,8 +14,9 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  * the page with remember(); an ordinary link to /login names nothing, so the
  * sign-in screen reads the page it was opened from in arrive().
  *
- * The newest action wins and drops an older pending purchase. The key is not
- * `url.intended`: the admin login reads that one, on the same session.
+ * The newest action wins and drops an older pending purchase or booking.
+ * The key is not `url.intended`: the admin login reads that one, on the same
+ * session.
  */
 final class ReturnAfterSignIn
 {
@@ -32,6 +33,7 @@ final class ReturnAfterSignIn
         private readonly PendingPurchase $purchases,
         private readonly PendingWishlistSave $saves,
         private readonly PendingFavouriteStore $stores,
+        private readonly PendingBooking $bookings,
     ) {}
 
     /** Call just before sending a guest to sign in. */
@@ -80,6 +82,7 @@ final class ReturnAfterSignIn
         $this->purchases->forget();
         $this->saves->forget();
         $this->stores->forget();
+        $this->bookings->forget();
         $this->session->put(self::KEY, ['url' => $url, 'from' => $from, 'sent_at' => $sentAt]);
     }
 

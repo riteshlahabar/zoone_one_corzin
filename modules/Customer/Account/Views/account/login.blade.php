@@ -32,6 +32,7 @@
                 <p>
                     {{ match (true) {
                         $buying => 'Sign in or register to continue with your purchase.',
+                        $booking => 'Sign in or register to continue with your booking. Your choices are kept.',
                         $mode === 'register' => 'A few details and you are ready to shop.',
                         $via === 'email' => 'Sign in with your email address and password.',
                         default => 'Sign in with your mobile number. We send you a code on WhatsApp.',

@@ -20,8 +20,9 @@ use Throwable;
 /**
  * The step after every storefront sign-in (password, new account, email code):
  * finishes the purchase, wishlist save or favourite store the guest had
- * started, if any, and answers with the page to open. Each goes through the
- * same lookup and action as its button, so nothing in the session is trusted.
+ * started, if any, or brings back a held service booking (ContinueHeldBooking),
+ * and answers with the page to open. Each goes through the same lookup and
+ * action as its button, so nothing in the session is trusted.
  */
 final class ContinueAfterSignIn
 {
@@ -40,11 +41,18 @@ final class ContinueAfterSignIn
         private readonly PendingFavouriteStore $stores,
         private readonly SellerRepositoryContract $sellers,
         private readonly FavouriteStoreAction $favouriteStore,
+        private readonly ContinueHeldBooking $heldBooking,
     ) {}
 
     public function url(User $customer): string
     {
         $back = $this->return->take() ?? route('customer.home');
+        $booking = $this->heldBooking->url();
+
+        if ($booking !== null) {
+            return $booking;
+        }
+
         $purchase = $this->purchases->take();
 
         if ($purchase === null) {

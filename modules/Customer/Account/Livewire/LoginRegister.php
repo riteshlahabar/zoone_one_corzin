@@ -21,6 +21,7 @@ use Modules\Customer\Account\Livewire\Concerns\FocusesFirstInvalidField;
 use Modules\Customer\Account\Livewire\Concerns\ThrottlesCustomerLogin;
 use Modules\Customer\Account\Livewire\Concerns\ThrottlesCustomerSignup;
 use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
+use Modules\Customer\Shell\SignIn\PendingBooking;
 use Modules\Customer\Shell\SignIn\PendingPurchase;
 use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 
@@ -73,7 +74,10 @@ final class LoginRegister extends Component
 
     public function render(): View
     {
-        return view('customer::account.login', ['buying' => app(PendingPurchase::class)->isWaiting()]);
+        return view('customer::account.login', [
+            'buying' => app(PendingPurchase::class)->isWaiting(),
+            'booking' => app(PendingBooking::class)->isWaiting(),
+        ]);
     }
 
     public function setMode(string $mode): void

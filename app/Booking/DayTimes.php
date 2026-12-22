@@ -15,6 +15,8 @@ final readonly class DayTimes
 {
     public const NONE_FREE = 'No free time on this day. Try another date.';
 
+    public const TAKEN = 'That slot was just taken. Please pick another.';
+
     /** @var list<array{time: string, label: string, period: string, starts_at: CarbonImmutable}> what a customer may take */
     public array $free;
 
