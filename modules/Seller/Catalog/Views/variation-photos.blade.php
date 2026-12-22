@@ -4,6 +4,7 @@
 @php($model = 'variationPhotos.'.$key)
 <div class="mt-3" data-crud-field="{{ $model }}">
     <label class="form-label mb-1" for="photos-{{ $key }}">Photos</label>
+    @include('seller-catalog::photo-tips', ['words' => $this->words()])
     @if ($tiles !== [])
         <div class="d-flex flex-wrap gap-2 mb-2">
             @foreach ($tiles as $tile)
