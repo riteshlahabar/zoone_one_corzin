@@ -1,6 +1,6 @@
 {{--
     The review popup (ReviewPopup). Empty until it opens.
-    Expects: $checklist (ReviewChecklist|null), $due, $ratings
+    Expects: $checklist (ReviewChecklist|null), $itemNoun (Product, Dish or Service), $due, $ratings
 --}}
 <div>
     @if ($due)
@@ -25,19 +25,19 @@
                 </div>
 
                 <div class="rp-body">
-                    <p class="rp-note">Rate the shop or {{ $ordered ? 'at least one product' : 'the service' }}<span class="req">*</span>. Comments are optional.</p>
+                    <p class="rp-note">Rate the shop or {{ $ordered ? 'at least one '.\Illuminate\Support\Str::lower($itemNoun) : 'the service' }}<span class="req">*</span>. Comments are optional.</p>
 
                     @foreach ($checklist->parts as $part)
                         @if ($part->isDone())
                             <div class="rp-part" wire:key="rp-{{ $part->key }}-done">
-                                <span class="rp-kind">{{ $part->isStore() ? 'The shop' : ($ordered ? 'Product' : 'Service') }}</span>
+                                <span class="rp-kind">{{ $part->isStore() ? 'The shop' : $itemNoun }}</span>
                                 <strong>{{ $part->name }}</strong>
                                 <span class="rp-done">&check; Reviewed <span aria-hidden="true">{{ str_repeat('★', $part->rating) }}</span><span class="sr-only">{{ $part->rating }} out of 5</span></span>
                             </div>
                         @else
                             <fieldset class="rp-part" wire:key="rp-{{ $part->key }}">
                                 <legend>
-                                    <span class="rp-kind">{{ $part->isStore() ? 'The shop' : ($ordered ? 'Product' : 'Service') }}</span>
+                                    <span class="rp-kind">{{ $part->isStore() ? 'The shop' : $itemNoun }}</span>
                                     <strong>{{ $part->name }}</strong>
                                 </legend>
                                 <div class="rp-stars" data-field="ratings.{{ $part->key }}">

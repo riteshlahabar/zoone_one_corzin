@@ -77,7 +77,7 @@
         @if ($activeTab === 'reviews')
             <div class="tab-panel" role="tabpanel" id="reviews">
                 @include('customer::catalog.reviews-panel', [
-                    'noun' => 'product', 'name' => $item->name, 'verified' => 'Verified purchase', 'after' => 'your order is delivered',
+                    'noun' => $reviewNoun, 'name' => $item->name, 'verified' => 'Verified purchase', 'after' => 'your order is delivered',
                 ])
             </div>
         @endif

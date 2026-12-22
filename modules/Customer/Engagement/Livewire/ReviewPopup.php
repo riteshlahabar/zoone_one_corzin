@@ -7,11 +7,13 @@ namespace Modules\Customer\Engagement\Livewire;
 use App\Actions\Engagement\ClaimReviewPromptAction;
 use App\Actions\Engagement\CloseReviewPromptAction;
 use App\Actions\Engagement\RatePurchaseAction;
+use App\Enums\BusinessType;
 use App\Enums\ReviewSource;
 use App\Enums\ReviewStatus;
 use App\Exceptions\ReviewBlockedException;
 use App\Models\Review;
 use App\Repositories\Contracts\ReviewPromptRepositoryContract;
+use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\Review\ReviewChecklist;
 use App\Support\Review\ReviewChecklistFinder;
 use Illuminate\Contracts\View\View;
@@ -138,9 +140,20 @@ final class ReviewPopup extends Component
 
     public function render(): View
     {
+        $checklist = $this->open ? $this->checklist() : null;
+
         return view('customer::engagement.review-popup', [
-            'checklist' => $this->open ? $this->checklist() : null,
+            'checklist' => $checklist,
+            'itemNoun' => $checklist === null ? '' : $this->itemNoun($checklist),
         ]);
+    }
+
+    /** The store's own word for what was bought: Product or Dish, or the booked Service. */
+    private function itemNoun(ReviewChecklist $checklist): string
+    {
+        return $checklist->source === ReviewSource::Order
+            ? BusinessType::orderedNoun(app(SellerRepositoryContract::class)->find($checklist->sellerId)?->businessType())
+            : BusinessType::Service->listingNoun();
     }
 
     private function openFor(ReviewSource $source, int $id): bool

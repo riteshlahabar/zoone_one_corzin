@@ -2,14 +2,14 @@
     The Reviews tab of `/stores/{id}`: the shop's public rating, the shop
     reviews inside it, and their comments, a page at a time.
     Page CSS: catalog.reviews-styles.
-    Expects: $store, $rating, $shopRating (SellerRating), $comments (paginator)
+    Expects: $store, $rating, $shopRating (SellerRating), $comments (paginator), $listingNoun
 --}}
 <div class="tabcontent">
     <div class="rv-summary">
         <div>
             <b class="rv-big">{{ $rating->isUnrated() ? '—' : $rating->stars() }}</b>
             <span class="rv-stars" aria-hidden="true">{{ str_repeat('★', $rating->filledStars()) }}{{ str_repeat('☆', 5 - $rating->filledStars()) }}</span>
-            <small>{{ $rating->isUnrated() ? 'No reviews yet' : 'Overall, with products and services · '.$rating->label() }}</small>
+            <small>{{ $rating->isUnrated() ? 'No reviews yet' : 'Overall, with '.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::plural($listingNoun)).' · '.$rating->label() }}</small>
         </div>
         <div>
             <b class="rv-big">{{ $shopRating->isUnrated() ? '—' : $shopRating->stars() }}</b>
