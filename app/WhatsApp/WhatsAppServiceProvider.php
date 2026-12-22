@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\WhatsApp;
 
+use App\Actions\WhatsApp\SendWhatsAppMessagesNowAction;
 use App\Models\BookingEvent;
 use App\Models\OrderStatusEvent;
 use App\Models\TableBooking;
@@ -38,6 +39,12 @@ final class WhatsAppServiceProvider extends ServiceProvider
         // Memoises the settings table for the request.
         WhatsAppMessageSettingRepositoryContract::class => WhatsAppMessageSettingRepository::class,
     ];
+
+    public function register(): void
+    {
+        // One per request or job: it remembers what to send after the response.
+        $this->app->scoped(SendWhatsAppMessagesNowAction::class);
+    }
 
     public function boot(): void
     {

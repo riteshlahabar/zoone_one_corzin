@@ -14,7 +14,9 @@ use App\WhatsApp\WhatsAppNumber;
 
 /**
  * Puts one message in the outbox. Called inside the transaction of the change
- * it announces, so a rolled-back order or booking leaves no row behind.
+ * it announces, so a rolled-back order or booking leaves no row behind. Once
+ * that transaction commits, the message goes out right after the response
+ * (SendWhatsAppMessagesNowAction); the scheduler is only the backup.
  *
  * Writes nothing while WhatsApp is not set up or the admin switched this
  * message off. A person with no usable mobile number gets a 'skipped' row, so
@@ -26,6 +28,7 @@ final class QueueWhatsAppMessageAction
         private readonly WhatsAppGateway $gateway,
         private readonly WhatsAppMessageSettingRepositoryContract $settings,
         private readonly WhatsAppMessageRepositoryContract $outbox,
+        private readonly SendWhatsAppMessagesNowAction $sendNow,
     ) {}
 
     /** @param  array<string, string>  $values  placeholder => value */
@@ -36,6 +39,7 @@ final class QueueWhatsAppMessageAction
         }
 
         $number = WhatsAppNumber::forEngine($phone);
+        $key = mb_substr($dedupeKey, 0, 120);
 
         $this->outbox->queue(
             [
@@ -44,10 +48,14 @@ final class QueueWhatsAppMessageAction
                 'reference' => $reference === null ? null : mb_substr($reference, 0, 40),
                 'phone' => $number,
                 'body' => MessageText::render($this->settings->textFor($type), $values),
-                'dedupe_key' => mb_substr($dedupeKey, 0, 120),
+                'dedupe_key' => $key,
             ],
             $number === null ? WhatsAppMessage::SKIPPED : WhatsAppMessage::PENDING,
             $number === null ? 'No mobile number' : null,
         );
+
+        if ($number !== null) {
+            $this->sendNow->afterCommit($key);
+        }
     }
 }

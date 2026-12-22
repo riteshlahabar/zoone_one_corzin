@@ -30,6 +30,9 @@ interface WhatsAppMessageRepositoryContract
     /** @return list<int> ids due now, oldest first */
     public function dueIds(int $limit): array;
 
+    /** The row queued under this key, if it is still waiting and due now. */
+    public function dueIdFor(string $dedupeKey): ?int;
+
     /** Takes one due row for this run, or null when another run has it. */
     public function claim(int $id, string $token): ?WhatsAppMessage;
 

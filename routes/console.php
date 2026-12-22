@@ -86,11 +86,22 @@ Schedule::command('payouts:weekly')
     ->withoutOverlapping();
 
 /*
- * The WhatsApp outbox: order and booking messages, a small batch with a pause
- * between messages. Every minute so a customer hears soon after the change.
- * Rows are claimed before sending, so overlap can never send one twice;
- * withoutOverlapping() just stops runs piling up while the engine is slow.
+ * The WhatsApp outbox backup. Messages go out the moment they are queued;
+ * this sends whatever that missed (engine down, a retry come due), every 10
+ * seconds. The one-per-minute cron's schedule:run stays alive for the rest of
+ * its minute to run these ticks; the tasks above still run once, at their own
+ * times. Ticks run one after another in that process, rows are claimed before
+ * sending, and withoutOverlapping() keeps the next minute's process out while
+ * a slow run finishes. The lock expires after 1 minute, so a run the host
+ * kills cannot hold up the backup for long.
  */
 Schedule::command('whatsapp:send')
-    ->everyMinute()
-    ->withoutOverlapping(5);
+    ->everyTenSeconds()
+    ->withoutOverlapping(1);
+
+/*
+ * Nothing here uses schedule:pause or schedule:interrupt. Without this, the
+ * 10-second loop above asks the database cache for those two signals about
+ * ten times a second, all day.
+ */
+Schedule::withoutInterruptionPolling();
