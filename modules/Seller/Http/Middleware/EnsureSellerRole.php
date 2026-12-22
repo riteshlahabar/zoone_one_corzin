@@ -36,7 +36,7 @@ final class EnsureSellerRole
 
             return redirect()
                 ->route('seller.login')
-                ->withErrors(['email' => 'That account cannot use the seller panel.']);
+                ->withErrors(['login' => 'That account cannot use the seller panel.']);
         }
 
         return $next($request);
