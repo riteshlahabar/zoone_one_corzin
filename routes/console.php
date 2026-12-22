@@ -60,6 +60,14 @@ Schedule::command('payments:cancel-unpaid')
     ->withoutOverlapping();
 
 /*
+ * A paid table booking the restaurant never answered before its time is
+ * refunded, as a rejected one is. Idempotent.
+ */
+Schedule::command('table-bookings:refund-expired')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
+
+/*
  * Requirements 6.9, 6.13–6.16: simulated renewals, the 7-day reminder and the
  * grace-period unpublish. Hourly so a store goes offline close to the end of
  * its grace period; each step is idempotent.

@@ -28,6 +28,9 @@ interface TableBookingRepositoryContract
 
     public function findForCustomer(int $id, int $customerId): ?TableBooking;
 
+    /** The pay page's lookup: by booking number, only the customer's own. */
+    public function findByReferenceForCustomer(string $reference, int $customerId): ?TableBooking;
+
     /** Narrows to a TableBookingStatus as people read it, or to OPEN. Anything else is ignored. */
     public function filterByStatus(Builder $query, string $status): void;
 
@@ -48,4 +51,7 @@ interface TableBookingRepositoryContract
     public function upcomingStarts(int $sellerId): Collection;
 
     public function referenceExists(string $reference): bool;
+
+    /** @return Collection<int, TableBooking> requests whose time came unanswered while their online payment is still held */
+    public function expiredStillPaid(): Collection;
 }
