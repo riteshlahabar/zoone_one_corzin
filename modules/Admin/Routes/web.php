@@ -81,6 +81,7 @@ use Modules\Admin\Wallet\Livewire\AdjustmentForm;
 use Modules\Admin\Wallet\Livewire\BankAccountList;
 use Modules\Admin\Wallet\Livewire\LedgerList;
 use Modules\Admin\Wallet\Livewire\WithdrawalQueue;
+use Modules\Admin\WhatsApp\Livewire\WhatsAppPage;
 
 /*
  * The admin panel. Sign-in is always /admin/login; every other route sits
@@ -288,6 +289,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('mail', MailSettingsForm::class)->name('mail');
             Route::get('reviews', ReviewSettingsForm::class)->name('reviews');
             Route::get('business', BusinessSettingsForm::class)->name('business');
+            // Engine address and key come from .env only; this page never edits them.
+            Route::get('whatsapp', WhatsAppPage::class)->name('whatsapp');
         });
     });
 });

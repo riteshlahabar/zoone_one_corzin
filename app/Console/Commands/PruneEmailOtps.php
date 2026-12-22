@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Repositories\Contracts\EmailOtpRepositoryContract;
+use App\Repositories\Contracts\PhoneOtpRepositoryContract;
 use Illuminate\Console\Command;
 
 /**
@@ -24,11 +25,12 @@ final class PruneEmailOtps extends Command
 {
     protected $signature = 'otp:prune';
 
-    protected $description = 'Delete expired email sign-in codes';
+    protected $description = 'Delete expired email and mobile sign-in codes';
 
-    public function handle(EmailOtpRepositoryContract $codes): int
+    public function handle(EmailOtpRepositoryContract $codes, PhoneOtpRepositoryContract $phoneCodes): int
     {
-        $deleted = $codes->pruneExpired();
+        // Mobile (WhatsApp) codes too: same ten-minute life, same reasoning.
+        $deleted = $codes->pruneExpired() + $phoneCodes->pruneExpired();
 
         $this->info("Pruned {$deleted} expired sign-in ".($deleted === 1 ? 'code.' : 'codes.'));
 

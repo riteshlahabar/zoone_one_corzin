@@ -259,6 +259,7 @@ final class AdminMenu
                 'icon' => 'email',
                 'active' => 'admin.setting.mail',
             ],
+            ['label' => 'WhatsApp', 'route' => 'admin.setting.whatsapp', 'icon' => 'chat', 'active' => 'admin.setting.whatsapp'],
             [
                 'label' => 'Tax Settings',
                 'route' => 'admin.gst.index',

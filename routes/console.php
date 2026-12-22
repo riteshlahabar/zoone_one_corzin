@@ -76,3 +76,13 @@ Schedule::command('subscriptions:housekeeping')
 Schedule::command('payouts:weekly')
     ->weeklyOn(1, '06:17')
     ->withoutOverlapping();
+
+/*
+ * The WhatsApp outbox: order and booking messages, a small batch with a pause
+ * between messages. Every minute so a customer hears soon after the change.
+ * Rows are claimed before sending, so overlap can never send one twice;
+ * withoutOverlapping() just stops runs piling up while the engine is slow.
+ */
+Schedule::command('whatsapp:send')
+    ->everyMinute()
+    ->withoutOverlapping(5);

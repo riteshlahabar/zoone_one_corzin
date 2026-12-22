@@ -6,6 +6,7 @@
         ['Subscription plans', 'Plans sellers buy to stay live.', 'admin.subscription.plan.index', 'fa-crown'],
         ['Commission', 'What the platform takes on each order.', 'admin.commission.index', 'fa-percent'],
         ['GST rates', 'Rates sellers pick for their products.', 'admin.gst.index', 'fa-file-invoice'],
+        ['WhatsApp', 'Linked number, QR scan, message texts and the send log.', 'admin.setting.whatsapp', 'fa-comment-dots'],
         ['Review settings', 'Which stores show as top-rated on the home page.', 'admin.setting.reviews', 'fa-star'],
         ['Pincodes', 'India pincode list and how many sellers cover each.', 'admin.pincode.index', 'fa-location-dot'],
         ['Sellers', $storeCount . ' ' . Str::plural('store', $storeCount) . ' — delivery fee, hours and sales area are set per store.', 'admin.seller.index', 'fa-store'],
