@@ -6,6 +6,7 @@ namespace App\Actions\TableBooking\Concerns;
 
 use App\Exceptions\TableBookingRefusedException;
 use App\Models\DiningTable;
+use App\TableBooking\TableAvailability;
 use App\TableBooking\TableCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,7 @@ trait ClaimsATable
         $slot = $day->times[$startsAt->format('H:i')] ?? null;
 
         if ($slot === null || ! $slot['start']->equalTo($startsAt)) {
-            throw new TableBookingRefusedException('That time is not free any more. Please choose another time.', 'time');
+            throw new TableBookingRefusedException(TableAvailability::TAKEN, 'time');
         }
 
         return $slot;

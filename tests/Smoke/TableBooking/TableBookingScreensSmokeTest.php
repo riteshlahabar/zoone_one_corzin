@@ -37,7 +37,8 @@ final class TableBookingScreensSmokeTest extends TestCase
     {
         $page = route('customer.table.book', ['id' => $this->store->id]);
         $this->get(route('customer.store', ['id' => $this->store->id]))->assertOk()->assertSee($page, false);
-        $this->get($page)->assertRedirect(route('customer.login'));
+        // A guest fills the form in; Book asks them to sign in (HeldTableBookingSmokeTest).
+        $this->get($page)->assertOk()->assertDontSee('id="contactPhone"', false);
 
         $this->actingAs($this->diner)->get($page)->assertOk()->assertSeeText(['12:00 PM', '01:30 PM', '10:00 PM']);
         $form = Livewire::test(BookTable::class, ['id' => $this->store->id])

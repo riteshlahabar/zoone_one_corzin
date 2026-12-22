@@ -21,14 +21,15 @@ use Livewire\Component;
 /**
  * `/stores/{id}/table` — book a table at a restaurant, table only or with
  * food ordered now. `?food=cart` (the basket's "Book a table") starts with
- * food and this store's ticked basket dishes. The `customer` gate sends a
- * guest to sign in and back here. The store is looked up through
- * TableBookingDoor on every request: one that is not listed, not a
- * restaurant or not taking table bookings is a 404.
+ * food and this store's ticked basket dishes. A guest may fill it in; Book
+ * then holds the choices through sign-in (HoldsChoicesThroughSignIn). The
+ * store is looked up through TableBookingDoor on every request: one that is
+ * not listed, not a restaurant or not taking table bookings is a 404.
  */
 #[Layout('customer::layouts.app')]
 final class BookTable extends Component
 {
+    use Concerns\HoldsChoicesThroughSignIn;
     use Concerns\OrdersFood;
     use Concerns\PicksATime;
 
@@ -51,7 +52,7 @@ final class BookTable extends Component
         $this->contactName = (string) Auth::user()?->name;
         $this->contactPhone = (string) Auth::user()?->phone;
 
-        if (request()->query('food') === 'cart') {
+        if (! $this->fillKeptChoices() && request()->query('food') === 'cart') {
             $this->fillFromCart($id);
         }
     }
@@ -64,17 +65,18 @@ final class BookTable extends Component
 
     public function book(PlaceTableBookingAction $place): void
     {
+        if (Auth::guest()) {
+            $this->holdForSignIn();
+
+            return;
+        }
+
         $this->validateAndFocus([
-            ...$this->foodRules(),
-            'guests' => ['bail', 'required', 'integer', 'between:1,'.SaveDiningTableAction::MAX_SEATS],
-            ...$this->timeRules(),
+            ...$this->choiceRules(),
             'contactName' => ['required', 'string', 'max:80'],
             'contactPhone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/D'],
             'note' => ['nullable', 'string', 'max:300'],
-        ], $this->foodMessages() + $this->timeMessages() + [
-            'guests.required' => 'Enter the number of guests.',
-            'guests.integer' => 'Enter the number of guests as a whole number.',
-            'guests.between' => 'Enter between 1 and '.SaveDiningTableAction::MAX_SEATS.' guests.',
+        ], $this->choiceMessages() + [
             'contactName.required' => 'Enter the name for the booking.',
             'contactName.max' => 'Keep the name to 80 characters or fewer.',
             'contactPhone.required' => 'Enter a mobile number the restaurant can call.',
@@ -117,6 +119,26 @@ final class BookTable extends Component
             ...$this->foodView($this->withFood() ? $this->menu() : collect(), $availability),
             ...$this->dateLimits(),
         ])->title('Book a table · '.$store->store_name);
+    }
+
+    /** @return array<string, mixed> what a guest's Book checks too: food, guests, date and time */
+    private function choiceRules(): array
+    {
+        return [
+            ...$this->foodRules(),
+            'guests' => ['bail', 'required', 'integer', 'between:1,'.SaveDiningTableAction::MAX_SEATS],
+            ...$this->timeRules(),
+        ];
+    }
+
+    /** @return array<string, string> */
+    private function choiceMessages(): array
+    {
+        return $this->foodMessages() + $this->timeMessages() + [
+            'guests.required' => 'Enter the number of guests.',
+            'guests.integer' => 'Enter the number of guests as a whole number.',
+            'guests.between' => 'Enter between 1 and '.SaveDiningTableAction::MAX_SEATS.' guests.',
+        ];
     }
 
     private function store(): Seller

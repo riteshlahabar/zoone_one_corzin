@@ -7,10 +7,11 @@ namespace Modules\Customer\Shell\SignIn;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * The service booking a guest had chosen (package, date and time) when Book
- * Now asked them to sign in. Kept in the server session only, one at a time,
- * for a short while, and read once. It proves nothing: ContinueHeldBooking
- * checks the service, the package and the slot again.
+ * The booking a guest had chosen when Book asked them to sign in: a service
+ * (package, date and time) or a restaurant table (date, time, guests, table
+ * only or with dishes). Kept in the server session only, one at a time, for
+ * a short while, and read once. It proves nothing: ContinueHeldBooking checks
+ * the service, the table and the dishes again.
  */
 final class PendingBooking
 {
@@ -23,11 +24,20 @@ final class PendingBooking
     /** Call after ReturnAfterSignIn, which clears any older errand. */
     public function remember(int $serviceId, int $packageId, string $startsAt): void
     {
-        $this->session->put(self::KEY, [
-            'service' => $serviceId,
-            'package' => $packageId,
-            'starts_at' => $startsAt,
-            'until' => now()->addMinutes(self::MINUTES)->getTimestamp(),
+        $this->hold(['service' => $serviceId, 'package' => $packageId, 'starts_at' => $startsAt]);
+    }
+
+    /**
+     * Call after ReturnAfterSignIn, which clears any older errand.
+     *
+     * @param  array<int, int>  $plates  item id => plates
+     * @param  array<int, string>  $dishNames  item id => the menu's name, only to say which dish is gone
+     */
+    public function rememberTable(int $storeId, string $date, string $time, int $guests, bool $withFood, array $plates, array $dishNames): void
+    {
+        $this->hold([
+            'table' => $storeId, 'date' => $date, 'time' => $time, 'guests' => $guests,
+            'food' => $withFood, 'plates' => $plates, 'names' => $dishNames,
         ]);
     }
 
@@ -39,24 +49,46 @@ final class PendingBooking
     }
 
     /**
-     * The waiting booking, removed as it is read.
+     * The waiting booking, removed as it is read. A table carries `table`
+     * (the store id), a service carries `service`.
      *
-     * @return array{service: int, package: int, starts_at: string, expired: bool}|null
+     * @return array<string, mixed>|null
      */
     public function take(): ?array
     {
         $booking = $this->session->pull(self::KEY);
 
-        return $booking === null ? null : [
+        if ($booking === null) {
+            return null;
+        }
+
+        $expired = $booking['until'] < now()->getTimestamp();
+
+        return isset($booking['table']) ? [
+            'table' => (int) $booking['table'],
+            'date' => (string) $booking['date'],
+            'time' => (string) $booking['time'],
+            'guests' => (int) $booking['guests'],
+            'food' => (bool) $booking['food'],
+            'plates' => array_map('intval', (array) $booking['plates']),
+            'names' => array_map('strval', (array) $booking['names']),
+            'expired' => $expired,
+        ] : [
             'service' => (int) $booking['service'],
             'package' => (int) $booking['package'],
             'starts_at' => (string) $booking['starts_at'],
-            'expired' => $booking['until'] < now()->getTimestamp(),
+            'expired' => $expired,
         ];
     }
 
     public function forget(): void
     {
         $this->session->forget(self::KEY);
+    }
+
+    /** @param  array<string, mixed>  $choices */
+    private function hold(array $choices): void
+    {
+        $this->session->put(self::KEY, [...$choices, 'until' => now()->addMinutes(self::MINUTES)->getTimestamp()]);
     }
 }

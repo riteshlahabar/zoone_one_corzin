@@ -65,6 +65,12 @@ Route::livewire('i/{id}', 'customer.catalog.item-detail')->whereNumber('id')->na
 
 Route::livewire('stores', 'customer.store.store-directory')->name('stores');
 Route::livewire('stores/{id}', 'customer.store.store-profile')->whereNumber('id')->name('store');
+/*
+ * Book a table: `{id}` is a store, opened only through TableBookingDoor. A
+ * guest may fill the form in; Book holds the choices and asks them to sign
+ * in (PendingBooking), and nothing is booked without a signed-in customer.
+ */
+Route::livewire('stores/{id}/table', 'customer.table-booking.book-table')->whereNumber('id')->name('table.book');
 
 Route::livewire('places', 'customer.place.nearby-places')->name('places');
 Route::livewire('places/{id}', 'customer.place.place-details')->whereNumber('id')->name('place');
@@ -216,8 +222,7 @@ Route::middleware('customer')->group(function (): void {
      */
     Route::livewire('book/{id}', 'customer.service.booking-form')->whereNumber('id')->name('book');
 
-    // Restaurant tables: the first {id} is a store (TableBookingDoor), the second a booking of this customer.
-    Route::livewire('stores/{id}/table', 'customer.table-booking.book-table')->whereNumber('id')->name('table.book');
+    // A restaurant table booking of this customer (the form is public, above).
     Route::livewire('table-bookings/{id}', 'customer.table-booking.table-booking-page')->whereNumber('id')->name('table.show');
     Route::livewire('book/{id}/time', 'customer.service.booking-slot')->whereNumber('id')->name('book.time');
     Route::livewire('book/{id}/review', 'customer.service.booking-checkout')->whereNumber('id')->name('book.review');
