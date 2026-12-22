@@ -37,6 +37,9 @@
                         @if ($canCancel)<button type="button" class="btn stop" wire:click="cancel" wire:confirm="Cancel this table booking?" wire:loading.attr="disabled">Cancel booking</button>@endif
                     </div>
                 @endif
+                @if ($booking->status === TableBookingStatus::Completed)
+                    <div class="actions">@include('customer::engagement.rate-button', ['checklist' => \App\Support\Review\ReviewChecklist::of($booking), 'class' => 'btn primary', 'rateLabel' => 'Rate your visit'])</div>
+                @endif
             </section>
 
             @include('customer::table-booking.paid')

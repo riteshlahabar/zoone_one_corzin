@@ -11,6 +11,9 @@ enum ReviewSource: string
 
     case Booking = 'booking';
 
+    /** A restaurant visit: only the shop is rated. */
+    case TableBooking = 'table_booking';
+
     /** The reviews and review_prompts column that points at it. */
     public function column(): string
     {

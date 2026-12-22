@@ -7,9 +7,11 @@ namespace App\Repositories;
 use App\Enums\BookingStatus;
 use App\Enums\OrderStatus;
 use App\Enums\ReviewStatus;
+use App\Enums\TableBookingStatus;
 use App\Models\Booking;
 use App\Models\OrderLine;
 use App\Models\Review;
+use App\Models\TableBooking;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Support\SellerRating;
 use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
@@ -117,6 +119,7 @@ final class ReviewRepository implements ReviewRepositoryContract
                 'item:id,name',
                 'order:id,order_number',
                 'booking:id,reference',
+                'tableBooking:id,reference',
             ])
             ->forCustomer($customerId)
             ->ordered();
@@ -158,6 +161,17 @@ final class ReviewRepository implements ReviewRepositoryContract
             ->inStatuses([BookingStatus::Completed])
             ->whereDoesntHave('review')
             ->orderByDesc('completed_at')
+            ->orderByDesc('id');
+    }
+
+    public function pendingTableBookingsQuery(int $customerId): Builder
+    {
+        return TableBooking::query()
+            ->with('seller:id,seller_account_id,is_published,store_name')
+            ->where('customer_id', $customerId)
+            ->where('status', TableBookingStatus::Completed->value)
+            ->whereDoesntHave('reviews')
+            ->orderByDesc('starts_at')
             ->orderByDesc('id');
     }
 

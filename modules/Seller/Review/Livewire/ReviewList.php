@@ -21,7 +21,9 @@ use Modules\Seller\Shell\StoreWords;
 
 /**
  * The published reviews of the signed-in store — of the shop itself, its
- * products and its services — with the order or booking each came from. Read-only: publishing and hiding belong to the admin,
+ * products and its services — with the order or booking each came from. A
+ * restaurant's table booking review is a shop review; the eye opens the table
+ * booking. Read-only: publishing and hiding belong to the admin,
  * and a review waiting for the admin's check, or hidden, is not shown here.
  *
  * Orders and bookings appear only for a store that takes them (StoreTrades),
@@ -59,7 +61,7 @@ final class ReviewList extends DataTable
                 Filter::dateRange('created_at', 'Written'),
             ])
             ->rowActions([RowAction::view('Open order or booking')->visibleWhen(
-                fn (Review $review): bool => app(PanelGate::class)->mayOpen($review->booking_id !== null ? 'seller.booking.show' : 'seller.order.show'),
+                fn (Review $review): bool => app(PanelGate::class)->mayOpen($this->opens($review)[0]),
             )])
             ->defaultSort('created_at', 'desc')
             ->searchPlaceholder('Item, order, booking, customer or text…')
@@ -87,12 +89,21 @@ final class ReviewList extends DataTable
     protected function handleRowAction(string $key, int $id): void
     {
         $review = $key === 'view' ? $this->tableQuery()->find($id) : null;
+        [$route, $recordId] = $review === null ? [null, null] : $this->opens($review);
 
-        if ($review?->booking_id !== null) {
-            $this->redirectRoute('seller.booking.show', ['id' => $review->booking_id], navigate: true);
-        } elseif ($review?->order_id !== null) {
-            $this->redirectRoute('seller.order.show', ['id' => $review->order_id], navigate: true);
+        if ($route !== null && $recordId !== null) {
+            $this->redirectRoute($route, ['id' => $recordId], navigate: true);
         }
+    }
+
+    /** @return array{0: string, 1: int|null} the screen of the order, booking or table booking a review came from */
+    private function opens(Review $review): array
+    {
+        return match (true) {
+            $review->booking_id !== null => ['seller.booking.show', $review->booking_id],
+            $review->table_booking_id !== null => ['seller.table-booking.show', $review->table_booking_id],
+            default => ['seller.order.show', $review->order_id],
+        };
     }
 
     public function render(): View

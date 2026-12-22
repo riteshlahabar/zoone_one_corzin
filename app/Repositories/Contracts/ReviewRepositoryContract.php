@@ -64,6 +64,9 @@ interface ReviewRepositoryContract
     /** Completed bookings this customer has not reviewed yet, newest first. */
     public function pendingBookingsQuery(int $customerId): Builder;
 
+    /** Completed table bookings this customer has not rated yet, newest first. */
+    public function pendingTableBookingsQuery(int $customerId): Builder;
+
     /** IDOR-safe load for the edit modal. */
     public function findForCustomer(int $reviewId, int $customerId): ?Review;
 

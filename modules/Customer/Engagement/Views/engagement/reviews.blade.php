@@ -4,7 +4,7 @@
 {{--
     Account → Reviews & Ratings. Content from the <main> of
     `zoone_one_customer_reviews_ratings.html`.
-    Expects: $customer, $rows, $pending, $pendingBookings, $given (SellerRating), $submittedCount, $sorts
+    Expects: $customer, $rows, $pending, $pendingBookings, $pendingTables, $given (SellerRating), $submittedCount, $sorts
 --}}
 <main id="account-reviews" class="accountpage">
     <div class="wrap">
@@ -39,7 +39,7 @@
                     </div>
                     <div class="panel">
                         <small>Pending reviews</small>
-                        <strong>{{ $pending->total() + $pendingBookings->total() }}</strong>
+                        <strong>{{ $pending->total() + $pendingBookings->total() + $pendingTables->total() }}</strong>
                         <small>Items and services waiting for feedback</small>
                     </div>
                 </div>
@@ -76,7 +76,7 @@
                                 <p>{{ $review->body }}</p>
                             @endif
                             <div class="rv-reviewfoot">
-                                <small>{{ $review->booking ? 'Booking '.$review->booking->reference : 'Order '.($review->order?->order_number ?? '—') }}
+                                <small>{{ match (true) { $review->booking !== null => 'Booking '.$review->booking->reference, $review->tableBooking !== null => 'Table booking '.$review->tableBooking->reference, default => 'Order '.($review->order?->order_number ?? '—') } }}
                                     @if ($review->status !== \App\Enums\ReviewStatus::Published)
                                         &middot; <b>{{ $review->status === \App\Enums\ReviewStatus::Pending ? 'Awaiting check — not public yet' : 'Not shown publicly' }}</b>
                                     @endif

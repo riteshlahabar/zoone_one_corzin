@@ -19,7 +19,10 @@
                     </div>
                     <div class="bfoot">
                         <span class="hint">{{ $booking->current_status->hint() }}</span>
-                        <div class="buttons"><a class="btn" href="{{ route('customer.table.show', ['id' => $booking->id]) }}" wire:navigate>View details</a></div>
+                        <div class="buttons">
+                            @include('customer::engagement.rate-button', ['checklist' => \App\Support\Review\ReviewChecklist::of($booking), 'class' => 'btn orange', 'rateLabel' => 'Rate your visit'])
+                            <a class="btn" href="{{ route('customer.table.show', ['id' => $booking->id]) }}" wire:navigate>View details</a>
+                        </div>
                     </div>
                 </article>
             @endforeach

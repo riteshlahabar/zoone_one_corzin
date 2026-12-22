@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Engagement\Livewire\Concerns;
 
+use App\Actions\Engagement\RatePurchaseAction;
 use App\Actions\Engagement\SubmitBookingReviewAction;
 use App\Actions\Engagement\SubmitReviewAction;
 use App\Actions\Engagement\UpdateReviewAction;
+use App\Enums\ReviewSource;
 use App\Enums\ReviewStatus;
 use App\Exceptions\ReviewBlockedException;
 use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
+use App\Repositories\Contracts\TableBookingRepositoryContract;
+use App\Support\Review\ReviewChecklist;
+use App\Support\Review\ReviewPart;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 
@@ -37,9 +42,16 @@ trait WritesAReview
     #[Locked]
     public ?int $reviewBookingId = null;
 
+    #[Locked]
+    public ?int $reviewTableBookingId = null;
+
     /** My Bookings links here with ?booking=<id>; emptied once the form opened. */
     #[Url(as: 'booking', except: '')]
     public string $linkedBooking = '';
+
+    /** A table booking's "Reviewed · Edit" links here with ?table_booking=<id>; emptied the same way. */
+    #[Url(as: 'table_booking', except: '')]
+    public string $linkedTableBooking = '';
 
     #[Locked]
     public ?int $editingReviewId = null;
@@ -85,14 +97,42 @@ trait WritesAReview
         $this->modalOpen = true;
     }
 
+    /** A completed table booking: the restaurant alone is rated, so words are optional. */
+    public function startTableBookingReview(int $tableBookingId): void
+    {
+        $this->resetReviewForm();
+        $booking = app(TableBookingRepositoryContract::class)->findForCustomer($tableBookingId, $this->customerId());
+        $given = $booking?->reviews->first();
+
+        if ($given !== null) {
+            $this->editReview((int) $given->id);
+
+            return;
+        }
+
+        if ($booking === null || ! ReviewChecklist::of($booking)->isOpen()) {
+            $this->js("notify('That booking cannot be reviewed. Only completed bookings can be reviewed.')");
+
+            return;
+        }
+
+        $this->reviewTableBookingId = (int) $booking->id;
+        $this->reviewSubject = (string) $booking->seller?->store_name;
+        $this->bodyOptional = true;
+        $this->modalOpen = true;
+    }
+
     /** The address is the visitor's to type, so only a plain id is looked up. */
     protected function openLinkedBooking(): void
     {
         $id = filter_var($this->linkedBooking, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $this->linkedBooking = '';
+        $tableId = filter_var($this->linkedTableBooking, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $this->linkedBooking = $this->linkedTableBooking = '';
 
         if ($id !== false) {
             $this->startBookingReview($id);
+        } elseif ($tableId !== false) {
+            $this->startTableBookingReview($tableId);
         }
     }
 
@@ -152,6 +192,14 @@ trait WritesAReview
             return;
         }
 
+        if ($this->reviewTableBookingId !== null) {
+            app(RatePurchaseAction::class)->handle($this->customer(), ReviewSource::TableBooking, $this->reviewTableBookingId, [
+                ReviewPart::STORE => ['rating' => $this->rating, 'body' => trim($this->body)],
+            ]);
+
+            return;
+        }
+
         if ($this->reviewOrderId === null || $this->reviewItemId === null) {
             throw ReviewBlockedException::notReviewable();
         }
@@ -206,6 +254,7 @@ trait WritesAReview
         $this->reviewOrderId = null;
         $this->reviewItemId = null;
         $this->reviewBookingId = null;
+        $this->reviewTableBookingId = null;
         $this->editingReviewId = null;
         $this->bodyOptional = false;
         $this->reviewSubject = '';
