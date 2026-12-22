@@ -26,7 +26,7 @@
                             'Phone' => $store->phone,
                             'Email' => $store->email,
                             'Address' => trim(implode(', ', array_filter([$store->address_line, $store->address_line_2, $store->landmark, $store->city, $store->state.' '.$store->pincode]))),
-                            'Total listings' => (string) $listings,
+                            'Total items' => (string) $listings,
                             'Commission' => $commission,
                             'Revenue model' => $revenueModel,
                         ]) as $label => $value)
@@ -39,7 +39,7 @@
                     <p class="f-light f-12 mt-3 mb-0"><i class="fa-solid fa-lock me-1"></i> Commission is set by ZooneOne and cannot be changed here.</p>
                     <div class="d-flex flex-wrap gap-2 mt-3">
                         <button type="button" class="btn btn-outline-primary btn-sm" wire:click="openStore({{ $store->id }}, 'edit')">Edit store</button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="openStore({{ $store->id }}, 'listings')">Manage Listings</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="openStore({{ $store->id }}, 'listings')">Manage Items</button>
                     </div>
                 </div>
             </div>
@@ -58,7 +58,7 @@
                                     <button type="button" class="btn btn-outline-danger btn-xs btn-sm" wire:click="removeCategory({{ $row['id'] }})" wire:confirm="Remove {{ $row['name'] }} from this store?" data-remove-category="{{ $row['id'] }}">Remove</button>
                                 @endif
                             </div>
-                            <p class="f-12 f-light mb-0 mt-1">Subcategories: {{ implode(', ', $row['subcategories']) ?: 'none yet' }} · {{ $row['listings'] }} {{ Str::plural('listing', $row['listings']) }}</p>
+                            <p class="f-12 f-light mb-0 mt-1">Subcategories: {{ implode(', ', $row['subcategories']) ?: 'none yet' }} · {{ $row['listings'] }} {{ Str::plural('item', $row['listings']) }}</p>
                         </div>
                     @endforeach
                 </div>
@@ -102,11 +102,11 @@
                 <div class="card-header"><h5 class="mb-0">Publish store</h5></div>
                 <div class="card-body">
                     <div class="d-flex justify-content-between f-12 mb-1">
-                        <span>Required listings: <b>{{ $required }}</b></span>
-                        <span>Current listings: <b>{{ $listings }}</b></span>
+                        <span>Required items: <b>{{ $required }}</b></span>
+                        <span>Current items: <b>{{ $listings }}</b></span>
                         <span>Remaining: <b>{{ $remaining }}</b></span>
                     </div>
-                    <div class="progress mb-3" style="height:8px" role="progressbar" aria-valuenow="{{ $percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Listings towards the minimum">
+                    <div class="progress mb-3" style="height:8px" role="progressbar" aria-valuenow="{{ $percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Items towards the minimum">
                         <div class="progress-bar {{ $ready ? 'bg-success' : 'bg-warning' }}" style="width: {{ $percent }}%"></div>
                     </div>
 
@@ -114,7 +114,7 @@
                         <i class="fa-solid fa-circle-info mt-1" aria-hidden="true"></i>
                         <span>
                             @if ($ready)
-                                Your store meets the minimum listing requirements and is ready to publish.
+                                Your store meets the minimum item requirements and is ready to publish.
                             @else
                                 Add {{ $remaining }} more {{ $remaining === 1 ? \Illuminate\Support\Str::singular($noun) : $noun }} to unlock publishing and make your store available to customers.
                             @endif
@@ -140,7 +140,7 @@
 
                     @if ($store->is_published)
                         <button type="button" class="btn btn-outline-warning w-100" wire:click="unpublish"
-                            wire:confirm="Unpublish this store? Customers will no longer see it or its listings. Orders and history are kept.">Unpublish Store</button>
+                            wire:confirm="Unpublish this store? Customers will no longer see it or its items. Orders and history are kept.">Unpublish Store</button>
                     @else
                         <button type="button" class="btn btn-success w-100" wire:click="publish" @disabled(! $ready)>Publish Store</button>
                     @endif

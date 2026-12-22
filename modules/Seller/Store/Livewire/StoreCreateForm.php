@@ -75,7 +75,7 @@ final class StoreCreateForm extends ResourceForm
                     ->placeholder($categories === [] ? 'No categories yet' : 'Choose a category')->searchable('category')
                     ->hint($type !== null && $categories === [] ? "ZooneOne has no {$type->label()} categories yet. Please contact ZooneOne support." : ''),
                 Field::view('subcategories_preview', 'Subcategories', 'seller-store::stores.create-subcategories'),
-            ], 'What this store sells. Listings are filed under this category\'s subcategories.', 'fa-solid fa-shapes')
+            ], 'What this store sells. Items are filed under this category\'s subcategories.', 'fa-solid fa-shapes')
             ->section('Store details', [
                 Field::text('store_name', 'Store name')->required()->width(4),
                 Field::text('phone', 'Store phone')->required()->width(4)->hint('Prefilled from your account; change it if this store has its own.'),
@@ -159,7 +159,7 @@ final class StoreCreateForm extends ResourceForm
         }
 
         app(CurrentStore::class)->select((int) $store->id);
-        session()->flash('success', '"'.$store->store_name.'" is created. Add your listings, then publish it.');
+        session()->flash('success', '"'.$store->store_name.'" is created. Add your items, then publish it.');
 
         return route('seller.stores.show', ['id' => $store->id]);
     }

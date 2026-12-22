@@ -223,7 +223,7 @@ final class SellerRegistrationSmokeTest extends TestCase
 
         $add('Cow milk');
         $page = Livewire::test(StoreView::class, ['id' => $store->id])
-            ->assertSeeHtml('Required listings: <b>2</b>')
+            ->assertSeeHtml('Required items: <b>2</b>')
             ->assertSee('Add 1 more product to unlock publishing and make your store available to customers.')
             ->assertSeeHtml('disabled')
             ->call('publish');

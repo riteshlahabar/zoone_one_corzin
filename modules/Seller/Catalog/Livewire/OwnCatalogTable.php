@@ -119,7 +119,7 @@ abstract class OwnCatalogTable extends DataTable
         $item = $this->ownItem($id);
 
         if ($item === null) {
-            session()->flash('error', 'That listing is not '.$this->words()->inCatalog.'.');
+            session()->flash('error', 'That item is not '.$this->words()->inCatalog.'.');
 
             return;
         }

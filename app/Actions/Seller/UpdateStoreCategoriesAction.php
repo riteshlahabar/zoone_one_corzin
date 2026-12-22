@@ -35,7 +35,7 @@ final class UpdateStoreCategoriesAction
             ->count();
 
         if ($listings > 0) {
-            throw new InvalidArgumentException("This category still has {$listings} ".str('listing')->plural($listings).'. Move them to another category or remove them first.');
+            throw new InvalidArgumentException("This category still has {$listings} ".str('item')->plural($listings).'. Move them to another category or remove them first.');
         }
 
         $name = (string) Category::query()->whereKey($categoryId)->value('name');

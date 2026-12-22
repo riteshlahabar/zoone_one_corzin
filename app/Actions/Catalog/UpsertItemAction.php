@@ -117,7 +117,7 @@ final class UpsertItemAction
 
         if ($was !== null && $now !== null && $was !== $now) {
             throw new InvalidArgumentException(
-                'A '.strtolower($was->label()).' listing cannot become a '.strtolower($now->label()).' listing. Add it as a new listing instead.'
+                'A '.strtolower($was->label()).' item cannot become a '.strtolower($now->label()).' item. Add it as a new item instead.'
             );
         }
     }
@@ -211,7 +211,7 @@ final class UpsertItemAction
         }
 
         if ($item !== null) {
-            throw new InvalidArgumentException('A listing cannot change between product and service. Add it as a new listing instead.');
+            throw new InvalidArgumentException('An item cannot change between product and service. Add it as a new item instead.');
         }
 
         if (! SellerItemKinds::allows($seller, $kind)) {

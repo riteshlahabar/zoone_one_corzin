@@ -61,7 +61,7 @@ final class FinalChromeRoundSmokeTest extends TestCase
     {
         $html = Livewire::actingAs($this->owner)->test(StoreList::class)
             ->assertSeeInOrder(['aria-label="View"', 'aria-label="Edit"', 'aria-label="Unpublish"'], false)
-            ->assertDontSee('btn-xs', false)->assertDontSee('Manage Listings')->html();
+            ->assertDontSee('btn-xs', false)->assertDontSee('Manage Items')->html();
 
         $this->assertSame(3, substr_count($html, 'class="crud-row-action'));
     }
