@@ -25,6 +25,7 @@ use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Modules\Admin\Category\Livewire\CategoryList;
 use Modules\Admin\Cms\Livewire\CmsPageList;
 use Modules\Admin\Gst\Livewire\GstRateList;
+use Modules\Admin\Place\Livewire\PlaceList;
 use Modules\Admin\SellingUnit\Livewire\SellingUnitList;
 use Modules\Admin\Subscription\Livewire\PlanCouponList;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
@@ -56,6 +57,7 @@ final class ImportSampleFilesSmokeTest extends TestCase
         CategoryList::class => ['admin.category.index', 'admin'],
         CmsPageList::class => ['admin.cms.index', 'admin'],
         GstRateList::class => ['admin.gst.index', 'admin'],
+        PlaceList::class => ['admin.place.index', 'admin'],
         SellingUnitList::class => ['admin.selling-unit.index', 'admin'],
         SubscriptionPlanList::class => ['admin.subscription.plan.index', 'admin'],
         PlanCouponList::class => ['admin.subscription.coupon.index', 'admin'],
