@@ -65,10 +65,10 @@ trait StaysOnItsStore
         $open = $current->get()?->store_name;
 
         if ($mine === null || $open === null) {
-            return 'Nothing was saved: this page is for a store you can no longer open. Please reload the page.';
+            return 'Nothing was changed: this page is for a store you can no longer open. Please reload the page.';
         }
 
-        return "Nothing was saved. This page is for \"{$mine}\", but \"{$open}\" is now the open store. "
-            ."Open \"{$mine}\" again in Store Management and press the button once more, or reload this page to work on \"{$open}\".";
+        return "Nothing was changed. This page is for \"{$mine}\", but \"{$open}\" is now the open store. "
+            ."Open \"{$mine}\" again in Store Management and try once more, or reload this page to work on \"{$open}\".";
     }
 }
