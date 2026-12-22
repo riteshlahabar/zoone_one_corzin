@@ -53,6 +53,16 @@ final class SlotSchedule extends Component
             ? $this->resetValidation()
             : $this->resetValidation('form.'.$key);
 
+        // A start moved past the end takes the end with it: one day stays one day.
+        if ($key === 'from') {
+            $from = IstDate::tryParse($value);
+            $to = IstDate::tryParse($this->form['to'] ?? null);
+
+            if ($from !== null && $to !== null && $to->lessThan($from)) {
+                $this->form['to'] = $value;
+            }
+        }
+
         // A repeat without an end is the usual case; one day is no period.
         if ($key === 'weekly' && $this->isWeekly() && ($this->form['to'] ?? '') === ($this->form['from'] ?? '')) {
             $this->form['to'] = '';
