@@ -82,8 +82,9 @@ final class MobileCodeSignIn extends Component
 
         session()->now(
             'success',
-            'If that number has a '.BusinessName::current().' account, a sign-in code is on its way on WhatsApp. '
-                .'If WhatsApp is not working, it goes to the email address on the account.',
+            'If that number has a '.BusinessName::current().' account, a sign-in code is on its way on WhatsApp.',
+            // Email-fallback sentence hidden on the owner's request 22/12/2026 (the fallback itself still works):
+            // .' If WhatsApp is not working, it goes to the email address on the account.'
         );
     }
 

@@ -12,7 +12,8 @@
         @php($wait = $this->resendIn())
         <form wire:submit="verify" novalidate>
             <p class="sent-to">
-                Code sent for <b>+91 {{ $this->maskedPhone() }}</b> on WhatsApp, or by email if WhatsApp was not working.
+                Code sent for <b>+91 {{ $this->maskedPhone() }}</b> on WhatsApp.
+                {{-- Hidden on the owner's request 22/12/2026 (email fallback still works): ", or by email if WhatsApp was not working." --}}
             </p>
 
             <div class="field" data-field="code">
@@ -22,7 +23,7 @@
                     placeholder="000000" autofocus>
                 <span class="hint">
                     It expires {{ $validMinutes }} minutes after it was sent and works once.
-                    Not on WhatsApp? Check your email, and its spam folder.
+                    {{-- Hidden on the owner's request 22/12/2026: "Not on WhatsApp? Check your email, and its spam folder." --}}
                 </span>
                 @error('code')
                     <span class="field-error">{{ $message }}</span>
