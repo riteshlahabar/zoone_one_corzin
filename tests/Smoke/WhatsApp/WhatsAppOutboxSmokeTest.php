@@ -40,8 +40,8 @@ final class WhatsAppOutboxSmokeTest extends TestCase
     {
         $this->queue('k1', '9123456789');
 
-        $result = app(SendDueWhatsAppMessagesAction::class)->run(0);
-        app(SendDueWhatsAppMessagesAction::class)->run(0);
+        $result = app(SendDueWhatsAppMessagesAction::class)->run();
+        app(SendDueWhatsAppMessagesAction::class)->run();
 
         $this->assertSame(1, $result['sent']);
         $this->assertCount(1, $this->sentToEngine);
@@ -63,7 +63,7 @@ final class WhatsAppOutboxSmokeTest extends TestCase
         $this->queue('k1');
         $this->engineMode = 'qr';
 
-        $result = app(SendDueWhatsAppMessagesAction::class)->run(0);
+        $result = app(SendDueWhatsAppMessagesAction::class)->run();
 
         $row = WhatsAppMessage::query()->sole();
         $this->assertSame(WhatsAppMessage::PENDING, $row->status);
@@ -75,7 +75,7 @@ final class WhatsAppOutboxSmokeTest extends TestCase
     {
         $this->queue('k1');
         $this->engineMode = 'send409';
-        $this->assertSame(1, app(SendDueWhatsAppMessagesAction::class)->run(0)['retry']);
+        $this->assertSame(1, app(SendDueWhatsAppMessagesAction::class)->run()['retry']);
 
         $row = WhatsAppMessage::query()->sole();
         $this->assertSame(WhatsAppMessage::PENDING, $row->status);
@@ -83,7 +83,7 @@ final class WhatsAppOutboxSmokeTest extends TestCase
 
         CarbonImmutable::setTestNow(IstDate::now()->addMinutes(2));
         $this->engineMode = 'send500';
-        $this->assertSame(1, app(SendDueWhatsAppMessagesAction::class)->run(0)['failed']);
+        $this->assertSame(1, app(SendDueWhatsAppMessagesAction::class)->run()['failed']);
         $this->assertSame(WhatsAppMessage::FAILED, WhatsAppMessage::query()->sole()->status);
         CarbonImmutable::setTestNow();
     }
@@ -96,8 +96,8 @@ final class WhatsAppOutboxSmokeTest extends TestCase
             '*/send' => fn () => throw new ConnectionException('Operation timed out'),
         ]);
 
-        app(SendDueWhatsAppMessagesAction::class)->run(0);
-        app(SendDueWhatsAppMessagesAction::class)->run(0);
+        app(SendDueWhatsAppMessagesAction::class)->run();
+        app(SendDueWhatsAppMessagesAction::class)->run();
 
         $row = WhatsAppMessage::query()->sole();
         $this->assertSame(WhatsAppMessage::UNKNOWN, $row->status);
@@ -112,7 +112,7 @@ final class WhatsAppOutboxSmokeTest extends TestCase
         $this->queue('k1');
         CarbonImmutable::setTestNow(IstDate::now()->addHours(SendDueWhatsAppMessagesAction::STALE_HOURS + 1));
 
-        app(SendDueWhatsAppMessagesAction::class)->run(0);
+        app(SendDueWhatsAppMessagesAction::class)->run();
 
         $this->assertSame(WhatsAppMessage::STALE, WhatsAppMessage::query()->sole()->status);
         $this->assertSame([], $this->sentToEngine);
@@ -137,7 +137,7 @@ final class WhatsAppOutboxSmokeTest extends TestCase
     {
         $this->queue('k1', null);
 
-        app(SendDueWhatsAppMessagesAction::class)->run(0);
+        app(SendDueWhatsAppMessagesAction::class)->run();
 
         $row = WhatsAppMessage::query()->sole();
         $this->assertSame(WhatsAppMessage::SKIPPED, $row->status);
@@ -148,7 +148,7 @@ final class WhatsAppOutboxSmokeTest extends TestCase
     public function test_the_engine_never_gets_the_key_from_anywhere_but_config(): void
     {
         $this->queue('k1');
-        app(SendDueWhatsAppMessagesAction::class)->run(0);
+        app(SendDueWhatsAppMessagesAction::class)->run();
 
         Http::assertSent(fn ($request): bool => $request->hasHeader('x-api-key', 'smoke-test-key')
             && str_starts_with($request->url(), 'http://127.0.0.1:8047/'));

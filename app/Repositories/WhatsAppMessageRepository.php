@@ -66,6 +66,17 @@ final class WhatsAppMessageRepository implements WhatsAppMessageRepositoryContra
             ->all();
     }
 
+    public function dueIdFor(string $dedupeKey): ?int
+    {
+        $id = WhatsAppMessage::query()
+            ->where('dedupe_key', $dedupeKey)
+            ->where('status', WhatsAppMessage::PENDING)
+            ->where('available_at', '<=', IstDate::now())
+            ->value('id');
+
+        return $id === null ? null : (int) $id;
+    }
+
     public function claim(int $id, string $token): ?WhatsAppMessage
     {
         $now = IstDate::now();
