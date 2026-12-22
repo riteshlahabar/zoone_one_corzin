@@ -216,7 +216,7 @@ final class ItemDetail extends Component
         $this->validateFieldAndFocus('quantity');
 
         try {
-            app(AddToCartAction::class)->handle($customer, $option, $this->quantity);
+            $cart = app(AddToCartAction::class)->handle($customer, $option, $this->quantity);
         } catch (CartLineDeniedException $e) {
             // The message is already written for the customer to read.
             $this->announce($e->getMessage(), failed: true);
@@ -225,7 +225,9 @@ final class ItemDetail extends Component
         }
 
         if ($thenCheckout) {
-            $this->redirectRoute('customer.checkout', navigate: false);
+            // Buy Now orders just this line; the rest of the cart and its ticks stay.
+            $line = $cart->lines->firstWhere('item_id', $option->id);
+            $this->redirectRoute('customer.checkout', ['buy' => $line?->id], navigate: false);
 
             return;
         }

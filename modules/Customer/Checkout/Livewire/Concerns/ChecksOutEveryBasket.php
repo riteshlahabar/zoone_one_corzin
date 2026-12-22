@@ -55,13 +55,31 @@ trait ChecksOutEveryBasket
      * Every basket of the signed-in customer with at least one ticked line,
      * one per store, read from the database on every request — the ticks are
      * never taken from the browser. A store with nothing ticked is left out.
+     * On "Buy Now" it is only the basket holding that one line.
      */
     private function baskets(): Collection
     {
         return $this->basketsCache ??= app(CartRepositoryContract::class)
             ->allForCustomer($this->customerId())
-            ->filter(fn (Cart $cart): bool => $cart->lines->contains(fn (CartLine $line): bool => (bool) $line->selected))
+            ->filter(fn (Cart $cart): bool => $this->linesBought($cart)->isNotEmpty())
             ->values();
+    }
+
+    /**
+     * The lines this checkout buys from one basket: its ticked ones, or on
+     * "Buy Now" ($buyLineId, set server-side and locked) just that one line,
+     * whatever the other ticks are.
+     *
+     * @return \Illuminate\Support\Collection<int, CartLine>
+     */
+    private function linesBought(Cart $cart): \Illuminate\Support\Collection
+    {
+        return $cart->lines
+            ->filter(fn (CartLine $line): bool => $this->buyLineId === null
+                ? (bool) $line->selected
+                : (int) $line->id === $this->buyLineId)
+            ->values()
+            ->toBase();
     }
 
     /**
@@ -72,8 +90,7 @@ trait ChecksOutEveryBasket
     private function selectionFingerprint(): string
     {
         return sha1($this->baskets()
-            ->flatMap(fn (Cart $cart) => $cart->lines
-                ->filter(fn (CartLine $line): bool => (bool) $line->selected)
+            ->flatMap(fn (Cart $cart) => $this->linesBought($cart)
                 ->map(fn (CartLine $line): string => $line->id.'x'.$line->quantity))
             ->sort()
             ->implode(','));
@@ -130,7 +147,7 @@ trait ChecksOutEveryBasket
 
         foreach ($this->baskets() as $cart) {
             $type = $this->deliveryTypeFor($cart);
-            $priced = app(CartPricer::class)->price($cart, $type);
+            $priced = app(CartPricer::class)->price($cart, $type, $this->buyLineId);
             $coupon = app(BasketCoupon::class)->quote($cart, $priced);
             $discount = $coupon?->discount ?? $zero;
             $payable = $priced->grandTotal->subtract($discount);

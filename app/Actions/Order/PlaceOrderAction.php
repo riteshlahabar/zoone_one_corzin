@@ -74,7 +74,7 @@ final class PlaceOrderAction
 
         $this->assertStoreCanTake($seller, $data);
 
-        $priced = $this->pricer->price($cart, $data->deliveryType);
+        $priced = $this->pricer->price($cart, $data->deliveryType, $data->onlyLineId);
 
         $this->assertBasketIsBuyable($priced);
         $this->assertMinimumMet($priced, $seller->store_name);

@@ -30,6 +30,8 @@ final readonly class PlaceOrderData
         // shared by every store order of one checkout.
         public string $paymentMethod = self::COD,
         public ?string $checkoutReference = null,
+        // "Buy Now": order just this cart line; null orders the ticked lines.
+        public ?int $onlyLineId = null,
     ) {}
 
     public const COD = 'cod';
@@ -38,7 +40,12 @@ final readonly class PlaceOrderData
 
     public function paidBy(string $method, string $checkoutReference): self
     {
-        return new self($this->cart, $this->deliveryType, $this->address, $method === self::ONLINE ? self::ONLINE : self::COD, $checkoutReference);
+        return new self($this->cart, $this->deliveryType, $this->address, $method === self::ONLINE ? self::ONLINE : self::COD, $checkoutReference, $this->onlyLineId);
+    }
+
+    public function onlyLine(?int $lineId): self
+    {
+        return new self($this->cart, $this->deliveryType, $this->address, $this->paymentMethod, $this->checkoutReference, $lineId);
     }
 
     public function isOnline(): bool

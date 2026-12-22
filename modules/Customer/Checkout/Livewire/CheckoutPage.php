@@ -58,8 +58,19 @@ final class CheckoutPage extends Component
     #[Locked]
     public string $shownSelection = '';
 
+    /**
+     * "Buy Now" (`/checkout?buy={cart line id}`): this checkout buys only that
+     * line and leaves the rest of the cart and its ticks alone. Read once in
+     * mount() and locked; the line is only ever looked for among this
+     * customer's own baskets, so another account's id finds nothing.
+     */
+    #[Locked]
+    public ?int $buyLineId = null;
+
     public function mount(): void
     {
+        $buy = request()->query('buy');
+        $this->buyLineId = is_string($buy) && ctype_digit($buy) ? (int) $buy : null;
         $this->applyPendingCoupons();
         $this->rememberFulfilments();
         $this->shownSelection = $this->selectionFingerprint();
@@ -84,6 +95,7 @@ final class CheckoutPage extends Component
 
         return view('customer::checkout.page', [
             'checkout' => $checkout,
+            'buyNow' => $this->buyLineId !== null,
             // Only asked when nothing is ticked: says "tick something", not "empty".
             'cartHasItems' => $checkout['stores'] === []
                 && app(CartRepositoryContract::class)->unitsForCustomer($this->customerId()) > 0,
@@ -108,7 +120,9 @@ final class CheckoutPage extends Component
         $baskets = $this->baskets();
 
         if ($baskets->isEmpty()) {
-            $this->blocked = 'Nothing is ticked in your cart. Tick the products you want to buy, then check out.';
+            $this->blocked = $this->buyLineId === null
+                ? 'Nothing is ticked in your cart. Tick the products you want to buy, then check out.'
+                : 'That item is no longer in your cart. It may have been ordered or removed.';
 
             return;
         }
@@ -188,8 +202,8 @@ final class CheckoutPage extends Component
     private function orderData(Cart $cart, ?Address $address): PlaceOrderData
     {
         return $this->deliveryTypeFor($cart) === DeliveryType::Pickup
-            ? PlaceOrderData::pickup($cart)
-            : PlaceOrderData::delivery($cart, $address);
+            ? PlaceOrderData::pickup($cart)->onlyLine($this->buyLineId)
+            : PlaceOrderData::delivery($cart, $address)->onlyLine($this->buyLineId);
     }
 
     /**

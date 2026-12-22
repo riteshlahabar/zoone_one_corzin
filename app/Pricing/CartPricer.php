@@ -26,12 +26,17 @@ final class CartPricer
 {
     public function __construct(private readonly DeliveryFeeCalculator $deliveryFees) {}
 
-    public function price(Cart $cart, DeliveryType $deliveryType): PricedCart
+    /**
+     * $onlyLineId is "Buy Now": just that line is priced, as if it were the
+     * only one ticked, and the other lines and their ticks are left alone.
+     */
+    public function price(Cart $cart, DeliveryType $deliveryType, ?int $onlyLineId = null): PricedCart
     {
         $cart->loadMissing(['seller', 'lines.item.parent']);
 
         $lines = $cart->lines
-            ->map(fn (CartLine $line): PricedLine => PricedLine::fromCartLine($line))
+            ->when($onlyLineId !== null, fn ($lines) => $lines->where('id', $onlyLineId))
+            ->map(fn (CartLine $line): PricedLine => PricedLine::fromCartLine($line, $onlyLineId !== null ? true : null))
             ->all();
 
         $itemsTotal = $this->itemsTotal($lines);

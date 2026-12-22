@@ -51,7 +51,7 @@ final class ContinueAfterSignInSmokeTest extends TestCase
     {
         $this->guestPresses('buyNow', quantity: 3);
 
-        $this->signIn()->assertRedirect(route('customer.checkout'));
+        $this->signIn()->assertRedirect($this->buyNowCheckout());
 
         $line = CartLine::query()->sole();
         $this->assertSame((int) $this->item->id, (int) $line->item_id);
@@ -69,7 +69,7 @@ final class ContinueAfterSignInSmokeTest extends TestCase
             ->call('buyNow')
             ->assertRedirect(route('customer.login'));
 
-        $this->signIn()->assertRedirect(route('customer.checkout'));
+        $this->signIn()->assertRedirect($this->buyNowCheckout());
 
         $this->assertSame((int) $twoKg->id, (int) CartLine::query()->sole()->item_id);
     }
@@ -130,7 +130,7 @@ final class ContinueAfterSignInSmokeTest extends TestCase
             ->set('password', 'secret-password')
             ->set('passwordConfirmation', 'secret-password')
             ->call('register')
-            ->assertRedirect(route('customer.checkout'));
+            ->assertRedirect($this->buyNowCheckout());
 
         $this->assertSame(1, CartLine::query()->count());
     }
@@ -149,7 +149,7 @@ final class ContinueAfterSignInSmokeTest extends TestCase
             ->set('email', $this->customer->email)
             ->set('code', '654321')->call('verify')->assertHasErrors()
             ->set('code', '123456')->call('verify')
-            ->assertRedirect(route('customer.checkout'));
+            ->assertRedirect($this->buyNowCheckout());
 
         $this->assertSame(1, CartLine::query()->count());
     }
@@ -276,6 +276,12 @@ final class ContinueAfterSignInSmokeTest extends TestCase
             ->set('email', $this->customer->email)
             ->set('password', 'password')
             ->call('signIn');
+    }
+
+    /** Buy Now opens a checkout of just the one line it put in the basket. */
+    private function buyNowCheckout(): string
+    {
+        return route('customer.checkout', ['buy' => CartLine::query()->sole()->id]);
     }
 
     private function itemUrl(): string

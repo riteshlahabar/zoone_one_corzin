@@ -220,7 +220,8 @@ final class CustomerProductSmokeTest extends TestCase
         Livewire::actingAs($this->customer)
             ->test(ItemDetail::class, ['id' => $this->item->id])
             ->call('buyNow')
-            ->assertRedirect(route('customer.checkout'));
+            // A checkout of just this line: Buy Now buys only this item.
+            ->assertRedirect(route('customer.checkout', ['buy' => CartLine::query()->sole()->id]));
 
         $this->assertSame(1, CartLine::query()->count());
     }
