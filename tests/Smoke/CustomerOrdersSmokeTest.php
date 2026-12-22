@@ -108,7 +108,7 @@ final class CustomerOrdersSmokeTest extends TestCase
             ->assertSee(IstDate::dateTime($order->placed_at));
 
         $this->assertMatchesRegularExpression(
-            '/^\d{2}-\d{2}-\d{4} \d{2}:\d{2}$/',
+            '/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2} (AM|PM)$/',
             IstDate::dateTime($order->placed_at),
         );
     }
