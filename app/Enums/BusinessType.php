@@ -33,6 +33,16 @@ enum BusinessType: string
         return $this === self::Service ? 'Service Areas' : 'Delivery Areas';
     }
 
+    /** What customers call one listing of such a store: Product, Dish or Service. */
+    public function listingNoun(): string
+    {
+        return match ($this) {
+            self::Product => 'Product',
+            self::Food => 'Dish',
+            self::Service => 'Service',
+        };
+    }
+
     /** The listing kind this business type adds. */
     public function itemKind(): ItemKind
     {

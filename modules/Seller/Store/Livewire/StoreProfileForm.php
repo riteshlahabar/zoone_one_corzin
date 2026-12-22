@@ -6,6 +6,7 @@ namespace Modules\Seller\Store\Livewire;
 
 use App\Actions\Seller\Data\StoreProfileData;
 use App\Actions\Seller\UpdateStoreProfileAction;
+use App\Enums\BusinessType;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Models\Seller;
@@ -23,8 +24,9 @@ use Modules\Seller\Shell\Concerns\UsesStoreWords;
  * are not on this form at all, so there is no field to post and no rule to
  * reject. UpdateStoreProfileAction takes the same narrow view.
  *
- * A service store is booked, not delivered: it is not asked for an FSSAI
- * licence or a return policy, and keeps whatever it had saved.
+ * Only a food store is asked for an FSSAI licence (as on Add Store), and a
+ * service store, booked rather than delivered, has no return policy. A field
+ * not asked keeps whatever was saved.
  */
 final class StoreProfileForm extends StoreSettingsForm
 {
@@ -53,7 +55,7 @@ final class StoreProfileForm extends StoreSettingsForm
                 Field::text('gstin', 'GSTIN (your account — shared by all your stores)')->width(6)
                     ->placeholder('27AAAAA0000A1Z5')
                     ->hint('Optional, 15 characters. Leave blank if you are not registered.'),
-                ...($orders ? [Field::text('fssai', 'FSSAI licence')->width(6)
+                ...($this->sellsFood() ? [Field::text('fssai', 'FSSAI licence')->width(6)
                     ->placeholder('12345678901234')
                     ->hint('Optional, 14 digits. Required by law if you sell food.')] : []),
             ])
@@ -107,7 +109,7 @@ final class StoreProfileForm extends StoreSettingsForm
             // Case-insensitive on purpose: StoreProfileData uppercases a GSTIN
             // on the way in, so rejecting lowercase would only be rude.
             'form.gstin' => ['nullable', 'string', 'size:15', 'regex:/^[0-9A-Za-z]{15}$/'],
-            'form.fssai' => $this->takesOrders() ? ['nullable', 'digits:14'] : ['exclude'],
+            'form.fssai' => $this->sellsFood() ? ['nullable', 'digits:14'] : ['exclude'],
             'form.address_line' => ['required', 'string', 'max:255'],
             'form.address_line_2' => ['nullable', 'string', 'max:255'],
             'form.landmark' => ['nullable', 'string', 'max:150'],
@@ -149,8 +151,14 @@ final class StoreProfileForm extends StoreSettingsForm
         app(UpdateStoreProfileAction::class)->handle($store, StoreProfileData::fromArray([
             ...$this->form,
             // Not asked of a service store: the saved values stay as they are.
-            ...($this->takesOrders() ? [] : ['fssai' => $store->fssai, 'return_policy' => $store->return_policy]),
+            ...($this->sellsFood() ? [] : ['fssai' => $store->fssai]),
+            ...($this->takesOrders() ? [] : ['return_policy' => $store->return_policy]),
         ]));
+    }
+
+    private function sellsFood(): bool
+    {
+        return $this->store()->businessType() === BusinessType::Food;
     }
 
     private function takesOrders(): bool

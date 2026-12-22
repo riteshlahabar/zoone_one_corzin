@@ -45,7 +45,7 @@
             </div>
             <div class="stat">
                 <b>{{ $shelfCount }}</b>
-                <span>{{ \Illuminate\Support\Str::plural('Product', $shelfCount) }}</span>
+                <span>{{ \Illuminate\Support\Str::plural($listingNoun, $shelfCount) }}</span>
             </div>
             {{-- A service is booked, not ordered: no minimum order or preparation time. --}}
             @if ($takesOrders)
@@ -99,7 +99,7 @@
                 @foreach (\Modules\Customer\Store\Livewire\StoreProfile::TABS as $key => $label)
                     <button type="button" role="tab" class="tab {{ $tab === $key ? 'active' : '' }}"
                         aria-selected="{{ $tab === $key ? 'true' : 'false' }}"
-                        wire:click="showTab('{{ $key }}')">{{ $label }}</button>
+                        wire:click="showTab('{{ $key }}')">{{ $key === 'products' ? \Illuminate\Support\Str::plural($listingNoun) : $label }}</button>
                 @endforeach
             </div>
 

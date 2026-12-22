@@ -6,6 +6,7 @@ namespace Tests\Smoke;
 
 use App\Enums\BusinessType;
 use App\Enums\CouponAppliesTo;
+use App\Enums\LedgerEntryType;
 use App\Models\Coupon;
 use App\Support\IstDate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -74,6 +75,36 @@ final class StoreScreensByTypeSmokeTest extends TestCase
         $this->assertSame(9900, (int) $store->min_order_paise);
         $this->assertSame('12345678901234', $store->fssai);
         $this->assertSame('Old policy', $store->return_policy);
+    }
+
+    public function test_only_a_food_store_is_asked_for_fssai(): void
+    {
+        $this->buildApprovedStore('type-shop-fssai', BusinessType::Product);
+        $this->store->forceFill(['fssai' => '12345678901234'])->save();
+        $this->actingAs($this->owner);
+
+        $this->get(route('seller.store.profile'))->assertOk()
+            ->assertDontSeeText('FSSAI licence')->assertSeeText('Return & replacement policy');
+        Livewire::test(StoreProfileForm::class)->call('submit')->assertHasNoErrors();
+        $this->assertSame('12345678901234', $this->store->fresh()->fssai, 'A saved number is kept.');
+
+        $this->store->category->forceFill(['business_type' => BusinessType::Food->value])->save();
+        $this->get(route('seller.store.profile'))->assertOk()->assertSeeText('FSSAI licence');
+    }
+
+    public function test_the_customer_store_page_uses_the_store_word(): void
+    {
+        $this->buildApprovedStore('type-salon-page', BusinessType::Service);
+
+        $this->get(route('customer.store', ['id' => $this->store->id]))->assertOk()
+            ->assertSeeHtml('<span>Services</span>')->assertSeeHtml("wire:click=\"showTab('products')\">Services</button>")
+            ->assertDontSeeText(['Prep time', 'Minimum order']);
+    }
+
+    public function test_wallet_money_in_is_called_an_earning(): void
+    {
+        $this->assertSame('Earning', LedgerEntryType::OrderEarning->label());
+        $this->assertSame('order_earning', LedgerEntryType::OrderEarning->value);
     }
 
     public function test_a_coupon_covers_what_the_store_sells(): void
