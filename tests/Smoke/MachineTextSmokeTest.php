@@ -44,8 +44,8 @@ final class MachineTextSmokeTest extends TestCase
         'admin.login', 'customer.login', 'customer.login.code', 'seller.login', 'seller.password.forgot', 'seller.register',
     ];
 
-    /** Bank form: sends the seller on to KYC. No-access: an owner goes to the dashboard. */
-    private const REDIRECTS = ['seller.wallet.bank', 'seller.no-access'];
+    /** Bank form: on to KYC. No-access: an owner goes to the dashboard. Zone: now part of Profile. */
+    private const REDIRECTS = ['seller.wallet.bank', 'seller.no-access', 'seller.store.zone'];
 
     public function test_admin_screens_show_words(): void
     {
