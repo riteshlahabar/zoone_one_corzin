@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Customer\Shell\SignIn;
 
 use App\Actions\Cart\AddToCartAction;
+use App\Actions\Engagement\FavouriteStoreAction;
 use App\Actions\Engagement\SaveToWishlistAction;
 use App\Enums\ItemKind;
 use App\Exceptions\CartLineDeniedException;
@@ -12,14 +13,15 @@ use App\Models\Item;
 use App\Models\User;
 use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Contracts\Session\Session;
 use Throwable;
 
 /**
  * The step after every storefront sign-in (password, new account, email code):
- * finishes the purchase or the wishlist save the guest had started, if any,
- * and answers with the page to open. Both go through the same lookup and
- * action as the buttons, so nothing in the session is trusted.
+ * finishes the purchase, wishlist save or favourite store the guest had
+ * started, if any, and answers with the page to open. Each goes through the
+ * same lookup and action as its button, so nothing in the session is trusted.
  */
 final class ContinueAfterSignIn
 {
@@ -35,6 +37,9 @@ final class ContinueAfterSignIn
         private readonly CartRepositoryContract $carts,
         private readonly PendingWishlistSave $saves,
         private readonly SaveToWishlistAction $saveToWishlist,
+        private readonly PendingFavouriteStore $stores,
+        private readonly SellerRepositoryContract $sellers,
+        private readonly FavouriteStoreAction $favouriteStore,
     ) {}
 
     public function url(User $customer): string
@@ -45,7 +50,7 @@ final class ContinueAfterSignIn
         if ($purchase === null) {
             $this->saveWaitingItem($customer);
 
-            return $back;
+            return $this->saveWaitingStore($customer, $back);
         }
 
         $item = $this->items->findForItemPage($purchase['item']);
@@ -111,6 +116,35 @@ final class ContinueAfterSignIn
 
         $this->saveToWishlist->handle($customer, $item);
         $this->tell("{$item->name} is saved to your wishlist.");
+    }
+
+    /**
+     * "Add to favourites" a guest tapped on a store: saved now, if the store
+     * is still listed. Answers with the page to open.
+     */
+    private function saveWaitingStore(User $customer, string $back): string
+    {
+        $sellerId = $this->stores->take();
+
+        if ($sellerId === null) {
+            return $back;
+        }
+
+        $seller = $this->sellers->findPubliclyListed($sellerId);
+
+        if ($seller === null) {
+            $this->tell('That store is no longer available.', failed: true);
+
+            // Its own page is a 404 now.
+            return strtok($back, '?') === route('customer.store', ['id' => $sellerId])
+                ? route('customer.home')
+                : $back;
+        }
+
+        $this->favouriteStore->handle($customer, $seller);
+        $this->tell("{$seller->store_name} is saved to your favourite stores.");
+
+        return $back;
     }
 
     /** Only the product itself or one of its own variations; never a substitute. */
