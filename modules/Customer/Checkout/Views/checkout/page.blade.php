@@ -35,7 +35,11 @@
                 <div class="cardhead">
                     <h2>There is nothing to check out</h2>
                 </div>
-                <p class="sub">Your basket is empty. Add something to it and come back.</p>
+                @if ($cartHasItems)
+                    <p class="sub">Nothing is ticked in your cart. Tick the products you want to buy, then check out.</p>
+                @else
+                    <p class="sub">Your basket is empty. Add something to it and come back.</p>
+                @endif
                 <p class="ckactions">
                     <a class="btn primary" href="{{ route('customer.home') }}">Browse stores</a>
                     <a class="btn light" href="{{ route('customer.cart') }}">Go to basket</a>

@@ -10,6 +10,7 @@ use App\Enums\DeliveryType;
 use App\Models\Cart;
 use App\Pricing\CartPricer;
 use App\Pricing\Data\PricedCart;
+use App\Pricing\Data\PricedLine;
 use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\CouponRepositoryContract;
 use App\Support\IstDate;
@@ -22,6 +23,9 @@ use App\Support\Money;
  * customer_id, and every figure comes from CartPricer. Nothing is cached on the
  * component: a seller who repriced an item while the page sat open is quoted
  * on the next render, which is the whole reason carts carry no money columns.
+ *
+ * Only ticked lines are priced into the totals. A store with nothing ticked
+ * is left out of the checkout: no order, no fee, no coupon.
  *
  * Requires the host component to provide customerId(): CartPage does.
  */
@@ -53,7 +57,8 @@ trait PricesTheBaskets
                     'cart' => $cart,
                     'priced' => $priced,
                     'ready' => $this->isCheckoutReady($priced),
-                    'coupon' => $coupons->quote($cart, $priced),
+                    // Nothing ticked: the store's coupon waits for a later order.
+                    'coupon' => $priced->isEmpty() ? null : $coupons->quote($cart, $priced),
                     'offers' => $offers->liveForSeller((int) $cart->seller_id, IstDate::now(), CouponAppliesTo::Products),
                 ];
             })
@@ -86,8 +91,12 @@ trait PricesTheBaskets
      * discount is derived here, because across stores there is nothing to
      * derive: each store is charged and paid out on its own order.
      *
+     * `units` counts the whole cart (as the header badge does); every money
+     * figure counts the ticked lines only. Checkout opens when at least one
+     * store has ticked products and every such store is ready.
+     *
      * @param  list<array{cart: Cart, priced: PricedCart, ready: bool}>  $baskets
-     * @return array{itemsTotal: Money, deliveryFee: Money, grandTotal: Money, units: int, stores: int}
+     * @return array{itemsTotal: Money, deliveryFee: Money, discount: Money, grandTotal: Money, units: int, ticked: int, stores: int, orders: int, canCheckout: bool}
      */
     private function rollup(array $baskets): array
     {
@@ -96,16 +105,27 @@ trait PricesTheBaskets
         $discount = Money::zero();
         $grandTotal = Money::zero();
         $units = 0;
+        $ticked = 0;
+        $orders = 0;
+        $allReady = true;
 
         foreach ($baskets as $basket) {
             $priced = $basket['priced'];
+            $units += array_sum(array_map(fn (PricedLine $line): int => $line->quantity, $priced->lines));
+
+            if ($priced->isEmpty()) {
+                continue;
+            }
+
             $basketDiscount = $basket['coupon']?->discount ?? Money::zero();
 
             $itemsTotal = $itemsTotal->add($priced->itemsTotal);
             $deliveryFee = $deliveryFee->add($priced->deliveryFee);
             $discount = $discount->add($basketDiscount);
             $grandTotal = $grandTotal->add($priced->grandTotal)->subtract($basketDiscount);
-            $units += $priced->quantity();
+            $ticked += $priced->quantity();
+            $orders++;
+            $allReady = $allReady && $basket['ready'];
         }
 
         return [
@@ -114,7 +134,10 @@ trait PricesTheBaskets
             'discount' => $discount,
             'grandTotal' => $grandTotal,
             'units' => $units,
+            'ticked' => $ticked,
             'stores' => count($baskets),
+            'orders' => $orders,
+            'canCheckout' => $orders > 0 && $allReady,
         ];
     }
 }

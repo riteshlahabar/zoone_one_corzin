@@ -1,13 +1,20 @@
 {{--
     One cart line. $line is an App\Pricing\Data\PricedLine, so the unit price
     and the line total on screen are the catalog's answer from this render —
-    nothing here is read from the cart row, and the quantity is the only value
-    posted back.
+    nothing here is read from the cart row. The quantity and the tick are the
+    only values posted back.
 --}}
 @php($lineId = $line->cartLineId)
 @php($max = \App\Models\CartLine::MAX_QUANTITY)
 @php($typed = (int) ($quantities[$lineId] ?? $line->quantity))
-<div @class(['item', 'gone' => !$line->isAvailable()])>
+<div @class(['item', 'gone' => !$line->isAvailable(), 'unpicked' => !$line->selected]) wire:key="line-{{ $lineId }}">
+    {{-- The tick: only ticked lines go to checkout; the rest stay here. Keyed
+         on its state so a change from "select all" always redraws it. --}}
+    <label class="pick">
+        <input type="checkbox" wire:key="pick-line-{{ $lineId }}-{{ (int) $line->selected }}"
+            @checked($line->selected) wire:click="pickLine({{ $lineId }}, $event.target.checked)"
+            aria-label="Buy {{ $line->item->name }} in this order">
+    </label>
     {{-- The item's photo (http(s) or our own upload, via ItemPhotoUrl; a
          variant borrows its product's), else the neutral placeholder. --}}
     @php($photo = \App\Support\ItemPhotoUrl::smallForItem($line->item))

@@ -55,15 +55,17 @@ final class AddToCartAction
                 throw CartLineDeniedException::notEnoughStock($item);
             }
 
+            // Adding an item ticks it: the customer clearly wants to buy it.
             if ($line === null) {
                 $cart->lines()->create([
                     'item_id' => $item->id,
                     'quantity' => $quantity,
+                    'selected' => true,
                 ]);
             } else {
                 $this->assertQuantity((int) $line->quantity + $quantity);
 
-                $line->update(['quantity' => $line->quantity + $quantity]);
+                $line->update(['quantity' => $line->quantity + $quantity, 'selected' => true]);
             }
 
             // touch(), so "your baskets" can order by the last time one moved.

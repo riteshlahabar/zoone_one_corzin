@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Order;
 
-use App\Actions\Cart\ClearCartAction;
+use App\Actions\Cart\RemoveBoughtLinesAction;
 use App\Actions\Order\Data\DeliveryAddressData;
 use App\Actions\Order\Data\OrderLineData;
 use App\Actions\Order\Data\OrderTotals;
@@ -30,7 +30,8 @@ use App\Support\SubscriptionGate;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A customer placing one basket as one order.
+ * A customer placing one basket as one order — its ticked lines only; the
+ * unticked ones stay in the cart (CartPricer leaves them out of every total).
  *
  * Decision 05-12: payment is offline for now (cash or transfer on handover),
  * so the order goes straight to the seller. It is written at the column
@@ -57,7 +58,7 @@ final class PlaceOrderAction
         private readonly DeliveryFeeCalculator $deliveryFees,
         private readonly ServiceabilityChecker $serviceability,
         private readonly SellerRepositoryContract $sellers,
-        private readonly ClearCartAction $clearCart,
+        private readonly RemoveBoughtLinesAction $removeBought,
         private readonly MarkOrderPlacedAction $markPlaced,
         private readonly DeductOrderStockAction $deductStock,
         private readonly GstRateResolver $gstRates,
@@ -108,7 +109,9 @@ final class PlaceOrderAction
             $this->deliveryFees->sellerKeepsFee($data->deliveryType),
         );
 
-        return DB::transaction(function () use ($cart, $data, $lines, $totals, $delivery, $seller, $coupon): Order {
+        $boughtLineIds = array_map(fn (PricedLine $line): int => $line->cartLineId, $priced->availableLines());
+
+        return DB::transaction(function () use ($cart, $data, $lines, $totals, $delivery, $seller, $coupon, $boughtLineIds): Order {
             $order = Order::query()->create([
                 'order_number' => $this->orderNumber(),
                 'checkout_reference' => $data->checkoutReference,
@@ -132,9 +135,9 @@ final class PlaceOrderAction
             // Locks and takes the counts; not enough left rolls the order back.
             $this->deductStock->handle($order);
 
-            // The basket has become the order. Leaving it would let the same
-            // items be placed twice.
-            $this->clearCart->handle($cart);
+            // The ticked lines have become the order. Leaving them would let the
+            // same items be placed twice; the unticked ones stay for later.
+            $this->removeBought->handle($cart, $boughtLineIds, $coupon !== null);
 
             // Requirement 7.1: an online order waits at pending_payment until the
             // one customer payment is captured (ConfirmCheckoutPaymentAction);
@@ -174,8 +177,13 @@ final class PlaceOrderAction
     /** @throws CheckoutBlockedException */
     private function assertBasketIsBuyable(PricedCart $priced): void
     {
-        if ($priced->isEmpty()) {
+        if ($priced->lines === []) {
             throw CheckoutBlockedException::emptyCart();
+        }
+
+        // Only ticked lines are bought; a store with none ticked has no order.
+        if ($priced->isEmpty()) {
+            throw CheckoutBlockedException::nothingSelected($priced->seller->store_name);
         }
 
         if ($priced->hasUnavailableLines()) {

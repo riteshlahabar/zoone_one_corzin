@@ -21,7 +21,7 @@
     @include('customer::checkout.fulfilment')
 
     <div class="vendor">
-        @foreach ($priced->lines as $line)
+        @foreach ($priced->selectedLines() as $line)
             <div class="product" wire:key="line-{{ $line->cartLineId }}">
                 @php($photo = \App\Support\ItemPhotoUrl::smallForItem($line->item))
                 @if ($photo !== null)
@@ -79,13 +79,14 @@
     @unless ($priced->meetsMinimum())
         <div class="blocked">
             Add {{ $priced->shortfall()->format() }} more from {{ $cart->seller->store_name }} to meet the minimum order requirement.
+            Only your ticked products count: tick or add more in your <a href="{{ route('customer.cart') }}">cart</a>.
         </div>
     @endunless
 
     @if ($priced->hasUnavailableLines())
         <div class="blocked">
-            Some lines are no longer buyable and are left out of the total. Remove them in
-            your <a href="{{ route('customer.cart') }}">basket</a> before placing this order.
+            Some ticked lines are no longer buyable and are left out of the total. Untick or remove
+            them in your <a href="{{ route('customer.cart') }}">basket</a> before placing this order.
         </div>
     @endif
 </div>

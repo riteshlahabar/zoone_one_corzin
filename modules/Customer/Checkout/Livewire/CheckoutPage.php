@@ -12,11 +12,13 @@ use App\Models\Address;
 use App\Models\Cart;
 use App\Payment\OnlinePayments;
 use App\Repositories\Contracts\AddressRepositoryContract;
+use App\Repositories\Contracts\CartRepositoryContract;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -49,10 +51,18 @@ final class CheckoutPage extends Component
     /** Requirement 7.1–7.2: 'online' or 'cod'. */
     public string $paymentMethod = 'cod';
 
+    /**
+     * The ticked lines this page was drawn with (ChecksOutEveryBasket::
+     * selectionFingerprint). Locked: the browser holds it but cannot change it.
+     */
+    #[Locked]
+    public string $shownSelection = '';
+
     public function mount(): void
     {
         $this->applyPendingCoupons();
         $this->rememberFulfilments();
+        $this->shownSelection = $this->selectionFingerprint();
 
         $default = app(AddressRepositoryContract::class)
             ->defaultForCustomer($this->customerId());
@@ -74,6 +84,9 @@ final class CheckoutPage extends Component
 
         return view('customer::checkout.page', [
             'checkout' => $checkout,
+            // Only asked when nothing is ticked: says "tick something", not "empty".
+            'cartHasItems' => $checkout['stores'] === []
+                && app(CartRepositoryContract::class)->unitsForCustomer($this->customerId()) > 0,
             'addresses' => $this->matchingAddresses($addresses),
             'addressCount' => $addresses->count(),
             'onlineAvailable' => $onlineAvailable,
@@ -86,8 +99,8 @@ final class CheckoutPage extends Component
      * Places one order per store basket, all or none.
      *
      * No total is passed and none is checked: each order is priced again
-     * inside PlaceOrderAction. A second click finds the baskets already empty
-     * (each placed basket is cleared), so the same items cannot be ordered
+     * inside PlaceOrderAction. A second click finds nothing ticked (each
+     * order removes the lines it bought), so the same items cannot be ordered
      * twice.
      */
     public function placeOrder(): void
@@ -95,7 +108,18 @@ final class CheckoutPage extends Component
         $baskets = $this->baskets();
 
         if ($baskets->isEmpty()) {
-            $this->blocked = 'Your basket is empty.';
+            $this->blocked = 'Nothing is ticked in your cart. Tick the products you want to buy, then check out.';
+
+            return;
+        }
+
+        // The ticks are read again from the database; if they are not what
+        // this page showed, nothing is ordered and the page shows the new ones.
+        $now = $this->selectionFingerprint();
+
+        if (! hash_equals($this->shownSelection, $now)) {
+            $this->shownSelection = $now;
+            $this->blocked = CheckoutBlockedException::selectionChanged()->getMessage();
 
             return;
         }

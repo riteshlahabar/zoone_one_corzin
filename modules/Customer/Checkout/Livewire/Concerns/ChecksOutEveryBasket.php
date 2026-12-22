@@ -8,10 +8,12 @@ use App\Coupon\BasketCoupon;
 use App\Enums\CouponAppliesTo;
 use App\Enums\DeliveryType;
 use App\Models\Cart;
+use App\Models\CartLine;
 use App\Pricing\CartPricer;
 use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\CouponRepositoryContract;
 use App\Support\IstDate;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -49,13 +51,32 @@ trait ChecksOutEveryBasket
         $this->blocked = null;
     }
 
-    /** Every non-empty basket of the signed-in customer, one per store. */
+    /**
+     * Every basket of the signed-in customer with at least one ticked line,
+     * one per store, read from the database on every request — the ticks are
+     * never taken from the browser. A store with nothing ticked is left out.
+     */
     private function baskets(): Collection
     {
         return $this->basketsCache ??= app(CartRepositoryContract::class)
             ->allForCustomer($this->customerId())
-            ->filter(fn (Cart $cart): bool => $cart->lines->isNotEmpty())
+            ->filter(fn (Cart $cart): bool => $cart->lines->contains(fn (CartLine $line): bool => (bool) $line->selected))
             ->values();
+    }
+
+    /**
+     * What is being bought, as line id and quantity per ticked line. The page
+     * keeps the one it was drawn with, so a tick or quantity changed in
+     * another tab is refused at Place order instead of silently ordered.
+     */
+    private function selectionFingerprint(): string
+    {
+        return sha1($this->baskets()
+            ->flatMap(fn (Cart $cart) => $cart->lines
+                ->filter(fn (CartLine $line): bool => (bool) $line->selected)
+                ->map(fn (CartLine $line): string => $line->id.'x'.$line->quantity))
+            ->sort()
+            ->implode(','));
     }
 
     private function rememberFulfilments(): void
@@ -97,11 +118,11 @@ trait ChecksOutEveryBasket
      * CartPricer's and BasketCoupon's quote; PlaceOrderAction prices each
      * basket again when it becomes an order.
      *
-     * @return array{stores: list<array<string, mixed>>, itemsTotal: \App\Support\Money, deliveryFee: \App\Support\Money, discount: \App\Support\Money, payable: \App\Support\Money, ready: bool, anyDelivery: bool}
+     * @return array{stores: list<array<string, mixed>>, itemsTotal: Money, deliveryFee: Money, discount: Money, payable: Money, ready: bool, anyDelivery: bool}
      */
     private function checkoutStores(): array
     {
-        $zero = \App\Support\Money::zero();
+        $zero = Money::zero();
         $totals = ['itemsTotal' => $zero, 'deliveryFee' => $zero, 'discount' => $zero, 'payable' => $zero];
         $stores = [];
         $ready = true;
