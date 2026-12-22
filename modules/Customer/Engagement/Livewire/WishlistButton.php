@@ -13,6 +13,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Modules\Customer\Shell\SignIn\PendingWishlistSave;
 use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 
 /**
@@ -41,6 +42,10 @@ final class WishlistButton extends Component
 
         if ($customer === null || $customer->role !== UserRole::Customer) {
             app(ReturnAfterSignIn::class)->rememberThisPage(route('customer.item', ['id' => $this->itemId]));
+            if ($customer === null) {
+                // Saved after sign-in by ContinueAfterSignIn, like the card heart.
+                app(PendingWishlistSave::class)->remember($this->itemId);
+            }
 
             return $this->redirectRoute('customer.login');
         }
