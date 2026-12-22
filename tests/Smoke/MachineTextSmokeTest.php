@@ -41,11 +41,11 @@ final class MachineTextSmokeTest extends TestCase
 
     /** Shown only before signing in, so read by the guest test. */
     private const SIGN_IN_SCREENS = [
-        'admin.login', 'customer.login', 'customer.login.code', 'customer.login.whatsapp', 'seller.login', 'seller.password.forgot', 'seller.register',
+        'admin.login', 'customer.login', 'customer.login.code', 'seller.login', 'seller.password.forgot', 'seller.register',
     ];
 
-    /** Bank form: on to KYC. No-access: an owner goes to the dashboard. Zone: now part of Profile. */
-    private const REDIRECTS = ['seller.wallet.bank', 'seller.no-access', 'seller.store.zone'];
+    /** Bank form: on to KYC. No-access: an owner goes to the dashboard. Zone: now part of Profile. WhatsApp sign-in: now the Sign in tab. */
+    private const REDIRECTS = ['seller.wallet.bank', 'seller.no-access', 'seller.store.zone', 'customer.login.whatsapp'];
 
     public function test_admin_screens_show_words(): void
     {

@@ -90,7 +90,7 @@ final class CustomerServiceProvider extends ServiceProvider
         // Account
         'customer.account.login-register' => 'Modules\Customer\Account\Livewire\LoginRegister',
         'customer.account.otp-login' => 'Modules\Customer\Account\Livewire\OtpLogin',
-        'customer.account.phone-otp-login' => 'Modules\Customer\Account\Livewire\PhoneOtpLogin',
+        'customer.account.mobile-code-sign-in' => 'Modules\Customer\Account\Livewire\MobileCodeSignIn',
         'customer.account.account-profile' => 'Modules\Customer\Account\Livewire\AccountProfile',
         'customer.account.address-book' => 'Modules\Customer\Account\Livewire\AddressBook',
         'customer.account.account-dashboard' => 'Modules\Customer\Account\Livewire\AccountDashboard',

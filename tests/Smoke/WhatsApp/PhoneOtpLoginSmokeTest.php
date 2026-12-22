@@ -15,7 +15,7 @@ use App\Models\WhatsAppMessage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
-use Modules\Customer\Account\Livewire\PhoneOtpLogin;
+use Modules\Customer\Account\Livewire\MobileCodeSignIn;
 use Tests\Smoke\WhatsApp\Concerns\FakesWhatsAppEngine;
 use Tests\TestCase;
 
@@ -43,10 +43,12 @@ final class PhoneOtpLoginSmokeTest extends TestCase
         ]);
     }
 
-    public function test_the_screen_loads_for_a_guest_and_the_login_page_links_to_it(): void
+    public function test_the_sign_in_tab_asks_for_the_mobile_first_and_the_old_address_leads_there(): void
     {
-        $this->get(route('customer.login.whatsapp'))->assertOk()->assertSee('Sign in with WhatsApp');
-        $this->get(route('customer.login'))->assertSee(route('customer.login.whatsapp'));
+        $this->get(route('customer.login'))->assertOk()
+            ->assertSeeInOrder(['Mobile number', 'Email', 'Send code on WhatsApp'])
+            ->assertDontSee('id="login-email"', false);
+        $this->get(route('customer.login.whatsapp'))->assertRedirect('/login');
     }
 
     public function test_the_code_goes_on_whatsapp_and_only_its_hash_is_kept(): void
@@ -122,22 +124,69 @@ final class PhoneOtpLoginSmokeTest extends TestCase
     public function test_the_screen_says_the_same_thing_for_any_number_and_throttles_requests(): void
     {
         foreach (['9811100011', '9811100099'] as $phone) {
-            Livewire::test(PhoneOtpLogin::class)
+            Livewire::test(MobileCodeSignIn::class)
                 ->set('phone', $phone)->call('sendCode')
                 ->assertHasNoErrors()->assertSet('step', 'code')
                 ->assertSee('If that number has a');
         }
 
-        $screen = Livewire::test(PhoneOtpLogin::class)->set('phone', '9811100011');
+        $screen = Livewire::test(MobileCodeSignIn::class)->set('phone', '9811100011');
         $screen->call('sendCode')->call('sendCode');
         $screen->call('sendCode')->assertHasErrors('phone');
 
-        Livewire::test(PhoneOtpLogin::class)->set('phone', '123')->call('sendCode')->assertHasErrors('phone');
+        Livewire::test(MobileCodeSignIn::class)->set('phone', '123')->call('sendCode')->assertHasErrors('phone');
+    }
+
+    public function test_resend_waits_for_its_countdown_and_then_for_the_rate_limit(): void
+    {
+        $screen = Livewire::test(MobileCodeSignIn::class)->set('phone', '9811100011')->call('sendCode');
+        $this->assertSame(MobileCodeSignIn::RESEND_AFTER, $screen->instance()->resendIn());
+
+        $screen->call('resend')->assertHasErrors('phone')->assertSee('before asking for a new code');
+        $this->assertCount(1, $this->sentToEngine);
+
+        foreach ([2, 3] as $sent) {
+            $this->travel(MobileCodeSignIn::RESEND_AFTER + 1)->seconds();
+            $screen->call('resend')->assertHasNoErrors();
+            $this->assertCount($sent, $this->sentToEngine);
+        }
+
+        // Three codes per number and connection in ten minutes: the countdown now shows that wait.
+        $this->travel(MobileCodeSignIn::RESEND_AFTER + 1)->seconds();
+        $this->assertGreaterThan(60, $screen->instance()->resendIn());
+        $screen->call('resend')->assertHasErrors('phone')->assertSee('Wait about');
+        $this->assertCount(3, $this->sentToEngine);
+    }
+
+    public function test_guessing_codes_on_the_screen_is_stopped(): void
+    {
+        $screen = Livewire::test(MobileCodeSignIn::class)->set('phone', '9811100011')->call('sendCode');
+        preg_match('/\b(\d{6})\b/', $this->sentToEngine[0]['message'], $m);
+        $wrong = $m[1] === '000000' ? '111111' : '000000';
+
+        $screen->set('code', $wrong)->call('verify')->assertHasErrors('code')->assertSee('4 more tries');
+
+        for ($i = 0; $i < 9; $i++) {
+            $screen->set('code', $wrong)->call('verify');
+        }
+
+        $screen->set('code', $m[1])->call('verify')->assertHasErrors('code')->assertSee('Too many attempts');
+        $this->assertGuest();
+    }
+
+    public function test_when_whatsapp_is_down_the_screen_says_the_same_and_the_code_is_emailed(): void
+    {
+        $this->engineMode = 'qr';
+
+        Livewire::test(MobileCodeSignIn::class)->set('phone', '9811100011')->call('sendCode')
+            ->assertHasNoErrors()->assertSee('If that number has a');
+
+        Mail::assertSent(LoginOtpMail::class, fn (LoginOtpMail $mail): bool => $mail->hasTo('phone-shopper@zooneone.test'));
     }
 
     public function test_the_screen_signs_the_customer_in(): void
     {
-        $screen = Livewire::test(PhoneOtpLogin::class)->set('phone', '9811100011')->call('sendCode');
+        $screen = Livewire::test(MobileCodeSignIn::class)->set('phone', '9811100011')->call('sendCode');
         preg_match('/\b(\d{6})\b/', $this->sentToEngine[0]['message'], $m);
 
         $screen->set('code', $m[1])->call('verify')->assertHasNoErrors()->assertRedirect();

@@ -15,22 +15,20 @@ final readonly class CustomerRegistrationData
     public function __construct(
         public string $name,
         public string $email,
-        public ?string $phone,
+        public string $phone,
         public string $password,
     ) {}
 
     /** @param  array<string, mixed>  $input */
     public static function fromArray(array $input): self
     {
-        $phone = trim((string) ($input['phone'] ?? ''));
-
         return new self(
             name: trim((string) $input['name']),
             // Lowercased for the same reason the panels do it: the login lookup
             // is case-sensitive under utf8mb4_bin, so a capitalised address
             // saved here would never match again at sign-in.
             email: mb_strtolower(trim((string) $input['email'])),
-            phone: $phone === '' ? null : $phone,
+            phone: trim((string) $input['phone']),
             password: (string) $input['password'],
         );
     }

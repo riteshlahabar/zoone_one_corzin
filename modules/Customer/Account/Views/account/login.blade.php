@@ -3,11 +3,9 @@
     `zoone_one_customer_login_registration.html`. Header, footer and the demo
     navigator belong to the shell or to the design folder, never to this file.
 
-    The design's *mobile* OTP box and Google button are still not reproduced:
-    neither has a backend, and a fake one would be speculative code. The
-    design's OTP idea does exist, on email rather than SMS — `/login/code`,
-    linked from the sign-in tab. Codes sign an existing account in; creating
-    one is still this screen's job.
+    Sign in has two ways, mobile first: a code on WhatsApp (the
+    MobileCodeSignIn child) or email and password (login-email-form). The
+    design's Google button is still not reproduced: it has no backend.
 --}}
 <main id="account-login">
     <div class="authshell">
@@ -35,7 +33,8 @@
                     {{ match (true) {
                         $buying => 'Sign in or register to continue with your purchase.',
                         $mode === 'register' => 'A few details and you are ready to shop.',
-                        default => 'Sign in to continue exploring '.\App\Support\BusinessName::current().'.',
+                        $via === 'email' => 'Sign in with your email address and password.',
+                        default => 'Sign in with your mobile number. We send you a code on WhatsApp.',
                     } }}
                 </p>
             </div>
@@ -50,108 +49,36 @@
             </div>
 
             @if ($mode === 'register')
-                <form wire:submit="register" novalidate>
-                    <div class="field" data-field="name">
-                        <label for="reg-name">Your name<span class="req">*</span></label>
-                        <input id="reg-name" type="text" wire:model="name" autocomplete="name"
-                            placeholder="Enter your full name">
-                        @error('name')
-                            <span class="field-error">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                    <div class="field" data-field="email">
-                        <label for="reg-email">Email address<span class="req">*</span></label>
-                        <input id="reg-email" type="email" wire:model="email" autocomplete="email"
-                            placeholder="you@example.com">
-                        @error('email')
-                            <span class="field-error">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                    <div class="field" data-field="phone">
-                        <label for="reg-phone">Mobile number</label>
-                        <div class="phonerow">
-                            <span class="prefix">+91</span>
-                            <input id="reg-phone" type="tel" inputmode="numeric" maxlength="10"
-                                wire:model="phone" autocomplete="tel-national"
-                                placeholder="10-digit mobile number">
-                        </div>
-                        <span class="hint">Optional. Used for delivery updates.</span>
-                        @error('phone')
-                            <span class="field-error">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                    <div class="field" data-field="password">
-                        <label for="reg-password">Create password<span class="req">*</span></label>
-                        <input id="reg-password" type="password" wire:model="password"
-                            autocomplete="new-password" placeholder="At least 8 characters">
-                        @error('password')
-                            <span class="field-error">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                    <div class="field" data-field="passwordConfirmation">
-                        <label for="reg-password2">Repeat password<span class="req">*</span></label>
-                        <input id="reg-password2" type="password" wire:model="passwordConfirmation"
-                            autocomplete="new-password" placeholder="Repeat the password">
-                        @error('passwordConfirmation')
-                            <span class="field-error">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                    <button class="btn primary submit" type="submit" wire:loading.attr="disabled">
-                        Create my account
-                    </button>
-
-                    <p class="terms">
-                        By continuing you agree to our Terms of Service and Privacy Policy. Your details
-                        are used to manage your {{ \App\Support\BusinessName::current() }} account and orders.
-                    </p>
-                </form>
+                @include('customer::account.login-register-form')
             @else
-                <form wire:submit="signIn" novalidate>
-                    <div class="field" data-field="email">
-                        <label for="login-email">Email address<span class="req">*</span></label>
-                        <input id="login-email" type="email" wire:model="email" autocomplete="email"
-                            placeholder="you@example.com">
-                        @error('email')
-                            <span class="field-error">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                    <div class="field" data-field="password">
-                        <label for="login-password">Password<span class="req">*</span></label>
-                        <input id="login-password" type="password" wire:model="password"
-                            autocomplete="current-password" placeholder="Enter your password">
-                        @error('password')
-                            <span class="field-error">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                    <label class="checkline">
-                        <input type="checkbox" wire:model="remember"> Keep me signed in
+                <fieldset class="method-switch">
+                    <legend class="sr-only">Sign in with</legend>
+                    <label class="method @if ($via !== 'email') active @endif">
+                        <input type="radio" name="sign-in-via" value="mobile" wire:model.live="via">
+                        <span>Mobile number</span>
                     </label>
+                    <label class="method @if ($via === 'email') active @endif">
+                        <input type="radio" name="sign-in-via" value="email" wire:model.live="via">
+                        <span>Email</span>
+                    </label>
+                </fieldset>
 
-                    <button class="btn primary submit" type="submit" wire:loading.attr="disabled">
-                        Sign in
-                    </button>
+                @if ($via === 'email')
+                    @include('customer::account.login-email-form')
+                @else
+                    <livewire:customer.account.mobile-code-sign-in wire:key="mobile-code-sign-in" />
+                @endif
 
-                    <p class="terms">
-                        Forgotten your password, or would rather not type one?
-                        <a href="{{ route('customer.login.whatsapp') }}" wire:navigate>Get a sign-in code
-                            on WhatsApp</a>, or <a href="{{ route('customer.login.code') }}" wire:navigate>email
-                            me a code</a> instead.
-                    </p>
-
-                    <p class="terms">
-                        New to {{ \App\Support\BusinessName::current() }}? Choose <b>Create account</b> above — it takes a minute.
-                    </p>
-                </form>
+                <p class="terms">
+                    New to {{ \App\Support\BusinessName::current() }}? Choose <b>Create account</b> above — it takes a minute.
+                </p>
             @endif
         </div>
     </div>
 </main>
 
 @include('customer::account.login-styles')
+
+@include('customer::account.otp-styles')
+
+@include('customer::account.login-method-styles')

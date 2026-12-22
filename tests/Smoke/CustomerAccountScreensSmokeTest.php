@@ -238,7 +238,7 @@ final class CustomerAccountScreensSmokeTest extends TestCase
         RateLimiter::clear('customer-signup:127.0.0.1');
 
         foreach (range(1, 5) as $n) {
-            $this->signUp("shopper-{$n}@example.com")
+            $this->signUp($n)
                 ->assertRedirect(route('customer.home'));
 
             Auth::logout();
@@ -246,7 +246,7 @@ final class CustomerAccountScreensSmokeTest extends TestCase
 
         // Keyed by IP, not email, so a sixth brand-new address is refused too,
         // and refused before RegisterCustomerAction is reached.
-        $this->signUp('shopper-6@example.com')
+        $this->signUp(6)
             ->assertHasErrors('email')
             ->assertSee('Several accounts have already been created from here')
             ->assertDispatched('crud-focus-invalid', field: 'email');
@@ -256,13 +256,13 @@ final class CustomerAccountScreensSmokeTest extends TestCase
     }
 
     /** One well-formed signup, so the throttle test reads as five attempts. */
-    private function signUp(string $email): Testable
+    private function signUp(int $n): Testable
     {
         return Livewire::test(LoginRegister::class)
             ->call('setMode', 'register')
             ->set('name', 'New Shopper')
-            ->set('email', $email)
-            ->set('phone', '9876501234')
+            ->set('email', "shopper-{$n}@example.com")
+            ->set('phone', '987650123'.$n)
             ->set('password', 'secret-password')
             ->set('passwordConfirmation', 'secret-password')
             ->call('register');

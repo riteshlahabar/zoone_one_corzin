@@ -48,6 +48,20 @@ trait ThrottlesPhoneOtpLogin
         RateLimiter::hit($this->phoneVerifyKey(), self::PHONE_DECAY);
     }
 
+    /** Seconds until this number may ask for a code again; 0 when it may now. */
+    protected function phoneCodeWaitSeconds(): int
+    {
+        $wait = 0;
+
+        foreach ($this->requestLimits() as [$key, $limit]) {
+            if (RateLimiter::tooManyAttempts($key, $limit)) {
+                $wait = max($wait, RateLimiter::availableIn($key));
+            }
+        }
+
+        return $wait;
+    }
+
     /** Only this person's own ceilings lift on success; the per-IP one stays. */
     protected function clearPhoneOtpThrottles(): void
     {

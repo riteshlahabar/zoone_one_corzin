@@ -126,6 +126,7 @@ final class ContinueAfterSignInSmokeTest extends TestCase
             ->assertSee('Sign in or register to continue with your purchase.')
             ->call('setMode', 'register')
             ->set('name', 'New Shopper')
+            ->set('phone', '9876501299')
             ->set('email', 'new.shopper@example.com')
             ->set('password', 'secret-password')
             ->set('passwordConfirmation', 'secret-password')
