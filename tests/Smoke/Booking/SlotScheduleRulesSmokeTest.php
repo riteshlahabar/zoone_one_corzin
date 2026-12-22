@@ -90,16 +90,20 @@ final class SlotScheduleRulesSmokeTest extends TestCase
     public function test_a_booked_slot_shows_its_booking_and_keeps_its_time_and_capacity(): void
     {
         $slot = $this->addSlot('09:00', 2);
-        $this->addSlot('10:00');
+        $next = $this->addSlot('10:00');
         $first = $this->book();
+
+        // Three hours at most, so a second job also needs a place in the 10:00 slot.
+        $this->assertBlocked('slot', fn () => $this->book());
+        $this->edit($next, '10:00', 2);
         $this->book();
 
         $this->assertBlocked('slot', fn () => $this->edit($slot, '12:00', 2));
         $this->assertBlocked('capacity', fn () => $this->edit($slot, '09:00', 1));
+        $this->assertBlocked('capacity', fn () => $this->edit($next, '10:00', 1));
 
-        // Three hours at most, so it also takes the only place of the 10:00 slot.
         Livewire::test(SlotSchedule::class)->call('openDate', $this->day->format('Y-m-d'))
-            ->assertSee('2 of 2 booked')->assertSee('2 of 1 booked')
+            ->assertSee('2 of 2 booked')->assertDontSee('2 of 1 booked')
             ->assertSee(route('seller.booking.show', ['id' => $first->id]));
     }
 
