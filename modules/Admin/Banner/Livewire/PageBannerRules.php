@@ -12,10 +12,10 @@ use App\Rules\ProcessablePicture;
 /** Validation for the page banner form, one message per field and rule. */
 final class PageBannerRules
 {
-    /** The heroes are up to 1224 px wide and 330–380 px tall; Categories runs the full width of the screen. */
+    /** The proportions the storefront shows: up to 1224 px wide; Categories runs the full width of the screen. */
     public const RECOMMENDED_SIZE = '1920 × 540 px';
 
-    /** A phone's hero is close to square. */
+    /** A phone shows it square. */
     public const RECOMMENDED_MOBILE_SIZE = '1080 × 1080 px (square)';
 
     public const MIN_SIZE = [1200, 340];

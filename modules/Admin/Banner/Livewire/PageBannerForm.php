@@ -60,17 +60,18 @@ final class PageBannerForm extends ResourceForm
     protected function formConfig(): FormConfig
     {
         $page = PageBannerPage::from($this->pageKey);
+        $hasSearch = $page !== PageBannerPage::Categories;
         $file = 'JPG, PNG or WebP. '.PictureStore::HINT;
 
         return FormConfig::make($page->label().' banner')
-            ->subtitle("The image at the top of the {$page->label()} page. The heading, text and search box stay as they are.")
+            ->subtitle("The image at the top of the {$page->label()} page, shown without any text over it.".($hasSearch ? " Only the page's search box stays on it." : ''))
             ->section('Images', [
                 Field::view('image', 'Desktop image', 'crud.image-field')->required((bool) ($this->form['is_active'] ?? false))->width(6)
                     ->hint($file.' Recommended '.PageBannerRules::RECOMMENDED_SIZE.', at least '.implode(' × ', PageBannerRules::MIN_SIZE)
-                        .' px. The left side is shaded behind the text, so keep the main subject on the right.'),
+                        .' px. '.($hasSearch ? 'The search box sits at the bottom left on computers, so keep words out of the lowest quarter there.' : 'The whole picture is shown.')),
                 Field::view('mobile_image', 'Mobile image', 'crud.image-field')->width(6)
                     ->hint('Optional. '.$file.' Recommended '.PageBannerRules::RECOMMENDED_MOBILE_SIZE.', at least '.implode(' × ', PageBannerRules::MIN_MOBILE_SIZE)
-                        .' px. Phones show it instead of the desktop image, shaded all over behind the text.'),
+                        .' px. Phones show it instead of the desktop image'.($hasSearch ? ', with the search box across the bottom.' : '.')),
             ], null, 'fa-solid fa-image')
             ->section('Status', [
                 Field::checkbox('is_active', 'Active')->live()->width(12)->hint('Off: the page shows its own colours. The images are kept.'),
@@ -132,6 +133,6 @@ final class PageBannerForm extends ResourceForm
     {
         return $key === 'mobile_image'
             ? ['model' => 'form.mobile_image', 'saved' => $this->currentMobileImageUrl, 'removeFlag' => 'removeImages.mobile_image', 'shape' => 'width:120px;height:120px']
-            : ['model' => 'form.image', 'saved' => $this->currentImageUrl, 'removeFlag' => 'removeImages.image', 'shape' => 'width:308px;max-width:100%;height:80px'];
+            : ['model' => 'form.image', 'saved' => $this->currentImageUrl, 'removeFlag' => 'removeImages.image', 'shape' => 'width:284px;max-width:100%;height:80px'];
     }
 }

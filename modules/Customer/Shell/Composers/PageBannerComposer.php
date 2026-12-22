@@ -38,6 +38,8 @@ final class PageBannerComposer
             'mobile_src' => BannerImagePath::isSafe($banner['mobile_image_path'])
                 ? BannerImagePath::smallUrl($banner['mobile_image_path']) ?? BannerImagePath::urlOrPlaceholder($banner['mobile_image_path'])
                 : BannerImagePath::smallUrl($banner['image_path']),
+            // The mobile picture is square; the small desktop copy keeps the desktop proportions.
+            'own_mobile' => BannerImagePath::isSafe($banner['mobile_image_path']),
         ] : null);
     }
 }

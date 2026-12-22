@@ -12,7 +12,7 @@
             <div class="card">
                 <div class="card-header pb-0">
                     <h4 class="mb-0">Page banners</h4>
-                    <p class="f-light mb-0">The image at the top of each page. The heading, text and search box stay as they are.
+                    <p class="f-light mb-0">The image at the top of each page, shown without any text over it. Only the page's search box stays on it.
                         A page with no active banner shows its own colours.</p>
                 </div>
                 <div class="card-body">

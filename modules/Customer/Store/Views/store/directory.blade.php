@@ -14,12 +14,14 @@
     </div>
 
     <section @class(['hero', 'has-page-banner' => $pageBanner])>
-        @includeWhen($pageBanner, 'customer::shell.page-banner')
+        @includeWhen($pageBanner, 'customer::shell.page-banner', ['heading' => 'Find stores you\'ll love, right nearby.'])
         <div class="hero-copy">
-            <div class="eyebrow">SUPPORT LOCAL. DISCOVER MORE.</div>
-            <h1>Find stores you'll<br>love, right nearby.</h1>
-            <p>Explore trusted local businesses, discover what they stock and see how each one
-                gets your order to you.</p>
+            @unless ($pageBanner)
+                <div class="eyebrow">SUPPORT LOCAL. DISCOVER MORE.</div>
+                <h1>Find stores you'll<br>love, right nearby.</h1>
+                <p>Explore trusted local businesses, discover what they stock and see how each one
+                    gets your order to you.</p>
+            @endunless
 
             <div class="herofield" data-field="search">
                 <label class="sr-only" for="storeSearch">Search local stores</label>

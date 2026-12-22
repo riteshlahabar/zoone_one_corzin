@@ -1,8 +1,11 @@
-{{-- The image behind a landing page's hero, from Admin → Page Banners. Included
-     first inside `.hero.has-page-banner`. It sits behind the content, which still sets
-     the hero's height, so nothing moves when the picture arrives.
-     Decorative, so its alt is empty. Expects $pageBanner (PageBannerComposer). --}}
-<picture class="page-banner">
+{{-- A landing page's top banner, from Admin → Page Banners, inside `.hero.has-page-banner`
+     (first; on Categories after the breadcrumb). The picture is shown clean: no words,
+     shade or art over it. Its box has the recommended proportions, so nothing moves when
+     it arrives. Only the page's own search bar (`.hero-copy`, after this partial) goes on
+     it; where the bar would cover too much of the picture, it sits just below.
+     Expects $pageBanner (PageBannerComposer) and $heading, the page's one h1. --}}
+<h1 class="sr-only">{{ $heading }}</h1>
+<picture @class(['page-banner', 'own-mobile' => $pageBanner['own_mobile']])>
     @if ($pageBanner['mobile_src'])
         <source media="(max-width: 720px)" srcset="{{ $pageBanner['mobile_src'] }}">
     @endif
@@ -10,26 +13,32 @@
 </picture>
 
 @push('styles')
+    {{-- The page's id in front, so these win over each page's own hero CSS. --}}
+    @php($hero = ':is(#top,#storeDirectory,#nearbyPlaces,#serviceDirectory,#offersDeals) .hero.has-page-banner')
     <style>
-        /* The colour under the picture keeps white text readable while it loads. The shade stays
-           dark as far as the words reach (the copy column, or half of a wide screen), then clears. */
-        .page-banner{--words:min(100%,max(640px,calc(50% + 10px)));position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(112deg,var(--navy) 0%,#2C1D73 65%,#4A2695 100%)}
+        .page-banner{display:block;aspect-ratio:1920/540;overflow:hidden;border-radius:28px;background:var(--purple-soft)}
         .page-banner img{display:block;width:100%;height:100%;object-fit:cover}
-        .page-banner:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(17,20,72,.93) 0,rgba(24,20,82,.79) var(--words),rgba(28,22,90,.62) calc(var(--words) + 6%),rgba(34,25,100,.36) calc(var(--words) + 14%),rgba(44,29,115,.16) calc(var(--words) + 26%),rgba(44,29,115,.1))}
+        #top .page-banner{border-radius:0}
 
-        :is(#top,#storeDirectory,#nearbyPlaces,#serviceDirectory,#offersDeals) .has-page-banner{position:relative;overflow:hidden}
-        :is(#storeDirectory,#nearbyPlaces,#serviceDirectory,#offersDeals) .has-page-banner:after{display:none}
-
-        /* Categories is a light hero with navy words: they turn white over the picture. */
-        #top .has-page-banner>.wrap{position:relative;z-index:1}
-        #top .has-page-banner :is(h1,.breadcrumb,.breadcrumb a){color:var(--white)}
-        #top .has-page-banner h1 span{color:#FFB14D}
-        #top .has-page-banner p{color:#D8D9EB}
-        #top .has-page-banner .hero-grid{min-height:240px}
+        /* The hero gives up its own colours, art and height: the picture is the hero. */
+        {{ $hero }}{display:block;position:relative;min-height:0;padding:0;border-radius:0;overflow:visible;background:none;box-shadow:none}
+        {{ $hero }}:after{display:none}
+        {{ $hero }} .hero-copy{max-width:none;margin-top:14px}
+        {{ $hero }} :is(.herofield,.searchbar){max-width:none}
 
         @media(max-width:720px){
-            .page-banner:after{background:linear-gradient(180deg,rgba(17,20,72,.79) 0,rgba(24,20,82,.7) 88%,rgba(24,20,82,.5) 100%)}
-            #top .has-page-banner .hero-grid{min-height:0}
+            .page-banner{border-radius:var(--radius)}
+            .page-banner.own-mobile{aspect-ratio:1}
+            {{ $hero }} .own-mobile~.hero-copy{position:absolute;left:14px;right:14px;bottom:14px;margin:0}
+            {{ $hero }} .own-mobile~.hero-copy .searchbar{flex-wrap:nowrap}
+            {{ $hero }} .own-mobile~.hero-copy .searchbar input{flex:1 1 0}
+            {{ $hero }} .own-mobile~.hero-copy .searchbar button{flex:0 0 auto;padding:11px 14px;font-size:13px;white-space:nowrap}
+            {{ $hero }} .own-mobile~.hero-copy .field-error{position:absolute;left:0;bottom:calc(100% + 8px);margin:0;padding:8px 12px;border-radius:10px;background:var(--white);box-shadow:var(--shadow-sm)}
+        }
+        /* From this width the bar fits in the lowest quarter of the picture; its error goes beside it. */
+        @media(min-width:1200px){
+            {{ $hero }} .hero-copy{position:absolute;left:52px;bottom:14px;width:540px;margin:0}
+            {{ $hero }} .field-error{position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);width:max-content;max-width:340px;margin:0;padding:8px 12px;border-radius:10px;background:var(--white);box-shadow:var(--shadow-sm)}
         }
     </style>
 @endpush
