@@ -90,6 +90,8 @@ final class CheckoutCouponSmokeTest extends TestCase
     public function test_a_typed_code_that_was_never_applied_stops_the_order(): void
     {
         $this->makeCoupon();
+        // An address, so that clearing the code is all the order then waits on.
+        $this->makeAddress();
         $cart = $this->addToBasket($this->item, 1);
         $field = "couponCodes.{$cart->id}";
 
