@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Auth;
 
 use App\Enums\PhoneCodeOutcome;
+use App\Enums\PhoneOtpPurpose;
 use App\Mail\LoginOtpMail;
 use App\Models\PhoneOtp;
 use App\Models\User;
@@ -61,12 +62,13 @@ final class RequestPhoneOtpAction
         $user = $active->first();
 
         // A new code kills every older one for the number.
-        $this->codes->supersede($phone);
+        $this->codes->supersede($phone, PhoneOtpPurpose::SignIn);
 
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         PhoneOtp::query()->create([
             'phone' => $phone,
+            'purpose' => PhoneOtpPurpose::SignIn,
             'user_id' => $user->id,
             'code_hash' => Hash::make($code),
             'expires_at' => IstDate::now()->addMinutes(self::VALID_MINUTES),

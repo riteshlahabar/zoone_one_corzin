@@ -4,22 +4,28 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Account\Livewire;
 
+use App\Actions\Auth\CheckPhoneOtpAction;
 use App\Actions\Customer\Data\CustomerRegistrationData;
 use App\Actions\Customer\RegisterCustomerAction;
+use App\Enums\PhoneOtpPurpose;
 use App\Enums\UserRole;
+use App\Exceptions\OtpRejectedException;
 use App\WhatsApp\WhatsAppNumber;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Modules\Customer\Account\Livewire\Concerns\FocusesFirstInvalidField;
+use Modules\Customer\Account\Livewire\Concerns\SendsRegisterCode;
 use Modules\Customer\Account\Livewire\Concerns\ThrottlesCustomerLogin;
 use Modules\Customer\Account\Livewire\Concerns\ThrottlesCustomerSignup;
+use Modules\Customer\Account\Livewire\Concerns\ThrottlesPhoneOtpLogin;
+use Modules\Customer\Account\Livewire\Concerns\ValidatesCustomerRegistration;
 use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
 use Modules\Customer\Shell\SignIn\PendingPurchase;
 use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
@@ -35,16 +41,20 @@ use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
  * Sign in offers two ways, mobile first (owner's decision 22/12/2026): a
  * code on WhatsApp (the MobileCodeSignIn child) or email and password here,
  * with the emailed code at `/login/code` for a forgotten password. Creating
- * an account stays here: a code proves somebody can read a phone or an inbox,
- * not what to call them. "Continue with Google" is still not built.
+ * an account needs a code on WhatsApp to the mobile typed (owner, 22/12/2026):
+ * SendsRegisterCode sends it, register() checks it and makes the account.
+ * "Continue with Google" is still not built.
  */
 #[Layout('customer::layouts.app')]
 #[Title('Sign in')]
 final class LoginRegister extends Component
 {
     use FocusesFirstInvalidField;
+    use SendsRegisterCode;
     use ThrottlesCustomerLogin;
     use ThrottlesCustomerSignup;
+    use ThrottlesPhoneOtpLogin;
+    use ValidatesCustomerRegistration;
 
     /** 'login' or 'register'. Drives the tabs and which rule set runs. */
     public string $mode = 'login';
@@ -80,7 +90,8 @@ final class LoginRegister extends Component
     {
         $this->mode = $mode === 'register' ? 'register' : 'login';
 
-        $this->resetValidation();
+        // Back to the details form: the passwords go, so a code sent before must be asked for again.
+        $this->changeDetails();
         $this->reset('password', 'passwordConfirmation');
     }
 
@@ -127,16 +138,50 @@ final class LoginRegister extends Component
         return $this->redirect(app(ContinueAfterSignIn::class)->url(Auth::user()));
     }
 
-    public function register(): mixed
+    /**
+     * Create account, step two: the code sent to the number, then the account.
+     * Nothing is made on a wrong, expired or used-up code, or when the number
+     * or email has been taken since the code was sent.
+     */
+    public function register(CheckPhoneOtpAction $check): mixed
     {
-        $this->phone = trim($this->phone);
+        if ($this->registerStep !== 'code' || $this->codeSentTo === '') {
+            $this->dispatch('crud-focus-invalid', field: 'phone');
+
+            throw ValidationException::withMessages(['phone' => 'Tap "Send code on WhatsApp" to get your code first.']);
+        }
+
         $this->validateAndFocus(
-            $this->registerRules(),
-            $this->registerMessages(),
-            ['phone', 'name', 'email', 'password', 'passwordConfirmation'],
+            ['code' => ['required', 'digits:6']],
+            ['code.required' => 'Enter the six-digit code we sent you.', 'code.digits' => 'The code is six digits.'],
+            ['code'],
         );
 
+        // The code belongs to the number it went to; a crafted request may edit $phone.
+        $this->phone = $this->codeSentTo;
+
+        try {
+            $this->validateRegistration();
+        } catch (ValidationException $e) {
+            $this->registerStep = 'details';
+
+            throw $e;
+        }
+
         $this->ensureSignupNotThrottled();
+        $this->ensureCanEnterPhoneCode();
+        $this->countPhoneCodeEntry();
+
+        try {
+            $check->handle($this->codeSentTo, $this->code, PhoneOtpPurpose::Register);
+        } catch (OtpRejectedException $e) {
+            $this->addError('code', $e->getMessage());
+            $this->dispatch('crud-focus-invalid', field: 'code');
+
+            return null;
+        }
+
+        $this->clearPhoneOtpThrottles();
 
         // The role and the active flag are the Action's to set, never a posted
         // field — see App\Actions\Customer\Data\CustomerRegistrationData.
@@ -144,7 +189,7 @@ final class LoginRegister extends Component
             CustomerRegistrationData::fromArray([
                 'name' => $this->name,
                 'email' => $this->email,
-                'phone' => $this->phone,
+                'phone' => $this->codeSentTo,
                 'password' => $this->password,
             ]),
         );
@@ -195,40 +240,6 @@ final class LoginRegister extends Component
             'email.email' => 'That does not look like a valid email address.',
             'email.max' => 'An email address cannot exceed 150 characters.',
             'password.required' => 'Enter your password.',
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    private function registerRules(): array
-    {
-        return [
-            'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')],
-            // Unique among customers only: a seller's number may also shop.
-            'phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/',
-                Rule::unique('users', 'phone')->where('role', UserRole::Customer->value)],
-            'password' => ['required', 'string', 'min:8', 'same:passwordConfirmation'],
-            'passwordConfirmation' => ['required', 'string'],
-        ];
-    }
-
-    /** @return array<string, string> */
-    private function registerMessages(): array
-    {
-        return [
-            'name.required' => 'Please enter your full name.',
-            'name.max' => 'Your name cannot exceed 150 characters.',
-            'email.required' => 'Please enter the email address you want to sign in with.',
-            'email.email' => 'That does not look like a valid email address.',
-            'email.unique' => 'An account already uses that email address. Sign in instead.',
-            'email.max' => 'An email address cannot exceed 150 characters.',
-            'phone.required' => 'Enter your 10-digit mobile number. Sign-in codes come to it on WhatsApp.',
-            'phone.regex' => 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9.',
-            'phone.unique' => 'An account already uses that mobile number. Sign in instead.',
-            'password.required' => 'Please choose a password.',
-            'password.min' => 'A password needs at least 8 characters.',
-            'password.same' => 'The two passwords do not match.',
-            'passwordConfirmation.required' => 'Repeat the password to confirm it.',
         ];
     }
 }
