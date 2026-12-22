@@ -23,6 +23,7 @@ use Modules\Customer\Search\Livewire\SearchResults;
 use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
 use Modules\Customer\Shell\SignIn\PendingPurchase;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
+use Tests\Smoke\Concerns\CompletesRegisterCode;
 use Tests\Smoke\WhatsApp\Concerns\FakesWhatsAppEngine;
 use Tests\TestCase;
 
@@ -35,6 +36,7 @@ use Tests\TestCase;
 final class FoodContinueAfterSignInSmokeTest extends TestCase
 {
     use BuildsACustomerBasket;
+    use CompletesRegisterCode;
     use FakesWhatsAppEngine;
     use RefreshDatabase;
 
@@ -90,12 +92,11 @@ final class FoodContinueAfterSignInSmokeTest extends TestCase
     {
         $this->guestAddsHalf(plates: 2);
 
-        Livewire::test(LoginRegister::class)
+        $this->sendAndVerifyRegisterCode(Livewire::test(LoginRegister::class)
             ->assertSee('Sign in or register to continue with your purchase.')
             ->call('setMode', 'register')
             ->set('name', 'Hungry Guest')->set('phone', '9811100088')->set('email', 'hungry@example.com')
-            ->set('password', 'secret-password')->set('passwordConfirmation', 'secret-password')
-            ->call('register')
+            ->set('password', 'secret-password')->set('passwordConfirmation', 'secret-password'))
             ->assertRedirect($this->dishUrl());
 
         $line = CartLine::query()->sole();

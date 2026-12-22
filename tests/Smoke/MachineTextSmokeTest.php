@@ -49,6 +49,8 @@ final class MachineTextSmokeTest extends TestCase
 
     public function test_admin_screens_show_words(): void
     {
+        // The not-set-up notice names the two .env keys on purpose, for the owner; read the set-up page so the result does not hang on the local .env.
+        config(['services.whatsapp.base_url' => 'https://wa.example.test', 'services.whatsapp.api_key' => 'smoke-key']);
         $this->assertAllOpened('admin.', $this->openAll('admin.', $this->marketplaceAdmin));
         $this->assertOnlyWords();
     }

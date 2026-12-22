@@ -31,6 +31,7 @@ use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
 use Modules\Customer\Shell\SignIn\ContinueHeldBooking;
 use Modules\Customer\Shell\SignIn\PendingBooking;
 use Tests\Smoke\Booking\Concerns\BuildsAServiceProvider;
+use Tests\Smoke\Concerns\CompletesRegisterCode;
 use Tests\Smoke\WhatsApp\Concerns\FakesWhatsAppEngine;
 use Tests\TestCase;
 
@@ -44,6 +45,7 @@ use Tests\TestCase;
 final class HeldServiceBookingSmokeTest extends TestCase
 {
     use BuildsAServiceProvider;
+    use CompletesRegisterCode;
     use FakesWhatsAppEngine;
     use RefreshDatabase;
 
@@ -103,7 +105,7 @@ final class HeldServiceBookingSmokeTest extends TestCase
             'password' => 'secret-password', 'passwordConfirmation' => 'secret-password'] as $field => $value) {
             $screen->set($field, $value);
         }
-        $screen->call('register')->assertRedirect($this->bookStep());
+        $this->sendAndVerifyRegisterCode($screen)->assertRedirect($this->bookStep());
 
         $this->assertSame('fresh@example.com', Auth::user()?->email);
         $this->assertKept();
