@@ -85,6 +85,8 @@ final class ImportSampleFilesSmokeTest extends TestCase
 
         // The banner sample names images already uploaded under banners/.
         Storage::fake('public');
+        // A seller import's error file goes to the private disk.
+        Storage::fake('local');
         Storage::disk('public')->put('banners/diwali-sale.jpg', 'jpg');
         Storage::disk('public')->put('banners/fresh-fruits.png', 'png');
     }

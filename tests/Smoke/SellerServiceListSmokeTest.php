@@ -13,6 +13,7 @@ use App\Models\Seller;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemList;
 use Modules\Seller\Catalog\Livewire\ServiceList;
@@ -42,6 +43,8 @@ final class SellerServiceListSmokeTest extends TestCase
     {
         parent::setUp();
 
+        // An import error file goes to the private disk.
+        Storage::fake('local');
         $this->buildApprovedStore('svc-list', BusinessType::Service);
         $this->category = Category::query()->create([
             'parent_id' => $this->marketplaceCategory->id,

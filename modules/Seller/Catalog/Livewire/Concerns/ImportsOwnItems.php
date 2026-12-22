@@ -14,15 +14,13 @@ use App\Enums\BusinessType;
 use App\Enums\ChangeOutcome;
 use App\Enums\FoodType;
 use App\Enums\ItemKind;
-use App\Livewire\Crud\Concerns\WithCrudImport;
-use App\Livewire\Crud\Import\ImportRefusal;
+use App\Livewire\Crud\Concerns\WithRowByRowImport;
 use App\Models\CartLine;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
 use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 use Closure;
 use RuntimeException;
-use Throwable;
 
 /**
  * The seller's own catalog import — a price sheet or a new shelf as a file.
@@ -38,13 +36,15 @@ use Throwable;
  * corrected price sheet is an update rather than a unique-index failure.
  * Approval is the same as on the form: a new product waits for ZooneOne, and
  * on an approved one price and stock change at once while the rest waits.
+ * Each row is saved on its own: a bad one is skipped and goes into the error
+ * file, the good ones are saved (WithRowByRowImport).
  *
  * `subcategory` is the name of an admin subcategory of the store's own
  * marketplace category (ResolvesSubcategoryName; UpsertItemAction re-checks).
  */
 trait ImportsOwnItems
 {
-    use ItemImportSample, ReadsImportedUnit, ResolvesSubcategoryName, WithCrudImport;
+    use ItemImportSample, ReadsImportedUnit, ResolvesSubcategoryName, WithRowByRowImport;
 
     /** The expected header, in order. Deliberately without seller_slug. */
     public const IMPORT_COLUMNS = [
@@ -107,88 +107,103 @@ trait ImportsOwnItems
         ];
     }
 
-    /** @var array<int, true> products this file sent for approval, by id */
+    /** @var array<int, true> products this import sent for approval, by id */
     private array $importSent = [];
 
     protected function importedMessage(int $written): string
     {
-        $sent = count($this->importSent);
-
-        return "{$written} ".str('row')->plural($written).' imported.'.($sent === 0 ? ''
-            : " {$sent} ".str($this->words()->product)->plural($sent).($sent === 1 ? ' was' : ' were').' sent to ZooneOne for approval.');
+        return "{$written} ".str('row')->plural($written).' imported.'.$this->sentForApproval();
     }
 
-    /** @param  list<array<string, mixed>>  $rows */
+    protected function partlyImportedMessage(int $saved, int $failed): string
+    {
+        return "{$saved} saved, {$failed} not saved.".$this->sentForApproval();
+    }
+
+    private function sentForApproval(): string
+    {
+        $sent = count($this->importSent);
+
+        return $sent === 0 ? ''
+            : " {$sent} ".str($this->words()->product)->plural($sent).($sent === 1 ? ' was' : ' were').' sent to ZooneOne for approval.';
+    }
+
+    /** Error files sit in the store's own folder: only its owner and staff open this list. */
+    protected function importErrorFolder(): string
+    {
+        return 'store-'.$this->store()->id;
+    }
+
+    /** A SKU is unique within the store (decision 9), so a file may use each one once. */
+    protected function importUniqueColumns(): array
+    {
+        return ['sku'];
+    }
+
+    /**
+     * The kit hands over one row at a time (WithRowByRowImport), each in its
+     * own transaction, so a row that throws is refused alone.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
     protected function persistImportRows(array $rows): int
     {
-        $items = app(ItemRepositoryContract::class);
-        $this->importSent = [];
+        $sellerId = (int) $this->store()->id;
 
-        $store = $this->store();
-        $sellerId = (int) $store->id;
-
-        $written = 0;
-
-        foreach ($rows as $index => $row) {
-            try {
-                if (trim((string) ($row['variant_of'] ?? '')) !== '') {
-                    $this->importVariantRow($row, $sellerId);
-                    $written++;
-
-                    continue;
-                }
-
-                $slug = ItemData::slugFor((string) $row['name'], (string) ($row['slug'] ?? ''));
-                $existing = $items->findBySlug($sellerId, $slug);
-
-                if ($existing !== null && $existing->kind !== ItemKind::Product) {
-                    throw new RuntimeException("\"{$slug}\" is one of your services; edit it from its service screen.");
-                }
-
-                if ($existing !== null && $existing->parent_item_id !== null) {
-                    throw new RuntimeException("\"{$slug}\" is a size or variation of another product; name that product in \"Variant of\".");
-                }
-
-                // A variable product's price and stock live on its variations (point 19).
-                if ($existing !== null && $existing->isVariable()) {
-                    throw new RuntimeException("\"{$slug}\" is a variable product; change its variations on its edit screen.");
-                }
-
-                $this->importProduct($existing?->id, ItemData::fromArray([
-                    // Never from the file. This is the line that makes the
-                    // import safe, so it stays in one place.
-                    'seller_id' => $sellerId,
-                    // The sheet carries product columns only; services are
-                    // added on their own form. A Services store is refused
-                    // by UpsertItemAction.
-                    'kind' => ItemKind::Product,
-                    'category_id' => $this->subcategoryIdForName((string) $row['subcategory']),
-                    'name' => $row['name'],
-                    'slug' => $slug,
-                    // Not in the sheet, so an update keeps what the form saved.
-                    'description' => $existing?->description,
-                    'sku' => $row['sku'] ?? null,
-                    ...$this->importedUnit((string) $row['unit_label'], $existing),
-                    'price_rupees' => $row['price_rupees'],
-                    'is_in_stock' => $this->truthy($row['is_in_stock'] ?? '1'),
-                    // A blank cell leaves the current count alone.
-                    ...(trim((string) ($row['stock_qty'] ?? '')) === ''
-                        ? []
-                        : ['stock_qty' => $row['stock_qty']]),
-                    ...array_filter(
-                        array_intersect_key($row, array_flip(self::EXTRA_COLUMNS)),
-                        fn (mixed $cell): bool => trim((string) $cell) !== '',
-                    ),
-                ]));
-            } catch (Throwable $e) {
-                // Named by line, since the whole file is rolled back on one bad row.
-                throw ImportRefusal::atRow($index, $e);
-            }
-
-            $written++;
+        foreach ($rows as $row) {
+            trim((string) ($row['variant_of'] ?? '')) !== ''
+                ? $this->importVariantRow($row, $sellerId)
+                : $this->importProductRow($row, $sellerId);
         }
 
-        return $written;
+        return count($rows);
+    }
+
+    /** @param  array<string, mixed>  $row */
+    private function importProductRow(array $row, int $sellerId): void
+    {
+        $slug = ItemData::slugFor((string) $row['name'], (string) ($row['slug'] ?? ''));
+        $existing = app(ItemRepositoryContract::class)->findBySlug($sellerId, $slug);
+
+        if ($existing !== null && $existing->kind !== ItemKind::Product) {
+            throw new RuntimeException("\"{$slug}\" is one of your services; edit it from its service screen.");
+        }
+
+        if ($existing !== null && $existing->parent_item_id !== null) {
+            throw new RuntimeException("\"{$slug}\" is a size or variation of another product; name that product in \"Variant of\".");
+        }
+
+        // A variable product's price and stock live on its variations (point 19).
+        if ($existing !== null && $existing->isVariable()) {
+            throw new RuntimeException("\"{$slug}\" is a variable product; change its variations on its edit screen.");
+        }
+
+        $this->importProduct($existing?->id, ItemData::fromArray([
+            // Never from the file. This is the line that makes the
+            // import safe, so it stays in one place.
+            'seller_id' => $sellerId,
+            // The sheet carries product columns only; services are
+            // added on their own form. A Services store is refused
+            // by UpsertItemAction.
+            'kind' => ItemKind::Product,
+            'category_id' => $this->subcategoryIdForName((string) $row['subcategory']),
+            'name' => $row['name'],
+            'slug' => $slug,
+            // Not in the sheet, so an update keeps what the form saved.
+            'description' => $existing?->description,
+            'sku' => $row['sku'] ?? null,
+            ...$this->importedUnit((string) $row['unit_label'], $existing),
+            'price_rupees' => $row['price_rupees'],
+            'is_in_stock' => $this->truthy($row['is_in_stock'] ?? '1'),
+            // A blank cell leaves the current count alone.
+            ...(trim((string) ($row['stock_qty'] ?? '')) === ''
+                ? []
+                : ['stock_qty' => $row['stock_qty']]),
+            ...array_filter(
+                array_intersect_key($row, array_flip(self::EXTRA_COLUMNS)),
+                fn (mixed $cell): bool => trim((string) $cell) !== '',
+            ),
+        ]));
     }
 
     /** The same two ways as the form: an approved product is staged, any other is written and sent. */

@@ -6,6 +6,7 @@ namespace App\Livewire\Crud;
 
 use App\Livewire\Crud\Import\ImportDates;
 use App\Livewire\Crud\Import\ImportResult;
+use App\Livewire\Crud\Import\ImportSheet;
 use App\Support\FieldLabel;
 use App\Support\IstDate;
 use Illuminate\Http\UploadedFile;
@@ -16,8 +17,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Reads CSV, XLSX or XLS into rows keyed by the expected column names, then
- * validates each row field by field. Nothing is written here — the screen wraps
- * the valid rows in one transaction, so a partial import is impossible.
+ * validates each row field by field. Nothing is written here: the screen writes
+ * the whole file in one transaction, or (WithRowByRowImport) each good row alone.
  */
 final class ImportHandler
 {
@@ -28,9 +29,8 @@ final class ImportHandler
     /**
      * @param  list<string>  $expectedColumns  Header names, in order.
      * @param  list<string>  $optionalColumns  Read only when the file has them.
-     * @return list<array<string, mixed>>
      */
-    public function parse(UploadedFile $file, array $expectedColumns, array $optionalColumns = []): array
+    public function read(UploadedFile $file, array $expectedColumns, array $optionalColumns = []): ImportSheet
     {
         $extension = strtolower($file->getClientOriginalExtension());
 
@@ -62,27 +62,48 @@ final class ImportHandler
         foreach ($rows as $index => $row) {
             // +2: the header is line 1, and spreadsheet users count from 1.
             $line = $index + 2;
-            $validator = Validator::make(ImportDates::inRuleFormat($row, $rules), $rules, $messages);
+            [$validated, $failures] = $this->validateRow($row, $rules, $messages);
 
-            if ($validator->fails()) {
-                foreach ($validator->errors()->messages() as $field => $fieldMessages) {
-                    foreach ($fieldMessages as $message) {
-                        $errors[] = [
-                            'line' => $line,
-                            'field' => $field,
-                            'message' => $message,
-                            'values' => $row,
-                        ];
-                    }
+            if ($validated === null) {
+                foreach ($failures as $failure) {
+                    $errors[] = ['line' => $line, ...$failure, 'values' => $row];
                 }
 
                 continue;
             }
 
-            $valid[] = $validator->validated();
+            $valid[] = $validated;
         }
 
         return new ImportResult($valid, $errors, count($rows));
+    }
+
+    /**
+     * One row against the rules: its validated values, or null and each
+     * field's messages.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  array<string, mixed>  $rules
+     * @param  array<string, string>  $messages
+     * @return array{0: array<string, mixed>|null, 1: list<array{field: string, message: string}>}
+     */
+    public function validateRow(array $row, array $rules, array $messages = []): array
+    {
+        $validator = Validator::make(ImportDates::inRuleFormat($row, $rules), $rules, $messages);
+
+        if (! $validator->fails()) {
+            return [$validator->validated(), []];
+        }
+
+        $failures = [];
+
+        foreach ($validator->errors()->messages() as $field => $fieldMessages) {
+            foreach ($fieldMessages as $message) {
+                $failures[] = ['field' => $field, 'message' => $message];
+            }
+        }
+
+        return [null, $failures];
     }
 
     /** The failed rows plus a why column, so the user can fix and re-upload. */
@@ -173,11 +194,11 @@ final class ImportHandler
      * @param  list<list<string>>  $raw
      * @param  list<string>  $expectedColumns
      * @param  list<string>  $optionalColumns
-     * @return list<array<string, mixed>>
      */
-    private function mapToColumns(array $raw, array $expectedColumns, array $optionalColumns): array
+    private function mapToColumns(array $raw, array $expectedColumns, array $optionalColumns): ImportSheet
     {
-        $header = array_map(fn ($h) => $this->normalise((string) $h), array_shift($raw));
+        $headings = array_map(fn ($h): string => (string) $h, array_shift($raw));
+        $header = array_map(fn (string $h): string => $this->normalise($h), $headings);
         $positions = [];
 
         foreach ([...$expectedColumns, ...$optionalColumns] as $column) {
@@ -196,7 +217,7 @@ final class ImportHandler
 
         $rows = [];
 
-        foreach ($raw as $line) {
+        foreach ($raw as $index => $line) {
             if (array_filter($line, fn ($v) => trim((string) $v) !== '') === []) {
                 continue;
             }
@@ -207,10 +228,16 @@ final class ImportHandler
                 $row[$column] = trim((string) ($line[$position] ?? ''));
             }
 
-            $rows[] = $row;
+            // +2: the header is line 1, and spreadsheet users count from 1.
+            $rows[] = ['line' => $index + 2, 'cells' => array_map(fn ($v): string => (string) $v, $line), 'values' => $row];
         }
 
-        return $rows;
+        // A file made from this one heads each column the import reads in words.
+        foreach ($positions as $column => $position) {
+            $headings[$position] = FieldLabel::for($column);
+        }
+
+        return new ImportSheet($headings, $rows);
     }
 
     /** @param  list<string>  $header */

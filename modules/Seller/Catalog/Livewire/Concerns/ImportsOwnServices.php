@@ -12,12 +12,10 @@ use App\Actions\Catalog\PublishOwnItemAction;
 use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\ItemKind;
 use App\Exceptions\BookingBlockedException;
-use App\Livewire\Crud\Concerns\WithCrudImport;
-use App\Livewire\Crud\Import\ImportRefusal;
+use App\Livewire\Crud\Concerns\WithRowByRowImport;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\ItemSlug;
 use RuntimeException;
-use Throwable;
 
 /**
  * The seller's own services import, the twin of ImportsOwnItems for the
@@ -25,10 +23,11 @@ use Throwable;
  * to the signed-in store. A row whose slug is already one of this store's
  * services updates it; a slug naming a product is refused. Each row goes
  * through the same Actions as the service form, so its rules hold here too.
+ * Each row is saved on its own: a bad one goes into the error file.
  */
 trait ImportsOwnServices
 {
-    use ResolvesSubcategoryName, WithCrudImport;
+    use ResolvesSubcategoryName, WithRowByRowImport;
 
     /** The expected header, in order. Deliberately without a seller column. */
     public const IMPORT_COLUMNS = [
@@ -83,19 +82,19 @@ trait ImportsOwnServices
     protected function persistImportRows(array $rows): int
     {
         $sellerId = (int) $this->store()->id;
-        $written = 0;
 
-        foreach ($rows as $index => $row) {
-            try {
-                $this->importServiceRow($row, $sellerId);
-            } catch (Throwable $e) {
-                throw ImportRefusal::atRow($index, $e);
-            }
-
-            $written++;
+        // One row at a time from the kit, each in its own transaction.
+        foreach ($rows as $row) {
+            $this->importServiceRow($row, $sellerId);
         }
 
-        return $written;
+        return count($rows);
+    }
+
+    /** Error files sit in the store's own folder: only its owner and staff open this list. */
+    protected function importErrorFolder(): string
+    {
+        return 'store-'.$this->store()->id;
     }
 
     /** @param  array<string, mixed>  $row */

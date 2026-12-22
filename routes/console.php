@@ -42,6 +42,15 @@ Schedule::command('item-views:prune')
     ->withoutOverlapping();
 
 /*
+ * Import error files (seller catalog import) older than a day. No existing
+ * prune handles files, so this is its own; same quiet window, once a day.
+ */
+Schedule::command('import-errors:prune')
+    ->dailyAt('02:55')
+    ->timezone('Asia/Kolkata')
+    ->withoutOverlapping();
+
+/*
  * Held online earnings become available once their return window closes.
  * Every five minutes so a seller sees the money soon after the release time
  * shown on the wallet; one indexed query that usually finds nothing.

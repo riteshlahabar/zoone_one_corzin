@@ -1,5 +1,7 @@
 {{-- Import panel, shown by WithCrudImport. Nothing is written unless every row
-     passes, so the user always gets the whole file or none of it. --}}
+     passes, so the user always gets the whole file or none of it; on a
+     WithRowByRowImport screen the good rows are saved and the rest go into an
+     error file ($importErrorFile). --}}
 <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,.5)" role="dialog"
     x-data x-on:import-refused.window="$el.querySelector('[data-import-failure]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })">
     <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -49,10 +51,14 @@
                 @endif
 
                 @if ($importSummary)
+                    @php($errorFile = ($importErrorFile ?? null) !== null)
                     <div class="alert alert-warning dark" role="alert">
                         <p class="mb-2">{{ $importSummary }}</p>
+                        @if ($errorFile)
+                            <p class="mb-2">Download the error file, fix the rows it lists and upload it again.</p>
+                        @endif
                         <button type="button" class="btn btn-sm btn-warning" wire:click="downloadImportErrors">
-                            Download failed rows
+                            {{ $errorFile ? 'Download error file' : 'Download failed rows' }}
                         </button>
                     </div>
 
