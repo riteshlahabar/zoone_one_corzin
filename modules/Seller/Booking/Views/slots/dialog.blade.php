@@ -2,6 +2,7 @@
      so it survives re-renders. Expects $slot, $day and $task. --}}
 @php
     $date = \App\Support\IstDate::date($day);
+    $time = \App\Models\ProviderSlot::clock($slot->startLabel());
     $verb = match ($task) {
         'edit' => 'Edit',
         'delete' => 'Delete',
@@ -13,7 +14,7 @@
     <div class="modal-dialog modal-dialog-centered" role="document">
         <form class="modal-content" wire:submit="applyTask" novalidate>
             <div class="modal-header">
-                <h5 class="modal-title" id="slot-dialog-title">{{ $verb }} the {{ $slot->startLabel() }} slot</h5>
+                <h5 class="modal-title" id="slot-dialog-title">{{ $verb }} the {{ $time }} slot</h5>
                 <button type="button" class="btn-close" aria-label="Close" wire:click="closeTask"></button>
             </div>
             <div class="modal-body">
@@ -47,6 +48,7 @@
                             <label class="form-label" for="slot-edit-capacity">Capacity <span class="text-danger">*</span></label>
                             <input id="slot-edit-capacity" type="number" min="1" max="{{ \App\Actions\Booking\Data\SlotPlan::MAX_CAPACITY }}" step="1" class="form-control @error('task.capacity') is-invalid @enderror" wire:model="editCapacity">
                             @error('task.capacity')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                            <small class="f-light">A job longer than this slot also needs room in the next slots.</small>
                         </div>
                     </div>
                 @endif

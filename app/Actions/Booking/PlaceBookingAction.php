@@ -74,7 +74,8 @@ final class PlaceBookingAction
             DB::table('sellers')->where('id', $service->seller_id)->lockForUpdate()->first();
 
             if (! $this->calendar->isFree((int) $service->seller_id, $startsAt, $max)) {
-                throw new BookingBlockedException('That time was just taken. Please pick another slot.');
+                throw new BookingBlockedException($this->calendar->breakInTheWay((int) $service->seller_id, $startsAt, $max)
+                    ?? 'That time was just taken. Please pick another slot.');
             }
 
             $booking = Booking::query()->create([

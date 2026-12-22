@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * Deletes one slot, on one date or every week. Refused while a live booking
- * to come stands on it: the provider switches it off instead.
+ * stands on it: the provider switches it off instead.
  */
 final class DeleteProviderSlotAction
 {

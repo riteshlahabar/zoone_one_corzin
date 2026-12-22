@@ -1,9 +1,10 @@
 {{-- Makes slots: from date – to date, from time – to time, a slot every … --}}
 @php
+    use App\Models\ProviderSlot;
+
     $weekly = (bool) ($form['weekly'] ?? false);
     $today = \App\Support\IstDate::today();
     $last = $today->addDays(\App\Actions\Booking\Data\SlotPlan::MAX_AHEAD_DAYS)->format('Y-m-d');
-    $dateCount = $plan === null ? 0 : count($plan->dates());
 @endphp
 <div class="card">
     <div class="card-header pb-0">
@@ -34,7 +35,7 @@
             <div class="col-12" data-crud-field="form.days">
                 <span class="form-label d-block">Days <span class="text-danger">*</span></span>
                 <div class="d-flex flex-wrap gap-3">
-                    @foreach (\App\Models\ProviderSlot::WEEKDAYS as $n => $name)
+                    @foreach (ProviderSlot::WEEKDAYS as $n => $name)
                         <div class="form-check mb-0">
                             <input id="slot-day-{{ $n }}" type="checkbox" class="form-check-input" value="{{ $n }}" wire:model.live="form.days">
                             <label class="form-check-label" for="slot-day-{{ $n }}">{{ substr($name, 0, 3) }}</label>
@@ -53,6 +54,7 @@
                 <input id="slot-to-time" type="time" class="form-control @error('form.to_time') is-invalid @enderror" wire:model.live="form.to_time">
                 @error('form.to_time')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
             </div>
+            @include('seller-booking::slots.breaks')
             <div class="col-sm-6" data-crud-field="form.interval">
                 <label class="form-label" for="slot-interval">A slot every <span class="text-danger">*</span></label>
                 <select id="slot-interval" class="form-select @error('form.interval') is-invalid @enderror" wire:model.live="form.interval">
@@ -70,24 +72,32 @@
             </div>
         </div>
 
-        @if ($plan !== null)
+        @if ($plan !== null && $freeDates !== [])
             <div class="border rounded p-3 mt-3">
                 <strong>Preview</strong>
                 <p class="mb-2">
                     @if ($plan->weekly)
-                        Every {{ implode(', ', array_map(fn (int $n): string => \App\Models\ProviderSlot::WEEKDAYS[$n], $plan->weekdays)) }}
+                        Every {{ implode(', ', array_map(fn ($date): string => $date->format('l'), $freeDates)) }}
                         from {{ \App\Support\IstDate::date($plan->from) }}{{ $plan->to === null ? ', no end' : ' to '.\App\Support\IstDate::date($plan->to) }}.
                     @else
-                        {{ \App\Support\IstDate::date($plan->from) }} to {{ \App\Support\IstDate::date($plan->to) }}: {{ $dateCount }} {{ $dateCount === 1 ? 'date' : 'dates' }}.
+                        {{ \App\Support\IstDate::date($plan->from) }} to {{ \App\Support\IstDate::date($plan->to) }}: {{ count($freeDates) }} {{ count($freeDates) === 1 ? 'date' : 'dates' }}.
                     @endif
                     {{ count($plan->times) }} {{ count($plan->times) === 1 ? 'slot' : 'slots' }} a day.
                 </p>
                 <div class="d-flex flex-wrap gap-1">
-                    @foreach ($plan->times as $time)
-                        <span class="badge badge-light-primary">{{ $time }}</span>
+                    @foreach (collect($plan->times)->map(fn (string $time): array => ['from' => $time, 'to' => null])->concat($plan->breaks)->sortBy('from') as $part)
+                        @if ($part['to'] === null)
+                            <span class="badge badge-light-primary">{{ ProviderSlot::clock($part['from']) }}</span>
+                        @else
+                            <span class="badge badge-light-warning text-dark">Break {{ ProviderSlot::clock($part['from']) }} – {{ ProviderSlot::clock($part['to']) }}</span>
+                        @endif
                     @endforeach
                 </div>
             </div>
+        @endif
+
+        @if ($taken !== [])
+            @include('seller-booking::slots.taken')
         @endif
 
         <button type="submit" class="btn btn-primary w-100 mt-3" wire:loading.attr="disabled" wire:target="create">Create slots</button>

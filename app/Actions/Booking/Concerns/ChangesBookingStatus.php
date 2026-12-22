@@ -42,6 +42,11 @@ trait ChangesBookingStatus
         $this->machine->assert($booking->status, $target, $actor);
 
         DB::transaction(function () use ($booking, $target, $actor, $event, $reason): void {
+            // The copy passed in may be old. A booking stopped meanwhile gave its
+            // place on the calendar back, and must not take it again unchecked.
+            $current = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail(['id', 'status']);
+            $this->machine->assert($current->status, $target, $actor);
+
             $now = StoredTime::now();
             $stamp = match ($target) {
                 BookingStatus::Confirmed => ['confirmed_at' => $now],

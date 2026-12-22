@@ -67,7 +67,8 @@ final class ConfirmCheckoutPaymentAction
         $late = collect();
 
         $paid = DB::transaction(function () use ($gatewayOrderId, $gatewayPaymentId, $amountPaise, &$late): Collection {
-            $rows = Payment::query()->with(['order', 'booking'])
+            $late = collect();
+            $rows = Payment::query()
                 ->where('gateway_order_id', $gatewayOrderId)
                 ->whereIn('status', [PaymentStatus::Created->value, PaymentStatus::Failed->value, PaymentStatus::Paid->value])
                 ->lockForUpdate()
@@ -100,21 +101,26 @@ final class ConfirmCheckoutPaymentAction
                     'failure_reason' => null,
                 ]);
 
-                if ($payment->order !== null) {
-                    $payment->order->status === OrderStatus::PendingPayment
-                        ? $this->markPlaced->handle($payment->order)
+                // Locked, so a cancellation at this very moment is waited for and
+                // seen: the money is then recorded and sent back, never lost.
+                $order = $payment->order()->lockForUpdate()->first();
+                $booking = $payment->booking()->lockForUpdate()->first();
+
+                if ($order !== null) {
+                    $order->status === OrderStatus::PendingPayment
+                        ? $this->markPlaced->handle($order)
                         : $late->push($payment->id);
                 }
 
-                if ($payment->booking !== null) {
-                    $payment->booking->status === BookingStatus::PendingPayment
-                        ? app(RecordBookingPaymentAction::class)->handle($payment->booking)
+                if ($booking !== null) {
+                    $booking->status === BookingStatus::PendingPayment
+                        ? app(RecordBookingPaymentAction::class)->handle($booking)
                         : $late->push($payment->id);
                 }
             }
 
             return $rows->map(fn (Payment $p): Payment => $p->refresh())->values();
-        });
+        }, attempts: 3);
 
         // Paid after it was cancelled: give the money back, store by store.
         foreach ($late as $paymentId) {

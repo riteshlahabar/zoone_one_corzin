@@ -16,7 +16,7 @@
         <p class="f-12 f-light mt-2 mb-3">
             <i class="fa-solid fa-circle-info me-1"></i>
             A store is deactivated automatically when its owner has not opened the seller panel for
-            {{ $days }} days. The check runs every night at 02:30 IST.
+            {{ $days }} days. The check runs every night at 02:30 AM IST.
         </p>
     </div>
 

@@ -73,7 +73,8 @@ final class ProposeBookingChangeAction
             if ($startsAt->equalTo($booking->starts_at)) {
                 $startsAt = null;
             } elseif (! $this->calendar->isFree((int) $booking->seller_id, $startsAt, (int) $booking->duration_max_minutes, (int) $booking->id)) {
-                throw new BookingBlockedException('That time is not free in your calendar.', 'proposed_starts_at');
+                throw new BookingBlockedException($this->calendar->breakInTheWay((int) $booking->seller_id, $startsAt, (int) $booking->duration_max_minutes, (int) $booking->id)
+                    ?? 'That time is not free in your calendar.', 'proposed_starts_at');
             }
         }
 

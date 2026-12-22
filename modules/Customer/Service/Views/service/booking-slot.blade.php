@@ -1,7 +1,8 @@
 {{--
     `/book/{id}/time` — step 3. Content is the <main> of
     `zoone_one_service_date_time.html`, scoped to #bookingSlot. Days are the
-    dates the provider has slots on, inside the booking horizon; slots are live.
+    dates the provider has a free slot on, inside the booking horizon; only free
+    times are listed.
 --}}
 <main id="bookingSlot" class="wrap">
     <div class="breadcrumb">
@@ -50,8 +51,8 @@
                         @if ($cell === null)
                             <div></div>
                         @else
-                            <button type="button" class="day {{ $date === $cell['date'] ? 'selected' : '' }}" @disabled(! $cell['open']) wire:click="pickDate('{{ $cell['date'] }}')">
-                                <strong>{{ $cell['day'] }}</strong><small>{{ $cell['open'] ? 'Open' : 'Closed' }}</small></button>
+                            <button type="button" class="day {{ $date === $cell['date'] ? 'selected' : '' }}" @disabled(! $cell['state']->canBePicked()) wire:click="pickDate('{{ $cell['date'] }}')">
+                                <strong>{{ $cell['day'] }}</strong><small>{{ $cell['state']->label() }}</small></button>
                         @endif
                     @endforeach
                 </div>
@@ -62,18 +63,21 @@
             <div class="panel" data-field="time">
                 <div class="panel-head">
                     <div><h2>Choose a time slot <span class="req">*</span></h2>
-                        <p class="sub">{{ $chosenDay ? $chosenDay->format('l, j F Y') : 'Select a date to view available time slots.' }}</p></div>
+                        <p class="sub">{{ $chosenDay ? $chosenDay->format('l').', '.\App\Support\IstDate::date($chosenDay) : 'Select a date to view available time slots.' }}</p></div>
                     <span class="step-label">TIME</span>
                 </div>
                 <div class="slothead"><strong>Available slots</strong><span>Local time &middot; India</span></div>
                 <div class="slots">
                     @forelse ($timeSlots as $slot)
-                        <button type="button" class="slot {{ $time === $slot['time'] ? 'selected' : '' }}" @disabled(! $slot['available']) wire:click="pickTime('{{ $slot['time'] }}')">
-                            {{ $slot['label'] }}<small>{{ $slot['available'] ? $slot['period'] : 'Full' }}</small></button>
+                        <button type="button" class="slot {{ $time === $slot['time'] ? 'selected' : '' }}" wire:click="pickTime('{{ $slot['time'] }}')">
+                            {{ $slot['label'] }}<small>{{ $slot['period'] }}</small></button>
                     @empty
-                        <p class="sub">{{ $chosenDay ? 'No slots left on this day. Try another date.' : '' }}</p>
+                        <p class="sub">{{ $chosenDay ? $noFreeTime : '' }}</p>
                     @endforelse
                 </div>
+                @foreach ($breakNotices as $notice)
+                    <p class="sub break-notice" wire:key="break-{{ $loop->index }}">{{ $notice }}</p>
+                @endforeach
                 @error('time') <span class="field-error">{{ $message }}</span> @enderror
                 <div class="note-field">
                     <label for="scheduleNote">SCHEDULING NOTES (OPTIONAL)</label>
@@ -90,7 +94,7 @@
                 <div class="sumrow"><span>Provider</span><b>{{ $service->seller->store_name }}</b></div>
                 <div class="sumrow"><span>Address</span><b>{{ $address ? $address->city.' · '.$address->pincode : 'At the provider' }}</b></div>
                 <div class="sumrow"><span>Selected date</span><b>{{ $chosenDay ? \App\Support\IstDate::date($chosenDay) : 'Not selected' }}</b></div>
-                <div class="sumrow"><span>Time slot</span><b>{{ $time !== '' ? \Carbon\CarbonImmutable::createFromFormat('H:i', $time)->format('h:i A') : 'Not selected' }}</b></div>
+                <div class="sumrow"><span>Time slot</span><b>{{ $time !== '' ? \App\Support\IstDate::time($time) : 'Not selected' }}</b></div>
                 <div class="line"></div>
                 <div class="total"><span>Package price</span><strong>{{ \App\Support\Money::fromPaise((int) $package->price_paise)->format() }}</strong></div>
                 <div class="hint">Your booking is not sent yet. You can review every detail on the next step.</div>
@@ -111,6 +115,7 @@
 
 @push('styles')
     <style>
+        #bookingSlot .break-notice{margin-top:10px}
         #bookingSlot .monogram{display:grid;place-items:center;background:#f0eaff;color:var(--purple);font-weight:900}
         @include('customer::service.css.booking-slot')
     </style>

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Booking;
 
+use App\Enums\BookingDayState;
+use App\Models\Booking;
 use App\Models\ProviderSlot;
 use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Support\IstDate;
@@ -13,12 +15,14 @@ use Illuminate\Support\Collection;
 /**
  * Which start times a provider can still take on a day.
  *
- * A slot is free when the number of slot-holding bookings that overlap
- * [start, start + package max duration) is below the slot's capacity. The
- * max is what blocks, so a job that runs long cannot double-book the
- * provider. Which slots a date has comes from SlotResolver. Slot times are
- * IST wall clock; database values go
- * through StoredTime (the app timezone) so they read back as the same instant.
+ * A slot is free when one more job fits over [start, start + package max
+ * duration) without running into a break of that date (ClosedPeriod).
+ * RunningJobs counts how many run at the same moment, against the capacity of
+ * the slot and of every slot the job runs into. The max is what counts, so a
+ * job that runs long cannot double-book the provider. Capacity is per store,
+ * across all its services. Which slots a date has comes from SlotResolver.
+ * Slot times are IST wall clock; database values go through StoredTime (the
+ * app timezone) so they read back as the same instant.
  */
 final class SlotCalendar
 {
@@ -34,86 +38,106 @@ final class SlotCalendar
     ) {}
 
     /**
-     * Every open slot on an IST date that can still be booked in time, each
-     * marked free or full. One that has passed, or starts inside the minimum
-     * notice, is left out: it is not full, it is simply gone.
+     * The start times a customer may still take on an IST date for a job of
+     * this length: a full slot, one that would run into a break, one that has
+     * passed and one inside the minimum notice are all left out.
      *
-     * @return list<array{time: string, label: string, period: string, available: bool, starts_at: CarbonImmutable}>
+     * @return list<array{time: string, label: string, period: string, starts_at: CarbonImmutable}>
      */
-    public function slotsOn(int $sellerId, CarbonImmutable $istDate, int $durationMaxMinutes, ?int $ignoreBookingId = null): array
+    public function freeSlotsOn(int $sellerId, CarbonImmutable $istDate, int $durationMaxMinutes, ?int $ignoreBookingId = null): array
+    {
+        return $this->timesOn($sellerId, $istDate, $durationMaxMinutes, $ignoreBookingId)->free;
+    }
+
+    /** The same times, with the reason for those a break withholds. What every screen shows. */
+    public function timesOn(int $sellerId, CarbonImmutable $istDate, int $durationMaxMinutes, ?int $ignoreBookingId = null): DayTimes
     {
         $day = $istDate->setTimezone(IstDate::TIMEZONE)->startOfDay();
 
         if (! $this->isWithinHorizon($day)) {
-            return [];
+            return new DayTimes([], $durationMaxMinutes);
         }
 
-        $template = $this->resolver->openOn($sellerId, $day);
+        $date = $day->format('Y-m-d');
+        [$days, $jobs] = $this->slotsAndJobs($sellerId, $day, $day, $durationMaxMinutes, $ignoreBookingId);
+        $closed = ClosedPeriod::between($days[$date]);
+        $starts = [];
 
-        if ($template->isEmpty()) {
-            return [];
-        }
-
-        $load = $this->bookings->slotLoad(
-            $sellerId,
-            StoredTime::of($day),
-            StoredTime::of($day->endOfDay()->addMinutes($durationMaxMinutes)),
-            $ignoreBookingId,
-        );
-        $earliest = $this->earliestStart();
-        $result = [];
-
-        foreach ($template as $slot) {
-            $start = $this->startOf($slot, $day->format('Y-m-d'));
-
-            if ($start < $earliest) {
-                continue;
-            }
-
-            $end = $start->addMinutes($durationMaxMinutes);
-            $overlapping = $load->filter(fn ($b): bool => $b->starts_at < $end && $b->ends_at > $start)->count();
-
-            $result[] = [
+        foreach ($this->startsStillAhead($days[$date], $date, $this->earliestStart()) as [$slot, $start]) {
+            $hasRoom = $this->hasRoom($slot, $start, $durationMaxMinutes, $jobs);
+            $inTheWay = $hasRoom ? $this->closedDuring($slot, $durationMaxMinutes, $closed) : null;
+            $starts[] = [
                 'time' => $start->format('H:i'),
                 'label' => $start->format('h:i A'),
                 'period' => $this->period((int) $start->format('H')),
-                'available' => $overlapping < (int) $slot->capacity,
                 'starts_at' => StoredTime::of($start),
+                'available' => $hasRoom && $inTheWay === null,
+                // Only for a start that nothing but the break withholds.
+                'closed' => $inTheWay,
             ];
         }
 
-        return $result;
+        return new DayTimes($starts, $durationMaxMinutes);
     }
 
     /** Whether one exact start (UTC) is free for a job of this length. */
     public function isFree(int $sellerId, CarbonImmutable $startsAtUtc, int $durationMaxMinutes, ?int $ignoreBookingId = null): bool
     {
-        $istDate = $startsAtUtc->setTimezone(IstDate::TIMEZONE);
-
-        foreach ($this->slotsOn($sellerId, $istDate, $durationMaxMinutes, $ignoreBookingId) as $slot) {
+        foreach ($this->freeSlotsOn($sellerId, $startsAtUtc, $durationMaxMinutes, $ignoreBookingId) as $slot) {
             if ($slot['starts_at']->equalTo($startsAtUtc)) {
-                return $slot['available'];
+                return true;
             }
         }
 
         return false;
     }
 
-    /** @return list<string> the dates (Y-m-d) of a range with an open slot still ahead, inside the horizon */
-    public function openDates(int $sellerId, CarbonImmutable $from, CarbonImmutable $to): array
+    /** The message for a start a break withholds; null when it is free, or not free for another reason. */
+    public function breakInTheWay(int $sellerId, CarbonImmutable $startsAtUtc, int $durationMaxMinutes, ?int $ignoreBookingId = null): ?string
     {
+        return $this->timesOn($sellerId, $startsAtUtc, $durationMaxMinutes, $ignoreBookingId)
+            ->reasonFor($startsAtUtc->setTimezone(IstDate::TIMEZONE)->format('H:i'));
+    }
+
+    /**
+     * What the calendar says about each date of a range, for a job of this
+     * length. Two queries however long the range is: its slots, its bookings.
+     *
+     * @return array<string, BookingDayState> by Y-m-d
+     */
+    public function dayStates(int $sellerId, CarbonImmutable $from, CarbonImmutable $to, int $durationMaxMinutes): array
+    {
+        $states = [];
+
+        for ($day = $from->startOfDay(); $day <= $to; $day = $day->addDay()) {
+            $states[$day->format('Y-m-d')] = BookingDayState::Closed;
+        }
+
         $today = IstDate::today();
-        $from = $from->max($today);
-        $to = $to->min($today->addDays(self::HORIZON_DAYS));
+        $from = $from->max($today)->startOfDay();
+        $to = $to->min($today->addDays(self::HORIZON_DAYS))->startOfDay();
+
+        if ($from > $to) {
+            return $states;
+        }
+
+        [$days, $jobs] = $this->slotsAndJobs($sellerId, $from, $to, $durationMaxMinutes, null);
         $earliest = $this->earliestStart();
 
-        return array_keys(array_filter(
-            $from > $to ? [] : $this->resolver->between($sellerId, $from, $to),
-            fn (Collection $slots, string $date): bool => $slots->contains(
-                fn (ProviderSlot $slot): bool => $slot->is_active && $this->startOf($slot, $date) >= $earliest,
-            ),
-            ARRAY_FILTER_USE_BOTH,
-        ));
+        for ($day = $from; $day <= $to; $day = $day->addDay()) {
+            $date = $day->format('Y-m-d');
+            $starts = $this->startsStillAhead($days[$date], $date, $earliest);
+
+            if ($starts !== []) {
+                $closed = ClosedPeriod::between($days[$date]);
+                $states[$date] = collect($starts)->contains(fn (array $s): bool => $this->closedDuring($s[0], $durationMaxMinutes, $closed) === null
+                    && $this->hasRoom($s[0], $s[1], $durationMaxMinutes, $jobs))
+                    ? BookingDayState::Open
+                    : BookingDayState::Full;
+            }
+        }
+
+        return $states;
     }
 
     public function isWithinHorizon(CarbonImmutable $istDay): bool
@@ -122,6 +146,101 @@ final class SlotCalendar
 
         return $istDay->greaterThanOrEqualTo($today)
             && $istDay->lessThanOrEqualTo($today->addDays(self::HORIZON_DAYS));
+    }
+
+    /**
+     * The slots of every date from the first to the last, and the jobs already
+     * standing on them or reaching into them. Always two queries.
+     *
+     * @return array{array<string, Collection<int, ProviderSlot>>, RunningJobs}
+     */
+    private function slotsAndJobs(int $sellerId, CarbonImmutable $first, CarbonImmutable $last, int $durationMaxMinutes, ?int $ignoreBookingId): array
+    {
+        $held = $this->bookings->slotLoad(
+            $sellerId,
+            StoredTime::of($first->startOfDay()),
+            StoredTime::of($last->endOfDay()->addMinutes($durationMaxMinutes)),
+            $ignoreBookingId,
+        )->map(fn (Booking $b): array => [
+            $b->starts_at->toImmutable()->setTimezone(IstDate::TIMEZONE), $b->ends_at->getTimestamp(),
+        ])->values();
+
+        // A job may have started the day before, or start after the last date.
+        $starts = $held->pluck(0);
+        $days = $this->resolver->between(
+            $sellerId,
+            $starts->push($first)->min()->startOfDay(),
+            $starts->push($last->endOfDay()->addMinutes($durationMaxMinutes))->max()->startOfDay(),
+        );
+
+        return [$days, new RunningJobs($held->map(fn (array $job): array => [
+            'from' => $job[0]->getTimestamp(),
+            'to' => $job[1],
+            'capacity' => $days[$job[0]->format('Y-m-d')]
+                ->first(fn (ProviderSlot $slot): bool => $slot->startLabel() === $job[0]->format('H:i'))?->capacity,
+        ])->all(), $this->windows($days))];
+    }
+
+    /**
+     * Every slot as the time it covers, switched-off ones too: a job may run
+     * into those, and their capacity still holds.
+     *
+     * @param  array<string, Collection<int, ProviderSlot>>  $days
+     * @return list<array{from: int, to: int, capacity: int}>
+     */
+    private function windows(array $days): array
+    {
+        $windows = [];
+
+        foreach ($days as $date => $slots) {
+            foreach ($slots as $slot) {
+                $from = $this->startOf($slot, $date)->getTimestamp();
+                // Of unknown length: only its start, as in SlotBookings.
+                $windows[] = ['from' => $from, 'to' => $from + 60 * ($slot->duration_minutes ?? 1), 'capacity' => (int) $slot->capacity];
+            }
+        }
+
+        return $windows;
+    }
+
+    /**
+     * The slots switched on whose time can still be booked. One that has
+     * passed, or starts inside the minimum notice, is left out: it is not
+     * full, it is simply gone.
+     *
+     * @param  Collection<int, ProviderSlot>  $slots
+     * @return list<array{ProviderSlot, CarbonImmutable}>
+     */
+    private function startsStillAhead(Collection $slots, string $date, CarbonImmutable $earliest): array
+    {
+        return $slots->where('is_active', true)
+            ->map(fn (ProviderSlot $slot): array => [$slot, $this->startOf($slot, $date)])
+            ->filter(fn (array $s): bool => $s[1] >= $earliest)
+            ->values()
+            ->all();
+    }
+
+    private function hasRoom(ProviderSlot $slot, CarbonImmutable $start, int $durationMaxMinutes, RunningJobs $jobs): bool
+    {
+        return $jobs->hasRoom($start->getTimestamp(), $start->addMinutes($durationMaxMinutes)->getTimestamp(), (int) $slot->capacity);
+    }
+
+    /**
+     * The first break a job started on this slot would run into.
+     *
+     * @param  list<ClosedPeriod>  $closed
+     */
+    private function closedDuring(ProviderSlot $slot, int $durationMaxMinutes, array $closed): ?ClosedPeriod
+    {
+        $from = ClockTime::minutes($slot->startLabel());
+
+        foreach ($closed as $period) {
+            if ($period->meets($from, $from + $durationMaxMinutes)) {
+                return $period;
+            }
+        }
+
+        return null;
     }
 
     private function earliestStart(): CarbonImmutable

@@ -18,6 +18,6 @@ interface OpeningDay
     /** Opens in the evening and closes after midnight. */
     public function isOvernight(): bool;
 
-    /** "09:00 – 21:00", or "Closed". */
+    /** "09:00 AM – 09:00 PM", or "Closed". */
     public function label(): string;
 }

@@ -276,7 +276,7 @@ final class PayoutSettlementSmokeTest extends TestCase
          */
         $this->assertSame('2026-11-01 00:00:00', $period->from()->format('Y-m-d H:i:s'));
         $this->assertSame('2026-11-30 23:59:59', $period->to()->format('Y-m-d H:i:s'));
-        $this->assertSame('01-11-2026 to 30-11-2026', $period->label());
+        $this->assertSame('01/11/2026 to 30/11/2026', $period->label());
 
         $this->expectException(PayoutBlockedException::class);
         SettlementPeriod::between(

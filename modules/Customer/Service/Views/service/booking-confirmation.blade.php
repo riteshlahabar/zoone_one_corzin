@@ -37,7 +37,7 @@
             </div>
             <div class="panel">
                 <div class="panel-head"><div><h2>Appointment details</h2><p class="sub">Your service information</p></div>
-                    <span class="status">{{ mb_strtoupper($booking->starts_at->setTimezone(\App\Support\IstDate::TIMEZONE)->format('d M Y')) }}</span></div>
+                    <span class="status">{{ \App\Support\IstDate::date($booking->starts_at) }}</span></div>
                 @include('customer::service.booking-info')
             </div>
             <div class="panel">

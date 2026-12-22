@@ -80,9 +80,9 @@ final class PaidBookingPriceSmokeTest extends TestCase
     public function test_the_provider_is_not_offered_the_price_and_is_told_why(): void
     {
         $paid = $this->bookAt(49900, online: true);
-        $this->providerPage($paid)->assertSee(self::WHY)->assertDontSeeHtml('id="proposedPrice"')->assertSeeHtml('id="proposedAt"')
+        $this->providerPage($paid)->assertSee(self::WHY)->assertDontSeeHtml('id="proposedPrice"')->assertSeeHtml('id="proposedDate"')
             ->assertDontSee('a revised price or both')
-            ->set('proposedAt', $this->tomorrowAt('13:00')->format('Y-m-d\TH:i'))->call('propose')->assertHasNoErrors();
+            ->set('proposedDate', $this->tomorrowAt('13:00')->format('Y-m-d'))->set('proposedTime', '13:00')->call('propose')->assertHasNoErrors();
         $this->assertSame(BookingStatus::AwaitingCustomer, $paid->refresh()->status);
         $this->providerPage($paid)->assertSee(self::WHY)->assertDontSeeHtml('id="proposedPrice"');
 
@@ -97,7 +97,7 @@ final class PaidBookingPriceSmokeTest extends TestCase
         $booking = $this->bookAt(49900, online: true);
 
         $this->providerPage($booking)->set('proposedPrice', '2000')
-            ->set('proposedAt', $this->tomorrowAt('13:00')->format('Y-m-d\TH:i'))
+            ->set('proposedDate', $this->tomorrowAt('13:00')->format('Y-m-d'))->set('proposedTime', '13:00')
             ->call('propose')->assertHasErrors('proposedPrice')->assertSee(self::WHY)->assertNoRedirect();
 
         $this->assertSame([BookingStatus::AwaitingProvider, null], [$booking->refresh()->status, $booking->proposed_price_paise]);
@@ -110,7 +110,7 @@ final class PaidBookingPriceSmokeTest extends TestCase
         $before = $this->money3($booking);
         $proposed = Money::fromPaise(200000)->format();
 
-        $this->providerPage($booking)->assertDontSee($proposed)->assertSee('13:00');
+        $this->providerPage($booking)->assertDontSee($proposed)->assertSee('01:00 PM');
         $this->customerPage($booking)->assertDontSee($proposed)->assertSee('The price stays the same')
             ->call('answerProposal', 'accept')->assertSee('Your booking is confirmed')->assertSee('The price stays the same');
 
@@ -176,7 +176,7 @@ final class PaidBookingPriceSmokeTest extends TestCase
                 $this->assertStringContainsString('not confirmed yet', $e->getMessage());
             }
         }
-        $this->providerPage($booking)->assertDontSeeHtml('id="proposedAt"');
+        $this->providerPage($booking)->assertDontSeeHtml('id="proposedDate"');
         $this->assertSame(BookingStatus::PendingPayment, $booking->refresh()->status);
     }
 

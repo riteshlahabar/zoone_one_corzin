@@ -60,6 +60,14 @@ final class ServiceDuration
         return "{$low}–{$high} hours";
     }
 
+    /** The length inside a sentence: "a 3-hour service", "an 80-minute service". */
+    public static function named(int $minutes): string
+    {
+        $length = $minutes >= 60 && $minutes % 30 === 0 ? self::hours($minutes).'-hour' : "{$minutes}-minute";
+
+        return (preg_match('/^(8|1[18](?!\d))/', $length) === 1 ? 'an ' : 'a ').$length.' service';
+    }
+
     private static function hours(int $minutes): string
     {
         $hours = round($minutes / 60, 1);

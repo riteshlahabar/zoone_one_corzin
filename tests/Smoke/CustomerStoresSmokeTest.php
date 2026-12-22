@@ -200,7 +200,7 @@ final class CustomerStoresSmokeTest extends TestCase
     {
         $expected = IstDate::date($this->store->approved_at);
 
-        $this->assertMatchesRegularExpression('/^\d{2}-\d{2}-\d{4}$/', $expected);
+        $this->assertMatchesRegularExpression('/^\d{2}\/\d{2}\/\d{4}$/', $expected);
 
         Livewire::test(StoreProfile::class, ['id' => $this->store->id])
             ->call('showTab', 'about')

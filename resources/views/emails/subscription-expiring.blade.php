@@ -3,7 +3,7 @@
 # Your subscription ends soon
 
 The **{{ $subscription->plan_name }}** plan for **{{ $storeName }}** ends on
-**{{ $subscription->ends_at->timezone('Asia/Kolkata')->format('d-m-Y') }}**.
+**{{ \App\Support\IstDate::date($subscription->ends_at) }}**.
 
 @if ($subscription->auto_renew)
 Automatic renewal is on, so it will renew by itself. Nothing else is needed.
