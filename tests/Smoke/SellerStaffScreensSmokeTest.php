@@ -102,14 +102,16 @@ final class SellerStaffScreensSmokeTest extends TestCase
     {
         $idle = $this->makeStaff([StaffPermission::Orders]);
         $worked = $this->makeStaff([StaffPermission::Orders]);
+        // Held before the delete: the relation reads null once the row is gone.
+        [$idleUser, $workedUser] = [$idle->user, $worked->user];
         $this->makeOrder([[$this->makePublishedItem(), 1]])->forceFill(['status_changed_by' => $worked->user_id])->save();
 
         Livewire::actingAs($this->owner)->test(StaffList::class)
             ->call('rowAction', 'delete', $idle->id)
             ->call('rowAction', 'delete', $worked->id)->assertSee('cannot be deleted');
 
-        $this->assertModelMissing($idle->user);
-        $this->assertModelExists($worked->user);
+        $this->assertModelMissing($idleUser);
+        $this->assertModelExists($workedUser);
     }
 
     public function test_a_staff_user_changes_only_its_own_password(): void
