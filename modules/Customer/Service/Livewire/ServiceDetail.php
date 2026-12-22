@@ -20,6 +20,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Modules\Customer\Catalog\Livewire\Concerns\ShowsReviews;
 use Modules\Customer\Service\Support\BookingDraft;
+use Modules\Customer\Shell\SignIn\PendingBooking;
 use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 
 /**
@@ -27,7 +28,8 @@ use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
  * card with live slots, reviews, and the enquiry form.
  *
  * Book Now stores the package and slot in the booking draft and moves to the
- * booking form; nothing is booked from this page. The id is re-resolved on
+ * booking form; a guest's choices are held through sign-in instead
+ * (PendingBooking). Nothing is booked from this page. The id is re-resolved on
  * every render through findPublicService(), so an unpublished service is a
  * 404 even mid-session.
  */
@@ -155,6 +157,14 @@ final class ServiceDetail extends Component
             $this->showBlocked(new BookingBlockedException($this->notFreeMessage((int) $service->seller_id, $startsAt, (int) $package->duration_max_minutes), 'time'));
 
             return null;
+        }
+
+        if (Auth::guest()) {
+            // ContinueHeldBooking puts these back in the draft after sign-in.
+            app(ReturnAfterSignIn::class)->remember(route('customer.book', ['id' => $service->id]));
+            app(PendingBooking::class)->remember($service->id, (int) $package->id, $startsAt->toIso8601String());
+
+            return $this->redirectRoute('customer.login', navigate: true);
         }
 
         $draft->merge($service->id, ['package_id' => (int) $package->id, 'starts_at' => $startsAt->toIso8601String()]);

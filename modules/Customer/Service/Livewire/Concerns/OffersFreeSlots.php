@@ -15,8 +15,6 @@ use Carbon\CarbonImmutable;
  */
 trait OffersFreeSlots
 {
-    private const SLOT_TAKEN = 'That slot was just taken. Please pick another.';
-
     /** @return array{timeSlots: list<array{time: string, label: string, period: string, starts_at: CarbonImmutable}>, breakNotices: list<string>, noFreeTime: string} */
     private function freeSlots(int $sellerId, ?CarbonImmutable $day, int $durationMaxMinutes): array
     {
@@ -26,7 +24,7 @@ trait OffersFreeSlots
 
         if ($this->time !== '' && ! in_array($this->time, array_column($times->free, 'time'), true)) {
             $this->resetErrorBag('time');
-            $this->addError('time', $times->reasonFor($this->time) ?? self::SLOT_TAKEN);
+            $this->addError('time', $times->reasonFor($this->time) ?? DayTimes::TAKEN);
             $this->time = '';
         }
 
@@ -35,6 +33,6 @@ trait OffersFreeSlots
 
     private function notFreeMessage(int $sellerId, CarbonImmutable $startsAt, int $durationMaxMinutes): string
     {
-        return app(SlotCalendar::class)->breakInTheWay($sellerId, $startsAt, $durationMaxMinutes) ?? self::SLOT_TAKEN;
+        return app(SlotCalendar::class)->breakInTheWay($sellerId, $startsAt, $durationMaxMinutes) ?? DayTimes::TAKEN;
     }
 }

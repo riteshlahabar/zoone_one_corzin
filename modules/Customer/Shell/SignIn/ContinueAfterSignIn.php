@@ -18,6 +18,7 @@ use Throwable;
 /**
  * The step after every storefront sign-in (password, new account, email code):
  * finishes the purchase or the wishlist save the guest had started, if any,
+ * or brings back a held service booking (ContinueHeldBooking),
  * and answers with the page to open. Both go through the same lookup and
  * action as the buttons, so nothing in the session is trusted.
  */
@@ -35,11 +36,18 @@ final class ContinueAfterSignIn
         private readonly CartRepositoryContract $carts,
         private readonly PendingWishlistSave $saves,
         private readonly SaveToWishlistAction $saveToWishlist,
+        private readonly ContinueHeldBooking $heldBooking,
     ) {}
 
     public function url(User $customer): string
     {
         $back = $this->return->take() ?? route('customer.home');
+        $booking = $this->heldBooking->url();
+
+        if ($booking !== null) {
+            return $booking;
+        }
+
         $purchase = $this->purchases->take();
 
         if ($purchase === null) {
