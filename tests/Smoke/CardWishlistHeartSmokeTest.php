@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 use Modules\Customer\Account\Livewire\LoginRegister;
+use Modules\Customer\Engagement\Livewire\WishlistButton;
 use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\TestCase;
@@ -118,6 +119,25 @@ final class CardWishlistHeartSmokeTest extends TestCase
             ->set('password', 'password')
             ->call('signIn')
             ->assertRedirect($listing);
+
+        $this->assertTrue(WishlistItem::query()
+            ->where('customer_id', $this->customer->id)->where('item_id', $this->item->id)->exists());
+        $this->assertSame('Copper Kettle is saved to your wishlist.', session(ContinueAfterSignIn::NOTICE)['message']);
+    }
+
+    /** The "Save to wishlist" button on the product page does the same as the card heart. */
+    public function test_the_product_page_button_saves_after_a_guest_signs_in(): void
+    {
+        Livewire::test(WishlistButton::class, ['itemId' => $this->item->id])
+            ->call('toggle')
+            ->assertRedirect(route('customer.login'));
+        $this->assertSame(0, WishlistItem::query()->count(), 'Nothing is saved before sign-in.');
+
+        Livewire::test(LoginRegister::class)
+            ->set('email', $this->customer->email)
+            ->set('password', 'password')
+            ->call('signIn')
+            ->assertRedirect(route('customer.item', ['id' => $this->item->id]));
 
         $this->assertTrue(WishlistItem::query()
             ->where('customer_id', $this->customer->id)->where('item_id', $this->item->id)->exists());
