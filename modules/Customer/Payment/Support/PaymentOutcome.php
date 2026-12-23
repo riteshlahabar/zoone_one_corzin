@@ -81,12 +81,23 @@ final readonly class PaymentOutcome
 
     private static function ordersPaid(CustomerPayable $payable): self
     {
+        $cancelled = CancelledBeforePaid::of($payable);
+
+        if ($cancelled !== null) {
+            return self::refused($payable, $cancelled->message());
+        }
+
         $count = $payable->orders->count();
-        $message = 'Payment received. '.$count.' '.str('order')->plural($count).' sent to the '.str('store')->plural($count).'.';
+        $message = self::sentToStores($count);
 
         return $count === 1
             ? new self('customer.order.confirmation', ['id' => (int) $payable->orders->first()->id], 'success', $message)
             : new self('customer.orders', [], 'success', $message);
+    }
+
+    public static function sentToStores(int $count): string
+    {
+        return 'Payment received. '.$count.' '.str('order')->plural($count).' sent to the '.str('store')->plural($count).'.';
     }
 
     private static function bookingPaid(CustomerPayable $payable): self
