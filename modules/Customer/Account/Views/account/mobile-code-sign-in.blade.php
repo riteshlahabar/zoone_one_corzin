@@ -16,19 +16,10 @@
                 {{-- Hidden on the owner's request 22/12/2026 (email fallback still works): ", or by email if WhatsApp was not working." --}}
             </p>
 
-            <div class="field" data-field="code">
-                <label for="otp-code">Six-digit code<span class="req">*</span></label>
-                <input id="otp-code" class="otp-code" type="text" inputmode="numeric"
-                    autocomplete="one-time-code" maxlength="6" wire:model="code"
-                    placeholder="000000" autofocus>
-                <span class="hint">
-                    It expires {{ $validMinutes }} minutes after it was sent and works once.
-                    {{-- Hidden on the owner's request 22/12/2026: "Not on WhatsApp? Check your email, and its spam folder." --}}
-                </span>
-                @error('code')
-                    <span class="field-error">{{ $message }}</span>
-                @enderror
-            </div>
+            <x-otp-boxes model="code" id="otp-code" label="Six-digit code" autofocus>
+                It expires {{ $validMinutes }} minutes after it was sent and works once.
+                {{-- Hidden on the owner's request 22/12/2026: "Not on WhatsApp? Check your email, and its spam folder." --}}
+            </x-otp-boxes>
 
             <button class="btn primary submit" type="submit" wire:loading.attr="disabled">
                 <span wire:loading.remove wire:target="verify">Verify and sign in</span>
