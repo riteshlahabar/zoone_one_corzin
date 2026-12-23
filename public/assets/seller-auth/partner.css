@@ -9,3 +9,5 @@ main{min-height:calc(100vh - 74px);padding:44px 22px 55px;background:linear-grad
 .brand:has(img)+.powered-by{font-size:7px}
 /* The letter mark and name stay on one line beside the login link on small phones. */
 @media(max-width:420px){.brand{font-size:17px}}
+/* Login: the Mobile number | Email switch, the +91 box and the Create account button. */
+.method-switch{grid-template-columns:1fr 1fr;margin-bottom:16px}.method-switch .choice{position:relative;display:grid;place-items:center;min-height:44px;font-size:12px;cursor:pointer}.method-switch .choice input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}.method-switch .choice:has(input:focus-visible){outline:2px solid var(--p);outline-offset:2px}.phonerow{display:flex;gap:8px}.phonerow .prefix{display:grid;place-items:center;height:44px;padding:0 12px;border:1px solid #e2e4ed;border-radius:10px;background:#f7f7fb;color:#535c78;font-size:12px;font-weight:800}.phonerow input{flex:1;min-width:0}.secondary{width:100%;height:42px;margin-top:10px;border:1px solid #8b78c9;border-radius:10px;background:#f6f3fd;color:var(--p);font-size:12px;font-weight:800;cursor:pointer}

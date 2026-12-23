@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Enums\PhoneOtpPurpose;
-use App\Enums\UserRole;
 use App\Models\PhoneOtp;
 use App\Models\User;
 use App\Repositories\Contracts\PhoneOtpRepositoryContract;
@@ -16,19 +15,22 @@ use Illuminate\Database\Eloquent\Collection;
 /** Every query behind mobile codes. The number and the purpose are always bound. */
 final class PhoneOtpRepository implements PhoneOtpRepositoryContract
 {
-    public function customersWithPhone(string $phone): Collection
+    public function accountsWithPhone(string $phone, PhoneOtpPurpose $purpose): Collection
     {
-        return User::query()
-            ->where('role', UserRole::Customer->value)
+        return $this->accounts($purpose)
             ->where('phone', $phone)
             ->orderBy('id')
             ->limit(5)
             ->get();
     }
 
-    public function activeCustomer(int $userId, string $phone): ?User
+    public function activeAccount(int $userId, string $phone, PhoneOtpPurpose $purpose): ?User
     {
-        return $this->customers()->whereKey($userId)->where('phone', $phone)->first();
+        return $this->accounts($purpose)
+            ->whereKey($userId)
+            ->where('phone', $phone)
+            ->where('is_active', true)
+            ->first();
     }
 
     public function latestUnconsumed(string $phone, PhoneOtpPurpose $purpose): ?PhoneOtp
@@ -55,11 +57,9 @@ final class PhoneOtpRepository implements PhoneOtpRepositoryContract
         return PhoneOtp::query()->where('expires_at', '<', IstDate::now())->delete();
     }
 
-    /** Role and active flag inside the query: no panel account gets a storefront code. */
-    private function customers(): Builder
+    /** Role inside the query: no panel account gets a storefront code, no customer a seller one. */
+    private function accounts(PhoneOtpPurpose $purpose): Builder
     {
-        return User::query()
-            ->where('role', UserRole::Customer->value)
-            ->where('is_active', true);
+        return User::query()->whereIn('role', $purpose->signInRoles());
     }
 }
