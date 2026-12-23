@@ -53,5 +53,5 @@
         </form>
     @endif
 
-    <div class="footnote">Remembered it? <a class="backlink" href="{{ route('seller.login') }}">Back to Vendor Login</a></div>
+    <div class="footnote">Remembered it? <a class="backlink" href="{{ route('seller.login', ['via' => 'email']) }}">Back to Vendor Login</a></div>
 </section>

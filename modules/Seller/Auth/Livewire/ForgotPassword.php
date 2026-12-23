@@ -97,7 +97,7 @@ final class ForgotPassword extends Component
 
         session()->flash('success', 'Your password has been changed. Sign in with your new password.');
 
-        return $this->redirectRoute('seller.login', navigate: false);
+        return $this->redirectRoute('seller.login', ['via' => 'email'], navigate: false);
     }
 
     /** @return array<string, string> */

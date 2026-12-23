@@ -27,7 +27,7 @@ final class SellerForgotPasswordSmokeTest extends TestCase
 
     public function test_the_login_page_links_to_the_screen_and_it_is_guest_only(): void
     {
-        $this->get(route('seller.login'))->assertOk()
+        $this->get(route('seller.login', ['via' => 'email']))->assertOk()
             ->assertSee('href="'.url('/seller/forgot-password').'"', false)
             ->assertDontSee('Password recovery is not available online');
 
@@ -46,10 +46,10 @@ final class SellerForgotPasswordSmokeTest extends TestCase
 
         $this->fill($screen, $this->mailedCode())
             ->assertHasNoErrors()
-            ->assertRedirect(route('seller.login'));
+            ->assertRedirect(route('seller.login', ['via' => 'email']));
 
         $this->assertGuest();
-        $this->get(route('seller.login'))->assertSee('Your password has been changed.');
+        $this->get(route('seller.login', ['via' => 'email']))->assertSee('Your password has been changed.')->assertSee('id="loginPassword"', false);
 
         $this->seller->refresh();
         $this->assertTrue(Hash::check('new-password', $this->seller->password));

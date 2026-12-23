@@ -15,8 +15,9 @@ use Tests\TestCase;
 
 /**
  * The client's vendor login & registration design: both screens share the
- * partner shell, login takes email or mobile, and registration verifies a
- * code before it writes anything.
+ * partner shell, login takes email and password (the WhatsApp code side is in
+ * SellerMobileSignInSmokeTest), and registration verifies a code before it
+ * writes anything.
  */
 final class SellerVendorAuthDesignSmokeTest extends TestCase
 {
@@ -28,7 +29,6 @@ final class SellerVendorAuthDesignSmokeTest extends TestCase
 
         $this->seedAVerticalAndAPincode();
         RateLimiter::clear('seller-login:anil@example.com|127.0.0.1');
-        RateLimiter::clear('seller-login:9876543210|127.0.0.1');
     }
 
     public function test_both_screens_use_the_partner_design_with_linked_tabs(): void
@@ -85,12 +85,12 @@ final class SellerVendorAuthDesignSmokeTest extends TestCase
             ->assertHasErrors(['phone' => 'unique']);
     }
 
-    public function test_a_vendor_signs_in_with_email_or_mobile(): void
+    public function test_a_vendor_signs_in_with_email_and_password(): void
     {
         $this->register(['email' => 'anil@example.com', 'phone' => '9876543210']);
         auth()->logout();
 
-        foreach (['Anil@Example.com', '9876543210', '+91 98765 43210'] as $login) {
+        foreach (['Anil@Example.com', ' anil@example.com '] as $login) {
             Livewire::test(Login::class)
                 ->set('login', $login)
                 ->set('password', 'opensesame')
@@ -109,7 +109,7 @@ final class SellerVendorAuthDesignSmokeTest extends TestCase
 
         Livewire::test(Login::class)->set('login', 'not-an-id')->set('password', 'x')->call('submit')
             ->assertHasErrors('login')
-            ->assertSee('Enter a valid email address or a 10-digit mobile number.');
+            ->assertSee('That does not look like a valid email address.');
 
         Livewire::test(Login::class)->set('login', 'anil@example.com')->set('password', 'wrong-pass')->call('submit')
             ->assertHasErrors('login')
@@ -120,14 +120,14 @@ final class SellerVendorAuthDesignSmokeTest extends TestCase
             ->assertHasErrors(['login' => 'required', 'password' => 'required']);
     }
 
-    public function test_a_customer_with_the_same_mobile_cannot_open_the_vendor_panel(): void
+    public function test_a_customer_cannot_open_the_vendor_panel(): void
     {
         User::query()->create([
             'name' => 'Customer', 'email' => 'cust@example.com', 'phone' => '9811111111',
             'password' => 'opensesame', 'role' => 'customer', 'is_active' => true,
         ]);
 
-        Livewire::test(Login::class)->set('login', '9811111111')->set('password', 'opensesame')->call('submit')
+        Livewire::test(Login::class)->set('login', 'cust@example.com')->set('password', 'opensesame')->call('submit')
             ->assertHasErrors('login');
 
         $this->assertGuest();

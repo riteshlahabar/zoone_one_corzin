@@ -41,6 +41,9 @@ final class Register extends Component
     /** Seconds before "Resend code" works, so one tap cannot send a burst. */
     public const RESEND_AFTER = 30;
 
+    /** Session flash: a number the login found no account for, to start this form with. */
+    public const PHONE_FROM_LOGIN = 'seller_register_phone';
+
     public string $ownerName = '';
 
     public string $phone = '';
@@ -64,6 +67,11 @@ final class Register extends Component
     /** When the last code was sent (Unix time), for the resend countdown. */
     #[Locked]
     public int $sentAt = 0;
+
+    public function mount(): void
+    {
+        $this->phone = WhatsAppNumber::tenDigits((string) session(self::PHONE_FROM_LOGIN)) ?? '';
+    }
 
     public function render(): View
     {

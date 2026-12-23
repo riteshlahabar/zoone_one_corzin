@@ -9,9 +9,9 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Ceilings for the registration code, the same as mobile sign-in and on the
- * same limiter keys, so one number or one machine has one budget of WhatsApp
- * messages whichever screen asks:
+ * Ceilings for the seller registration and sign-in codes, the same as the
+ * customer ones and on the same limiter keys, so one number or one machine has
+ * one budget of WhatsApp messages whichever screen asks:
  *
  *  - 3 sends per number and IP per 10 minutes;
  *  - 5 per number per hour from anywhere;

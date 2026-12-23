@@ -185,7 +185,7 @@ final class SellerStaffAccessSmokeTest extends TestCase
         $this->actingAs($user)->get(route('customer.checkout'))->assertRedirect(route('customer.login'));
     }
 
-    /** Columns a customer, an admin or the owner writes; a staff user never does. */
+    /** Columns a customer, an admin or the owner writes, never a staff user; and sign-in codes, which go with the user. */
     public function test_every_link_to_a_user_is_known_to_the_delete_guard(): void
     {
         $never = [
