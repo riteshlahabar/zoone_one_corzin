@@ -29,5 +29,12 @@ final class CsvCellSmokeTest extends TestCase
     public function test_an_exported_cell_never_runs_as_a_formula(string $value, string $written): void
     {
         $this->assertSame($written, CsvCell::safe($value));
+        $this->assertSame($value, CsvCell::raw($written));
+    }
+
+    public function test_an_apostrophe_typed_by_a_person_stays(): void
+    {
+        $this->assertSame("'tis", CsvCell::raw("'tis"));
+        $this->assertSame("'", CsvCell::raw("'"));
     }
 }

@@ -166,6 +166,7 @@
                             @enderror
                         </div>
                     @endforeach
+                    @include('seller-catalog::receive-line', ['model' => 'variant.price_rupees', 'input' => 'variant-price_rupees', 'for' => 'unit'])
                     @if ($variable)
                         <div class="col-12">
                             <label class="form-label" for="variant-field-photos">Variation photos</label>

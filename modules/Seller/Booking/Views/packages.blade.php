@@ -38,6 +38,9 @@
                         <label class="form-label" for="pkg-{{ $key }}">{{ $label }}@if ($required) <span class="text-danger">*</span>@endif</label>
                         <input id="pkg-{{ $key }}" type="{{ $type }}" @if ($type === 'number') step="any" min="0" @endif class="form-control @error('form.'.$key) is-invalid @enderror" wire:model="form.{{ $key }}">
                         @error('form.'.$key)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                        @if ($key === 'price_rupees')
+                            @include('seller-catalog::receive-line', ['model' => 'form.price_rupees', 'input' => 'pkg-price_rupees', 'for' => 'booking'])
+                        @endif
                     </div>
                 @endforeach
                 <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="pkg-stock" wire:model="form.is_in_stock"><label class="form-check-label" for="pkg-stock">Customers can book this package</label></div>

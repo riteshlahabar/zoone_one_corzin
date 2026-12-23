@@ -37,12 +37,10 @@
 
         @if ($otpSent)
             <div class="otpbox show">
-                <label for="otp">Enter the six-digit code <span class="req">*</span></label>
-                <input id="otp" data-field="otp" class="@error('otp') is-invalid @enderror" inputmode="numeric" maxlength="6"
-                    wire:model="otp" placeholder="••••••" autocomplete="one-time-code">
-                @error('otp')<div class="err">{{ $message }}</div>@enderror
-                <div class="hint">It expires {{ \App\Actions\Auth\RequestPhoneOtpAction::VALID_MINUTES }} minutes after it was sent and works once.</div>
-                <button class="primary" style="margin-top:11px" type="submit" wire:loading.attr="disabled">Verify and create account</button>
+                <x-otp-boxes model="otp" id="otp" label="Enter the six-digit code">
+                    It expires {{ \App\Actions\Auth\RequestPhoneOtpAction::VALID_MINUTES }} minutes after it was sent and works once.
+                </x-otp-boxes>
+                <button class="primary" type="submit" wire:loading.attr="disabled">Verify and create account</button>
                 <div style="display:flex;justify-content:space-between;gap:10px;margin-top:9px" wire:key="resend-{{ $sentAt }}-{{ $resendWait }}"
                     x-data="{ left: {{ $resendWait }}, label() { return this.left < 60 ? this.left + 's' : Math.floor(this.left / 60) + ':' + String(this.left % 60).padStart(2, '0'); } }"
                     x-init="const t = setInterval(() => { left > 0 ? left-- : clearInterval(t); }, 1000)">

@@ -10,16 +10,9 @@
         {{-- Hidden on the owner's request 22/12/2026 (email fallback still works): ", or by email if WhatsApp was not working." --}}
     </p>
 
-    <div class="field" data-field="code">
-        <label for="reg-code">Six-digit code<span class="req">*</span></label>
-        <input id="reg-code" class="otp-code" type="text" inputmode="numeric"
-            autocomplete="one-time-code" maxlength="6" wire:model="code"
-            placeholder="000000" autofocus>
-        <span class="hint">It expires {{ \App\Actions\Auth\RequestPhoneOtpAction::VALID_MINUTES }} minutes after it was sent and works once.</span>
-        @error('code')
-            <span class="field-error">{{ $message }}</span>
-        @enderror
-    </div>
+    <x-otp-boxes model="code" id="reg-code" label="Six-digit code" autofocus>
+        It expires {{ \App\Actions\Auth\RequestPhoneOtpAction::VALID_MINUTES }} minutes after it was sent and works once.
+    </x-otp-boxes>
 
     <button class="btn primary submit" type="submit" wire:loading.attr="disabled">
         <span wire:loading.remove wire:target="register">Verify and create account</span>
