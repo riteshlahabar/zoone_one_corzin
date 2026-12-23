@@ -9,6 +9,7 @@ use App\Models\Item;
 use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\TableFoodMenuRepositoryContract;
 use App\Support\Money;
+use App\Support\OrderQuantityLimit;
 use App\TableBooking\TableAvailability;
 use App\TableBooking\TableSlotOptions;
 use Illuminate\Support\Collection;
@@ -45,8 +46,10 @@ trait OrdersFood
 
         foreach ($cart?->lines ?? [] as $line) {
             /** @var CartLine $line */
-            if (($line->selected ?? true) && $menu->has((int) $line->item_id)) {
-                $this->plates[(int) $line->item_id] = min((int) $line->quantity, CartLine::MAX_QUANTITY);
+            $item = $menu->get((int) $line->item_id);
+
+            if (($line->selected ?? true) && $item !== null) {
+                $this->plates[(int) $line->item_id] = min((int) $line->quantity, OrderQuantityLimit::for($item));
                 $this->cartItemIds[] = (int) $line->item_id;
             }
         }
@@ -60,8 +63,9 @@ trait OrdersFood
     public function addPlate(int $itemId): void
     {
         $now = (int) ($this->plates[$itemId] ?? 0);
+        $item = $this->menu()->get($itemId);
 
-        if ($this->menu()->has($itemId) && $now < CartLine::MAX_QUANTITY) {
+        if ($item !== null && $now < OrderQuantityLimit::for($item)) {
             $this->plates[$itemId] = $now + 1;
             $this->resetValidation('dishes');
         }
