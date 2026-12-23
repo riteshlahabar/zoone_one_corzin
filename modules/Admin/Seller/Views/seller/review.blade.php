@@ -15,9 +15,12 @@
                             applied {{ IstDate::date($seller->created_at) }}
                         </p>
                     </div>
-                    <span class="badge badge-light-{{ $seller->status->colour() }} f-14">
-                        {{ $seller->status->label() }}
-                    </span>
+                    <div class="d-flex flex-wrap gap-2">
+                        @include('admin::seller.publish-cell', ['row' => $seller])
+                        <span class="badge badge-light-{{ $seller->status->colour() }} f-14">
+                            {{ $seller->status->label() }}
+                        </span>
+                    </div>
                 </div>
 
                 <div class="card-body">
@@ -81,6 +84,8 @@
 
         {{-- Decisions --}}
         <div class="col-xl-4">
+            @includeWhen($seller->awaitsPublishApproval(), 'admin::seller.publish-request')
+
             <div class="card">
                 <div class="card-header pb-0">
                     <h5 class="mb-0">Decision</h5>

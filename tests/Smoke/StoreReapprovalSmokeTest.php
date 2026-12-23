@@ -58,7 +58,7 @@ final class StoreReapprovalSmokeTest extends TestCase
     {
         $this->store->forceFill(['is_published' => false])->save();
         $this->suspend();
-        $this->approveAgain('until the seller publishes it');
+        $this->approveAgain('until it is published');
     }
 
     public function test_the_review_shows_the_whole_address_in_order(): void

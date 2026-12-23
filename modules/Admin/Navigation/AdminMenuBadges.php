@@ -11,6 +11,7 @@ use App\Repositories\Contracts\RefundRequestRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\SellerActivityRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
+use App\Repositories\Contracts\StorePublishRepositoryContract;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
 
 /**
@@ -28,6 +29,7 @@ final class AdminMenuBadges
         private readonly ReviewRepositoryContract $reviews,
         private readonly RefundRequestRepositoryContract $refunds,
         private readonly ProductApprovalRepositoryContract $approvals,
+        private readonly StorePublishRepositoryContract $storePublishing,
     ) {}
 
     /** Pending applications waiting on a decision, or null when there are none. */
@@ -77,6 +79,14 @@ final class AdminMenuBadges
     public function productBadge(): ?string
     {
         $waiting = $this->approvals->waitingCount();
+
+        return $waiting > 0 ? (string) $waiting : null;
+    }
+
+    /** Stores waiting for approval to be published, or null when none. */
+    public function storePublishBadge(): ?string
+    {
+        $waiting = $this->storePublishing->waitingCount();
 
         return $waiting > 0 ? (string) $waiting : null;
     }

@@ -9,6 +9,7 @@ use App\Actions\Catalog\UpsertItemAction;
 use App\Actions\Seller\CreateStoreAction;
 use App\Actions\Seller\Data\StoreData;
 use App\Actions\Seller\DecideSellerAccountAction;
+use App\Actions\Seller\DecideStorePublishAction;
 use App\Enums\BusinessType;
 use App\Enums\SellerDocumentType;
 use App\Enums\SellerEvent;
@@ -234,6 +235,8 @@ final class SellerRegistrationSmokeTest extends TestCase
 
         $add('Buffalo milk');
         $page->call('publish');
+        $this->assertFalse($store->refresh()->is_published, 'The first time, ZooneOne approves it.');
+        app(DecideStorePublishAction::class)->approve((int) $store->id, $store->publish_requested_at?->getTimestamp(), $this->anAdmin());
         $this->assertTrue($store->refresh()->is_published);
         $this->assertNotNull(app(SellerRepositoryContract::class)->findPubliclyListed((int) $store->id));
 

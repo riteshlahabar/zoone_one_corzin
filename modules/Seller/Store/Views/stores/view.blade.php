@@ -15,7 +15,7 @@
                     </div>
                     <div class="d-flex gap-2">
                         <span class="badge badge-light-{{ $store->status->colour() }}">{{ $store->status->label() }}</span>
-                        <span class="badge badge-light-{{ $store->is_published ? 'success' : 'secondary' }}" data-publish-badge>{{ $store->is_published ? 'Published' : 'Unpublished' }}</span>
+                        <span class="badge badge-light-{{ $store->publishState()->colour() }}" data-publish-badge>{{ $store->publishState()->label() }}</span>
                     </div>
                 </div>
                 <div class="card-body">
@@ -141,8 +141,22 @@
                     @if ($store->is_published)
                         <button type="button" class="btn btn-outline-warning w-100" wire:click="unpublish"
                             wire:confirm="Unpublish this store? Customers will no longer see it or its {{ $itemsWord }}. {{ ucfirst($ordersWord) }} and history are kept.">Unpublish Store</button>
+                    @elseif ($store->awaitsPublishApproval())
+                        <div class="alert alert-light-warning d-flex gap-2 align-items-start mb-0" role="status" data-publish-waiting>
+                            <i class="fa-solid fa-clock mt-1" aria-hidden="true"></i>
+                            <span><b class="d-block">Waiting for ZooneOne approval</b> Sent on {{ \App\Support\IstDate::dateTime($store->publish_requested_at) }}. Customers will see your store once it is approved.</span>
+                        </div>
                     @else
-                        <button type="button" class="btn btn-success w-100" wire:click="publish" @disabled(! $ready)>Publish Store</button>
+                        @if (filled($store->publish_reject_reason))
+                            <div class="alert alert-light-danger d-flex gap-2 align-items-start" role="status" data-publish-rejected>
+                                <i class="fa-solid fa-circle-xmark mt-1" aria-hidden="true"></i>
+                                <span class="text-break"><b class="d-block">ZooneOne did not approve this store</b> Reason: {{ $store->publish_reject_reason }}<br>Correct it, then publish again.</span>
+                            </div>
+                        @endif
+                        <button type="button" class="btn btn-success w-100" wire:click="publish" wire:loading.attr="disabled" @disabled(! $ready)>Publish Store</button>
+                        @unless ($store->isApprovedToPublish())
+                            <p class="f-12 f-light mt-2 mb-0">ZooneOne approves a new store before customers see it.</p>
+                        @endunless
                     @endif
 
                     @if ($plans->isNotEmpty())

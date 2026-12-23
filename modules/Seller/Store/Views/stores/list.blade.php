@@ -59,7 +59,7 @@
                             <td class="text-end">{{ $row['balance']->format() }}</td>
                             <td>
                                 <span class="badge badge-light-{{ $store->status->colour() }}">{{ $store->status->label() }}</span>
-                                <span class="badge badge-light-{{ $store->is_published ? 'success' : 'secondary' }}">{{ $store->is_published ? 'Published' : 'Unpublished' }}</span>
+                                <span class="badge badge-light-{{ $store->publishState()->colour() }}">{{ $store->publishState()->label() }}</span>
                                 {{-- Why ZooneOne stopped it (point 63): the seller sees the reason. --}}
                                 @if (! $store->status->canTrade())
                                     <div class="f-12 f-light mt-1" style="max-width:240px">{{ $store->status->sellerNotice() }}@if (filled($store->status_reason)) <br><b>Reason:</b> {{ $store->status_reason }}@endif</div>
@@ -70,8 +70,12 @@
                                 <div class="action crud-row-actions" role="group" aria-label="Actions for {{ $store->store_name }}">
                                     <a class="crud-row-action crud-row-action-view" href="{{ $page }}" title="View" aria-label="View"><i class="fa-solid fa-eye" aria-hidden="true"></i></a>
                                     <button type="button" class="crud-row-action crud-row-action-edit" wire:click="openStore({{ $store->id }}, 'edit')" title="Edit" aria-label="Edit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
-                                    @php($publish = $store->is_published ? 'Unpublish' : 'Publish')
-                                    <a class="crud-row-action" href="{{ $page }}#publish" title="{{ $publish }}" aria-label="{{ $publish }}"><i class="fa-solid {{ $store->is_published ? 'fa-circle-pause' : 'fa-circle-play' }}" aria-hidden="true"></i></a>
+                                    @php([$publish, $publishIcon] = match (true) {
+                                        $store->is_published => ['Unpublish', 'fa-circle-pause'],
+                                        $store->awaitsPublishApproval() => ['Waiting for ZooneOne approval', 'fa-clock'],
+                                        default => ['Publish', 'fa-circle-play'],
+                                    })
+                                    <a class="crud-row-action" href="{{ $page }}#publish" title="{{ $publish }}" aria-label="{{ $publish }}"><i class="fa-solid {{ $publishIcon }}" aria-hidden="true"></i></a>
                                 </div>
                             </td>
                         </tr>

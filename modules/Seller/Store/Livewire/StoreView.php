@@ -34,7 +34,8 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
  * minimum with a progress bar and the message for what is missing, the
  * commission (read-only), the subscription where plans apply, and Publish
  * Store / Unpublish Store. The button is disabled below the minimum, and
- * PublishStoreAction checks everything again on the backend.
+ * PublishStoreAction checks everything again on the backend. The first time,
+ * Publish sends the store to ZooneOne, and the page says it is waiting.
  */
 #[Layout('cuba.layouts.master')]
 final class StoreView extends Component
@@ -116,8 +117,10 @@ final class StoreView extends Component
         $this->needsPlan = false;
 
         try {
-            app(PublishStoreAction::class)->publish($this->ownStore($this->storeId), auth()->user());
-            $this->say('success', 'Your store is published and visible to customers.');
+            $store = app(PublishStoreAction::class)->publish($this->ownStore($this->storeId), auth()->user());
+            $this->say('success', $store->is_published
+                ? 'Your store is published and visible to customers.'
+                : 'Your store is sent to ZooneOne for approval. Customers will see it once it is approved.');
         } catch (InvalidArgumentException $e) {
             $this->needsPlan = $e->getCode() === PublishStoreAction::NEEDS_PLAN;
             $this->say('error', $e->getMessage());
