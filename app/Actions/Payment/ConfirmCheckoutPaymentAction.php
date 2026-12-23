@@ -149,9 +149,10 @@ final class ConfirmCheckoutPaymentAction
     private function refundLate(int $paymentId, ?int $capturedAt): void
     {
         $payment = Payment::query()->with(['order', 'booking', 'tableBooking'])->find($paymentId);
+        $which = ['order' => $payment?->order?->order_number, 'payment' => $paymentId, 'gateway_payment' => $payment?->gateway_payment_id];
 
         if ($this->capturedBeforeMarked($payment?->order, $capturedAt)) {
-            Log::warning('Payment reported after its order was marked refunded, but captured before; not refunded automatically.', ['payment' => $paymentId]);
+            Log::error('Late payment held, not refunded: it was captured before its order was marked refunded. Check whether it was handed back.', $which);
 
             return;
         }
@@ -163,11 +164,11 @@ final class ConfirmCheckoutPaymentAction
                 app(RefundBookingPaymentAction::class)->handle($payment, 'Paid after the booking was cancelled.');
             }
         } catch (Throwable $e) {
-            Log::error('Late payment could not be refunded automatically.', ['payment' => $paymentId, 'error' => $e->getMessage()]);
+            Log::error('Late payment could not be refunded automatically.', [...$which, 'error' => $e->getMessage()]);
         }
     }
 
-    /** Whoever marked the order refunded may have handed this money back by hand: it stays Paid, for the admin to decide. */
+    /** Whoever marked the order refunded may have handed this money back by hand, so it stays Paid and is logged. */
     private function capturedBeforeMarked(?Order $order, ?int $capturedAt): bool
     {
         return $capturedAt !== null

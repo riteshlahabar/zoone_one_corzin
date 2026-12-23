@@ -63,10 +63,7 @@ final class PaymentRepository implements PaymentRepositoryContract
         $held = [];
 
         foreach (OrderStatus::cases() as $status) {
-            // Marked refunded before its payment arrived: the order is done, the money may not be.
-            $marked = $status === OrderStatus::Refunded;
-
-            if (! $marked && ! TransitionTable::allowsActor($status, OrderStatus::Refunded, OrderActor::Admin)) {
+            if (! TransitionTable::allowsActor($status, OrderStatus::Refunded, OrderActor::Admin)) {
                 continue;
             }
 
@@ -76,15 +73,9 @@ final class PaymentRepository implements PaymentRepositoryContract
                 ->where('gateway', '!=', Payment::COD)
                 ->whereHas('order', fn (Builder $order) => $order->where('status', $status->value));
 
-            $count = (clone $payments)->distinct()->count('order_id');
-
-            if ($marked && $count === 0) {
-                continue;
-            }
-
             $held[] = [
                 'status' => $status,
-                'count' => $count,
+                'count' => (clone $payments)->distinct()->count('order_id'),
                 'amount' => Money::fromDecimal($payments->sum('amount') ?? 0),
             ];
         }

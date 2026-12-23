@@ -48,10 +48,10 @@ final class RefundPaymentAction
 
         $this->send->assertPossible($payment, (int) $payment->amount_paise);
 
-        // It was cancelled before it was marked, so whoever may refund a cancelled order may finish it.
-        $marked = $order->status === OrderStatus::Refunded;
+        // Only the automatic refund of a late payment: nobody else refunds an order twice.
+        $marked = $order->status === OrderStatus::Refunded && $actor === OrderActor::System;
 
-        if (! $this->machine->allows($marked ? OrderStatus::Cancelled : $order->status, OrderStatus::Refunded, $actor)) {
+        if (! $marked && ! $this->machine->allows($order->status, OrderStatus::Refunded, $actor)) {
             throw PaymentFailedException::refundNotOwed($order->status);
         }
 
@@ -61,7 +61,7 @@ final class RefundPaymentAction
             $refunded = $this->record->handle($payment, $refund, whole: true);
 
             if ($marked) {
-                $refunded->forceFill(['failure_reason' => $by === null ? $reason : "{$by->name}: {$reason}"])->save();
+                $refunded->forceFill(['failure_reason' => $reason])->save();
 
                 return $refunded;
             }

@@ -14,7 +14,7 @@ use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\SellerLedgerEntry;
-use App\Repositories\Contracts\PaymentRepositoryContract;
+use App\Support\IstDate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -68,7 +68,7 @@ final class PaidAfterMarkedRefundedSmokeTest extends TestCase
         $this->assertSame([OrderStatus::Refunded, 'No payment was taken.'], [$order->refresh()->status, $order->status_reason]);
         $this->assertSame($events, $order->statusEvents()->count());
         $this->assertSame(0, SellerLedgerEntry::query()->count());
-        $this->assertSame([], $this->heldOnRefunded());
+        $this->assertSame([], $this->errorsLogged);
 
         $this->get(route('customer.order', ['id' => $order->id]))->assertOk()
             ->assertSee('Your online payment of ₹230.00 has been refunded to your original payment method.');
@@ -88,12 +88,12 @@ final class PaidAfterMarkedRefundedSmokeTest extends TestCase
         $this->assertSame(OrderStatus::Refunded, $order->refresh()->status);
     }
 
-    public function test_a_refused_refund_is_counted_as_owed_and_the_admin_can_send_it_again(): void
+    public function test_a_refused_refund_stays_paid_and_is_logged_and_the_admin_panel_is_as_before(): void
     {
         $order = $this->onlineOrder('200');
         $page = $this->openPayment();
         $this->cancelAndMarkRefunded($order);
-        $this->assertSame([], $this->heldOnRefunded());
+        $tiles = app(PendingMoney::class)->tiles();
         $this->refundsRefused = true;
 
         $this->confirmInBrowser($page);
@@ -101,29 +101,17 @@ final class PaidAfterMarkedRefundedSmokeTest extends TestCase
         $this->assertSame(PaymentStatus::Paid, Payment::query()->sole()->status);
         $this->assertSame(OrderStatus::Refunded, $order->refresh()->status);
         $this->get(route('customer.order', ['id' => $order->id]))->assertSee('has not been refunded yet');
-        $this->assertSame([1, 23000], $this->heldOnRefunded());
+        $this->assertLogged($order, 'Late payment could not be refunded automatically.');
 
-        // The dashboard names it and opens the list that has it.
+        // Same tiles, same figures, no button. The order list and the payment row still say Paid.
         $this->actingAs($this->marketplaceAdmin);
-        $tile = collect(app(PendingMoney::class)->tiles())->firstWhere('value', '₹230.00');
-        $this->assertSame('1 paid online, not refunded', $tile['hint']);
-        $this->get($tile['href'])->assertOk()->assertSee($order->order_number);
-
-        // Refused again: nothing changes. Then accepted, and there is nothing left to press.
-        $this->refundFromTheOrderPage($order);
-        $this->assertSame(PaymentStatus::Paid, Payment::query()->sole()->status);
-        $this->refundsRefused = false;
-        $this->refundFromTheOrderPage($order);
-
-        $payment = Payment::query()->sole();
-        $this->assertSame(PaymentStatus::Refunded, $payment->status);
-        $this->assertSame($this->marketplaceAdmin->name.': Trying the refund again', $payment->failure_reason);
-        $this->assertSame(OrderStatus::Refunded, $order->refresh()->status);
-        $this->assertSame([], $this->heldOnRefunded());
-        // One key for every try, so Razorpay itself can never pay it twice.
-        $this->assertCount(1, array_unique($this->refundKeys()));
-
-        Livewire::test(OrderDetail::class, ['id' => $order->id])->assertDontSee('Refund the payment…')->assertSee('Nothing left to do');
+        $this->assertSame($tiles, app(PendingMoney::class)->tiles());
+        $this->get(route('admin.order.index', ['f' => ['status' => 'refunded', 'payment' => 'online_paid']]))->assertOk()->assertSee($order->order_number);
+        Livewire::test(OrderDetail::class, ['id' => $order->id])
+            ->assertSee('Nothing left to do')->assertDontSee('Refund the payment…')
+            ->assertSeeInOrder(['Razorpay', '₹230.00', 'Paid', 'pay_M1', 'paid '.IstDate::dateTime(Payment::query()->sole()->paid_at)])
+            ->set('actionReason', 'Pressed on an old page')->call('refundOrder');
+        $this->assertSame([PaymentStatus::Paid, 1], [Payment::query()->sole()->status, count($this->refundsSent())]);
     }
 
     public function test_one_marked_order_of_a_shared_payment_gets_only_its_own_part_back(): void
@@ -143,7 +131,7 @@ final class PaidAfterMarkedRefundedSmokeTest extends TestCase
     }
 
     /** The webhook came hours late: the money was there when the admin marked it, and may have been handed back. */
-    public function test_a_payment_captured_before_the_mark_is_left_for_the_admin(): void
+    public function test_a_payment_captured_before_the_mark_is_held(): void
     {
         $order = $this->onlineOrder('200');
         $this->openPayment();
@@ -157,15 +145,11 @@ final class PaidAfterMarkedRefundedSmokeTest extends TestCase
 
         $this->assertSame([], $this->refundsSent());
         $this->assertSame(PaymentStatus::Paid, Payment::query()->sole()->status);
-        $this->assertSame([1, 23000], $this->heldOnRefunded());
-
-        $this->refundFromTheOrderPage($order);
-        $this->assertSame([23000], $this->refundsSent());
-        $this->assertSame(PaymentStatus::Refunded, Payment::query()->sole()->status);
+        $this->assertLogged($order, 'Late payment held, not refunded: it was captured before its order was marked refunded. Check whether it was handed back.');
     }
 
     /** @param  list<int>  $refunds */
-    #[TestWith([-1, []], 'paid before the mark: left for the admin')]
+    #[TestWith([-1, []], 'paid before the mark: held')]
     #[TestWith([1, [38000]], 'paid after the mark: sent back')]
     public function test_the_unpaid_sweep_does_the_same_with_a_payment_nobody_reported(int $minutes, array $refunds): void
     {
@@ -200,18 +184,6 @@ final class PaidAfterMarkedRefundedSmokeTest extends TestCase
         $this->assertSame([PaymentStatus::Refunded, OrderStatus::Refunded], [Payment::query()->sole()->status, $order->refresh()->status]);
     }
 
-    /** Cash a store collected and gave back is not money ZooneOne holds. */
-    public function test_a_refunded_cash_order_is_not_counted_and_has_no_button(): void
-    {
-        $order = $this->onlineOrder('200');
-        $this->cancelAndMarkRefunded($order);
-        Payment::query()->create(['order_id' => $order->id, 'gateway' => Payment::COD, 'amount_paise' => 23000])
-            ->forceFill(['status' => PaymentStatus::Paid->value, 'paid_at' => now()])->save();
-
-        $this->assertSame([], $this->heldOnRefunded());
-        Livewire::actingAs($this->marketplaceAdmin)->test(OrderDetail::class, ['id' => $order->id])->assertDontSee('Refund the payment…');
-    }
-
     private function onlineOrder(string $rupees): Order
     {
         $this->actingAs($this->customer);
@@ -239,20 +211,5 @@ final class PaidAfterMarkedRefundedSmokeTest extends TestCase
             ->set('actionReason', 'No payment was taken.')->call('refundOrder')->assertHasNoErrors();
         $this->assertSame(OrderStatus::Refunded, $order->refresh()->status);
         $this->actingAs($this->customer);
-    }
-
-    private function refundFromTheOrderPage(Order $order): void
-    {
-        Livewire::actingAs($this->marketplaceAdmin)->test(OrderDetail::class, ['id' => $order->id])
-            ->assertSee('Refund the payment…')->call('openPanel', 'refund')
-            ->set('actionReason', 'Trying the refund again')->call('refundOrder')->assertHasNoErrors();
-    }
-
-    /** @return array{}|array{int, int} how many refunded orders still hold money, and how much */
-    private function heldOnRefunded(): array
-    {
-        $held = collect(app(PaymentRepositoryContract::class)->heldOnStoppedOrders())->firstWhere('status', OrderStatus::Refunded);
-
-        return $held === null ? [] : [$held['count'], $held['amount']->toPaise()];
     }
 }

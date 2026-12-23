@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Smoke\Payment;
 
+use App\Models\Order;
 use App\Payment\Contracts\PaymentGateway;
 use App\Payment\Razorpay\RazorpayClient;
 use Illuminate\Http\Client\Request;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Livewire\Features\SupportTesting\Testable;
 
@@ -28,6 +31,9 @@ trait PaysOrdersOnRazorpay
     /** @var list<array<string, mixed>> what Razorpay says was paid on the order */
     private array $onRazorpay = [];
 
+    /** @var list<array{string, array<string, mixed>}> message and context of every error logged */
+    private array $errorsLogged = [];
+
     private function useFakeRazorpay(): void
     {
         config([
@@ -36,6 +42,11 @@ trait PaysOrdersOnRazorpay
         ]);
         $this->app->forgetInstance(RazorpayClient::class);
         $this->app->forgetInstance(PaymentGateway::class);
+        Event::listen(function (MessageLogged $log): void {
+            if ($log->level === 'error') {
+                $this->errorsLogged[] = [$log->message, $log->context];
+            }
+        });
         Http::preventStrayRequests();
         Http::fake(fn (Request $request) => match (true) {
             str_ends_with($request->url(), '/v1/orders') => Http::response(['id' => self::GATEWAY_ORDER, 'amount' => $request['amount']]),
@@ -71,14 +82,18 @@ trait PaysOrdersOnRazorpay
         return $this->refundCalls()->map(fn (array $pair): int => $pair[0]['amount'])->values()->all();
     }
 
-    /** @return list<string> */
-    private function refundKeys(): array
-    {
-        return $this->refundCalls()->map(fn (array $pair): string => $pair[0]->header('X-Refund-Idempotency')[0])->values()->all();
-    }
-
     private function refundCalls(): Collection
     {
         return Http::recorded(fn (Request $request): bool => str_ends_with($request->url(), '/refund'));
+    }
+
+    /** One error line, and it names the order and the payment, ours and Razorpay's. */
+    private function assertLogged(Order $order, string $message): void
+    {
+        $this->assertSame([$message], array_column($this->errorsLogged, 0));
+        $this->assertSame(
+            ['order' => $order->order_number, 'payment' => (int) $order->payments()->sole()->id, 'gateway_payment' => 'pay_M1'],
+            array_diff_key($this->errorsLogged[0][1], ['error' => true]),
+        );
     }
 }

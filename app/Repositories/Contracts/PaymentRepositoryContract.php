@@ -50,9 +50,7 @@ interface PaymentRepositoryContract
     /**
      * Orders the admin may still refund (TransitionTable: cancelled and
      * rejected) whose online payment is captured and not sent back — left
-     * when the automatic refund failed. Refunded is listed too, but only while
-     * a payment that arrived after the order was marked so is still held.
-     * Every store's; admin only.
+     * when the automatic refund failed. Every store's; admin only.
      *
      * @return list<array{status: OrderStatus, count: int, amount: Money}>
      */
