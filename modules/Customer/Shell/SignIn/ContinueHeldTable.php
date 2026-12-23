@@ -8,6 +8,7 @@ use App\Models\TableBookingSlot;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\TableFoodMenuRepositoryContract;
 use App\Support\IstDate;
+use App\Support\OrderQuantityLimit;
 use App\TableBooking\TableAvailability;
 use App\TableBooking\TableBookingDoor;
 use App\TableBooking\TableCalendar;
@@ -127,7 +128,8 @@ final class ContinueHeldTable
     }
 
     /**
-     * The plates of dishes still on the menu, and which were dropped. Prices are not kept: the form reads them.
+     * The plates of dishes still on the menu, held to each dish's limit per order
+     * as it is now, and which were dropped. Prices are not kept: the form reads them.
      *
      * @param  array{food: bool, plates: array<int, int>, names: array<int, string>}  $held
      * @return array{0: array<int, int>, 1: ?string}
@@ -140,6 +142,11 @@ final class ContinueHeldTable
 
         $menu = $this->menu->forSeller($storeId);
         $plates = array_filter($held['plates'], fn (int $itemId): bool => $menu->has($itemId), ARRAY_FILTER_USE_KEY);
+
+        foreach ($plates as $itemId => $count) {
+            $plates[$itemId] = min($count, OrderQuantityLimit::for($menu->get($itemId)));
+        }
+
         $gone = array_map(fn (int $itemId): string => '“'.($held['names'][$itemId] ?? 'A dish').'”', array_keys(array_diff_key($held['plates'], $plates)));
 
         return [$plates, match (count($gone)) {
