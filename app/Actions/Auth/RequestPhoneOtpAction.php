@@ -23,8 +23,9 @@ use Throwable;
  * account's email when WhatsApp cannot take it (owner's decision 21/12).
  *
  * It says what happened (owner's decision 22/12/2026: an unregistered number
- * is told to create an account first). Only Sent creates a code. A seller's
- * or admin's number reads as NotRegistered, so panel accounts stay unseen.
+ * is told to create an account first). Only Sent creates a code. The purpose
+ * says whose login it is, customers' or sellers': a number that only other
+ * accounts have reads as NotRegistered, so those accounts stay unseen.
  * Callers must rate-limit every lookup, unknown numbers included, so the
  * answer cannot be harvested in bulk (see ThrottlesPhoneOtpLogin).
  *
@@ -40,10 +41,13 @@ final class RequestPhoneOtpAction
         private readonly LoginCodeSender $whatsApp,
     ) {}
 
-    public function handle(string $phone, ?string $ip = null): PhoneCodeOutcome
-    {
+    public function handle(
+        string $phone,
+        ?string $ip = null,
+        PhoneOtpPurpose $purpose = PhoneOtpPurpose::SignIn,
+    ): PhoneCodeOutcome {
         $phone = WhatsAppNumber::tenDigits($phone);
-        $found = $phone === null ? collect() : $this->codes->customersWithPhone($phone);
+        $found = $phone === null ? collect() : $this->codes->accountsWithPhone($phone, $purpose);
 
         if ($phone === null || $found->isEmpty()) {
             return PhoneCodeOutcome::NotRegistered;
@@ -62,20 +66,20 @@ final class RequestPhoneOtpAction
         $user = $active->first();
 
         // A new code kills every older one for the number.
-        $this->codes->supersede($phone, PhoneOtpPurpose::SignIn);
+        $this->codes->supersede($phone, $purpose);
 
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         PhoneOtp::query()->create([
             'phone' => $phone,
-            'purpose' => PhoneOtpPurpose::SignIn,
+            'purpose' => $purpose,
             'user_id' => $user->id,
             'code_hash' => Hash::make($code),
             'expires_at' => IstDate::now()->addMinutes(self::VALID_MINUTES),
             'requested_ip' => $ip,
         ]);
 
-        if (! $this->whatsApp->send($phone, $code, self::VALID_MINUTES)) {
+        if (! $this->whatsApp->send($phone, $code, self::VALID_MINUTES, $purpose)) {
             $this->byEmail((string) $user->email, $code, (int) $user->id);
         }
 

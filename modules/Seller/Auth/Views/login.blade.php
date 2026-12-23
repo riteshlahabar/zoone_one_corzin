@@ -1,4 +1,6 @@
-{{-- Vendor login, client design. Email or mobile number plus password. --}}
+{{-- Vendor login, client design. Two ways to sign in, as on the customer
+     sign-in, mobile first: a code on WhatsApp (the MobileCodeSignIn child) or
+     email and password (login-email-form). --}}
 <section class="card">
     @include('seller-auth::partials.card-top', ['active' => 'login'])
 
@@ -6,30 +8,26 @@
         <div class="notice show" role="status">{{ session('success') }}</div>
     @endif
 
-    <form class="form active" wire:submit="submit" novalidate>
-        <div class="field">
-            <label for="loginId">Email address or mobile number <span class="req">*</span></label>
-            <input id="loginId" data-field="login" class="@error('login') is-invalid @enderror" required
-                autocomplete="username" wire:model="login" placeholder="Enter your registered email or mobile">
-            @error('login')<div class="err">{{ $message }}</div>@enderror
-        </div>
+    <div class="choices method-switch" role="radiogroup" aria-label="Sign in with">
+        <label class="choice">
+            <input type="radio" name="sign-in-via" value="mobile" wire:model.live="via">
+            <span>Mobile number</span>
+        </label>
+        <label class="choice">
+            <input type="radio" name="sign-in-via" value="email" wire:model.live="via">
+            <span>Email</span>
+        </label>
+    </div>
 
-        <div class="field">
-            <label for="loginPassword">Password <span class="req">*</span></label>
-            <div class="password">
-                <input id="loginPassword" data-field="password" type="password" class="@error('password') is-invalid @enderror"
-                    required autocomplete="current-password" wire:model="password" placeholder="Enter your password">
-                <button type="button" class="show" data-show="loginPassword">SHOW</button>
-            </div>
-            @error('password')<div class="err">{{ $message }}</div>@enderror
-        </div>
+    @if ($via === 'email')
+        @include('seller-auth::partials.login-email-form')
+    @else
+        {{-- EnsureSellerRole's refusal; the email form shows it under its own field. --}}
+        @error('login')<div class="notice error show" role="alert">{{ $message }}</div>@enderror
 
-        <div class="forgot">
-            <a class="backlink" href="{{ route('seller.password.forgot') }}">Forgot password?</a>
-        </div>
+        <livewire:seller.auth.mobile-code-sign-in wire:key="mobile-code-sign-in" />
+    @endif
 
-        <button class="primary" type="submit" wire:loading.attr="disabled">Sign in to Vendor Portal &nbsp; →</button>
-        <div class="divider">BUSINESS PARTNER ACCESS</div>
-        <div class="footnote">Use the email address or mobile number registered with your vendor account.</div>
-    </form>
+    <div class="divider">BUSINESS PARTNER ACCESS</div>
+    <div class="footnote">Use the {{ $via === 'email' ? 'email address' : 'mobile number' }} registered with your vendor account.</div>
 </section>

@@ -100,7 +100,8 @@ trait ValidatesServiceForm
             ...($this->quotation() ? [] : [
                 Field::money('price_rupees', ($this->form['price_type'] ?? '') === ServicePriceType::Fixed->value ? 'Price' : 'Starting price')
                     ->required()->width(6)
-                    ->hint('The lowest price a customer pays. Higher tiers go in Packages.'),
+                    ->hint('The lowest price a customer pays. Higher tiers go in Packages.')
+                    ->below('seller-catalog::receive-line', ['for' => 'booking']),
                 Field::money('compare_at_rupees', 'Original price')->width(6)
                     ->hint('Optional. Shown struck out, with a discount badge.'),
             ]),
@@ -119,7 +120,8 @@ trait ValidatesServiceForm
             Field::select('service_location', 'Where the service is done', self::LOCATIONS)->required()->width(6)->live(),
             ...(in_array($this->form['service_location'] ?? '', ['customer', 'both'], true) ? [
                 Field::money('visit_fee_rupees', 'Visit fee')->width(6)
-                    ->hint('Optional. Added only when you go to the customer.'),
+                    ->hint('Optional. Added only when you go to the customer.')
+                    ->below('seller-catalog::receive-line', ['for' => 'visit']),
             ] : []),
             Field::checkbox('is_in_stock', 'Taking bookings')->width(6)
                 ->hint('Switch off to pause new bookings.'),

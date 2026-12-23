@@ -12,8 +12,9 @@ use App\WhatsApp\WhatsAppNumber;
 
 /**
  * Checks a typed mobile sign-in code and returns the account it opens. The
- * code itself is checked and used up by CheckPhoneOtpAction; only a sign-in
- * code counts here, never one sent to create an account.
+ * code itself is checked and used up by CheckPhoneOtpAction; only a code of
+ * the same purpose counts, never one sent to create an account or for the
+ * other login. The account's role, number and active flag are read again here.
  */
 final class VerifyPhoneOtpAction
 {
@@ -22,11 +23,11 @@ final class VerifyPhoneOtpAction
         private readonly PhoneOtpRepositoryContract $codes,
     ) {}
 
-    public function handle(string $phone, string $code): User
+    public function handle(string $phone, string $code, PhoneOtpPurpose $purpose = PhoneOtpPurpose::SignIn): User
     {
-        $row = $this->check->handle($phone, $code, PhoneOtpPurpose::SignIn);
+        $row = $this->check->handle($phone, $code, $purpose);
 
-        $user = $this->codes->activeCustomer((int) $row->user_id, (string) WhatsAppNumber::tenDigits($phone));
+        $user = $this->codes->activeAccount((int) $row->user_id, (string) WhatsAppNumber::tenDigits($phone), $purpose);
 
         if ($user === null) {
             throw new OtpRejectedException('That account cannot be signed in to. Contact support.', 'phone');

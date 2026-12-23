@@ -11,6 +11,7 @@ use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
+use App\Models\Item;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Seller\Access\PanelGate;
 
@@ -26,10 +27,16 @@ use Modules\Seller\Access\PanelGate;
  * Editing a price here is the bulk percentage, not a per-row input: a Livewire
  * field per row on a long list is a request per keystroke, and the kit has no
  * row-level editor to reuse. A single item's price is changed on its own form.
+ *
+ * Quantities are typed per row (SetsStockQuantities): the boxes are plain
+ * inputs, sent only by a Save button, so typing makes no request. A store
+ * that counts stock also gets the stock file (ImportsStockFile).
  */
 final class StockBoard extends OwnCatalogTable
 {
     use Concerns\DecidesOwnItemsInBulk;
+    use Concerns\ImportsStockFile;
+    use Concerns\SetsStockQuantities;
     use WithBulkActions;
 
     protected function breadcrumb(): string
@@ -51,12 +58,12 @@ final class StockBoard extends OwnCatalogTable
     {
         $words = $this->words();
 
-        return TableConfig::make($words->board)
+        $config = TableConfig::make($words->board)
             ->columns([
                 Column::text('name', ucfirst($words->noun))->clamp()->sortable()->searchable(),
                 Column::text('unit_label', 'Unit'),
                 Column::money('price_paise', 'Price')->sortable(),
-                ...($words->countsStock ? [Column::number('stock_total', 'Qty')->sortable()] : []),
+                ...($words->countsStock ? [$this->quantityColumn()] : []),
                 Column::boolean('has_stock', ucfirst($words->available))->sortable(),
                 // Why a row will not sell, in one cell, so a seller is not left
                 // guessing which of the three conditions is the problem.
@@ -83,6 +90,19 @@ final class StockBoard extends OwnCatalogTable
             ->searchPlaceholder(ucfirst($words->noun).' name…')
             ->emptyMessage($words->emptyBoard)
             ->exportAs($words->countsStock ? 'my-stock' : 'my-prices');
+
+        return $words->countsStock
+            ? $config->toolbar('seller-catalog::stock-toolbar')->importLabel('Upload stock')
+                // Item and Variant/Portion match a row that has no SKU.
+                ->importable(['sku', 'new_qty'], ['item', 'variant_portion'])
+            : $config;
+    }
+
+    /** A box per stock row on screen; the export keeps the product's total. */
+    private function quantityColumn(): Column
+    {
+        return Column::view('stock_total', 'Qty', 'seller-catalog::stock-qty-cell')->sortable()
+            ->wordedBy(fn (Item $row): string => number_format((float) $row->stock_total));
     }
 
     protected function applyCustomFilter(Builder $query, string $key, mixed $value): void

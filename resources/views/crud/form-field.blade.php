@@ -109,4 +109,8 @@
     @if ($field->hint && ! $hasError)
         <small class="form-text f-light">{{ $field->hint }}</small>
     @endif
+
+    @if ($field->below)
+        @include($field->below['view'], ['field' => $field, ...$field->below['data']])
+    @endif
 </div>

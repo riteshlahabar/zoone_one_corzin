@@ -60,6 +60,7 @@
                         @error($name)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                     </div>
                 @endforeach
+                @include('seller-catalog::receive-line', ['model' => "newVariants.{$i}.price_rupees", 'input' => "newVariants.{$i}.price_rupees", 'for' => 'unit'])
             </div>
             @include('seller-catalog::variation-photos', ['key' => $row['key'] ?? '', 'tiles' => $this->variationPhotoTiles($row),
                 'countError' => $errors->first("newVariants.{$i}.photos")])

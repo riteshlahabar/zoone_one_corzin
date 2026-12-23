@@ -1,4 +1,4 @@
-{{-- Shared by the email and the WhatsApp code screens: the flash banner, the code box and the link buttons. --}}
+{{-- Shared by the email and the WhatsApp code screens: the flash banner and the link buttons. --}}
 <style>
     /* The two things the password form has no use for. */
     .otp-screen .otp-flash {
@@ -9,13 +9,6 @@
         margin-bottom: 16px;
         background: rgba(22, 134, 91, .10);
         color: #16865b;
-    }
-
-    .otp-screen .otp-code {
-        letter-spacing: .55em;
-        font-size: 22px;
-        font-weight: 700;
-        text-align: center;
     }
 
     .otp-screen .otp-actions {

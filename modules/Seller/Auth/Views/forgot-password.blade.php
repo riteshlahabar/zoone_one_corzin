@@ -21,12 +21,7 @@
         </div>
 
         <form class="form active" wire:key="reset-password" wire:submit="resetPassword" novalidate>
-            <div class="field">
-                <label for="resetCode">Six-digit code <span class="req">*</span></label>
-                <input id="resetCode" data-field="code" class="@error('code') is-invalid @enderror" required inputmode="numeric"
-                    maxlength="6" autocomplete="one-time-code" wire:model="code" placeholder="••••••">
-                @error('code')<div class="err">{{ $message }}</div>@enderror
-            </div>
+            <x-otp-boxes model="code" id="resetCode" label="Six-digit code" />
 
             <div class="field">
                 <label for="resetPassword">New password <span class="req">*</span></label>
@@ -53,5 +48,5 @@
         </form>
     @endif
 
-    <div class="footnote">Remembered it? <a class="backlink" href="{{ route('seller.login') }}">Back to Vendor Login</a></div>
+    <div class="footnote">Remembered it? <a class="backlink" href="{{ route('seller.login', ['via' => 'email']) }}">Back to Vendor Login</a></div>
 </section>
