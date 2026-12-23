@@ -4,8 +4,8 @@
 
     It reuses the authshell markup and `login-styles` from the sign-in page
     rather than restyling: this is the same front door with a different key,
-    and the design has one login visual. The two extra rules at the bottom are
-    the flash banner and the code box, neither of which the password form needs.
+    and the design has one login visual. The extra rules at the bottom are the
+    flash banner and the link buttons, neither of which the password form needs.
 --}}
 <main id="account-otp-login" class="otp-screen">
     <div class="authshell">
@@ -41,19 +41,10 @@
 
             @if ($step === 'code')
                 <form wire:submit="verify" novalidate>
-                    <div class="field" data-field="code">
-                        <label for="otp-code">Six-digit code<span class="req">*</span></label>
-                        <input id="otp-code" class="otp-code" type="text" inputmode="numeric"
-                            autocomplete="one-time-code" maxlength="6" wire:model="code"
-                            placeholder="000000" autofocus>
-                        <span class="hint">
-                            It expires {{ $validMinutes }} minutes after it was sent and works once.
-                            Check your spam folder if it has not arrived.
-                        </span>
-                        @error('code')
-                            <span class="field-error">{{ $message }}</span>
-                        @enderror
-                    </div>
+                    <x-otp-boxes model="code" id="otp-code" label="Six-digit code" autofocus>
+                        It expires {{ $validMinutes }} minutes after it was sent and works once.
+                        Check your spam folder if it has not arrived.
+                    </x-otp-boxes>
 
                     @error('email')
                         <span class="field-error">{{ $message }}</span>
