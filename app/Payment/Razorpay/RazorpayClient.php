@@ -57,7 +57,7 @@ final class RazorpayClient
      * payment was captured against it, so a lost callback never cancels a
      * successful payment.
      *
-     * @return array{id: string, amount: int}|null the captured payment, if any
+     * @return array{id: string, amount: int, started_at: ?int}|null the captured payment, if any
      */
     public function capturedPaymentFor(string $orderId): ?array
     {
@@ -65,7 +65,7 @@ final class RazorpayClient
 
         foreach ((array) $response->json('items', []) as $payment) {
             if (($payment['status'] ?? '') === 'captured') {
-                return ['id' => (string) $payment['id'], 'amount' => (int) $payment['amount']];
+                return ['id' => (string) $payment['id'], 'amount' => (int) $payment['amount'], 'started_at' => (int) ($payment['created_at'] ?? 0) ?: null];
             }
         }
 

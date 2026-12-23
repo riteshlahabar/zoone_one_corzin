@@ -59,6 +59,8 @@ final class RazorpayWebhookController
                 (string) data_get($payment, 'order_id', ''),
                 (string) data_get($payment, 'id', ''),
                 (int) data_get($payment, 'amount', 0),
+                // When the event happened, however late it is delivered.
+                (int) data_get($event, 'created_at', 0) ?: null,
             );
 
             return response('OK', 200);

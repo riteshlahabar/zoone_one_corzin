@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\DB;
  * moving. Whether the order is owed a refund is asked of the state machine
  * rather than re-listed here, so the answer stays in TransitionTable.
  *
+ * An order marked refunded before its online payment arrived has made that
+ * move already: only the money goes back, and the reason is kept on the payment.
+ *
  * No amount argument: an order cancelled or rejected goes back whole. Returned
  * products of a delivered order are ApproveRefundRequestAction's.
  */
@@ -45,14 +48,23 @@ final class RefundPaymentAction
 
         $this->send->assertPossible($payment, (int) $payment->amount_paise);
 
-        if (! $this->machine->allows($order->status, OrderStatus::Refunded, $actor)) {
+        // Only the automatic refund of a late payment: nobody else refunds an order twice.
+        $marked = $order->status === OrderStatus::Refunded && $actor === OrderActor::System;
+
+        if (! $marked && ! $this->machine->allows($order->status, OrderStatus::Refunded, $actor)) {
             throw PaymentFailedException::refundNotOwed($order->status);
         }
 
         $refund = $this->send->handle($payment, (int) $payment->amount_paise);
 
-        return DB::transaction(function () use ($payment, $order, $refund, $actor, $by, $reason): Payment {
+        return DB::transaction(function () use ($payment, $order, $marked, $refund, $actor, $by, $reason): Payment {
             $refunded = $this->record->handle($payment, $refund, whole: true);
+
+            if ($marked) {
+                $refunded->forceFill(['failure_reason' => $reason])->save();
+
+                return $refunded;
+            }
 
             $this->markRefunded->handle($order, $actor, $by, $reason);
 
