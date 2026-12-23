@@ -66,4 +66,5 @@
     </div>
 
     @include('customer::shell.notify-script')
+    @include('customer::payment.script')
 </main>

@@ -8,6 +8,10 @@
         <a href="{{ route('customer.bookings') }}" wire:navigate>My Bookings</a> &nbsp; / &nbsp; <b>Booking details</b>
     </div>
 
+    @if (session('error'))
+        <div class="flash bad" role="alert">{{ session('error') }}</div>
+    @endif
+
     <section class="hero">
         <div>
             <div class="eyebrow">MY BOOKING &middot; FULL DETAILS</div>
@@ -24,6 +28,9 @@
     <div class="toolbar">
         <span class="status tone-{{ $booking->status->tone() }}">{{ mb_strtoupper($booking->statusLabel()) }}</span>
         <div class="crumb-actions">
+            @if ($booking->status === \App\Enums\BookingStatus::PendingPayment)
+                <livewire:customer.payment.pay-now :reference="$booking->reference" :key="'pay-'.$booking->id" />
+            @endif
             <a class="btn secondary" href="{{ route('customer.booking.tracking', ['id' => $booking->id]) }}" wire:navigate>Track booking &rarr;</a>
             @include('customer::service.booking-review-link', ['class' => 'btn secondary'])
             <a class="btn primary" href="{{ route('customer.bookings') }}" wire:navigate>All bookings</a>

@@ -10,6 +10,7 @@
         <b>{{ $booking->reference }}</b>
     </div>
     @if ($done)<p class="done" role="status">{{ $done }}</p>@endif
+    @if ($problem && in_array($booking->status, [TableBookingStatus::PendingPayment, TableBookingStatus::Cancelled], true))<p class="done bad" role="alert">{{ $problem }}</p>@endif
     <h1>Table at {{ $booking->seller->store_name }}</h1>
     <span class="status tone-{{ $booking->current_status->tone() }}">{{ $booking->cancelled_by === \App\Enums\BookingActor::Customer ? 'Cancelled by you' : $booking->statusLabel() }}</span>
     <p class="lead">{{ $booking->current_status->hint() }}</p>

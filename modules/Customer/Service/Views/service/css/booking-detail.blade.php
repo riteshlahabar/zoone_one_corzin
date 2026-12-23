@@ -12,6 +12,7 @@
 #bookingDetail .refbox small{display:block;color:#d2d3e3;font-size:9px}
 #bookingDetail .refbox strong{display:block;font-size:17px;margin:5px 0 9px}
 #bookingDetail .copy{border:1px solid #ffffff45;border-radius:7px;background:#ffffff10;color:#fff;padding:6px 9px;font-size:9px;font-weight:850;cursor:pointer}
+#bookingDetail .flash{border-radius:12px;padding:13px 15px;font-size:13px;font-weight:700;margin-bottom:16px;background:rgba(214,75,75,.10);color:var(--red)}
 #bookingDetail .toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 0;flex-wrap:wrap}
 #bookingDetail .crumb-actions{display:flex;gap:9px;flex-wrap:wrap}
 #bookingDetail .btn{border-radius:9px;padding:10px 14px;font-size:10px;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}

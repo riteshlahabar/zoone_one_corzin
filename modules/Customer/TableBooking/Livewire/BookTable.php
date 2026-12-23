@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Modules\Customer\Payment\Livewire\Concerns\TakesPayment;
 
 /**
  * `/stores/{id}/table` — book a table at a restaurant, table only or with
@@ -36,6 +37,7 @@ final class BookTable extends Component
     use Concerns\PicksATime {
         pickTime as private pickListedTime;
     }
+    use TakesPayment;
 
     #[Locked]
     public int $storeId;
@@ -76,6 +78,11 @@ final class BookTable extends Component
 
     public function book(PlaceTableBookingAction $place): void
     {
+        // Already booked: its payment is open on this page.
+        if ($this->payReference !== null) {
+            return;
+        }
+
         if (Auth::guest()) {
             $this->holdForSignIn();
 
@@ -108,7 +115,7 @@ final class BookTable extends Component
         }
 
         if ($booking->status === TableBookingStatus::PendingPayment) {
-            $this->redirectRoute('customer.pay', ['reference' => $booking->reference], navigate: false);
+            $this->openPayment((string) $booking->reference);
 
             return;
         }

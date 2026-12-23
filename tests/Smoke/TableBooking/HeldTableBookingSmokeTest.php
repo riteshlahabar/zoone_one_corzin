@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Modules\Customer\Account\Livewire\LoginRegister;
 use Modules\Customer\Account\Livewire\MobileCodeSignIn;
-use Modules\Customer\Checkout\Livewire\PayPage;
 use Modules\Customer\Shell\SignIn\ContinueHeldBooking;
 use Modules\Customer\Shell\SignIn\PendingBooking;
 use Modules\Customer\TableBooking\Livewire\BookTable;
@@ -69,14 +68,12 @@ final class HeldTableBookingSmokeTest extends TestCase
 
         $form->call('book')->assertHasNoErrors();
         $booking = TableBooking::query()->sole();
-        $form->assertRedirect(route('customer.pay', ['reference' => $booking->reference]));
+        $form->assertDispatched('zo-pay-open')->assertNoRedirect();
         $this->assertSame([(int) $this->diner->id, 10000, TableBookingStatus::PendingPayment], [(int) $booking->customer_id, $booking->total_paise, $booking->status]);
 
-        Livewire::test(PayPage::class, ['reference' => $booking->reference])->call('pay')->assertDispatched('zo-pay-open');
         $orderId = (string) Payment::query()->where('table_booking_id', $booking->id)->sole()->gateway_order_id;
         $paid = SimulatedGateway::paymentFor($orderId);
-        Livewire::test(PayPage::class, ['reference' => $booking->reference])
-            ->call('confirm', $orderId, $paid['payment_id'], $paid['signature'])
+        $form->call('confirmPayment', $orderId, $paid['payment_id'], $paid['signature'])
             ->assertRedirect(route('customer.table.show', ['id' => $booking->id]));
         $this->assertSame(TableBookingStatus::Requested, $booking->refresh()->status);
     }

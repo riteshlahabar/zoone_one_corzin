@@ -7,6 +7,7 @@ namespace App\Repositories\Contracts;
 use App\Enums\OrderStatus;
 use App\Models\Payment;
 use App\Support\Money;
+use Illuminate\Support\Collection;
 
 /**
  * Payment lookups. The first two serve the gateway callback: a webhook arrives
@@ -35,6 +36,16 @@ interface PaymentRepositoryContract
      * captured (or captured and refunded) over any later attempt that was not.
      */
     public function decisiveForBooking(int $bookingId): ?Payment;
+
+    /**
+     * Every attempt opened on the gateway for these store orders, this service
+     * booking or this table booking. Not scoped: CustomerPayable, its caller,
+     * has loaded them as the signed-in customer's own first.
+     *
+     * @param  list<int>  $orderIds
+     * @return Collection<int, Payment>
+     */
+    public function onlineAttemptsFor(array $orderIds, ?int $bookingId, ?int $tableBookingId): Collection;
 
     /**
      * Orders the admin may still refund (TransitionTable: cancelled and

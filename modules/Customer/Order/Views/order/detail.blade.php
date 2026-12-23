@@ -32,7 +32,7 @@
             </div>
             <div class="headactions">
                 @if ($order->canBePaidNow())
-                    <a class="btn primary" href="{{ route('customer.pay', ['reference' => $order->checkout_reference]) }}" data-pay-link>Pay now</a>
+                    <livewire:customer.payment.pay-now :reference="$order->checkout_reference" :key="'pay-'.$order->id" />
                 @endif
                 @include('customer::engagement.rate-button', ['checklist' => $checklist, 'class' => 'btn light'])
                 <a class="btn light" href="{{ route('customer.order.tracking', ['id' => $order->id]) }}">Track order &rarr;</a>

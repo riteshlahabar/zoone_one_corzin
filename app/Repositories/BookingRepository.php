@@ -67,6 +67,11 @@ final class BookingRepository implements BookingRepositoryContract
         return Booking::query()->forCustomer($customerId)->with(self::WITH)->find($bookingId);
     }
 
+    public function findByReferenceForCustomer(string $reference, int $customerId): ?Booking
+    {
+        return Booking::query()->forCustomer($customerId)->where('reference', $reference)->first();
+    }
+
     public function findForSeller(int $bookingId, int $sellerId): ?Booking
     {
         return Booking::query()->forSeller($sellerId)->with([...self::WITH, 'customer'])->find($bookingId);

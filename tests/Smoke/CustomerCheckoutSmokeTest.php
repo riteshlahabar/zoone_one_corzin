@@ -227,8 +227,8 @@ final class CustomerCheckoutSmokeTest extends TestCase
         $this->assertSame(OrderStatus::PendingPayment, $order->refresh()->status);
     }
 
-    /** The checkout screen: online sends the customer to one payment page; the orders wait for it. */
-    public function test_the_checkout_screen_sends_online_orders_to_the_pay_page(): void
+    /** The checkout screen: online opens the payment there; the orders wait for it. */
+    public function test_the_checkout_screen_opens_the_payment_and_the_orders_wait(): void
     {
         $this->useSimulatedGateway();
         $this->addToBasket($this->item, 1);
@@ -238,15 +238,16 @@ final class CustomerCheckoutSmokeTest extends TestCase
             ->assertSet('paymentMethod', 'online')
             ->set('addressId', $address->id)
             ->call('placeOrder')
-            ->assertRedirectContains('/pay/');
+            ->assertDispatched('zo-pay-open')
+            ->assertNoRedirect();
 
         $order = Order::query()->latest('id')->firstOrFail();
         $this->assertSame(OrderStatus::PendingPayment, $order->status);
 
-        // Another customer cannot open this payment.
+        // The old payment page's address leads its owner to the order, and nobody else.
         $other = User::query()->create(['name' => 'Other', 'email' => 'other-pay@zooneone.test', 'password' => 'password', 'role' => UserRole::Customer, 'is_active' => true]);
         $this->actingAs($other)->get(route('customer.pay', ['reference' => $order->checkout_reference]))->assertNotFound();
-        $this->actingAs($this->customer)->get(route('customer.pay', ['reference' => $order->checkout_reference]))->assertOk()->assertSee($order->order_number);
+        $this->actingAs($this->customer)->get(route('customer.pay', ['reference' => $order->checkout_reference]))->assertRedirect(route('customer.order', ['id' => $order->id]));
     }
 
     private function placeOnline(string $reference, int $qty = 1): Order

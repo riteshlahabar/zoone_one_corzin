@@ -97,7 +97,10 @@
                     <div class="note">The provider sends you a quotation. You accept it before the booking is confirmed.</div>
                 @endif
                 <div class="fine">If the provider finds extra work, they will agree it with you before doing it.</div>
-                <button type="button" class="confirm" wire:click="confirm" wire:loading.attr="disabled">Confirm booking &rarr;</button>
+                <button type="button" class="confirm" wire:click="confirm" wire:loading.attr="disabled">
+                    <span wire:loading.remove wire:target="confirmPayment">Confirm booking &rarr;</span>
+                    <span wire:loading wire:target="confirmPayment">Confirming your payment&hellip;</span>
+                </button>
                 <div class="secure">&#128274; &nbsp; {{ $payOnline && $canPayOnline ? 'You pay securely on the next step' : 'Nothing is charged now' }}</div>
             </div>
             <div class="panel">
@@ -113,6 +116,7 @@
             </div>
         </aside>
     </div>
+    @include('customer::payment.script')
 </main>
 
 @push('styles')

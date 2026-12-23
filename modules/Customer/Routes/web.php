@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Customer\Http\Controllers\BrandLogoController;
 use Modules\Customer\Http\Controllers\LogoutController;
 use Modules\Customer\Http\Controllers\OrderInvoiceController;
+use Modules\Customer\Http\Controllers\PayLinkController;
 use Modules\Customer\Http\Controllers\StoreShopPhotoController;
 use Modules\Customer\Http\Controllers\WishlistHeartController;
 
@@ -158,8 +159,8 @@ Route::middleware('customer')->group(function (): void {
      */
     Route::livewire('cart', 'customer.cart.cart-page')->name('cart');
     Route::livewire('checkout', 'customer.checkout.checkout-page')->name('checkout');
-    // Requirements 7.1, 7.3: one online payment for a checkout's orders or a booking.
-    Route::livewire('pay/{reference}', 'customer.checkout.pay-page')
+    // The old payment page. Razorpay opens on the page itself now; its links go to the order or booking.
+    Route::get('pay/{reference}', PayLinkController::class)
         ->where('reference', '[A-Za-z0-9\-]{6,32}')
         ->name('pay');
 

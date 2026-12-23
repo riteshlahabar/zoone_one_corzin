@@ -21,6 +21,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Modules\Customer\Payment\Livewire\Concerns\TakesPayment;
 
 /**
  * Checkout — every store basket at once, one order per store (decision #57).
@@ -44,6 +45,7 @@ final class CheckoutPage extends Component
     use Concerns\ChangesCouponsAtCheckout;
     use Concerns\ChecksOutEveryBasket;
     use Concerns\ChoosesTheDeliveryAddress;
+    use TakesPayment;
 
     /** The last refusal, shown as the domain wrote it. */
     public ?string $blocked = null;
@@ -113,10 +115,14 @@ final class CheckoutPage extends Component
      * No total is passed and none is checked: each order is priced again
      * inside PlaceOrderAction. A second click finds nothing ticked (each
      * order removes the lines it bought), so the same items cannot be ordered
-     * twice.
+     * twice; while a payment is open here it does nothing at all.
      */
     public function placeOrder(): void
     {
+        if ($this->payReference !== null) {
+            return;
+        }
+
         $baskets = $this->baskets();
 
         if ($baskets->isEmpty()) {
@@ -183,7 +189,7 @@ final class CheckoutPage extends Component
 
         if ($online) {
             // One payment for every store order; the orders reach the stores once paid.
-            $this->redirectRoute('customer.pay', ['reference' => $reference], navigate: false);
+            $this->openPayment($reference);
 
             return;
         }

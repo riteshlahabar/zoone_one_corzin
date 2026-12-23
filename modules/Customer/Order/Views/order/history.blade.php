@@ -140,7 +140,7 @@
                                 @include('customer::engagement.rate-button', ['checklist' => \App\Support\Review\ReviewChecklist::of($order), 'class' => 'btn light'])
                                 @if ($order->canBePaidNow())
                                     {{-- Requirement 7.1: finish the payment within 30 minutes. --}}
-                                    <a class="btn primary" href="{{ route('customer.pay', ['reference' => $order->checkout_reference]) }}" data-pay-link>Pay now</a>
+                                    <livewire:customer.payment.pay-now :reference="$order->checkout_reference" :key="'pay-'.$order->id" />
                                 @else
                                     <a class="btn primary" href="{{ route('customer.order.tracking', ['id' => $order->id]) }}">Track order</a>
                                 @endif

@@ -14,6 +14,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\TableBooking;
 use App\Payment\Contracts\PaymentGateway;
+use App\Payment\CustomerPayable;
 use App\Payment\Exceptions\GatewayRefusedException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,16 @@ use Illuminate\Support\Facades\DB;
 final class StartCheckoutPaymentAction
 {
     public function __construct(private readonly PaymentGateway $gateway) {}
+
+    /** Whatever the customer's payment reference stands for. @return Collection<int, Payment> */
+    public function forPayable(CustomerPayable $payable): Collection
+    {
+        return match (true) {
+            $payable->table !== null => $this->forTableBooking($payable->table),
+            $payable->booking !== null => $this->forBooking($payable->booking),
+            default => $this->forOrders($payable->reference, $payable->customerId),
+        };
+    }
 
     /** @return Collection<int, Payment> the open payment rows, one per store order */
     public function forOrders(string $checkoutReference, int $customerId): Collection

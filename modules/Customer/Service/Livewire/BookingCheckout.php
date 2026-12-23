@@ -19,6 +19,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Modules\Customer\Payment\Livewire\Concerns\TakesPayment;
 use Modules\Customer\Service\Support\BookingDraft;
 
 /**
@@ -33,6 +34,7 @@ final class BookingCheckout extends Component
     use Concerns\AppliesBookingCoupon;
     use Concerns\ReportsBookingErrors;
     use Concerns\ResolvesPublicService;
+    use TakesPayment;
 
     public int $serviceId;
 
@@ -59,6 +61,11 @@ final class BookingCheckout extends Component
 
     public function confirm(PlaceBookingAction $place, BookingDraft $draft): mixed
     {
+        // Already booked: its payment is open on this page.
+        if ($this->payReference !== null) {
+            return null;
+        }
+
         $service = $this->service();
         $saved = $draft->get($service->id);
         $notes = trim(implode("\n", array_filter([$saved['notes'] ?? null, isset($saved['schedule_note']) ? 'Timing: '.$saved['schedule_note'] : null])));
@@ -85,7 +92,9 @@ final class BookingCheckout extends Component
         $draft->forget($service->id);
 
         if ($booking->status === BookingStatus::PendingPayment) {
-            return $this->redirectRoute('customer.pay', ['reference' => $booking->reference], navigate: false);
+            $this->openPayment((string) $booking->reference);
+
+            return null;
         }
 
         return $this->redirectRoute('customer.booking.confirmation', ['id' => $booking->id], navigate: true);

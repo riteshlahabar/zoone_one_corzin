@@ -40,11 +40,16 @@ final class TableBookingPage extends Component
     #[Locked]
     public ?string $done = null;
 
+    /** Why the payment was not completed. Kept here: this page refreshes itself, and a flash lasts one request. */
+    #[Locked]
+    public ?string $problem = null;
+
     public function mount(int $id): void
     {
         $this->bookingId = $id;
         $this->booking();
         $this->done = session('table_booking_done');
+        $this->problem = session('error');
     }
 
     public function startChanging(): void
@@ -85,6 +90,7 @@ final class TableBookingPage extends Component
         try {
             $cancelled = $cancel->handle($this->booking());
             $this->changing = false;
+            $this->problem = null;
             $this->done = 'Your booking was cancelled.'.((int) $cancelled->total_paise > 0 ? ' '.TableBookingBill::of($cancelled->load('payments'))->forCustomer() : '');
         } catch (TableBookingRefusedException $e) {
             $this->done = null;
