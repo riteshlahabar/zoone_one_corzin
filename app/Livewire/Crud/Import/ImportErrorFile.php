@@ -4,16 +4,11 @@ declare(strict_types=1);
 
 namespace App\Livewire\Crud\Import;
 
-use App\Support\CsvCell;
+use App\Livewire\Crud\TextSheet;
 use App\Support\FieldLabel;
 use App\Support\IstDate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use PhpOffice\PhpSpreadsheet\Cell\DataType;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xls;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -36,6 +31,8 @@ final class ImportErrorFile
     /** An earlier error file's own extra columns, dropped so a re-upload does not stack them. */
     private const ADDED = ['row', 'error'];
 
+    public function __construct(private readonly TextSheet $sheets) {}
+
     /**
      * @param  list<string>  $header
      * @param  list<array{line: int, cells: list<string>, errors: list<array{field: string, message: string}>}>  $failed
@@ -50,9 +47,7 @@ final class ImportErrorFile
 
         $rows = $this->rows($header, $failed);
 
-        $format === 'csv'
-            ? $this->writeCsv($disk->path($path), $rows)
-            : $this->writeSheet($disk->path($path), $rows, $format);
+        $this->sheets->write($disk->path($path), $rows, $format, 'Errors');
 
         return $name;
     }
@@ -117,48 +112,5 @@ final class ImportErrorFile
             fn (array $e): string => $e['field'] === '' ? $e['message'] : FieldLabel::for($e['field']).': '.$e['message'],
             $errors,
         ));
-    }
-
-    /** @param  list<list<string>>  $rows */
-    private function writeCsv(string $path, array $rows): void
-    {
-        $handle = fopen($path, 'wb');
-        // BOM, so Excel on Windows reads rupee signs and Indian names correctly.
-        fwrite($handle, "\xEF\xBB\xBF");
-
-        foreach ($rows as $row) {
-            fputcsv($handle, array_map(fn (string $cell): string => CsvCell::safe($cell), $row));
-        }
-
-        fclose($handle);
-    }
-
-    /**
-     * Every cell is written as text, so nothing in it can run as a formula
-     * and a re-upload reads back exactly what was typed.
-     *
-     * @param  list<list<string>>  $rows
-     */
-    private function writeSheet(string $path, array $rows, string $format): void
-    {
-        $spreadsheet = new Spreadsheet;
-        $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Errors');
-
-        foreach ($rows as $index => $row) {
-            foreach ($row as $column => $value) {
-                $sheet->setCellValueExplicit(Coordinate::stringFromColumnIndex($column + 1).($index + 1), $value, DataType::TYPE_STRING);
-            }
-        }
-
-        $width = count($rows[0]);
-        $sheet->getStyle('A1:'.Coordinate::stringFromColumnIndex($width).'1')->getFont()->setBold(true);
-
-        foreach (range(1, $width) as $column) {
-            $sheet->getColumnDimensionByColumn($column)->setAutoSize(true);
-        }
-
-        ($format === 'xlsx' ? new Xlsx($spreadsheet) : new Xls($spreadsheet))->save($path);
-        $spreadsheet->disconnectWorksheets();
     }
 }
