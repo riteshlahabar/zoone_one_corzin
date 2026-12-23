@@ -7,6 +7,7 @@ namespace Tests\Smoke\TableBooking;
 use App\Models\TableBooking;
 use App\Payment\Contracts\PaymentGateway;
 use App\Payment\Razorpay\RazorpayClient;
+use Closure;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
@@ -28,6 +29,9 @@ trait PaysTablesOnRazorpay
     /** @var array<string, array<string, string>> Razorpay order id => the notes it was opened with */
     private array $notes = [];
 
+    /** @var array<string, array{id: string, amount: int, status: string}> Razorpay order id => the payment it took, for the unpaid check */
+    private array $captured = [];
+
     private function useFakeRazorpay(): void
     {
         config([
@@ -41,7 +45,7 @@ trait PaysTablesOnRazorpay
         Http::fake(fn (Request $request) => match (true) {
             str_ends_with($request->url(), '/v1/orders') => $this->openedOrder($request),
             str_ends_with($request->url(), '/refund') => Http::response(['id' => 'rfnd_1', 'amount' => $request['amount']]),
-            str_ends_with($request->url(), '/payments') => Http::response(['items' => []]),
+            str_ends_with($request->url(), '/payments') => Http::response(['items' => array_filter([$this->captured[basename(dirname($request->url()))] ?? null])]),
             default => Http::response(['success' => true, 'connected' => true, 'state' => 'ready']),
         });
     }
@@ -77,6 +81,19 @@ trait PaysTablesOnRazorpay
     {
         $page->call('confirmPayment', $gatewayOrderId, $paymentId, hash_hmac('sha256', $gatewayOrderId.'|'.$paymentId, self::KEY_SECRET))
             ->assertRedirect();
+    }
+
+    /** Runs once, while Razorpay is still answering a call to this address: something else happens at that very moment. */
+    private function duringTheCallTo(string $urlEnd, Closure $meanwhile): void
+    {
+        Http::fake(function (Request $request) use ($urlEnd, &$meanwhile): null {
+            if ($meanwhile !== null && str_ends_with($request->url(), $urlEnd)) {
+                [$run, $meanwhile] = [$meanwhile, null];
+                $run();
+            }
+
+            return null;
+        });
     }
 
     private function refundsSent(): int

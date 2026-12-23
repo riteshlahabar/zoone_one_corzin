@@ -30,8 +30,9 @@ use Throwable;
  *
  * Successful payments are never cancelled: before cancelling, Razorpay is
  * asked whether a payment was captured on the gateway order; if it was, the
- * payment is recorded instead (a lost browser callback or webhook). If
- * Razorpay cannot be reached, the row is left for the next run.
+ * payment is recorded instead (a lost browser callback or webhook). Every
+ * attempt is asked about, a replaced one too: its gateway order is still open.
+ * If Razorpay cannot be reached, the row is left for the next run.
  */
 final class CancelUnpaidAction
 {
@@ -39,7 +40,10 @@ final class CancelUnpaidAction
 
     public const MINUTES = 30;
 
-    /** @return array{cancelled: int, paid: int} */
+    /** Not paid as far as we know. Failed includes an attempt replaced by a newer one. */
+    private const UNPAID = [PaymentStatus::Created->value, PaymentStatus::Failed->value];
+
+    /** @return array{cancelled: int, paid: int} orders and bookings cancelled, payments found */
     public function run(): array
     {
         $cutoff = now()->subMinutes(self::MINUTES);
@@ -47,14 +51,14 @@ final class CancelUnpaidAction
 
         Order::query()->where('status', OrderStatus::PendingPayment->value)->where('created_at', '<=', $cutoff)
             ->orderBy('id')->each(function (Order $order) use (&$result): void {
-                $this->sweep($order->payments()->where('status', PaymentStatus::Created->value)->get(), $result, function () use ($order): void {
+                $this->sweep($order->payments()->whereIn('status', self::UNPAID)->get(), $result, function () use ($order): void {
                     app(CancelOrderAction::class)->handle($order->refresh(), OrderActor::System, 'Not paid within '.self::MINUTES.' minutes.');
                 });
             });
 
         Booking::query()->where('status', BookingStatus::PendingPayment->value)->where('created_at', '<=', $cutoff)
             ->orderBy('id')->each(function (Booking $booking) use (&$result): void {
-                $payments = Payment::query()->where('booking_id', $booking->id)->where('status', PaymentStatus::Created->value)->get();
+                $payments = Payment::query()->where('booking_id', $booking->id)->whereIn('status', self::UNPAID)->get();
                 $this->sweep($payments, $result, function () use ($booking): void {
                     $this->move($booking->refresh(), BookingStatus::Cancelled, BookingActor::System, BookingEventKind::Cancelled, 'Not paid within '.self::MINUTES.' minutes.');
                 });
@@ -62,7 +66,7 @@ final class CancelUnpaidAction
 
         TableBooking::query()->where('status', TableBookingStatus::PendingPayment->value)->where('created_at', '<=', $cutoff)
             ->orderBy('id')->each(function (TableBooking $booking) use (&$result): void {
-                $payments = Payment::query()->where('table_booking_id', $booking->id)->where('status', PaymentStatus::Created->value)->get();
+                $payments = Payment::query()->where('table_booking_id', $booking->id)->whereIn('status', self::UNPAID)->get();
                 $this->sweep($payments, $result, function () use ($booking): void {
                     app(CancelUnpaidTableBookingAction::class)->handle($booking->refresh(), 'Not paid within '.self::MINUTES.' minutes.');
                 });
@@ -74,6 +78,8 @@ final class CancelUnpaidAction
     /** @param  Collection<int, Payment>  $payments */
     private function sweep($payments, array &$result, callable $cancel): void
     {
+        $before = $result['paid'];
+
         try {
             foreach ($payments->pluck('gateway_order_id')->filter()->unique() as $gatewayOrderId) {
                 $captured = $this->capturedOnGateway($payments->firstWhere('gateway_order_id', $gatewayOrderId), (string) $gatewayOrderId);
@@ -81,13 +87,15 @@ final class CancelUnpaidAction
                 if ($captured !== null) {
                     app(ConfirmCheckoutPaymentAction::class)->fromGateway((string) $gatewayOrderId, $captured['id'], $captured['amount']);
                     $result['paid']++;
-
-                    return;
                 }
             }
         } catch (Throwable $e) {
             Log::warning('Unpaid sweep could not check the gateway; will retry.', ['error' => $e->getMessage()]);
 
+            return;
+        }
+
+        if ($result['paid'] > $before) {
             return;
         }
 

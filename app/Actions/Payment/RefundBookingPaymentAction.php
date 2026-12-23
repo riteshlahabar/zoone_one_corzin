@@ -11,7 +11,11 @@ use App\Models\Payment;
 use App\Payment\Contracts\PaymentGateway;
 use App\Support\IstDate;
 
-/** Requirement 7.7: a cancelled booking that was paid online gets its money back. */
+/**
+ * Requirement 7.7: a cancelled booking that was paid online gets its money
+ * back. It moves the payment and nothing else, so it also returns an extra
+ * payment for something already paid, a store order included.
+ */
 final class RefundBookingPaymentAction
 {
     use ChangesPaymentStatus;

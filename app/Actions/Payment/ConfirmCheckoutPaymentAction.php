@@ -33,6 +33,9 @@ use Throwable;
  * unpaid sweep asking Razorpay before it cancels (answer 7). All are
  * idempotent: a row already paid is left alone.
  *
+ * A gateway order replaced by a newer one can still be paid, and counts just
+ * the same. When both are paid, the second payment is refunded in full.
+ *
  * An order cancelled before its capture arrived keeps the money traceable and
  * is refunded at once, store by store.
  */
@@ -76,9 +79,6 @@ final class ConfirmCheckoutPaymentAction
                 ->lockForUpdate()
                 ->orderBy('id')
                 ->get();
-
-            // A failed row of a replaced attempt is not part of this payment.
-            $rows = $rows->reject(fn (Payment $p): bool => $p->status === PaymentStatus::Failed && $p->failure_reason === 'Replaced by a new payment attempt.');
 
             if ($rows->isEmpty()) {
                 Log::warning('Captured payment matched no payment rows.', ['order' => $gatewayOrderId, 'payment' => $gatewayPaymentId]);
@@ -130,6 +130,8 @@ final class ConfirmCheckoutPaymentAction
 
             return $rows->map(fn (Payment $p): Payment => $p->refresh())->values();
         }, attempts: 3);
+
+        $late = $late->reject(fn (int $id): bool => app(RefundExtraPaymentAction::class)->handle($id));
 
         // Paid after it was cancelled: give the money back, store by store.
         foreach ($late as $paymentId) {

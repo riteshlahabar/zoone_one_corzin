@@ -29,7 +29,9 @@ use Illuminate\Support\Facades\DB;
  * store-wise amounts, refunds and settlements stay separate and traceable.
  *
  * Opening again (a retry after a failed or abandoned attempt) reuses the open
- * gateway order while nothing has changed.
+ * gateway order while nothing has changed. Once something has, a new one is
+ * opened for what is due now. The gateway keeps the old one open, so a payment
+ * on it can still arrive: its rows stay, for ConfirmCheckoutPaymentAction.
  */
 final class StartCheckoutPaymentAction
 {
@@ -112,7 +114,9 @@ final class StartCheckoutPaymentAction
 
         $sameGroup = $existing->pluck('gateway_order_id')->unique()->count() === 1
             && $existing->count() === $payables->count()
-            && (int) $existing->sum('amount_paise') === (int) $payables->sum('amount');
+            && (int) $existing->sum('amount_paise') === (int) $payables->sum('amount')
+            // It asks for nothing else either, such as a store order cancelled since.
+            && Payment::query()->where('gateway_order_id', $existing->first()->gateway_order_id)->count() === $payables->count();
 
         if ($sameGroup) {
             return $existing->sortBy('id')->values();
@@ -131,8 +135,10 @@ final class StartCheckoutPaymentAction
         }
 
         return DB::transaction(function () use ($existing, $payables, $opened): Collection {
-            // Rows of an abandoned earlier attempt are closed, not deleted.
-            $existing->each(fn (Payment $p) => $p->forceFill(['status' => PaymentStatus::Failed->value, 'failure_reason' => 'Replaced by a new payment attempt.'])->save());
+            // Rows of an abandoned earlier attempt are closed, not deleted. One
+            // paid while the new gateway order was being opened stays paid.
+            Payment::query()->whereKey($existing->modelKeys())->where('status', PaymentStatus::Created->value)
+                ->update(['status' => PaymentStatus::Failed->value, 'failure_reason' => 'Replaced by a new payment attempt.']);
 
             return $payables->map(fn (array $p): Payment => Payment::query()->create([
                 'order_id' => $p['order_id'],
