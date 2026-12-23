@@ -12,8 +12,7 @@ use Closure;
  * lookup a reset needs.
  *
  * Codes live in the cache under their own key, not in `email_otps`: that table
- * holds sign-in codes and has no column saying what a code is for, so a row
- * there would be usable for both. Only a hash is ever stored.
+ * holds sign-in codes only. Only a hash is ever stored.
  */
 interface SellerPasswordResetRepositoryContract
 {

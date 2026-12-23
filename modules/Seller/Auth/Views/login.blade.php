@@ -1,6 +1,6 @@
 {{-- Vendor login, client design. Two ways to sign in, as on the customer
      sign-in, mobile first: a code on WhatsApp (the MobileCodeSignIn child) or
-     email and password (login-email-form). --}}
+     by email (the EmailCodeSignIn child). --}}
 <section class="card">
     @include('seller-auth::partials.card-top', ['active' => 'login'])
 
@@ -19,12 +19,12 @@
         </label>
     </div>
 
-    @if ($via === 'email')
-        @include('seller-auth::partials.login-email-form')
-    @else
-        {{-- EnsureSellerRole's refusal; the email form shows it under its own field. --}}
-        @error('login')<div class="notice error show" role="alert">{{ $message }}</div>@enderror
+    {{-- EnsureSellerRole's refusal. --}}
+    @error('login')<div class="notice error show" role="alert">{{ $message }}</div>@enderror
 
+    @if ($via === 'email')
+        <livewire:seller.auth.email-code-sign-in wire:key="email-code-sign-in" />
+    @else
         <livewire:seller.auth.mobile-code-sign-in wire:key="mobile-code-sign-in" />
     @endif
 

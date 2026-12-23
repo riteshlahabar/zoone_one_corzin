@@ -19,7 +19,7 @@ use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Modules\Seller\Access\RouteAreas;
-use Modules\Seller\Auth\Livewire\Login;
+use Modules\Seller\Auth\Livewire\EmailCodeSignIn;
 use Modules\Seller\Order\Livewire\OrderDetail;
 use Modules\Seller\Store\Livewire\StoreList;
 use Modules\Seller\Store\Livewire\StoreShutter;
@@ -157,7 +157,9 @@ final class SellerStaffAccessSmokeTest extends TestCase
         app(SetStaffActiveAction::class)->handle($staff, $this->store->account, false, $this->owner);
 
         $this->actingAs($staff->user->fresh())->get(route('seller.dashboard'))->assertRedirect(route('seller.login'));
-        Livewire::test(Login::class)->set('login', $staff->user->email)->set('password', 'password')->call('submit')->assertHasErrors('login');
+        $this->withoutDefer();
+        Livewire::test(EmailCodeSignIn::class)->set('email', $staff->user->email)->call('sendCode')->assertHasNoErrors();
+        $this->assertDatabaseMissing('email_otps', ['email' => $staff->user->email]);
     }
 
     public function test_staff_are_out_with_their_owner(): void

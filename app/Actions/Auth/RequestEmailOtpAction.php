@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Auth;
 
+use App\Enums\EmailOtpPurpose;
 use App\Mail\LoginOtpMail;
 use App\Models\EmailOtp;
 use App\Repositories\Contracts\EmailOtpRepositoryContract;
@@ -14,14 +15,15 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Mails a fresh sign-in code to a customer.
+ * Mails a fresh sign-in code to a customer, or to a seller or staff user when
+ * the purpose is SellerSignIn.
  *
  * **It returns nothing, and that is the security property.** An unknown
- * address, a seller's address, a deactivated account and a real customer all
+ * address, another role's address, a deactivated account and a real one all
  * produce the same silence, so the screen can only ever say "if that address
  * has an account, the code is on its way". A method that returned false for
  * "no such account" would hand an attacker a list of every registered
- * customer, one request at a time.
+ * address, one request at a time.
  *
  * A send failure is swallowed for the same reason — a visible error on a real
  * address and silence on a fake one is the same oracle wearing a different
@@ -36,17 +38,20 @@ final class RequestEmailOtpAction
         private readonly EmailOtpRepositoryContract $codes,
     ) {}
 
-    public function handle(string $email, ?string $ip = null): void
-    {
+    public function handle(
+        string $email,
+        ?string $ip = null,
+        EmailOtpPurpose $purpose = EmailOtpPurpose::SignIn,
+    ): void {
         $email = mb_strtolower(trim($email));
 
-        if ($this->codes->activeCustomerFor($email) === null) {
+        if ($this->codes->activeAccountFor($email, $purpose) === null) {
             return;
         }
 
         // Asking for a new code kills every older one. Without this, each
         // resend would widen the set of digits that still open the account.
-        $this->codes->supersede($email);
+        $this->codes->supersede($email, $purpose);
 
         $isTestAddress = $this->isTestAddress($email);
 
@@ -59,6 +64,7 @@ final class RequestEmailOtpAction
 
         EmailOtp::query()->create([
             'email' => $email,
+            'purpose' => $purpose,
             // Only the hash is ever stored. See the migration.
             'code_hash' => Hash::make($code),
             'expires_at' => Carbon::now()->addMinutes(self::VALID_MINUTES),
@@ -85,7 +91,8 @@ final class RequestEmailOtpAction
 
     /**
      * Named test accounts get a standing code instead of a mailed one, so the
-     * storefront can be signed into while no SMTP account is configured.
+     * storefront and the seller panel can be signed into while no SMTP account
+     * is configured.
      *
      * Only the code changes. The row is still hashed, still expires, still
      * dies after five wrong guesses and is still consumed on use, so a test

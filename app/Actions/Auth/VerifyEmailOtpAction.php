@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Auth;
 
+use App\Enums\EmailOtpPurpose;
 use App\Exceptions\OtpRejectedException;
 use App\Models\EmailOtp;
 use App\Models\User;
@@ -12,7 +13,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Checks a typed code and returns the account it opens.
+ * Checks a typed code and returns the account it opens. Only a code of the same
+ * purpose counts, so a customer code opens no seller login and the reverse.
  *
  * The order of the guards is the whole design:
  *
@@ -37,27 +39,21 @@ final class VerifyEmailOtpAction
         private readonly EmailOtpRepositoryContract $codes,
     ) {}
 
-    public function handle(string $email, string $code): User
+    public function handle(string $email, string $code, EmailOtpPurpose $purpose = EmailOtpPurpose::SignIn): User
     {
         $email = mb_strtolower(trim($email));
-        $row = $this->codes->latestUnconsumed($email);
+        $row = $this->codes->latestUnconsumed($email, $purpose);
 
         if ($row === null) {
-            throw new OtpRejectedException(
-                'That code is not valid any more. Ask for a new one.',
-            );
+            $this->refuseUnchecked($code, 'That code is not valid any more. Ask for a new one.');
         }
 
         if ($row->isExpired()) {
-            throw new OtpRejectedException(
-                'That code has expired. Ask for a new one.',
-            );
+            $this->refuseUnchecked($code, 'That code has expired. Ask for a new one.');
         }
 
         if ($row->isExhausted()) {
-            throw new OtpRejectedException(
-                'Too many wrong codes for this one. Ask for a new code.',
-            );
+            $this->refuseUnchecked($code, 'Too many wrong codes for this one. Ask for a new code.');
         }
 
         $row->increment('attempts');
@@ -72,7 +68,7 @@ final class VerifyEmailOtpAction
             );
         }
 
-        $user = $this->codes->activeCustomerFor($email);
+        $user = $this->codes->activeAccountFor($email, $purpose);
 
         if ($user === null) {
             // The account was deactivated between the request and the entry.
@@ -88,5 +84,13 @@ final class VerifyEmailOtpAction
         $row->forceFill(['consumed_at' => Carbon::now()])->save();
 
         return $user;
+    }
+
+    /** Spends the time a real comparison takes, so a quick answer gives nothing away. */
+    private function refuseUnchecked(string $code, string $message): never
+    {
+        Hash::make($code);
+
+        throw new OtpRejectedException($message);
     }
 }

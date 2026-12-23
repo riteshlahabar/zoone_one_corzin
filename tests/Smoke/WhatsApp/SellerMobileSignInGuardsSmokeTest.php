@@ -19,10 +19,10 @@ use Illuminate\Support\Facades\Mail;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Modules\Customer\Account\Livewire\MobileCodeSignIn as CustomerMobileCodeSignIn;
-use Modules\Seller\Auth\Livewire\Login;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Smoke\Concerns\BuildsASellerCatalog;
 use Tests\Smoke\Concerns\BuildsSellerStaff;
+use Tests\Smoke\Concerns\DrivesSellerEmailSignIn;
 use Tests\Smoke\WhatsApp\Concerns\DrivesSellerMobileSignIn;
 use Tests\Smoke\WhatsApp\Concerns\FakesWhatsAppEngine;
 use Tests\TestCase;
@@ -30,7 +30,7 @@ use Tests\TestCase;
 /**
  * Whom the seller login's WhatsApp code keeps out: customers, admins, codes
  * sent for anything else, guessing, switched-off logins. And that the store
- * rules after signing in are the same as after a password.
+ * rules after signing in are the same as after an emailed code.
  *
  *   php artisan test --filter=SellerMobileSignInGuardsSmokeTest
  */
@@ -38,6 +38,7 @@ final class SellerMobileSignInGuardsSmokeTest extends TestCase
 {
     use BuildsASellerCatalog;
     use BuildsSellerStaff;
+    use DrivesSellerEmailSignIn;
     use DrivesSellerMobileSignIn;
     use FakesWhatsAppEngine;
     use RefreshDatabase;
@@ -153,21 +154,21 @@ final class SellerMobileSignInGuardsSmokeTest extends TestCase
     }
 
     #[DataProvider('statuses')]
-    public function test_a_code_opens_exactly_what_a_password_opens(SellerStatus $status): void
+    public function test_a_code_opens_exactly_what_an_emailed_code_opens(SellerStatus $status): void
     {
         $this->store->account->forceFill(['status' => $status->value])->save();
 
-        Livewire::test(Login::class)->set('via', 'email')->set('login', $this->owner->email)->set('password', 'password')->call('submit')
-            ->assertRedirect(route('seller.dashboard'));
-        $byPassword = $this->get(route('seller.dashboard'));
+        $this->withoutDefer();
+        $this->signInByEmail($this->owner->email)->assertRedirect(route('seller.dashboard'));
+        $byEmail = $this->get(route('seller.dashboard'));
         $this->post(route('seller.logout'))->assertRedirect(route('seller.login'));
         $this->assertGuest();
 
         $this->signInByCode(self::PHONE)->assertHasNoErrors()->assertRedirect(route('seller.dashboard'));
         $byCode = $this->get(route('seller.dashboard'));
 
-        $this->assertSame($byPassword->getStatusCode(), $byCode->getStatusCode());
-        $this->assertSame($byPassword->headers->get('Location'), $byCode->headers->get('Location'));
+        $this->assertSame($byEmail->getStatusCode(), $byCode->getStatusCode());
+        $this->assertSame($byEmail->headers->get('Location'), $byCode->headers->get('Location'));
         $this->assertAuthenticatedAs($this->owner);
     }
 
@@ -251,19 +252,5 @@ final class SellerMobileSignInGuardsSmokeTest extends TestCase
 
         $this->expectException(CannotUpdateLockedPropertyException::class);
         $this->send(self::PHONE)->set('sentTo', '9811100055');
-    }
-
-    public function test_the_email_side_refuses_customers_admins_and_mobile_numbers(): void
-    {
-        $this->user('9811100022', UserRole::Customer);
-        $this->user('9811100033', UserRole::Admin);
-
-        foreach (['customer-9811100022@zooneone.test', 'admin-9811100033@zooneone.test'] as $email) {
-            Livewire::test(Login::class)->set('via', 'email')->set('login', $email)->set('password', 'password')->call('submit')
-                ->assertHasErrors('login')->assertSee('Those credentials do not match our records.');
-        }
-        Livewire::test(Login::class)->set('via', 'email')->set('login', self::PHONE)->set('password', 'password')->call('submit')
-            ->assertHasErrors('login')->assertSee('That does not look like a valid email address.');
-        $this->assertGuest();
     }
 }

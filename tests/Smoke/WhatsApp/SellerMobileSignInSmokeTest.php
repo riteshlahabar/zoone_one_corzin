@@ -23,7 +23,8 @@ use Tests\TestCase;
 /**
  * /seller/login works like the customer sign-in (owner, 22/12/2026): a Mobile
  * number | Email switch, mobile first. What it refuses is in
- * SellerMobileSignInGuardsSmokeTest.
+ * SellerMobileSignInGuardsSmokeTest; the Email side is in
+ * SellerEmailSignInSmokeTest.
  *
  *   php artisan test --filter=SellerMobileSignInSmokeTest
  */
@@ -43,15 +44,14 @@ final class SellerMobileSignInSmokeTest extends TestCase
         $this->seller = $this->user('9811100011', UserRole::Seller);
     }
 
-    public function test_the_login_page_opens_on_mobile_and_the_switch_shows_email_and_password(): void
+    public function test_the_login_page_opens_on_mobile_and_the_switch_shows_email(): void
     {
         $this->get(route('seller.login'))->assertOk()
             ->assertSeeInOrder(['Mobile number', 'Email', 'Send code on WhatsApp'])
-            ->assertDontSee('id="loginId"', false)->assertDontSee('id="loginPassword"', false);
+            ->assertDontSee('id="loginEmail"', false);
 
         $this->get(route('seller.login', ['via' => 'email']))->assertOk()
-            ->assertSee('id="loginId"', false)->assertSee('id="loginPassword"', false)
-            ->assertSee('Forgot password?')->assertSee('Sign in to Vendor Portal')
+            ->assertSee('id="loginEmail"', false)
             ->assertDontSee('Send code on WhatsApp');
 
         // Anything else in the address reads as mobile.
@@ -60,7 +60,7 @@ final class SellerMobileSignInSmokeTest extends TestCase
         Livewire::test(Login::class)
             ->assertSet('via', 'mobile')->assertSee('Send code on WhatsApp')
             ->set('via', 'email')->assertSee('Email address')->assertDontSee('Send code on WhatsApp')
-            ->set('password', 'half-typed')->set('via', 'mobile')->assertSet('password', '')->assertSee('Send code on WhatsApp');
+            ->set('via', 'mobile')->assertSee('Send code on WhatsApp');
     }
 
     public function test_the_code_goes_on_whatsapp_as_a_seller_code_and_only_its_hash_is_kept(): void
@@ -177,20 +177,5 @@ final class SellerMobileSignInSmokeTest extends TestCase
 
         $this->assertSame([], $this->sentToEngine);
         Mail::assertSent(LoginOtpMail::class, fn (LoginOtpMail $mail): bool => $mail->hasTo($this->seller->email));
-    }
-
-    public function test_the_email_side_signs_in_with_email_and_password_and_is_still_throttled(): void
-    {
-        Livewire::test(Login::class)->set('via', 'email')->set('login', ' Seller-9811100011@Zooneone.test ')->set('password', 'password')
-            ->call('submit')->assertHasNoErrors()->assertRedirect(route('seller.dashboard'));
-        $this->assertAuthenticatedAs($this->seller);
-        auth()->logout();
-
-        $form = Livewire::test(Login::class)->set('via', 'email')->set('login', $this->seller->email);
-        for ($i = 0; $i < 5; $i++) {
-            $form->set('password', 'wrong')->call('submit')->assertHasErrors('login')->assertSee('Those credentials do not match our records.');
-        }
-        $form->set('password', 'password')->call('submit')->assertHasErrors('login')->assertSee('Too many attempts.');
-        $this->assertGuest();
     }
 }

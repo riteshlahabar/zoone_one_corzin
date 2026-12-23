@@ -15,7 +15,8 @@ return [
 
     /*
      * Comma-separated addresses that may sign in with the fixed code below.
-     * Keep real customer addresses off this list.
+     * Keep real customer and seller addresses off this list: it opens the
+     * seller login too.
      */
     'test_emails' => array_values(array_filter(array_map(
         static fn (string $email): string => mb_strtolower(trim($email)),
