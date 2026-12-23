@@ -79,7 +79,7 @@ final class CancelUnpaidAction
                 $captured = $this->capturedOnGateway($payments->firstWhere('gateway_order_id', $gatewayOrderId), (string) $gatewayOrderId);
 
                 if ($captured !== null) {
-                    app(ConfirmCheckoutPaymentAction::class)->fromGateway((string) $gatewayOrderId, $captured['id'], $captured['amount']);
+                    app(ConfirmCheckoutPaymentAction::class)->fromGateway((string) $gatewayOrderId, $captured['id'], $captured['amount'], $captured['started_at']);
                     $result['paid']++;
 
                     return;
@@ -98,7 +98,7 @@ final class CancelUnpaidAction
         $result['cancelled']++;
     }
 
-    /** @return array{id: string, amount: int}|null */
+    /** @return array{id: string, amount: int, started_at: ?int}|null */
     private function capturedOnGateway(?Payment $payment, string $gatewayOrderId): ?array
     {
         if ($payment?->gateway !== RazorpayGateway::KEY) {

@@ -42,7 +42,9 @@ class OrderDetail extends Component
             'order' => $order,
             'stepTargets' => $this->stepTargets($order),
             'mayCancel' => $this->adminMay($order, OrderStatus::Cancelled),
-            'mayRefund' => $this->adminMay($order, OrderStatus::Refunded),
+            // Or marked refunded before its online payment arrived, and that money is still held.
+            'mayRefund' => $this->adminMay($order, OrderStatus::Refunded)
+                || ($order->status === OrderStatus::Refunded && $order->capturedPayment()->exists()),
         ])->layoutData([
             'pageTitle' => $order->order_number,
             'breadcrumbs' => [

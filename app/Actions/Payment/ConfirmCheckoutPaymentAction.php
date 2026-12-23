@@ -14,6 +14,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\TableBookingStatus;
 use App\Exceptions\PaymentFailedException;
+use App\Models\Order;
 use App\Models\Payment;
 use App\Payment\Contracts\PaymentGateway;
 use App\Payment\Data\GatewayCallback;
@@ -34,7 +35,8 @@ use Throwable;
  * idempotent: a row already paid is left alone.
  *
  * An order cancelled before its capture arrived keeps the money traceable and
- * is refunded at once, store by store.
+ * is refunded at once, store by store, also when an admin has marked it
+ * refunded meanwhile.
  */
 final class ConfirmCheckoutPaymentAction
 {
@@ -57,14 +59,19 @@ final class ConfirmCheckoutPaymentAction
         return $this->settle($callback->gatewayOrderId, $callback->gatewayPaymentId, null);
     }
 
-    /** Webhook or sweep: the gateway itself reported the capture. @return Collection<int, Payment> */
-    public function fromGateway(string $gatewayOrderId, string $gatewayPaymentId, int $amountPaise): Collection
+    /**
+     * Webhook or sweep: the gateway itself reported the capture.
+     *
+     * @param  int|null  $capturedAt  the earliest it can have been captured (Unix time, from the gateway)
+     * @return Collection<int, Payment>
+     */
+    public function fromGateway(string $gatewayOrderId, string $gatewayPaymentId, int $amountPaise, ?int $capturedAt = null): Collection
     {
-        return $this->settle($gatewayOrderId, $gatewayPaymentId, $amountPaise);
+        return $this->settle($gatewayOrderId, $gatewayPaymentId, $amountPaise, $capturedAt);
     }
 
     /** @return Collection<int, Payment> */
-    private function settle(string $gatewayOrderId, string $gatewayPaymentId, ?int $amountPaise): Collection
+    private function settle(string $gatewayOrderId, string $gatewayPaymentId, ?int $amountPaise, ?int $capturedAt = null): Collection
     {
         $late = collect();
 
@@ -133,15 +140,21 @@ final class ConfirmCheckoutPaymentAction
 
         // Paid after it was cancelled: give the money back, store by store.
         foreach ($late as $paymentId) {
-            $this->refundLate((int) $paymentId);
+            $this->refundLate((int) $paymentId, $capturedAt);
         }
 
         return $paid;
     }
 
-    private function refundLate(int $paymentId): void
+    private function refundLate(int $paymentId, ?int $capturedAt): void
     {
         $payment = Payment::query()->with(['order', 'booking', 'tableBooking'])->find($paymentId);
+
+        if ($this->capturedBeforeMarked($payment?->order, $capturedAt)) {
+            Log::warning('Payment reported after its order was marked refunded, but captured before; not refunded automatically.', ['payment' => $paymentId]);
+
+            return;
+        }
 
         try {
             if ($payment?->order !== null) {
@@ -152,5 +165,14 @@ final class ConfirmCheckoutPaymentAction
         } catch (Throwable $e) {
             Log::error('Late payment could not be refunded automatically.', ['payment' => $paymentId, 'error' => $e->getMessage()]);
         }
+    }
+
+    /** Whoever marked the order refunded may have handed this money back by hand: it stays Paid, for the admin to decide. */
+    private function capturedBeforeMarked(?Order $order, ?int $capturedAt): bool
+    {
+        return $capturedAt !== null
+            && $order?->status === OrderStatus::Refunded
+            && $order->status_changed_at !== null
+            && $capturedAt < $order->status_changed_at->getTimestamp();
     }
 }
