@@ -57,7 +57,8 @@
                 @error('payment')<span class="field-error" role="alert">{{ $message }}</span>@enderror
             </div>
             <button type="submit" class="btn primary full" wire:loading.attr="disabled" wire:target="book">
-                {{ $shownOrder === 'food' || ($charge !== null && ! $charge->isZero()) ? 'Continue to payment' : 'Send request' }}
+                <span wire:loading.remove wire:target="confirmPayment">{{ $shownOrder === 'food' || ($charge !== null && ! $charge->isZero()) ? 'Continue to payment' : 'Send request' }}</span>
+                <span wire:loading wire:target="confirmPayment">Confirming your payment&hellip;</span>
             </button>
         </form>
 
@@ -73,6 +74,7 @@
             </div>
         </aside>
     </div>
+    @include('customer::payment.script')
 </main>
 
 @push('styles')

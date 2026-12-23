@@ -10,6 +10,7 @@ use App\Actions\Payment\CancelUnpaidAction;
 use App\Payment\Contracts\PaymentGateway;
 use App\Payment\Gateways\SimulatedGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Customer\Payment\Livewire\PayNow;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\TestCase;
 
@@ -35,10 +36,9 @@ final class OrderPayNowSmokeTest extends TestCase
     public function test_an_unpaid_online_order_has_pay_now_on_its_page_and_in_the_list(): void
     {
         $pages = $this->pagesOfAnOrderPaidBy(PlaceOrderData::ONLINE);
-        $link = 'href="'.route('customer.pay', ['reference' => 'CHK-PAYNOW']).'"';
 
         foreach ($pages as $page) {
-            $this->get($page)->assertOk()->assertSee($link, false)->assertSee('Pay now');
+            $this->get($page)->assertOk()->assertSeeLivewire(PayNow::class)->assertSee('Pay now');
         }
 
         $this->travel(CancelUnpaidAction::MINUTES + 1)->minutes();

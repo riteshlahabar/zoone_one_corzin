@@ -78,6 +78,11 @@ final class OrderRepository implements OrderRepositoryContract
             ->first();
     }
 
+    public function ofCheckout(string $reference, int $customerId): Collection
+    {
+        return Order::query()->forCustomer($customerId)->where('checkout_reference', $reference)->orderBy('id')->get();
+    }
+
     public function historyQuery(int $customerId): Builder
     {
         return Order::query()

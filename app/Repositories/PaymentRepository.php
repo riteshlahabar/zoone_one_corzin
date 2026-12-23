@@ -12,6 +12,7 @@ use App\Repositories\Contracts\PaymentRepositoryContract;
 use App\StateMachine\TransitionTable;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 final class PaymentRepository implements PaymentRepositoryContract
 {
@@ -45,6 +46,16 @@ final class PaymentRepository implements PaymentRepositoryContract
         return $attempts->firstWhere('status', PaymentStatus::Paid)
             ?? $attempts->firstWhere('status', PaymentStatus::Refunded)
             ?? $attempts->first();
+    }
+
+    public function onlineAttemptsFor(array $orderIds, ?int $bookingId, ?int $tableBookingId): Collection
+    {
+        return Payment::query()->whereNotNull('gateway_order_id')
+            ->where(fn (Builder $any) => $any
+                ->whereIn('order_id', $orderIds)
+                ->when($bookingId !== null, fn (Builder $q) => $q->orWhere('booking_id', $bookingId))
+                ->when($tableBookingId !== null, fn (Builder $q) => $q->orWhere('table_booking_id', $tableBookingId)))
+            ->get()->toBase();
     }
 
     public function heldOnStoppedOrders(): array

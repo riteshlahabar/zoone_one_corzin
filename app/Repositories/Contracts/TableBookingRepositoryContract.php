@@ -28,7 +28,7 @@ interface TableBookingRepositoryContract
 
     public function findForCustomer(int $id, int $customerId): ?TableBooking;
 
-    /** The pay page's lookup: by booking number, only the customer's own. */
+    /** The online payment's lookup: by booking number, only the customer's own. */
     public function findByReferenceForCustomer(string $reference, int $customerId): ?TableBooking;
 
     /** Narrows to a TableBookingStatus as people read it, or to OPEN. Anything else is ignored. */

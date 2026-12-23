@@ -63,7 +63,8 @@ final class CustomerServiceProvider extends ServiceProvider
         // Cart and checkout
         'customer.cart.cart-page' => 'Modules\Customer\Cart\Livewire\CartPage',
         'customer.checkout.checkout-page' => 'Modules\Customer\Checkout\Livewire\CheckoutPage',
-        'customer.checkout.pay-page' => 'Modules\Customer\Checkout\Livewire\PayPage',
+        // Nested: the Pay now button on an unpaid order's or booking's own page.
+        'customer.payment.pay-now' => 'Modules\Customer\Payment\Livewire\PayNow',
         'customer.support.support-tickets' => 'Modules\Customer\Support\Livewire\SupportTickets',
 
         // Orders

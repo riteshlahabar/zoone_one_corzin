@@ -13,7 +13,7 @@ use App\Models\TableBooking;
 use App\Payment\Gateways\SimulatedGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Modules\Customer\Checkout\Livewire\PayPage;
+use Modules\Customer\Payment\Livewire\PayNow;
 use Modules\Customer\TableBooking\Livewire\BookTable;
 use Modules\Customer\TableBooking\Livewire\TableBookingPage;
 use Modules\Seller\TableBooking\Livewire\DiningTableForm;
@@ -70,16 +70,14 @@ final class TableBookingFoodScreensSmokeTest extends TestCase
             ->call('book')->assertHasNoErrors();
 
         $booking = TableBooking::query()->sole();
-        $form->assertRedirect(route('customer.pay', ['reference' => $booking->reference]));
-        $this->get(route('customer.pay', ['reference' => $booking->reference]))->assertOk()
-            ->assertSeeText(['Table booking '.$booking->reference, 'Table only – booking charge', '₹100.00']);
-        Livewire::test(TableBookingPage::class, ['id' => $booking->id])->assertSee(['Awaiting payment', 'Pay ₹100.00']);
+        $form->assertDispatched('zo-pay-open')->assertNoRedirect();
+        Livewire::test(TableBookingPage::class, ['id' => $booking->id])->assertSee(['Awaiting payment', 'Table only – booking charge', '₹100.00', 'Pay now']);
 
-        Livewire::test(PayPage::class, ['reference' => $booking->reference])->call('pay')->assertDispatched('zo-pay-open');
+        // Paid later, from the booking's own page.
+        $payNow = Livewire::test(PayNow::class, ['reference' => $booking->reference])->call('pay')->assertDispatched('zo-pay-open');
         $orderId = (string) Payment::query()->where('table_booking_id', $booking->id)->sole()->gateway_order_id;
         $paid = SimulatedGateway::paymentFor($orderId);
-        Livewire::test(PayPage::class, ['reference' => $booking->reference])
-            ->call('confirm', $orderId, $paid['payment_id'], $paid['signature'])
+        $payNow->call('confirmPayment', $orderId, $paid['payment_id'], $paid['signature'])
             ->assertRedirect(route('customer.table.show', ['id' => $booking->id]));
         $this->assertSame(TableBookingStatus::Requested, $booking->refresh()->status);
     }

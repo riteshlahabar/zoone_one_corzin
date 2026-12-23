@@ -45,7 +45,7 @@
 
     <button type="button" class="place" wire:click="placeOrder" wire:loading.attr="disabled"
         @disabled(! $checkout['ready'])>
-        <span wire:loading.remove wire:target="placeOrder">
+        <span wire:loading.remove wire:target="placeOrder, confirmPayment">
             @if ($payOnline)
                 Continue to payment &middot; {{ $checkout['payable']->format() }}
             @else
@@ -54,6 +54,7 @@
             @endif
         </span>
         <span wire:loading wire:target="placeOrder">Placing your order&hellip;</span>
+        <span wire:loading wire:target="confirmPayment">Confirming your payment&hellip;</span>
     </button>
 
     @unless ($checkout['ready'])

@@ -16,6 +16,7 @@
 #tableBooking .notice{grid-column:1/-1;margin:0;padding:12px 14px;border-radius:12px;background:var(--orange-soft);color:var(--navy);font-size:13px;line-height:1.6}
 #tableBooking .notice a,#tableBooking .facts a{color:var(--purple);font-weight:800}
 #tableBooking .done{margin:0 0 16px;padding:13px 15px;border-radius:12px;background:rgba(22,134,91,.09);color:var(--green);font-size:14px;font-weight:700}
+#tableBooking .done.bad{background:rgba(214,75,75,.10);color:var(--red)}
 #tableBooking .facts{margin:0;font-size:13px}
 #tableBooking .facts div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}
 #tableBooking .facts div:last-child{border:0}

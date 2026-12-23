@@ -18,7 +18,7 @@
         </ul>
         @if ($booking->status === TableBookingStatus::PendingPayment)
             <p class="notice" style="margin-top:14px">Not paid yet. Pay within 30 minutes of booking or it is cancelled.</p>
-            <div class="actions"><a class="btn primary" href="{{ route('customer.pay', ['reference' => $booking->reference]) }}" data-table-pay>Pay {{ $bill->total()->format() }}</a></div>
+            <div class="actions"><livewire:customer.payment.pay-now :reference="$booking->reference" :key="'pay-'.$booking->id" /></div>
         @else
             <p class="lead" style="margin:12px 0 0" data-table-paid>{{ $bill->forCustomer() }}@if ($bill->isPaid() && $canCancel) Cancelling refunds it in full.@endif</p>
         @endif

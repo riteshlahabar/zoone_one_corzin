@@ -23,7 +23,7 @@ final class ReviewPromptGate
 {
     /** Never interrupted: buying, paying, booking, signing in, and the screens that already ask or thank. */
     public const QUIET_ROUTES = [
-        'customer.cart', 'customer.checkout', 'customer.pay', 'customer.login', 'customer.login.*',
+        'customer.cart', 'customer.checkout', 'customer.login', 'customer.login.*',
         'customer.book', 'customer.book.*', 'customer.order.confirmation', 'customer.booking.confirmation',
         'customer.table.book', 'customer.account.reviews',
     ];

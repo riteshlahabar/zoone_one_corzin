@@ -1,8 +1,30 @@
 {{-- window.zoPay(options, onPaid, onClosed): Razorpay Checkout, or the
-     simulated gateway's stand-in dialog (answer 10). Included inside an
-     @script block; defines the function once per page. --}}
+     simulated gateway's stand-in dialog (answer 10). onClosed also runs when
+     the window could not be opened, and never after a payment. Included inside
+     an @script block; defines the function once per page. --}}
 if (! window.zoPay) {
     window.zoPay = (options, onPaid, onClosed) => {
+        let paid = false;
+        let closed = false;
+
+        const pay = (response) => {
+            if (paid) {
+                return;
+            }
+
+            paid = true;
+            onPaid(response);
+        };
+
+        const close = () => {
+            if (paid || closed) {
+                return;
+            }
+
+            closed = true;
+            onClosed && onClosed();
+        };
+
         if (options.simulated) {
             const box = document.createElement('div');
             box.setAttribute('data-zo-sim-pay', '');
@@ -18,15 +40,20 @@ if (! window.zoPay) {
             document.body.appendChild(box);
             box.querySelector('[data-zo-sim="pay"]').onclick = () => {
                 box.remove();
-                onPaid({ razorpay_order_id: options.order_id, razorpay_payment_id: options.simulated.payment_id, razorpay_signature: options.simulated.signature });
+                pay({ razorpay_order_id: options.order_id, razorpay_payment_id: options.simulated.payment_id, razorpay_signature: options.simulated.signature });
             };
-            box.querySelector('[data-zo-sim="fail"]').onclick = () => { box.remove(); onClosed && onClosed(); };
+            box.querySelector('[data-zo-sim="fail"]').onclick = () => { box.remove(); close(); };
             return;
         }
 
         const start = () => {
-            const rzp = new window.Razorpay({ ...options, handler: onPaid, modal: { ondismiss: () => onClosed && onClosed() } });
-            rzp.open();
+            try {
+                const rzp = new window.Razorpay({ ...options, handler: pay, modal: { ondismiss: close } });
+                rzp.open();
+            } catch (e) {
+                console.error(e);
+                close();
+            }
         };
 
         if (window.Razorpay) {
@@ -36,6 +63,7 @@ if (! window.zoPay) {
         const tag = document.createElement('script');
         tag.src = 'https://checkout.razorpay.com/v1/checkout.js';
         tag.onload = start;
+        tag.onerror = () => { tag.remove(); close(); };
         document.head.appendChild(tag);
     };
 }

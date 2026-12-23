@@ -19,6 +19,9 @@ interface BookingRepositoryContract
 {
     public function findForCustomer(int $bookingId, int $customerId): ?Booking;
 
+    /** The online payment's lookup: by booking number, only the customer's own. */
+    public function findByReferenceForCustomer(string $reference, int $customerId): ?Booking;
+
     public function findForSeller(int $bookingId, int $sellerId): ?Booking;
 
     /**

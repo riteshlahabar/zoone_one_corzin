@@ -47,6 +47,14 @@ interface OrderRepositoryContract
     public function findForCustomer(int $id, int $customerId): ?Order;
 
     /**
+     * The store orders placed in one checkout, which share one online payment.
+     * Only this customer's own.
+     *
+     * @return Collection<int, Order>
+     */
+    public function ofCheckout(string $reference, int $customerId): Collection;
+
+    /**
      * One customer's order history, newest first. Includes the orders still
      * waiting on payment: an abandoned checkout is a row the customer has to
      * be able to see and cancel.
