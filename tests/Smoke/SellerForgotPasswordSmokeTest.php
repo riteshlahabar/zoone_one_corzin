@@ -13,7 +13,6 @@ use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Modules\Seller\Auth\Livewire\ForgotPassword;
-use Modules\Seller\Auth\Livewire\Login;
 use Tests\Smoke\Concerns\ResetsASellerPassword;
 use Tests\TestCase;
 
@@ -25,12 +24,8 @@ final class SellerForgotPasswordSmokeTest extends TestCase
 {
     use RefreshDatabase, ResetsASellerPassword;
 
-    public function test_the_login_page_links_to_the_screen_and_it_is_guest_only(): void
+    public function test_the_screen_is_guest_only(): void
     {
-        $this->get(route('seller.login', ['via' => 'email']))->assertOk()
-            ->assertSee('href="'.url('/seller/forgot-password').'"', false)
-            ->assertDontSee('Password recovery is not available online');
-
         $this->get(route('seller.password.forgot'))->assertOk()
             ->assertSee('Reset your password')
             ->assertSee('assets/seller-auth/partner.css', false);
@@ -38,7 +33,7 @@ final class SellerForgotPasswordSmokeTest extends TestCase
         $this->actingAs($this->seller)->get(route('seller.password.forgot'))->assertRedirect();
     }
 
-    public function test_a_seller_resets_the_password_and_signs_in_with_it(): void
+    public function test_a_seller_resets_the_password_and_is_sent_to_the_login(): void
     {
         $this->seller->forceFill(['remember_token' => 'old-token'])->save();
 
@@ -49,16 +44,11 @@ final class SellerForgotPasswordSmokeTest extends TestCase
             ->assertRedirect(route('seller.login', ['via' => 'email']));
 
         $this->assertGuest();
-        $this->get(route('seller.login', ['via' => 'email']))->assertSee('Your password has been changed.')->assertSee('id="loginPassword"', false);
+        $this->get(route('seller.login', ['via' => 'email']))->assertSee('Your password has been changed.');
 
         $this->seller->refresh();
         $this->assertTrue(Hash::check('new-password', $this->seller->password));
         $this->assertNotSame('old-token', $this->seller->remember_token);
-
-        $login = Livewire::test(Login::class)->set('login', self::EMAIL);
-        $login->set('password', 'old-password')->call('submit')->assertHasErrors('login');
-        $login->set('password', 'new-password')->call('submit')->assertRedirect(route('seller.dashboard'));
-        $this->assertAuthenticatedAs($this->seller);
     }
 
     public function test_a_reset_ends_this_sellers_sessions_only(): void

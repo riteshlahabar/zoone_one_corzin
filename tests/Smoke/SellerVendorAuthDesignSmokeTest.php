@@ -5,19 +5,14 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Models\SellerAccount;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\RateLimiter;
-use Livewire\Livewire;
-use Modules\Seller\Auth\Livewire\Login;
 use Tests\Smoke\Concerns\OpensAStore;
 use Tests\TestCase;
 
 /**
  * The client's vendor login & registration design: both screens share the
- * partner shell, login takes email and password (the WhatsApp code side is in
- * SellerMobileSignInSmokeTest), and registration verifies a code before it
- * writes anything.
+ * partner shell, and registration verifies a code before it writes anything.
+ * Signing in is in SellerMobileSignInSmokeTest and SellerEmailSignInSmokeTest.
  */
 final class SellerVendorAuthDesignSmokeTest extends TestCase
 {
@@ -28,7 +23,6 @@ final class SellerVendorAuthDesignSmokeTest extends TestCase
         parent::setUp();
 
         $this->seedAVerticalAndAPincode();
-        RateLimiter::clear('seller-login:anil@example.com|127.0.0.1');
     }
 
     public function test_both_screens_use_the_partner_design_with_linked_tabs(): void
@@ -83,53 +77,5 @@ final class SellerVendorAuthDesignSmokeTest extends TestCase
         $this->fillTheForm(['phone' => '9876500000', 'email' => 'other@example.com'])
             ->call('submit')
             ->assertHasErrors(['phone' => 'unique']);
-    }
-
-    public function test_a_vendor_signs_in_with_email_and_password(): void
-    {
-        $this->register(['email' => 'anil@example.com', 'phone' => '9876543210']);
-        auth()->logout();
-
-        foreach (['Anil@Example.com', ' anil@example.com '] as $login) {
-            Livewire::test(Login::class)
-                ->set('login', $login)
-                ->set('password', 'opensesame')
-                ->call('submit')
-                ->assertHasNoErrors()
-                ->assertRedirect(route('seller.dashboard'));
-
-            auth()->logout();
-        }
-    }
-
-    public function test_a_bad_identifier_or_password_is_refused_on_the_login_field(): void
-    {
-        $this->register(['email' => 'anil@example.com']);
-        auth()->logout();
-
-        Livewire::test(Login::class)->set('login', 'not-an-id')->set('password', 'x')->call('submit')
-            ->assertHasErrors('login')
-            ->assertSee('That does not look like a valid email address.');
-
-        Livewire::test(Login::class)->set('login', 'anil@example.com')->set('password', 'wrong-pass')->call('submit')
-            ->assertHasErrors('login')
-            ->assertSee('Those credentials do not match our records.')
-            ->assertDispatched('crud-focus-invalid', field: 'login');
-
-        Livewire::test(Login::class)->call('submit')
-            ->assertHasErrors(['login' => 'required', 'password' => 'required']);
-    }
-
-    public function test_a_customer_cannot_open_the_vendor_panel(): void
-    {
-        User::query()->create([
-            'name' => 'Customer', 'email' => 'cust@example.com', 'phone' => '9811111111',
-            'password' => 'opensesame', 'role' => 'customer', 'is_active' => true,
-        ]);
-
-        Livewire::test(Login::class)->set('login', 'cust@example.com')->set('password', 'opensesame')->call('submit')
-            ->assertHasErrors('login');
-
-        $this->assertGuest();
     }
 }
