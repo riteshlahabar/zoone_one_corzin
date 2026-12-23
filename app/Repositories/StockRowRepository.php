@@ -9,6 +9,7 @@ use App\Enums\ProductType;
 use App\Models\Item;
 use App\Repositories\Contracts\StockRowRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 final class StockRowRepository implements StockRowRepositoryContract
 {
@@ -22,35 +23,27 @@ final class StockRowRepository implements StockRowRepositoryContract
             ->first();
     }
 
-    public function idBySku(string $sku, int $sellerId): ?int
+    public function withSku(string $sku, int $sellerId): Collection
     {
-        $sku = mb_strtolower(trim($sku));
-
-        if ($sku === '') {
-            return null;
-        }
-
-        $id = Item::query()
+        return Item::query()
             ->forSeller($sellerId)
             // Case-insensitive on every database, as ItemRepository::skuTaken() reads it.
-            ->whereRaw('LOWER(sku) = ?', [$sku])
-            ->value('id');
+            ->whereRaw('LOWER(sku) = ?', [mb_strtolower(trim($sku))])
+            ->get();
+    }
 
-        return $id === null ? null : (int) $id;
+    public function withoutSku(string $name, int $sellerId): Collection
+    {
+        return $this->stockRows($sellerId)->whereNull('sku')->where('name', trim($name))->get();
     }
 
     public function ofProducts(int $sellerId, Builder $products): Builder
     {
         $productIds = (clone $products)->reorder()->select('items.id');
 
-        return Item::query()
-            ->withCount('variants')
-            ->forSeller($sellerId)
-            ->where('kind', ItemKind::Product->value)
+        return $this->stockRows($sellerId)
             ->where(fn (Builder $q) => $q
-                ->where(fn (Builder $own) => $own
-                    ->whereIn('id', $productIds)
-                    ->where('product_type', '!=', ProductType::Variable->value))
+                ->whereIn('id', $productIds)
                 ->orWhereIn('parent_item_id', clone $productIds))
             // A variation carries its product's name, so this keeps a product's rows together.
             ->orderBy('name')
@@ -59,5 +52,20 @@ final class StockRowRepository implements StockRowRepositoryContract
             ->orderByRaw('case when parent_item_id is null then 0 else 1 end')
             ->orderBy('selling_price')
             ->orderBy('id');
+    }
+
+    /**
+     * Every row of the store that carries a stock count of its own.
+     *
+     * @return Builder<Item>
+     */
+    private function stockRows(int $sellerId): Builder
+    {
+        return Item::query()
+            ->withCount('variants')
+            ->forSeller($sellerId)
+            ->where('kind', ItemKind::Product->value)
+            // A variation's own type is Simple; only a Variable product's row is left out.
+            ->where('product_type', '!=', ProductType::Variable->value);
     }
 }

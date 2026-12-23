@@ -92,7 +92,9 @@ final class StockBoard extends OwnCatalogTable
             ->exportAs($words->countsStock ? 'my-stock' : 'my-prices');
 
         return $words->countsStock
-            ? $config->toolbar('seller-catalog::stock-toolbar')->importable(['sku', 'new_qty'])->importLabel('Upload stock')
+            ? $config->toolbar('seller-catalog::stock-toolbar')->importLabel('Upload stock')
+                // Item and Variant/Portion match a row that has no SKU.
+                ->importable(['sku', 'new_qty'], ['item', 'variant_portion'])
             : $config;
     }
 

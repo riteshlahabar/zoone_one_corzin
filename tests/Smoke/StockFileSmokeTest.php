@@ -129,6 +129,68 @@ final class StockFileSmokeTest extends TestCase
         ], array_column(array_slice($rows, 1), 6));
     }
 
+    public function test_a_downloaded_file_comes_back_in_every_format_with_and_without_skus(): void
+    {
+        // A SKU is optional, and a CSV gets an apostrophe before one that starts like a formula.
+        $this->rice->update(['sku' => '-RICE']);
+        [$red, $blue] = $this->shirt->variants()->get()->all();
+        $red->update(['sku' => null]);
+        $tea = $this->makePublishedItem('@home tea');
+        $tea->update(['stock_qty' => 1]);
+
+        foreach (['csv' => 20, 'xlsx' => 30, 'xls' => 40] as $format => $first) {
+            $path = $this->saved(Livewire::actingAs($this->owner)->test(StockBoard::class)->call('downloadStock', $format), $format);
+            $book = IOFactory::load($path);
+            // Rows 2 to 5: tea, red, blue, rice. Typed as a person does: a number, not text.
+            foreach (range(2, 5) as $line) {
+                $book->getActiveSheet()->setCellValue("E{$line}", $first + $line);
+            }
+            IOFactory::createWriter($book, ucfirst($format))->save($path);
+            $board = $this->upload("stock.{$format}", (string) file_get_contents($path));
+            @unlink($path);
+
+            $this->assertSame('4 updated, 0 not updated.', $board->get('notice')['text'] ?? null, $format);
+            $this->assertSame(
+                [$first + 2, $first + 3, $first + 4, $first + 5],
+                array_map(fn (Item $row): ?int => $row->refresh()->stock_qty, [$tea, $red, $blue, $this->rice]),
+                $format,
+            );
+        }
+    }
+
+    public function test_a_row_that_does_not_name_exactly_one_item_is_refused(): void
+    {
+        $rival = $this->makeRivalItem($this->makeRivalStore('stock-file'));
+        $rival->update(['stock_qty' => 4]);
+        $teas = [$this->makePublishedItem('Loose tea'), $this->makePublishedItem('Green tea')];
+        $teas[1]->update(['name' => 'Loose tea']);
+        $honey = $this->makePublishedItem('Honey');
+        // Two rows saved before a SKU had to be unique in its store.
+        $this->rice->update(['sku' => 'SH-RED']);
+
+        $board = $this->upload('stock.csv', "SKU,Item,Variant/Portion,Current qty,New qty\n"
+            ."SH-RED,Rice,,10,99\n"
+            .",Loose tea,,,99\n"
+            .",Rival pack,,4,99\n"
+            .",Cotton shirt,Blue,3,99\n"
+            .",Honey,,,7\n"
+            .",Honey,,,99\n"
+            .",,,,99\n");
+
+        $this->assertSame('1 updated, 6 not updated.', $board->get('importSummary'));
+        $this->assertSame([
+            'More than one of your items has this SKU. Change its quantity on the Stock & price board.',
+            'More than one of your items has this name and no SKU. Change its quantity on the Stock & price board.',
+            'No item without a SKU in your catalog has this name and variant.',
+            'No item without a SKU in your catalog has this name and variant.',
+            'An earlier row of this file already changed this item.',
+            'This row has no SKU and no item name, so it cannot be matched.',
+        ], array_column($board->get('importErrors'), 'message'));
+        $this->assertSame([7, 10, 4], [$honey->refresh()->stock_qty, $this->rice->refresh()->stock_qty, $rival->refresh()->stock_qty]);
+        $this->assertSame([2, 3], $this->shirt->variants()->pluck('stock_qty')->all());
+        $this->assertSame([null, null], [$teas[0]->refresh()->stock_qty, $teas[1]->refresh()->stock_qty]);
+    }
+
     public function test_the_upload_checks_the_file_like_every_import(): void
     {
         $board = Livewire::actingAs($this->owner)->test(StockBoard::class)->call('openImport')
@@ -151,18 +213,26 @@ final class StockFileSmokeTest extends TestCase
     /** @return list<list<string>> */
     private function sheetRows(Testable $screen, string $format): array
     {
-        $download = $screen->effects['download'] ?? null;
-        $this->assertNotNull($download, 'Nothing was downloaded.');
-        $this->assertStringEndsWith('.'.$format, $download['name']);
-
-        $path = tempnam(sys_get_temp_dir(), 'stock').'.'.$format;
-        file_put_contents($path, base64_decode($download['content'], true));
+        $path = $this->saved($screen, $format);
         $book = IOFactory::load($path);
         $rows = array_map(fn (array $row): array => array_map(fn ($v): string => (string) $v, $row), $book->getActiveSheet()->toArray(null, false, false));
         $book->disconnectWorksheets();
         @unlink($path);
 
         return $rows;
+    }
+
+    /** The screen's download as a file on disk. */
+    private function saved(Testable $screen, string $format): string
+    {
+        $download = $screen->effects['download'] ?? null;
+        $this->assertNotNull($download, 'Nothing was downloaded.');
+        $this->assertStringEndsWith('.'.$format, $download['name']);
+
+        $path = tempnam(sys_get_temp_dir(), 'stock').'.'.$format;
+        file_put_contents($path, base64_decode($download['content'], true));
+
+        return $path;
     }
 
     /** @param  array<string, int>  $stock  label => quantity, one variation each */
