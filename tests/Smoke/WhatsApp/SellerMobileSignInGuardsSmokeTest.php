@@ -185,8 +185,8 @@ final class SellerMobileSignInGuardsSmokeTest extends TestCase
         $this->signInByCode($staff->user->phone);
         $this->get(route('seller.dashboard'))->assertRedirect(route('seller.login'));
         $this->assertGuest();
-        // The refusal shows on the Mobile side, where the page opens.
-        $this->get(route('seller.login'))->assertSee('That account cannot use the seller panel.');
+        // The refusal shows on the Mobile side, where the page opens (the snapshot alone does not count).
+        $this->get(route('seller.login'))->assertSee('role="alert">That account cannot use the seller panel.</div>', false);
     }
 
     public function test_a_staff_user_who_signed_in_by_code_can_still_be_deleted(): void
