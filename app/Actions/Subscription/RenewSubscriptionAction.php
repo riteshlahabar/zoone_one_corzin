@@ -57,6 +57,8 @@ final class RenewSubscriptionAction
         SellerSubscription::query()
             ->where('status', SubscriptionStatus::Active->value)
             ->where('auto_renew', true)
+            // A real mandate (sub_…) is charged by Razorpay, so it is never renewed here.
+            ->where(fn ($q) => $q->whereNull('gateway_subscription_id')->orWhere('gateway_subscription_id', 'not like', 'sub_%'))
             ->where('ends_at', '<=', now()->addDay())
             ->where('ends_at', '>', now()->subDays(30))
             ->each(function (SellerSubscription $s) use (&$count): void {

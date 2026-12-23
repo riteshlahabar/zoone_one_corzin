@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+$useRazorpay = env('USE_RAZORPAY');
+
 return [
 
     /*
@@ -18,16 +20,25 @@ return [
     | to end with signed callbacks and no money moving. "razorpay" once the
     | keys are set. "offline" turns online payment off (COD and manual only).
     |
+    | USE_RAZORPAY is the simple switch and wins when it is set: true is
+    | razorpay, false is simulated. Left out or empty, PAYMENT_DRIVER decides.
+    | A value that is neither (a typing mistake) is razorpay: only a clear
+    | "false" may let customers order without paying.
+    |
     */
 
-    'driver' => env('PAYMENT_DRIVER', 'offline'),
+    'driver' => match (true) {
+        $useRazorpay === null, is_string($useRazorpay) && trim($useRazorpay) === '' => env('PAYMENT_DRIVER', 'offline'),
+        filter_var($useRazorpay, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === false => 'simulated',
+        default => 'razorpay',
+    },
 
     /*
     |---------------------------------------------------------------------------
     | Razorpay
     |---------------------------------------------------------------------------
     |
-    | Used when PAYMENT_DRIVER=razorpay and both keys are set. Keys live in
+    | Used when the driver above is razorpay and both keys are set. Keys live in
     | .env only — never in the database, never in a screen. key_id is public
     | (Razorpay Checkout needs it in the browser); key_secret and
     | webhook_secret never leave the server.
