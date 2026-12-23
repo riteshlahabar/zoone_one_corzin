@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
  * Public by necessity, so nothing in the body is believed until the
  * X-Razorpay-Signature header — an HMAC of the raw body with the webhook
  * secret — verifies. With no secret configured every call is refused.
- * Only subscription payments are acted on today; anything else is
+ * Subscriptions, checkouts, bookings and table bookings are acted on; the rest is
  * acknowledged and ignored so Razorpay stops retrying it.
  */
 final class RazorpayWebhookController
@@ -50,8 +50,8 @@ final class RazorpayWebhookController
             return response('Ignored.', 200);
         }
 
-        // Requirement 7.3: a customer checkout or a booking paid online.
-        if (in_array(data_get($payment, 'notes.kind'), ['checkout', 'booking'], true)) {
+        // Requirement 7.3: a customer checkout, a booking or a table booking paid online.
+        if (in_array(data_get($payment, 'notes.kind'), ['checkout', 'booking', 'table_booking'], true)) {
             app(ConfirmCheckoutPaymentAction::class)->fromGateway(
                 (string) data_get($payment, 'order_id', ''),
                 (string) data_get($payment, 'id', ''),
