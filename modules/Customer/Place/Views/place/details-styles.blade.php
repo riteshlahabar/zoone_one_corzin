@@ -2,9 +2,8 @@
 @push('styles')
     <style>
         #placeDetails{padding-bottom:48px}
-        #placeDetails .gallery{padding:0;display:grid;grid-template-columns:2fr 1fr;grid-template-rows:170px 170px;gap:12px;margin-bottom:24px}
-        #placeDetails .gallery img{width:100%;height:100%;object-fit:cover;border-radius:var(--radius-md);background:var(--bg)}
-        #placeDetails .gallery .main-img{grid-row:1/3}
+        #placeDetails .gallery{height:352px;padding:0;margin-bottom:24px}
+        #placeDetails .gallery img{display:block;width:100%;height:100%;object-fit:cover;border-radius:var(--radius-md);background:var(--bg)}
         #placeDetails .detail-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:26px;align-items:start}
         #placeDetails .listed{display:inline-block;padding:6px 10px;border-radius:8px;background:rgba(22,134,91,.08);color:var(--green);font-size:10px;font-weight:800;letter-spacing:.4px}
         #placeDetails h1{font-family:var(--font-display);font-size:clamp(28px,3.4vw,40px);letter-spacing:-1.4px;color:var(--navy);margin:10px 0 4px}
@@ -58,9 +57,7 @@
             #placeDetails .related-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
         }
         @media(max-width:600px){
-            #placeDetails .gallery{grid-template-columns:1fr;grid-template-rows:220px}
-            #placeDetails .gallery img:not(.main-img){display:none}
-            #placeDetails .gallery .main-img{grid-row:auto}
+            #placeDetails .gallery{height:220px}
             #placeDetails .related-grid{grid-template-columns:1fr}
         }
     </style>
