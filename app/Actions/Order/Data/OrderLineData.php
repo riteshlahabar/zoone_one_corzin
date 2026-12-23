@@ -6,6 +6,7 @@ namespace App\Actions\Order\Data;
 
 use App\Models\CommissionSlab;
 use App\Models\Item;
+use App\Pricing\CommissionCharge;
 use App\Support\GstSplit;
 use App\Support\Money;
 use InvalidArgumentException;
@@ -18,7 +19,9 @@ use InvalidArgumentException;
  * was handed in and is copied onto the row beside the amount it produced.
  *
  * The slab's flat fee is charged per line, as CommissionSlab::commissionOn()
- * defines it.
+ * defines it. The amount itself comes from CommissionCharge, the one
+ * commission rule (requirements 8.1–8.3: on the discounted price without GST
+ * and without delivery, never more than the line).
  */
 final readonly class OrderLineData
 {
@@ -63,7 +66,7 @@ final readonly class OrderLineData
             commissionSlabId: $this->commissionSlabId,
             commissionRateBps: $this->commissionRateBps,
             commissionFlatFee: $this->commissionFlatFee,
-            commission: self::cap($slab->commissionOn(self::exGst($net, $this->gstRateBps)), $net),
+            commission: CommissionCharge::on($slab, $net, $this->gstRateBps),
             gstRateBps: $this->gstRateBps,
             hsnCode: $this->hsnCode,
             discountPaise: $discountPaise,
@@ -71,15 +74,6 @@ final readonly class OrderLineData
     }
 
     /** What the customer pays for this line: line total less its discount share. */
-    /**
-     * Requirements 8.1–8.3: commission is taken on the discounted item price
-     * without GST (prices are GST-inclusive) and without delivery.
-     */
-    private static function exGst(Money $inclusive, int $gstRateBps): Money
-    {
-        return Money::fromPaise(GstSplit::ofInclusive($inclusive->toPaise(), $gstRateBps)->taxablePaise);
-    }
-
     public function net(): Money
     {
         return $this->lineTotal->subtract(Money::fromPaise($this->discountPaise));
@@ -104,7 +98,7 @@ final readonly class OrderLineData
             commissionSlabId: $slab->exists ? (int) $slab->id : null,
             commissionRateBps: (int) $slab->rate_bps,
             commissionFlatFee: $slab->flatFee(),
-            commission: self::cap($slab->commissionOn(self::exGst($lineTotal, $gstRateBps)), $lineTotal),
+            commission: CommissionCharge::on($slab, $lineTotal, $gstRateBps),
             gstRateBps: $gstRateBps,
             hsnCode: $item->hsnCode(),
         );
@@ -146,15 +140,5 @@ final readonly class OrderLineData
             'discount_paise' => $this->discountPaise,
             ...$this->gst()->toAttributes(),
         ];
-    }
-
-    /**
-     * A flat fee cannot exceed the line it is charged on. Without this a small
-     * line with a large flat fee produces a negative payout, which the unsigned
-     * money columns cannot even hold.
-     */
-    private static function cap(Money $commission, Money $lineTotal): Money
-    {
-        return $commission->greaterThan($lineTotal) ? $lineTotal : $commission;
     }
 }

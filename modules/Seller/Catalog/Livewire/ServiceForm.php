@@ -28,6 +28,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\LoadsOwnCatalogItem;
 use Modules\Seller\Catalog\Livewire\Concerns\PicksSubcategory;
 use Modules\Seller\Catalog\Livewire\Concerns\ReturnsToList;
+use Modules\Seller\Catalog\Livewire\Concerns\ShowsWhatYouReceive;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesServiceForm;
 use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\Concerns\UsesStoreWords;
@@ -44,7 +45,7 @@ use Modules\Seller\Shell\Concerns\UsesStoreWords;
 final class ServiceForm extends ResourceForm
 {
     use HandlesItemAttributes, HandlesItemPhotos;
-    use LoadsOwnCatalogItem, PicksSubcategory, ReturnsToList, SavesPicturesWithRecord, StaysOnItsStore, UsesStoreWords, ValidatesServiceForm;
+    use LoadsOwnCatalogItem, PicksSubcategory, ReturnsToList, SavesPicturesWithRecord, ShowsWhatYouReceive, StaysOnItsStore, UsesStoreWords, ValidatesServiceForm;
 
     #[Locked]
     public ?int $itemId = null;
@@ -207,6 +208,14 @@ final class ServiceForm extends ResourceForm
     protected function listRoute(): string
     {
         return 'seller.service.index';
+    }
+
+    /** The service as typed. The form has no GST box: a saved service keeps its own rate. */
+    protected function receiveItem(): Item
+    {
+        $gstRateId = $this->itemId === null ? null : $this->ownService($this->itemId)?->gst_rate_id;
+
+        return $this->receiveItemAsTyped($gstRateId === null ? null : (int) $gstRateId);
     }
 
     /** @return array<string, mixed> */

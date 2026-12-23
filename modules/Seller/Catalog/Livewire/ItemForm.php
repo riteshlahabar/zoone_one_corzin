@@ -27,6 +27,7 @@ use Modules\Seller\Catalog\Livewire\Concerns\PicksSubcategory;
 use Modules\Seller\Catalog\Livewire\Concerns\ReturnsToList;
 use Modules\Seller\Catalog\Livewire\Concerns\SavesOwnProduct;
 use Modules\Seller\Catalog\Livewire\Concerns\ShowsWaitingChange;
+use Modules\Seller\Catalog\Livewire\Concerns\ShowsWhatYouReceive;
 use Modules\Seller\Catalog\Livewire\Concerns\ValidatesItemForm;
 use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\Concerns\UsesStoreWords;
@@ -53,7 +54,7 @@ final class ItemForm extends ResourceForm
         uploadLimits as private itemPhotoLimits;
     }
     use LoadsOwnCatalogItem, PicksSellingUnit, PicksSubcategory, ReturnsToList, SavesOwnProduct, SavesPicturesWithRecord;
-    use ShowsWaitingChange, StaysOnItsStore, UsesStoreWords, ValidatesItemForm;
+    use ShowsWaitingChange, ShowsWhatYouReceive, StaysOnItsStore, UsesStoreWords, ValidatesItemForm;
 
     #[Locked]
     public ?int $itemId = null;
@@ -151,6 +152,12 @@ final class ItemForm extends ResourceForm
     protected function listRoute(): string
     {
         return 'seller.item.index';
+    }
+
+    /** The price is for the item as typed: its subcategory and GST rate decide the commission. */
+    protected function receiveItem(): Item
+    {
+        return $this->receiveItemAsTyped((int) ($this->form['gst_rate_id'] ?? 0) ?: null);
     }
 
     protected function variableForm(): bool
