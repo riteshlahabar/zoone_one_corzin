@@ -234,7 +234,7 @@ abstract class DataTable extends Component
             return;
         }
 
-        [$relation, $related] = explode('.', $target, 2);
+        [$relation, $related] = $this->splitAtLastDot($target);
 
         $query->orWhereHas($relation, fn (Builder $q) => $q->where($related, 'like', LikePattern::contains($term)));
     }
@@ -268,8 +268,20 @@ abstract class DataTable extends Component
             return;
         }
 
-        [$relation, $related] = explode('.', $target, 2);
+        [$relation, $related] = $this->splitAtLastDot($target);
 
         $query->whereHas($relation, fn (Builder $q) => $q->where($related, $value));
+    }
+
+    /**
+     * "account.owner.name" is the column "name" on the nested relation "account.owner".
+     *
+     * @return array{string, string}
+     */
+    private function splitAtLastDot(string $target): array
+    {
+        $dot = (int) strrpos($target, '.');
+
+        return [substr($target, 0, $dot), substr($target, $dot + 1)];
     }
 }
