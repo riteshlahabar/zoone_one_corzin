@@ -18,9 +18,10 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Requirements 9.3, 9.7–9.8: settlements run weekly, store by store, for
- * everything delivered or completed up to last Sunday that is not settled yet
- * (and is past its return window). A store whose settlement would be under
- * ₹500 is skipped; its orders wait for a later week.
+ * everything paid online and delivered or completed up to last Sunday that is
+ * not settled yet (and is past its return window). A store whose settlement
+ * would be under ₹500 is skipped, also when its wallet has less than that
+ * left to pay out; its orders wait for a later week.
  */
 final class RunWeeklySettlementsAction
 {
@@ -46,10 +47,7 @@ final class RunWeeklySettlementsAction
 
             $period = SettlementPeriod::between($start->format('Y-m-d'), $end->format('Y-m-d'));
 
-            $net = $this->sales->in((int) $store->id, $period)
-                ->sum(fn (Order|Booking $sale): int => PayoutLine::attributesFrom($sale)['net_paise']);
-
-            if ($net < self::MINIMUM_PAISE) {
+            if ($this->sales->draft((int) $store->id, $period)->payable()->toPaise() < self::MINIMUM_PAISE) {
                 $result['skipped']++;
 
                 return;
@@ -69,9 +67,9 @@ final class RunWeeklySettlementsAction
     private function earliestUnsettled(int $storeId): ?CarbonImmutable
     {
         $order = Order::query()->where('seller_id', $storeId)->where('status', OrderStatus::Delivered->value)
-            ->whereDoesntHave('payoutLine')->min('delivered_at');
+            ->creditedToWallet()->whereDoesntHave('payoutLine')->min('delivered_at');
         $booking = Booking::query()->where('seller_id', $storeId)->where('status', BookingStatus::Completed->value)
-            ->whereNotIn('id', PayoutLine::query()->whereNotNull('booking_id')->select('booking_id'))->min('completed_at');
+            ->creditedToWallet()->whereNotIn('id', PayoutLine::query()->whereNotNull('booking_id')->select('booking_id'))->min('completed_at');
 
         $dates = array_filter([$order, $booking]);
 

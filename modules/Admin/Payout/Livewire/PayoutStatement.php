@@ -85,6 +85,7 @@ class PayoutStatement extends DataTable
 
         return view('admin::payout.statement', [
             'payout' => $payout,
+            'transferBlocked' => $this->transferBlocked($payout),
             'config' => $config,
             'rows' => $this->rows($config),
         ])->layoutData([

@@ -97,8 +97,9 @@ interface OrderRepositoryContract
     ): EarningsTotals;
 
     /**
-     * This store's delivered orders inside one window that no settlement has
-     * claimed yet — the rows BuildSettlementAction turns into payout lines.
+     * This store's delivered orders inside one window, paid online, that no
+     * settlement has claimed yet — the rows BuildSettlementAction turns into
+     * payout lines. A COD order is never one: the store holds that cash.
      *
      * $from and $to are instants, already in UTC: SettlementPeriod owns the
      * calendar, for the same reason earningsTotals() does not.

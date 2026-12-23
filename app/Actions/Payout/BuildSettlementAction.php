@@ -4,26 +4,28 @@ declare(strict_types=1);
 
 namespace App\Actions\Payout;
 
+use App\Actions\Payout\Data\SettlementDraft;
 use App\Actions\Payout\Data\SettlementPeriod;
 use App\Exceptions\PayoutBlockedException;
-use App\Models\Booking;
-use App\Models\Order;
 use App\Models\Payout;
-use App\Models\PayoutLine;
 use App\Models\Seller;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Turn one store's unsettled delivered orders and completed bookings into one settlement.
+ * Turn one store's unsettled online sales into one settlement.
  *
- * It computes nothing. Every figure is the snapshot the order already carries,
- * less any refunded product, so a settlement can never disagree with the
- * store's earnings statement or with the commission that was actually charged.
+ * Every line is the snapshot the order or booking already carries, less any
+ * refunded product. net_paise is what the store is paid: the lines' total, or
+ * less when its wallet no longer has it all (withdrawn, or used for commission
+ * it owes). Payout::reduction() is the difference.
  *
  * An order reaches a settlement once: payout_lines.order_id is unique, and the
  * query excludes anything already lined. Both, deliberately — the query keeps
  * the run correct and the constraint keeps a concurrent run from paying twice.
+ *
+ * The store row is locked first, as RequestWithdrawalAction does, so a
+ * settlement and a withdrawal cannot both spend the same balance.
  */
 final class BuildSettlementAction
 {
@@ -32,36 +34,41 @@ final class BuildSettlementAction
     /** @throws PayoutBlockedException */
     public function handle(Seller $seller, SettlementPeriod $period): Payout
     {
-        $lines = $this->sales->in((int) $seller->id, $period)
-            ->map(fn (Order|Booking $sale): array => PayoutLine::attributesFrom($sale))
-            ->all();
+        return DB::transaction(function () use ($seller, $period): Payout {
+            Seller::query()->whereKey($seller->id)->lockForUpdate()->first();
 
-        if ($lines === []) {
-            throw PayoutBlockedException::nothingToSettle((string) $seller->store_name);
-        }
+            $draft = $this->sales->draft((int) $seller->id, $period);
 
-        try {
-            return DB::transaction(fn (): Payout => $this->write($seller, $period, $lines));
-        } catch (QueryException) {
-            // The unique keys are the real guard against a double run; this
-            // turns either of them into the message an admin can act on.
-            throw PayoutBlockedException::alreadyBuilt((string) $seller->store_name);
-        }
+            if ($draft->isEmpty()) {
+                throw PayoutBlockedException::nothingToSettle((string) $seller->store_name);
+            }
+
+            if ($draft->payable()->isZero()) {
+                throw PayoutBlockedException::nothingAvailable((string) $seller->store_name);
+            }
+
+            try {
+                return $this->write($seller, $period, $draft);
+            } catch (QueryException) {
+                // The unique keys are the real guard against a double run; this
+                // turns either of them into the message an admin can act on.
+                throw PayoutBlockedException::alreadyBuilt((string) $seller->store_name);
+            }
+        });
     }
 
-    /** @param  list<array<string, int>>  $lines */
-    private function write(Seller $seller, SettlementPeriod $period, array $lines): Payout
+    private function write(Seller $seller, SettlementPeriod $period, SettlementDraft $draft): Payout
     {
         $payout = Payout::query()->create([
             'seller_id' => $seller->id,
             ...$period->toAttributes(),
-            'orders_count' => count($lines),
-            'gross_paise' => array_sum(array_column($lines, 'gross_paise')),
-            'commission_paise' => array_sum(array_column($lines, 'commission_paise')),
-            'net_paise' => array_sum(array_column($lines, 'net_paise')),
+            'orders_count' => count($draft->lines),
+            'gross_paise' => $draft->total('gross_paise'),
+            'commission_paise' => $draft->total('commission_paise'),
+            'net_paise' => $draft->payable()->toPaise(),
         ]);
 
-        foreach ($lines as $line) {
+        foreach ($draft->lines as $line) {
             $payout->lines()->create($line);
         }
 

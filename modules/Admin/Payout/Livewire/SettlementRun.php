@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Admin\Payout\Livewire;
 
 use App\Actions\Payout\BuildSettlementAction;
+use App\Actions\Payout\Data\SettlementDraft;
 use App\Actions\Payout\Data\SettlementPeriod;
 use App\Actions\Payout\UnsettledSales;
 use App\Exceptions\PayoutBlockedException;
@@ -13,12 +14,12 @@ use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
 use App\Models\Booking;
 use App\Models\Order;
-use App\Models\PayoutLine;
 use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\IstDate;
 use App\Support\Money;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 
 /**
@@ -30,7 +31,8 @@ use Livewire\Attributes\Layout;
  *
  * The screen computes nothing. It collects a store and two dates, hands them to
  * SettlementPeriod and BuildSettlementAction, and reports what came back —
- * every figure on the payout is copied from the orders' own snapshots.
+ * the lines are the orders' own snapshots, and the amount to pay is never more
+ * than the store's wallet still has (SettlementDraft).
  *
  * Only stores with something unsettled are offered, because a run against any
  * other store can only raise "nothing to settle".
@@ -55,12 +57,12 @@ class SettlementRun extends ResourceForm
     protected function formConfig(): FormConfig
     {
         return FormConfig::make('Settlement run')
-            ->subtitle('Turns one store’s unsettled delivered orders and completed bookings in a finished period into one settlement. Nothing is sent to a bank here — the transfer is confirmed on the statement afterwards.')
+            ->subtitle('Turns one store’s unsettled online sales (delivered orders and completed bookings) in a finished period into one settlement. Nothing is sent to a bank here — the transfer is confirmed on the statement afterwards.')
             ->section('What to settle', [
                 Field::select('seller_id', 'Store', $this->storeOptions())
                     ->required()->width(4)
                     ->placeholder($this->storeOptions() === [] ? 'Nothing to settle' : 'Choose a store')
-                    ->hint('Only stores with a delivered order or completed booking no settlement has claimed.'),
+                    ->hint('Only stores with a delivered order or completed booking, paid online, that no settlement has claimed.'),
                 Field::date('period_from', 'Period from')->required()->width(4)
                     ->hint('Indian calendar days, inclusive at both ends.'),
                 Field::date('period_to', 'Period to')->required()->width(4)
@@ -119,20 +121,20 @@ class SettlementRun extends ResourceForm
         session()->flash(
             'success',
             "Settlement #{$payout->id} is built: ".$payout->contentsLabel()
-            ." worth {$payout->net()->format()} to {$seller->store_name}. Confirm the transfer on its statement.",
+            .", {$payout->net()->format()} to pay to {$seller->store_name}. Confirm the transfer on its statement.",
         );
 
         return route('admin.payout.show', ['id' => $payout->id]);
     }
 
     /**
-     * Which field a refusal belongs on. "Nothing to settle" and "already built"
-     * are both really about the store-and-period pair; the period is what an
-     * operator changes first, so that is where the message goes.
+     * Which field a refusal belongs on. Nothing to settle, or nothing left in
+     * the wallet, is about the store. "Already built" is about the
+     * store-and-period pair; the period is what an operator changes first.
      */
     private function fieldFor(PayoutBlockedException $e): string
     {
-        return str_contains($e->getMessage(), 'no unsettled delivered orders')
+        return Str::contains($e->getMessage(), ['no unsettled delivered orders', 'no money left in its wallet'])
             ? 'form.seller_id'
             : 'form.period_to';
     }
@@ -147,35 +149,36 @@ class SettlementRun extends ResourceForm
     }
 
     /**
-     * The orders and bookings this run would cover, read by the preview partial
-     * from the same list BuildSettlementAction settles. Empty until a store is
-     * chosen, and empty again if the dates do not make a period.
-     *
-     * @return Collection<int, Order|Booking>
+     * What this run would build, read by the preview partial from the same
+     * draft BuildSettlementAction writes. Empty until a store is chosen, and
+     * empty again if the dates do not make a period.
      */
-    public function preview(): Collection
+    public function draft(): SettlementDraft
     {
         $sellerId = (int) ($this->form['seller_id'] ?? 0);
+        $nothing = new SettlementDraft(collect(), Money::zero());
 
         if ($sellerId === 0) {
-            return collect();
+            return $nothing;
         }
 
         try {
-            $period = $this->period();
+            return app(UnsettledSales::class)->draft($sellerId, $this->period());
         } catch (PayoutBlockedException) {
-            return collect();
+            return $nothing;
         }
-
-        return app(UnsettledSales::class)->in($sellerId, $period);
     }
 
-    /** What the preview adds up to — the same figure BuildSettlementAction sums. */
+    /** @return Collection<int, Order|Booking> The orders and bookings this run would cover. */
+    public function preview(): Collection
+    {
+        return $this->draft()->sales;
+    }
+
+    /** What the run would pay — the figure BuildSettlementAction writes. */
     public function previewNet(): Money
     {
-        return Money::fromPaise(
-            (int) $this->preview()->sum(fn (Order|Booking $sale): int => PayoutLine::attributesFrom($sale)['net_paise']),
-        );
+        return $this->draft()->payable();
     }
 
     /** @return array<int, string> */

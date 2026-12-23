@@ -114,7 +114,7 @@ final class ProductRefundMoneySmokeTest extends TestCase
         $this->assertSame($left, $run->instance()->previewNet()->toPaise());
 
         $payout = app(BuildSettlementAction::class)->handle($this->store, SettlementPeriod::between($day, $day));
-        $this->assertSame($left, (int) $payout->net_paise);
+        $this->assertSame([$left, 0], [(int) $payout->net_paise, $payout->reduction()->toPaise()], 'A refund is not taken off twice.');
         $this->assertSame((int) $payout->gross_paise + (int) $order->delivery_fee_paise - (int) $payout->commission_paise, (int) $payout->net_paise);
         $this->assertSame(0, $this->wallet()->available()->toPaise());
     }
@@ -122,11 +122,12 @@ final class ProductRefundMoneySmokeTest extends TestCase
     /** As a whole refund is: a payout already built cannot be unwound here. */
     public function test_a_settled_order_is_refused_and_nothing_is_sent(): void
     {
-        $order = $this->deliveredWith([[$this->rice, 3], [$this->dal, 1]]);
+        $order = $this->deliveredWith([[$this->rice, 3], [$this->dal, 1]], paidWith: 'SETTLED');
         $request = $this->askFor($order, [$order->lines->first()->id => 1]);
         $request->forceFill(['status' => 'rejected'])->save();
         $day = IstDate::today()->format(IstDate::INPUT_DATE);
         $this->travel(3)->days();
+        $this->artisan('wallet:release-holds')->expectsOutput('1 held earning(s) released.');
         app(BuildSettlementAction::class)->handle($this->store, SettlementPeriod::between($day, $day));
         $request->forceFill(['status' => 'pending'])->save();
 

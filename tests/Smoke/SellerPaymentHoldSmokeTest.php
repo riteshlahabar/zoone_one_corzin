@@ -12,6 +12,7 @@ use App\Enums\LedgerEntryType;
 use App\Enums\LedgerHoldStatus;
 use App\Enums\OrderStatus;
 use App\Enums\RefundReason;
+use App\Exceptions\PayoutBlockedException;
 use App\Exceptions\WalletException;
 use App\Models\Order;
 use App\Models\RefundRequest;
@@ -175,15 +176,17 @@ final class SellerPaymentHoldSmokeTest extends TestCase
         $this->assertFalse($this->summary()->hasDues());
     }
 
-    public function test_a_cod_order_settles_after_the_window(): void
+    /** The store holds the cash of a COD order, so no settlement ever pays it. */
+    public function test_a_cod_order_is_not_settled_after_the_window_either(): void
     {
         $order = $this->deliveredCodOrder();
         $day = IstDate::today()->format(IstDate::INPUT_DATE);
 
         $this->travel(3)->days();
+        $this->assertSame(0, $this->unsettled($order)->count());
 
-        $payout = app(BuildSettlementAction::class)->handle($this->store, SettlementPeriod::between($day, $day));
-        $this->assertSame((int) $order->id, (int) $payout->lines()->sole()->order_id);
+        $this->expectException(PayoutBlockedException::class);
+        app(BuildSettlementAction::class)->handle($this->store, SettlementPeriod::between($day, $day));
     }
 
     private function earning(Order $order): SellerLedgerEntry

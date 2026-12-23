@@ -7,6 +7,7 @@ namespace Modules\Admin\Payout\Livewire\Concerns;
 use App\Actions\Payout\MarkPayoutPaidAction;
 use App\Exceptions\PayoutBlockedException;
 use App\Models\Payout;
+use App\Support\Wallet\SellerWallet;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -94,6 +95,20 @@ trait ConfirmsTheTransfer
 
             throw $e;
         }
+    }
+
+    /**
+     * Said before the money is sent, not after: why the store's wallet does
+     * not cover this settlement. Null when it does. MarkPayoutPaidAction
+     * refuses on the same figure.
+     */
+    private function transferBlocked(Payout $payout): ?string
+    {
+        $cover = app(SellerWallet::class)->summary((int) $payout->seller_id)->settlementCover();
+
+        return $payout->net()->greaterThan($cover)
+            ? PayoutBlockedException::walletDoesNotCover($payout->net(), $cover)->getMessage()
+            : null;
     }
 
     /**

@@ -36,7 +36,7 @@ interface PayoutRepositoryContract
     public function lineQuery(int $payoutId): Builder;
 
     /**
-     * Stores with at least one delivered order no settlement has claimed —
+     * Stores with at least one online sale no settlement has claimed —
      * the only stores a settlement run has anything to build for.
      *
      * @return array<int, string> seller id => store name

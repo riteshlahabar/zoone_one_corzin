@@ -10,7 +10,6 @@ use App\Actions\Wallet\VerifyBankAccountAction;
 use App\Enums\LedgerDirection;
 use App\Enums\LedgerEntryType;
 use App\Models\Order;
-use App\Models\Payment;
 use App\Models\SellerBankAccount;
 use App\Support\Money;
 
@@ -32,18 +31,9 @@ trait BuildsAWallet
     }
 
     /** An order whose money a real gateway captured, so ZooneOne holds it. */
-    private function deliveredOnlineOrder(): Order
+    private function deliveredOnlineOrder(string $price = '200'): Order
     {
-        $order = $this->makePlacedOrder([[$this->makePublishedItem('Online pack '.uniqid()), 1]]);
-
-        $payment = Payment::query()->create([
-            'order_id' => $order->id,
-            'gateway' => 'razorpay',
-            'gateway_order_id' => 'order_'.uniqid(),
-            'amount_paise' => $order->grand_total_paise,
-        ]);
-        $payment->forceFill(['status' => 'paid', 'paid_at' => now()])->save();
-
+        $order = $this->paidOnline($this->makePlacedOrder([[$this->makePublishedItem('Online pack '.uniqid(), $price), 1]]));
         $this->walkToDelivered($order);
 
         return $order->refresh();

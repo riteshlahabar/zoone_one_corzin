@@ -67,7 +67,7 @@ interface BookingRepositoryContract
     public function earningsTotals(int $sellerId, ?\DateTimeInterface $from = null, ?\DateTimeInterface $to = null): EarningsTotals;
 
     /**
-     * Completed bookings of the window no settlement has claimed, oldest first
+     * Completed bookings of the window, paid online, no settlement has claimed, oldest first
      * (requirement 9.3) — the bookings half of OrderRepository::unsettledDeliveredQuery().
      */
     public function unsettledCompletedQuery(int $sellerId, \DateTimeInterface $from, \DateTimeInterface $to): Builder;

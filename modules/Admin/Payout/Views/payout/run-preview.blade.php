@@ -5,11 +5,11 @@
      needs no method on the component. --}}
 @php
     use App\Models\Booking;
-    use App\Models\PayoutLine;
     use App\Support\IstDate;
     use App\Support\Money;
 
-    $sales = $this->preview();
+    $draft = $this->draft();
+    $sales = $draft->sales;
     $bookings = $sales->whereInstanceOf(Booking::class)->count();
     $orders = $sales->count() - $bookings;
     $contents = collect([
@@ -27,7 +27,7 @@
     @if ($sales->isEmpty())
         <small class="form-text f-light mb-0">
             Choose a store and a finished period, then preview. Only delivered orders
-            and completed bookings that no settlement has already claimed are counted.
+            and completed bookings paid online that no settlement has already claimed are counted.
         </small>
     @else
         <div class="table-responsive">
@@ -42,10 +42,10 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($sales as $sale)
+                    @foreach ($sales->values() as $i => $sale)
                         @php
                             $isBooking = $sale instanceof Booking;
-                            $line = PayoutLine::attributesFrom($sale);
+                            $line = $draft->lines[$i];
                         @endphp
                         <tr wire:key="preview-{{ $isBooking ? 'booking' : 'order' }}-{{ $sale->id }}">
                             <td>{{ $isBooking ? $sale->reference : $sale->order_number }}</td>
@@ -61,15 +61,25 @@
                         <td colspan="4">
                             {{ $contents }}
                         </td>
-                        <td class="text-end">{{ $this->previewNet()->format() }}</td>
+                        <td class="text-end">{{ $draft->share()->format() }}</td>
                     </tr>
+                    @if ($draft->reduction()->toPaise() > 0)
+                        <tr>
+                            <td colspan="4">Less: already withdrawn, waiting to be paid, or commission owed</td>
+                            <td class="text-end">&minus; {{ $draft->reduction()->format() }}</td>
+                        </tr>
+                        <tr class="f-w-600">
+                            <td colspan="4">To pay now</td>
+                            <td class="text-end">{{ $draft->payable()->format() }}</td>
+                        </tr>
+                    @endif
                 </tfoot>
             </table>
         </div>
 
         <small class="form-text f-light mb-0">
-            Each figure is the one saved when the order or booking was placed, less any refunded product, so
-            this total is exactly what the store’s earnings statement already shows.
+            Each sale’s figures are the ones saved when it was placed, less any refunded product. Cash orders and
+            bookings paid to the store are not here, because the store already has that money.
         </small>
     @endif
 </div>

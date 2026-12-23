@@ -59,11 +59,13 @@ final class PayoutRepository implements PayoutRepositoryContract
             ->where(fn (Builder $store) => $store
                 ->whereHas('orders', fn (Builder $q) => $q
                     ->payoutEligible()
+                    ->creditedToWallet()
                     ->whereDoesntHave('payoutLine')
                     ->clearOfReturnWindow((new RefundWindow)->deliveredBefore()))
                 // Completed service bookings are settled too (requirement 9.3).
                 ->orWhereIn('id', Booking::query()
                     ->where('status', BookingStatus::Completed->value)
+                    ->creditedToWallet()
                     ->whereNotIn('id', PayoutLine::query()->whereNotNull('booking_id')->select('booking_id'))
                     ->select('seller_id')))
             ->orderBy('store_name')

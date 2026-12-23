@@ -30,7 +30,7 @@ use App\Support\OrderNumber;
  */
 trait BuildsAnOrder
 {
-    use ApprovesProducts, BuildsASellerStore;
+    use ApprovesProducts, BuildsASellerStore, PaysOnline;
 
     private User $customer;
 

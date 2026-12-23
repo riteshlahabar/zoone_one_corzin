@@ -12,7 +12,8 @@ use App\Support\Money;
  *   balance    = ledger credits − debits, held earnings included
  *   onHold     = online earnings still inside their return window
  *   released   = balance − onHold (negative = dues to ZooneOne)
- *   available  = released − pending withdrawals − pending settlements, never < 0
+ *   settlement cover = released − pending withdrawals, never < 0
+ *   available  = settlement cover − pending settlements, never < 0
  */
 final readonly class WalletSummary
 {
@@ -30,11 +31,18 @@ final readonly class WalletSummary
         return $this->balance->subtract($this->onHold);
     }
 
+    /**
+     * The most a settlement already built may still be paid. Pending
+     * settlements are not taken off: they are what this money is for.
+     */
+    public function settlementCover(): Money
+    {
+        return self::notBelowZero($this->released()->subtract($this->pendingWithdrawals));
+    }
+
     public function available(): Money
     {
-        $left = $this->released()->subtract($this->pendingWithdrawals)->subtract($this->pendingSettlements);
-
-        return $left->isNegative() ? Money::zero() : $left;
+        return self::notBelowZero($this->settlementCover()->subtract($this->pendingSettlements));
     }
 
     /**
@@ -55,5 +63,10 @@ final readonly class WalletSummary
     public function canWithdraw(): bool
     {
         return ! $this->minimumWithdrawal->greaterThan($this->available());
+    }
+
+    private static function notBelowZero(Money $money): Money
+    {
+        return $money->isNegative() ? Money::zero() : $money;
     }
 }

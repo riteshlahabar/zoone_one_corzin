@@ -18,6 +18,7 @@ use App\Exceptions\TableBookingRefusedException;
 use App\Models\Payment;
 use App\Models\SellerLedgerEntry;
 use App\Models\TableBooking;
+use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Repositories\Contracts\TableBookingRepositoryContract;
 use App\TableBooking\TableBookingBill;
 use Closure;
@@ -181,6 +182,7 @@ final class TableBookingPaymentSmokeTest extends TestCase
 
         $entry = SellerLedgerEntry::query()->where('table_booking_id', $booking->id)->sole();
         $this->assertSame([45000, 'order_earning', 'credit'], [$entry->amount_paise, $entry->type->value, $entry->direction->value]);
+        $this->assertSame([], app(PayoutRepositoryContract::class)->settleableStoreOptions(), 'Paid out by withdrawal, never by settlement.');
     }
 
     public function test_an_unpaid_booking_cannot_change_its_time_but_can_be_withdrawn(): void

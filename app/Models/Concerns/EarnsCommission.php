@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Concerns;
 
 use App\Enums\CommissionStage;
+use App\Enums\LedgerEntryType;
 use DateTimeInterface;
 use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -41,6 +42,17 @@ trait EarnsCommission
         $query->inCommissionStage(CommissionStage::Earned)
             ->when($from !== null, fn (Builder $q) => $q->where($earnedAt, '>=', $from))
             ->when($to !== null, fn (Builder $q) => $q->where($earnedAt, '<=', $to));
+    }
+
+    /**
+     * ZooneOne collected the money online, so the store's wallet was credited
+     * its share. Cash the store took itself has a commission debit instead,
+     * and a sale from before the wallet existed (10-12-2026) has neither.
+     */
+    #[Scope]
+    protected function creditedToWallet(Builder $query): void
+    {
+        $query->whereHas('ledgerEntries', fn (Builder $q) => $q->where('type', LedgerEntryType::OrderEarning->value));
     }
 
     /**
