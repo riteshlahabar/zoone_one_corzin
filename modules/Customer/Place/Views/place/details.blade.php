@@ -1,11 +1,12 @@
 {{--
     `/places/{id}` — one place.
 
-    Content is the <main> of the design's place details page. The gallery
-    and description photos use the neutral placeholder (no image column). The
-    Reviews tab shows the aggregate rating only: reviews are written from
-    delivered orders and there is no public review list yet. Page CSS lives
-    in place.details-styles, scoped to #placeDetails.
+    Content is the <main> of the design's place details page. The picture is
+    the store's cover, else its shop photograph, else the neutral placeholder;
+    the "also like" cards show the small copy of the same. The Reviews tab
+    shows the aggregate rating only: reviews are written from delivered orders
+    and there is no public review list yet. Page CSS lives in
+    place.details-styles, scoped to #placeDetails.
 
     Expects: $place, $store, $related
 --}}
@@ -17,10 +18,10 @@
     </div>
 
     <section class="gallery">
-        <img class="main-img" src="{{ asset('assets/customer/placeholder.svg') }}"
-            alt="{{ $store->store_name }}">
-        <img src="{{ asset('assets/customer/placeholder.svg') }}" alt="" loading="lazy">
-        <img src="{{ asset('assets/customer/placeholder.svg') }}" alt="" loading="lazy">
+        @php($srcset = $store->coverSrcset())
+        <img src="{{ $store->coverUrl() ?? asset('assets/customer/placeholder.svg') }}"
+            @if ($srcset !== null) srcset="{{ $srcset }}" sizes="(max-width: 1280px) 100vw, 1224px" @endif
+            alt="{{ $store->store_name }}" fetchpriority="high">
     </section>
 
     <div class="detail-layout">
@@ -128,7 +129,7 @@
                 @foreach ($related as $other)
                     {{-- The name's link covers the whole card; the directions link lies above it. --}}
                     <article class="rel" wire:key="rel-{{ $other->store->id }}">
-                        <img src="{{ asset('assets/customer/placeholder.svg') }}" alt="" loading="lazy">
+                        <img src="{{ $other->store->smallCoverUrl() ?? asset('assets/customer/placeholder.svg') }}" alt="" loading="lazy">
                         <a class="rel-name" href="{{ route('customer.place', ['id' => $other->store->id]) }}" wire:navigate>{{ $other->store->store_name }}</a>
                         <span>{{ $other->store->category?->name }}{{ $other->distanceLabel() ? ' · '.$other->distanceLabel() : '' }}</span>
                         <x-shop.directions class="rel-directions" :url="$other->directionsUrl()" :name="$other->store->store_name" />
