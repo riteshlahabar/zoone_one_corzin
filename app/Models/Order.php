@@ -138,11 +138,11 @@ class Order extends Model
         return $this->status === OrderStatus::PendingPayment && filled($this->checkout_reference);
     }
 
-    /** The one attempt that took money, if any. */
+    /** The attempt that paid the order, if any: the first to take money. A second one is extra, on its way back. */
     public function capturedPayment(): HasOne
     {
         // Money taken online; COD cash is not refunded through a gateway.
-        return $this->hasOne(Payment::class)->captured()->where('gateway', '!=', Payment::COD);
+        return $this->hasOne(Payment::class)->captured()->where('gateway', '!=', Payment::COD)->oldest('paid_at');
     }
 
     /**
