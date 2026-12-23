@@ -85,7 +85,7 @@ final class AdminPayoutSmokeTest extends TestCase
 
         $this->assertSame([], $payouts->settleableStoreOptions());
 
-        $order = $this->makePlacedOrder([[$this->item, 2]]);
+        $order = $this->paidOnline($this->makePlacedOrder([[$this->item, 2]]));
         $this->walkToDelivered($order);
 
         $this->assertSame(
@@ -101,7 +101,7 @@ final class AdminPayoutSmokeTest extends TestCase
 
     public function test_the_run_previews_the_orders_it_is_about_to_claim(): void
     {
-        $order = $this->makePlacedOrder([[$this->item, 2]]);
+        $order = $this->paidOnline($this->makePlacedOrder([[$this->item, 2]]));
         $this->walkToDelivered($order);
 
         $today = IstDate::today()->format(IstDate::INPUT_DATE);
@@ -122,7 +122,7 @@ final class AdminPayoutSmokeTest extends TestCase
 
     public function test_the_run_builds_one_settlement_from_the_orders_snapshots(): void
     {
-        $order = $this->makePlacedOrder([[$this->item, 2]]);
+        $order = $this->paidOnline($this->makePlacedOrder([[$this->item, 2]]));
         $this->walkToDelivered($order);
 
         $today = IstDate::today()->format(IstDate::INPUT_DATE);
@@ -161,7 +161,7 @@ final class AdminPayoutSmokeTest extends TestCase
     /** A period still running would settle orders still arriving in it. */
     public function test_a_period_ending_in_the_future_is_refused_on_the_end_date(): void
     {
-        $order = $this->makePlacedOrder([[$this->item, 1]]);
+        $order = $this->paidOnline($this->makePlacedOrder([[$this->item, 1]]));
         $this->walkToDelivered($order);
 
         Livewire::test(SettlementRun::class)
@@ -241,7 +241,7 @@ final class AdminPayoutSmokeTest extends TestCase
 
     public function test_the_statement_lists_its_lines_and_exports_them(): void
     {
-        $order = $this->makePlacedOrder([[$this->item, 2]]);
+        $order = $this->paidOnline($this->makePlacedOrder([[$this->item, 2]]));
         $this->walkToDelivered($order);
         $payout = $this->settleLastMonthOrToday();
 
@@ -272,7 +272,7 @@ final class AdminPayoutSmokeTest extends TestCase
     /** Requirements 9.7–9.8: the weekly run settles a store only from ₹500. */
     public function test_the_weekly_run_settles_from_five_hundred_rupees(): void
     {
-        $order = $this->makePlacedOrder([[$this->item, 1]]);
+        $order = $this->paidOnline($this->makePlacedOrder([[$this->item, 1]]));
         $this->walkToDelivered($order);
         $this->travel(8)->days();
 
@@ -287,7 +287,7 @@ final class AdminPayoutSmokeTest extends TestCase
         }
 
         // Enough sales to pass the minimum: the week is settled once.
-        $big = $this->makePlacedOrder([[$this->item, 5]]);
+        $big = $this->paidOnline($this->makePlacedOrder([[$this->item, 5]]));
         $this->walkToDelivered($big);
         $this->travel(8)->days();
         app(RunWeeklySettlementsAction::class)->run();
@@ -297,7 +297,7 @@ final class AdminPayoutSmokeTest extends TestCase
 
     private function settledPayout(): Payout
     {
-        $order = $this->makePlacedOrder([[$this->item, 1]]);
+        $order = $this->paidOnline($this->makePlacedOrder([[$this->item, 1]]));
         $this->walkToDelivered($order);
 
         return $this->settleLastMonthOrToday();

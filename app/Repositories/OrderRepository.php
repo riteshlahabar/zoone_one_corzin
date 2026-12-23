@@ -202,6 +202,7 @@ final class OrderRepository implements OrderRepositoryContract
             ->with(['lines', 'refundRequests.lines'])
             ->forSeller($sellerId)
             ->payoutEligible()
+            ->creditedToWallet()
             ->where('delivered_at', '>=', $from)
             ->where('delivered_at', '<=', $to)
             ->whereDoesntHave('payoutLine')

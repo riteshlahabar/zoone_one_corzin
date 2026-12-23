@@ -27,7 +27,7 @@ use Tests\TestCase;
  *
  * The rules worth a test each:
  *
- *   1. Only delivered orders settle, and only this store orders.
+ *   1. Only delivered orders paid online settle, and only this store orders.
  *   2. Every figure is the order own snapshot, copied and never recomputed.
  *   3. An order settles once, ever.
  *   4. A period means Indian calendar days, not UTC ones.
@@ -114,7 +114,7 @@ final class PayoutSettlementSmokeTest extends TestCase
         $this->deliveredOrder();
 
         // Placed, accepted but not delivered: owed nothing yet.
-        $working = $this->makePlacedOrder([[$this->makePublishedItem('Pending pack', '400'), 1]]);
+        $working = $this->paidOnline($this->makePlacedOrder([[$this->makePublishedItem('Pending pack', '400'), 1]]));
         app(AcceptOrderAction::class)->handle($working, $this->owner);
 
         $payout = $this->settleToday();
@@ -304,10 +304,10 @@ final class PayoutSettlementSmokeTest extends TestCase
         return SettlementPeriod::between($today, $today);
     }
 
-    /** Each step through its own Action, so the state machine is consulted. */
+    /** Paid online; each step through its own Action, so the state machine is consulted. */
     private function deliveredOrder(string $item = 'Family pack', string $price = '200'): Order
     {
-        $order = $this->makePlacedOrder([[$this->makePublishedItem($item, $price), 2]]);
+        $order = $this->paidOnline($this->makePlacedOrder([[$this->makePublishedItem($item, $price), 2]]));
 
         app(AcceptOrderAction::class)->handle($order, $this->owner);
         app(StartPreparingOrderAction::class)->handle($order, $this->owner);

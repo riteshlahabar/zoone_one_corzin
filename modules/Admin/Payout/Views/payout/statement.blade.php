@@ -35,8 +35,16 @@
                             <x-panel.stat-card label="Paid to the store" :value="$payout->net()->format()" icon="fa-money-bill-transfer" tone="success" />
                         </div>
 
+                        @if ($payout->reduction()->toPaise() > 0)
+                            <p class="mb-0 mt-3">
+                                These sales earned the store {{ $payout->share()->format() }}.
+                                {{ $payout->reduction()->format() }} of it was already withdrawn, waiting to be
+                                paid, or used for commission the store owed, so this settlement pays {{ $payout->net()->format() }}.
+                            </p>
+                        @endif
+
                         <p class="f-light f-12 mb-0 mt-3">
-                            Every figure is the one saved when each order was placed, so this
+                            Every sale figure is the one saved when each order was placed, so this
                             statement cannot disagree with what the store was shown at the
                             time or with the commission actually charged. The store keeps
                             the delivery fee, because the store delivered.
@@ -63,6 +71,8 @@
                             <p class="mb-0 f-light">
                                 This settlement is in a state that cannot be marked paid.
                             </p>
+                        @elseif ($transferBlocked !== null)
+                            <p class="mb-0 text-danger">{{ $transferBlocked }}</p>
                         @elseif ($confirming)
                             <p class="f-light f-12">
                                 Confirm only once the money has actually left the bank.

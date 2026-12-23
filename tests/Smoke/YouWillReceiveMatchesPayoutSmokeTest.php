@@ -71,6 +71,7 @@ final class YouWillReceiveMatchesPayoutSmokeTest extends TestCase
         );
         $this->assertSame($shownCommission, (int) $order->commission_total_paise);
         $this->assertSame($shownReceive, (int) $order->seller_payout_paise - (int) $order->delivery_fee_paise);
+        $this->paidOnline($order); // only online money is settled
 
         foreach ([AcceptOrderAction::class, StartPreparingOrderAction::class, MarkOrderReadyAction::class,
             DispatchOrderAction::class, DeliverOrderAction::class] as $step) {

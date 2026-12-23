@@ -122,7 +122,7 @@ final class AdminOrderSmokeTest extends TestCase
         // No return window, so a same-day delivery is settleable at once.
         config(['refunds.window_days' => 0]);
 
-        $order = $this->makePlacedOrder([[$this->item, 1]]);
+        $order = $this->paidOnline($this->makePlacedOrder([[$this->item, 1]]));
         $this->walkToDelivered($order);
 
         $payout = $this->settleTodayFor($order);

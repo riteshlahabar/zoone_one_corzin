@@ -88,10 +88,22 @@ class Payout extends Model
         return Money::fromPaise((int) $this->commission_paise);
     }
 
-    /** What the store is actually paid. */
+    /** What the store is actually paid: its share of the sales, less reduction(). */
     public function net(): Money
     {
         return Money::fromPaise((int) $this->net_paise);
+    }
+
+    /** The store's share of every sale inside: what the lines add up to. */
+    public function share(): Money
+    {
+        return Money::fromDecimal($this->lines()->sum('net') ?? 0);
+    }
+
+    /** The part of share() the wallet no longer had when this was built. */
+    public function reduction(): Money
+    {
+        return $this->share()->subtract($this->net());
     }
 
     /** "2 orders and 1 booking" — a settlement can hold both, and orders_count is every line. */

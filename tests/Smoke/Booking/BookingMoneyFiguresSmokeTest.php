@@ -137,7 +137,7 @@ final class BookingMoneyFiguresSmokeTest extends TestCase
 
     public function test_a_settlement_counts_orders_and_bookings_apart(): void
     {
-        $this->completedBooking();
+        $this->completedOnlineBooking();
         $payout = $this->settle();
 
         $this->assertSame('1 booking', $payout->contentsLabel());
@@ -151,7 +151,7 @@ final class BookingMoneyFiguresSmokeTest extends TestCase
 
     public function test_a_mixed_settlement_names_both(): void
     {
-        $this->completedBooking();
+        $this->completedOnlineBooking();
         $payout = $this->settle(withOrder: true);
 
         $this->assertSame('1 order and 1 booking', $payout->contentsLabel());
@@ -160,9 +160,10 @@ final class BookingMoneyFiguresSmokeTest extends TestCase
     private function settle(bool $withOrder = false): Payout
     {
         if ($withOrder) {
-            $this->orderWithStatus(OrderStatus::Delivered);
+            $this->deliveredOnlineSale();
         }
         $this->travel(30)->days();
+        $this->artisan('wallet:release-holds')->assertSuccessful();
 
         return app(BuildSettlementAction::class)->handle($this->store, SettlementPeriod::between('2026-12-01', '2026-12-31'));
     }

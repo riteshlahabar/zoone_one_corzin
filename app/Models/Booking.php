@@ -120,6 +120,12 @@ class Booking extends Model
         return $this->belongsTo(Item::class, 'package_item_id');
     }
 
+    /** Its wallet row, posted on completion: an earning, or commission due. */
+    public function ledgerEntries(): HasMany
+    {
+        return $this->hasMany(SellerLedgerEntry::class);
+    }
+
     public function events(): HasMany
     {
         return $this->hasMany(BookingEvent::class)->orderBy('id');

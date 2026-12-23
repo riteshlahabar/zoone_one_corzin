@@ -13,6 +13,7 @@ use App\Enums\BusinessType;
 use App\Enums\PaymentStatus;
 use App\Enums\RevenueModel;
 use App\Enums\UserRole;
+use App\Exceptions\PayoutBlockedException;
 use App\Models\CommissionSlab;
 use App\Models\GstRate;
 use App\Models\Payment;
@@ -103,9 +104,10 @@ final class AgreedPriceCommissionSmokeTest extends TestCase
         $row = Livewire::test(CommissionReport::class)->viewData('rows')->sole();
         $this->assertSame([205000, 30000, 175000], [(int) $row->grand_total_paise, (int) $row->commission_paise, (int) $row->seller_payout_paise]);
 
+        // Paid to the provider after the service, so there is nothing to settle.
         $this->travel(30)->days();
-        $payout = app(BuildSettlementAction::class)->handle($this->store, SettlementPeriod::between('2026-12-01', '2026-12-31'));
-        $this->assertSame([205000, 30000, 175000], [(int) $payout->gross_paise, (int) $payout->commission_paise, (int) $payout->net_paise]);
+        $this->expectException(PayoutBlockedException::class);
+        app(BuildSettlementAction::class)->handle($this->store, SettlementPeriod::between('2026-12-01', '2026-12-31'));
     }
 
     public function test_the_rate_is_the_one_the_booking_was_placed_at(): void

@@ -6,6 +6,7 @@ namespace Tests\Smoke\Booking\Concerns;
 
 use App\Actions\Booking\CompleteBookingAction;
 use App\Actions\Booking\StartBookingAction;
+use App\Actions\Wallet\RecordOrderDeliveryAction;
 use App\Enums\BusinessType;
 use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
@@ -14,6 +15,7 @@ use App\Models\CommissionSlab;
 use App\Models\Order;
 use App\Support\IstDate;
 use App\Support\OrderNumber;
+use Tests\Smoke\Concerns\PaysOnline;
 
 /**
  * One completed ₹499 booking (₹50 visit fee) on the Service 15% slab, which
@@ -22,6 +24,8 @@ use App\Support\OrderNumber;
  */
 trait RecordsMoney
 {
+    use PaysOnline;
+
     private function serviceSlab(): CommissionSlab
     {
         return CommissionSlab::query()->create([
@@ -38,11 +42,30 @@ trait RecordsMoney
         return $this->confirmedBooking($time);
     }
 
+    /** Paid to the provider in cash after the service. */
     private function completedBooking(string $time = '09:00'): Booking
     {
-        return app(CompleteBookingAction::class)->handle(
-            app(StartBookingAction::class)->handle($this->onItsDay($this->pricedBooking($time))),
-        );
+        return $this->completeOnItsDay($this->pricedBooking($time));
+    }
+
+    /** The same booking, but ZooneOne took the money online. */
+    private function completedOnlineBooking(string $time = '09:00'): Booking
+    {
+        return $this->completeOnItsDay($this->paidOnline($this->pricedBooking($time)));
+    }
+
+    private function completeOnItsDay(Booking $booking): Booking
+    {
+        return app(CompleteBookingAction::class)->handle(app(StartBookingAction::class)->handle($this->onItsDay($booking)));
+    }
+
+    /** A delivered order paid online, its earning in the store's wallet. */
+    private function deliveredOnlineSale(): Order
+    {
+        $order = $this->paidOnline($this->orderWithStatus(OrderStatus::Delivered));
+        app(RecordOrderDeliveryAction::class)->handle($order);
+
+        return $order;
     }
 
     /** ₹7,250 of goods at 10%, with a ₹30 delivery fee. */

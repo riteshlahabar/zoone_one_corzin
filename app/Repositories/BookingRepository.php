@@ -57,6 +57,7 @@ final class BookingRepository implements BookingRepositoryContract
         return Booking::query()
             ->forSeller($sellerId)
             ->earned($from, $to)
+            ->creditedToWallet()
             ->whereNotIn('id', PayoutLine::query()->whereNotNull('booking_id')->select('booking_id'))
             ->orderBy('completed_at')
             ->orderBy('id');

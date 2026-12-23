@@ -9,8 +9,10 @@ use App\Enums\PayoutStatus;
 use App\Enums\UserRole;
 use App\Exceptions\PayoutBlockedException;
 use App\Models\Payout;
+use App\Models\Seller;
 use App\Models\User;
 use App\Support\IstDate;
+use App\Support\Wallet\SellerWallet;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,20 +27,23 @@ use Illuminate\Support\Facades\DB;
  * ForceOrderStatusAction carries it. `EnsureAdmin` on menu 8 is still what
  * stops a stranger reaching the screen; this is what stops a second caller
  * added later from skipping that check by accident.
+ *
+ * It never pays more than the store's wallet covers: money may have been
+ * withdrawn, or commission become due, after the settlement was built. The
+ * store row is locked for that check, as RequestWithdrawalAction does.
  */
 final class MarkPayoutPaidAction
 {
-    public function __construct(private readonly RecordPayoutPaidAction $ledger) {}
+    public function __construct(
+        private readonly RecordPayoutPaidAction $ledger,
+        private readonly SellerWallet $wallet,
+    ) {}
 
     /** @throws PayoutBlockedException */
     public function handle(Payout $payout, User $by, string $reference): Payout
     {
         if ($by->role !== UserRole::Admin) {
             throw PayoutBlockedException::notAnAdministrator();
-        }
-
-        if (! in_array(PayoutStatus::Paid, $payout->status->allowedTransitions(), true)) {
-            throw PayoutBlockedException::transitionDenied($payout->status, PayoutStatus::Paid);
         }
 
         $reference = trim($reference);
@@ -49,6 +54,9 @@ final class MarkPayoutPaidAction
 
         // The status and the wallet debit land together or not at all.
         return DB::transaction(function () use ($payout, $by, $reference): Payout {
+            Seller::query()->whereKey($payout->seller_id)->lockForUpdate()->first();
+            $this->assertPayable($payout->refresh());
+
             $payout->forceFill([
                 'status' => PayoutStatus::Paid->value,
                 'reference' => $reference,
@@ -60,5 +68,19 @@ final class MarkPayoutPaidAction
 
             return $payout->refresh();
         });
+    }
+
+    /** @throws PayoutBlockedException */
+    private function assertPayable(Payout $payout): void
+    {
+        if (! in_array(PayoutStatus::Paid, $payout->status->allowedTransitions(), true)) {
+            throw PayoutBlockedException::transitionDenied($payout->status, PayoutStatus::Paid);
+        }
+
+        $cover = $this->wallet->summary((int) $payout->seller_id)->settlementCover();
+
+        if ($payout->net()->greaterThan($cover)) {
+            throw PayoutBlockedException::walletDoesNotCover($payout->net(), $cover);
+        }
     }
 }
