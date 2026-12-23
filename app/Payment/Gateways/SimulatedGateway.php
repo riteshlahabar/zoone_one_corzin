@@ -20,7 +20,8 @@ use Carbon\CarbonInterface;
  * no outside service is called. The signature is an HMAC with the app key, so
  * a forged or altered callback still fails verification.
  *
- * Switched on with PAYMENT_DRIVER=simulated. Never use it on a live site.
+ * Switched on with USE_RAZORPAY=false (or PAYMENT_DRIVER=simulated). Never use
+ * it on a live site.
  */
 final class SimulatedGateway implements PaymentGateway
 {

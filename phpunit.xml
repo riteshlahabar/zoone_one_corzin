@@ -37,6 +37,7 @@
         <env name="GOOGLE_MAPS_API_KEY" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="PAYMENT_DRIVER" value="offline"/>
+        <env name="USE_RAZORPAY" value=""/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>

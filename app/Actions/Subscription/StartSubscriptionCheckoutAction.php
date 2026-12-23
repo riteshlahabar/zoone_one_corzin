@@ -10,6 +10,7 @@ use App\Exceptions\SubscriptionBlockedException;
 use App\Models\SellerSubscription;
 use App\Payment\Contracts\PaymentGateway;
 use App\Payment\Exceptions\GatewayRefusedException;
+use App\Payment\Gateways\RazorpayGateway;
 use App\Payment\OnlinePayments;
 use App\Payment\Razorpay\RazorpayClient;
 
@@ -37,12 +38,21 @@ final class StartSubscriptionCheckoutAction
 
         app(HoldSubscriptionCouponAction::class)->handle($subscription);
 
+        $gateway = app(PaymentGateway::class);
+
         if ($subscription->gateway_order_id !== null) {
-            return $subscription->refresh();
+            if ($subscription->gateway === $gateway->key()) {
+                return $subscription->refresh();
+            }
+
+            // The gateway was switched since. A real Razorpay order can still be paid,
+            // so it is kept; a test order means nothing to Razorpay and is replaced.
+            if ($subscription->gateway === RazorpayGateway::KEY) {
+                throw new SubscriptionBlockedException('This plan request was opened on Razorpay. Cancel the request and choose the plan again.');
+            }
         }
 
         try {
-            $gateway = app(PaymentGateway::class);
             $opened = $gateway->openOrder(
                 (int) $subscription->price_paise,
                 'sub_'.$subscription->id,
