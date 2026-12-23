@@ -31,6 +31,7 @@ use Modules\Admin\Subscription\Livewire\PlanCouponList;
 use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
 use Modules\Seller\Catalog\Livewire\ItemList as SellerItemList;
 use Modules\Seller\Catalog\Livewire\ServiceList;
+use Modules\Seller\Catalog\Livewire\StockBoard;
 use Modules\Seller\Marketing\Livewire\CouponList;
 use Modules\Seller\TableBooking\Livewire\DiningTableList;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -51,7 +52,7 @@ final class ImportSampleFilesSmokeTest extends TestCase
 {
     use BuildsASellerStore, MakesSubcategories, ReadsVisibleText, RefreshDatabase;
 
-    /** Every import-enabled list: class => [route, who opens it]. */
+    /** Every import-enabled list: class => [route, who opens it]. Not the stock board: its file is the store's own "Download stock". */
     private const SCREENS = [
         CategoryList::class => ['admin.category.index', 'admin'],
         CmsPageList::class => ['admin.cms.index', 'admin'],
@@ -106,7 +107,7 @@ final class ImportSampleFilesSmokeTest extends TestCase
         }
 
         sort($found);
-        $this->assertSame(collect(self::SCREENS)->keys()->sort()->values()->all(), $found);
+        $this->assertSame(collect(self::SCREENS)->keys()->push(StockBoard::class)->sort()->values()->all(), $found);
     }
 
     public function test_the_button_shows_and_the_sample_header_is_the_importers(): void

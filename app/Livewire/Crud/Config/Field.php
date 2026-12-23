@@ -52,6 +52,9 @@ final class Field
     /** @var list<string> Error keys of the inputs a view field draws itself, as prefixes. */
     public array $errorPrefixes = [];
 
+    /** @var array{view: string, data: array<string, mixed>}|null A view drawn under the input. */
+    public ?array $below = null;
+
     private function __construct(
         public readonly string $key,
         public readonly string $label,
@@ -184,6 +187,14 @@ final class Field
     public function hint(string $hint): self
     {
         $this->hint = $hint;
+
+        return $this;
+    }
+
+    /** @param  array<string, mixed>  $data  A view under the input, such as the "You will receive" line under a price. */
+    public function below(string $view, array $data = []): self
+    {
+        $this->below = ['view' => $view, 'data' => $data];
 
         return $this;
     }

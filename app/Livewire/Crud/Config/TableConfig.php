@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Crud\Config;
 
-use Closure;
+use App\Livewire\Crud\Config\Concerns\DeclaresImport;
 
 /**
  * Everything a list screen declares. A screen returns one of these and writes
@@ -12,6 +12,8 @@ use Closure;
  */
 final class TableConfig
 {
+    use DeclaresImport;
+
     /** @var list<Column> */
     public array $columns = [];
 
@@ -50,24 +52,8 @@ final class TableConfig
      */
     public ?string $poll = null;
 
-    public bool $importable = false;
-
-    /** @var list<string> Expected import header, in order. */
-    public array $importColumns = [];
-
-    /** @var list<string> Older file columns still read, but not in the sample or the instructions. */
-    public array $optionalImportColumns = [];
-
-    /**
-     * Example rows for "Download sample", keyed by import column, or a closure
-     * returning them when they read the account (run only on download).
-     *
-     * @var list<array<string, string>>|Closure
-     */
-    public array|Closure $importSample = [];
-
-    /** @var array<string, string> Per-column hints for the sample's Notes sheet. */
-    public array $importNotes = [];
+    /** A screen's own buttons in the card header, between Export and Import. */
+    public ?string $toolbarView = null;
 
     private function __construct(public readonly string $title) {}
 
@@ -170,47 +156,10 @@ final class TableConfig
         return $this;
     }
 
-    /**
-     * @param  list<string>  $columns
-     * @param  list<string>  $optional  Read when the file has them, never asked for.
-     */
-    public function importable(array $columns, array $optional = []): self
+    /** @param  string  $view  Drawn with $config; its buttons act on this screen. */
+    public function toolbar(string $view): self
     {
-        $this->importable = true;
-        $this->importColumns = $columns;
-        $this->optionalImportColumns = $optional;
-
-        return $this;
-    }
-
-    /**
-     * Example rows for the sample file, keyed by import column. The header
-     * itself always comes from importable(), so it cannot drift.
-     *
-     * @param  array<string, string>|Closure(): list<array<string, string>>  ...$rows
-     */
-    public function importSample(array|Closure ...$rows): self
-    {
-        $this->importSample = count($rows) === 1 && $rows[0] instanceof Closure ? $rows[0] : array_values($rows);
-
-        return $this;
-    }
-
-    public function hasImportSample(): bool
-    {
-        return $this->importSample instanceof Closure || $this->importSample !== [];
-    }
-
-    /** @return list<array<string, string>> */
-    public function importSampleRows(): array
-    {
-        return $this->importSample instanceof Closure ? ($this->importSample)() : $this->importSample;
-    }
-
-    /** @param  array<string, string>  $notes  Column => hint for the sample's Notes sheet. */
-    public function importNotes(array $notes): self
-    {
-        $this->importNotes = $notes;
+        $this->toolbarView = $view;
 
         return $this;
     }

@@ -12,6 +12,7 @@ use App\Repositories\Contracts\ServiceRepositoryContract;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Modules\Seller\Catalog\Livewire\Concerns\ShowsWhatYouReceive;
 use Modules\Seller\Shell\Concerns\StaysOnItsStore;
 use Modules\Seller\Shell\CurrentStore;
 
@@ -22,7 +23,7 @@ use Modules\Seller\Shell\CurrentStore;
  */
 final class ServicePackages extends Component
 {
-    use StaysOnItsStore;
+    use ShowsWhatYouReceive, StaysOnItsStore;
 
     #[Locked]
     public int $serviceId = 0;
@@ -100,6 +101,12 @@ final class ServicePackages extends Component
     public function render(): View
     {
         return view('seller-booking::packages', ['service' => $this->service()]);
+    }
+
+    /** A package is booked as its service: the service's subcategory and GST rate. */
+    protected function receiveItem(): Item
+    {
+        return $this->service() ?? abort(404);
     }
 
     private function service(): ?Item

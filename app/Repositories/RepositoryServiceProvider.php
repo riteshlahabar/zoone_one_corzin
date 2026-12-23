@@ -59,6 +59,7 @@ use App\Repositories\Contracts\SellerStaffRepositoryContract;
 use App\Repositories\Contracts\SellingUnitRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
+use App\Repositories\Contracts\StockRowRepositoryContract;
 use App\Repositories\Contracts\StoredPictureRepositoryContract;
 use App\Repositories\Contracts\StorefrontSearchRepositoryContract;
 use App\Repositories\Contracts\SubscriptionCouponRepositoryContract;
@@ -149,6 +150,7 @@ class RepositoryServiceProvider extends ServiceProvider
         BannerLinkTargetRepositoryContract::class => BannerLinkTargetRepository::class,
         PageBannerRepositoryContract::class => PageBannerRepository::class,
         UploadPathRepositoryContract::class => UploadPathRepository::class,
+        StockRowRepositoryContract::class => StockRowRepository::class,
         StoredPictureRepositoryContract::class => StoredPictureRepository::class,
     ];
 

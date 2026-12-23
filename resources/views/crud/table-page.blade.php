@@ -38,9 +38,13 @@
                             </div>
                         @endif
 
+                        @if ($config->toolbarView !== null)
+                            @include($config->toolbarView, ['config' => $config])
+                        @endif
+
                         @if ($config->importable)
                             <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="openImport">
-                                <i class="fa-solid fa-upload" aria-hidden="true"></i> Import
+                                <i class="fa-solid fa-upload" aria-hidden="true"></i> {{ $config->importLabel ?? 'Import' }}
                             </button>
 
                             @if ($config->hasImportSample())
