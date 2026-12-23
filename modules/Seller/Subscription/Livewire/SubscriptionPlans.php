@@ -13,6 +13,7 @@ use App\Exceptions\SubscriptionCouponRejectedException;
 use App\Models\Seller;
 use App\Models\SubscriptionPlan;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
+use App\Support\StoreLaunchStatus;
 use App\Support\SubscriptionGate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
@@ -164,7 +165,7 @@ final class SubscriptionPlans extends Component
         }
 
         session()->flash('success', $subscription->status === SubscriptionStatus::Active
-            ? "You are on the {$subscription->plan_name} plan. Your drafts can now be published."
+            ? "You are on the {$subscription->plan_name} plan. ".app(StoreLaunchStatus::class)->message($this->store())
             : "Your {$subscription->plan_name} request was sent. ZooneOne will activate it once the payment is confirmed.");
 
         $this->redirectRoute('seller.subscription.index', navigate: true);

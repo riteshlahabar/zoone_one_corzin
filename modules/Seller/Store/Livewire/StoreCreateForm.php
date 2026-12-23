@@ -140,7 +140,7 @@ final class StoreCreateForm extends ResourceForm
         }
 
         app(CurrentStore::class)->select((int) $store->id);
-        session()->flash('success', '"'.$store->store_name.'" is created. Check its pin in My store → Profile, add your items, then publish it.');
+        session()->flash('success', '"'.$store->store_name.'" is created. Check its pin in My store → Profile, add your items, then publish it. ZooneOne approves a new store before customers see it.');
 
         return route('seller.stores.show', ['id' => $store->id]);
     }

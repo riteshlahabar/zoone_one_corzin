@@ -17,16 +17,18 @@ use App\Support\KycRequirement;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Modules\Admin\Seller\Livewire\Concerns\DecidesPublishRequest;
 use Modules\Admin\Seller\Livewire\Concerns\ReviewsKycDocuments;
 
 /**
  * Menu 3 — the KYC viewer and the approve / reject / suspend / reactivate
- * decisions. Every decision delegates to app/Actions/Seller; this screen only
- * collects input.
+ * decisions, and approve / reject for a store waiting to be published. Every
+ * decision delegates to app/Actions/Seller; this screen only collects input.
  */
 #[Layout('cuba.layouts.master')]
 class SellerReview extends Component
 {
+    use DecidesPublishRequest;
     use ReviewsKycDocuments;
 
     /** Decisions that need a written reason before they may be confirmed. */
@@ -43,7 +45,9 @@ class SellerReview extends Component
     {
         $this->sellerId = $id;
 
-        abort_if($this->seller() === null, 404);
+        $seller = $this->seller();
+        abort_if($seller === null, 404);
+        $this->openPublishRequest($seller);
 
         // From the seller list (point 61): open that decision's reason box straight away.
         $decide = (string) request()->query('decide', '');
@@ -164,7 +168,7 @@ class SellerReview extends Component
     private function tradingNote(Seller $seller): string
     {
         return match (true) {
-            ! $seller->is_published => '. Customers cannot see it until the seller publishes it.',
+            ! $seller->is_published => '. Customers cannot see it until it is published.',
             ! $seller->is_open => ', but the store is switched off. Customers see "Closed now" until the seller switches it on from the dashboard.',
             app(SellerRepositoryContract::class)->findPubliclyListed((int) $seller->id) === null => ', but customers cannot see it yet. Check its vendor account and its subscription.',
             default => ' and can now trade.',

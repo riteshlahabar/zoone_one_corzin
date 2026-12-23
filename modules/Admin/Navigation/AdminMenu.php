@@ -20,6 +20,8 @@ final class AdminMenu
     {
         $pendingPlans = $this->badges->subscriptionBadge();
         $pendingSellers = $this->badges->pendingBadge();
+        $waitingStores = $this->badges->storePublishBadge();
+        $vendorWork = (int) $pendingSellers + (int) $waitingStores;
 
         return [
             // Point 59's groups, with only screens that exist: menus for modules not
@@ -38,7 +40,7 @@ final class AdminMenu
                 'label' => 'Vendors',
                 'icon' => 'user',
                 'active' => ['admin.vendor.*', 'admin.seller.*'],
-                'badge' => $pendingSellers,
+                'badge' => $vendorWork > 0 ? (string) $vendorWork : null,
                 'badgeColour' => 'warning',
                 'children' => [
                     ['label' => 'All Vendors', 'route' => 'admin.vendor.index', 'active' => ['admin.vendor.index', 'admin.vendor.review', 'admin.vendor.listings']],
@@ -51,11 +53,8 @@ final class AdminMenu
                         'badge' => $pendingSellers,
                         'badgeColour' => 'warning',
                     ],
-                    [
-                        'label' => 'Stores',
-                        'route' => 'admin.seller.index',
-                        'active' => ['admin.seller.index', 'admin.seller.review', 'admin.seller.zone', 'admin.seller.commission', 'admin.seller.listings', 'admin.seller.listing'],
-                    ],
+                    ['label' => 'Stores', 'route' => 'admin.seller.index', 'badge' => $waitingStores, 'badgeColour' => 'warning',
+                        'active' => ['admin.seller.index', 'admin.seller.review', 'admin.seller.zone', 'admin.seller.commission', 'admin.seller.listings', 'admin.seller.listing']],
                     [
                         'label' => 'Deactivated stores',
                         'route' => 'admin.seller.inactive',

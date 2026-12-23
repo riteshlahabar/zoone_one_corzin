@@ -28,12 +28,17 @@ final class StoreLaunchStatus
             return 'Your store is not visible to customers yet. Check its status under Store Management → All Stores.';
         }
 
+        if ($store->awaitsPublishApproval()) {
+            return 'Your store is waiting for ZooneOne approval. Customers see it once it is approved.';
+        }
+
         $remaining = $this->listings->remaining($store);
         $step = $remaining > 0
             ? "add {$remaining} more ".$this->listings->noun($store, $remaining).', then publish your store'
             : 'publish your store';
 
         return "Your store is not published yet, so customers cannot see it. Next step: {$step} under Store Management → All Stores."
-            .($remaining > 0 ? $this->listings->waitingNote($store) : '');
+            .($remaining > 0 ? $this->listings->waitingNote($store) : '')
+            .($store->isApprovedToPublish() ? '' : ' ZooneOne approves it before customers see it.');
     }
 }

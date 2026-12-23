@@ -11,6 +11,7 @@ use App\Enums\RevenueModel;
 use App\Enums\SellerStatus;
 use App\Enums\SubscriptionStatus;
 use App\Models\Concerns\HasMapLocation;
+use App\Models\Concerns\HasPublishApproval;
 use App\Models\Concerns\HasSalesCoverage;
 use App\Models\Concerns\HasStoreImages;
 use App\Models\Concerns\StoresRupees;
@@ -56,6 +57,7 @@ class Seller extends Model
     ];
 
     use HasMapLocation;
+    use HasPublishApproval;
     use HasSalesCoverage;
     use HasStoreImages;
 

@@ -50,6 +50,9 @@ enum SellerEvent: string
     case StoreCreated = 'store_created';
     case StorePublished = 'store_published';
     case StoreUnpublished = 'store_unpublished';
+    case StorePublishRequested = 'store_publish_requested';
+    case StorePublishApproved = 'store_publish_approved';
+    case StorePublishRejected = 'store_publish_rejected';
     case ListingWithdrawn = 'listing_withdrawn';
     case ListingReinstated = 'listing_reinstated';
     case ProductApproved = 'product_approved';
@@ -85,6 +88,9 @@ enum SellerEvent: string
             self::StoreCreated => 'Store created',
             self::StorePublished => 'Store published',
             self::StoreUnpublished => 'Store unpublished',
+            self::StorePublishRequested => 'Asked to publish the store',
+            self::StorePublishApproved => 'Store publishing approved by ZooneOne',
+            self::StorePublishRejected => 'Store publishing rejected by ZooneOne',
             self::ListingWithdrawn => 'Listing deactivated by ZooneOne',
             self::ListingReinstated => 'Listing reactivated by ZooneOne',
             self::ProductApproved => 'Product approved by ZooneOne',
@@ -107,10 +113,10 @@ enum SellerEvent: string
         return match ($this) {
             self::Approved, self::Reinstated, self::Reactivated, self::KycDocumentVerified,
             self::SubscriptionActivated, self::BankVerified, self::WithdrawalApproved,
-            self::StorePublished, self::ListingReinstated, self::ProductApproved, self::SubscriptionAssigned, self::SubscriptionExtended,
+            self::StorePublished, self::StorePublishApproved, self::ListingReinstated, self::ProductApproved, self::SubscriptionAssigned, self::SubscriptionExtended,
             self::SubscriptionRenewed, self::FssaiVerified, self::CouponReactivated => 'success',
             self::Rejected, self::KycDocumentRejected, self::SubscriptionRejected, self::WithdrawalRejected,
-            self::SubscriptionCancelled, self::FssaiRejected, self::ProductRejected => 'danger',
+            self::SubscriptionCancelled, self::FssaiRejected, self::ProductRejected, self::StorePublishRejected => 'danger',
             self::Suspended, self::DeactivatedInactive, self::CouponDeactivated,
             self::KycDocumentUnverified, self::KycDocumentReplaced, self::KycDocumentDeleted,
             self::StoreUnpublished, self::ListingWithdrawn => 'warning',

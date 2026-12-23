@@ -40,6 +40,7 @@ class SellerList extends DataTable
                 Column::text('city', 'City')->under('store_name')->sortable()->searchable(),
                 Column::view('running_subscriptions_count', 'Subscription', 'admin::seller.subscription-cell')->under('status', 'Subscription:')->notExportable(),
                 Column::badge('status', 'Status')->sortable(),
+                Column::view('publish_requested_at', 'Publish request', 'admin::seller.publish-cell')->under('status')->notExportable(),
                 Column::view('kyc', 'KYC', 'admin::seller.kyc-cell')->under('status', 'KYC:')->notExportable(),
                 Column::number('documents_count', 'Docs')->under('status', 'Docs:')->sortable(),
                 Column::date('created_at', 'Applied on')->sortable(),
@@ -52,6 +53,7 @@ class SellerList extends DataTable
                 Filter::select('status', 'Status', SellerStatus::options()),
                 // What the dashboard's "Active stores" counts: open to customers now.
                 Filter::select('visibility', 'Customers see it', ['live' => 'Yes, live', 'hidden' => 'No'])->custom(),
+                Filter::select('publish', 'Publish request', ['waiting' => 'Waiting for approval'])->custom(),
                 Filter::select('business_type', 'Business type', app(CatalogRepositoryContract::class)->businessTypeOptions())->custom(),
                 Filter::select('category_id', 'Marketplace category', app(CatalogRepositoryContract::class)->activeCategoryOptions())->searchable('category'),
                 Filter::select('subscription', 'Subscription', ['running' => 'Running', 'none' => 'None running'])->custom(),
@@ -94,6 +96,14 @@ class SellerList extends DataTable
                 'hidden' => $query->whereNotIn('sellers.id', Seller::query()->trading()->select('sellers.id')),
                 default => null,
             };
+
+            return;
+        }
+
+        if ($key === 'publish') {
+            if ($value === 'waiting') {
+                $query->awaitingPublishApproval();
+            }
 
             return;
         }

@@ -62,6 +62,7 @@ use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Repositories\Contracts\StockRowRepositoryContract;
 use App\Repositories\Contracts\StoredPictureRepositoryContract;
 use App\Repositories\Contracts\StorefrontSearchRepositoryContract;
+use App\Repositories\Contracts\StorePublishRepositoryContract;
 use App\Repositories\Contracts\SubscriptionCouponRepositoryContract;
 use App\Repositories\Contracts\SubscriptionReportRepositoryContract;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
@@ -137,6 +138,7 @@ class RepositoryServiceProvider extends ServiceProvider
         ServiceRepositoryContract::class => ServiceRepository::class,
         ServingStoreRepositoryContract::class => ServingStoreRepository::class,
         StorefrontSearchRepositoryContract::class => StorefrontSearchRepository::class,
+        StorePublishRepositoryContract::class => StorePublishRepository::class,
         SubscriptionRepositoryContract::class => SubscriptionRepository::class,
         SubscriptionCouponRepositoryContract::class => SubscriptionCouponRepository::class,
         SubscriptionReportRepositoryContract::class => SubscriptionReportRepository::class,
