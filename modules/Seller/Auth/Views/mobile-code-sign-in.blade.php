@@ -6,13 +6,7 @@
         <form class="form active" wire:key="sign-in-code" wire:submit="verify" novalidate>
             <div class="notice show" role="status">Sign-in code sent on WhatsApp to <b>+91 {{ $maskedPhone }}</b></div>
 
-            <div class="field">
-                <label for="otp">Six-digit code <span class="req">*</span></label>
-                <input id="otp" data-field="otp" class="@error('otp') is-invalid @enderror" required inputmode="numeric"
-                    maxlength="6" autocomplete="one-time-code" wire:model="otp" placeholder="••••••" autofocus>
-                @error('otp')<div class="err">{{ $message }}</div>@enderror
-                <div class="hint">It expires {{ \App\Actions\Auth\RequestPhoneOtpAction::VALID_MINUTES }} minutes after it was sent and works once.</div>
-            </div>
+            <x-otp-boxes model="otp" id="otp" label="Six-digit code" autofocus>It expires {{ \App\Actions\Auth\RequestPhoneOtpAction::VALID_MINUTES }} minutes after it was sent and works once.</x-otp-boxes>
 
             <button class="primary" type="submit" wire:loading.attr="disabled">
                 <span wire:loading.remove wire:target="verify">Verify and sign in</span>
