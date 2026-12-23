@@ -9,6 +9,7 @@ use App\Actions\Subscription\ConfirmSubscriptionPaymentAction;
 use App\Actions\Subscription\RenewSubscriptionAction;
 use App\Exceptions\SubscriptionBlockedException;
 use App\Payment\Razorpay\RazorpayClient;
+use App\Repositories\Contracts\PaymentRepositoryContract;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -50,8 +51,10 @@ final class RazorpayWebhookController
             return response('Ignored.', 200);
         }
 
+        $kind = $this->kindOf($payment);
+
         // Requirement 7.3: a customer checkout, a booking or a table booking paid online.
-        if (in_array(data_get($payment, 'notes.kind'), ['checkout', 'booking', 'table_booking'], true)) {
+        if (in_array($kind, ['checkout', 'booking', 'table_booking'], true)) {
             app(ConfirmCheckoutPaymentAction::class)->fromGateway(
                 (string) data_get($payment, 'order_id', ''),
                 (string) data_get($payment, 'id', ''),
@@ -61,7 +64,7 @@ final class RazorpayWebhookController
             return response('OK', 200);
         }
 
-        if (data_get($payment, 'notes.kind') !== 'subscription') {
+        if ($kind !== 'subscription') {
             return response('Ignored.', 200);
         }
 
@@ -76,5 +79,26 @@ final class RazorpayWebhookController
         }
 
         return response('OK', 200);
+    }
+
+    /**
+     * What was paid for. The app writes the kind on the Razorpay order, and
+     * Razorpay does not promise to repeat an order's notes on its payment.
+     * Without one, the gateway order id says: a row of ours in payments is a
+     * customer's; anything else is matched against subscriptions, or nothing.
+     *
+     * @param  array<string, mixed>  $payment
+     */
+    private function kindOf(array $payment): string
+    {
+        $kind = data_get($payment, 'notes.kind');
+
+        if (is_string($kind) && $kind !== '') {
+            return $kind;
+        }
+
+        return app(PaymentRepositoryContract::class)->findByGatewayOrderId((string) data_get($payment, 'order_id', '')) !== null
+            ? 'checkout'
+            : 'subscription';
     }
 }

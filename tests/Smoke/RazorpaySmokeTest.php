@@ -129,6 +129,19 @@ final class RazorpaySmokeTest extends TestCase
         $this->assertNull($active->decided_by);
     }
 
+    public function test_a_plan_payment_without_our_notes_is_found_by_its_gateway_order(): void
+    {
+        $this->startCheckout();
+        $body = (string) json_encode(['event' => 'payment.captured', 'payload' => ['payment' => ['entity' => [
+            'id' => 'pay_N1', 'order_id' => 'order_T1', 'amount' => 49900, 'notes' => [],
+        ]]]]);
+
+        $this->call('POST', '/seller/razorpay/webhook', [], [], [], [
+            'CONTENT_TYPE' => 'application/json', 'HTTP_X_RAZORPAY_SIGNATURE' => $this->sign($body, self::HOOK_SECRET),
+        ], $body)->assertOk();
+        $this->assertSame(SubscriptionStatus::Active, SellerSubscription::query()->sole()->status);
+    }
+
     public function test_the_webhook_needs_a_valid_signature_and_the_exact_amount(): void
     {
         $this->startCheckout();

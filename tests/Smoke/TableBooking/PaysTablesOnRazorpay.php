@@ -55,11 +55,11 @@ trait PaysTablesOnRazorpay
     }
 
     /** Razorpay's own delivery: the raw body signed with the webhook secret. */
-    private function webhook(string $gatewayOrderId, string $paymentId, int $amount = 10000, string $event = 'payment.captured', string $secret = self::HOOK_SECRET): TestResponse
+    private function webhook(string $gatewayOrderId, string $paymentId, int $amount = 10000, string $event = 'payment.captured', string $secret = self::HOOK_SECRET, ?array $notes = null): TestResponse
     {
         $body = (string) json_encode(['event' => $event, 'payload' => ['payment' => ['entity' => [
             'id' => $paymentId, 'order_id' => $gatewayOrderId, 'amount' => $amount, 'status' => 'captured',
-            'notes' => $this->notes[$gatewayOrderId] ?? ['kind' => 'table_booking'],
+            'notes' => $notes ?? $this->notes[$gatewayOrderId] ?? ['kind' => 'table_booking'],
         ]]]]);
 
         return $this->call('POST', '/seller/razorpay/webhook', [], [], [], [

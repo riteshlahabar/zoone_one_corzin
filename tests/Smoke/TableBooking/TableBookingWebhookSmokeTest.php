@@ -63,6 +63,15 @@ final class TableBookingWebhookSmokeTest extends TestCase
         $this->assertSame(2, app(TableBookingRepositoryContract::class)->sellerQuery($this->store->id)->count(), 'Both reached the restaurant.');
     }
 
+    public function test_a_payment_without_our_notes_is_found_by_its_gateway_order(): void
+    {
+        $booking = $this->book('2026-12-22 19:00');
+        $this->webhook($this->startPayment($booking), 'pay_N1', notes: [])->assertOk();
+
+        $this->assertSame(TableBookingStatus::Requested, $booking->refresh()->status);
+        $this->webhook('order_unknown', 'pay_N2', notes: [])->assertOk();
+    }
+
     public function test_food_from_the_basket_leaves_it_once_the_webhook_pays(): void
     {
         $paneer = $this->dish('Paneer Tikka', 250);
