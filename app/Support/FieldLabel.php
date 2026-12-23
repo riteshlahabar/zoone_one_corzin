@@ -22,6 +22,7 @@ final class FieldLabel
         'max_discount_rupees' => 'Maximum discount (₹)',
         'delivery_fee' => 'Delivery fee (₹)',
         'stock_qty' => 'Stock quantity',
+        'variant_portion' => 'Variant/Portion',
         'max_per_order' => 'Maximum per order',
         'duration_min_minutes' => 'Shortest time (minutes)',
         'duration_max_minutes' => 'Longest time (minutes)',

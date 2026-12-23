@@ -7,7 +7,7 @@
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Import {{ \App\Support\FieldLabel::midSentence($config->title) }}</h5>
+                <h5 class="modal-title">{{ $config->importLabel ?? 'Import '.\App\Support\FieldLabel::midSentence($config->title) }}</h5>
                 <button type="button" class="btn-close" wire:click="closeImport" aria-label="Close"></button>
             </div>
 

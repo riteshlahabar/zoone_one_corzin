@@ -19,4 +19,12 @@ final class CsvCell
 
         return "'".$value;
     }
+
+    /** What safe() was given: only an apostrophe it added is taken off, so a file it wrote reads back as it was. */
+    public static function raw(string $cell): string
+    {
+        $value = substr($cell, 1);
+
+        return str_starts_with($cell, "'") && self::safe($value) === $cell ? $value : $cell;
+    }
 }
