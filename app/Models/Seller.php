@@ -113,7 +113,7 @@ class Seller extends Model
     /** Further marketplace categories of the same business type the store may sell in (#45). */
     public function extraCategories(): BelongsToMany
     {
-        return $this->belongsToMany(Category::class, 'seller_categories');
+        return $this->belongsToMany(Category::class, 'seller_categories')->orderBy('categories.name');
     }
 
     /** @return list<int> The main marketplace category first, then the further ones. */

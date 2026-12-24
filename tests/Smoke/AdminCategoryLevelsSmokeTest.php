@@ -182,7 +182,7 @@ final class AdminCategoryLevelsSmokeTest extends TestCase
         $subs = $this->csvFrom($this->subcategories()->call('export', 'csv'));
         $this->assertStringNotContainsString('parent', $roots);
         $this->assertStringContainsString('"Marketplace category"', $subs);
-        $this->assertStringNotContainsStringIgnoringCase('slug', $roots.$subs);
+        $this->assertDoesNotMatchRegularExpression('/slug|sort/i', $roots.$subs);
         $this->assertDoesNotMatchRegularExpression('/_|parent/i', (string) strtok($subs, "\n"));
         $before = $this->rows();
 
@@ -199,7 +199,7 @@ final class AdminCategoryLevelsSmokeTest extends TestCase
         $this->import(Livewire::test(CategoryList::class), "business_type,Marketplace category,name,slug,sort_order,is_active\n"
             ."product,,Fruits,ignored-slug,1,yes\n,Fruits,Fresh Fruits,,2,yes\n");
 
-        // An older file's Slug column is ignored: the slug comes from the name.
+        // An older file's Slug and Sort order columns are ignored: the slug comes from the name.
         $fruits = Category::query()->where('slug', 'fruits')->sole();
         $this->assertNull($fruits->parent_id);
         $this->assertSame($fruits->id, (int) Category::query()->where('slug', 'fresh-fruits')->sole()->parent_id);
@@ -208,26 +208,26 @@ final class AdminCategoryLevelsSmokeTest extends TestCase
     public function test_the_subcategory_import_takes_the_new_heading_and_the_exports_name(): void
     {
         foreach (['Subcategory' => 'Green Tea', 'Name' => 'Black Tea'] as $heading => $name) {
-            $this->import($this->subcategories(), "Marketplace category,{$heading},Sort order,Active\n{$this->root->name},{$name},1,yes\n");
+            $this->import($this->subcategories(), "Marketplace category,{$heading},Active\n{$this->root->name},{$name},yes\n");
             $this->assertSame($this->root->id, (int) Category::query()->where('name', $name)->sole()->parent_id);
         }
 
-        $this->upload($this->subcategories(), "Marketplace category,Sort order,Active\n{$this->root->name},1,yes\n")
+        $this->upload($this->subcategories(), "Marketplace category,Active\n{$this->root->name},yes\n")
             ->assertSee('The file is missing a "Subcategory" column.');
     }
 
     public function test_an_import_row_of_the_wrong_shape_is_refused(): void
     {
         $count = Category::query()->count();
-        $head = "Marketplace category,Subcategory,Sort order,Active\n";
+        $head = "Marketplace category,Subcategory,Active\n";
 
-        $this->upload(Livewire::test(CategoryList::class), "business_type,name,sort_order,is_active\n,No Type,1,yes\n")
+        $this->upload(Livewire::test(CategoryList::class), "business_type,name,is_active\n,No Type,yes\n")
             ->assertSee('Every marketplace category needs a business type: product, food or service.');
-        $this->upload($this->subcategories(), "{$head},Orphan,1,yes\n")
+        $this->upload($this->subcategories(), "{$head},Orphan,yes\n")
             ->assertSee('Give the name of the marketplace category this subcategory belongs to.');
-        $this->upload($this->subcategories(), "{$head}{$this->root->name},,1,yes\n")->assertSee('Every row needs a subcategory name.');
+        $this->upload($this->subcategories(), "{$head}{$this->root->name},,yes\n")->assertSee('Every row needs a subcategory name.');
         // A subcategory's name is not a marketplace category; the good row before it is not saved either.
-        $this->upload($this->subcategories(), "{$head}{$this->root->name},Good Row,1,yes\n{$this->child->name},Third Level,1,yes\n")
+        $this->upload($this->subcategories(), "{$head}{$this->root->name},Good Row,yes\n{$this->child->name},Third Level,yes\n")
             ->assertSee('No marketplace category is named');
 
         $this->assertSame($count, Category::query()->count());
@@ -236,11 +236,11 @@ final class AdminCategoryLevelsSmokeTest extends TestCase
     public function test_the_samples_have_no_slug_and_import_back(): void
     {
         $roots = Livewire::test(CategoryList::class)->call('downloadImportSample')->effects['download'];
-        $this->assertSame(['Business type', 'Name', 'Sort order', 'Active'], $this->headings($roots));
+        $this->assertSame(['Business type', 'Name', 'Active'], $this->headings($roots));
 
         $sample = $this->subcategories()->call('downloadImportSample')->effects['download'];
         $this->assertStringStartsWith('subcategories-', $sample['name']);
-        $this->assertSame(['Marketplace category', 'Subcategory', 'Sort order', 'Active'], $this->headings($sample));
+        $this->assertSame(['Marketplace category', 'Subcategory', 'Active'], $this->headings($sample));
 
         $this->import($this->subcategories(), (string) base64_decode($sample['content'], true), 'sample.xlsx');
         $this->assertSame(3, Category::query()->where('parent_id', $this->root->id)->count());
@@ -280,7 +280,7 @@ final class AdminCategoryLevelsSmokeTest extends TestCase
     private function rows(): array
     {
         return Category::query()->with('parent')->orderBy('slug')->get()->map(fn (Category $c): array => [
-            $c->name, $c->slug, $c->parent?->slug, $c->business_type?->value, $c->sort_order, $c->is_active,
+            $c->name, $c->slug, $c->parent?->slug, $c->business_type?->value, $c->is_active,
         ])->all();
     }
 

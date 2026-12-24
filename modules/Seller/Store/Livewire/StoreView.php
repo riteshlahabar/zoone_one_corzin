@@ -160,7 +160,7 @@ final class StoreView extends Component
     {
         $catalog = app(CatalogRepositoryContract::class);
 
-        return Category::query()->whereIn('id', $store->marketplaceCategoryIds())->get()
+        return Category::query()->whereIn('id', $store->marketplaceCategoryIds())->ordered()->get()
             ->sortBy(fn ($c) => (int) $c->id === (int) $store->category_id ? 0 : 1)
             ->map(fn ($c): array => [
                 'id' => (int) $c->id,

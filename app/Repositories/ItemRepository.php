@@ -137,16 +137,15 @@ final class ItemRepository implements ItemRepositoryContract
      */
     public function publicShelfForSeller(int $sellerId): Builder
     {
-        // Grouped by subcategory, in the admin's sort order, so the profile
-        // can head each run of items with its subcategory's name.
-        $shelf = fn (string $column) => Category::query()->select($column)
+        // Grouped by subcategory, A to Z, so the profile can
+        // head each run of items with its subcategory's name.
+        $shelf = Category::query()->select('name')
             ->whereColumn('categories.id', 'items.category_id');
 
         return $this->publiclyListed()
             ->with(['category:id,name,slug'])
             ->forSeller($sellerId)
-            ->orderBy($shelf('sort_order'))
-            ->orderBy($shelf('name'))
+            ->orderBy($shelf)
             ->orderBy('name')
             ->orderBy('id');
     }

@@ -20,7 +20,6 @@ final readonly class CategoryData
         public ?int $parentId,
         public string $name,
         public string $slug,
-        public int $sortOrder,
         public bool $isActive,
         /** Only keys the caller sent, so an import without the column keeps the stored value. */
         public array $optional = [],
@@ -37,7 +36,6 @@ final readonly class CategoryData
             parentId: self::intOrNull($input['parent_id'] ?? null),
             name: $name,
             slug: Str::slug($slug !== '' ? $slug : $name),
-            sortOrder: (int) ($input['sort_order'] ?? 0),
             isActive: (bool) ($input['is_active'] ?? true),
             optional: array_key_exists('default_gst_rate_id', $input)
                 ? ['default_gst_rate_id' => self::intOrNull($input['default_gst_rate_id'])]
@@ -49,7 +47,7 @@ final readonly class CategoryData
     /** A subcategory carries no business type of its own: it inherits its parent's. */
     public function withoutBusinessType(): self
     {
-        return new self(null, $this->parentId, $this->name, $this->slug, $this->sortOrder, $this->isActive, $this->optional);
+        return new self(null, $this->parentId, $this->name, $this->slug, $this->isActive, $this->optional);
     }
 
     public function toAttributes(): array
@@ -59,7 +57,6 @@ final readonly class CategoryData
             'parent_id' => $this->parentId,
             'name' => $this->name,
             'slug' => $this->slug,
-            'sort_order' => $this->sortOrder,
             'is_active' => $this->isActive,
             ...$this->optional,
         ];

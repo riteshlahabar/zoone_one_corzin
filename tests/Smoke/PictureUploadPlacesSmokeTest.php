@@ -180,7 +180,7 @@ final class PictureUploadPlacesSmokeTest extends TestCase
             ->call('submit')->assertHasErrors('form.mobile_image')->assertHasNoErrors('form.image');
 
         Livewire::test(CategoryForm::class)
-            ->set('form.business_type', 'product')->set('form.name', 'Fruits')->set('form.sort_order', '0')
+            ->set('form.business_type', 'product')->set('form.name', 'Fruits')
             ->set('image', $this->damaged())->call('submit')->assertHasErrors('image');
         $this->assertSame(0, Category::query()->where('name', 'Fruits')->count());
 

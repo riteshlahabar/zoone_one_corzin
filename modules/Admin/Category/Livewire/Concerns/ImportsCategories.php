@@ -33,16 +33,16 @@ trait ImportsCategories
         if ($this->level->isSubcategory()) {
             return $config
                 // "subcategory" is optional to the reader only because a file may head it "Name": see writeImport().
-                ->importable(['marketplace_category', 'subcategory', 'sort_order', 'is_active'], optional: ['subcategory', 'name'])
+                ->importable(['marketplace_category', 'subcategory', 'is_active'], optional: ['subcategory', 'name'])
                 ->importSample(fn (): array => $this->subcategorySample())
                 ->importNotes(['marketplace_category' => 'The name of the marketplace category this subcategory belongs to. It must already exist.']);
         }
 
         return $config
-            ->importable(['business_type', 'name', 'sort_order', 'is_active'], optional: ['marketplace_category'])
+            ->importable(['business_type', 'name', 'is_active'], optional: ['marketplace_category'])
             ->importSample(
-                ['business_type' => 'product', 'name' => 'Fruits & Vegetables', 'sort_order' => '1', 'is_active' => 'yes'],
-                ['business_type' => 'service', 'name' => 'Home Services', 'sort_order' => '2', 'is_active' => 'yes'],
+                ['business_type' => 'product', 'name' => 'Fruits & Vegetables', 'is_active' => 'yes'],
+                ['business_type' => 'service', 'name' => 'Home Services', 'is_active' => 'yes'],
             )
             ->importNotes(['business_type' => 'product, food or service. Its subcategories inherit it.']);
     }
@@ -53,23 +53,20 @@ trait ImportsCategories
         $category = (string) (app(CatalogRepositoryContract::class)->marketplaceCategoryQuery()->orderBy('id')->value('name') ?? 'Fruits & Vegetables');
 
         return [
-            ['marketplace_category' => $category, 'subcategory' => 'Sample Subcategory One', 'sort_order' => '1', 'is_active' => 'yes'],
-            ['marketplace_category' => $category, 'subcategory' => 'Sample Subcategory Two', 'sort_order' => '2', 'is_active' => 'yes'],
+            ['marketplace_category' => $category, 'subcategory' => 'Sample Subcategory One', 'is_active' => 'yes'],
+            ['marketplace_category' => $category, 'subcategory' => 'Sample Subcategory Two', 'is_active' => 'yes'],
         ];
     }
 
     protected function importRules(): array
     {
-        $rest = [
-            'sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
-            'is_active' => ['nullable', 'in:0,1,yes,no,true,false,Yes,No,TRUE,FALSE'],
-        ];
+        $active = ['is_active' => ['nullable', 'in:0,1,yes,no,true,false,Yes,No,TRUE,FALSE']];
 
         if ($this->level->isSubcategory()) {
             return [
                 'marketplace_category' => ['required', 'string', 'max:120'],
                 'subcategory' => ['required', 'string', 'max:120'],
-                ...$rest,
+                ...$active,
             ];
         }
 
@@ -78,7 +75,7 @@ trait ImportsCategories
             'business_type' => ['exclude_unless:marketplace_category,,null', 'required', 'in:product,food,service,Product,Food,Service'],
             'marketplace_category' => ['nullable', 'string', 'max:120'],
             'name' => ['required', 'string', 'max:120'],
-            ...$rest,
+            ...$active,
         ];
     }
 
@@ -92,7 +89,6 @@ trait ImportsCategories
             'name.required' => 'Every row needs a name.',
             'subcategory.required' => 'Every row needs a subcategory name.',
             'subcategory.max' => 'A subcategory name is 120 characters or fewer.',
-            'sort_order.integer' => 'The sort order must be a whole number.',
         ];
     }
 
@@ -115,7 +111,6 @@ trait ImportsCategories
         $this->writeEveryRow(new ImportSheet($sheet->header, array_map(fn (array $row): array => [...$row, 'values' => [
             'marketplace_category' => $row['values']['marketplace_category'],
             'subcategory' => $row['values']['subcategory'] ?? $row['values']['name'],
-            'sort_order' => $row['values']['sort_order'],
             'is_active' => $row['values']['is_active'],
         ]], $sheet->rows)));
     }
@@ -130,7 +125,6 @@ trait ImportsCategories
                 'business_type' => strtolower((string) ($row['business_type'] ?? '')),
                 'parent_id' => $this->marketplaceCategoryId($row['marketplace_category'] ?? null),
                 'name' => $row['subcategory'] ?? $row['name'],
-                'sort_order' => $row['sort_order'] ?? 0,
                 'is_active' => $this->truthy($row['is_active'] ?? '1'),
             ]));
         }

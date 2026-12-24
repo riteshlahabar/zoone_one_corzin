@@ -44,7 +44,7 @@ class Category extends Model
 
     public function children(): HasMany
     {
-        return $this->hasMany(self::class, 'parent_id')->orderBy('sort_order')->orderBy('name');
+        return $this->hasMany(self::class, 'parent_id')->orderBy('name');
     }
 
     /** Stores registered under this marketplace category. */
@@ -75,10 +75,11 @@ class Category extends Model
         $query->where('is_active', true);
     }
 
+    /** A to Z: the one order categories and subcategories are listed in. */
     #[Scope]
     protected function ordered(Builder $query): void
     {
-        $query->orderBy('sort_order')->orderBy('name');
+        $query->orderBy('name');
     }
 
     /** Marketplace categories of a business type, and their subcategories. */

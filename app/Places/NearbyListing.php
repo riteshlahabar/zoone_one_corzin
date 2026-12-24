@@ -37,8 +37,8 @@ final class NearbyListing
     ) {}
 
     /**
-     * The active marketplace categories with a place or a store anywhere, in
-     * the admin's order. No location narrows them: look() always finds the
+     * The active marketplace categories with a place or a store anywhere, A
+     * to Z. No location narrows them: look() always finds the
      * nearest of each.
      *
      * @param  ?int  $keep  an active category to list even when it has nothing

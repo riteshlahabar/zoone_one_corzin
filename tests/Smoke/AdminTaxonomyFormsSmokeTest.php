@@ -49,7 +49,6 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
         Livewire::test(CategoryForm::class)
             ->set('form.business_type', 'food')
             ->set('form.name', 'Hair Care')
-            ->set('form.sort_order', '0')
             ->call('submit')
             ->assertHasNoErrors()
             ->assertRedirect(route('admin.category.index'));
@@ -57,7 +56,6 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
         Livewire::test(CategoryForm::class)
             ->set('form.business_type', 'product')
             ->set('form.name', 'Hair Care')
-            ->set('form.sort_order', '0')
             ->call('submit')
             ->assertHasErrors(['form.name'])
             ->assertSee('A marketplace category with this name already exists.');
@@ -69,14 +67,12 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
     {
         Livewire::test(CategoryForm::class)
             ->set('form.name', '')
-            ->set('form.sort_order', '')
             ->call('submit')
-            ->assertHasErrors(['form.name' => 'required', 'form.sort_order' => 'required'])
+            ->assertHasErrors(['form.name' => 'required'])
             ->assertSee('Give this category a name.');
 
         Livewire::test(CategoryForm::class)
             ->set('form.name', 'No Type')
-            ->set('form.sort_order', '0')
             ->call('submit')
             ->assertHasErrors(['form.business_type' => 'required'])
             ->assertSee('Choose Product, Food or Service for this marketplace category.');
@@ -88,7 +84,7 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
         $child = Category::query()->create(['parent_id' => $root->id, 'name' => 'Cleaning', 'slug' => 'cleaning-old', 'sort_order' => 0]);
 
         Livewire::test(CategoryForm::class, ['id' => $child->id])
-            ->set('form.sort_order', '4')
+            ->set('form.is_active', true)
             ->call('submit')
             ->assertHasNoErrors();
 

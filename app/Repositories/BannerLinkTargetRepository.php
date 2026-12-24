@@ -47,7 +47,7 @@ final class BannerLinkTargetRepository implements BannerLinkTargetRepositoryCont
     {
         return Category::query()
             ->active()
-            ->orderBy('business_type')->orderBy('sort_order')->orderBy('name')
+            ->orderBy('business_type')->ordered()
             ->get(['id', 'name', 'business_type'])
             ->mapWithKeys(fn (Category $c): array => [$c->id => trim(($c->business_type?->label() ?? '').' › '.$c->name, ' ›')])
             ->all();

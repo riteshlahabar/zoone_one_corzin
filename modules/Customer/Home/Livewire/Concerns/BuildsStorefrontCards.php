@@ -37,8 +37,8 @@ trait BuildsStorefrontCards
 {
     /**
      * The categories admin created (Grocery, Cleaning…) under the live
-     * super-categories, in admin's own order: super-category first, then
-     * category. A Services category opens its provider list; any other
+     * super-categories, Product, Food, then Service, and A to Z
+     * inside each. A Services category opens its provider list; any other
      * opens the item listing.
      *
      * @return list<array{name: string, label: string, photo: string, url: string}>

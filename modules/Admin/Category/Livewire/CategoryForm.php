@@ -52,7 +52,6 @@ class CategoryForm extends ResourceForm
 
         if ($record === null) {
             $this->form['is_active'] = true;
-            $this->form['sort_order'] = 0;
 
             return;
         }
@@ -69,7 +68,6 @@ class CategoryForm extends ResourceForm
             'business_type' => (string) ($record->business_type?->value ?? ''),
             'parent_id' => (string) ($record->parent_id ?? ''),
             'name' => $record->name,
-            'sort_order' => (string) $record->sort_order,
             'is_active' => (bool) $record->is_active,
             'default_gst_rate_id' => (string) ($record->default_gst_rate_id ?? ''),
         ]);
@@ -84,7 +82,6 @@ class CategoryForm extends ResourceForm
             ->section('Details', [
                 $this->levelField(),
                 Field::text('name', 'Name')->required()->width(4),
-                Field::number('sort_order', 'Sort order')->required()->width(4),
                 ...$this->gstFields(),
                 Field::checkbox('is_active', 'Active')->width(4),
                 ...($this->takesImage() ? [Field::view('image', 'Image', 'admin::category.image-field')->width(6)] : []),
@@ -139,7 +136,6 @@ class CategoryForm extends ResourceForm
                 'form.default_gst_rate_id' => ['nullable', 'integer', 'exists:gst_rates,id'],
             ]),
             'form.name' => ['required', 'string', 'max:120'],
-            'form.sort_order' => ['required', 'integer', 'min:0', 'max:65535'],
             'form.is_active' => ['boolean'],
             ...($this->takesImage() ? $this->imageRules() : []),
         ];
@@ -157,9 +153,6 @@ class CategoryForm extends ResourceForm
             'form.business_type.prohibited' => 'A subcategory takes its business type from its marketplace category.',
             'form.name.required' => "Give this {$this->level->noun()} a name.",
             'form.name.max' => 'Keep the name to 120 characters or fewer.',
-            'form.sort_order.required' => 'Enter a sort order. Use 0 to put it first.',
-            'form.sort_order.integer' => 'The sort order must be a whole number.',
-            'form.sort_order.min' => 'The sort order cannot be negative.',
             'form.default_gst_rate_id.exists' => 'Choose one of the listed GST rates.',
             'form.default_gst_rate_id.prohibited' => 'A subcategory takes its GST rate from its marketplace category.',
             ...$this->imageMessages(),

@@ -57,10 +57,8 @@ class CategoryList extends DataTable
                 Column::text('name', 'Name')->sortable()->searchable(),
                 ...($sub ? [Column::text('parent.name', 'Marketplace category')->searchable()] : []),
                 Column::text('business_type_label', 'Business type'),
-                Column::number('sort_order', 'Sort')->sortable()->notExportable(),
                 Column::boolean('is_active', 'Active')->sortable()->notExportable(),
                 // Export only, headed in words the import accepts, so an exported file imports back.
-                Column::text('sort_order', 'Sort order')->exportOnly(),
                 Column::boolean('is_active', 'Is active')->exportOnly(),
                 Column::date('created_at', 'Created')->sortable(),
                 // Import ignores an image path: files are uploaded per category.
