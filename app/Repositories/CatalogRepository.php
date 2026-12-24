@@ -29,9 +29,9 @@ final class CatalogRepository implements CatalogRepositoryContract
             ->with(['parent:id,name,slug,business_type']);
     }
 
-    public function marketplaceCategoryIdBySlug(string $slug): ?int
+    public function marketplaceCategoryIdByName(string $name): ?int
     {
-        $id = Category::query()->roots()->where('slug', $slug)->value('id');
+        $id = Category::query()->roots()->where('name', trim($name))->value('id');
 
         return $id === null ? null : (int) $id;
     }

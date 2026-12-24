@@ -60,7 +60,8 @@ class CategoryList extends DataTable
                 Column::text('business_type_label', 'Business type'),
                 Column::number('sort_order', 'Sort')->sortable()->notExportable(),
                 Column::boolean('is_active', 'Active')->sortable()->notExportable(),
-                // Export only, headed in words the import accepts, so an exported file imports back.
+                // Export only. The import reads the sort order and active columns by these
+                // headings, so an exported file imports back; it makes its own slugs.
                 ...($sub ? [Column::text('parent.slug', FieldLabel::for('parent_slug'))->exportOnly()] : []),
                 Column::text('slug', 'Slug')->exportOnly(),
                 Column::text('sort_order', 'Sort order')->exportOnly(),

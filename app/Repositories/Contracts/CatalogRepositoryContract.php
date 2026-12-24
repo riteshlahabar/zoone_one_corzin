@@ -22,8 +22,8 @@ interface CatalogRepositoryContract
     /** The second level only, each with its marketplace category. */
     public function subcategoryQuery(): Builder;
 
-    /** Null when no marketplace category has that slug (a subcategory's slug does not count). */
-    public function marketplaceCategoryIdBySlug(string $slug): ?int;
+    /** Null when no marketplace category has that name (a subcategory's name does not count). */
+    public function marketplaceCategoryIdByName(string $name): ?int;
 
     /** The business types that have an active marketplace category: objects with type, id, slug, name. */
     public function activeBusinessTypes(): Collection;
