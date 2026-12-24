@@ -55,6 +55,7 @@ use Modules\Seller\TableBooking\Livewire\DiningTableList;
 use Modules\Seller\TableBooking\Livewire\TableBookingDetail;
 use Modules\Seller\TableBooking\Livewire\TableBookingQueue;
 use Modules\Seller\TableBooking\Livewire\TableBookingSetup;
+use Modules\Seller\TableBooking\Livewire\TableView;
 use Modules\Seller\Wallet\Livewire\WalletLedger;
 use Modules\Seller\Wallet\Livewire\WithdrawalForm;
 use Modules\Seller\Wallet\Livewire\WithdrawalList;
@@ -220,6 +221,7 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu', 'seller.area
         // looked up inside the open store.
         Route::prefix('table-bookings')->name('table-booking.')->group(function (): void {
             Route::get('/', TableBookingQueue::class)->name('index');
+            Route::get('view', TableView::class)->name('view');
             Route::get('tables', DiningTableList::class)->name('tables');
             Route::get('tables/create', DiningTableForm::class)->name('tables.create');
             Route::get('tables/{id}/edit', DiningTableForm::class)->whereNumber('id')->name('tables.edit');

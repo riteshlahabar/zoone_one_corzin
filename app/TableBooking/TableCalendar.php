@@ -8,9 +8,11 @@ use App\Booking\StoredTime;
 use App\Models\DiningTable;
 use App\Models\TableBooking;
 use App\Models\TableBookingSlot;
+use App\Models\TableWalkIn;
 use App\Repositories\Contracts\DiningTableRepositoryContract;
 use App\Repositories\Contracts\TableBookingRepositoryContract;
 use App\Repositories\Contracts\TableBookingSetupRepositoryContract;
+use App\Repositories\Contracts\TableWalkInRepositoryContract;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -19,7 +21,8 @@ use Illuminate\Support\Collection;
  * Which time slots a party can still book on a day, and the table each gives.
  * A slot is offered while fewer bookings stand on it than it has tables, and
  * the party gets the smallest active table that seats it and is not held in
- * the slot's time. Past slots, switched-off slots and closed dates are not
+ * the slot's time. A walk-in takes its table, and one of the slot's tables,
+ * as a booking does. Past slots, switched-off slots and closed dates are not
  * offered. The actions ask again under a lock on the store (ClaimsATable).
  */
 final class TableCalendar
@@ -27,6 +30,7 @@ final class TableCalendar
     public function __construct(
         private readonly DiningTableRepositoryContract $tables,
         private readonly TableBookingRepositoryContract $bookings,
+        private readonly TableWalkInRepositoryContract $walkIns,
         private readonly TableBookingSetupRepositoryContract $setup,
         private readonly TableSlotResolver $slots,
     ) {}
@@ -79,19 +83,23 @@ final class TableCalendar
      */
     private function freeTimes(int $sellerId, Collection $slots, Collection $tables, ?int $ignoreBookingId): array
     {
-        $held = $this->bookings->holding(
-            $sellerId, StoredTime::of($slots->first()['start']), StoredTime::of($slots->max('end')), $ignoreBookingId,
-        );
+        $from = StoredTime::of($slots->first()['start']);
+        $to = StoredTime::of($slots->max('end'));
+        $held = $this->bookings->holding($sellerId, $from, $to, $ignoreBookingId)->toBase();
+        $walkIns = $this->walkIns->holding($sellerId, $from, $to);
         $times = [];
 
         foreach ($slots as ['slot' => $slot, 'start' => $start, 'end' => $end]) {
-            if ($held->filter(fn (TableBooking $booking): bool => $booking->starts_at->equalTo($start))->count() >= $slot->tables) {
+            $overlaps = fn (TableBooking|TableWalkIn $hold): bool => $hold->starts_at < $end && $hold->ends_at > $start;
+            $seated = $walkIns->filter($overlaps);
+            $booked = $held->filter(fn (TableBooking $booking): bool => $booking->starts_at->equalTo($start))->count();
+
+            if ($booked + $seated->count() >= $slot->tables) {
                 continue;
             }
 
-            $table = $tables->first(fn (DiningTable $table): bool => ! $held->contains(
-                fn (TableBooking $booking): bool => $booking->dining_table_id === $table->id && $booking->starts_at < $end && $booking->ends_at > $start,
-            ));
+            $taken = $held->filter($overlaps)->concat($seated)->pluck('dining_table_id');
+            $table = $tables->first(fn (DiningTable $table): bool => ! $taken->contains($table->id));
 
             if ($table !== null) {
                 $times[$start->format('H:i')] = ['start' => $start, 'end' => $end, 'table' => $table, 'slot' => $slot];

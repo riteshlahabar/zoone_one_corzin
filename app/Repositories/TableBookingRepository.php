@@ -88,6 +88,14 @@ final class TableBookingRepository implements TableBookingRepositoryContract
         return $query->get();
     }
 
+    public function finished(int $sellerId, CarbonImmutable $from, CarbonImmutable $to): Collection
+    {
+        return TableBooking::query()->where('seller_id', $sellerId)
+            ->where('starts_at', '<', $to)->where('ends_at', '>', $from)
+            ->whereIn('status', [Status::Completed->value, Status::NoShow->value])
+            ->get();
+    }
+
     public function upcomingOnTable(int $tableId): Builder
     {
         $query = TableBooking::query()->where('dining_table_id', $tableId)->where('ends_at', '>', StoredTime::now());
