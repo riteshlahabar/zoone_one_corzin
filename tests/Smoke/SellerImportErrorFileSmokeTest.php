@@ -77,7 +77,7 @@ final class SellerImportErrorFileSmokeTest extends TestCase
             $this->assertCount(3, $rows, $format);
 
             // Fixed in the error file itself, which then imports as it is.
-            $rows[1][5] = '120';
+            $rows[1][4] = '120';
             $rows[2][0] = 'Fruits';
             $fixed = $this->import($format, array_slice($rows, 1), $rows[0]);
             $fixed->assertSet('showImport', false)->assertSet('importSummary', null);
@@ -102,7 +102,7 @@ final class SellerImportErrorFileSmokeTest extends TestCase
     public function test_a_wrong_header_or_unreadable_file_is_still_refused_whole(): void
     {
         $header = $this->header();
-        unset($header[5]);
+        unset($header[4]);
         $screen = $this->import('csv', [['Fruits', 'Mango']], array_values($header));
 
         $this->assertSame('The file is missing a "Price (₹)" column.', $screen->get('importFailure'));
@@ -119,8 +119,8 @@ final class SellerImportErrorFileSmokeTest extends TestCase
     public function test_a_sku_repeated_in_the_file_is_refused_after_its_first_row(): void
     {
         $rows = $this->mixedRows();
-        $rows[1][5] = '45';
-        $rows[1][3] = 'm-1';
+        $rows[1][4] = '45';
+        $rows[1][2] = 'm-1';
         $screen = $this->import('csv', [$rows[0], $rows[1], $rows[2]]);
 
         $this->assertSame(['Mango', 'Apple'], Item::query()->orderBy('id')->pluck('name')->all());
@@ -134,8 +134,8 @@ final class SellerImportErrorFileSmokeTest extends TestCase
         $this->marketplaceCategory->forceFill(['business_type' => BusinessType::Service->value])->save();
         $this->ownCategory($this->marketplaceCategory, name: 'Cleaning');
         $csv = implode(',', ServiceList::IMPORT_COLUMNS)."\n"
-            ."Cleaning,Sofa Cleaning,,499,,60,90,yes,no,0,yes\n"
-            ."Cleaning,Deep Cleaning,,999,,120,60,yes,no,0,yes\n";
+            ."Cleaning,Sofa Cleaning,499,,60,90,yes,no,0,yes\n"
+            ."Cleaning,Deep Cleaning,999,,120,60,yes,no,0,yes\n";
 
         $screen = Livewire::actingAs($this->owner->fresh())->test(ServiceList::class)->call('openImport')
             ->set('importFile', UploadedFile::fake()->createWithContent('services.csv', $csv))->call('import');
@@ -154,7 +154,7 @@ final class SellerImportErrorFileSmokeTest extends TestCase
     /** @return list<list<string>> Five rows: the 2nd (bad price) and 4th (unknown subcategory) are bad. */
     private function mixedRows(): array
     {
-        $row = fn (string $sub, string $name, string $sku, string $price): array => [$sub, $name, '', $sku, '1 kg', $price, 'yes', '10', '', '', '', '', '', "note {$name}"];
+        $row = fn (string $sub, string $name, string $sku, string $price): array => [$sub, $name, $sku, '1 kg', $price, 'yes', '10', '', '', '', '', '', "note {$name}"];
 
         return [
             $row('Fruits', 'Mango', 'M-1', '349'),

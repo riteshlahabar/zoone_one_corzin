@@ -108,6 +108,7 @@ final class SellerServiceListSmokeTest extends TestCase
         $csv = $this->csvFrom(Livewire::test(ServiceList::class)->call('export', 'csv'));
 
         $this->assertStringContainsString('Deep Home Cleaning', $csv);
+        $this->assertStringNotContainsStringIgnoringCase('slug', (string) strtok($csv, "\n"));
         $this->assertStringNotContainsString('Steel Bottle', $csv);
         $this->assertStringNotContainsString('Rival Plumbing', $csv);
     }
@@ -115,9 +116,9 @@ final class SellerServiceListSmokeTest extends TestCase
     public function test_the_import_writes_services_into_this_store_only(): void
     {
         $csv = implode(',', ServiceList::IMPORT_COLUMNS)."\n"
-            ."home,AC Repair,,599,,60,120,yes,no,99,yes\n"
-            // An existing slug updates that service rather than adding one.
-            ."home,Deep Home Cleaning,{$this->service->slug},899,,90,120,,,,\n";
+            ."home,AC Repair,599,,60,120,yes,no,99,yes\n"
+            // An existing name updates that service rather than adding one.
+            ."home,Deep Home Cleaning,899,,90,120,,,,\n";
 
         Livewire::test(ServiceList::class)
             ->set('importFile', UploadedFile::fake()->createWithContent('services.csv', $csv))
@@ -133,10 +134,10 @@ final class SellerServiceListSmokeTest extends TestCase
         $this->assertSame(89900, (int) $this->service->refresh()->price_paise);
     }
 
-    public function test_an_import_row_naming_a_product_slug_is_refused(): void
+    public function test_an_import_row_naming_a_product_is_refused(): void
     {
         $csv = implode(',', ServiceList::IMPORT_COLUMNS)."\n"
-            ."home,Hijack,{$this->product->slug},599,,60,120,,,,\n";
+            ."home,{$this->product->name},599,,60,120,,,,\n";
 
         Livewire::test(ServiceList::class)
             ->set('importFile', UploadedFile::fake()->createWithContent('services.csv', $csv))

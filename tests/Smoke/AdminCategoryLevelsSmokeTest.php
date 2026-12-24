@@ -182,7 +182,7 @@ final class AdminCategoryLevelsSmokeTest extends TestCase
         $subs = $this->csvFrom($this->subcategories()->call('export', 'csv'));
         $this->assertStringNotContainsString('parent', $roots);
         $this->assertStringContainsString('"Marketplace category"', $subs);
-        $this->assertStringContainsString('"Marketplace category slug"', $subs);
+        $this->assertStringNotContainsStringIgnoringCase('slug', $roots.$subs);
         $this->assertDoesNotMatchRegularExpression('/_|parent/i', (string) strtok($subs, "\n"));
         $before = $this->rows();
 
@@ -203,11 +203,6 @@ final class AdminCategoryLevelsSmokeTest extends TestCase
         $fruits = Category::query()->where('slug', 'fruits')->sole();
         $this->assertNull($fruits->parent_id);
         $this->assertSame($fruits->id, (int) Category::query()->where('slug', 'fresh-fruits')->sole()->parent_id);
-
-        // Known only by the old slug column, it is refused.
-        $this->upload(Livewire::test(CategoryList::class), "business_type,parent_slug,name,sort_order,is_active\nproduct,fruits,Dry Fruits,1,yes\n")
-            ->assertSee('This row is a subcategory.');
-        $this->assertFalse(Category::query()->where('name', 'Dry Fruits')->exists());
     }
 
     public function test_the_subcategory_import_takes_the_new_heading_and_the_exports_name(): void

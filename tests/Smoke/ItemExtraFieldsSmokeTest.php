@@ -287,7 +287,7 @@ final class ItemExtraFieldsSmokeTest extends TestCase
     {
         $this->ownCategory($this->category, ItemKind::Product, null, 'biryani');
         $file = $this->sellerImportFile([
-            ['biryani', 'Imported pack', '', '', '1 kg', '250', '1', '5', '', '200', '1006', '4', 'veg'],
+            ['biryani', 'Imported pack', '', '1 kg', '250', '1', '5', '', '200', '1006', '4', 'veg'],
         ]);
 
         Livewire::actingAs($this->owner)->test(ItemList::class)

@@ -126,10 +126,12 @@ interface ItemRepositoryContract
     public function slugExists(string $slug, int $sellerId, ?int $ignoreId = null): bool;
 
     /**
-     * The row a slug names inside one store, so a re-import updates that item
-     * instead of failing on the unique index.
+     * One store's products and services with this name, sizes and packages left
+     * out, so a re-import updates its item. A store may use a name twice.
+     *
+     * @return Collection<int, Item>
      */
-    public function findBySlug(int $sellerId, string $slug): ?Item;
+    public function namedInStore(int $sellerId, string $name): Collection;
 
     /** @return array<string, int> status value => count, for the list filter badges */
     public function countsByStatus(): array;

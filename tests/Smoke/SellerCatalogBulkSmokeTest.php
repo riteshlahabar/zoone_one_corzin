@@ -143,7 +143,7 @@ final class SellerCatalogBulkSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(ItemList::class)
             ->set('importFile', $this->sellerImportFile([
-                [$this->ownCategory($this->category)->name, 'Imported dosa', '', 'SKU-1', '1 piece', '60', '1'],
+                [$this->ownCategory($this->category)->name, 'Imported dosa', 'SKU-1', '1 piece', '60', '1'],
             ]))
             ->call('import')
             ->assertHasNoErrors();
@@ -155,7 +155,7 @@ final class SellerCatalogBulkSmokeTest extends TestCase
         $this->assertSame(6000, (int) $item->price_paise);
     }
 
-    /** A re-import of the same slug updates that row rather than failing. */
+    /** A re-import of the same name updates that row rather than failing. */
     public function test_a_re_import_updates_the_existing_row(): void
     {
         $existing = $this->makePublishedItem('Family pack', '200');
@@ -163,7 +163,7 @@ final class SellerCatalogBulkSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(ItemList::class)
             ->set('importFile', $this->sellerImportFile([
-                [$this->ownCategory($this->category)->name, 'Family pack', $existing->slug, '', '1 kg', '225', '1'],
+                [$this->ownCategory($this->category)->name, 'Family pack', '', '1 kg', '225', '1'],
             ]))
             ->call('import')
             ->assertHasNoErrors();
@@ -172,7 +172,21 @@ final class SellerCatalogBulkSmokeTest extends TestCase
 
         $this->assertSame(22500, (int) $existing->price_paise);
         $this->assertSame(ItemStatus::Published, $existing->status);
-        $this->assertSame(1, Item::query()->where('slug', $existing->slug)->count());
+        $this->assertSame(1, Item::query()->where('name', 'Family pack')->count());
+    }
+
+    /** Two products may share a name; guessing could change the wrong one. */
+    public function test_a_name_used_twice_is_refused(): void
+    {
+        $this->makePublishedItem('Family pack', '200');
+        Item::query()->where('name', 'Family pack')->sole()->replicate()->forceFill(['slug' => 'family-pack-2', 'sku' => null])->save();
+
+        $list = Livewire::actingAs($this->owner)->test(ItemList::class)
+            ->set('importFile', $this->sellerImportFile([[$this->ownCategory($this->category)->name, 'Family pack', '', '1 kg', '225', '1']]))
+            ->call('import');
+
+        $this->assertStringContainsString('You have 2 entries named "Family pack"', $list->get('importErrors')[0]['message']);
+        $this->assertSame([20000, 20000], Item::query()->where('name', 'Family pack')->get()->pluck('price_paise')->all());
     }
 
     /** A category outside the store's vertical is refused, and nothing is written. */
@@ -183,7 +197,7 @@ final class SellerCatalogBulkSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(ItemList::class)
             ->set('importFile', $this->sellerImportFile([
-                [$other->slug, 'Cough syrup', '', '', '100 ml', '90', '1'],
+                [$other->slug, 'Cough syrup', '', '100 ml', '90', '1'],
             ]))
             ->call('import');
 
@@ -196,8 +210,8 @@ final class SellerCatalogBulkSmokeTest extends TestCase
         $list = Livewire::actingAs($this->owner)
             ->test(ItemList::class)
             ->set('importFile', $this->sellerImportFile([
-                [$this->ownCategory($this->category)->name, 'Good row', '', '', '1 kg', '100', '1'],
-                [$this->ownCategory($this->category)->name, '', '', '', '1 kg', 'not-a-price', '1'],
+                [$this->ownCategory($this->category)->name, 'Good row', '', '1 kg', '100', '1'],
+                [$this->ownCategory($this->category)->name, '', '', '1 kg', 'not-a-price', '1'],
             ]))
             ->call('import');
 

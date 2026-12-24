@@ -66,7 +66,7 @@ final class ItemSellingUnitSmokeTest extends TestCase
     {
         return Livewire::actingAs($this->owner)->test(ItemList::class)->call('openImport')
             ->set('importFile', $this->sellerImportFile([
-                [$this->category->name, 'Rice', $this->item->slug, '', $unit, '210', '1', '5'],
+                [$this->category->name, $this->item->name, '', $unit, '210', '1', '5'],
             ]))->call('import');
     }
 

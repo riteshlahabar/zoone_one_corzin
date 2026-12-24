@@ -51,7 +51,7 @@ final class SellerItemKindImportSmokeTest extends TestCase
 
         $this->storeOfType(BusinessType::Product);
 
-        $this->import([['shelf', 'Imported Jar', '', '', '1 piece', '99', '1', '5', '']]);
+        $this->import([['shelf', 'Imported Jar', '', '1 piece', '99', '1', '5', '']]);
 
         $this->assertSame(ItemKind::Product, Item::query()->where('name', 'Imported Jar')->sole()->kind);
     }
@@ -60,7 +60,7 @@ final class SellerItemKindImportSmokeTest extends TestCase
     {
         $this->storeOfType(BusinessType::Service);
 
-        $this->import([['shelf', 'Imported Jar', '', '', '1 piece', '99', '1', '5', '']]);
+        $this->import([['shelf', 'Imported Jar', '', '1 piece', '99', '1', '5', '']]);
 
         $this->assertSame(0, Item::query()->count());
     }
@@ -75,8 +75,8 @@ final class SellerItemKindImportSmokeTest extends TestCase
             'kind' => ItemKind::Service, 'name' => 'Repair', 'unit_label' => 'service', 'price_rupees' => '300',
         ]));
 
-        $this->import([['shelf', 'Repair', $service->slug, '', '1 piece', '1', '1', '5', '']]);
-        $this->import([['', '', '', '', 'Large', '500', '1', '5', $service->slug]]);
+        $this->import([['shelf', 'Repair', '', '1 piece', '1', '1', '5', '']]);
+        $this->import([['', '', '', 'Large', '500', '1', '5', 'Repair']]);
 
         $service->refresh();
         $this->assertSame(ItemKind::Service, $service->kind);

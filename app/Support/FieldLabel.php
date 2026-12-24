@@ -13,7 +13,6 @@ final class FieldLabel
 {
     /** Keys whose own words would not read well. */
     private const NAMED = [
-        'parent_slug' => 'Marketplace category slug',
         'unit_label' => 'Selling unit',
         'compare_at_rupees' => 'Original price (₹)',
         'purchase_rupees' => 'Purchase price (₹)',

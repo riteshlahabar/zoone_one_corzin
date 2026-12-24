@@ -82,8 +82,7 @@ final class ItemList extends OwnCatalogTable
                 Column::view('is_stock_blocked', 'ZooneOne', 'seller-catalog::withdrawn-cell')->under('status')->sortable()->notExportable(),
                 Column::date('created_at', 'Added')->sortable(),
                 // File only: what the import reads, so a sheet can go back in.
-                Column::text('slug', 'Slug')->exportOnly(),
-                Column::text('parent.slug', 'Variant of')->exportOnly(),
+                Column::text('parent.name', 'Variant of')->exportOnly(),
                 Column::money('purchase_price_paise', 'Purchase price')->exportOnly(),
                 Column::text('hsn_code', 'HSN code')->exportOnly(),
                 Column::number('max_per_order', 'Max per order')->exportOnly(),

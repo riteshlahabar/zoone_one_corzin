@@ -37,8 +37,8 @@ final class ItemVariantFileSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(ItemList::class)
             ->set('importFile', $this->sellerImportFile([
-                [$this->ownCategory($this->category)->name, 'Basmati rice', 'basmati-rice', 'BR-1', '1 kg', '120', '1', '30', ''],
-                ['', '', '', 'BR-5', '5 kg', '560', '1', '8', 'basmati-rice'],
+                [$this->ownCategory($this->category)->name, 'Basmati rice', 'BR-1', '1 kg', '120', '1', '30', ''],
+                ['', '', 'BR-5', '5 kg', '560', '1', '8', 'Basmati rice'],
             ]))
             ->call('import')
             ->assertHasNoErrors();
@@ -65,7 +65,7 @@ final class ItemVariantFileSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(ItemList::class)
             ->set('importFile', $this->sellerImportFile([
-                ['', '', '', '', '2 KG', '95', '1', '', $product->slug],
+                ['', '', '', '2 KG', '95', '1', '', $product->name],
             ]))
             ->call('import')
             ->assertHasNoErrors();
@@ -84,7 +84,7 @@ final class ItemVariantFileSmokeTest extends TestCase
         Livewire::actingAs($this->owner)
             ->test(ItemList::class)
             ->set('importFile', $this->sellerImportFile([
-                ['', '', '', '', '2 kg', '10', '1', '5', $theirs->slug],
+                ['', '', '', '2 kg', '10', '1', '5', $theirs->name],
             ]))
             ->call('import');
 
@@ -108,7 +108,7 @@ final class ItemVariantFileSmokeTest extends TestCase
 
         $this->assertContains((int) $other->id, $ids);
         $this->assertSame(array_search((int) $product->id, $ids, true) + 1, array_search((int) $variant->id, $ids, true));
-        $this->assertSame($product->slug, $rows->firstWhere('id', $variant->id)->parent->slug);
+        $this->assertSame('Tomatoes', $rows->firstWhere('id', $variant->id)->parent->name);
 
         // catalogConfig() is protected; reflection reads the real config.
         $table = Livewire::actingAs($this->owner)->test(ItemList::class)->instance();
@@ -117,6 +117,7 @@ final class ItemVariantFileSmokeTest extends TestCase
 
         $this->assertContains('Variant of', $labels($built->exportColumns()));
         $this->assertNotContains('Variant of', $labels($built->visibleColumns()));
+        $this->assertNotContains('Slug', $labels($built->exportColumns()));
 
         Livewire::actingAs($this->owner)
             ->test(ItemList::class)

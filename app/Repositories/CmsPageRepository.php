@@ -7,6 +7,7 @@ namespace App\Repositories;
 use App\Models\CmsPage;
 use App\Repositories\Contracts\CmsPageRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
 
@@ -27,6 +28,11 @@ final class CmsPageRepository implements CmsPageRepositoryContract
     public function findBySlug(string $slug): ?CmsPage
     {
         return CmsPage::query()->where('slug', $slug)->first();
+    }
+
+    public function titled(string $title): Collection
+    {
+        return CmsPage::query()->where('title', trim($title))->get();
     }
 
     public function findPublishedBySlug(string $slug): ?CmsPage
