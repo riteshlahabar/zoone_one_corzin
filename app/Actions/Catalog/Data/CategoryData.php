@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 /**
  * Validated input for creating or updating a category node. The slug is only
- * a base (an imported slug, else the name); the Action makes it unique inside
+ * a base (a given slug, else the name); the Action makes it unique inside
  * the business type (a marketplace category's own; a subcategory inherits it). The icon and image columns are never written here:
  * the image goes through SaveCategoryImageAction; the icon is unused.
  */
