@@ -8,8 +8,8 @@ use Illuminate\Contracts\Session\Session;
 
 /**
  * The booking a guest had chosen when Book asked them to sign in: a service
- * (package, date and time) or a restaurant table (date, time, guests, table
- * only or with dishes). Kept in the server session only, one at a time, for
+ * (package, date and time) or a restaurant table (date, time, guests, which
+ * table, table only or with dishes). Kept in the server session only, one at a time, for
  * a short while, and read once. It proves nothing: ContinueHeldBooking checks
  * the service, the table and the dishes again.
  */
@@ -30,13 +30,15 @@ final class PendingBooking
     /**
      * Call after ReturnAfterSignIn, which clears any older errand.
      *
+     * @param  string  $tableTitle  how the page named the table, only to say which one is gone
      * @param  array<int, int>  $plates  item id => plates
      * @param  array<int, string>  $dishNames  item id => the menu's name, only to say which dish is gone
      */
-    public function rememberTable(int $storeId, string $date, string $time, int $guests, bool $withFood, array $plates, array $dishNames): void
+    public function rememberTable(int $storeId, string $date, string $time, int $guests, int $tableId, string $tableTitle, bool $withFood, array $plates, array $dishNames): void
     {
         $this->hold([
             'table' => $storeId, 'date' => $date, 'time' => $time, 'guests' => $guests,
+            'dining_table' => $tableId, 'dining_table_title' => $tableTitle,
             'food' => $withFood, 'plates' => $plates, 'names' => $dishNames,
         ]);
     }
@@ -50,7 +52,7 @@ final class PendingBooking
 
     /**
      * The waiting booking, removed as it is read. A table carries `table`
-     * (the store id), a service carries `service`.
+     * (the store id) and `dining_table` (the one chosen), a service carries `service`.
      *
      * @return array<string, mixed>|null
      */
@@ -69,6 +71,9 @@ final class PendingBooking
             'date' => (string) $booking['date'],
             'time' => (string) $booking['time'],
             'guests' => (int) $booking['guests'],
+            // Held before customers chose the table: there is none yet.
+            'dining_table' => isset($booking['dining_table']) ? (int) $booking['dining_table'] : null,
+            'dining_table_title' => (string) ($booking['dining_table_title'] ?? ''),
             'food' => (bool) $booking['food'],
             'plates' => array_map('intval', (array) $booking['plates']),
             'names' => array_map('strval', (array) $booking['names']),

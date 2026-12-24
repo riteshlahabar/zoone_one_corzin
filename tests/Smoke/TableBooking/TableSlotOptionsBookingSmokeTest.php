@@ -40,7 +40,7 @@ final class TableSlotOptionsBookingSmokeTest extends TestCase
     {
         Livewire::actingAs($this->diner)->test(BookTable::class, ['id' => $this->store->id])
             ->set('date', self::SUNDAY)->assertSee('What would you like?')
-            ->call('pickTime', '12:00')->assertSet('order', 'table')
+            ->call('pickTime', '12:00')->set('table', (string) $this->tables['T1']->id)->assertSet('order', 'table')
             ->assertDontSee(['What would you like?', 'Table + order food now', 'Dishes'])
             ->assertSee(['Your booking', 'Table only', 'The restaurant offers only this at this time.'])
             ->assertSee(['Table booking charge', '₹100.00', 'Continue to payment'])
@@ -55,7 +55,7 @@ final class TableSlotOptionsBookingSmokeTest extends TestCase
         $paneer = $this->dish('Paneer Tikka', 250);
 
         Livewire::actingAs($this->diner)->test(BookTable::class, ['id' => $this->store->id])
-            ->set('date', self::SUNDAY)->call('pickTime', '14:00')->assertSet('order', 'food')
+            ->set('date', self::SUNDAY)->call('pickTime', '14:00')->set('table', (string) $this->tables['T1']->id)->assertSet('order', 'food')
             ->assertDontSee(['What would you like?', 'Table booking charge', '₹100.00'])
             ->assertSee(['Your booking', 'Table + order food now', 'Paneer Tikka', 'No table charge'])
             ->call('book')->assertHasErrors('dishes')
@@ -68,7 +68,7 @@ final class TableSlotOptionsBookingSmokeTest extends TestCase
     public function test_a_time_with_both_shows_the_choice_and_keeps_the_customers_pick(): void
     {
         $form = Livewire::actingAs($this->diner)->test(BookTable::class, ['id' => $this->store->id])
-            ->set('date', self::SUNDAY)->set('order', 'food')->call('pickTime', '19:00')->assertSet('order', 'food')
+            ->set('date', self::SUNDAY)->set('order', 'food')->call('pickTime', '19:00')->set('table', (string) $this->tables['T1']->id)->assertSet('order', 'food')
             ->assertSee(['What would you like?', 'Table only', 'Table + order food now', 'Dishes'])->assertDontSee('Your booking');
 
         // A food-only time, then one with both: the one option applied stays chosen.
@@ -81,7 +81,7 @@ final class TableSlotOptionsBookingSmokeTest extends TestCase
         $paneer = $this->dish('Paneer Tikka', 250);
 
         Livewire::actingAs($this->diner)->test(BookTable::class, ['id' => $this->store->id])
-            ->set('date', self::SUNDAY)->call('pickTime', '12:00')
+            ->set('date', self::SUNDAY)->call('pickTime', '12:00')->set('table', (string) $this->tables['T1']->id)
             ->set('order', 'food')->set('plates', [$paneer->id => 1])->call('book')
             ->assertHasErrors('order')->assertSet('order', 'table')
             ->assertSee('At 12:00 PM the restaurant takes only “Table only” bookings. Choose that, or another time.')
@@ -91,7 +91,7 @@ final class TableSlotOptionsBookingSmokeTest extends TestCase
         // A guest's Book is refused the same way, before any hold.
         auth()->logout();
         Livewire::test(BookTable::class, ['id' => $this->store->id])
-            ->set('date', self::SUNDAY)->call('pickTime', '14:00')->set('order', 'table')->call('book')
+            ->set('date', self::SUNDAY)->call('pickTime', '14:00')->set('table', (string) $this->tables['T1']->id)->set('order', 'table')->call('book')
             ->assertHasErrors('order')->assertSet('order', 'food')->assertNoRedirect();
         $this->assertFalse(app(PendingBooking::class)->isWaiting());
     }

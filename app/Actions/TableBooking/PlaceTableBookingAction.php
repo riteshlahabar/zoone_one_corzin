@@ -17,14 +17,16 @@ use App\Support\Money;
 use App\TableBooking\TableBookingCommission;
 use App\TableBooking\TableBookingDoor;
 use App\TableBooking\TableCalendar;
+use App\TableBooking\TableChooser;
 use App\TableBooking\TableDish;
 use App\TableBooking\TableFoodOrder;
 use App\TableBooking\TableSlotOptions;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Books the smallest free table that seats the party, held while the booking
- * waits for its payment and then for the restaurant to accept it.
+ * Books the table the customer chose, held while the booking waits for its
+ * payment and then for the restaurant to accept it. A table taken, closed or
+ * deleted meanwhile is refused; another one is never given instead.
  *
  * Table only: the table's booking charge is paid online; a free table has no
  * payment step and goes straight to the restaurant. Table + food: no charge,
@@ -38,6 +40,7 @@ final class PlaceTableBookingAction
     public function __construct(
         private readonly TableBookingDoor $door,
         private readonly TableCalendar $calendar,
+        private readonly TableChooser $chooser,
         private readonly TableBookingRepositoryContract $bookings,
         private readonly TableFoodOrder $food,
         private readonly TableBookingCommission $commission,
@@ -58,8 +61,9 @@ final class PlaceTableBookingAction
         return DB::transaction(function () use ($data, $store, $dishes): TableBooking {
             $this->lockStore($data->sellerId);
             $slot = $this->claimTable($this->calendar, $data->sellerId, $data->startsAt, $data->guests);
+            $table = $this->chooser->choose($data->sellerId, $data->tableId, $slot, $data->guests, $data->tableTitle);
             TableSlotOptions::assertOffered($slot, $data->withFood, 'order', TableSlotOptions::CHOOSE_AGAIN);
-            $charge = $data->withFood ? 0 : (int) $slot['table']->booking_charge_paise;
+            $charge = $data->withFood ? 0 : (int) $table->booking_charge_paise;
             $money = $this->commission->forBooking($store, $charge, $dishes);
             $this->assertPayable($money['total_paise']);
             $note = trim((string) $data->note);
@@ -68,8 +72,8 @@ final class PlaceTableBookingAction
                 'reference' => $this->uniqueReference(),
                 'customer_id' => $data->customerId,
                 'seller_id' => $data->sellerId,
-                'dining_table_id' => $slot['table']->id,
-                'table_name' => $slot['table']->name,
+                'dining_table_id' => $table->id,
+                'table_name' => $table->name,
                 'guests' => $data->guests,
                 'starts_at' => StoredTime::of($data->startsAt),
                 'ends_at' => StoredTime::of($slot['end']),

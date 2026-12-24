@@ -9,9 +9,9 @@
     <ul class="tview-tables">
         @foreach ($day->tables as $table)
             @php($state = $day->stateNow($table))
-            @php($title = str_starts_with(mb_strtolower($table->name), 'table') ? $table->name : 'Table '.$table->name)
+            @php($title = $table->title())
             <li wire:key="table-{{ $table->id }}">
-                @include('seller-tablebooking::view.art')
+                <x-dining.table-art :table="$table" class="tone-{{ $state->colour() }}" />
                 <h6>{{ $title }}</h6>
                 <p>{{ $table->seats }} {{ $table->seats === 1 ? 'seat' : 'seats' }} · {{ $table->area->label() }}</p>
                 <span class="badge badge-light-{{ $state->colour() }}"><i class="fa-solid {{ $state->icon() }}" aria-hidden="true"></i>

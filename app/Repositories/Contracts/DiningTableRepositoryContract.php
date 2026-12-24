@@ -17,6 +17,9 @@ interface DiningTableRepositoryContract
 
     public function findByName(string $name, int $sellerId): ?DiningTable;
 
+    /** @return Collection<int, DiningTable> by name as people count (T2 before T10), switched-off ones too */
+    public function byNameForSeller(int $sellerId): Collection;
+
     /** @return Collection<int, DiningTable> smallest first, the order they are given out in */
     public function activeForSeller(int $sellerId): Collection;
 }

@@ -1,4 +1,5 @@
-{{-- Date, then the free times as buttons. Expects: $availability, $minDate, $maxDate, $phone --}}
+{{-- Date, then the free times as buttons. Expects: $availability, $minDate, $maxDate, $phone;
+     $picksTable when the tables follow, which then say the time themselves. --}}
 <div class="field" data-field="date">
     <label for="date">Date <span class="req">*</span></label>
     <input type="date" id="date" min="{{ $minDate }}" max="{{ $maxDate }}" wire:model.live="date">
@@ -18,7 +19,7 @@
             @endforeach
         @endif
     </div>
-    @if ($availability?->notice === null && isset($availability->times[$time]))
+    @if (! ($picksTable ?? false) && $availability?->notice === null && isset($availability->times[$time]))
         <p class="hint" role="status">Your table: {{ \App\Support\IstDate::time($availability->times[$time]['start']) }} to {{ \App\Support\IstDate::time($availability->times[$time]['end']) }}.</p>
     @endif
     @error('time')<span class="field-error">{{ $message }}</span>@enderror

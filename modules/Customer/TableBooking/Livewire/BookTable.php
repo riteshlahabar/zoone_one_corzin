@@ -12,6 +12,7 @@ use App\Exceptions\TableBookingRefusedException;
 use App\Models\Seller;
 use App\Support\IstDate;
 use App\TableBooking\TableBookingDoor;
+use App\TableBooking\TableChooser;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -22,6 +23,7 @@ use Modules\Customer\Payment\Livewire\Concerns\TakesPayment;
 /**
  * `/stores/{id}/table` — book a table at a restaurant, table only or with
  * food ordered now, as the chosen time's slot offers (FollowsTheSlotOptions).
+ * The customer picks the table itself, of those free then (PicksATable).
  * `?food=cart` (the basket's "Book a table") starts with food and this
  * store's ticked basket dishes. A guest may fill it in; Book
  * then holds the choices through sign-in (HoldsChoicesThroughSignIn). The
@@ -34,6 +36,7 @@ final class BookTable extends Component
     use Concerns\FollowsTheSlotOptions;
     use Concerns\HoldsChoicesThroughSignIn;
     use Concerns\OrdersFood;
+    use Concerns\PicksATable;
     use Concerns\PicksATime {
         pickTime as private pickListedTime;
     }
@@ -73,7 +76,7 @@ final class BookTable extends Component
     {
         $this->pickListedTime($time);
         $this->fitOrderToTime();
-        $this->resetValidation('order');
+        $this->resetValidation(['order', 'table']);
     }
 
     public function book(PlaceTableBookingAction $place): void
@@ -104,9 +107,9 @@ final class BookTable extends Component
 
         try {
             $booking = $place->handle(new PlaceTableBookingData(
-                (int) Auth::id(), $this->storeId, $this->startsAt(), (int) $this->guests,
+                (int) Auth::id(), $this->storeId, $this->startsAt(), (int) $this->guests, (int) $this->table,
                 $this->contactName, $this->contactPhone, $this->note,
-                $this->withFood(), $this->withFood() ? $this->plates : [], $this->cartItemIds,
+                $this->withFood(), $this->withFood() ? $this->plates : [], $this->cartItemIds, $this->tableTitle,
             ));
         } catch (TableBookingRefusedException $e) {
             $this->refuse($e);
@@ -129,6 +132,8 @@ final class BookTable extends Component
         $store = $this->store();
         $guests = filter_var($this->guests, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => SaveDiningTableAction::MAX_SEATS]]);
         $availability = $guests === false ? null : $this->availability($this->storeId, $guests);
+        $time = $availability?->times[$this->time] ?? null;
+        $chosen = $this->chosenTable($time, (int) $guests);
         $offered = $this->offeredOptions($availability);
         $shown = $this->shownOrder($offered);
 
@@ -136,38 +141,49 @@ final class BookTable extends Component
             'store' => $store,
             'availability' => $availability,
             'maxGuests' => SaveDiningTableAction::MAX_SEATS,
+            'chosenTime' => $time,
+            'chosenTable' => $chosen,
+            'tableChoices' => $time === null ? collect() : app(TableChooser::class)->at($this->storeId, $time, (int) $guests),
             'offered' => $offered,
             'shownOrder' => $shown,
-            ...$this->foodView($shown === self::WITH_FOOD ? $this->menu() : collect(), $availability),
+            ...$this->foodView($shown === self::WITH_FOOD ? $this->menu() : collect(), $chosen),
             ...$this->dateLimits(),
         ])->title('Book a table · '.$store->store_name);
     }
 
-    /** @return array<string, mixed> what a guest's Book checks too: food, guests, date and time */
+    /** @return array<string, mixed> what a guest's Book checks too: food, guests, date, time and table */
     private function choiceRules(): array
     {
         return [
             ...$this->foodRules(),
             'guests' => ['bail', 'required', 'integer', 'between:1,'.SaveDiningTableAction::MAX_SEATS],
             ...$this->timeRules(),
+            ...$this->tableRules(),
         ];
     }
 
     /** @return array<string, string> */
     private function choiceMessages(): array
     {
-        return $this->foodMessages() + $this->timeMessages() + [
+        return $this->foodMessages() + $this->timeMessages() + $this->tableMessages() + [
             'guests.required' => 'Enter the number of guests.',
             'guests.integer' => 'Enter the number of guests as a whole number.',
             'guests.between' => 'Enter between 1 and '.SaveDiningTableAction::MAX_SEATS.' guests.',
         ];
     }
 
-    /** A refused option is changed to one the time offers, so the form shows what can be booked. */
+    /**
+     * A refused option is changed to one the time offers, and a refused table
+     * is let go, so the form shows what can be booked. The rest stays filled in.
+     */
     private function refuse(TableBookingRefusedException $e): void
     {
         if ($e->field === 'order') {
             $this->fitOrderToTime();
+        }
+
+        if ($e->field === 'table') {
+            $this->table = '';
         }
 
         $this->showRefusal($e);

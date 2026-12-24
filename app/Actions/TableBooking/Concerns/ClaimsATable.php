@@ -24,7 +24,7 @@ trait ClaimsATable
         DB::table('sellers')->where('id', $sellerId)->lockForUpdate()->first();
     }
 
-    /** @return array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable, slot: TableBookingSlot} */
+    /** @return array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable, taken: list<int>, slot: TableBookingSlot} */
     private function claimTable(TableCalendar $calendar, int $sellerId, CarbonImmutable $startsAt, int $guests, ?int $ignoreBookingId = null): array
     {
         $day = $calendar->on($sellerId, $startsAt, $guests, $ignoreBookingId);

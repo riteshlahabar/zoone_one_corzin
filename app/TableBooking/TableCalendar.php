@@ -19,9 +19,10 @@ use Illuminate\Support\Collection;
 
 /**
  * Which time slots a party can still book on a day, and the table each gives.
- * A slot is offered while fewer bookings stand on it than it has tables, and
- * the party gets the smallest active table that seats it and is not held in
- * the slot's time. A walk-in takes its table, and one of the slot's tables,
+ * A slot is offered while fewer bookings stand on it than it has tables and
+ * an active table that seats the party is not held in the slot's time: the
+ * smallest one is named, and the taken ones, for a customer who chooses
+ * (TableChooser). A walk-in takes its table, and one of the slot's tables,
  * as a booking does. Past slots, switched-off slots and closed dates are not
  * offered. The actions ask again under a lock on the store (ClaimsATable).
  */
@@ -79,7 +80,7 @@ final class TableCalendar
     /**
      * @param  Collection<int, array{slot: TableBookingSlot, start: CarbonImmutable, end: CarbonImmutable}>  $slots  earliest first
      * @param  Collection<int, DiningTable>  $tables  smallest first
-     * @return array<string, array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable, slot: TableBookingSlot}>
+     * @return array<string, array{start: CarbonImmutable, end: CarbonImmutable, table: DiningTable, taken: list<int>, slot: TableBookingSlot}>
      */
     private function freeTimes(int $sellerId, Collection $slots, Collection $tables, ?int $ignoreBookingId): array
     {
@@ -98,11 +99,11 @@ final class TableCalendar
                 continue;
             }
 
-            $taken = $held->filter($overlaps)->concat($seated)->pluck('dining_table_id');
-            $table = $tables->first(fn (DiningTable $table): bool => ! $taken->contains($table->id));
+            $taken = $held->filter($overlaps)->concat($seated)->map(fn (TableBooking|TableWalkIn $hold): int => (int) $hold->dining_table_id)->values()->all();
+            $table = $tables->first(fn (DiningTable $table): bool => ! in_array((int) $table->id, $taken, true));
 
             if ($table !== null) {
-                $times[$start->format('H:i')] = ['start' => $start, 'end' => $end, 'table' => $table, 'slot' => $slot];
+                $times[$start->format('H:i')] = ['start' => $start, 'end' => $end, 'table' => $table, 'taken' => $taken, 'slot' => $slot];
             }
         }
 

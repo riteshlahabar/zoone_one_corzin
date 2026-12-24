@@ -88,7 +88,8 @@ final class DirectTablePaymentSmokeTest extends TestCase
     private function bookTable(?callable $change = null): Testable
     {
         $form = Livewire::actingAs($this->diner)->test(BookTable::class, ['id' => $this->store->id])
-            ->set('contactPhone', '9811122233')->set('date', '2026-12-22')->call('pickTime', '19:00');
+            ->set('contactPhone', '9811122233')->set('date', '2026-12-22')->call('pickTime', '19:00')
+            ->set('table', (string) $this->tables['T1']->id);
 
         $this->get(route('customer.table.book', ['id' => $this->store->id]))->assertOk()->assertSee('zo-pay-open', false);
 

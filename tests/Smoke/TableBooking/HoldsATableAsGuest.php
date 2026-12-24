@@ -21,7 +21,8 @@ trait HoldsATableAsGuest
         $before = TableBooking::query()->count();
         $form = Livewire::test(BookTable::class, ['id' => $this->store->id])
             ->assertDontSeeHtml('id="contactPhone"')
-            ->set('guests', $guests)->set('date', $date)->call('pickTime', $time);
+            ->set('guests', $guests)->set('date', $date)->call('pickTime', $time)
+            ->set('table', (string) $this->tableFor("{$date} {$time}", (int) $guests));
 
         if ($plates !== []) {
             $form->set('order', 'food');

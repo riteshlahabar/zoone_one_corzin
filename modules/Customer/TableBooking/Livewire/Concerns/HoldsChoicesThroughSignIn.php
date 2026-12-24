@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Modules\Customer\TableBooking\Livewire\Concerns;
 
 use App\Exceptions\TableBookingRefusedException;
+use App\Models\DiningTable;
 use App\TableBooking\TableAvailability;
+use App\TableBooking\TableChooser;
 use App\TableBooking\TableDish;
 use App\TableBooking\TableFoodOrder;
 use App\TableBooking\TableSlotOptions;
@@ -27,7 +29,7 @@ trait HoldsChoicesThroughSignIn
         $this->validateAndFocus($this->choiceRules(), $this->choiceMessages());
 
         try {
-            $dishes = $this->bookableChoice();
+            [$table, $dishes] = $this->bookableChoice();
         } catch (TableBookingRefusedException $e) {
             $this->refuse($e);
 
@@ -42,16 +44,18 @@ trait HoldsChoicesThroughSignIn
         }
 
         app(ReturnAfterSignIn::class)->remember(route('customer.table.book', ['id' => $this->storeId]));
-        app(PendingBooking::class)->rememberTable($this->storeId, $this->date, $this->time, (int) $this->guests, $this->withFood(), $plates, $names);
+        app(PendingBooking::class)->rememberTable(
+            $this->storeId, $this->date, $this->time, (int) $this->guests, (int) $table->id, $table->title(), $this->withFood(), $plates, $names,
+        );
 
         $this->redirectRoute('customer.login', navigate: true);
     }
 
     /**
-     * The time is free for this party, its slot offers the option chosen and
-     * every dish is on the menu now.
+     * The time is free for this party and so is the table, the slot offers the
+     * option chosen and every dish is on the menu now.
      *
-     * @return list<TableDish>
+     * @return array{0: DiningTable, 1: list<TableDish>}
      */
     private function bookableChoice(): array
     {
@@ -66,9 +70,10 @@ trait HoldsChoicesThroughSignIn
             throw new TableBookingRefusedException(TableAvailability::TAKEN, 'time');
         }
 
+        $table = app(TableChooser::class)->choose($this->storeId, (int) $this->table, $day->times[$this->time], (int) $this->guests, $this->tableTitle);
         TableSlotOptions::assertOffered($day->times[$this->time], $this->withFood(), 'order', TableSlotOptions::CHOOSE_AGAIN);
 
-        return $this->withFood() ? app(TableFoodOrder::class)->pick($this->storeId, $this->plates) : [];
+        return [$table, $this->withFood() ? app(TableFoodOrder::class)->pick($this->storeId, $this->plates) : []];
     }
 
     /** Back from sign-in: the choices ContinueHeldTable checked, and why any of them changed. */
@@ -83,6 +88,8 @@ trait HoldsChoicesThroughSignIn
         $this->date = $kept['date'];
         $this->time = $kept['time'];
         $this->guests = (string) $kept['guests'];
+        $this->table = $kept['table'] === null ? '' : (string) $kept['table'];
+        $this->tableTitle = $kept['tableTitle'];
         $this->order = $kept['food'] ? self::WITH_FOOD : self::TABLE_ONLY;
         $this->plates = $kept['plates'];
 

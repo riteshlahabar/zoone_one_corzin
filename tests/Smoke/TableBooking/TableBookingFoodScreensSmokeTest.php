@@ -65,7 +65,7 @@ final class TableBookingFoodScreensSmokeTest extends TestCase
         $this->charge('T1', 100);
         $form = Livewire::actingAs($this->diner)->test(BookTable::class, ['id' => $this->store->id])->set('contactPhone', '9811122233')
             ->assertSet('order', 'table')->assertSee(['Table only', 'Table + order food now'])
-            ->set('date', '2026-12-22')->call('pickTime', '19:00')
+            ->set('date', '2026-12-22')->call('pickTime', '19:00')->set('table', (string) $this->tables['T1']->id)
             ->assertSee(['Table booking charge', '₹100.00', 'Continue to payment'])
             ->call('book')->assertHasNoErrors();
 
@@ -85,7 +85,7 @@ final class TableBookingFoodScreensSmokeTest extends TestCase
     public function test_a_free_table_is_sent_straight_to_the_restaurant(): void
     {
         Livewire::actingAs($this->diner)->test(BookTable::class, ['id' => $this->store->id])->set('contactPhone', '9811122233')
-            ->set('date', '2026-12-22')->call('pickTime', '19:00')
+            ->set('date', '2026-12-22')->call('pickTime', '19:00')->set('table', (string) $this->tables['T1']->id)
             ->assertSee(['free to book', 'Send request'])->call('book')
             ->assertRedirect(route('customer.table.show', ['id' => TableBooking::query()->sole()->id]));
     }
@@ -98,7 +98,7 @@ final class TableBookingFoodScreensSmokeTest extends TestCase
 
         $form = Livewire::actingAs($this->diner)->test(BookTable::class, ['id' => $this->store->id])->set('contactPhone', '9811122233')
             ->set('order', 'food')->assertSee(['Paneer Tikka · 1 plate', '₹250.00'])->assertDontSee('Elsewhere Thali')
-            ->set('date', '2026-12-22')->call('pickTime', '19:00')
+            ->set('date', '2026-12-22')->call('pickTime', '19:00')->set('table', (string) $this->tables['T1']->id)
             ->call('book')->assertHasErrors('dishes')->assertSee('Add at least one dish')
             ->call('addPlate', $paneer->id)->call('addPlate', $paneer->id)->call('addPlate', $other->id)
             ->assertSet('plates', [$paneer->id => 2])->assertSee(['₹500.00', 'No table charge'])
@@ -128,7 +128,7 @@ final class TableBookingFoodScreensSmokeTest extends TestCase
         Livewire::withQueryParams(['food' => 'cart'])->test(BookTable::class, ['id' => $this->store->id])->set('contactPhone', '9811122233')
             ->assertSet('order', 'food')->assertSet('plates', [$paneer->id => 2, $naan->id => 4])
             ->call('removePlate', $naan->id)
-            ->set('date', '2026-12-22')->call('pickTime', '19:00')->call('book')->assertHasNoErrors();
+            ->set('date', '2026-12-22')->call('pickTime', '19:00')->set('table', (string) $this->tables['T1']->id)->call('book')->assertHasNoErrors();
 
         $booking = TableBooking::query()->sole();
         $this->assertSame(68000, $booking->total_paise, '2 × ₹250 + 3 × ₹60.');

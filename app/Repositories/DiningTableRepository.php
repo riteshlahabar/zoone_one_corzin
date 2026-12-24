@@ -26,6 +26,12 @@ final class DiningTableRepository implements DiningTableRepositoryContract
         return $this->queryForSeller($sellerId)->where('name', $name)->first();
     }
 
+    public function byNameForSeller(int $sellerId): Collection
+    {
+        return $this->queryForSeller($sellerId)->get()->toBase()
+            ->sortBy(fn (DiningTable $table): string => $table->name, SORT_NATURAL | SORT_FLAG_CASE)->values();
+    }
+
     public function activeForSeller(int $sellerId): Collection
     {
         return $this->queryForSeller($sellerId)->where('is_active', true)

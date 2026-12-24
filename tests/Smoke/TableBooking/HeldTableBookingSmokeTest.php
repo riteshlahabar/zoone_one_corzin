@@ -109,7 +109,7 @@ final class HeldTableBookingSmokeTest extends TestCase
 
         $this->get($this->formUrl())->assertOk()
             ->assertSee(ContinueHeldBooking::KEPT)
-            ->assertSee('Your table: 12:00 PM to 01:00 PM.')
+            ->assertSee('Your table: T1, 12:00 PM to 01:00 PM.')
             ->assertSee('id="contactPhone"', false);
         $this->assertSame(0, TableBooking::query()->count());
     }
@@ -120,7 +120,8 @@ final class HeldTableBookingSmokeTest extends TestCase
 
         Livewire::test(BookTable::class, ['id' => $this->store->id])->set('date', '2026-12-22')
             ->call('book')->assertHasErrors('time')->assertNoRedirect()
-            ->call('pickTime', '19:00')->set('order', 'food')->call('book')->assertHasErrors('dishes')->assertSee('Add at least one dish')
+            ->call('pickTime', '19:00')->call('book')->assertHasErrors('table')->assertSee('Choose a table.')->assertNoRedirect()
+            ->set('table', (string) $this->tables['T1']->id)->set('order', 'food')->call('book')->assertHasErrors('dishes')->assertSee('Add at least one dish')
             ->set('plates', [$elsewhere->id => 1])->call('book')->assertHasErrors('dishes')->assertSee('not on this restaurant')
             ->assertNoRedirect();
 

@@ -106,7 +106,10 @@
             return;
         }
 
-        field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        // One as tall as the screen (the tables to choose from) is shown from its top, where its message is.
+        var tall = field.offsetHeight > window.innerHeight - 200;
+
+        field.scrollIntoView({ behavior: 'smooth', block: tall ? 'start' : 'center' });
         field.classList.add('is-invalid');
 
         var input = field.querySelector('input, select, textarea');

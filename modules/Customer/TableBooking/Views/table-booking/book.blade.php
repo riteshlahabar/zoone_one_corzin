@@ -1,4 +1,4 @@
-{{-- `/stores/{id}/table`. Expects: $store, $availability, $maxGuests, $minDate, $maxDate, $offered, $shownOrder, $menu, $foodTotal, $charge --}}
+{{-- `/stores/{id}/table`. Expects: $store, $availability, $maxGuests, $minDate, $maxDate, $chosenTime, $tableChoices, $chosenTable, $offered, $shownOrder, $menu, $foodTotal, $charge --}}
 @php use App\TableBooking\TableBookingSettings; @endphp
 <main id="tableBooking" class="wrap">
     <div class="breadcrumb">
@@ -16,7 +16,8 @@
                 <input type="number" id="guests" min="1" max="{{ $maxGuests }}" step="1" inputmode="numeric" wire:model.live.debounce.400ms="guests">
                 @error('guests')<span class="field-error">{{ $message }}</span>@enderror
             </div>
-            @include('customer::table-booking.time-picker', ['phone' => $store->phone])
+            @include('customer::table-booking.time-picker', ['phone' => $store->phone, 'picksTable' => true])
+            @include('customer::table-booking.tables')
             {{-- What can be booked depends on the time's slot, so it comes after the time. --}}
             @include('customer::table-booking.order')
             @if ($shownOrder === 'food')
@@ -47,7 +48,7 @@
                     @if ($shownOrder === 'food')
                         No table charge. Food total <b>{{ $foodTotal->format() }}</b>, paid online now.
                     @elseif ($charge === null)
-                        Choose a time to see the table's booking charge.
+                        Choose a table to see its booking charge.
                     @elseif ($charge->isZero())
                         This table is free to book. You order your food at the restaurant.
                     @else
@@ -78,5 +79,5 @@
 </main>
 
 @push('styles')
-    <style>@include('customer::table-booking.css')</style>
+    <style>@include('customer::table-booking.css')@include('customer::table-booking.tables-css')</style>
 @endpush
