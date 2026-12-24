@@ -137,8 +137,8 @@ final class ItemRepository implements ItemRepositoryContract
      */
     public function publicShelfForSeller(int $sellerId): Builder
     {
-        // Grouped by subcategory, A to Z, so the profile can
-        // head each run of items with its subcategory's name.
+        // Grouped by subcategory, A to Z, so items of one subcategory
+        // sit together on the profile.
         $shelf = Category::query()->select('name')
             ->whereColumn('categories.id', 'items.category_id');
 

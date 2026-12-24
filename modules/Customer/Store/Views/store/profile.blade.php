@@ -121,43 +121,7 @@
                             This store has no published {{ \Illuminate\Support\Str::lower(\Illuminate\Support\Str::plural($listingNoun)) }}{{ $takesOrders ? ' in stock' : '' }} at the moment.
                         </div>
                     @else
-                        <div class="products">
-                            @php($shelfHeading = null)
-                            @foreach ($shelf as $item)
-                                {{-- A heading wherever the subcategory changes (shelf is sorted by it). --}}
-                                @php($itemShelf = $item->category?->name ?? 'More from this store')
-                                @if ($itemShelf !== $shelfHeading)
-                                    @php($shelfHeading = $itemShelf)
-                                    <h4 class="shelfhead" data-shelf-heading>{{ $shelfHeading }}</h4>
-                                @endif
-                                <article class="product">
-                                    {{-- The item's own image URL, else the neutral placeholder. --}}
-                                    @php($photo = (string) (\App\Support\ItemPhotoUrl::small($item->image_path) ?? ''))
-                                    @php($itemUrl = $item->publicUrl())
-                                    @php($tag = \App\Support\PriceTag::for($item))
-                                    {{-- Outside the link, so a tap saves without opening the product. A service is booked, not saved. --}}
-                                    @if ($item->kind !== \App\Enums\ItemKind::Service)
-                                        @include('customer::engagement.card-heart', ['itemId' => $item->id])
-                                    @endif
-                                    <a href="{{ $itemUrl }}" wire:navigate tabindex="-1" aria-hidden="true">
-                                        <img src="{{ preg_match('#^https?://#i', $photo) === 1 ? $photo : asset('assets/customer/placeholder.svg') }}"
-                                            alt="{{ $item->name }}" loading="lazy">
-                                    </a>
-                                    <div class="productbody">
-                                        <h4>@include('customer::catalog.food-dot', ['foodType' => $item->foodType()]) <a href="{{ $itemUrl }}" wire:navigate>{{ $item->name }}</a></h4>
-                                        <span class="unit">{{ $item->unit_label }}</span>
-                                        <div>@include('customer::catalog.price-tag', ['tag' => $tag])</div>
-                                        <a class="smallbtn" wire:navigate href="{{ $itemUrl }}">
-                                            @if ($item->kind === \App\Enums\ItemKind::Service)
-                                                {{ $tag->quote ? 'Request Quote' : 'Book Now' }}
-                                            @else
-                                                View details
-                                            @endif
-                                        </a>
-                                    </div>
-                                </article>
-                            @endforeach
-                        </div>
+                        @include('customer::store.profile-shelf')
                     @endif
 
                     @include('customer::store.pager', ['paginator' => $shelf, 'noun' => 'item'])
@@ -222,16 +186,7 @@
         #storeProfile .sectiontitle h3{font-family:var(--font-display);font-size:19px;color:var(--navy);margin:0}
         #storeProfile .sectiontitle p{margin:5px 0 0;font-size:12px;color:var(--muted)}
 
-        #storeProfile .products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
-        #storeProfile .shelfhead{grid-column:1/-1;margin:8px 0 0;font-family:var(--font-display);font-size:15px;color:var(--navy)}
-        #storeProfile .product{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:.2s}
-        #storeProfile .product:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
-        #storeProfile .product img{width:100%;height:130px;object-fit:cover;background:var(--bg)}
-        #storeProfile .productbody{padding:11px}
-        #storeProfile .productbody h4{font-size:13px;color:var(--navy);margin:0 0 6px}
-        #storeProfile .unit{display:block;margin-bottom:8px;font-size:11px;color:var(--muted)}
-        #storeProfile .smallbtn{display:block;margin-top:10px;padding:8px;border-radius:8px;background:var(--purple-soft);color:var(--purple);text-align:center;font-size:11px;font-weight:800}
-        #storeProfile .smallbtn:hover{background:var(--orange-soft);color:var(--orange-ink)}
+        @include('customer::store.profile-shelf-css')
         #storeProfile .shelfempty{padding:34px;border:1px dashed var(--line);border-radius:var(--radius-md);text-align:center;font-size:13px;color:var(--muted)}
         #storeProfile .shelfempty b{display:block;margin-bottom:7px;color:var(--navy)}
 
@@ -278,7 +233,6 @@
             #storeProfile .profile-actions{width:100%;flex-wrap:wrap}
             #storeProfile .profile-actions .btn{flex:1 1 auto;padding:13px 12px;white-space:nowrap}
             #storeProfile .takes-tables .savebtnwrap{display:flex;flex:1 1 auto}
-            #storeProfile .products{grid-template-columns:repeat(2,minmax(0,1fr))}
             #storeProfile .sidecols{grid-template-columns:1fr}
             #storeProfile .aboutgrid{grid-template-columns:1fr}
             #storeProfile .pager{justify-content:center}
