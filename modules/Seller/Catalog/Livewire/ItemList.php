@@ -32,6 +32,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 final class ItemList extends OwnCatalogTable
 {
     use Concerns\DecidesOwnItemsInBulk;
+    use Concerns\ExportsOwnItems;
     use Concerns\ImportsOwnItems;
     use Concerns\PausesOwnItems;
     use WithBulkActions;
@@ -61,12 +62,14 @@ final class ItemList extends OwnCatalogTable
 
         return TableConfig::make($this->listsProductsOnly() ? 'My products' : $words->listTitle)
             ->columns([
+                // File only: what the import reads, so an exported file goes back in.
+                ...$this->fileColumns(),
                 Column::view('image_path', 'Image', 'crud.item-thumb')->notExportable(),
-                Column::text('name', ucfirst($words->noun))->clamp()->sortable()->searchable(),
-                $this->skuColumn(),
-                Column::text('category.name', 'Subcategory')->under('name')->searchable(),
-                Column::text('unit_label', 'Unit')->under('price_paise', 'per'),
-                Column::money('price_paise', 'Price')->sortable(),
+                Column::text('name', ucfirst($words->noun))->clamp()->sortable()->searchable()->notExportable(),
+                ...$this->skuColumn(),
+                Column::text('category.name', 'Subcategory')->under('name')->searchable()->notExportable(),
+                Column::text('unit_label', 'Unit')->under('price_paise', 'per')->notExportable(),
+                Column::money('price_paise', 'Price')->sortable()->notExportable(),
                 // Price minus purchase price; blank until a cost is entered.
                 Column::money('margin_paise', 'Margin')->under('price_paise', 'Margin'),
                 // "Published · Paused": the shop's pause never hides what ZooneOne decided.
@@ -77,16 +80,8 @@ final class ItemList extends OwnCatalogTable
                 // On screen a product shows the stock of all its options; in the
                 // file every option has its own row, so each carries its own.
                 ...$this->stockColumns(),
-                Column::number('stock_qty', 'Qty')->exportOnly(),
-                Column::boolean('is_in_stock', 'In stock')->exportOnly(),
                 Column::view('is_stock_blocked', 'ZooneOne', 'seller-catalog::withdrawn-cell')->under('status')->sortable()->notExportable(),
                 Column::date('created_at', 'Added')->sortable(),
-                // File only: what the import reads, so a sheet can go back in.
-                Column::text('parent.name', 'Variant of')->exportOnly(),
-                Column::money('purchase_price_paise', 'Purchase price')->exportOnly(),
-                Column::text('hsn_code', 'HSN code')->exportOnly(),
-                Column::number('max_per_order', 'Max per order')->exportOnly(),
-                Column::text('food_type', 'Food type')->exportOnly(),
             ])
             ->filters([
                 Filter::select('status', 'Status', [...ItemStatus::options(), 'paused' => 'Paused'])->custom(),
@@ -141,12 +136,10 @@ final class ItemList extends OwnCatalogTable
             : [$available];
     }
 
-    /** A dish has no SKU, so it only keeps its place in the file. */
-    private function skuColumn(): Column
+    /** A dish has no SKU. @return list<Column> */
+    private function skuColumn(): array
     {
-        $sku = Column::text('sku', 'SKU');
-
-        return $this->words()->countsStock ? $sku->under('name', 'SKU')->searchable() : $sku->exportOnly();
+        return $this->words()->countsStock ? [Column::text('sku', 'SKU')->under('name', 'SKU')->searchable()->notExportable()] : [];
     }
 
     /** The kit's table, with the plan notice above it while publishing is gated. */
