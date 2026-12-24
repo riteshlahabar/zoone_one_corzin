@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Shell\SignIn;
 
+use App\Exceptions\TableBookingRefusedException;
 use App\Models\TableBookingSlot;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\TableFoodMenuRepositoryContract;
@@ -12,6 +13,7 @@ use App\Support\OrderQuantityLimit;
 use App\TableBooking\TableAvailability;
 use App\TableBooking\TableBookingDoor;
 use App\TableBooking\TableCalendar;
+use App\TableBooking\TableChooser;
 use App\TableBooking\TableSlotOptions;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
@@ -19,8 +21,8 @@ use Modules\Customer\TableBooking\Support\KeptTableChoices;
 
 /**
  * After sign-in, checks a guest's held table choices again and hands them to
- * the table form (KeptTableChoices). A time no longer free is left empty, an
- * option (table only, with food) its slot no longer offers becomes the one it
+ * the table form (KeptTableChoices). A time or a table no longer free is left
+ * empty, an option (table only, with food) its slot no longer offers becomes the one it
  * does, a dish no longer on the menu is dropped, and the form says why.
  * Nothing is booked or paid here: the customer presses the button on the form, and
  * PlaceTableBookingAction checks everything once more.
@@ -32,6 +34,7 @@ final class ContinueHeldTable
         private readonly TableBookingDoor $door,
         private readonly SellerRepositoryContract $sellers,
         private readonly TableCalendar $calendar,
+        private readonly TableChooser $chooser,
         private readonly TableFoodMenuRepositoryContract $menu,
         private readonly KeptTableChoices $kept,
     ) {}
@@ -39,7 +42,7 @@ final class ContinueHeldTable
     /**
      * The page to open.
      *
-     * @param  array{table: int, date: string, time: string, guests: int, food: bool, plates: array<int, int>, names: array<int, string>, expired: bool}  $held
+     * @param  array{table: int, date: string, time: string, guests: int, dining_table: ?int, dining_table_title: string, food: bool, plates: array<int, int>, names: array<int, string>, expired: bool}  $held
      */
     public function url(array $held): string
     {
@@ -56,6 +59,7 @@ final class ContinueHeldTable
         }
 
         [$time, $slotProblem] = $this->heldTime((int) $store->id, $held);
+        [$table, $tableProblem] = $this->tableStillFree((int) $store->id, $time, $held);
         [$food, $optionProblem] = $this->optionStillOffered($time, $held['food']);
         [$plates, $dishProblem] = $this->dishesStillOnTheMenu((int) $store->id, $held);
         $dishProblem = $food ? $dishProblem : null;
@@ -64,16 +68,19 @@ final class ContinueHeldTable
             'date' => $held['date'],
             'time' => $slotProblem === null ? $held['time'] : '',
             'guests' => $held['guests'],
+            'table' => $table,
+            'tableTitle' => $held['dining_table_title'],
             'food' => $food,
             'plates' => $plates,
         ], array_filter([
             // A whole day's reason is shown where the times are listed already.
             'time' => $slotProblem === TableAvailability::TAKEN ? $slotProblem : null,
+            'table' => $tableProblem,
             'order' => $optionProblem,
             'dishes' => $dishProblem,
         ]));
 
-        $problems = array_filter([$slotProblem, $optionProblem, $dishProblem]);
+        $problems = array_filter([$slotProblem, $tableProblem, $optionProblem, $dishProblem]);
 
         return $this->tell(implode(' ', [ContinueHeldBooking::KEPT, ...$problems]), $form, failed: $problems !== []);
     }
@@ -92,7 +99,7 @@ final class ContinueHeldTable
      * The held time as the calendar lists it now, or why it cannot be booked (full, closed or past).
      *
      * @param  array{date: string, time: string, guests: int}  $held
-     * @return array{0: ?array{start: CarbonImmutable, slot: TableBookingSlot}, 1: ?string}
+     * @return array{0: ?array{start: CarbonImmutable, taken: list<int>, slot: TableBookingSlot}, 1: ?string}
      */
     private function heldTime(int $storeId, array $held): array
     {
@@ -106,6 +113,29 @@ final class ContinueHeldTable
         $time = $availability?->times[$held['time']] ?? null;
 
         return [$time, $time === null ? TableAvailability::TAKEN : null];
+    }
+
+    /**
+     * The chosen table while it is free at the held time, or why it is not.
+     * With the time itself gone the choice waits for another time on the form.
+     *
+     * @param  ?array{taken: list<int>}  $time
+     * @param  array{guests: int, dining_table: ?int, dining_table_title: string}  $held
+     * @return array{0: ?int, 1: ?string}
+     */
+    private function tableStillFree(int $storeId, ?array $time, array $held): array
+    {
+        if ($time === null || $held['dining_table'] === null) {
+            return [$held['dining_table'], null];
+        }
+
+        try {
+            $this->chooser->choose($storeId, $held['dining_table'], $time, $held['guests'], $held['dining_table_title']);
+        } catch (TableBookingRefusedException $e) {
+            return [null, $e->getMessage()];
+        }
+
+        return [$held['dining_table'], null];
     }
 
     /**

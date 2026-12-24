@@ -20,7 +20,7 @@ final class KeptTableChoices
     public function __construct(private readonly Session $session) {}
 
     /**
-     * @param  array{date: string, time: string, guests: int, food: bool, plates: array<int, int>}  $choices
+     * @param  array{date: string, time: string, guests: int, table: ?int, tableTitle: string, food: bool, plates: array<int, int>}  $choices
      * @param  array<string, string>  $errors  form field => why it changed
      */
     public function keep(int $storeId, array $choices, array $errors): void
@@ -28,7 +28,7 @@ final class KeptTableChoices
         $this->session->flash(self::KEY, ['store' => $storeId, ...$choices, 'errors' => $errors]);
     }
 
-    /** @return array{date: string, time: string, guests: int, food: bool, plates: array<int, int>, errors: array<string, string>}|null */
+    /** @return array{date: string, time: string, guests: int, table: ?int, tableTitle: string, food: bool, plates: array<int, int>, errors: array<string, string>}|null */
     public function for(int $storeId): ?array
     {
         $kept = $this->session->get(self::KEY);

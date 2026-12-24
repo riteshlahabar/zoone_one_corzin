@@ -16,6 +16,7 @@ use App\Enums\UserRole;
 use App\Models\DiningTable;
 use App\Models\TableBooking;
 use App\Models\User;
+use App\TableBooking\TableCalendar;
 use Carbon\CarbonImmutable;
 use Tests\Smoke\Concerns\BuildsASellerStore;
 
@@ -66,8 +67,17 @@ trait SetsUpARestaurant
     private function book(string $when, int $guests = 2, ?User $diner = null): TableBooking
     {
         return app(PlaceTableBookingAction::class)->handle(new PlaceTableBookingData(
-            ($diner ?? $this->diner)->id, $this->store->id, $this->at($when), $guests, 'Asha', '9811122233', null,
+            ($diner ?? $this->diner)->id, $this->store->id, $this->at($when), $guests, $this->tableFor($when, $guests), 'Asha', '9811122233', null,
         ));
+    }
+
+    /** The table a customer taps here: the smallest free one that seats them; T1 when the time offers none. */
+    private function tableFor(string $when, int $guests = 2): int
+    {
+        $at = $this->at($when);
+        $times = app(TableCalendar::class)->on($this->store->id, $at, $guests)->times;
+
+        return (int) ($times[$at->format('H:i')]['table'] ?? $this->tables['T1'])->id;
     }
 
     private function at(string $when): CarbonImmutable

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\TableBooking;
 
 use App\Booking\StoredTime;
-use App\Models\DiningTable;
 use App\Models\TableBookingSlot;
 use App\Repositories\Contracts\DiningTableRepositoryContract;
 use App\Repositories\Contracts\TableBookingRepositoryContract;
@@ -44,8 +43,7 @@ final class TableDayReader
         return new TableDay(
             $now,
             $closed,
-            $this->tables->queryForSeller($sellerId)->get()->toBase()
-                ->sortBy(fn (DiningTable $table): string => $table->name, SORT_NATURAL | SORT_FLAG_CASE)->values(),
+            $this->tables->byNameForSeller($sellerId),
             $slots,
             $this->bookings->holding($sellerId, $from, $to)->toBase(),
             $this->bookings->finished($sellerId, $from, $to)->toBase(),

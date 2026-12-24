@@ -115,7 +115,7 @@ final class TableFoodOrderLimitSmokeTest extends TestCase
 
         // A guest is told before signing in.
         auth()->logout();
-        Livewire::test(BookTable::class, ['id' => $this->store->id])->set('date', '2026-12-22')->call('pickTime', '19:00')
+        Livewire::test(BookTable::class, ['id' => $this->store->id])->set('date', '2026-12-22')->call('pickTime', '19:00')->set('table', (string) $this->tables['T1']->id)
             ->set('order', 'food')->set('plates', [$paneer->id => 4])->call('book')
             ->assertHasErrors('dishes')->assertSee(self::REFUSED)->assertNoRedirect();
 
@@ -146,7 +146,7 @@ final class TableFoodOrderLimitSmokeTest extends TestCase
     private function foodForm(): Testable
     {
         return Livewire::actingAs($this->diner)->test(BookTable::class, ['id' => $this->store->id])
-            ->set('date', '2026-12-22')->call('pickTime', '19:00')->set('order', 'food');
+            ->set('date', '2026-12-22')->call('pickTime', '19:00')->set('table', (string) $this->tables['T1']->id)->set('order', 'food');
     }
 
     private function addPlates(Testable $form, Item $dish, int $times): void

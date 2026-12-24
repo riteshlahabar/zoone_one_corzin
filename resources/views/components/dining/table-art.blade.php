@@ -1,6 +1,8 @@
 {{-- A table seen from above: a chair at each end from two seats up, the rest along
      the long sides. The table stops growing at 7 chairs a side; more of them draw
-     narrower. Expects $table and $state (TableSlotState). --}}
+     narrower. The seller's Table view and the customer's booking page colour it
+     through .tview-chair, .tview-top and text. --}}
+@props(['table'])
 @php
     $ends = $table->seats > 1 ? 2 : 1;
     $up = intdiv($table->seats - $ends + 1, 2);
@@ -17,7 +19,7 @@
     $size = max(11, min(18, ($width - 12) / (max(1, mb_strlen($table->name)) * .62)));
     $name = \Illuminate\Support\Str::limit($table->name, max(3, (int) (($width - 18) / ($size * .62))), '…');
 @endphp
-<svg class="tview-art tone-{{ $state->colour() }}" viewBox="0 0 180 112" role="img" aria-label="Table with {{ $table->seats }} {{ $table->seats === 1 ? 'chair' : 'chairs' }}">
+<svg {{ $attributes->class('tview-art') }} viewBox="0 0 180 112" role="img" aria-label="Table with {{ $table->seats }} {{ $table->seats === 1 ? 'chair' : 'chairs' }}">
     @foreach ($chairs as $c)
         <rect class="tview-chair" x="{{ $c['x'] - $c['long'] / 2 }}" y="{{ $c['y'] - 7 }}" width="{{ $c['long'] }}" height="14" rx="{{ min(5, $c['long'] / 2) }}" @if ($c['turn']) transform="rotate({{ $c['turn'] }} {{ $c['x'] }} {{ $c['y'] }})" @endif />
     @endforeach

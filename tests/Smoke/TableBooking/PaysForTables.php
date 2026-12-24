@@ -66,7 +66,7 @@ trait PaysForTables
     private function bookWithFood(string $when, array $plates, int $guests = 2, ?User $diner = null, array $fromCart = []): TableBooking
     {
         return app(PlaceTableBookingAction::class)->handle(new PlaceTableBookingData(
-            ($diner ?? $this->diner)->id, $this->store->id, $this->at($when), $guests, 'Asha', '9811122233', null, true, $plates, $fromCart,
+            ($diner ?? $this->diner)->id, $this->store->id, $this->at($when), $guests, $this->tableFor($when, $guests), 'Asha', '9811122233', null, true, $plates, $fromCart,
         ));
     }
 

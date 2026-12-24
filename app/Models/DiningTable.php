@@ -31,6 +31,12 @@ class DiningTable extends Model
         return Money::fromPaise((int) $this->booking_charge_paise);
     }
 
+    /** "Table T1"; a name that already begins with the word is left as it is. */
+    public function title(): string
+    {
+        return str_starts_with(mb_strtolower($this->name), 'table') ? $this->name : 'Table '.$this->name;
+    }
+
     public function seller(): BelongsTo
     {
         return $this->belongsTo(Seller::class);

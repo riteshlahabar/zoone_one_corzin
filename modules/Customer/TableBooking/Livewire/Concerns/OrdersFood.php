@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Modules\Customer\TableBooking\Livewire\Concerns;
 
 use App\Models\CartLine;
+use App\Models\DiningTable;
 use App\Models\Item;
 use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\TableFoodMenuRepositoryContract;
 use App\Support\Money;
 use App\Support\OrderQuantityLimit;
-use App\TableBooking\TableAvailability;
 use App\TableBooking\TableSlotOptions;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -114,8 +114,8 @@ trait OrdersFood
         ];
     }
 
-    /** @return array<string, mixed> what the form shows: the menu, the food total and the table's charge */
-    private function foodView(Collection $menu, ?TableAvailability $availability): array
+    /** @return array<string, mixed> what the form shows: the menu, the food total and the chosen table's charge */
+    private function foodView(Collection $menu, ?DiningTable $table): array
     {
         $food = Money::zero();
 
@@ -123,8 +123,6 @@ trait OrdersFood
             $item = $menu->get((int) $itemId);
             $food = $item === null ? $food : $food->add($item->price()->multiply(max(0, (int) $count)));
         }
-
-        $table = $availability?->notice === null ? ($availability->times[$this->time]['table'] ?? null) : null;
 
         return [
             'menu' => $menu,

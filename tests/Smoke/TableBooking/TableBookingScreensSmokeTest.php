@@ -45,6 +45,8 @@ final class TableBookingScreensSmokeTest extends TestCase
             ->set('contactPhone', '123')->call('book')->assertHasErrors(['time', 'contactPhone'])
             ->set('guests', '')->assertOk()->set('guests', '9')->assertSee('Please call the restaurant')
             ->set('guests', '2')->set('date', '2026-12-22')->call('pickTime', '19:00')
+            ->call('book')->assertHasErrors('table')->assertDispatched('crud-focus-invalid', field: 'table')
+            ->set('table', (string) $this->tables['T1']->id)
             ->set('contactPhone', '9811122233')->call('book')->assertHasNoErrors();
 
         $booking = TableBooking::query()->sole();
