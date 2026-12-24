@@ -139,7 +139,7 @@ final class PanelStockSmokeTest extends TestCase
 
         $this->assertSame(14, $plain->refresh()->stock_total);
         $columns = Livewire::actingAs($this->owner)->test(ItemList::class)->viewData('config')->exportColumns();
-        $qty = array_values(array_filter($columns, fn ($column) => $column->label === 'Qty'));
+        $qty = array_values(array_filter($columns, fn ($column) => $column->label === 'Stock quantity'));
 
         $this->assertCount(1, $qty);
         $this->assertSame('10', $qty[0]->display($plain));

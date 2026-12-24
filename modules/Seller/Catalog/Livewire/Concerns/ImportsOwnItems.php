@@ -18,6 +18,7 @@ use App\Livewire\Crud\Concerns\WithRowByRowImport;
 use App\Models\CartLine;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
 use App\Repositories\Contracts\ProductApprovalRepositoryContract;
+use App\Support\CsvCell;
 use App\Support\ItemSlug;
 use Closure;
 use RuntimeException;
@@ -149,6 +150,9 @@ trait ImportsOwnItems
         $sellerId = (int) $this->store()->id;
 
         foreach ($rows as $row) {
+            // An exported "@home" was written as "'@home", to be safe in Excel.
+            $row = array_map(fn (mixed $cell): mixed => is_string($cell) ? CsvCell::raw($cell) : $cell, $row);
+
             trim((string) ($row['variant_of'] ?? '')) !== ''
                 ? $this->importVariantRow($row, $sellerId)
                 : $this->importProductRow($row, $sellerId);
