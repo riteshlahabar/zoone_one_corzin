@@ -71,7 +71,6 @@ final class ServiceList extends OwnCatalogTable
                 Column::view('is_stock_blocked', 'ZooneOne', 'seller-catalog::withdrawn-cell')->under('status')->sortable()->notExportable(),
                 Column::date('created_at', 'Added')->sortable(),
                 // File only: what the import reads, so a sheet can go back in.
-                Column::text('slug', 'Slug')->exportOnly(),
                 Column::money('compare_at_price_paise', 'Original price')->exportOnly(),
                 Column::boolean('serves_at_customer', 'At customer')->exportOnly(),
                 Column::boolean('serves_at_provider', 'At provider')->exportOnly(),

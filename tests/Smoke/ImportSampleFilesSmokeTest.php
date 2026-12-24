@@ -125,6 +125,7 @@ final class ImportSampleFilesSmokeTest extends TestCase
             $sheets = $this->sheetsOf($screen);
             $headings = array_values(FieldLabel::map($config->importColumns));
             $this->assertSame($headings, array_unique($headings), "{$class} has two columns with one heading.");
+            $this->assertNotContains('Slug', $headings, $class);
             $this->assertSame($headings, $sheets['Import'][0], "{$class} header drifted.");
             $this->assertCount(3, $sheets['Import'], "{$class} needs two example rows.");
             $this->assertSame($headings, array_slice(array_column($sheets['Notes'], 0), 3), "{$class} notes.");

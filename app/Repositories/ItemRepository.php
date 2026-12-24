@@ -191,12 +191,13 @@ final class ItemRepository implements ItemRepositoryContract
             ->exists();
     }
 
-    public function findBySlug(int $sellerId, string $slug): ?Item
+    public function namedInStore(int $sellerId, string $name): Collection
     {
         return Item::query()
             ->forSeller($sellerId)
-            ->where('slug', $slug)
-            ->first();
+            ->standalone()
+            ->where('name', trim($name))
+            ->get();
     }
 
     public function countsByStatus(): array

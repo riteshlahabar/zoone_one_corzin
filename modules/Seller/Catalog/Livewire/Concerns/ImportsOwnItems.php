@@ -16,9 +16,9 @@ use App\Enums\FoodType;
 use App\Enums\ItemKind;
 use App\Livewire\Crud\Concerns\WithRowByRowImport;
 use App\Models\CartLine;
-use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
 use App\Repositories\Contracts\ProductApprovalRepositoryContract;
+use App\Support\ItemSlug;
 use Closure;
 use RuntimeException;
 
@@ -32,8 +32,8 @@ use RuntimeException;
  * a file. The admin version keeps the column because reaching every store is
  * exactly its job.
  *
- * A row whose slug already exists in this store updates it, so re-uploading a
- * corrected price sheet is an update rather than a unique-index failure.
+ * A row whose name already exists in this store updates it, so re-uploading a
+ * corrected price sheet is an update rather than a second product.
  * Approval is the same as on the form: a new product waits for ZooneOne, and
  * on an approved one price and stock change at once while the rest waits.
  * Each row is saved on its own: a bad one is skipped and goes into the error
@@ -44,11 +44,11 @@ use RuntimeException;
  */
 trait ImportsOwnItems
 {
-    use ItemImportSample, ReadsImportedUnit, ResolvesSubcategoryName, WithRowByRowImport;
+    use FindsOwnItemByName, ItemImportSample, ReadsImportedUnit, ResolvesSubcategoryName, WithRowByRowImport;
 
     /** The expected header, in order. Deliberately without seller_slug. */
     public const IMPORT_COLUMNS = [
-        'subcategory', 'name', 'slug', 'sku', 'unit_label', 'price_rupees', 'is_in_stock', 'stock_qty', 'variant_of',
+        'subcategory', 'name', 'sku', 'unit_label', 'price_rupees', 'is_in_stock', 'stock_qty', 'variant_of',
         'purchase_rupees', 'hsn_code', 'max_per_order', 'food_type',
     ];
 
@@ -67,13 +67,12 @@ trait ImportsOwnItems
             // A variant row takes its name and subcategory from its product.
             'subcategory' => ['required_without:variant_of', 'nullable', 'string', 'max:120'],
             'name' => ['required_without:variant_of', 'nullable', 'string', 'max:150'],
-            'slug' => ['nullable', 'string', 'max:160', 'alpha_dash'],
             'sku' => ['nullable', 'string', 'max:60'],
             'unit_label' => ['required', 'string', 'max:40'],
             'price_rupees' => ['required', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES],
             'is_in_stock' => ['nullable', 'in:0,1,yes,no,true,false,Yes,No,TRUE,FALSE'],
             'stock_qty' => ['nullable', 'integer', 'min:0', 'max:1000000'],
-            'variant_of' => ['nullable', 'string', 'max:160', 'alpha_dash'],
+            'variant_of' => ['nullable', 'string', 'max:150'],
             'purchase_rupees' => ['nullable', 'numeric', 'min:0', 'max:'.self::MAX_RUPEES],
             'hsn_code' => ['nullable', 'regex:/^\d{4,8}$/'],
             'max_per_order' => ['nullable', 'integer', 'min:1', 'max:'.CartLine::MAX_QUANTITY],
@@ -90,8 +89,7 @@ trait ImportsOwnItems
         return [
             'subcategory.required_without' => 'Every '.$this->words()->product.' row needs a subcategory: the name of a subcategory of your category (a variant row may leave it blank).',
             'name.required_without' => 'Every '.$this->words()->product.' row needs a name (a variant row may leave it blank).',
-            'variant_of.alpha_dash' => '"Variant of" must be the slug of one of your products, such as green-capsicum.',
-            'slug.alpha_dash' => 'A slug may hold only letters, numbers and hyphens.',
+            'variant_of.max' => '"Variant of" must be the name of one of your products, such as Green Capsicum.',
             'unit_label.required' => 'Give the selling unit, such as "1 kg" or "500 ml".',
             'price_rupees.required' => 'Every row needs a price in rupees.',
             'price_rupees.numeric' => 'The price must be a number, such as 249 or 249.50.',
@@ -162,20 +160,16 @@ trait ImportsOwnItems
     /** @param  array<string, mixed>  $row */
     private function importProductRow(array $row, int $sellerId): void
     {
-        $slug = ItemData::slugFor((string) $row['name'], (string) ($row['slug'] ?? ''));
-        $existing = app(ItemRepositoryContract::class)->findBySlug($sellerId, $slug);
+        $name = trim((string) $row['name']);
+        $existing = $this->ownItemNamed($sellerId, $name);
 
         if ($existing !== null && $existing->kind !== ItemKind::Product) {
-            throw new RuntimeException("\"{$slug}\" is one of your services; edit it from its service screen.");
-        }
-
-        if ($existing !== null && $existing->parent_item_id !== null) {
-            throw new RuntimeException("\"{$slug}\" is a size or variation of another product; name that product in \"Variant of\".");
+            throw new RuntimeException("\"{$name}\" is one of your services; edit it from its service screen.");
         }
 
         // A variable product's price and stock live on its variations (point 19).
         if ($existing !== null && $existing->isVariable()) {
-            throw new RuntimeException("\"{$slug}\" is a variable product; change its variations on its edit screen.");
+            throw new RuntimeException("\"{$name}\" is a variable product; change its variations on its edit screen.");
         }
 
         $this->importProduct($existing?->id, ItemData::fromArray([
@@ -187,8 +181,9 @@ trait ImportsOwnItems
             // by UpsertItemAction.
             'kind' => ItemKind::Product,
             'category_id' => $this->subcategoryIdForName((string) $row['subcategory']),
-            'name' => $row['name'],
-            'slug' => $slug,
+            'name' => $name,
+            // The web address: kept for good once made.
+            'slug' => $existing?->slug ?? app(ItemSlug::class)->free($name, $sellerId),
             // Not in the sheet, so an update keeps what the form saved.
             'description' => $existing?->description,
             'sku' => $row['sku'] ?? null,
@@ -233,18 +228,17 @@ trait ImportsOwnItems
      */
     private function importVariantRow(array $row, int $sellerId): void
     {
-        $slug = trim((string) $row['variant_of']);
-        // findBySlug is scoped to this store, so another store's product
-        // cannot be named here.
-        $product = app(ItemRepositoryContract::class)->findBySlug($sellerId, $slug);
+        $name = trim((string) $row['variant_of']);
+        // Looked up inside this store, so another store's product cannot be named here.
+        $product = $this->ownItemNamed($sellerId, $name);
 
         // A service's packages are added from its own screen, never as variants.
-        if ($product === null || $product->parent_item_id !== null || $product->kind !== ItemKind::Product) {
-            throw new RuntimeException("Variant of \"{$slug}\" is not one of your products.");
+        if ($product === null || $product->kind !== ItemKind::Product) {
+            throw new RuntimeException("Variant of \"{$name}\" is not the name of one of your products.");
         }
 
         if ($product->isVariable()) {
-            throw new RuntimeException("Variant of \"{$slug}\" is a variable product; add its variations on its edit screen.");
+            throw new RuntimeException("Variant of \"{$name}\" is a variable product; add its variations on its edit screen.");
         }
 
         $existing = app(ItemVariantRepositoryContract::class)->findByLabel($product, (string) $row['unit_label']);

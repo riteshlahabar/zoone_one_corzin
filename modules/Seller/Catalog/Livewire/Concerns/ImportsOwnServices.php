@@ -13,25 +13,24 @@ use App\Actions\Catalog\UpsertItemAction;
 use App\Enums\ItemKind;
 use App\Exceptions\BookingBlockedException;
 use App\Livewire\Crud\Concerns\WithRowByRowImport;
-use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\ItemSlug;
 use RuntimeException;
 
 /**
  * The seller's own services import, the twin of ImportsOwnItems for the
  * service list. Same safety line: **no seller column** — every row is written
- * to the signed-in store. A row whose slug is already one of this store's
- * services updates it; a slug naming a product is refused. Each row goes
+ * to the signed-in store. A row whose name is already one of this store's
+ * services updates it; a name of a product is refused. Each row goes
  * through the same Actions as the service form, so its rules hold here too.
  * Each row is saved on its own: a bad one goes into the error file.
  */
 trait ImportsOwnServices
 {
-    use ResolvesSubcategoryName, WithRowByRowImport;
+    use FindsOwnItemByName, ResolvesSubcategoryName, WithRowByRowImport;
 
     /** The expected header, in order. Deliberately without a seller column. */
     public const IMPORT_COLUMNS = [
-        'subcategory', 'name', 'slug', 'price_rupees', 'compare_at_rupees', 'duration_min_minutes',
+        'subcategory', 'name', 'price_rupees', 'compare_at_rupees', 'duration_min_minutes',
         'duration_max_minutes', 'serves_at_customer', 'serves_at_provider', 'visit_fee_rupees', 'is_in_stock',
     ];
 
@@ -47,7 +46,6 @@ trait ImportsOwnServices
         return [
             'subcategory' => ['required', 'string', 'max:120'],
             'name' => ['required', 'string', 'max:150'],
-            'slug' => ['nullable', 'string', 'max:160', 'alpha_dash'],
             'price_rupees' => ['required', 'numeric', 'min:1', 'max:'.self::MAX_SERVICE_RUPEES],
             'compare_at_rupees' => [...$money, 'gt:price_rupees'],
             'duration_min_minutes' => ['required', 'integer', 'min:15', 'max:'.$longest],
@@ -64,7 +62,6 @@ trait ImportsOwnServices
         return [
             'subcategory.required' => 'Every row needs a subcategory: the name of a subcategory of your category.',
             'name.required' => 'Every row needs a service name.',
-            'slug.alpha_dash' => 'A slug may hold only letters, numbers and hyphens.',
             'price_rupees.required' => 'Every row needs a starting price in rupees.',
             'price_rupees.numeric' => 'The price must be a number, such as 499 or 499.50.',
             'price_rupees.min' => 'Enter a price of at least 1 rupee.',
@@ -100,11 +97,11 @@ trait ImportsOwnServices
     /** @param  array<string, mixed>  $row */
     private function importServiceRow(array $row, int $sellerId): void
     {
-        $slug = trim((string) ($row['slug'] ?? ''));
-        $existing = $slug === '' ? null : app(ItemRepositoryContract::class)->findBySlug($sellerId, $slug);
+        $name = trim((string) $row['name']);
+        $existing = $this->ownItemNamed($sellerId, $name);
 
-        if ($existing !== null && ($existing->kind !== ItemKind::Service || $existing->parent_item_id !== null)) {
-            throw new RuntimeException("\"{$slug}\" is not one of your services.");
+        if ($existing !== null && $existing->kind !== ItemKind::Service) {
+            throw new RuntimeException("\"{$name}\" is not one of your services.");
         }
 
         $data = ItemData::fromArray([
@@ -112,8 +109,8 @@ trait ImportsOwnServices
             'seller_id' => $sellerId,
             'kind' => ItemKind::Service,
             'category_id' => $this->subcategoryIdForName((string) $row['subcategory']),
-            'name' => $row['name'],
-            'slug' => $existing?->slug ?? app(ItemSlug::class)->free($slug !== '' ? $slug : (string) $row['name'], $sellerId),
+            'name' => $name,
+            'slug' => $existing?->slug ?? app(ItemSlug::class)->free($name, $sellerId),
             'unit_label' => 'service',
             // Not in the sheet, so an update keeps what the form saved.
             'description' => $existing?->description,
@@ -146,11 +143,11 @@ trait ImportsOwnServices
         $subcategory = $this->sampleSubcategoryName('Home Cleaning');
 
         return [
-            ['subcategory' => $subcategory, 'name' => 'Full Home Deep Cleaning', 'slug' => 'full-home-deep-cleaning',
+            ['subcategory' => $subcategory, 'name' => 'Full Home Deep Cleaning',
                 'price_rupees' => '2499', 'compare_at_rupees' => '2999', 'duration_min_minutes' => '180',
                 'duration_max_minutes' => '240', 'serves_at_customer' => 'yes', 'serves_at_provider' => 'no',
                 'visit_fee_rupees' => '0', 'is_in_stock' => 'yes'],
-            ['subcategory' => $subcategory, 'name' => 'Sofa Shampoo Cleaning (5 seats)', 'slug' => 'sofa-shampoo-cleaning',
+            ['subcategory' => $subcategory, 'name' => 'Sofa Shampoo Cleaning (5 seats)',
                 'price_rupees' => '899.00', 'duration_min_minutes' => '60', 'duration_max_minutes' => '90',
                 'serves_at_customer' => 'yes', 'serves_at_provider' => 'no', 'visit_fee_rupees' => '49', 'is_in_stock' => 'yes'],
         ];
@@ -159,7 +156,7 @@ trait ImportsOwnServices
     /** @var array<string, string> */
     private const SAMPLE_NOTES = [
         'subcategory' => 'Name of a subcategory of your marketplace category (ask ZooneOne to add one).',
-        'slug' => 'An existing slug updates that service; blank makes one from the name.',
+        'name' => 'The name of one of your services updates that service; a new name adds one.',
         'duration_min_minutes' => 'Shortest time the service takes, in minutes (15 or more).',
         'duration_max_minutes' => 'Longest time, in minutes; not less than the shortest.',
     ];

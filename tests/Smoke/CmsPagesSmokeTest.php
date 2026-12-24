@@ -9,6 +9,7 @@ use App\Models\CmsPage;
 use App\Models\User;
 use App\Support\HtmlSanitizer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Modules\Admin\Cms\Livewire\CmsPageForm;
@@ -85,6 +86,22 @@ final class CmsPagesSmokeTest extends TestCase
             ->set('form.body', 'x')
             ->call('submit')
             ->assertHasErrors(['form.slug' => 'unique']);
+    }
+
+    /** A file has no web address: a known title keeps its own, a new title makes one. */
+    public function test_the_import_finds_a_page_by_its_title(): void
+    {
+        CmsPage::query()->where('slug', 'about-us')->update(['title' => 'Our Story']);
+        $import = fn (string $rows) => Livewire::actingAs($this->admin())->test(CmsPageList::class)->call('openImport')
+            ->set('importFile', UploadedFile::fake()->createWithContent('pages.csv', "Title,Body,Published\n{$rows}"))->call('import');
+
+        $this->assertFalse($import("Our Story,New text,yes\nShipping Policy,Ships fast,no\n")->get('showImport'));
+        $this->assertSame('New text', CmsPage::query()->where('slug', 'about-us')->sole()->body);
+        $this->assertSame('Shipping Policy', CmsPage::query()->where('slug', 'shipping-policy')->sole()->title);
+
+        // "About Us" would need the web address "Our Story" has.
+        $import("About Us,Hijack,yes\n")->assertSee('A web address cannot be made from the title');
+        $this->assertSame('New text', CmsPage::query()->where('slug', 'about-us')->sole()->body);
     }
 
     public function test_admin_deletes_a_page(): void

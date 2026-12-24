@@ -6,6 +6,7 @@ namespace App\Repositories\Contracts;
 
 use App\Models\CmsPage;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 interface CmsPageRepositoryContract
 {
@@ -15,6 +16,9 @@ interface CmsPageRepositoryContract
     public function find(int $id): ?CmsPage;
 
     public function findBySlug(string $slug): ?CmsPage;
+
+    /** Pages with this title; two may share one. @return Collection<int, CmsPage> */
+    public function titled(string $title): Collection;
 
     /** A published page only — what the storefront may show. */
     public function findPublishedBySlug(string $slug): ?CmsPage;

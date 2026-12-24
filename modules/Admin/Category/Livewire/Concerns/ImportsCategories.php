@@ -18,10 +18,9 @@ use InvalidArgumentException;
  * marketplace categories give a business type, subcategories give the name of
  * their marketplace category. The web address is always made from the name.
  *
- * A file may hold subcategories by mistake: an older file with both levels, or
- * a subcategory export chosen on the wrong list. The Marketplace Categories
- * import never saves such a row as a marketplace category: with the name of its
- * marketplace category it is saved as a subcategory, without it it is refused.
+ * A subcategory export chosen on the wrong list is safe: the Marketplace
+ * Categories import saves a row that names its marketplace category as a
+ * subcategory, never as a marketplace category.
  */
 trait ImportsCategories
 {
@@ -40,7 +39,7 @@ trait ImportsCategories
         }
 
         return $config
-            ->importable(['business_type', 'name', 'sort_order', 'is_active'], optional: ['marketplace_category', 'parent_slug'])
+            ->importable(['business_type', 'name', 'sort_order', 'is_active'], optional: ['marketplace_category'])
             ->importSample(
                 ['business_type' => 'product', 'name' => 'Fruits & Vegetables', 'sort_order' => '1', 'is_active' => 'yes'],
                 ['business_type' => 'service', 'name' => 'Home Services', 'sort_order' => '2', 'is_active' => 'yes'],
@@ -76,10 +75,8 @@ trait ImportsCategories
 
         return [
             // Not asked of a subcategory's row.
-            'business_type' => ['exclude_unless:marketplace_category,,null', 'exclude_unless:parent_slug,,null', 'required', 'in:product,food,service,Product,Food,Service'],
+            'business_type' => ['exclude_unless:marketplace_category,,null', 'required', 'in:product,food,service,Product,Food,Service'],
             'marketplace_category' => ['nullable', 'string', 'max:120'],
-            // Never used to find a category; it only tells that the row is a subcategory.
-            'parent_slug' => ['prohibited_if:marketplace_category,,null'],
             'name' => ['required', 'string', 'max:120'],
             ...$rest,
         ];
@@ -90,7 +87,6 @@ trait ImportsCategories
         return [
             'marketplace_category.required' => 'Give the name of the marketplace category this subcategory belongs to.',
             'marketplace_category.max' => 'A marketplace category name is 120 characters or fewer.',
-            'parent_slug.prohibited_if' => 'This row is a subcategory. Import it on the Subcategories page, with the name of its marketplace category.',
             'business_type.required' => 'Every marketplace category needs a business type: product, food or service.',
             'business_type.in' => 'The business type must be product, food or service.',
             'name.required' => 'Every row needs a name.',
