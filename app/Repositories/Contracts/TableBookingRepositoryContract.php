@@ -44,6 +44,13 @@ interface TableBookingRepositoryContract
      */
     public function holding(int $sellerId, CarbonImmutable $from, CarbonImmutable $to, ?int $ignoreId = null): Collection;
 
+    /**
+     * Bookings between the two whose visit is over, or nobody came. They held their table until then.
+     *
+     * @return Collection<int, TableBooking>
+     */
+    public function finished(int $sellerId, CarbonImmutable $from, CarbonImmutable $to): Collection;
+
     /** Bookings that hold this table from now on. */
     public function upcomingOnTable(int $tableId): Builder;
 

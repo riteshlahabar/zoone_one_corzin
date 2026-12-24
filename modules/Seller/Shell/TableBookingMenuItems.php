@@ -38,6 +38,7 @@ final class TableBookingMenuItems
                     'badge' => $badge,
                     'badgeColour' => 'danger',
                 ],
+                ['label' => 'Table view', 'route' => 'seller.table-booking.view', 'active' => 'seller.table-booking.view'],
                 ['label' => 'Tables', 'route' => 'seller.table-booking.tables', 'active' => ['seller.table-booking.tables', 'seller.table-booking.tables.*']],
                 ['label' => 'Timings & settings', 'route' => 'seller.table-booking.setup', 'active' => 'seller.table-booking.setup'],
             ],
