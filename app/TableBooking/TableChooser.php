@@ -12,9 +12,10 @@ use Illuminate\Support\Collection;
 
 /**
  * The tables of a restaurant as one party sees them in one of its free times
- * (TableAvailability::$times). The booking page draws them and
- * PlaceTableBookingAction books by them, so both follow one rule. A walk-in
- * is simply Booked here. A bigger table than the party needs may be chosen.
+ * (TableAvailability::$times). The booking page draws them,
+ * PlaceTableBookingAction books by them and ChangeTableBookingTimeAction
+ * keeps a table by them, so all follow one rule. A walk-in is simply Booked
+ * here. A bigger table than the party needs may be chosen.
  */
 final class TableChooser
 {
@@ -50,6 +51,18 @@ final class TableChooser
         throw new TableBookingRefusedException($state === TableChoiceState::TooSmall
             ? "{$title} is too small for {$guests} guests. Please choose another table."
             : "{$title} is not free any more. Please choose another table.", 'table');
+    }
+
+    /**
+     * The table a moved booking already has, while the party can still have it in the new time.
+     *
+     * @param  array{taken: list<int>}  $time  read without the booking itself
+     */
+    public function keep(int $sellerId, int $tableId, array $time, int $guests): ?DiningTable
+    {
+        $table = $this->tables->findForSeller($tableId, $sellerId);
+
+        return $table !== null && $this->state($table, $time, $guests) === TableChoiceState::Available ? $table : null;
     }
 
     /** @param  array{taken: list<int>}  $time */

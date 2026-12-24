@@ -12,15 +12,16 @@ use App\Models\TableBooking;
 use App\TableBooking\TableBookingCutoff;
 use App\TableBooking\TableBookingDoor;
 use App\TableBooking\TableCalendar;
+use App\TableBooking\TableChooser;
 use App\TableBooking\TableSlotOptions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The customer moves a booking to another free time. It gets a table afresh,
- * as a new booking would, and waits for the restaurant to accept it
- * again. The old time is given up at once. The new slot must offer what was
- * booked (table only, or with food).
+ * The customer moves a booking to another free time. It stays on its table
+ * while that can still be had then, or else gets the smallest free one, and
+ * waits for the restaurant to accept it again. The old time is given up at
+ * once. The new slot must offer what was booked (table only, or with food).
  */
 final class ChangeTableBookingTimeAction
 {
@@ -29,6 +30,7 @@ final class ChangeTableBookingTimeAction
     public function __construct(
         private readonly TableBookingDoor $door,
         private readonly TableCalendar $calendar,
+        private readonly TableChooser $chooser,
         private readonly TableBookingCutoff $cutoff,
     ) {}
 
@@ -55,10 +57,11 @@ final class ChangeTableBookingTimeAction
 
             $slot = $this->claimTable($this->calendar, $sellerId, $startsAt, $row->guests, (int) $row->id);
             TableSlotOptions::assertOffered($slot, (bool) $row->with_food, 'time', 'Choose another time.');
+            $table = $this->chooser->keep($sellerId, (int) $row->dining_table_id, $slot, $row->guests) ?? $slot['table'];
 
             $row->fill([
-                'dining_table_id' => $slot['table']->id,
-                'table_name' => $slot['table']->name,
+                'dining_table_id' => $table->id,
+                'table_name' => $table->name,
                 'starts_at' => StoredTime::of($startsAt),
                 'ends_at' => StoredTime::of($slot['end']),
             ])->forceFill([
