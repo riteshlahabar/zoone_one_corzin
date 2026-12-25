@@ -7,6 +7,7 @@ namespace Modules\Admin\Category\Livewire;
 use App\Actions\Catalog\CreateCategoryAction;
 use App\Actions\Catalog\Data\CategoryData;
 use App\Actions\Catalog\UpdateCategoryAction;
+use App\Enums\BusinessType;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
@@ -105,8 +106,7 @@ class CategoryForm extends ResourceForm
                 ->placeholder('Choose a marketplace category')->searchable('category')
                 ->hint('The subcategory takes its business type from it.')
             : Field::select('business_type', 'Business type', $catalog->businessTypeOptions())->required()->width(4)
-                ->placeholder('Product, Food or Service')
-                ->hint('Product, Food or Service. Its subcategories inherit it.');
+                ->placeholder('Choose a business type');
     }
 
     /**
@@ -131,7 +131,7 @@ class CategoryForm extends ResourceForm
                 'form.business_type' => ['prohibited'],
                 'form.default_gst_rate_id' => ['prohibited'],
             ] : [
-                'form.business_type' => ['required', 'in:product,food,service'],
+                'form.business_type' => ['required', 'in:'.implode(',', BusinessType::values())],
                 'form.parent_id' => ['prohibited'],
                 'form.default_gst_rate_id' => ['nullable', 'integer', 'exists:gst_rates,id'],
             ]),
@@ -148,8 +148,8 @@ class CategoryForm extends ResourceForm
             'form.parent_id.integer' => 'Choose one of the listed marketplace categories.',
             'form.parent_id.exists' => 'Choose one of the listed marketplace categories.',
             'form.parent_id.prohibited' => 'A marketplace category cannot belong to another category.',
-            'form.business_type.required' => 'Choose Product, Food or Service for this marketplace category.',
-            'form.business_type.in' => 'Choose Product, Food or Service.',
+            'form.business_type.required' => 'Choose Product, Food, Service or Lodging for this marketplace category.',
+            'form.business_type.in' => 'Choose Product, Food, Service or Lodging.',
             'form.business_type.prohibited' => 'A subcategory takes its business type from its marketplace category.',
             'form.name.required' => "Give this {$this->level->noun()} a name.",
             'form.name.max' => 'Keep the name to 120 characters or fewer.',

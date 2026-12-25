@@ -37,6 +37,13 @@ final class CouponList extends DataTable
 {
     use StaysOnItsStore, WithCrudImport;
 
+    public function mount(): void
+    {
+        abort_unless(StoreCoupons::offered(app(CurrentStore::class)->orFail()), 404);
+
+        parent::mount();
+    }
+
     protected function tableQuery(): Builder
     {
         return app(CouponRepositoryContract::class)->queryForSeller($this->storeId());

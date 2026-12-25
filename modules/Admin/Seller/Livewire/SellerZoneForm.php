@@ -27,11 +27,11 @@ class SellerZoneForm extends ResourceForm
 
     public string $storeName = '';
 
-    /** "Delivery Areas" or "Service Areas", as the seller's own menu says it. */
+    /** "Delivery Areas", "Service Areas" or "Booking Areas", as the seller's own menu says it. */
     #[Locked]
     public string $areasLabel = '';
 
-    /** A service is booked, not delivered, so its store is not asked how. */
+    /** A service or a room is booked, not delivered, so its store is not asked how. */
     #[Locked]
     public bool $sellsServices = false;
 

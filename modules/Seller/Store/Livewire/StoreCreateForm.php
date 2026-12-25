@@ -68,7 +68,7 @@ final class StoreCreateForm extends ResourceForm
             ->subtitle('Your KYC, bank details and GSTIN are already on your account — they are not asked again. Commission is set by ZooneOne.')
             ->section('Business', [
                 Field::select('business_type', 'Business type', $this->typeOptions())->required()->width(6)->live()
-                    ->hint('Product, Food or Service. It cannot be changed later.'),
+                    ->hint('Product, Food, Service or Lodging. It cannot be changed later.'),
                 Field::select('category_id', 'Marketplace category', $categories)->required()->width(6)->live()
                     ->placeholder($categories === [] ? 'No categories yet' : 'Choose a category')->searchable('category')
                     ->hint($type !== null && $categories === [] ? "ZooneOne has no {$type->label()} categories yet. Please contact ZooneOne support." : ''),
@@ -78,8 +78,8 @@ final class StoreCreateForm extends ResourceForm
                 Field::text('store_name', 'Store name')->required()->width(4),
                 Field::text('phone', 'Store phone')->required()->width(4)->hint('Prefilled from your account; change it if this store has its own.'),
                 Field::email('email', 'Store email')->width(4),
-                // A service is booked, not delivered: where it happens is set on each service.
-                ...($type === BusinessType::Service ? [] : [Field::select('delivery_type', 'How customers get their order', DeliveryType::options())->required()->width(4)]),
+                // A service or a room is booked, not delivered.
+                ...($type?->takesOrders() === false ? [] : [Field::select('delivery_type', 'How customers get their order', DeliveryType::options())->required()->width(4)]),
                 ...($type === BusinessType::Food ? [Field::text('fssai', 'FSSAI licence')->width(4)->hint('Optional, 14 digits. Required by law if you sell food.')] : []),
             ], null, 'fa-solid fa-store')
             ->section('Address', $this->addressFields(), null, 'fa-solid fa-location-dot')
@@ -98,7 +98,7 @@ final class StoreCreateForm extends ResourceForm
             'form.store_name' => ['required', 'string', 'max:150'],
             'form.phone' => ['required', 'string', 'regex:/^[6-9][0-9]{9}$/'],
             'form.email' => ['nullable', 'email', 'max:150'],
-            'form.delivery_type' => $type === BusinessType::Service ? ['exclude'] : ['required', Rule::in(DeliveryType::values())],
+            'form.delivery_type' => $type?->takesOrders() === false ? ['exclude'] : ['required', Rule::in(DeliveryType::values())],
             'form.fssai' => $type === BusinessType::Food ? ['nullable', 'regex:/^[0-9]{14}$/'] : ['prohibited'],
             ...$this->addressRules(),
         ];
@@ -107,8 +107,8 @@ final class StoreCreateForm extends ResourceForm
     protected function validationMessages(): array
     {
         return [
-            'form.business_type.required' => 'Choose Product, Food or Service.',
-            'form.business_type.enum' => 'Choose Product, Food or Service.',
+            'form.business_type.required' => 'Choose Product, Food, Service or Lodging.',
+            'form.business_type.enum' => 'Choose Product, Food, Service or Lodging.',
             'form.category_id.required' => 'Choose the marketplace category this store sells in.',
             'form.category_id.in' => 'Choose a category of the chosen business type.',
             'form.store_name.required' => 'Give this store a name.',
@@ -140,13 +140,14 @@ final class StoreCreateForm extends ResourceForm
         }
 
         app(CurrentStore::class)->select((int) $store->id);
-        session()->flash('success', '"'.$store->store_name.'" is created. Check its pin in My store → Profile, add your items, then publish it. ZooneOne approves a new store before customers see it.');
+        $listings = $store->businessType() === BusinessType::Lodging ? 'rooms' : 'items';
+        session()->flash('success', '"'.$store->store_name.'" is created. Check its pin in My store → Profile, add your '.$listings.', then publish it. ZooneOne approves a new store before customers see it.');
 
         return route('seller.stores.show', ['id' => $store->id]);
     }
 
     /**
-     * All three, always: a type without categories says so beside the category
+     * All four, always: a type without categories says so beside the category
      * box, instead of disappearing without a word.
      *
      * @return array<string, string>

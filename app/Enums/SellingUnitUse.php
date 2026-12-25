@@ -6,7 +6,7 @@ namespace App\Enums;
 
 use App\Enums\Concerns\HasOptions;
 
-/** Which sellers are offered a selling unit. Services have none. */
+/** Which sellers are offered a selling unit. Services and rooms have none. */
 enum SellingUnitUse: string
 {
     use HasOptions;
@@ -30,7 +30,7 @@ enum SellingUnitUse: string
         return match ($type) {
             BusinessType::Product => [self::Product->value, self::Both->value],
             BusinessType::Food => [self::Food->value, self::Both->value],
-            BusinessType::Service => [],
+            BusinessType::Service, BusinessType::Lodging => [],
         };
     }
 

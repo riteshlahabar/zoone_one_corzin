@@ -85,13 +85,13 @@
             tone="success"
             :href="route('seller.payout.index')" />
         @endsellerMay
-        @sellerMay($layout->listRoute)
+        @if ($layout->listRoute !== null && app(\Modules\Seller\Access\PanelGate::class)->mayOpen($layout->listRoute))
         <x-panel.stat-card label="On sale now" :value="$onSale"
             :hint="'of '.$catalogSize.' '.Str::plural($words->noun, $catalogSize).' '.$words->inCatalog"
             icon="fa-tags"
             tone="info"
             :href="route($layout->listRoute)" />
-        @endsellerMay
+        @endif
         {{-- A booking has no minimum order. --}}
         @if (! $layout->takesBookings && app(\Modules\Seller\Access\PanelGate::class)->mayOpen('seller.store.storefront'))
             <x-panel.stat-card label="Minimum order" :value="$minOrder->format()"

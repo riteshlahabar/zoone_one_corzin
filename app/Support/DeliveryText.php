@@ -22,12 +22,12 @@ final class DeliveryText
     public const FREE = 'Free Delivery';
 
     /**
-     * Whether orders leave this store at all. One in a service category takes
-     * bookings, so no delivery wording belongs on it.
+     * Whether orders leave this store at all. One in a service or lodging
+     * category takes bookings, so no delivery wording belongs on it.
      */
     public static function appliesTo(Seller $seller): bool
     {
-        return $seller->businessType() !== BusinessType::Service;
+        return ($seller->businessType() ?? BusinessType::Product)->takesOrders();
     }
 
     /** Everything a store offers, in one line. */

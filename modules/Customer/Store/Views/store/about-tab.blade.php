@@ -21,7 +21,7 @@
             </div>
         @endif
         <div class="aboutbox">
-            <b>{{ $delivers ? 'Delivery area' : 'Service area' }}</b>
+            <b>{{ $delivers ? 'Delivery area' : ($store->businessType() === \App\Enums\BusinessType::Lodging ? 'Booking area' : 'Service area') }}</b>
             <span>{{ app(\App\Support\CoverageSummary::class)->for($store) }}</span>
         </div>
         <div class="aboutbox">

@@ -126,6 +126,8 @@ final class StorefrontSearchRepository implements StorefrontSearchRepositoryCont
             BusinessType::Service => $this->services->publicServicesQuery(),
             BusinessType::Food => $this->publiclyListed()->where('items.kind', ItemKind::Product->value)->whereHas('category', $food),
             BusinessType::Product => $this->publiclyListed()->where('items.kind', ItemKind::Product->value)->whereDoesntHave('category', $food),
+            // Rooms are not items; a lodging store is found among the stores.
+            BusinessType::Lodging => $this->publiclyListed()->whereKey([]),
         };
     }
 

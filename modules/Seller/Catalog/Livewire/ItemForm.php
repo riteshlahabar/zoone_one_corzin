@@ -61,6 +61,8 @@ final class ItemForm extends ResourceForm
 
     public function mount(?int $id = null): void
     {
+        $this->refuseStoreWithoutItems();
+
         // A Services store adds services on their own form.
         if ($id === null && ! $this->storeSells(ItemKind::Product)) {
             $this->redirectRoute('seller.service.create', navigate: true);
