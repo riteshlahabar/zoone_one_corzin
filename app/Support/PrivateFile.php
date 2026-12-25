@@ -29,7 +29,7 @@ final class PrivateFile
         $mime = (string) $disk->mimeType($path);
         $inline = in_array($mime, self::INLINE_TYPES, true);
 
-        return $disk->response($path, $name, [
+        return $disk->response($path, self::headerName($path, $name), [
             'Content-Type' => $inline ? $mime : 'application/octet-stream',
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'SAMEORIGIN',
@@ -37,6 +37,17 @@ final class PrivateFile
             'Cache-Control' => 'private, no-store',
             'Referrer-Policy' => 'no-referrer',
         ], $inline ? 'inline' : 'attachment');
+    }
+
+    /**
+     * The file name header refuses "/" and "\", so only the part after the
+     * last one is used. Not basename(): on Linux it keeps a "\".
+     */
+    private static function headerName(string $path, string $name): string
+    {
+        $parts = preg_split('#[/\\\\]+#', $name, -1, PREG_SPLIT_NO_EMPTY);
+
+        return $parts === [] ? 'document.'.pathinfo($path, PATHINFO_EXTENSION) : end($parts);
     }
 
     /**
