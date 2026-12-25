@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories\Contracts;
+
+use App\Models\LodgingRoomType;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+
+/** A lodge's room types. Every read is scoped to one store. */
+interface LodgingRoomTypeRepositoryContract
+{
+    /** With `rooms_count`, for a list that shows and sorts by the number of rooms. */
+    public function queryForSeller(int $sellerId): Builder;
+
+    /** With `rooms_count`. */
+    public function findForSeller(int $id, int $sellerId): ?LodgingRoomType;
+
+    public function findByName(string $name, int $sellerId): ?LodgingRoomType;
+
+    /** @return Collection<int, LodgingRoomType> oldest first, switched-off ones too */
+    public function allForSeller(int $sellerId): Collection;
+
+    /** @return Collection<int, LodgingRoomType> the ones customers may book, oldest first */
+    public function activeForSeller(int $sellerId): Collection;
+}

@@ -17,6 +17,7 @@ enum BusinessType: string
     case Product = 'product';
     case Food = 'food';
     case Service = 'service';
+    case Lodging = 'lodging';
 
     public function label(): string
     {
@@ -24,6 +25,7 @@ enum BusinessType: string
             self::Product => 'Product',
             self::Food => 'Food',
             self::Service => 'Service',
+            self::Lodging => 'Lodging',
         };
     }
 

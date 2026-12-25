@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Actions\Payment;
 
 use App\Enums\BookingStatus;
+use App\Enums\LodgingBookingStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\TableBookingStatus;
 use App\Exceptions\PaymentFailedException;
 use App\Models\Booking;
+use App\Models\LodgingBooking;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\TableBooking;
@@ -42,6 +44,7 @@ final class StartCheckoutPaymentAction
     {
         return match (true) {
             $payable->table !== null => $this->forTableBooking($payable->table),
+            $payable->lodging !== null => $this->forLodgingBooking($payable->lodging),
             $payable->booking !== null => $this->forBooking($payable->booking),
             default => $this->forOrders($payable->reference, $payable->customerId),
         };
@@ -62,7 +65,7 @@ final class StartCheckoutPaymentAction
         }
 
         return $this->open(
-            $orders->map(fn (Order $o): array => ['order_id' => (int) $o->id, 'booking_id' => null, 'table_booking_id' => null, 'amount' => (int) $o->grand_total_paise]),
+            $orders->map(fn (Order $o): array => ['order_id' => (int) $o->id, 'booking_id' => null, 'table_booking_id' => null, 'lodging_booking_id' => null, 'amount' => (int) $o->grand_total_paise]),
             'chk_'.$checkoutReference,
             ['kind' => 'checkout', 'reference' => $checkoutReference],
         );
@@ -76,7 +79,7 @@ final class StartCheckoutPaymentAction
         }
 
         return $this->open(
-            collect([['order_id' => null, 'booking_id' => (int) $booking->id, 'table_booking_id' => null, 'amount' => (int) $booking->total_paise]]),
+            collect([['order_id' => null, 'booking_id' => (int) $booking->id, 'table_booking_id' => null, 'lodging_booking_id' => null, 'amount' => (int) $booking->total_paise]]),
             'bkg_'.$booking->reference,
             ['kind' => 'booking', 'reference' => (string) $booking->reference],
         );
@@ -90,14 +93,28 @@ final class StartCheckoutPaymentAction
         }
 
         return $this->open(
-            collect([['order_id' => null, 'booking_id' => null, 'table_booking_id' => (int) $booking->id, 'amount' => (int) $booking->total_paise]]),
+            collect([['order_id' => null, 'booking_id' => null, 'table_booking_id' => (int) $booking->id, 'lodging_booking_id' => null, 'amount' => (int) $booking->total_paise]]),
             'tbl_'.$booking->reference,
             ['kind' => 'table_booking', 'reference' => (string) $booking->reference],
         );
     }
 
+    /** A stay at a lodge: all its rooms and nights. @return Collection<int, Payment> */
+    public function forLodgingBooking(LodgingBooking $booking): Collection
+    {
+        if ($booking->status !== LodgingBookingStatus::PendingPayment) {
+            throw new PaymentFailedException('This booking is not waiting for payment.');
+        }
+
+        return $this->open(
+            collect([['order_id' => null, 'booking_id' => null, 'table_booking_id' => null, 'lodging_booking_id' => (int) $booking->id, 'amount' => (int) $booking->total_paise]]),
+            'ldg_'.$booking->reference,
+            ['kind' => 'lodging_booking', 'reference' => (string) $booking->reference],
+        );
+    }
+
     /**
-     * @param  Collection<int, array{order_id: ?int, booking_id: ?int, table_booking_id: ?int, amount: int}>  $payables
+     * @param  Collection<int, array{order_id: ?int, booking_id: ?int, table_booking_id: ?int, lodging_booking_id: ?int, amount: int}>  $payables
      * @return Collection<int, Payment>
      */
     private function open(Collection $payables, string $receipt, array $notes): Collection
@@ -106,7 +123,8 @@ final class StartCheckoutPaymentAction
             ->where(fn ($q) => $q
                 ->whereIn('order_id', $payables->pluck('order_id')->filter()->all())
                 ->orWhereIn('booking_id', $payables->pluck('booking_id')->filter()->all())
-                ->orWhereIn('table_booking_id', $payables->pluck('table_booking_id')->filter()->all()))
+                ->orWhereIn('table_booking_id', $payables->pluck('table_booking_id')->filter()->all())
+                ->orWhereIn('lodging_booking_id', $payables->pluck('lodging_booking_id')->filter()->all()))
             ->where('status', PaymentStatus::Created->value)
             ->where('gateway', $this->gateway->key())
             ->whereNotNull('gateway_order_id')
@@ -144,6 +162,7 @@ final class StartCheckoutPaymentAction
                 'order_id' => $p['order_id'],
                 'booking_id' => $p['booking_id'],
                 'table_booking_id' => $p['table_booking_id'],
+                'lodging_booking_id' => $p['lodging_booking_id'],
                 'gateway' => $this->gateway->key(),
                 'gateway_order_id' => $opened->gatewayOrderId,
                 'amount_paise' => $p['amount'],

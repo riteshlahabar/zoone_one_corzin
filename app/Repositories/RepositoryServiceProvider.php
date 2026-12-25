@@ -26,6 +26,11 @@ use App\Repositories\Contracts\GstRateRepositoryContract;
 use App\Repositories\Contracts\HomeBannerRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
+use App\Repositories\Contracts\LodgingBookingRepositoryContract;
+use App\Repositories\Contracts\LodgingRoomRepositoryContract;
+use App\Repositories\Contracts\LodgingRoomTypeRepositoryContract;
+use App\Repositories\Contracts\LodgingSettingRepositoryContract;
+use App\Repositories\Contracts\LodgingWalkInRepositoryContract;
 use App\Repositories\Contracts\MailSettingRepositoryContract;
 use App\Repositories\Contracts\MarketplaceReportRepositoryContract;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
@@ -104,6 +109,11 @@ class RepositoryServiceProvider extends ServiceProvider
         FavouriteStoreRepositoryContract::class => FavouriteStoreRepository::class,
         ItemRepositoryContract::class => ItemRepository::class,
         ItemVariantRepositoryContract::class => ItemVariantRepository::class,
+        LodgingBookingRepositoryContract::class => LodgingBookingRepository::class,
+        LodgingRoomRepositoryContract::class => LodgingRoomRepository::class,
+        LodgingRoomTypeRepositoryContract::class => LodgingRoomTypeRepository::class,
+        LodgingSettingRepositoryContract::class => LodgingSettingRepository::class,
+        LodgingWalkInRepositoryContract::class => LodgingWalkInRepository::class,
         MailSettingRepositoryContract::class => MailSettingRepository::class,
         GstRateRepositoryContract::class => GstRateRepository::class,
         ReviewSettingRepositoryContract::class => ReviewSettingRepository::class,

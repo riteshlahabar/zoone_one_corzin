@@ -16,6 +16,9 @@ final class BookingReference
     /** Table bookings of restaurants. */
     public const TABLE_PREFIX = 'ZTB';
 
+    /** Stays at lodges. */
+    public const LODGING_PREFIX = 'ZLB';
+
     private const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
     public static function generate(string $prefix = self::PREFIX): string

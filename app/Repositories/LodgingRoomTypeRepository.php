@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Models\LodgingRoomType;
+use App\Repositories\Contracts\LodgingRoomTypeRepositoryContract;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+
+final class LodgingRoomTypeRepository implements LodgingRoomTypeRepositoryContract
+{
+    public function queryForSeller(int $sellerId): Builder
+    {
+        return LodgingRoomType::query()->where('seller_id', $sellerId)->withCount('rooms');
+    }
+
+    public function findForSeller(int $id, int $sellerId): ?LodgingRoomType
+    {
+        return $this->queryForSeller($sellerId)->whereKey($id)->first();
+    }
+
+    public function findByName(string $name, int $sellerId): ?LodgingRoomType
+    {
+        return LodgingRoomType::query()->where('seller_id', $sellerId)->where('name', $name)->first();
+    }
+
+    public function allForSeller(int $sellerId): Collection
+    {
+        return LodgingRoomType::query()->where('seller_id', $sellerId)->orderBy('id')->get()->toBase();
+    }
+
+    public function activeForSeller(int $sellerId): Collection
+    {
+        return LodgingRoomType::query()->where('seller_id', $sellerId)->where('is_active', true)->orderBy('id')->get()->toBase();
+    }
+}

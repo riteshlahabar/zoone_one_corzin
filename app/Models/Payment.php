@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Concerns/ChangesPaymentStatus, which is the only writer. Nothing may post a
  * payment as paid.
  */
-#[Fillable(['order_id', 'booking_id', 'table_booking_id', 'gateway', 'gateway_order_id', 'amount_paise'])]
+#[Fillable(['order_id', 'booking_id', 'table_booking_id', 'lodging_booking_id', 'gateway', 'gateway_order_id', 'amount_paise'])]
 class Payment extends Model
 {
     /** Cash on delivery: collected by the store's delivery person (answer 6). */
@@ -91,6 +91,12 @@ class Payment extends Model
     public function tableBooking(): BelongsTo
     {
         return $this->belongsTo(TableBooking::class);
+    }
+
+    /** A stay at a lodge, always paid online. */
+    public function lodgingBooking(): BelongsTo
+    {
+        return $this->belongsTo(LodgingBooking::class);
     }
 
     public function amount(): Money
