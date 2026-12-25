@@ -222,7 +222,7 @@ final class AdminCategoryLevelsSmokeTest extends TestCase
         $head = "Marketplace category,Subcategory,Active\n";
 
         $this->upload(Livewire::test(CategoryList::class), "business_type,name,is_active\n,No Type,yes\n")
-            ->assertSee('Every marketplace category needs a business type: product, food or service.');
+            ->assertSee('Every marketplace category needs a business type: product, food, service or lodging.');
         $this->upload($this->subcategories(), "{$head},Orphan,yes\n")
             ->assertSee('Give the name of the marketplace category this subcategory belongs to.');
         $this->upload($this->subcategories(), "{$head}{$this->root->name},,yes\n")->assertSee('Every row needs a subcategory name.');
