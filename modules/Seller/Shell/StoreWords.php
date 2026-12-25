@@ -124,6 +124,19 @@ final readonly class StoreWords
                 product: 'room',
                 countsStock: false,
                 orders: 'bookings',
+                photoTips: [
+                    'First photo shows the bed and the whole room',
+                    'Your real room, not a photo from the internet',
+                    'Clean room, lights on, not blurry',
+                    'Show the bathroom and the view in the other photos',
+                    'No text, logo, watermark or price on the photo',
+                ],
+                photoExamples: [
+                    ['room-good.svg', true, 'Whole room, good light'],
+                    ['room-text.svg', false, 'Text or price on it'],
+                    ['room-blurry.svg', false, 'Blurry'],
+                    ['room-dark.svg', false, 'Too dark'],
+                ],
             ),
         };
     }

@@ -44,7 +44,12 @@ final readonly class DashboardLayout
         $type = SellerItemKinds::type($seller);
 
         if ($type === BusinessType::Lodging) {
-            return new self([$timings], listRoute: null, takesBookings: true, watchesStock: false, listsWork: false);
+            return new self([
+                self::button($words->addItem, 'seller.lodging.types.create', 'fa-plus'),
+                self::button('New bookings', 'seller.lodging.index', 'fa-inbox'),
+                self::button('Room view', 'seller.lodging.view', 'fa-bed'),
+                $timings,
+            ], listRoute: null, takesBookings: true, watchesStock: false, listsWork: false);
         }
 
         if ($type === BusinessType::Service) {

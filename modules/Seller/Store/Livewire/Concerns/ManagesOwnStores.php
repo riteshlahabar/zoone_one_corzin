@@ -42,7 +42,7 @@ trait ManagesOwnStores
     {
         $store = $this->ownStore($id);
         app(CurrentStore::class)->select((int) $store->id);
-        [$list, $add] = $this->listingRoutes($store) ?? ['seller.dashboard', 'seller.dashboard'];
+        [$list, $add] = $this->listingRoutes($store);
 
         $route = match ($screen) {
             'edit' => 'seller.store.profile',
@@ -54,11 +54,11 @@ trait ManagesOwnStores
         $this->redirectRoute($route, navigate: false);
     }
 
-    /** @return array{0: string, 1: string}|null the store's own list and add screens; null for lodging, whose rooms are not items */
-    private function listingRoutes(Seller $store): ?array
+    /** @return array{0: string, 1: string} the store's own list and add screens */
+    private function listingRoutes(Seller $store): array
     {
         return match ($store->businessType()) {
-            BusinessType::Lodging => null,
+            BusinessType::Lodging => ['seller.lodging.types', 'seller.lodging.types.create'],
             BusinessType::Service => ['seller.service.index', 'seller.service.create'],
             default => ['seller.item.index', 'seller.item.create'],
         };
@@ -81,7 +81,6 @@ trait ManagesOwnStores
             'remaining' => $count->remaining($store),
             'noun' => $count->noun($store),
             'addListing' => $words->addItem,
-            'hasListingScreens' => $this->listingRoutes($store) !== null,
             // What the store page calls its listings: items, dishes, services or rooms.
             'itemsWord' => $words->nouns(),
             'ordersWord' => $words->orders,
