@@ -229,6 +229,9 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu', 'seller.area
             Route::get('{id}', TableBookingDetail::class)->whereNumber('id')->name('show');
         });
 
+        // A lodge's rooms and bookings, for Lodging stores only (OpensLodgingStore).
+        Route::prefix('lodging')->name('lodging.')->group(__DIR__.'/lodging.php');
+
         Route::prefix('enquiries')->name('enquiry.')->group(function (): void {
             Route::get('/', EnquiryInbox::class)->name('index');
             Route::get('{id}', EnquiryReply::class)->whereNumber('id')->name('show');

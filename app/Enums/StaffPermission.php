@@ -24,6 +24,8 @@ enum StaffPermission: string
 
     case Tables = 'tables';
 
+    case Lodging = 'lodging';
+
     case Products = 'products';
 
     case Stock = 'stock';
@@ -42,6 +44,7 @@ enum StaffPermission: string
             self::Orders => 'Orders',
             self::Bookings => 'Bookings',
             self::Tables => 'Table bookings',
+            self::Lodging => 'Lodging',
             self::Products => 'Products and services',
             self::Stock => 'Stock and price',
             self::Settings => 'Shop settings',
@@ -57,6 +60,7 @@ enum StaffPermission: string
             self::Orders => 'Accept, reject and move orders, invoices and refund requests.',
             self::Bookings => 'Bookings, time slots, enquiries and booking rules.',
             self::Tables => 'Food shops: table bookings, tables and their timings.',
+            self::Lodging => 'Lodging shops: room bookings, room view, room types and settings.',
             self::Products => 'Add, edit, import and delete, with their price and stock.',
             self::Stock => 'Only the stock and price list: price, in stock or not.',
             self::Settings => 'Profile, storefront, timings, location, coverage, open or closed, QR code.',
