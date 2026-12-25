@@ -7,6 +7,7 @@ namespace Modules\Seller\Store\Livewire;
 use App\Actions\Seller\PublishStoreAction;
 use App\Actions\Seller\StoreFssaiAction;
 use App\Actions\Seller\UpdateStoreCategoriesAction;
+use App\Enums\BusinessType;
 use App\Enums\RevenueModel;
 use App\Exceptions\PictureRefusedException;
 use App\Livewire\Concerns\WithGuardedUploads;
@@ -129,8 +130,10 @@ final class StoreView extends Component
 
     public function unpublish(): void
     {
-        app(PublishStoreAction::class)->unpublish($this->ownStore($this->storeId), auth()->user());
-        $this->say('success', 'Your store is unpublished. Customers no longer see it or its items; nothing was deleted.');
+        $store = $this->ownStore($this->storeId);
+        app(PublishStoreAction::class)->unpublish($store, auth()->user());
+        $items = $store->businessType() === BusinessType::Lodging ? 'rooms' : 'items';
+        $this->say('success', "Your store is unpublished. Customers no longer see it or its {$items}; nothing was deleted.");
     }
 
     public function render(): View

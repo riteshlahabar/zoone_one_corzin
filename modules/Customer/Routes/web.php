@@ -72,6 +72,11 @@ Route::livewire('stores/{id}', 'customer.store.store-profile')->whereNumber('id'
  * in (PendingBooking), and nothing is booked without a signed-in customer.
  */
 Route::livewire('stores/{id}/table', 'customer.table-booking.book-table')->whereNumber('id')->name('table.book');
+/*
+ * Book rooms at a lodge: `{id}` is a store, opened only through LodgingDoor. A
+ * guest may choose rooms; paying asks them to sign in and comes back here.
+ */
+Route::livewire('stores/{id}/rooms', 'customer.lodging.book-lodging')->whereNumber('id')->name('lodging.book');
 
 Route::livewire('places', 'customer.place.nearby-places')->name('places');
 Route::livewire('places/{id}', 'customer.place.place-details')->whereNumber('id')->name('place');
@@ -225,6 +230,8 @@ Route::middleware('customer')->group(function (): void {
 
     // A restaurant table booking of this customer (the form is public, above).
     Route::livewire('table-bookings/{id}', 'customer.table-booking.table-booking-page')->whereNumber('id')->name('table.show');
+    // A stay at a lodge of this customer (the form is public, above).
+    Route::livewire('lodging-bookings/{id}', 'customer.lodging.lodging-booking-page')->whereNumber('id')->name('lodging.show');
     Route::livewire('book/{id}/time', 'customer.service.booking-slot')->whereNumber('id')->name('book.time');
     Route::livewire('book/{id}/review', 'customer.service.booking-checkout')->whereNumber('id')->name('book.review');
     Route::livewire('account/bookings', 'customer.service.my-bookings')->name('bookings');

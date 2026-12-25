@@ -24,7 +24,7 @@
         </div>
     </section>
 
-    <div class="profile-card @if ($takesTables) takes-tables @endif">
+    <div class="profile-card @if ($takesTables || $takesRooms) takes-tables @endif">
         @if ($store->logoUrl())
             <img class="brandmark" src="{{ $store->smallLogoUrl() }}" alt="{{ $store->store_name }} logo">
         @else
@@ -39,14 +39,22 @@
         </div>
 
         <div class="stats">
-            <div class="stat">
-                <b>{{ $rating->isUnrated() ? 'New' : $rating->stars().' ★' }}</b>
-                <span>{{ $rating->isUnrated() ? 'No reviews yet' : $rating->count.' '.\Illuminate\Support\Str::plural('review', $rating->count) }}</span>
-            </div>
-            <div class="stat">
-                <b>{{ $shelfCount }}</b>
-                <span>{{ \Illuminate\Support\Str::plural($listingNoun, $shelfCount) }}</span>
-            </div>
+            {{-- A lodge has room types, not listed items, and stays are not reviewed. --}}
+            @if ($isLodge)
+                <div class="stat">
+                    <b>{{ $roomTypes->count() }}</b>
+                    <span>{{ \Illuminate\Support\Str::plural('Room type', $roomTypes->count()) }}</span>
+                </div>
+            @else
+                <div class="stat">
+                    <b>{{ $rating->isUnrated() ? 'New' : $rating->stars().' ★' }}</b>
+                    <span>{{ $rating->isUnrated() ? 'No reviews yet' : $rating->count.' '.\Illuminate\Support\Str::plural('review', $rating->count) }}</span>
+                </div>
+                <div class="stat">
+                    <b>{{ $shelfCount }}</b>
+                    <span>{{ \Illuminate\Support\Str::plural($listingNoun, $shelfCount) }}</span>
+                </div>
+            @endif
             {{-- A service is booked, not ordered: no minimum order or preparation time. --}}
             @if ($takesOrders)
                 <div class="stat">
@@ -77,6 +85,9 @@
                     <a class="btn" href="{{ route('customer.table.book', ['id' => $store->id, 'food' => 'cart']) }}" data-book-table-basket>Book a table with my basket</a>
                 @endif
             @endif
+            @if ($takesRooms)
+                <a class="btn primary" href="{{ route('customer.lodging.book', ['id' => $store->id]) }}" wire:navigate>Book a Room</a>
+            @endif
             {{-- Lane B: favourite this store. Nested so this page owns nothing about favourites. --}}
             <livewire:customer.engagement.favourite-store-button :seller-id="$store->id" :key="'favourite-'.$store->id" />
             <x-shop.directions class="btn primary" :url="$store->directionsUrl()" :name="$store->store_name" />
@@ -100,13 +111,16 @@
         <section class="mainpanel">
             <div class="tabs" role="tablist">
                 @foreach (\Modules\Customer\Store\Livewire\StoreProfile::TABS as $key => $label)
+                    @continue($isLodge && $key === 'reviews')
                     <button type="button" role="tab" class="tab {{ $tab === $key ? 'active' : '' }}"
                         aria-selected="{{ $tab === $key ? 'true' : 'false' }}"
                         wire:click="showTab('{{ $key }}')">{{ $key === 'products' ? \Illuminate\Support\Str::plural($listingNoun) : $label }}</button>
                 @endforeach
             </div>
 
-            @if ($tab === 'products')
+            @if ($tab === 'products' && $isLodge)
+                @include('customer::lodging.store-rooms')
+            @elseif ($tab === 'products')
                 <div class="tabcontent">
                     <div class="sectiontitle">
                         <div>
@@ -133,7 +147,7 @@
             @endif
         </section>
 
-        @include('customer::store.profile-sidebar', ['store' => $store, 'reach' => $reach, 'delivers' => $delivers])
+        @include('customer::store.profile-sidebar', ['store' => $store, 'reach' => $isLodge ? null : $reach, 'delivers' => $delivers])
     </div>
 </main>
 
@@ -187,6 +201,7 @@
         #storeProfile .sectiontitle p{margin:5px 0 0;font-size:12px;color:var(--muted)}
 
         @include('customer::store.profile-shelf-css')
+        @if ($isLodge) @include('customer::lodging.photos-css') @include('customer::lodging.store-rooms-css') @endif
         #storeProfile .shelfempty{padding:34px;border:1px dashed var(--line);border-radius:var(--radius-md);text-align:center;font-size:13px;color:var(--muted)}
         #storeProfile .shelfempty b{display:block;margin-bottom:7px;color:var(--navy)}
 

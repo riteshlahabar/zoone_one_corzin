@@ -69,9 +69,10 @@ class VendorListings extends DataTable
                 Column::view('is_in_stock', 'Availability', 'admin::listings.availability-cell'),
             ])
             ->filters([
-                Filter::select('business_type', 'Type', collect(BusinessType::cases())->mapWithKeys(fn (BusinessType $t) => [$t->value => match ($t) {
-                    BusinessType::Product => 'Products', BusinessType::Food => 'Food items', BusinessType::Service => 'Services',
-                }])->all())->custom(),
+                // No Lodging: its rooms are not items, so none is ever listed here.
+                Filter::select('business_type', 'Type', [
+                    BusinessType::Product->value => 'Products', BusinessType::Food->value => 'Food items', BusinessType::Service->value => 'Services',
+                ])->custom(),
                 Filter::select('seller_id', 'Store', $account?->stores->pluck('store_name', 'id')->all() ?? []),
                 Filter::select('status', 'Status', ItemStatus::options()),
                 Filter::select('availability', 'Availability', ['sellable' => 'On sale now', 'off' => 'Not on sale', 'withdrawn' => 'Deactivated by ZooneOne'])->custom(),
@@ -84,8 +85,11 @@ class VendorListings extends DataTable
 
     protected function applyCustomFilter(Builder $query, string $key, mixed $value): void
     {
-        if ($key === 'business_type' && ($type = BusinessType::tryFrom((string) $value)) !== null) {
-            $query->where('kind', $type->itemKind()->value)
+        $type = $key === 'business_type' ? BusinessType::tryFrom((string) $value) : null;
+        $kind = $type?->itemKind();
+
+        if ($type !== null && $kind !== null) {
+            $query->where('kind', $kind->value)
                 ->whereHas('category', fn (Builder $category) => $category->ofBusinessType($type));
 
             return;

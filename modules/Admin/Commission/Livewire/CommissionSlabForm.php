@@ -7,6 +7,7 @@ namespace Modules\Admin\Commission\Livewire;
 use App\Actions\Commission\CreateCommissionSlabAction;
 use App\Actions\Commission\Data\CommissionSlabData;
 use App\Actions\Commission\UpdateCommissionSlabAction;
+use App\Enums\BusinessType;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
@@ -93,7 +94,7 @@ class CommissionSlabForm extends ResourceForm
                     'Business type',
                     app(CatalogRepositoryContract::class)->businessTypeOptions(),
                 )->width(6)->placeholder('Every business type')
-                    ->hint('Product, Food or Service default. Leave as Every business type for the platform-wide default.'),
+                    ->hint('Product, Food, Service or Lodging default. Leave as Every business type for the platform-wide default.'),
                 Field::select(
                     'category_id',
                     'Marketplace category',
@@ -125,7 +126,7 @@ class CommissionSlabForm extends ResourceForm
     {
         return [
             'form.name' => ['required', 'string', 'max:120'],
-            'form.business_type' => ['nullable', 'in:product,food,service'],
+            'form.business_type' => ['nullable', 'in:'.implode(',', BusinessType::values())],
             'form.category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->whereNull('parent_id')],
             'form.rate_percent' => ['required', 'numeric', 'min:0', 'max:100'],
             'form.flat_fee_rupees' => ['required', 'numeric', 'min:0', 'max:999999'],
@@ -140,7 +141,7 @@ class CommissionSlabForm extends ResourceForm
         return [
             'form.name.required' => 'Give this slab a name an operator will recognise, like "Food standard".',
             'form.name.max' => 'Keep the slab name under 120 characters.',
-            'form.business_type.in' => 'Choose Product, Food or Service.',
+            'form.business_type.in' => 'Choose Product, Food, Service or Lodging.',
             'form.category_id.exists' => 'Choose a marketplace category from the list.',
             'form.rate_percent.required' => 'Enter the commission rate as a percentage, for example 10.00.',
             'form.rate_percent.numeric' => 'The commission rate must be a percentage, for example 12.5.',

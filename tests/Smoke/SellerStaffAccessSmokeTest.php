@@ -42,6 +42,7 @@ final class SellerStaffAccessSmokeTest extends TestCase
         'orders' => 'seller.order.incoming',
         'bookings' => 'seller.booking.index',
         'tables' => 'seller.table-booking.index',
+        'lodging' => 'seller.lodging.index',
         'products' => 'seller.item.index',
         'stock' => 'seller.item.stock',
         'settings' => 'seller.store.profile',
@@ -95,6 +96,8 @@ final class SellerStaffAccessSmokeTest extends TestCase
             $this->actingAs($user)->get(route('seller.dashboard'))->assertOk();
 
             foreach (self::PAGES as $area => $route) {
+                // The lodging pages are a lodge's alone.
+                $this->marketplaceCategory->forceFill(['business_type' => ($area === 'lodging' ? BusinessType::Lodging : BusinessType::Food)->value])->save();
                 $this->actingAs($user)->get(route($route))->assertStatus($area === $permission->value ? 200 : 403);
             }
         }

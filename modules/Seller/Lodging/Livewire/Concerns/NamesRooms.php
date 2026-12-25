@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Seller\Lodging\Livewire\Concerns;
+
+use App\Actions\Lodging\Data\RoomData;
+use App\Actions\Lodging\SaveRoomTypeAction;
+use App\Models\LodgingRoom;
+use Livewire\Attributes\Locked;
+use Modules\Seller\Lodging\Livewire\RoomTypeRules;
+
+/**
+ * The rooms of the room type form: one box for each room's name or number,
+ * added and removed one by one. Rows are known by key, not by place, so
+ * removing one never moves what was typed in another. Which row is a room the
+ * lodge already has sits in a #[Locked] map the browser cannot change.
+ */
+trait NamesRooms
+{
+    /** @var array<string, mixed> row key => the name typed */
+    public array $roomNames = [];
+
+    /** @var array<string, int> row key => id of the saved room */
+    #[Locked]
+    public array $roomIds = [];
+
+    /** @var array<int, string> id of each saved room => its name in small letters */
+    #[Locked]
+    public array $savedRooms = [];
+
+    #[Locked]
+    public int $roomCounter = 0;
+
+    /** @param  iterable<LodgingRoom>  $rooms */
+    private function loadRooms(iterable $rooms): void
+    {
+        foreach ($rooms as $room) {
+            $this->roomIds[$this->newRoomRow($room->name)] = (int) $room->id;
+            $this->savedRooms[(int) $room->id] = mb_strtolower($room->name);
+        }
+
+        if ($this->roomNames === []) {
+            $this->newRoomRow();
+        }
+    }
+
+    public function addRoom(): void
+    {
+        if (count($this->roomNames) < SaveRoomTypeAction::MAX_ROOMS) {
+            $this->dispatch('lodging-room-added', field: 'room-'.$this->newRoomRow());
+        }
+    }
+
+    public function removeRoom(string $key): void
+    {
+        if (count($this->roomNames) > 1) {
+            unset($this->roomNames[$key], $this->roomIds[$key]);
+            $this->resetValidation(['roomNames.'.$key, 'form.rooms']);
+        }
+    }
+
+    private function newRoomRow(string $name = ''): string
+    {
+        $key = 'r'.(++$this->roomCounter);
+        $this->roomNames[$key] = $name;
+
+        return $key;
+    }
+
+    /** @return array<string, list<string>> */
+    private function roomRules(): array
+    {
+        return ['roomNames.*' => ['bail', 'required', 'string', 'max:'.RoomTypeRules::ROOM_LENGTH, 'distinct:ignore_case']];
+    }
+
+    /** @return array<string, string> */
+    private function roomMessages(): array
+    {
+        return [
+            'roomNames.*.required' => 'Enter the name or number, or remove this room.',
+            'roomNames.*.string' => 'Enter the name or number, such as 101.',
+            'roomNames.*.max' => 'Keep it to '.RoomTypeRules::ROOM_LENGTH.' characters or fewer.',
+            'roomNames.*.distinct' => 'This name is used twice. Give each room its own.',
+        ];
+    }
+
+    /** @return list<RoomData> in the order on screen, which is what a refusal's rooms.{index} counts in */
+    private function typedRooms(): array
+    {
+        $rooms = [];
+        // A room taken off and typed in again is the same room, with its bookings.
+        $removed = array_flip(array_diff_key($this->savedRooms, array_flip($this->roomIds)));
+
+        foreach ($this->roomNames as $key => $typed) {
+            $name = trim((string) $typed);
+            $rooms[] = new RoomData($name, $this->roomIds[$key] ?? $removed[mb_strtolower($name)] ?? null);
+        }
+
+        return $rooms;
+    }
+
+    /** The error key of the row a refusal's rooms.{index} means. */
+    private function roomRowAt(int $index): string
+    {
+        $key = array_keys($this->roomNames)[$index] ?? null;
+
+        return $key === null ? 'form.rooms' : 'roomNames.'.$key;
+    }
+}

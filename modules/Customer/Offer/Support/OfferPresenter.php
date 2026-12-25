@@ -123,13 +123,13 @@ final class OfferPresenter
         return self::usedInCart($coupon, $store) ? 'in your cart or at checkout' : 'when you book';
     }
 
-    /** A coupon for both uses follows the store: a service store takes bookings. */
+    /** A coupon for both uses follows the store: a service or lodging store takes bookings. */
     public static function usedInCart(Coupon $coupon, Seller $store): bool
     {
         return match ($coupon->applies_to) {
             CouponAppliesTo::Products => true,
             CouponAppliesTo::Services => false,
-            CouponAppliesTo::Both => $store->businessType() !== BusinessType::Service,
+            CouponAppliesTo::Both => ($store->businessType() ?? BusinessType::Product)->takesOrders(),
         };
     }
 

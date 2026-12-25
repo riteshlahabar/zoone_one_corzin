@@ -56,7 +56,7 @@ final class ListSortingSmokeTest extends TestCase
         $lists = [];
 
         // The services list opens only for a service store, so the provider looks too.
-        foreach ([['admin.', $this->anAdmin()], ['seller.', $this->owner], ['seller.', $this->providerOwner], ['seller.table-booking', $this->restaurantOwner]] as [$prefix, $user]) {
+        foreach ([['admin.', $this->anAdmin()], ['seller.', $this->owner], ['seller.', $this->providerOwner], ['seller.table-booking', $this->restaurantOwner], ['seller.lodging', $this->lodgeOwner]] as [$prefix, $user]) {
             foreach ($this->screens($prefix) as $route) {
                 $class = $this->componentOf($route);
 

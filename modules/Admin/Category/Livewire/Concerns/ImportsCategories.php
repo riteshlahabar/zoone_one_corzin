@@ -6,6 +6,7 @@ namespace Modules\Admin\Category\Livewire\Concerns;
 
 use App\Actions\Catalog\CreateCategoryAction;
 use App\Actions\Catalog\Data\CategoryData;
+use App\Enums\BusinessType;
 use App\Livewire\Crud\Concerns\WithCrudImport;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\Import\ImportSheet;
@@ -44,7 +45,7 @@ trait ImportsCategories
                 ['business_type' => 'product', 'name' => 'Fruits & Vegetables', 'is_active' => 'yes'],
                 ['business_type' => 'service', 'name' => 'Home Services', 'is_active' => 'yes'],
             )
-            ->importNotes(['business_type' => 'product, food or service. Its subcategories inherit it.']);
+            ->importNotes(['business_type' => 'product, food, service or lodging.']);
     }
 
     /** Names a marketplace category that exists, so the sample imports as it is. @return list<array<string, string>> */
@@ -72,7 +73,7 @@ trait ImportsCategories
 
         return [
             // Not asked of a subcategory's row.
-            'business_type' => ['exclude_unless:marketplace_category,,null', 'required', 'in:product,food,service,Product,Food,Service'],
+            'business_type' => ['exclude_unless:marketplace_category,,null', 'required', 'in:'.implode(',', [...BusinessType::values(), ...BusinessType::options()])],
             'marketplace_category' => ['nullable', 'string', 'max:120'],
             'name' => ['required', 'string', 'max:120'],
             ...$active,
@@ -84,8 +85,8 @@ trait ImportsCategories
         return [
             'marketplace_category.required' => 'Give the name of the marketplace category this subcategory belongs to.',
             'marketplace_category.max' => 'A marketplace category name is 120 characters or fewer.',
-            'business_type.required' => 'Every marketplace category needs a business type: product, food or service.',
-            'business_type.in' => 'The business type must be product, food or service.',
+            'business_type.required' => 'Every marketplace category needs a business type: product, food, service or lodging.',
+            'business_type.in' => 'The business type must be product, food, service or lodging.',
             'name.required' => 'Every row needs a name.',
             'subcategory.required' => 'Every row needs a subcategory name.',
             'subcategory.max' => 'A subcategory name is 120 characters or fewer.',

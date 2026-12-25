@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 
 /**
  * What the seller panel calls things for each business type. The defaults are
- * a product store's words; a food or service store names only its differences.
+ * a product store's words; any other store names only its differences.
  * The sidebar, the dashboard and the screens read this instead of testing the
  * type themselves, so a menu label and its screen's title cannot disagree.
  */
@@ -57,7 +57,7 @@ final readonly class StoreWords
         ],
     ) {}
 
-    /** The noun in the plural: items, dishes, services. */
+    /** The noun in the plural: items, dishes, services, rooms. */
     public function nouns(): string
     {
         return Str::plural($this->noun);
@@ -115,6 +115,27 @@ final readonly class StoreWords
                     ['service-stock.svg', false, 'Stock or internet photo'],
                     ['service-text.svg', false, 'Text or price on it'],
                     ['service-blurry.svg', false, 'Blurry'],
+                ],
+            ),
+            BusinessType::Lodging => new self(
+                areas: $type->areasLabel(),
+                addItem: 'Add room',
+                noun: 'room',
+                product: 'room',
+                countsStock: false,
+                orders: 'bookings',
+                photoTips: [
+                    'First photo shows the bed and the whole room',
+                    'Your real room, not a photo from the internet',
+                    'Clean room, lights on, not blurry',
+                    'Show the bathroom and the view in the other photos',
+                    'No text, logo, watermark or price on the photo',
+                ],
+                photoExamples: [
+                    ['room-good.svg', true, 'Whole room, good light'],
+                    ['room-text.svg', false, 'Text or price on it'],
+                    ['room-blurry.svg', false, 'Blurry'],
+                    ['room-dark.svg', false, 'Too dark'],
                 ],
             ),
         };

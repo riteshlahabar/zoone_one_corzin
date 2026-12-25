@@ -101,6 +101,12 @@ trait LoadsOwnCatalogItem
         return $kind === ItemKind::Service ? 'seller.service.edit' : 'seller.item.edit';
     }
 
+    /** A lodging store has rooms, not items: neither form is its own. */
+    private function refuseStoreWithoutItems(): void
+    {
+        abort_if(SellerItemKinds::for($this->store()) === [], 404);
+    }
+
     private function storeSells(ItemKind $kind): bool
     {
         return SellerItemKinds::allows($this->store(), $kind);

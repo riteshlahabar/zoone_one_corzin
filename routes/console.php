@@ -77,6 +77,15 @@ Schedule::command('table-bookings:refund-expired')
     ->withoutOverlapping();
 
 /*
+ * Lodging bookings: a paid request the lodge never answered by the end of its
+ * check-in date is refunded, and a stay that is over is credited to the
+ * lodge's wallet. Idempotent.
+ */
+Schedule::command('lodging-bookings:settle')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
+
+/*
  * Requirements 6.9, 6.13–6.16: simulated renewals, the 7-day reminder and the
  * grace-period unpublish. Hourly so a store goes offline close to the end of
  * its grace period; each step is idempotent.

@@ -36,6 +36,7 @@ final class PostLedgerEntryAction
         ?int $bookingId = null,
         ?int $refundRequestId = null,
         ?int $tableBookingId = null,
+        ?int $lodgingBookingId = null,
     ): ?SellerLedgerEntry {
         if ($amountPaise <= 0) {
             return null;
@@ -44,6 +45,7 @@ final class PostLedgerEntryAction
         $existing = match (true) {
             $bookingId !== null => SellerLedgerEntry::query()->where('booking_id', $bookingId)->where('type', $type->value)->first(),
             $tableBookingId !== null => SellerLedgerEntry::query()->where('table_booking_id', $tableBookingId)->where('type', $type->value)->first(),
+            $lodgingBookingId !== null => SellerLedgerEntry::query()->where('lodging_booking_id', $lodgingBookingId)->where('type', $type->value)->first(),
             $refundRequestId !== null => SellerLedgerEntry::query()->where('refund_request_id', $refundRequestId)->first(),
             default => $this->existing($type, $orderId, $payoutId, $withdrawalId),
         };
@@ -61,6 +63,7 @@ final class PostLedgerEntryAction
             'refund_request_id' => $refundRequestId,
             'booking_id' => $bookingId,
             'table_booking_id' => $tableBookingId,
+            'lodging_booking_id' => $lodgingBookingId,
             'payout_id' => $payoutId,
             'withdrawal_request_id' => $withdrawalId,
             'note' => $note,

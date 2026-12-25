@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Actions\Payment;
 
 use App\Actions\Booking\RecordBookingPaymentAction;
+use App\Actions\Lodging\RecordLodgingPaymentAction;
 use App\Actions\Order\MarkOrderPlacedAction;
 use App\Actions\Payment\Concerns\ChangesPaymentStatus;
 use App\Actions\TableBooking\RecordTableBookingPaymentAction;
 use App\Enums\BookingStatus;
+use App\Enums\LodgingBookingStatus;
 use App\Enums\OrderActor;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
@@ -26,8 +28,8 @@ use Throwable;
 
 /**
  * The customer's one payment was captured (requirement 7.3): every store
- * order — or the booking, or the table booking — paid by that gateway order is marked paid and
- * handed to its store.
+ * order — or the booking, table booking or lodging booking — paid by that gateway
+ * order is marked paid and handed to its store.
  *
  * Three ways in: the browser callback (signature checked by the gateway), the
  * Razorpay webhook (its own signature checked by the controller), and the
@@ -115,6 +117,7 @@ final class ConfirmCheckoutPaymentAction
                 $order = $payment->order()->lockForUpdate()->first();
                 $booking = $payment->booking()->lockForUpdate()->first();
                 $table = $payment->tableBooking()->lockForUpdate()->first();
+                $stay = $payment->lodgingBooking()->lockForUpdate()->first();
 
                 if ($order !== null) {
                     $order->status === OrderStatus::PendingPayment
@@ -131,6 +134,12 @@ final class ConfirmCheckoutPaymentAction
                 if ($table !== null) {
                     $table->status === TableBookingStatus::PendingPayment
                         ? app(RecordTableBookingPaymentAction::class)->handle($table)
+                        : $late->push($payment->id);
+                }
+
+                if ($stay !== null) {
+                    $stay->status === LodgingBookingStatus::PendingPayment
+                        ? app(RecordLodgingPaymentAction::class)->handle($stay)
                         : $late->push($payment->id);
                 }
             }
@@ -150,7 +159,7 @@ final class ConfirmCheckoutPaymentAction
 
     private function refundLate(int $paymentId, ?int $capturedAt): void
     {
-        $payment = Payment::query()->with(['order', 'booking', 'tableBooking'])->find($paymentId);
+        $payment = Payment::query()->with(['order', 'booking', 'tableBooking', 'lodgingBooking'])->find($paymentId);
         $which = ['order' => $payment?->order?->order_number, 'payment' => $paymentId, 'gateway_payment' => $payment?->gateway_payment_id];
 
         if ($this->capturedBeforeMarked($payment?->order, $capturedAt)) {
@@ -162,7 +171,7 @@ final class ConfirmCheckoutPaymentAction
         try {
             if ($payment?->order !== null) {
                 app(RefundPaymentAction::class)->handle($payment, OrderActor::System, null, 'Paid after the order was cancelled.');
-            } elseif ($payment?->booking !== null || $payment?->tableBooking !== null) {
+            } elseif ($payment?->booking !== null || $payment?->tableBooking !== null || $payment?->lodgingBooking !== null) {
                 app(RefundBookingPaymentAction::class)->handle($payment, 'Paid after the booking was cancelled.');
             }
         } catch (Throwable $e) {

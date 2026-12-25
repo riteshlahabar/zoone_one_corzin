@@ -39,13 +39,14 @@ interface PaymentRepositoryContract
 
     /**
      * Every attempt opened on the gateway for these store orders, this service
-     * booking or this table booking. Not scoped: CustomerPayable, its caller,
-     * has loaded them as the signed-in customer's own first.
+     * booking, this table booking or this lodging booking. Not scoped:
+     * CustomerPayable, its caller, has loaded them as the signed-in customer's
+     * own first.
      *
      * @param  list<int>  $orderIds
      * @return Collection<int, Payment>
      */
-    public function onlineAttemptsFor(array $orderIds, ?int $bookingId, ?int $tableBookingId): Collection;
+    public function onlineAttemptsFor(array $orderIds, ?int $bookingId, ?int $tableBookingId, ?int $lodgingBookingId = null): Collection;
 
     /**
      * Orders the admin may still refund (TransitionTable: cancelled and

@@ -81,7 +81,9 @@
                     <ul class="info-list">
                         <li><span>Address</span><b>{{ \App\Support\StoreAddress::line($store) }}</b></li>
                         <li><span>Phone</span><b>{{ $store->phone }}</b></li>
-                        <li><span>Minimum order</span><b>{{ $store->minOrder()->format() }}</b></li>
+                        @if ($store->businessType() !== \App\Enums\BusinessType::Lodging)
+                            <li><span>Minimum order</span><b>{{ $store->minOrder()->format() }}</b></li>
+                        @endif
                     </ul>
                 @endif
             </div>

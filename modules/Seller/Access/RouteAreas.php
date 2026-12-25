@@ -44,6 +44,7 @@ final class RouteAreas
         'seller.booking.*' => StaffPermission::Bookings,
         'seller.enquiry.*' => StaffPermission::Bookings,
         'seller.table-booking.*' => StaffPermission::Tables,
+        'seller.lodging.*' => StaffPermission::Lodging,
         'seller.item.stock' => StaffPermission::Stock,
         'seller.item.*' => StaffPermission::Products,
         'seller.service.*' => StaffPermission::Products,

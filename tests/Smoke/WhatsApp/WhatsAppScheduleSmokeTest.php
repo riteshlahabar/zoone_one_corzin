@@ -42,6 +42,7 @@ final class WhatsAppScheduleSmokeTest extends TestCase
             'wallet:release-holds' => '*/5 * * * *',
             'payments:cancel-unpaid' => '*/5 * * * *',
             'table-bookings:refund-expired' => '*/5 * * * *',
+            'lodging-bookings:settle' => '*/5 * * * *',
             'subscriptions:housekeeping' => '0 * * * *',
             'payouts:weekly' => '17 6 * * 1',
         ];

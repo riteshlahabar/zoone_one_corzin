@@ -13,6 +13,7 @@ use App\Livewire\Crud\DataTable;
 use App\Models\Item;
 use App\Models\Seller;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Support\SellerItemKinds;
 use App\Support\SubscriptionGate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,6 +34,14 @@ use Modules\Seller\Shell\CurrentStore;
 abstract class OwnCatalogTable extends DataTable
 {
     use StaysOnItsStore, UsesStoreWords;
+
+    public function mount(): void
+    {
+        // A lodging store has rooms, not items: no catalog screen is its own.
+        abort_if(SellerItemKinds::for($this->store()) === [], 404);
+
+        parent::mount();
+    }
 
     /** This screen's own title, columns and actions. */
     abstract protected function catalogConfig(): TableConfig;

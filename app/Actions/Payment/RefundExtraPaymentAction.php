@@ -46,6 +46,7 @@ final class RefundExtraPaymentAction
             ->where('order_id', $payment->order_id)
             ->where('booking_id', $payment->booking_id)
             ->where('table_booking_id', $payment->table_booking_id)
+            ->where('lodging_booking_id', $payment->lodging_booking_id)
             ->exists();
     }
 }

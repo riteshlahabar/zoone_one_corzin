@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Store\Livewire;
 
+use App\Enums\BusinessType;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\OfferRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
@@ -64,7 +65,7 @@ final class StoreDirectory extends Component
     {
         return [
             'search' => ['nullable', 'string', 'max:80'],
-            'businessType' => ['nullable', 'in:product,food,service'],
+            'businessType' => ['nullable', 'in:'.implode(',', BusinessType::values())],
             'fulfilment' => ['nullable', 'in:delivery,pickup'],
             'openNow' => ['boolean'],
             'sort' => ['required', 'in:name,newest,delivery_fee'],
@@ -94,7 +95,7 @@ final class StoreDirectory extends Component
 
     public function selectVertical(string $businessType): void
     {
-        $this->businessType = in_array($businessType, ['product', 'food', 'service'], true) ? $businessType : '';
+        $this->businessType = BusinessType::tryFrom($businessType)?->value ?? '';
         $this->resetPage();
     }
 

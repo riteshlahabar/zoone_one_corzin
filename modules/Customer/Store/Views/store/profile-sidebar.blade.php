@@ -11,7 +11,7 @@
     Nothing from KYC, commission or payouts is available on this model: the
     repository does not even select those columns.
 
-    Expects: $store, $reach, $delivers
+    Expects: $store, $reach, $delivers, $isLodge
 --}}
 <aside class="sidecols">
     <div class="sidepanel">
@@ -59,10 +59,13 @@
                 <i aria-hidden="true">&#9993;</i><span>{{ $store->email }}</span>
             </div>
         @endif
-        <div class="contactline">
-            <i aria-hidden="true">&#9635;</i>
-            <span>{{ $delivers ? 'Delivers to' : 'Serves' }} {{ app(\App\Support\CoverageSummary::class)->for($store) }}</span>
-        </div>
+        {{-- Guests come to a lodge, so it has no area it serves. --}}
+        @unless ($isLodge)
+            <div class="contactline">
+                <i aria-hidden="true">&#9635;</i>
+                <span>{{ $delivers ? 'Delivers to' : 'Serves' }} {{ app(\App\Support\CoverageSummary::class)->for($store) }}</span>
+            </div>
+        @endunless
     </div>
 
     @if ($reach !== null)

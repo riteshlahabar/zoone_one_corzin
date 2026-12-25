@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * The admin side of the two-level taxonomy (decision #49): a marketplace
- * category carries its business type (Product, Food or Service), a
+ * category carries its business type (Product, Food, Service or Lodging), a
  * subcategory inherits it, and a type in use cannot change.
  */
 final class AdminTaxonomyFormsSmokeTest extends TestCase
@@ -75,7 +75,7 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
             ->set('form.name', 'No Type')
             ->call('submit')
             ->assertHasErrors(['form.business_type' => 'required'])
-            ->assertSee('Choose Product, Food or Service for this marketplace category.');
+            ->assertSee('Choose Product, Food, Service or Lodging for this marketplace category.');
     }
 
     public function test_a_subcategory_inherits_and_a_type_in_use_cannot_change(): void

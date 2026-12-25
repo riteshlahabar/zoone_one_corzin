@@ -16,6 +16,12 @@ use App\Support\SellerItemKinds;
  */
 final class StoreCoupons
 {
+    /** A coupon is used on a basket or a service booking; a lodging store has neither. */
+    public static function offered(Seller $seller): bool
+    {
+        return SellerItemKinds::for($seller) !== [];
+    }
+
     public static function appliesTo(Seller $seller): CouponAppliesTo
     {
         return SellerItemKinds::allows($seller, ItemKind::Service) ? CouponAppliesTo::Services : CouponAppliesTo::Products;

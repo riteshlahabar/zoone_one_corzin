@@ -48,13 +48,14 @@ final class PaymentRepository implements PaymentRepositoryContract
             ?? $attempts->first();
     }
 
-    public function onlineAttemptsFor(array $orderIds, ?int $bookingId, ?int $tableBookingId): Collection
+    public function onlineAttemptsFor(array $orderIds, ?int $bookingId, ?int $tableBookingId, ?int $lodgingBookingId = null): Collection
     {
         return Payment::query()->whereNotNull('gateway_order_id')
             ->where(fn (Builder $any) => $any
                 ->whereIn('order_id', $orderIds)
                 ->when($bookingId !== null, fn (Builder $q) => $q->orWhere('booking_id', $bookingId))
-                ->when($tableBookingId !== null, fn (Builder $q) => $q->orWhere('table_booking_id', $tableBookingId)))
+                ->when($tableBookingId !== null, fn (Builder $q) => $q->orWhere('table_booking_id', $tableBookingId))
+                ->when($lodgingBookingId !== null, fn (Builder $q) => $q->orWhere('lodging_booking_id', $lodgingBookingId)))
             ->get()->toBase();
     }
 

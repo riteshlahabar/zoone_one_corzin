@@ -1,0 +1,24 @@
+{{-- The Rooms tab of a lodge's `/stores/{id}`. Expects: $store, $roomTypes, $takesRooms --}}
+@php use Illuminate\Support\Str; @endphp
+<div class="tabcontent">
+    <div class="sectiontitle">
+        <div>
+            <h3>Rooms at {{ $store->store_name }}</h3>
+            @if ($takesRooms)<p>Choose your dates to see which rooms are free.</p>@endif
+        </div>
+        @if ($takesRooms)<a class="btn primary" href="{{ route('customer.lodging.book', ['id' => $store->id]) }}" wire:navigate>Choose dates</a>@endif
+    </div>
+    @unless ($takesRooms)
+        <div class="shelfempty"><b>Not taking bookings right now</b>Rooms cannot be booked here at the moment.</div>
+    @endunless
+    <ul class="roomtypes">
+        @foreach ($roomTypes as $type)
+            <li wire:key="room-type-{{ $type->id }}">
+                @include('customer::lodging.photos', ['type' => $type])
+                <h4>{{ $type->name }}</h4>
+                <p>Up to {{ $type->max_guests }} {{ Str::plural('guest', $type->max_guests) }} per room</p>
+                <b>{{ $type->pricePerNight()->format() }} <small>per night</small></b>
+            </li>
+        @endforeach
+    </ul>
+</div>
