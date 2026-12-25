@@ -51,7 +51,7 @@ final class RoomTypeForm extends ResourceForm
         $this->typeId = (int) $type->id;
         $this->fillForm([
             'room_type' => $type->name,
-            'price_per_night_rupees' => $type->pricePerNight()->toRupees(),
+            'price_per_night' => $type->pricePerNight()->toRupees(),
             'guests' => (string) $type->max_guests,
         ]);
         $this->loadRooms($rooms->ofType($this->typeId, $storeId));
@@ -64,7 +64,7 @@ final class RoomTypeForm extends ResourceForm
             ->subtitle('One room type can have many rooms of the same kind and price.')
             ->fields([
                 Field::text('room_type', 'Room type')->required()->width(4)->placeholder('Standard AC Room'),
-                Field::money('price_per_night_rupees', 'Price per night')->required()->width(4)
+                Field::money('price_per_night', 'Price per night')->required()->width(4)
                     ->hint('For one room for one night.'),
                 Field::number('guests', 'Number of guests')->required()->width(4)->placeholder('2')
                     ->hint('The most guests who can stay in one room.'),
@@ -102,7 +102,7 @@ final class RoomTypeForm extends ResourceForm
         try {
             $type = app(SaveRoomTypeAction::class)->handle($this->storeId(), new RoomTypeData(
                 name: trim((string) $this->form['room_type']),
-                pricePerNightPaise: RoomTypeRules::pricePaise($this->form['price_per_night_rupees']),
+                pricePerNightPaise: RoomTypeRules::pricePaise($this->form['price_per_night']),
                 maxGuests: (int) $this->form['guests'],
                 rooms: $this->typedRooms(),
                 photos: $this->orderedPhotos(),
@@ -127,7 +127,7 @@ final class RoomTypeForm extends ResourceForm
 
         $this->addError(match (true) {
             $e->field === 'name' => 'form.room_type',
-            $e->field === 'price' => 'form.price_per_night_rupees',
+            $e->field === 'price' => 'form.price_per_night',
             str_starts_with($e->field, 'rooms.') => $this->roomRowAt((int) substr($e->field, 6)),
             default => 'form.'.$e->field,
         }, $e->getMessage());

@@ -101,7 +101,7 @@ trait TakesWalkIns
 
         $roomId = $this->roomId;
         $this->closeWalkIn();
-        $this->say("{$title}: the walk-in has ended. The room is free again.", "walk-in-{$roomId}");
+        $this->say("{$title}: the walk-in has ended.", "walk-in-{$roomId}");
     }
 
     private function showWalkInError(string $field, string $message): void

@@ -25,6 +25,10 @@ trait NamesRooms
     #[Locked]
     public array $roomIds = [];
 
+    /** @var array<int, string> id of each saved room => its name in small letters */
+    #[Locked]
+    public array $savedRooms = [];
+
     #[Locked]
     public int $roomCounter = 0;
 
@@ -33,6 +37,7 @@ trait NamesRooms
     {
         foreach ($rooms as $room) {
             $this->roomIds[$this->newRoomRow($room->name)] = (int) $room->id;
+            $this->savedRooms[(int) $room->id] = mb_strtolower($room->name);
         }
 
         if ($this->roomNames === []) {
@@ -84,9 +89,12 @@ trait NamesRooms
     private function typedRooms(): array
     {
         $rooms = [];
+        // A room taken off and typed in again is the same room, with its bookings.
+        $removed = array_flip(array_diff_key($this->savedRooms, array_flip($this->roomIds)));
 
-        foreach ($this->roomNames as $key => $name) {
-            $rooms[] = new RoomData(trim((string) $name), $this->roomIds[$key] ?? null);
+        foreach ($this->roomNames as $key => $typed) {
+            $name = trim((string) $typed);
+            $rooms[] = new RoomData($name, $this->roomIds[$key] ?? $removed[mb_strtolower($name)] ?? null);
         }
 
         return $rooms;

@@ -19,6 +19,9 @@
                 <p class="f-light mb-0">The night of {{ IstDate::date($night->night) }}, until {{ IstDate::date($night->night->addDay()) }}.</p>
             </div>
             <div class="card-body rview-day">
+                @if ($night->closedDate)
+                    <div class="alert alert-light-warning mb-0 w-100" role="status">Your store is closed on this date (store holiday). Nobody can book it, so rooms with no guest show Closed.</div>
+                @endif
                 <div data-crud-field="date">
                     <label class="form-label" for="room-view-date">Date <span class="text-danger" aria-hidden="true">*</span><span class="visually-hidden">required</span></label>
                     <input type="date" id="room-view-date" class="form-control @error('date') is-invalid @enderror" min="{{ $today->format('Y-m-d') }}" wire:model.live="date">

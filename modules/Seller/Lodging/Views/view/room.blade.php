@@ -1,5 +1,5 @@
 {{-- One room on the chosen night: its state, who holds it, and its open/closed
-     switch. Expects $roomNight (RoomNight), $type (LodgingRoomType). --}}
+     switch. Expects $roomNight (RoomNight), $type (LodgingRoomType), $holiday (bool: the store is closed that date). --}}
 @php
     use App\Enums\LodgingBookingStatus;
     use App\Enums\RoomNightState;
@@ -31,7 +31,7 @@
         @elseif ($state === RoomNightState::Booked)
             <span>A customer is paying for it now</span>
         @else
-            <span>{{ $type->is_active ? 'Open it to take guests' : 'Room type is Inactive' }}</span>
+            <span>{{ match (true) { ! $type->is_active => 'Room type is Inactive', ! $room->is_open => 'Open it to take guests', default => $holiday ? 'Store holiday' : '' } }}</span>
         @endif
     </div>
     @php($call = "switchRoom({$room->id}, ".($open ? 'false' : 'true').')')

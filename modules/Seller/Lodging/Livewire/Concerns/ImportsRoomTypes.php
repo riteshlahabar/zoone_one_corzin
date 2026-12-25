@@ -29,14 +29,14 @@ trait ImportsRoomTypes
     private function withImport(TableConfig $config): TableConfig
     {
         return $config
-            ->importable(['room_type', 'price_per_night_rupees', 'guests', 'rooms'])
+            ->importable(['room_type', 'price_per_night', 'guests', 'rooms'])
             ->importSample(
-                ['room_type' => 'Standard AC Room', 'price_per_night_rupees' => '1500', 'guests' => '2', 'rooms' => '101, 102, 103'],
-                ['room_type' => 'Family Room', 'price_per_night_rupees' => '3200', 'guests' => '5', 'rooms' => '201, Garden room'],
+                ['room_type' => 'Standard AC Room', 'price_per_night' => '1500', 'guests' => '2', 'rooms' => '101, 102, 103'],
+                ['room_type' => 'Family Room', 'price_per_night' => '3200', 'guests' => '5', 'rooms' => '201, Garden room'],
             )
             ->importNotes([
                 'room_type' => 'A room type whose name already exists is updated.',
-                'price_per_night_rupees' => 'For one room for one night.',
+                'price_per_night' => 'For one room for one night.',
                 'guests' => 'The most guests who can stay in one room.',
                 'rooms' => 'The name or number of each room, with a comma and a space between them, such as 101, 102. For a room type you already have, a room not in the list is removed.',
             ]);
@@ -64,7 +64,7 @@ trait ImportsRoomTypes
 
                 $save->handle($storeId, new RoomTypeData(
                     name: $name,
-                    pricePerNightPaise: RoomTypeRules::pricePaise($row['price_per_night_rupees']),
+                    pricePerNightPaise: RoomTypeRules::pricePaise($row['price_per_night']),
                     maxGuests: (int) $row['guests'],
                     rooms: $this->importedRooms((string) $row['rooms'], $existing, $storeId),
                 ), $existing?->id);

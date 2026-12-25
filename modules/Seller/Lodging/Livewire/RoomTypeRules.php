@@ -21,7 +21,7 @@ final class RoomTypeRules
         return [
             $prefix.'room_type' => ['required', 'string', 'max:'.self::NAME_LENGTH],
             // An export writes ₹1,000.00, so the import reads that too.
-            $prefix.'price_per_night_rupees' => ['bail', 'required', 'regex:/^(₹\s?)?\d[\d,]{0,11}(\.\d{1,2})?$/uD',
+            $prefix.'price_per_night' => ['bail', 'required', 'regex:/^(₹\s?)?\d[\d,]{0,11}(\.\d{1,2})?$/uD',
                 function (string $attribute, mixed $value, Closure $fail): void {
                     $paise = self::pricePaise($value);
 
@@ -42,8 +42,8 @@ final class RoomTypeRules
         return [
             $prefix.'room_type.required' => 'Enter the room type, such as Standard AC Room.',
             $prefix.'room_type.max' => 'Keep the room type to '.self::NAME_LENGTH.' characters or fewer.',
-            $prefix.'price_per_night_rupees.required' => 'Enter the price per night in rupees, such as 1000.',
-            $prefix.'price_per_night_rupees.regex' => 'Enter the price in rupees with at most 2 decimals, such as 1000 or 1499.50.',
+            $prefix.'price_per_night.required' => 'Enter the price per night in rupees, such as 1000.',
+            $prefix.'price_per_night.regex' => 'Enter the price in rupees with at most 2 decimals, such as 1000 or 1499.50.',
             $prefix.'guests.required' => 'Enter how many guests can stay in one room.',
             $prefix.'guests.integer' => $guests,
             $prefix.'guests.between' => $guests,

@@ -35,12 +35,12 @@ final class RoomView extends Component
 
     /** The night shown: the last date from today on that was chosen. */
     #[Locked]
-    public string $night = '';
+    public string $day = '';
 
     public function mount(): void
     {
         $this->storeId();
-        $this->night = $this->date = ($this->readDate() ?? IstDate::today())->format('Y-m-d');
+        $this->day = $this->date = ($this->readDate() ?? IstDate::today())->format('Y-m-d');
     }
 
     public function updatedDate(): void
@@ -56,7 +56,7 @@ final class RoomView extends Component
             return;
         }
 
-        $this->night = $chosen->format('Y-m-d');
+        $this->day = $chosen->format('Y-m-d');
     }
 
     public function switchRoom(int $roomId, bool $open, SetRoomOpenAction $set): void
@@ -91,11 +91,11 @@ final class RoomView extends Component
     /** Never a night that is over: a page left open past midnight moves on to the new day. */
     private function nightShown(): CarbonImmutable
     {
-        $night = IstDate::parseDate($this->night);
+        $night = IstDate::parseDate($this->day);
         $today = IstDate::today();
 
         if ($night === null || $night < $today) {
-            $this->night = $this->date = $today->format('Y-m-d');
+            $this->day = $this->date = $today->format('Y-m-d');
 
             return $today;
         }

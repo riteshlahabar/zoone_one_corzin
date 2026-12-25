@@ -1,4 +1,4 @@
-{{-- One room type on the chosen night, with a card for each room. Expects $typeNight (RoomTypeNight). --}}
+{{-- One room type on the chosen night, with a card for each room. Expects $typeNight (RoomTypeNight), $night (LodgingNight). --}}
 @php
     $type = $typeNight->type;
     $free = $typeNight->free();
@@ -17,7 +17,7 @@
     </div>
     <ul class="rview-rooms">
         @foreach ($typeNight->rooms as $roomNight)
-            @include('seller-lodging::view.room', ['roomNight' => $roomNight, 'type' => $type])
+            @include('seller-lodging::view.room', ['roomNight' => $roomNight, 'type' => $type, 'holiday' => $night->closedDate])
         @endforeach
     </ul>
 </section>
