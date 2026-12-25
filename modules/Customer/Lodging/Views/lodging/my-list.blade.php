@@ -23,7 +23,7 @@
                         <div class="price" style="grid-column:auto;text-align:right">{{ \App\Lodging\LodgingBill::of($booking)->total()->format() }}</div>
                     </div>
                     <div class="bfoot">
-                        <span class="hint">{{ $booking->current_status->hint() }}</span>
+                        <span class="hint">{{ $booking->current_status->hintFor($booking->rooms->count()) }}</span>
                         <div class="buttons">
                             <a class="btn" href="{{ route('customer.lodging.show', ['id' => $booking->id]) }}" wire:navigate>View details</a>
                         </div>

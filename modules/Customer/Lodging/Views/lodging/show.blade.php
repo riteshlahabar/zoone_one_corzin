@@ -27,7 +27,7 @@
 
     <h1>Stay at {{ $booking->seller->store_name }}</h1>
     <span class="status tone-{{ $status->tone() }}">{{ $booking->cancelled_by === BookingActor::Customer ? 'Cancelled by you' : $booking->statusLabel() }}</span>
-    <p class="lead">{{ $status->hint() }}</p>
+    <p class="lead">{{ $status->hintFor($roomCount) }}</p>
 
     <div class="columns">
         <div>
@@ -50,7 +50,7 @@
                     @error('cancel')<p class="done bad" role="alert">{{ $message }}</p>@enderror
                 </div>
                 @if ($cancelNotice)
-                    <p class="notice">{{ $cancelNotice }}@if ($bill->isPaid()) If you cancel, the full {{ $bill->total()->format() }} is refunded.@endif</p>
+                    <p class="notice">{{ $cancelNotice }}@if ($bill->isPaid())@if ($status === Status::Requested)<br>@endif If you cancel, the full {{ $bill->total()->format() }} is refunded.@endif</p>
                     <div class="actions">
                         <button type="button" class="btn stop" wire:click="cancel" wire:loading.attr="disabled"
                             wire:confirm="Cancel this booking?{{ $bill->isPaid() ? ' '.$bill->total()->format().' is refunded to you in full.' : '' }}">Cancel booking</button>

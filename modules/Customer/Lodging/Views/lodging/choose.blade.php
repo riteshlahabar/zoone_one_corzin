@@ -1,6 +1,8 @@
 {{-- The stay, then the room types free for it. Expects: $store, $settings, $free --}}
 @php
     use App\Support\IstDate;
+    use Illuminate\Support\Str;
+    $hours = $settings->cancelWindowHours;
 @endphp
 <div wire:key="choose" x-data x-init="window.scrollTo(0, 0)"
     x-on:lodging-rooms-shown.window="$nextTick(() => { const list = document.getElementById('found'); if (list && list.getBoundingClientRect().top > innerHeight - 160) list.scrollIntoView({ behavior: 'smooth' }) })">
@@ -48,6 +50,7 @@
                 <h2>Good to know</h2>
                 <ul class="tips">
                     @include('customer::lodging.terms')
+                    <li>Once the lodge accepts, you can cancel until <b>{{ $hours === 0 ? 'check-in' : $hours.' '.Str::plural('hour', $hours).' before check-in' }}</b> and get a full refund.</li>
                     <li>You pay for each night. The check-out date is not charged.</li>
                     <li>You pay online, then the lodge accepts your booking. Your rooms are held until it answers.</li>
                     <li>If the lodge does not accept, you get a full refund.</li>

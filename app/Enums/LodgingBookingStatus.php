@@ -46,13 +46,21 @@ enum LodgingBookingStatus: string
         return $this === self::Requested ? 'New request' : $this->label();
     }
 
-    /** One line for the customer under the status. */
+    /** One line for the customer under the status, for a booking of one room. */
     public function hint(): string
     {
+        return $this->hintFor(1);
+    }
+
+    /** hint() for a booking of this many rooms. */
+    public function hintFor(int $rooms): string
+    {
+        $are = $rooms === 1 ? 'room is' : 'rooms are';
+
         return match ($this) {
-            self::PendingPayment => 'Pay within 30 minutes to send this booking to the lodge. Unpaid, it is cancelled and the room is freed.',
-            self::Requested => 'Your room is held for you. The lodge still has to accept your booking.',
-            self::Confirmed => 'Your room is booked.',
+            self::PendingPayment => "Pay within 30 minutes to send this booking to the lodge. Unpaid, it is cancelled and the {$are} freed.",
+            self::Requested => "Your {$are} held for you. The lodge still has to accept your booking.",
+            self::Confirmed => "Your {$are} booked.",
             self::Rejected => 'The lodge could not take this booking.',
             self::Cancelled => 'This booking was cancelled.',
             self::Expired => 'The lodge did not answer by the end of the check-in date. Please book again or call the lodge.',

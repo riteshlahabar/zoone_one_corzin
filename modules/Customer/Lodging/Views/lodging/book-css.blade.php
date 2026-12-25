@@ -16,6 +16,7 @@
 #lodge .datebox b{position:absolute;z-index:1;left:2px;right:42px;top:3px;bottom:3px;display:flex;align-items:center;padding-left:12px;border-radius:11px;background:var(--white);color:var(--ink);font-size:14px;font-weight:400;pointer-events:none}
 #lodge [data-field=roomType] .done{margin:16px 0 0}
 #lodge .answer .notice{margin-top:22px}
+#lodge .total+.notice{margin:0 0 16px}
 #lodge .answer:not(.changed)>.again,#lodge .answer.changed>.found-rooms{display:none}
 #lodge .found{margin:26px 0 14px;font-size:17px;color:var(--navy);scroll-margin-top:140px}
 #lodge .found small{display:block;margin-top:3px;font-size:13px;font-weight:500;color:var(--muted)}

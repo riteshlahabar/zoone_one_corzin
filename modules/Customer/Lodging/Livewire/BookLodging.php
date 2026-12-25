@@ -10,6 +10,7 @@ use App\Enums\UserRole;
 use App\Exceptions\LodgingRefusedException;
 use App\Lodging\FreeRoomFinder;
 use App\Lodging\FreeRoomType;
+use App\Lodging\LodgingCancelWindow;
 use App\Lodging\LodgingDoor;
 use App\Models\Seller;
 use App\Models\User;
@@ -132,12 +133,14 @@ final class BookLodging extends Component
     public function render(): View
     {
         $store = $this->store();
+        $settings = app(LodgingSettingRepositoryContract::class)->forSeller($this->storeId);
         $chosen = $this->roomType === '' ? null : $this->chosenRooms();
 
         return view('customer::lodging.book', [
             'store' => $store,
-            'settings' => app(LodgingSettingRepositoryContract::class)->forSeller($this->storeId),
+            'settings' => $settings,
             'chosen' => $chosen,
+            'cancelNotice' => $chosen === null ? null : app(LodgingCancelWindow::class)->noticeBeforeBooking($chosen->stay, $settings),
             'free' => $chosen === null ? $this->freeRooms() : null,
             'signedIn' => $this->customer() !== null,
         ])->title('Book a room · '.$store->store_name);

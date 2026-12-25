@@ -1,4 +1,4 @@
-{{-- Review and pay. Expects: $store, $settings, $chosen (FreeRoomType), $signedIn --}}
+{{-- Review and pay. Expects: $store, $settings, $chosen (FreeRoomType), $cancelNotice, $signedIn --}}
 @php
     use App\Lodging\LodgingBill;
     use App\Support\IstDate;
@@ -64,6 +64,8 @@
                     <li><span>{{ LodgingBill::sum($chosen->rooms, $stay->nights(), $type->pricePerNight()) }}</span><span>{{ $chosen->total()->format() }}</span></li>
                 </ul>
                 <div class="total"><span>Total to pay</span><strong>{{ $chosen->total()->format() }}</strong></div>
+                {{-- Next to the button, so it is read before paying. --}}
+                <p class="notice">{{ $cancelNotice }}</p>
                 <div class="field" data-field="payment">
                     @error('payment')<span class="field-error" role="alert">{{ $message }}</span>@enderror
                 </div>
@@ -71,7 +73,7 @@
                     <span wire:loading.remove wire:target="confirmPayment">{{ $signedIn ? 'Pay '.$chosen->total()->format() : 'Sign in to pay' }}</span>
                     <span wire:loading wire:target="confirmPayment">Confirming your payment&hellip;</span>
                 </button>
-                <p class="small">If the lodge does not accept, the full amount is refunded.</p>
+                <p class="small">If the lodge does not accept, or you cancel in time, the full amount is refunded.</p>
             </div>
         </aside>
     </form>
