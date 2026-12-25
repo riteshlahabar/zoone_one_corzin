@@ -91,21 +91,24 @@ trait ChoosesAStay
             ],
         );
 
-        if ($typed->fails()) {
-            foreach ($typed->errors()->toArray() as $field => $messages) {
-                $this->addError($field, $messages[0]);
-            }
+        foreach ($typed->errors()->toArray() as $field => $messages) {
+            $this->addError($field, $messages[0]);
+        }
 
+        // Dates that can be read are checked too, so every wrong field is marked at once.
+        if ($typed->errors()->hasAny(['checkIn', 'checkOut'])) {
             return null;
         }
 
         try {
-            return Stay::of(IstDate::parse($this->checkIn), IstDate::parse($this->checkOut));
+            $stay = Stay::of(IstDate::parse($this->checkIn), IstDate::parse($this->checkOut));
         } catch (LodgingRefusedException $e) {
             $this->addRefusal($e);
 
             return null;
         }
+
+        return $typed->fails() ? null : $stay;
     }
 
     /** Shows the domain's message under its form field (`check_in` is `checkIn` here) and answers with that field. */

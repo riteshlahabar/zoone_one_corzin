@@ -11,10 +11,8 @@
 #lodge .field-error{font-size:13px;font-weight:700}
 #lodge [data-field=payment]:not(:has(.field-error)){display:none}
 #lodge .datebox{position:relative;display:block}
-#lodge .datebox b{position:absolute;z-index:1;left:14px;top:0;line-height:48px;font-size:14px;font-weight:400;color:var(--ink);pointer-events:none}
-#lodge .datebox input{color:transparent}
-#lodge .datebox input::-webkit-datetime-edit{color:transparent}
-#lodge .datebox input::-webkit-datetime-edit-day-field:focus,#lodge .datebox input::-webkit-datetime-edit-month-field:focus,#lodge .datebox input::-webkit-datetime-edit-year-field:focus{background:transparent;color:transparent}
+{{-- Laid over the browser's own text, which is in the visitor's format; the calendar button stays free. --}}
+#lodge .datebox b{position:absolute;z-index:1;left:2px;right:42px;top:3px;bottom:3px;display:flex;align-items:center;padding-left:12px;border-radius:11px;background:var(--white);color:var(--ink);font-size:14px;font-weight:400;pointer-events:none}
 #lodge [data-field=roomType] .done{margin:16px 0 0}
 #lodge .answer .notice{margin-top:22px}
 #lodge .answer:not(.changed)>.again,#lodge .answer.changed>.found-rooms{display:none}
@@ -51,7 +49,7 @@
     #lodge .hero img{display:none}
     #lodge .ask{grid-template-columns:repeat(2,minmax(0,1fr))}
     #lodge .field input{font-size:16px}
-    #lodge .datebox b{font-size:15px;left:12px}
+    #lodge .datebox b{padding-left:10px;font-size:15px}
     #lodge .room{grid-template-columns:minmax(0,1fr);gap:12px}
 }
 @media(max-width:480px){#lodge .pair{grid-template-columns:minmax(0,1fr)}}
