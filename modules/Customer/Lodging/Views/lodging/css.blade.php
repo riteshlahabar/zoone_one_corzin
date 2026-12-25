@@ -12,6 +12,7 @@
 #lodge .facts div:last-child{border:0}
 #lodge .facts dt{color:var(--muted);flex-shrink:0}
 #lodge .facts dd{margin:0;text-align:right;color:var(--navy);font-weight:700;overflow-wrap:anywhere}
+#lodge .facts .when{white-space:nowrap}
 #lodge .facts a{color:var(--purple);font-weight:800}
 #lodge .tips{margin:0;padding-left:18px;font-size:13.5px;line-height:1.7;color:var(--muted)}
 #lodge .tips li+li{margin-top:6px}

@@ -37,8 +37,8 @@
                     <div><dt>Room type</dt><dd>{{ $booking->room_type_name }}</dd></div>
                     {{-- Which rooms they are is the lodge's word, given by accepting. --}}
                     <div><dt>Rooms booked</dt><dd>{{ $roomCount }}@if ($status === Status::Confirmed) ({{ $booking->room_titles }})@endif</dd></div>
-                    <div><dt>Check-in</dt><dd>{{ $booking->check_in->format('l') }}, {{ IstDate::dateTime($booking->arrives_at) }}</dd></div>
-                    <div><dt>Check-out</dt><dd>{{ $booking->check_out->format('l') }}, {{ IstDate::dateTime($booking->leaves_at) }}</dd></div>
+                    <div><dt>Check-in</dt><dd>{{ $booking->check_in->format('l') }}, <span class="when">{{ IstDate::dateTime($booking->arrives_at) }}</span></dd></div>
+                    <div><dt>Check-out</dt><dd>{{ $booking->check_out->format('l') }}, <span class="when">{{ IstDate::dateTime($booking->leaves_at) }}</span></dd></div>
                     <div><dt>Nights</dt><dd>{{ $booking->nights }}</dd></div>
                     <div><dt>Guests</dt><dd>{{ $booking->guests }}</dd></div>
                     <div><dt>Name</dt><dd>{{ $booking->contact_name }}</dd></div>
@@ -50,7 +50,7 @@
                     @error('cancel')<p class="done bad" role="alert">{{ $message }}</p>@enderror
                 </div>
                 @if ($cancelNotice)
-                    <p class="notice">{{ $cancelNotice }}@if ($bill->isPaid()) The full {{ $bill->total()->format() }} is refunded.@endif</p>
+                    <p class="notice">{{ $cancelNotice }}@if ($bill->isPaid()) If you cancel, the full {{ $bill->total()->format() }} is refunded.@endif</p>
                     <div class="actions">
                         <button type="button" class="btn stop" wire:click="cancel" wire:loading.attr="disabled"
                             wire:confirm="Cancel this booking?{{ $bill->isPaid() ? ' '.$bill->total()->format().' is refunded to you in full.' : '' }}">Cancel booking</button>

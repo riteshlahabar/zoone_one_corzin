@@ -6,4 +6,8 @@
 #storeProfile .roomtypes b{font-size:15px;color:var(--navy)}
 #storeProfile .roomtypes small{font-size:13px;font-weight:500;color:var(--muted)}
 #storeProfile .shelfempty+.roomtypes{margin-top:16px}
-@media(max-width:760px){#storeProfile .roomtypes{grid-template-columns:minmax(0,1fr)}}
+#storeProfile .sectiontitle .btn{flex:none;white-space:nowrap}
+@media(max-width:760px){
+    #storeProfile .roomtypes{grid-template-columns:minmax(0,1fr)}
+    #storeProfile .sectiontitle:has(.btn){flex-direction:column;align-items:stretch}
+}
