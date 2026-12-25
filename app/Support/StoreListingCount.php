@@ -11,6 +11,7 @@ use App\Models\BusinessSetting;
 use App\Models\Item;
 use App\Models\Seller;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
+use App\Repositories\Contracts\LodgingRoomRepositoryContract;
 use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 
 /**
@@ -19,8 +20,9 @@ use App\Repositories\Contracts\ProductApprovalRepositoryContract;
  *
  * Counted: the store's own complete listings of its business type — products
  * and food items, or services — one per listing (a product with variations
- * counts once). Not counted: deleted rows (deletion is permanent), incomplete
- * drafts, products ZooneOne has not approved yet, listings it withdrew, and anything of another store.
+ * counts once); of a lodge, its open rooms of active room types. Not counted:
+ * deleted rows (deletion is permanent), incomplete drafts, products ZooneOne has
+ * not approved yet, listings it withdrew, and anything of another store.
  * Unavailable or out-of-stock listings do count (answer 3).
  */
 final class StoreListingCount
@@ -28,6 +30,7 @@ final class StoreListingCount
     public function __construct(
         private readonly BusinessSettingRepositoryContract $settings,
         private readonly ProductApprovalRepositoryContract $approvals,
+        private readonly LodgingRoomRepositoryContract $rooms,
     ) {}
 
     public function required(): int
@@ -41,9 +44,9 @@ final class StoreListingCount
     {
         $kind = $this->kindOf($store);
 
-        // A lodging store has no items to count.
+        // A lodge's rooms are not items.
         if ($kind === null) {
-            return 0;
+            return $this->rooms->offeredCount((int) $store->id);
         }
 
         return Item::query()

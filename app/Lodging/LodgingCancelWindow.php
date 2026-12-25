@@ -14,8 +14,8 @@ use Carbon\CarbonImmutable;
 /**
  * Until when the customer may cancel, on the terms the booking was made on. A
  * booking not paid yet, or a request the lodge has not answered, can be
- * withdrawn until check-in; a confirmed one until the lodge's cancel window
- * before check-in.
+ * withdrawn until the end of the check-in date; a confirmed one until the
+ * lodge's cancel window before the check-in date and time.
  */
 final class LodgingCancelWindow
 {
@@ -26,7 +26,7 @@ final class LodgingCancelWindow
     {
         return $booking->current_status === LodgingBookingStatus::Confirmed
             ? $booking->arrives_at->subHours($booking->cancel_window_hours)
-            : $booking->arrives_at;
+            : $booking->check_in->endOfDay();
     }
 
     public function isOpen(LodgingBooking $booking): bool
