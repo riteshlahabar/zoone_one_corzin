@@ -32,6 +32,7 @@ use Modules\Admin\Subscription\Livewire\SubscriptionPlanList;
 use Modules\Seller\Catalog\Livewire\ItemList as SellerItemList;
 use Modules\Seller\Catalog\Livewire\ServiceList;
 use Modules\Seller\Catalog\Livewire\StockBoard;
+use Modules\Seller\Lodging\Livewire\RoomTypeList;
 use Modules\Seller\Marketing\Livewire\CouponList;
 use Modules\Seller\TableBooking\Livewire\DiningTableList;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -65,6 +66,7 @@ final class ImportSampleFilesSmokeTest extends TestCase
         ServiceList::class => ['seller.service.index', 'seller'],
         CouponList::class => ['seller.coupon.index', 'seller'],
         DiningTableList::class => ['seller.table-booking.tables', 'seller'],
+        RoomTypeList::class => ['seller.lodging.types', 'seller'],
     ];
 
     private User $admin;
@@ -242,7 +244,7 @@ final class ImportSampleFilesSmokeTest extends TestCase
     /** A store has one business type: the screen decides which. */
     private function storeSells(string $class): void
     {
-        $type = [ServiceList::class => BusinessType::Service, DiningTableList::class => BusinessType::Food][$class] ?? BusinessType::Product;
+        $type = [ServiceList::class => BusinessType::Service, DiningTableList::class => BusinessType::Food, RoomTypeList::class => BusinessType::Lodging][$class] ?? BusinessType::Product;
         Category::query()->whereNull('parent_id')->update(['business_type' => $type->value]);
         $this->owner = $this->owner->fresh();
     }

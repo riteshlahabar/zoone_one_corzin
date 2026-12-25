@@ -38,7 +38,7 @@ final class LodgingBookingQueue extends DataTable
                 Column::text('contact_phone', 'Phone')->under('contact_name')->searchable(),
                 Column::date('check_in', 'Check-in')->sortable(),
                 Column::date('check_out', 'Check-out')->sortable(),
-                Column::number('nights', 'Nights'),
+                Column::text('nights', 'Nights')->under('check_out')->wordedBy(fn (LodgingBooking $b): string => $b->nights.' '.str('night')->plural($b->nights)),
                 Column::number('guests', 'Guests')->sortable(),
                 Column::text('room_type_name', 'Room type')->sortable(),
                 Column::text('room_titles', 'Rooms')->under('room_type_name')->clamp(),
