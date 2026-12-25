@@ -126,6 +126,9 @@ final class CustomerServiceProvider extends ServiceProvider
         'customer.table-booking.book-table' => 'Modules\Customer\TableBooking\Livewire\BookTable',
         'customer.table-booking.table-booking-page' => 'Modules\Customer\TableBooking\Livewire\TableBookingPage',
         'customer.table-booking.my-table-bookings' => 'Modules\Customer\TableBooking\Livewire\MyTableBookings',
+        'customer.lodging.book-lodging' => 'Modules\Customer\Lodging\Livewire\BookLodging',
+        'customer.lodging.lodging-booking-page' => 'Modules\Customer\Lodging\Livewire\LodgingBookingPage',
+        'customer.lodging.my-lodging-bookings' => 'Modules\Customer\Lodging\Livewire\MyLodgingBookings',
     ];
 
     public function register(): void
