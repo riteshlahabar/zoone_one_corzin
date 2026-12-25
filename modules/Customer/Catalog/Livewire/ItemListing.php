@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Catalog\Livewire;
 
+use App\Enums\BusinessType;
 use App\Models\Category;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
@@ -52,7 +53,15 @@ final class ItemListing extends Component
         // Resolved here so an unknown or switched-off slug 404s before anything
         // renders. render() resolves again, so it is re-checked on every load
         // rather than only on mount.
-        $this->resolvedCategory();
+        $shelf = $this->resolvedCategory();
+
+        // A lodging category has no products to list: its stores are shown instead.
+        if ($shelf->businessType() === BusinessType::Lodging) {
+            $this->redirectRoute('customer.stores', ['in' => BusinessType::Lodging->value]);
+
+            return;
+        }
+
         $this->keepOwnSubs();
     }
 

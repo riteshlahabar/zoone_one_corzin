@@ -80,7 +80,7 @@ class BusinessSettingsForm extends ResourceForm
             ], 'Each link shows in the footer only when it is filled in.', 'fa-solid fa-share-nodes')
             ->section('Store publishing', [
                 Field::number('min_listings_to_publish', 'Minimum Listings Required to Publish Store')->required()->width(6)
-                    ->hint('One minimum for Product, Food and Service stores. Counted per store: complete listings of its own type.'),
+                    ->hint('One minimum for Product, Food, Service and Lodging stores. Counted per store: complete listings of its own type.'),
                 Field::number('subscription_grace_days', 'Subscription grace period')->required()->width(6)->suffix('days')
                     ->hint('After a store\'s subscription ends it stays published this many days, then is unpublished. Default 3.'),
             ], 'A seller can publish a store only once it has this many listings.', 'fa-solid fa-store')

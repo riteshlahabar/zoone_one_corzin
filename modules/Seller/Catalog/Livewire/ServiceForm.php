@@ -52,6 +52,8 @@ final class ServiceForm extends ResourceForm
 
     public function mount(?int $id = null): void
     {
+        $this->refuseStoreWithoutItems();
+
         // A Product store adds products on their own form.
         if ($id === null && ! $this->storeSells(ItemKind::Service)) {
             $this->redirectRoute('seller.item.create', navigate: true);

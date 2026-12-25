@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Place\Livewire;
 
+use App\Enums\BusinessType;
 use App\Models\Category;
 use App\Places\NearbyListing;
 use App\Repositories\Contracts\CatalogRepositoryContract;
@@ -73,7 +74,7 @@ final class NearbyPlaces extends Component
     {
         return [
             'search' => ['nullable', 'string', 'max:80'],
-            'businessType' => ['nullable', 'in:product,food,service'],
+            'businessType' => ['nullable', 'in:'.implode(',', BusinessType::values())],
             'withinKm' => ['required', 'integer', 'in:'.implode(',', NearbyPlaceRepositoryContract::RADII_KM)],
             'openNow' => ['boolean'],
             'sort' => ['required', 'in:'.implode(',', array_keys(NearbyPlaceRepositoryContract::SORTS))],
@@ -116,7 +117,7 @@ final class NearbyPlaces extends Component
 
     public function selectVertical(string $businessType): void
     {
-        $this->businessType = in_array($businessType, ['product', 'food', 'service'], true) ? $businessType : '';
+        $this->businessType = BusinessType::tryFrom($businessType)?->value ?? '';
         $this->resetPage();
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Seller;
 
+use App\Enums\BusinessType;
 use App\Enums\SellerEvent;
 use App\Exceptions\SellerCategoryBlockedException;
 use App\Models\Category;
@@ -19,6 +20,8 @@ use Illuminate\Support\Facades\DB;
  *    super-category.
  *  - Refused while the store has any products or services: each of them is
  *    filed under a subcategory of the current category.
+ *  - A lodging store stays in lodging: its rooms and stays are not items, so
+ *    the rule above would not see them.
  */
 final class ChangeSellerCategoryAction
 {
@@ -49,6 +52,12 @@ final class ChangeSellerCategoryAction
         if ($seller->items()->exists()) {
             throw new SellerCategoryBlockedException(
                 'This store already has products or services, so its marketplace category cannot change.', self::FIELD,
+            );
+        }
+
+        if ($seller->businessType() === BusinessType::Lodging && $category->business_type !== BusinessType::Lodging) {
+            throw new SellerCategoryBlockedException(
+                'This is a lodging store, so it can only move to another Lodging category.', self::FIELD,
             );
         }
 

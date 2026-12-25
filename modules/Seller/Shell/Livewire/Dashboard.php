@@ -43,7 +43,7 @@ final class Dashboard extends Component
         $gate = app(PanelGate::class);
         $owner = $gate->isOwner();
         // Figures a staff user may not see are not read either, only hidden.
-        $worksList = $gate->may($layout->takesBookings ? StaffPermission::Bookings : StaffPermission::Orders);
+        $worksList = $layout->listsWork && $gate->may($layout->takesBookings ? StaffPermission::Bookings : StaffPermission::Orders);
         $watchesStock = $layout->watchesStock && $gate->may(StaffPermission::Stock);
 
         return view('seller-shell::dashboard', [

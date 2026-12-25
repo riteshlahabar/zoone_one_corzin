@@ -50,6 +50,8 @@ final class CouponForm extends ResourceForm
 
     public function mount(?int $id = null): void
     {
+        abort_unless(StoreCoupons::offered($this->store()), 404);
+
         $this->form = $this->blankForm();
 
         if ($id === null) {

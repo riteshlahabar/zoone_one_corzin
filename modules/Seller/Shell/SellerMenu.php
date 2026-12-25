@@ -82,14 +82,14 @@ final class SellerMenu
                 'icon' => 'bookmark',
                 'active' => 'seller.review.*',
             ],
-            [
+            ...(StoreCoupons::offered($seller) ? [[
                 'label' => 'Marketing',
                 'icon' => 'bonus-kit',
                 'active' => 'seller.coupon.*',
                 'children' => [
                     ['label' => 'Coupons', 'route' => 'seller.coupon.index', 'active' => 'seller.coupon.*'],
                 ],
-            ],
+            ]] : []),
             [
                 'label' => 'Earnings',
                 'icon' => 'charts',

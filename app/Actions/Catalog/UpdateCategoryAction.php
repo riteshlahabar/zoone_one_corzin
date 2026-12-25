@@ -69,7 +69,7 @@ final class UpdateCategoryAction
 
         if ($verticalChanged && $data->parentId === null
             && ($category->sellers()->exists() || $category->items()->exists() || $category->children()->exists())) {
-            $this->refuse(self::FIELD_VERTICAL, 'This category is in use by sellers, products or subcategories, so its business type cannot change. Product, Food and Service listings are never converted.');
+            $this->refuse(self::FIELD_VERTICAL, 'This category is in use by sellers, products or subcategories, so its business type cannot change. Product, Food, Service and Lodging listings are never converted.');
         }
     }
 }
