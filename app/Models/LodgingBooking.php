@@ -101,12 +101,15 @@ class LodgingBooking extends Model
         return Attribute::get(fn (): string => $this->rooms->map(fn (LodgingBookingRoom $room): string => $room->title())->implode(', '));
     }
 
-    /** What every screen shows. LodgingBookingRepository::filterByStatus() is the same rule in SQL. */
+    /**
+     * What every screen shows. LodgingBookingRepository::filterByStatus() is the
+     * same rule in SQL. Never cached: a booking just moved must not show its old one.
+     */
     protected function currentStatus(): Attribute
     {
-        return Attribute::get(fn (): LodgingBookingStatus => $this->status === LodgingBookingStatus::Requested && $this->arrives_at <= IstDate::now()
+        return Attribute::get(fn (): LodgingBookingStatus => $this->status === LodgingBookingStatus::Requested && $this->check_in < IstDate::today()
             ? LodgingBookingStatus::Expired
-            : $this->status);
+            : $this->status)->withoutObjectCaching();
     }
 
     /** "Cancelled by the customer", or the status itself. */
@@ -134,26 +137,21 @@ class LodgingBooking extends Model
         $query->where('check_in', '<', $stay->lastDay())->where('check_out', '>', $stay->firstDay());
     }
 
-    /** Its check-in date and time is still to come. */
+    /** Its check-in date is not over yet: guests may come until the end of it, so a request can still be answered. */
     #[Scope]
     protected function beforeCheckIn(Builder $query): void
     {
-        $this->whereStillToCome($query, 'check_in', 'check_in_time');
+        $query->where('check_in', '>=', IstDate::today()->format('Y-m-d'));
     }
 
     /** Its check-out date and time is still to come: a current or coming stay. */
     #[Scope]
     protected function beforeCheckOut(Builder $query): void
     {
-        $this->whereStillToCome($query, 'check_out', 'check_out_time');
-    }
-
-    private function whereStillToCome(Builder $query, string $day, string $time): void
-    {
         $now = IstDate::now();
 
         $query->where(fn (Builder $any) => $any
-            ->where($day, '>', $now->format('Y-m-d'))
-            ->orWhere(fn (Builder $today) => $today->where($day, $now->format('Y-m-d'))->where($time, '>', $now->format('H:i:s'))));
+            ->where('check_out', '>', $now->format('Y-m-d'))
+            ->orWhere(fn (Builder $today) => $today->where('check_out', $now->format('Y-m-d'))->where('check_out_time', '>', $now->format('H:i:s'))));
     }
 }
