@@ -1,6 +1,7 @@
 @php
     use App\Support\IstDate;
     $sellsServices = ! \App\Support\SellerItemKinds::allows($seller, \App\Enums\ItemKind::Product);
+    $notNeeded = 'Not needed for '.($seller->businessType() === \App\Enums\BusinessType::Lodging ? 'lodging' : 'services');
 @endphp
 <div class="container-fluid">
     <div class="row">
@@ -41,10 +42,10 @@
         'Pincode' => $seller->pincode,
         'Coordinates' => $seller->hasLocation() ? $seller->lat . ', ' . $seller->lng : 'No map location yet',
         \App\Support\SellerItemKinds::type($seller)->areasLabel() => app(\App\Support\CoverageSummary::class)->for($seller),
-        'Delivery' => $sellsServices ? 'Not needed for services' : $seller->delivery_type->label(),
+        'Delivery' => $sellsServices ? $notNeeded : $seller->delivery_type->label(),
         'Today\'s hours' => $seller->tradingHours()->todayLabel() . ' IST',
-        'Prep time' => $sellsServices ? 'Not needed for services' : $seller->prep_minutes . ' min',
-        'Minimum order' => $sellsServices ? 'Not needed for services' : $seller->minOrder()->format(),
+        'Prep time' => $sellsServices ? $notNeeded : $seller->prep_minutes . ' min',
+        'Minimum order' => $sellsServices ? $notNeeded : $seller->minOrder()->format(),
         'Last active' => $seller->last_active_at ? IstDate::dateTime($seller->last_active_at) : '—',
     ] as $label => $value)
                             <div class="col-md-4">

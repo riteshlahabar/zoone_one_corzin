@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Commission\Data;
 
+use App\Enums\BusinessType;
 use App\Support\IstDate;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -37,7 +38,7 @@ final readonly class CommissionSlabData
     {
         return new self(
             name: trim((string) $input['name']),
-            businessType: in_array($input['business_type'] ?? null, ['product', 'food', 'service'], true) ? $input['business_type'] : null,
+            businessType: BusinessType::tryFrom((string) ($input['business_type'] ?? ''))?->value,
             rateBps: self::bpsFromPercent($input['rate_percent'] ?? 0),
             flatFee: Money::fromRupees($input['flat_fee_rupees'] ?? 0),
             effectiveFrom: IstDate::parseDate((string) $input['effective_from']) ?? IstDate::today(),

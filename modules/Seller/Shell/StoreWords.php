@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 
 /**
  * What the seller panel calls things for each business type. The defaults are
- * a product store's words; a food or service store names only its differences.
+ * a product store's words; any other store names only its differences.
  * The sidebar, the dashboard and the screens read this instead of testing the
  * type themselves, so a menu label and its screen's title cannot disagree.
  */
@@ -57,7 +57,7 @@ final readonly class StoreWords
         ],
     ) {}
 
-    /** The noun in the plural: items, dishes, services. */
+    /** The noun in the plural: items, dishes, services, rooms. */
     public function nouns(): string
     {
         return Str::plural($this->noun);
@@ -116,6 +116,14 @@ final readonly class StoreWords
                     ['service-text.svg', false, 'Text or price on it'],
                     ['service-blurry.svg', false, 'Blurry'],
                 ],
+            ),
+            BusinessType::Lodging => new self(
+                areas: $type->areasLabel(),
+                addItem: 'Add room',
+                noun: 'room',
+                product: 'room',
+                countsStock: false,
+                orders: 'bookings',
             ),
         };
     }

@@ -39,7 +39,9 @@
                     <p class="f-light f-12 mt-3 mb-0"><i class="fa-solid fa-lock me-1"></i> Commission is set by ZooneOne and cannot be changed here.</p>
                     <div class="d-flex flex-wrap gap-2 mt-3">
                         <button type="button" class="btn btn-outline-primary btn-sm" wire:click="openStore({{ $store->id }}, 'edit')">Edit store</button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="openStore({{ $store->id }}, 'listings')">Manage {{ ucfirst($itemsWord) }}</button>
+                        @if ($hasListingScreens)
+                            <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="openStore({{ $store->id }}, 'listings')">Manage {{ ucfirst($itemsWord) }}</button>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -121,11 +123,11 @@
                         </span>
                     </div>
 
-                    @unless ($ready)
+                    @if (! $ready && $hasListingScreens)
                         <button type="button" class="btn btn-outline-primary btn-sm mb-3" wire:click="openStore({{ $store->id }}, 'add-listing')">
                             <i class="fa-solid fa-plus me-1"></i> {{ $addListing }}
                         </button>
-                    @endunless
+                    @endif
 
                     @if ($plansApply)
                         <p class="f-12 mb-3">

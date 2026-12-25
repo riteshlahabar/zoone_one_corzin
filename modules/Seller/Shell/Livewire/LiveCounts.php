@@ -30,8 +30,9 @@ final class LiveCounts extends Component
         $seller = app(CurrentStore::class)->withVertical();
 
         $gate = app(PanelGate::class);
-        $takesBookings = $seller !== null && DashboardLayout::for($seller)->takesBookings;
-        $worksList = $gate->may($takesBookings ? StaffPermission::Bookings : StaffPermission::Orders);
+        $layout = DashboardLayout::for($seller);
+        $takesBookings = $seller !== null && $layout->takesBookings;
+        $worksList = $layout->listsWork && $gate->may($takesBookings ? StaffPermission::Bookings : StaffPermission::Orders);
         $seesEarnings = $gate->may(StaffPermission::Earnings);
 
         // A staff user with neither area has no tile here, and nothing to poll for.

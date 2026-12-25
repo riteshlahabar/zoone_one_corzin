@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admin\Report\Livewire\Concerns;
 
+use App\Enums\BusinessType;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,12 +41,10 @@ trait ReadsReportWindow
         return is_array($dates) ? $dates : [];
     }
 
-    /** The business type (product, food, service) the report is narrowed to. */
+    /** The business type (product, food, service, lodging) the report is narrowed to. */
     protected function verticalId(): ?string
     {
-        $value = (string) ($this->filters['business_type'] ?? '');
-
-        return in_array($value, ['product', 'food', 'service'], true) ? $value : null;
+        return BusinessType::tryFrom((string) ($this->filters['business_type'] ?? ''))?->value;
     }
 
     protected function windowLabel(): string

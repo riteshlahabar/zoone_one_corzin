@@ -42,16 +42,26 @@ trait ManagesOwnStores
     {
         $store = $this->ownStore($id);
         app(CurrentStore::class)->select((int) $store->id);
-        $service = $store->businessType() === BusinessType::Service;
+        [$list, $add] = $this->listingRoutes($store) ?? ['seller.dashboard', 'seller.dashboard'];
 
         $route = match ($screen) {
             'edit' => 'seller.store.profile',
             'subscription' => 'seller.subscription.index',
-            'add-listing' => $service ? 'seller.service.create' : 'seller.item.create',
-            default => $service ? 'seller.service.index' : 'seller.item.index',
+            'add-listing' => $add,
+            default => $list,
         };
 
         $this->redirectRoute($route, navigate: false);
+    }
+
+    /** @return array{0: string, 1: string}|null the store's own list and add screens; null for lodging, whose rooms are not items */
+    private function listingRoutes(Seller $store): ?array
+    {
+        return match ($store->businessType()) {
+            BusinessType::Lodging => null,
+            BusinessType::Service => ['seller.service.index', 'seller.service.create'],
+            default => ['seller.item.index', 'seller.item.create'],
+        };
     }
 
     /** @return array<string, mixed> What a row and the store page show. */
@@ -71,7 +81,8 @@ trait ManagesOwnStores
             'remaining' => $count->remaining($store),
             'noun' => $count->noun($store),
             'addListing' => $words->addItem,
-            // What the store page calls its listings: items, dishes or services.
+            'hasListingScreens' => $this->listingRoutes($store) !== null,
+            // What the store page calls its listings: items, dishes, services or rooms.
             'itemsWord' => $words->nouns(),
             'ordersWord' => $words->orders,
             // Read-only for sellers: set by ZooneOne (requirement 13).

@@ -39,7 +39,12 @@ final class StoreListingCount
 
     public function current(Seller $store): int
     {
-        $kind = ($store->businessType() ?? BusinessType::Product)->itemKind();
+        $kind = $this->kindOf($store);
+
+        // A lodging store has no items to count.
+        if ($kind === null) {
+            return 0;
+        }
 
         return Item::query()
             ->where('seller_id', $store->id)
@@ -63,17 +68,18 @@ final class StoreListingCount
         return $waiting === 0 ? '' : " {$waiting} ".$this->noun($store, $waiting).($waiting === 1 ? ' is' : ' are')." waiting for ZooneOne's approval and will count once approved.";
     }
 
-    /** "products", "dishes" or "services", for the messages. */
+    /** "products", "dishes", "services" or "rooms", for the messages. */
     public function noun(Seller $store, int $count = 2): string
     {
         return match ($store->businessType()) {
             BusinessType::Food => $count === 1 ? 'dish' : 'dishes',
             BusinessType::Service => $count === 1 ? 'service' : 'services',
+            BusinessType::Lodging => $count === 1 ? 'room' : 'rooms',
             default => $count === 1 ? 'product' : 'products',
         };
     }
 
-    public function kindOf(Seller $store): ItemKind
+    public function kindOf(Seller $store): ?ItemKind
     {
         return ($store->businessType() ?? BusinessType::Product)->itemKind();
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Offer\Livewire;
 
+use App\Enums\BusinessType;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\OfferRepositoryContract;
 use App\Support\IstDate;
@@ -48,7 +49,7 @@ final class OfferList extends Component
     {
         return [
             'search' => ['nullable', 'string', 'max:80'],
-            'businessType' => ['nullable', 'in:product,food,service'],
+            'businessType' => ['nullable', 'in:'.implode(',', BusinessType::values())],
             'deal' => ['nullable', 'in:'.implode(',', array_filter(array_keys(OfferRepositoryContract::DEALS)))],
             'sort' => ['required', 'in:'.implode(',', array_keys(OfferRepositoryContract::SORTS))],
         ];
@@ -75,7 +76,7 @@ final class OfferList extends Component
 
     public function selectCategory(string $businessType): void
     {
-        $this->businessType = in_array($businessType, ['product', 'food', 'service'], true) ? $businessType : '';
+        $this->businessType = BusinessType::tryFrom($businessType)?->value ?? '';
         $this->resetPage();
     }
 

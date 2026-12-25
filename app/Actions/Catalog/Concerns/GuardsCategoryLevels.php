@@ -28,7 +28,7 @@ trait GuardsCategoryLevels
     {
         if ($data->parentId === null) {
             if ($data->businessType === null) {
-                $this->refuse(self::FIELD_VERTICAL, 'Choose Product, Food or Service for this marketplace category.');
+                $this->refuse(self::FIELD_VERTICAL, 'Choose Product, Food, Service or Lodging for this marketplace category.');
             }
 
             return $data;

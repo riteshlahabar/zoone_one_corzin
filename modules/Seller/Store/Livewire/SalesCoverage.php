@@ -26,7 +26,7 @@ use Modules\Seller\Store\Livewire\Concerns\CascadesAreaPicks;
 use Modules\Seller\Store\Livewire\Concerns\DescribesAreaDropdowns;
 
 /**
- * "Delivery Areas" ("Service Areas" for a service store): where the signed-in
+ * "Delivery Areas" ("Service Areas" for a service store, "Booking Areas" for a lodging store): where the signed-in
  * store sells. All India, or State → City → Pincode dropdowns with ticks
  * (CascadesAreaPicks), plus single pincodes new to the list (AddsNewPincodes).
  * The shop's own pincode is always on.
