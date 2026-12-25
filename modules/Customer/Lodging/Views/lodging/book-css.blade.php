@@ -11,6 +11,7 @@
 #lodge .field-error{font-size:13px;font-weight:700}
 #lodge [data-field=payment]:not(:has(.field-error)){display:none}
 #lodge .datebox{position:relative;display:block}
+#lodge .datebox input::-webkit-datetime-edit{opacity:0}
 {{-- Laid over the browser's own text, which is in the visitor's format; the calendar button stays free. --}}
 #lodge .datebox b{position:absolute;z-index:1;left:2px;right:42px;top:3px;bottom:3px;display:flex;align-items:center;padding-left:12px;border-radius:11px;background:var(--white);color:var(--ink);font-size:14px;font-weight:400;pointer-events:none}
 #lodge [data-field=roomType] .done{margin:16px 0 0}
