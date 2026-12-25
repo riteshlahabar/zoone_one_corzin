@@ -1,7 +1,6 @@
 {{-- The stay, then the room types free for it. Expects: $store, $settings, $free --}}
 @php
     use App\Support\IstDate;
-    use Illuminate\Support\Str;
 @endphp
 <div wire:key="choose" x-data x-init="window.scrollTo(0, 0)"
     x-on:lodging-rooms-shown.window="$nextTick(() => { const list = document.getElementById('found'); if (list && list.getBoundingClientRect().top > innerHeight - 160) list.scrollIntoView({ behavior: 'smooth' }) })">
@@ -38,26 +37,9 @@
             </div>
 
             {{-- What was changed and not searched for yet hides the older answer. --}}
-            <p class="notice again" wire:dirty.block>Press Show free rooms to see what is free for this stay.</p>
-            <div wire:dirty.remove>
-                @if ($free === null)
-                    <p class="notice again">Correct what is marked in red, then press Show free rooms.</p>
-                @else
-                    @php($nights = (int) IstDate::parse($checkIn)->diffInDays(IstDate::parse($checkOut)))
-                    <h2 class="found" id="found">
-                        {{ $free->isEmpty() ? 'No free rooms' : 'Free rooms' }}
-                        <small>{{ IstDate::date(IstDate::parse($checkIn)) }} to {{ IstDate::date(IstDate::parse($checkOut)) }}, {{ $nights }} {{ Str::plural('night', $nights) }}, {{ (int) $guests }} {{ Str::plural('guest', (int) $guests) }}, {{ (int) $rooms }} {{ Str::plural('room', (int) $rooms) }}</small>
-                    </h2>
-                    @if ($free->isEmpty())
-                        <p class="notice">{{ (int) $rooms === 1 ? 'No room' : 'No room type with '.(int) $rooms.' rooms' }} for {{ (int) $guests }} {{ Str::plural('guest', (int) $guests) }} is free on these nights. Please try other dates{{ (int) $rooms === 1 ? '' : ' or fewer rooms' }}.</p>
-                    @else
-                        <ul class="rooms">
-                            @foreach ($free as $room)
-                                @include('customer::lodging.room')
-                            @endforeach
-                        </ul>
-                    @endif
-                @endif
+            <div class="answer" wire:dirty.class="changed">
+                <p class="notice again">Press Show free rooms to see what is free for this stay.</p>
+                <div class="found-rooms">@include('customer::lodging.free-rooms')</div>
             </div>
         </div>
 
