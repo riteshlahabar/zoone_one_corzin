@@ -12,8 +12,9 @@
 #lodge [data-field=payment]:not(:has(.field-error)){display:none}
 #lodge .datebox{position:relative;display:block}
 #lodge .datebox b{position:absolute;z-index:1;left:14px;top:0;line-height:48px;font-size:14px;font-weight:400;color:var(--ink);pointer-events:none}
-#lodge .datebox input,#lodge .datebox input::-webkit-datetime-edit,#lodge .datebox input::-webkit-datetime-edit-fields-wrapper *{color:transparent;background:transparent}
-#lodge .datebox input{background:var(--white)}
+#lodge .datebox input{color:transparent}
+#lodge .datebox input::-webkit-datetime-edit{color:transparent}
+#lodge .datebox input::-webkit-datetime-edit-day-field:focus,#lodge .datebox input::-webkit-datetime-edit-month-field:focus,#lodge .datebox input::-webkit-datetime-edit-year-field:focus{background:transparent;color:transparent}
 #lodge [data-field=roomType] .done{margin:16px 0 0}
 #lodge .answer .notice{margin-top:22px}
 #lodge .answer:not(.changed)>.again,#lodge .answer.changed>.found-rooms{display:none}
@@ -29,7 +30,7 @@
 #lodge .cost b{display:block;font-size:15px;color:var(--navy)}
 #lodge .cost b small{font-weight:500;color:var(--muted);font-size:13px}
 #lodge .cost>span{display:block;margin-top:8px;font-size:13px;color:var(--muted)}
-#lodge .cost strong{display:block;margin-bottom:10px;font-size:26px;letter-spacing:-.8px;color:var(--navy)}
+#lodge .cost strong{display:block;margin:2px 0 10px;font-size:26px;letter-spacing:-.8px;color:var(--navy)}
 #lodge .phead{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 #lodge .change{padding:8px 0 8px 12px;margin:-8px 0;border:0;background:none;color:var(--purple);font-weight:800;font-size:14px}
 #lodge .chosen{display:flex;align-items:center;gap:14px;margin-bottom:8px}
