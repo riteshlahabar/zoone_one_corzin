@@ -13,10 +13,12 @@ final readonly class LodgingNight
     /**
      * @param  CarbonImmutable  $night  the date it starts on, midnight IST
      * @param  Collection<int, RoomTypeNight>  $types  oldest first, inactive ones too
+     * @param  bool  $closedDate  a store holiday: a room nobody holds is Closed, whatever its own switch says
      */
     public function __construct(
         public CarbonImmutable $night,
         public Collection $types,
+        public bool $closedDate = false,
     ) {}
 
     /** The room, or null when it is not one of this lodge's. */

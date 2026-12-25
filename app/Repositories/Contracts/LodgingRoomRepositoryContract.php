@@ -28,6 +28,9 @@ interface LodgingRoomRepositoryContract
      */
     public function freeForStay(int $sellerId, Stay $stay): Collection;
 
+    /** How many rooms it offers: open ones of active types. */
+    public function offeredCount(int $sellerId): int;
+
     /** @return Collection<int, LodgingRoom> the rooms of one type with a current or coming booking or walk-in: they cannot be removed */
     public function inUseOfType(int $roomTypeId, int $sellerId): Collection;
 }

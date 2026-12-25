@@ -30,10 +30,14 @@ final class LodgingRoomRepository implements LodgingRoomRepositoryContract
 
     public function freeForStay(int $sellerId, Stay $stay): Collection
     {
-        return $this->byName($this->query($sellerId)->where('is_open', true)
-            ->whereHas('roomType', fn (Builder $type) => $type->where('is_active', true))
+        return $this->byName($this->offered($sellerId)
             ->whereDoesntHave('bookings', fn (Builder $booking) => $booking->holding()->overlapping($stay))
             ->whereDoesntHave('walkIns', fn (Builder $walkIn) => $walkIn->overlapping($stay)));
+    }
+
+    public function offeredCount(int $sellerId): int
+    {
+        return $this->offered($sellerId)->count();
     }
 
     public function inUseOfType(int $roomTypeId, int $sellerId): Collection
@@ -47,6 +51,12 @@ final class LodgingRoomRepository implements LodgingRoomRepositoryContract
     private function query(int $sellerId): Builder
     {
         return LodgingRoom::query()->where('seller_id', $sellerId);
+    }
+
+    private function offered(int $sellerId): Builder
+    {
+        return $this->query($sellerId)->where('is_open', true)
+            ->whereHas('roomType', fn (Builder $type) => $type->where('is_active', true));
     }
 
     /** @return Collection<int, LodgingRoom> */

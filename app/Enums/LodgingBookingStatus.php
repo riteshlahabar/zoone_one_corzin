@@ -13,8 +13,8 @@ use App\Enums\Concerns\HasOptions;
  * PendingPayment: not paid yet. The room is held; the booking reaches the
  * lodge once paid, or is cancelled after CancelUnpaidAction::MINUTES.
  *
- * Expired is never stored: a paid request the lodge did not answer before its
- * check-in date and time reads as expired (LodgingBooking::currentStatus).
+ * Expired is never stored: a paid request the lodge did not answer by the
+ * end of its check-in date reads as expired (LodgingBooking::currentStatus).
  */
 enum LodgingBookingStatus: string
 {
@@ -55,7 +55,7 @@ enum LodgingBookingStatus: string
             self::Confirmed => 'Your room is booked.',
             self::Rejected => 'The lodge could not take this booking.',
             self::Cancelled => 'This booking was cancelled.',
-            self::Expired => 'The lodge did not answer before the check-in time. Please book again or call the lodge.',
+            self::Expired => 'The lodge did not answer by the end of the check-in date. Please book again or call the lodge.',
         };
     }
 
