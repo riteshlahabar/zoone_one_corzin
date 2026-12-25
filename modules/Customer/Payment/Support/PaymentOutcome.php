@@ -7,6 +7,7 @@ namespace Modules\Customer\Payment\Support;
 use App\Actions\Payment\CancelUnpaidAction;
 use App\Booking\BookingPaymentPosition;
 use App\Enums\BookingStatus;
+use App\Enums\LodgingBookingStatus;
 use App\Enums\TableBookingStatus;
 use App\Payment\CustomerPayable;
 use App\Support\IstDate;
@@ -31,6 +32,7 @@ final readonly class PaymentOutcome
     {
         return match (true) {
             $payable->table !== null => self::tablePaid($payable),
+            $payable->lodging !== null => self::lodgingPaid($payable),
             $payable->booking !== null => self::bookingPaid($payable),
             default => self::ordersPaid($payable),
         };
@@ -73,6 +75,7 @@ final readonly class PaymentOutcome
     {
         return match (true) {
             $payable->table !== null => ['customer.table.show', ['id' => (int) $payable->table->id]],
+            $payable->lodging !== null => ['customer.lodging.show', ['id' => (int) $payable->lodging->id]],
             $payable->booking !== null => ['customer.booking', ['id' => (int) $payable->booking->id]],
             $payable->orders->count() === 1 => ['customer.order', ['id' => (int) $payable->orders->first()->id]],
             default => ['customer.orders', []],
@@ -121,9 +124,23 @@ final readonly class PaymentOutcome
         return new self('customer.table.show', ['id' => (int) $payable->table->id], 'table_booking_done', $message);
     }
 
+    private static function lodgingPaid(CustomerPayable $payable): self
+    {
+        return match ($payable->lodging->status) {
+            LodgingBookingStatus::Requested => self::lodgingDone($payable, 'Payment received. Your booking was sent to the lodge to accept.'),
+            LodgingBookingStatus::Cancelled => self::refused($payable, 'This booking was cancelled before your payment arrived. The payment is refunded to where it came from.'),
+            default => self::lodgingDone($payable, 'Payment received.'),
+        };
+    }
+
+    private static function lodgingDone(CustomerPayable $payable, string $message): self
+    {
+        return new self('customer.lodging.show', ['id' => (int) $payable->lodging->id], 'lodging_booking_done', $message);
+    }
+
     private static function payBy(CustomerPayable $payable): string
     {
-        $placed = $payable->table?->created_at ?? $payable->booking?->created_at ?? $payable->orders->min('created_at');
+        $placed = $payable->table?->created_at ?? $payable->lodging?->created_at ?? $payable->booking?->created_at ?? $payable->orders->min('created_at');
 
         return IstDate::dateTime($placed->copy()->addMinutes(CancelUnpaidAction::MINUTES));
     }

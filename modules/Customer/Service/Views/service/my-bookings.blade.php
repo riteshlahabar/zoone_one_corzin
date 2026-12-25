@@ -21,6 +21,7 @@
                 </div>
 
                 <livewire:customer.table-booking.my-table-bookings />
+                <livewire:customer.lodging.my-lodging-bookings />
 
                 <section class="panel">
                     <div class="toolbar">

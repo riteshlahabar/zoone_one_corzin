@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Modules\Customer\Store\Livewire;
 
 use App\Enums\BusinessType;
+use App\Lodging\LodgingDoor;
 use App\Models\Seller;
 use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Repositories\Contracts\LodgingRoomTypeRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\DeliveryText;
@@ -78,6 +80,7 @@ final class StoreProfile extends Component
         $items = app(ItemRepositoryContract::class);
         $reviews = app(ReviewRepositoryContract::class);
         $takesTables = app(TableBookingDoor::class)->isOpenAt($store);
+        $isLodge = $store->businessType() === BusinessType::Lodging;
 
         return view('customer::store.profile', [
             'store' => $store,
@@ -94,6 +97,10 @@ final class StoreProfile extends Component
             'takesTables' => $takesTables,
             // Dishes of this restaurant ticked in the basket can be ordered with a table.
             'tableWithBasket' => $takesTables && $this->hasTickedDishes(),
+            // A lodge shows its room types where another store has its shelf.
+            'isLodge' => $isLodge,
+            'takesRooms' => $isLodge && app(LodgingDoor::class)->isOpenAt($store),
+            'roomTypes' => $isLodge ? app(LodgingRoomTypeRepositoryContract::class)->activeForSeller($this->storeId) : collect(),
             // The store's own word for its listings: Product, Dish or Service.
             'listingNoun' => ($store->businessType() ?? BusinessType::Product)->listingNoun(),
             'delivers' => DeliveryText::appliesTo($store) && $store->delivery_type->allowsDelivery(),
