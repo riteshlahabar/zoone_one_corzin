@@ -188,6 +188,8 @@ final class CheckoutPage extends Component
         }
 
         if ($online) {
+            // The bought lines have left the cart, and this page stays open for the payment.
+            $this->dispatch('cart-changed');
             // One payment for every store order; the orders reach the stores once paid.
             $this->openPayment($reference);
 

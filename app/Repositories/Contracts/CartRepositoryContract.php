@@ -36,6 +36,9 @@ interface CartRepositoryContract
     /** The line this item already has in the cart, if any. */
     public function findLine(Cart $cart, int $itemId): ?CartLine;
 
-    /** Units across every basket — the header badge. */
+    /** Units across every basket. */
     public function unitsForCustomer(int $customerId): int;
+
+    /** Different items (lines) across every basket — the number on the header's cart icon. */
+    public function linesForCustomer(int $customerId): int;
 }

@@ -62,6 +62,7 @@ trait AddsListedItemToBasket
             return;
         }
 
+        $this->dispatch('cart-changed');
         $this->notice($item->name.' is in your basket.');
     }
 

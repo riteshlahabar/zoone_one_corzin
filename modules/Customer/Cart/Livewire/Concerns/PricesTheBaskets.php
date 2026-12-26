@@ -94,7 +94,7 @@ trait PricesTheBaskets
      * discount is derived here, because across stores there is nothing to
      * derive: each store is charged and paid out on its own order.
      *
-     * `units` counts the whole cart (as the header badge does); every money
+     * `units` counts the whole cart, ticked or not; every money
      * figure counts the ticked lines only. Checkout opens when at least one
      * store has ticked products and every such store is ready.
      *

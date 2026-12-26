@@ -95,6 +95,37 @@
         window.Livewire.dispatch('close-location-panel');
     }
 
+    /* Back and Forward can bring a page back as it was left, with an old
+       number on the cart icon. The header's CartLink is asked to count again;
+       a guest's page has no CartLink, so nothing is sent. Bound once:
+       wire:navigate runs this file again. */
+    if (!window.zoCartRecount) {
+        window.zoCartRecount = function () {
+            if (typeof window.Livewire !== 'undefined') {
+                window.Livewire.dispatch('cart-changed');
+            }
+        };
+
+        var broughtBack = false;
+
+        document.addEventListener('livewire:navigate', function (event) {
+            broughtBack = event.detail.cached === true;
+        });
+
+        document.addEventListener('livewire:navigated', function () {
+            if (broughtBack) {
+                broughtBack = false;
+                window.zoCartRecount();
+            }
+        });
+
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                window.zoCartRecount();
+            }
+        });
+    }
+
     /* Scrolls to and highlights the first invalid field, per
        docs/rules/validation.md. A Livewire component dispatches
        `crud-focus-invalid` with the field name after validation fails. */

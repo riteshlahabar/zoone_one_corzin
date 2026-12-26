@@ -49,6 +49,7 @@ trait EditsCartLines
         $name = (string) $line->item->name;
 
         app(RemoveCartLineAction::class)->handle($line);
+        $this->dispatch('cart-changed');
 
         unset($this->quantities[$lineId]);
         $this->resetValidation();
@@ -65,6 +66,7 @@ trait EditsCartLines
         $store = (string) $cart->seller->store_name;
 
         app(ClearCartAction::class)->handle($cart);
+        $this->dispatch('cart-changed');
 
         $this->resetValidation();
         $this->toast("Your {$store} basket is now empty.");

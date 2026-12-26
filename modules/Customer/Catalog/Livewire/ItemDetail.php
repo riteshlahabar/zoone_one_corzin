@@ -235,6 +235,7 @@ final class ItemDetail extends Component
             return;
         }
 
+        $this->dispatch('cart-changed');
         $this->announce($item->hasVariants()
             ? "{$item->name} ({$option->unit_label}) is in your basket."
             : "{$item->name} is in your basket.");
