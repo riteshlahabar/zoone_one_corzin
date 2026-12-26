@@ -45,6 +45,7 @@ final class CustomerServiceProvider extends ServiceProvider
         // Shell — nested in the layout, not routed. On every storefront screen.
         'customer.shell.location-picker' => 'Modules\Customer\Shell\Livewire\LocationPicker',
         'customer.shell.coverage-notice' => 'Modules\Customer\Shell\Livewire\CoverageNotice',
+        'customer.shell.cart-link' => 'Modules\Customer\Shell\Livewire\CartLink',
 
         // Home
         'customer.home.storefront' => 'Modules\Customer\Home\Livewire\Storefront',

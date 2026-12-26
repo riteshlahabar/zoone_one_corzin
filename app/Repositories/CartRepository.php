@@ -58,6 +58,15 @@ final class CartRepository implements CartRepositoryContract
             ->sum('quantity');
     }
 
+    public function linesForCustomer(int $customerId): int
+    {
+        // Runs on every storefront page of a signed-in customer: one count,
+        // no basket or item loaded.
+        return CartLine::query()
+            ->whereIn('cart_id', Cart::query()->forCustomer($customerId)->select('id'))
+            ->count();
+    }
+
     /**
      * The one scoped starting point every read here shares, so the where
      * clause that keeps two customers' baskets apart is written once.

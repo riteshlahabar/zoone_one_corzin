@@ -64,7 +64,7 @@ final readonly class PricedCart
         return $this->unavailableLines() !== [];
     }
 
-    /** Units the customer would actually be charged for — the header badge. */
+    /** Units the customer would actually be charged for. */
     public function quantity(): int
     {
         return array_sum(array_map(fn (PricedLine $line): int => $line->quantity, $this->availableLines()));

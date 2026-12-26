@@ -92,6 +92,9 @@ img{max-width:100%}
 .welcome{font-size:13px;color:var(--muted);white-space:nowrap;margin-right:4px}
 .welcome b{color:var(--purple);font-weight:800}
 .iconbtn .dot{position:absolute;right:-1px;top:0;width:7px;height:7px;background:var(--orange);border-radius:50%;border:1px solid var(--white)}
+/* Number of different items, on the cart icon's top right corner. Out of the
+   flow, so the icon row keeps its width; "99+" grows to the left. */
+.cartcount{position:absolute;top:-4px;right:calc(50% - 16px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--purple);color:var(--white);font-size:10px;line-height:17px;font-weight:800;text-align:center;white-space:nowrap;box-shadow:0 0 0 2px var(--white)}
 .mobilemenu{display:none;border:0;background:var(--purple-soft);color:var(--purple);border-radius:10px;padding:9px 11px;font-size:18px}
 
 /* --- Primary navigation and the Categories mega menu -------------------- */
@@ -206,6 +209,7 @@ section{padding:68px 0}
     .head-actions{gap:6px}
     .head-actions .iconbtn small{display:none}
     .head-actions .iconbtn{font-size:17px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;align-content:center}
+    .head-actions .cartcount{top:1px}
     .searchrow{padding-bottom:12px}
     .search{height:48px}
     .search input,.search select,.search .btn{height:40px}
