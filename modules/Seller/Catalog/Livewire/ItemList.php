@@ -14,7 +14,6 @@ use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\ExportHandler;
 use App\Models\Item;
-use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
 use App\Support\SellerItemKinds;
 use Illuminate\Contracts\View\View;
@@ -89,8 +88,7 @@ final class ItemList extends OwnCatalogTable
                     'waiting' => 'Waiting for approval',
                     'rejected' => 'Rejected',
                 ])->custom(),
-                // Subcategories of the store's own category only.
-                Filter::select('category_id', 'Subcategory', $this->categoryOptions())->searchable('subcategory'),
+                $this->subcategoryFilter(),
                 Filter::select('availability', 'Availability', [
                     'sellable' => 'On sale now',
                     'out' => ucfirst($words->unavailable),
@@ -234,11 +232,5 @@ final class ItemList extends OwnCatalogTable
         return SellerItemKinds::allows($store, ItemKind::Service)
             ? ['Add service', 'seller.service.create']
             : [$this->words()->addItem, 'seller.item.create'];
-    }
-
-    /** @return array<int|string, string> */
-    private function categoryOptions(): array
-    {
-        return app(CatalogRepositoryContract::class)->storeSubcategoryOptions($this->store());
     }
 }

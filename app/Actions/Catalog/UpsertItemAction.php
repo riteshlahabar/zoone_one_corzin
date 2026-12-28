@@ -13,6 +13,7 @@ use App\Models\Item;
 use App\Models\Seller;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\SellingUnitRepositoryContract;
+use App\Support\ItemFiling;
 use App\Support\SellerItemKinds;
 use InvalidArgumentException;
 
@@ -56,8 +57,9 @@ final class UpsertItemAction
 
         $attributes = $data->toAttributes();
 
-        $this->assertSubcategoryOfStore((int) $attributes['category_id'], $seller);
+        $this->assertFiledInStore((int) $attributes['category_id'], $seller);
         $this->assertKindSoldByStore($data, $seller, $item);
+        $this->assertVariationsHaveSubcategory($attributes, $seller, $item);
 
         $this->assertSameBusinessType((int) $attributes['category_id'], $item);
         $this->assertFieldsOfType($attributes, $seller->businessType() ?? BusinessType::Product, $item);
@@ -82,21 +84,35 @@ final class UpsertItemAction
     }
 
     /**
-     * Every product or service is filed under an admin subcategory of the
-     * store's own marketplace category (rules 10–12). Checked here, not only
-     * on the form, so no screen or import can file one anywhere else.
+     * Every product or service is filed under a subcategory of the store's own
+     * marketplace categories, or directly in its main category (ItemFiling).
+     * Checked here, not only on the form, so no screen or import can file one
+     * anywhere else.
      */
-    private function assertSubcategoryOfStore(int $categoryId, Seller $seller): void
+    private function assertFiledInStore(int $categoryId, Seller $seller): void
     {
-        $category = Category::query()->find($categoryId);
-
-        // Point 98: the main category or one of the store's further categories.
-        if ($category === null
-            || $category->parent_id === null
-            || ! in_array((int) $category->parent_id, $seller->marketplaceCategoryIds(), true)) {
+        if (! ItemFiling::allows($seller, $categoryId)) {
             throw new InvalidArgumentException(
-                'Choose a subcategory of this store\'s own marketplace category.'
+                'Choose a subcategory of this store\'s own marketplace category, or none to list it under the main category.'
             );
+        }
+    }
+
+    /**
+     * Variations are built on their subcategory's options, so a product that
+     * is variable, or already has variations, keeps one. A service's packages
+     * are not variations.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function assertVariationsHaveSubcategory(array $attributes, Seller $seller, ?Item $item): void
+    {
+        if (($attributes['kind'] ?? $item?->kind) === ItemKind::Service || ItemFiling::hasSubcategory((int) $attributes['category_id'])) {
+            return;
+        }
+
+        if (($attributes['product_type'] ?? $item?->product_type) === ProductType::Variable || $item?->variants()->exists()) {
+            throw new InvalidArgumentException(ItemFiling::variationsNeedSubcategory($seller->businessType() === BusinessType::Food));
         }
     }
 

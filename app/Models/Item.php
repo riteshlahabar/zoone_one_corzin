@@ -24,7 +24,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\DB;
 
 /**
  * A catalog row belonging to one store. Status and the admin stock block are
@@ -114,38 +113,6 @@ class Item extends Model
         return $this->belongsTo(Seller::class);
     }
 
-    /**
-     * Filed under a subcategory of its store's marketplace category. An item
-     * still on a top-level category (from before 13-12-2026) cannot be
-     * published until its seller picks one.
-     */
-    public function isFiledUnderSubcategory(): bool
-    {
-        // Read from the loaded relations only when they carry the column; a
-        // list may have loaded them with a narrower select.
-        $category = $this->relationLoaded('category') && $this->category !== null
-            && array_key_exists('parent_id', $this->category->getAttributes())
-                ? $this->category
-                : Category::query()->select(['id', 'parent_id'])->find($this->category_id);
-
-        if ($category?->parent_id === null) {
-            return false;
-        }
-
-        $storeCategoryId = $this->relationLoaded('seller') && $this->seller !== null
-            && array_key_exists('category_id', $this->seller->getAttributes())
-                ? $this->seller->category_id
-                : Seller::query()->whereKey($this->seller_id)->value('category_id');
-
-        if ((int) $category->parent_id === (int) $storeCategoryId) {
-            return true;
-        }
-
-        // Point 98: or one of the store's further marketplace categories.
-        return DB::table('seller_categories')
-            ->where('seller_id', $this->seller_id)->where('category_id', $category->parent_id)->exists();
-    }
-
     /** Values of the subcategory's dynamic attributes (and a variation's combination). */
     public function attributeValues(): HasMany
     {
@@ -219,7 +186,7 @@ class Item extends Model
         return $category?->businessType();
     }
 
-    /** The admin subcategory this item is filed under (its parent is the store's category). */
+    /** The admin subcategory this item is filed under, or its store's main category when it has none (ItemFiling). */
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);

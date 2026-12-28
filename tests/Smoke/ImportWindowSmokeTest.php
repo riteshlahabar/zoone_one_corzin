@@ -94,7 +94,7 @@ final class ImportWindowSmokeTest extends TestCase
         // The same row imports once what it lacked is there.
         $tandoor = str_replace('Starters', 'Tandoor', $good);
         $screen->set('importFile', $this->file($tandoor))->call('import');
-        $this->assertRowRefused($screen, '"Tandoor" is not a subcategory of your category. Ask ZooneOne to add it.');
+        $this->assertRowRefused($screen, '"Tandoor" is not a subcategory of your category. Leave the cell empty, or ask ZooneOne to add it.');
         $this->ownCategory($this->marketplaceCategory, name: 'Tandoor');
         $screen->set('importFile', $this->file($tandoor))->call('import')->assertSet('importFailure', null)->assertSet('showImport', false);
         Item::query()->sole()->delete();

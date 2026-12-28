@@ -81,8 +81,8 @@ trait SavesOwnProduct
         $this->persistPhotos($saved);
 
         session()->flash('success', match (true) {
-            $saved->status !== ItemStatus::PendingReview => '"'.$saved->name.'" saved as a draft. '
-                .($saved->isVariable() ? 'Open it, add a variation in its Variations card, then save again to send it for approval.' : 'Choose its subcategory to send it for approval.'),
+            $saved->status !== ItemStatus::PendingReview => '"'.$saved->name.'" saved as a draft.'
+                .($saved->isVariable() ? ' Open it, add a variation in its Variations card, then save again to send it for approval.' : ''),
             $before === ItemStatus::PendingReview => '"'.$saved->name.'" saved. It is still waiting for ZooneOne to approve it.',
             default => 'Sent to ZooneOne for approval. Customers see "'.$saved->name.'" once it is approved.',
         });
@@ -103,6 +103,8 @@ trait SavesOwnProduct
             ...($this->foodForm()
                 ? ['sku' => '', ...($this->variableForm() ? [] : ['stock_qty' => ''])]
                 : ['prep_minutes' => '']),
+            // No subcategory chosen: the store's main category.
+            'category_id' => $this->chosenCategoryId(),
             // Always the signed-in store. The form carries no field for this.
             'seller_id' => $sellerId,
             // This screen only ever writes products; UpsertItemAction refuses
@@ -139,7 +141,7 @@ trait SavesOwnProduct
     {
         $shown = $item === null ? null : $this->asProposed($item);
 
-        if ($shown === null || ! $shown->isVariable() || (int) $shown->category_id === (int) ($this->form['category_id'] ?? 0)) {
+        if ($shown === null || ! $shown->isVariable() || (int) $shown->category_id === $this->chosenCategoryId()) {
             return null;
         }
 

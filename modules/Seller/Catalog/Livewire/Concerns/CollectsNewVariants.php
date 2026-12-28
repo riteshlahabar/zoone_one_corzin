@@ -67,9 +67,16 @@ trait CollectsNewVariants
             : app(SaveItemAttributeValuesAction::class)->variationDefinitions($subcategoryId);
     }
 
-    /** After a subcategory change: drops chosen options the new one does not have, keeping prices and stock. */
+    /**
+     * After a subcategory change: drops chosen options the new one does not
+     * have, keeping prices and stock. With none chosen the rows wait as they are.
+     */
     private function keepApplicableVariationOptions(): void
     {
+        if ($this->noSubcategoryChosen()) {
+            return;
+        }
+
         $applicable = array_flip($this->variationAttributes()->pluck('id')->all());
 
         foreach ($this->newVariants as $index => $row) {
@@ -80,7 +87,8 @@ trait CollectsNewVariants
     /** @return array<string, mixed> */
     private function newVariantRules(): array
     {
-        if ($this->isEditing() || ! $this->variableForm()) {
+        // Without a subcategory no row can be filled in: the Subcategory field says so.
+        if ($this->isEditing() || ! $this->variableForm() || $this->noSubcategoryChosen()) {
             return [];
         }
 

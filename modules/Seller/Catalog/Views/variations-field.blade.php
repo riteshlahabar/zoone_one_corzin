@@ -4,17 +4,23 @@
 {{-- A food portion has no stock count or SKU (decisions #51, #58). --}}
 @php($food = $this->foodForm())
 
+{{-- Their options belong to the subcategory, which is optional otherwise. --}}
+@if ($this->noSubcategoryChosen())
+    <div id="field-variations" class="alert alert-light-warning mb-0" role="status">
+        <i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>{{ $this->subcategoryNeededFor() }}
+    </div>
+@endif
 @if ($this->isEditing())
     @php($count = $this->existingVariantCount())
-    <div class="d-flex flex-wrap align-items-center gap-3">
+    <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
         <span class="badge badge-light-primary f-14">{{ $count }} {{ Str::plural('variation', $count) }}</span>
         <a href="#item-variants" class="btn btn-outline-primary btn-sm">
             <i class="fa-solid fa-layer-group me-1"></i> {{ $count ? 'Manage variations' : 'Add a variation' }}
         </a>
         <span class="f-light f-12">Variations are edited in the Variations card at the bottom of this page.</span>
     </div>
-@elseif (($form['category_id'] ?? '') === '')
-    <div class="alert alert-light-secondary mb-0">Choose the subcategory first: its variation options are listed here.</div>
+@elseif ($this->noSubcategoryChosen())
+    {{-- Said above; the rows typed so far come back with the subcategory. --}}
 @elseif ($axes->isEmpty())
     <div id="field-variations" class="alert alert-light-warning mb-0">
         This subcategory has no variation options (such as size or colour) yet. Please contact ZooneOne, or make it a {{ $food ? 'dish with one portion' : 'simple product' }}.

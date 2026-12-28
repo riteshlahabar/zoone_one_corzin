@@ -11,6 +11,7 @@ use App\Livewire\Crud\ResourceForm;
 use App\Models\Item;
 use App\Support\Approval\ProductContents;
 use App\Support\Approval\ProposedProduct;
+use App\Support\ItemFiling;
 use App\Support\SpecificationText;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -129,13 +130,36 @@ final class ItemForm extends ResourceForm
     /** Another subcategory has its own specifications and variation options. */
     public function updatedFormCategoryId(): void
     {
+        $this->resetValidation('form.category_id');
         $this->keepApplicableAttributes();
         $this->keepApplicableVariationOptions();
     }
 
-    /** A Simple product has no variation rows, so a file refused in one must not hold it back. */
+    /** The options of a variation or portion belong to the subcategory; a simple product may go without one. */
+    protected function subcategoryNeededFor(): ?string
+    {
+        $food = $this->foodForm();
+        $rows = $food ? 'portions' : 'variations';
+
+        if ($this->existingVariantCount() > 0) {
+            return "This {$this->words()->product} has {$rows}, and they depend on the subcategory. Please choose its subcategory again, or remove the {$rows} first.";
+        }
+
+        if (! $this->variableForm()) {
+            return null;
+        }
+
+        return $this->subcategoryChoices() !== [] ? ItemFiling::variationsNeedSubcategory($food)
+            : ($food ? 'Portions, such as Half and Full,' : 'Size, colour and other options').' depend on the subcategory, and '
+                .($this->storeCategoryName() ?? 'your store').' has none yet. Please contact ZooneOne to add one, or '
+                .($food ? 'choose one portion.' : 'make it a simple product.');
+    }
+
+    /** The type decides whether a subcategory is needed. A Simple product has no variation rows, so a file refused in one must not hold it back. */
     public function updatedFormProductType(): void
     {
+        $this->resetValidation('form.category_id');
+
         if (! $this->variableForm()) {
             $this->forgetFailedVariantPhotos();
         }

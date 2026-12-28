@@ -8,10 +8,12 @@ use App\Actions\Catalog\DeleteOwnListingAction;
 use App\Actions\Catalog\ToggleStockAction;
 use App\Enums\ItemKind;
 use App\Exceptions\DeleteBlockedException;
+use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
 use App\Models\Item;
 use App\Models\Seller;
+use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\SellerItemKinds;
 use App\Support\SubscriptionGate;
@@ -108,6 +110,27 @@ abstract class OwnCatalogTable extends DataTable
             'pageTitle' => $config->title,
             'breadcrumbs' => [['label' => $this->breadcrumbRoot()], ['label' => $this->breadcrumb()]],
         ]);
+    }
+
+    /** Subcategories of the store's own category only, and the items that have none. */
+    protected function subcategoryFilter(): Filter
+    {
+        $main = $this->store()->category_id;
+
+        return Filter::select('category_id', 'Subcategory', ($main === null ? [] : [(int) $main => 'No subcategory']) + $this->categoryOptions())
+            ->searchable('subcategory');
+    }
+
+    /** @return array<int, string> */
+    protected function categoryOptions(): array
+    {
+        return app(CatalogRepositoryContract::class)->storeSubcategoryOptions($this->store());
+    }
+
+    /** Listed directly under the store's main category: its Subcategory was left empty. */
+    protected function inMainCategory(Item $item): bool
+    {
+        return (int) $item->category_id === (int) $this->store()->category_id;
     }
 
     protected function store(): Seller

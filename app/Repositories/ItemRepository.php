@@ -86,7 +86,8 @@ final class ItemRepository implements ItemRepositoryContract
     public function relatedPubliclyListed(Item $item, int $limit = 4, ?string $servesPincode = null): Collection
     {
         return $this->publiclyListed()
-            ->where('category_id', (int) $item->category_id)
+            // An item without a subcategory sits on the main category: its subcategories' items are related too.
+            ->whereIn('category_id', Category::query()->select('id')->where('id', $item->category_id)->orWhere('parent_id', $item->category_id))
             ->whereKeyNot((int) $item->id)
             ->tap(fn (Builder $q) => $this->servedBy($q, $servesPincode))
             ->orderByDesc('id')

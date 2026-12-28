@@ -170,7 +170,7 @@ final class StoreView extends Component
                 'name' => (string) $c->name,
                 'main' => (int) $c->id === (int) $store->category_id,
                 'subcategories' => array_values($catalog->subcategoryOptions((int) $c->id)),
-                'listings' => Item::query()->where('seller_id', $store->id)->whereHas('category', fn ($q) => $q->where('parent_id', $c->id))->count(),
+                'listings' => Item::query()->where('seller_id', $store->id)->whereHas('category', fn ($q) => $q->where('id', $c->id)->orWhere('parent_id', $c->id))->count(),
             ])->values()->all();
     }
 }

@@ -16,6 +16,7 @@ use App\Support\Approval\ApprovalRules;
 use App\Support\Approval\ProductContents;
 use App\Support\Approval\ProposedChange;
 use App\Support\Approval\ProposedProduct;
+use App\Support\ItemFiling;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -101,7 +102,7 @@ final class SaveApprovedProductAction
         $now = ProposedProduct::of($live, $change);
         $moved = (int) $was->category_id !== (int) $now->category_id;
 
-        if ($was->isVariable() !== $now->isVariable() || ($now->isVariable() && $moved)) {
+        if ($was->isVariable() !== $now->isVariable() || ($now->isVariable() && $moved) || ! ItemFiling::hasSubcategory((int) $now->category_id)) {
             throw new InvalidArgumentException('Remove the variations that wait for approval first: they use the options of its current type and subcategory.');
         }
     }

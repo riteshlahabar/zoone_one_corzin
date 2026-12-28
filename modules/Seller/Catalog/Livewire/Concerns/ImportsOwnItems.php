@@ -14,7 +14,6 @@ use App\Enums\BusinessType;
 use App\Enums\ChangeOutcome;
 use App\Enums\FoodType;
 use App\Enums\ItemKind;
-use App\Livewire\Crud\Concerns\WithRowByRowImport;
 use App\Models\CartLine;
 use App\Repositories\Contracts\ItemVariantRepositoryContract;
 use App\Repositories\Contracts\ProductApprovalRepositoryContract;
@@ -41,11 +40,12 @@ use RuntimeException;
  * file, the good ones are saved (WithRowByRowImport).
  *
  * `subcategory` is the name of an admin subcategory of the store's own
- * marketplace category (ResolvesSubcategoryName; UpsertItemAction re-checks).
+ * marketplace category, or empty (ResolvesSubcategoryName; UpsertItemAction
+ * re-checks). A product with variant rows needs one (ChecksVariantSubcategory).
  */
 trait ImportsOwnItems
 {
-    use FindsOwnItemByName, ItemImportSample, ReadsImportedUnit, ResolvesSubcategoryName, WithRowByRowImport;
+    use ChecksVariantSubcategory, FindsOwnItemByName, ItemImportSample, ReadsImportedUnit, ResolvesSubcategoryName;
 
     /** The expected header, in order. Deliberately without seller_slug. */
     public const IMPORT_COLUMNS = [
@@ -65,8 +65,8 @@ trait ImportsOwnItems
     protected function importRules(): array
     {
         return [
+            'subcategory' => ['nullable', 'string', 'max:120'],
             // A variant row takes its name and subcategory from its product.
-            'subcategory' => ['required_without:variant_of', 'nullable', 'string', 'max:120'],
             'name' => ['required_without:variant_of', 'nullable', 'string', 'max:150'],
             'sku' => ['nullable', 'string', 'max:60'],
             'unit_label' => ['required', 'string', 'max:40'],
@@ -88,7 +88,6 @@ trait ImportsOwnItems
     protected function importMessages(): array
     {
         return [
-            'subcategory.required_without' => 'Every '.$this->words()->product.' row needs a subcategory: the name of a subcategory of your category (a variant row may leave it blank).',
             'name.required_without' => 'Every '.$this->words()->product.' row needs a name (a variant row may leave it blank).',
             'variant_of.max' => '"Variant of" must be the name of one of your products, such as Green Capsicum.',
             'unit_label.required' => 'Give the selling unit, such as "1 kg" or "500 ml".',
@@ -176,6 +175,9 @@ trait ImportsOwnItems
             throw new RuntimeException("\"{$name}\" is a variable product; change its variations on its edit screen.");
         }
 
+        $categoryId = $this->categoryIdForCell((string) ($row['subcategory'] ?? ''), $existing);
+        $this->assertParentHasSubcategory($name, $categoryId, $existing);
+
         $this->importProduct($existing?->id, ItemData::fromArray([
             // Never from the file. This is the line that makes the
             // import safe, so it stays in one place.
@@ -184,7 +186,7 @@ trait ImportsOwnItems
             // added on their own form. A Services store is refused
             // by UpsertItemAction.
             'kind' => ItemKind::Product,
-            'category_id' => $this->subcategoryIdForName((string) $row['subcategory']),
+            'category_id' => $categoryId,
             'name' => $name,
             // The web address: kept for good once made.
             'slug' => $existing?->slug ?? app(ItemSlug::class)->free($name, $sellerId),
@@ -233,6 +235,7 @@ trait ImportsOwnItems
     private function importVariantRow(array $row, int $sellerId): void
     {
         $name = trim((string) $row['variant_of']);
+        $this->assertParentNotRefused($name);
         // Looked up inside this store, so another store's product cannot be named here.
         $product = $this->ownItemNamed($sellerId, $name);
 
@@ -246,6 +249,7 @@ trait ImportsOwnItems
         }
 
         $existing = app(ItemVariantRepositoryContract::class)->findByLabel($product, (string) $row['unit_label']);
+        $this->assertVariantHasSubcategory($product, $existing);
         $stock = trim((string) ($row['stock_qty'] ?? ''));
 
         $saved = app(SaveOwnVariantAction::class)->handle((int) $product->id, $sellerId, VariantData::fromArray([

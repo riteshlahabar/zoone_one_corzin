@@ -13,7 +13,7 @@ use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
-use App\Repositories\Contracts\CatalogRepositoryContract;
+use App\Models\Item;
 use App\Support\SellerItemKinds;
 use Illuminate\Contracts\View\View;
 
@@ -61,7 +61,10 @@ final class ServiceList extends OwnCatalogTable
             ->columns([
                 Column::view('image_path', 'Image', 'crud.item-thumb')->notExportable(),
                 Column::text('name', 'Service')->clamp()->sortable()->searchable(),
-                Column::text('category.name', 'Subcategory')->under('name')->searchable(),
+                Column::text('category.name', 'Subcategory')->under('name')->searchable()->notExportable(),
+                // In the file, an empty cell for a service without a subcategory, as the import reads it.
+                Column::text('id', 'Subcategory')->exportOnly()
+                    ->wordedBy(fn (Item $item): string => $this->inMainCategory($item) ? '' : (string) $item->category?->name),
                 Column::money('price_paise', 'Starting price')->sortable(),
                 Column::money('visit_fee_paise', 'Visit fee')->under('price_paise', 'Visit fee')->sortable(),
                 Column::number('duration_min_minutes', 'Shortest (min)')->sortable(),
@@ -77,7 +80,7 @@ final class ServiceList extends OwnCatalogTable
             ])
             ->filters([
                 Filter::select('status', 'Status', ItemStatus::options()),
-                Filter::select('category_id', 'Subcategory', $this->categoryOptions())->searchable('subcategory'),
+                $this->subcategoryFilter(),
                 Filter::dateRange('created_at', 'Added'),
             ])
             ->rowActions([
@@ -153,11 +156,5 @@ final class ServiceList extends OwnCatalogTable
         }
 
         $this->redirectRoute('seller.service.edit', ['id' => $id], navigate: true);
-    }
-
-    /** @return array<int|string, string> */
-    private function categoryOptions(): array
-    {
-        return app(CatalogRepositoryContract::class)->storeSubcategoryOptions($this->store());
     }
 }

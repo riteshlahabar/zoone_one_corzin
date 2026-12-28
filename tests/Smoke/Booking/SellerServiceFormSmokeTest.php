@@ -93,9 +93,11 @@ final class SellerServiceFormSmokeTest extends TestCase
             ->set('form.service_location', 'nowhere')
             ->call('submit')
             ->assertHasErrors([
-                'form.name' => 'required', 'form.category_id' => 'required',
+                'form.name' => 'required',
                 'form.compare_at_rupees', 'form.duration_max_minutes', 'form.service_location',
             ])
+            // Optional: the service is then listed under the main category.
+            ->assertHasNoErrors('form.category_id')
             ->assertDispatched('crud-focus-invalid', field: 'name')
             // A one-type store is preset: no Product / Service choice.
             ->assertDontSee('What are you adding?');
