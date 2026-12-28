@@ -30,7 +30,7 @@ final class LodgingBookingRepository implements LodgingBookingRepositoryContract
 
     public function findForSeller(int $id, int $sellerId): ?LodgingBooking
     {
-        return $this->sellerQuery($sellerId)->whereKey($id)->first();
+        return $this->sellerQuery($sellerId)->with('roomType')->whereKey($id)->first();
     }
 
     public function findForCustomer(int $id, int $customerId): ?LodgingBooking

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Deletes a room type that never had a booking and has no walk-in now or to
- * come, with its rooms and photos.
+ * come, with its rooms and the photos of both.
  */
 final class DeleteRoomTypeAction
 {
@@ -50,8 +50,9 @@ final class DeleteRoomTypeAction
                 throw DeleteBlockedException::because('room type', $inUse, 'Switch it off instead.');
             }
 
+            $photos = $this->types->photoPaths($type);
             $type->delete();
-            DB::afterCommit(fn () => $this->photos->handle($type->photos ?? [], $sellerId));
+            DB::afterCommit(fn () => $this->photos->handle($photos, $sellerId));
         });
     }
 }

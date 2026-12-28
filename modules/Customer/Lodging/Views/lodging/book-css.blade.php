@@ -1,4 +1,4 @@
-{{-- The lodging booking form: the stay, the free rooms, review and pay. --}}
+{{-- The lodging booking form: the stay, the available room types, review and pay. --}}
 #lodge .hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1.2fr .8fr;align-items:center;gap:24px;min-height:180px;margin-bottom:22px;padding:22px 42px;border-radius:28px;color:var(--white);background:radial-gradient(circle at 84% 20%,rgba(245,130,0,.22),transparent 25%),linear-gradient(115deg,#101943 0%,#292064 58%,#482593 100%);box-shadow:0 22px 55px rgba(33,25,91,.17)}
 #lodge .hero:after{content:"";position:absolute;width:340px;height:340px;border:1px solid #ffffff20;border-radius:50%;right:24%;top:-180px;box-shadow:0 0 0 38px #ffffff08,0 0 0 78px #ffffff06}
 #lodge .hero h1{margin:10px 0;color:var(--white);font-size:clamp(26px,3.6vw,44px);line-height:1.1;letter-spacing:-1.4px}
@@ -20,6 +20,7 @@
 #lodge .answer:not(.changed)>.again,#lodge .answer.changed>.found-rooms{display:none}
 #lodge .found{margin:26px 0 14px;font-size:17px;color:var(--navy);scroll-margin-top:140px}
 #lodge .found small{display:block;margin-top:3px;font-size:13px;font-weight:500;color:var(--muted)}
+#lodge .pickhint{margin:0 0 12px}
 #lodge .rooms{display:grid;gap:14px;margin:0;padding:0;list-style:none}
 #lodge .room{display:grid;grid-template-columns:230px minmax(0,1fr) 210px;gap:18px;align-items:center;padding:14px;border:1px solid #eae8f1;border-radius:18px;background:var(--white);transition:.2s}
 #lodge .room:hover{border-color:#d5c7f2;box-shadow:0 10px 26px #17194b0c}
@@ -30,11 +31,10 @@
 #lodge .cost b{display:block;font-size:15px;color:var(--navy)}
 #lodge .cost b small{font-weight:500;color:var(--muted);font-size:13px}
 #lodge .cost>span{display:block;margin-top:8px;font-size:13px;color:var(--muted)}
-#lodge .cost strong{display:block;margin:2px 0 10px;font-size:26px;letter-spacing:-.8px;color:var(--navy)}
+#lodge .cost strong{display:block;margin:2px 0 0;font-size:26px;letter-spacing:-.8px;color:var(--navy)}
 #lodge .phead{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 #lodge .change{padding:8px 0 8px 12px;margin:-8px 0;border:0;background:none;color:var(--purple);font-weight:800;font-size:14px}
-#lodge .chosen{display:flex;align-items:center;gap:14px;margin-bottom:8px}
-#lodge .chosen img{width:112px;height:78px;object-fit:cover;border-radius:12px;flex:none;background:var(--bg)}
+#lodge .chosen{margin:0 0 12px}
 #lodge .chosen b{display:block;font-size:16px;color:var(--navy);overflow-wrap:anywhere}
 #lodge .chosen small{font-size:13px;color:var(--muted)}
 #lodge .pay{margin:0;padding:14px;border:1px solid var(--purple);border-radius:12px;background:#f2effa;font-size:14px;color:var(--navy)}
@@ -43,8 +43,7 @@
     #lodge .room{grid-template-columns:200px minmax(0,1fr)}
     #lodge .cost{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:center;text-align:left}
     #lodge .cost>span{margin:0;grid-column:1}
-    #lodge .cost strong{margin:0;grid-column:1}
-    #lodge .cost .btn{grid-column:2;grid-row:1/4}
+    #lodge .cost strong{margin:0;grid-column:2;grid-row:1/3}
 }
 @media(max-width:700px){
     #lodge .hero{grid-template-columns:1fr;padding:24px 22px;min-height:0;border-radius:21px}

@@ -19,6 +19,9 @@ interface LodgingRoomTypeRepositoryContract
 
     public function findByName(string $name, int $sellerId): ?LodgingRoomType;
 
+    /** @return list<string> the stored photos of the type and of each of its rooms; none for one not saved yet */
+    public function photoPaths(LodgingRoomType $type): array;
+
     /** @return Collection<int, LodgingRoomType> oldest first, switched-off ones too */
     public function allForSeller(int $sellerId): Collection;
 

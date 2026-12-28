@@ -44,7 +44,7 @@ final class SaveRoomTypeAction
         private readonly LodgingRoomTypeRepositoryContract $types,
         private readonly LodgingBookingRepositoryContract $bookings,
         private readonly SyncRoomsAction $rooms,
-        private readonly StoreItemPhotosAction $photos,
+        private readonly StoreLodgingPhotosAction $photos,
         private readonly DeleteUnusedItemPhotosAction $cleanup,
     ) {}
 
@@ -52,20 +52,22 @@ final class SaveRoomTypeAction
      * @param  ?int  $roomTypeId  null adds one
      *
      * @throws LodgingRefusedException on `room_type` (not this lodge's), `name`, `price`, `guests`, `photos`, `rooms` (none, too many,
-     *                                 or one with a guest was left out) or `rooms.{index}` (that room's name is blank, too long or taken)
+     *                                 or one with a guest was left out) or `rooms.{index}` (that room's name is blank, too long or taken,
+     *                                 or it has too many photos)
      * @throws PictureRefusedException a photo that cannot be used; its $upload is the file
      */
     public function handle(int $sellerId, RoomTypeData $data, ?int $roomTypeId = null): LodgingRoomType
     {
         $this->assertFilledIn($data);
-        $current = $this->find($sellerId, $roomTypeId)->photos ?? [];
+        $type = $this->find($sellerId, $roomTypeId);
+        $before = $this->types->photoPaths($type);
         // Before the lock: reducing photos is slow, and bookings would wait for it.
-        $photos = $data->photos === null ? $current : $this->photos->handle($sellerId, null, $data->photos, $current);
+        $data = $this->photos->handle($type, $data);
 
         try {
-            return DB::transaction(fn (): LodgingRoomType => $this->save($sellerId, $data, $roomTypeId, $photos));
+            return DB::transaction(fn (): LodgingRoomType => $this->save($sellerId, $data, $roomTypeId));
         } catch (Throwable $e) {
-            Storage::disk('public')->delete(SmallCopy::with(array_diff($photos, $current)));
+            Storage::disk('public')->delete(SmallCopy::with(array_diff($data->photoPaths(), $before)));
 
             // Names the database holds to be the same, such as with and without an accent.
             throw $e instanceof UniqueConstraintViolationException
@@ -74,8 +76,8 @@ final class SaveRoomTypeAction
         }
     }
 
-    /** @param  list<string>  $photos */
-    private function save(int $sellerId, RoomTypeData $data, ?int $roomTypeId, array $photos): LodgingRoomType
+    /** @param  RoomTypeData  $data  its photos stored */
+    private function save(int $sellerId, RoomTypeData $data, ?int $roomTypeId): LodgingRoomType
     {
         $this->lockStore($sellerId);
         $type = $this->find($sellerId, $roomTypeId);
@@ -92,14 +94,15 @@ final class SaveRoomTypeAction
             throw new LodgingRefusedException("These rooms are booked for {$party} guests in one room. Keep at least {$party} until then.", 'guests');
         }
 
-        $removed = array_diff($type->photos ?? [], $photos);
+        $before = $this->types->photoPaths($type);
         $type->fill([
             'name' => $name,
             'price_per_night_paise' => $data->pricePerNightPaise,
             'max_guests' => $data->maxGuests,
-            'photos' => $photos,
+            'photos' => $data->photos ?? $type->photos ?? [],
         ])->save();
         $this->rooms->handle($type, $data->rooms);
+        $removed = array_diff($before, $this->types->photoPaths($type));
         DB::afterCommit(fn () => $this->cleanup->handle($removed, $sellerId));
 
         return $type;
@@ -130,6 +133,12 @@ final class SaveRoomTypeAction
 
         if ($field !== null) {
             throw new LodgingRefusedException($refusal, $field);
+        }
+
+        foreach ($data->rooms as $i => $room) {
+            if (count($room->photos ?? []) > self::MAX_PHOTOS) {
+                throw new LodgingRefusedException('A room can have at most '.self::MAX_PHOTOS.' photos.', "rooms.{$i}");
+            }
         }
     }
 }

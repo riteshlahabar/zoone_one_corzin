@@ -14,7 +14,7 @@
     <ul class="roomtypes">
         @foreach ($roomTypes as $type)
             <li wire:key="room-type-{{ $type->id }}">
-                @include('customer::lodging.photos', ['type' => $type])
+                @include('customer::lodging.photos', ['photos' => $type->photos ?? [], 'title' => $type->name])
                 <h4>{{ $type->name }}</h4>
                 <p>Up to {{ $type->max_guests }} {{ Str::plural('guest', $type->max_guests) }} per room</p>
                 <b>{{ $type->pricePerNight()->format() }} <small>per night</small></b>

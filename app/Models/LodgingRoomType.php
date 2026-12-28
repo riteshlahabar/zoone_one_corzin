@@ -42,6 +42,17 @@ class LodgingRoomType extends Model
         return $this->hasMany(LodgingRoom::class);
     }
 
+    /**
+     * The photos to show for one of its rooms, cover first: the room's own, or
+     * the type's while it has none or once the room has been removed.
+     *
+     * @return list<string>
+     */
+    public function photosFor(?LodgingRoom $room): array
+    {
+        return $room?->photos ?: ($this->photos ?? []);
+    }
+
     public function pricePerNight(): Money
     {
         return Money::fromPaise((int) $this->price_per_night_paise);

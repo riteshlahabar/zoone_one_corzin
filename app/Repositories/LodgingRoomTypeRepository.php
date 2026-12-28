@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Models\LodgingRoom;
 use App\Models\LodgingRoomType;
 use App\Models\LodgingSetting;
 use App\Repositories\Contracts\LodgingRoomTypeRepositoryContract;
@@ -25,6 +26,14 @@ final class LodgingRoomTypeRepository implements LodgingRoomTypeRepositoryContra
     public function findByName(string $name, int $sellerId): ?LodgingRoomType
     {
         return LodgingRoomType::query()->where('seller_id', $sellerId)->where('name', $name)->first();
+    }
+
+    public function photoPaths(LodgingRoomType $type): array
+    {
+        return ! $type->exists ? [] : [
+            ...($type->photos ?? []),
+            ...$type->rooms()->whereNotNull('photos')->get(['id', 'photos'])->flatMap(fn (LodgingRoom $room): array => $room->photos ?? []),
+        ];
     }
 
     public function allForSeller(int $sellerId): Collection

@@ -22,4 +22,12 @@ final readonly class RoomTypeData
         public array $rooms,
         public ?array $photos = null,
     ) {}
+
+    /** @return list<string> every stored path it names, of the type and of its rooms */
+    public function photoPaths(): array
+    {
+        $photos = array_merge($this->photos ?? [], ...array_map(fn (RoomData $room): array => $room->photos ?? [], $this->rooms));
+
+        return array_values(array_filter($photos, is_string(...)));
+    }
 }

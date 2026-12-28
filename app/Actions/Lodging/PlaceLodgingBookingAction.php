@@ -8,16 +8,15 @@ use App\Actions\Lodging\Concerns\LocksTheLodge;
 use App\Actions\Lodging\Data\PlaceLodgingBookingData;
 use App\Enums\LodgingBookingStatus;
 use App\Exceptions\LodgingRefusedException;
-use App\Lodging\FreeRoomFinder;
 use App\Lodging\FreeRoomType;
 use App\Lodging\LodgingCommission;
 use App\Lodging\LodgingDoor;
+use App\Lodging\RoomPicker;
 use App\Lodging\Stay;
 use App\Models\LodgingBooking;
 use App\Models\LodgingRoom;
 use App\Payment\OnlinePayments;
 use App\Repositories\Contracts\LodgingBookingRepositoryContract;
-use App\Repositories\Contracts\LodgingRoomRepositoryContract;
 use App\Repositories\Contracts\LodgingSettingRepositoryContract;
 use App\Support\BookingReference;
 use App\Support\Money;
@@ -25,10 +24,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Books rooms of the type the customer chose, held while the booking waits for
- * its payment and then for the lodge to accept it. The lodge's first free rooms
- * by name are given. All the rooms asked for or none: fewer free is refused
- * under the store lock, before any payment. Every amount is read here.
+ * Books the rooms the customer picked, held while the booking waits for its
+ * payment and then for the lodge to accept it. Exactly those rooms or none: one
+ * taken meanwhile is refused under the store lock, before any payment, and no
+ * other is given in its place. Every amount is read here.
  */
 final class PlaceLodgingBookingAction
 {
@@ -36,8 +35,7 @@ final class PlaceLodgingBookingAction
 
     public function __construct(
         private readonly LodgingDoor $door,
-        private readonly FreeRoomFinder $finder,
-        private readonly LodgingRoomRepositoryContract $rooms,
+        private readonly RoomPicker $picker,
         private readonly LodgingSettingRepositoryContract $settings,
         private readonly LodgingBookingRepositoryContract $bookings,
         private readonly LodgingCommission $commission,
@@ -47,8 +45,7 @@ final class PlaceLodgingBookingAction
     /**
      * @return LodgingBooking always PendingPayment: open its payment next, by its reference
      *
-     * @throws LodgingRefusedException on `check_in`, `check_out`, `guests`, `rooms` (none, or fewer left than asked: says how many),
-     *                                 `room_type` (gone, switched off or full) or `payment` (online payment is off)
+     * @throws LodgingRefusedException on `check_out`, `payment` (online payment is off), or as RoomPicker::pick()
      */
     public function handle(PlaceLodgingBookingData $data): LodgingBooking
     {
@@ -58,13 +55,8 @@ final class PlaceLodgingBookingAction
         return DB::transaction(function () use ($data, $store, $stay): LodgingBooking {
             $this->lockStore($data->sellerId);
             $terms = $this->settings->forSeller($data->sellerId) ?? throw $this->notTaking();
-            $found = $this->finder->ofType($data->sellerId, $data->roomTypeId, $stay, $data->guests, $data->rooms);
-            $free = $this->rooms->freeForStay($data->sellerId, $stay)->where('lodging_room_type_id', $data->roomTypeId)->values();
-
-            if ($found === null) {
-                throw $this->notFree($free->count());
-            }
-
+            $picked = $this->picker->pick($data->sellerId, $data->roomTypeId, $stay, $data->guests, $data->rooms, $data->roomIds);
+            $found = $picked->found;
             $this->assertPayable($found->total());
             $booking = $this->newBooking($data, $found);
             $booking->forceFill([
@@ -75,7 +67,7 @@ final class PlaceLodgingBookingAction
                 'cancel_window_hours' => $terms->cancelWindowHours,
                 'status' => LodgingBookingStatus::PendingPayment->value,
             ])->save();
-            $this->give($booking, $free->take($data->rooms));
+            $this->give($booking, $picked->rooms);
 
             return $booking;
         });
@@ -108,13 +100,6 @@ final class PlaceLodgingBookingAction
     private function notTaking(): LodgingRefusedException
     {
         return new LodgingRefusedException('This lodge is not taking bookings right now.', 'room_type');
-    }
-
-    private function notFree(int $left): LodgingRefusedException
-    {
-        return $left === 0
-            ? new LodgingRefusedException('This room is not free for these dates any more. Nothing was paid. Please choose another room or other dates.', 'room_type')
-            : new LodgingRefusedException('Only '.$left.' '.str('room')->plural($left).' of this type '.($left === 1 ? 'is' : 'are').' left for these dates. Nothing was paid. Please choose fewer rooms or other dates.', 'rooms');
     }
 
     private function assertPayable(Money $total): void

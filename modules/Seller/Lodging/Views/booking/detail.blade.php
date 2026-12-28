@@ -1,4 +1,4 @@
-{{-- One lodging booking for the lodge. Expects: $booking (rooms.room, payments), $bill (LodgingBill),
+{{-- One lodging booking for the lodge. Expects: $booking (rooms.room, roomType, payments), $bill (LodgingBill),
      $statusLabel, $canAccept, $canReject, $roomViewDate (Y-m-d or null) --}}
 @php
     use App\Support\IstDate;
@@ -27,6 +27,7 @@
                                     <th scope="row" class="f-light">{{ Str::plural('Room', $booking->rooms->count()) }}</th>
                                     <td class="text-break" data-lodging-rooms>
                                         {{ $booking->room_titles }}<div class="f-light f-12">{{ $booking->room_type_name }}</div>
+                                        @include('seller-lodging::booking.room-photos')
                                         @if ($roomViewDate !== null)
                                             <a href="{{ route('seller.lodging.view', ['date' => $roomViewDate]) }}" wire:navigate>See it in Room view</a>
                                         @endif

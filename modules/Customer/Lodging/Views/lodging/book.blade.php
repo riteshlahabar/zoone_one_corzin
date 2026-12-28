@@ -1,4 +1,4 @@
-{{-- `/stores/{id}/rooms`. Expects: $store, $settings, $free (null while something typed has to be corrected), $chosen (null while choosing), $signedIn --}}
+{{-- `/stores/{id}/rooms`. Expects: $store, $settings, $free (null while something typed has to be corrected), $picks (ids of the rooms picked), $chosen (null while choosing), $signedIn --}}
 <main id="lodge" class="wrap">
     <div class="breadcrumb">
         <a href="{{ route('customer.home') }}" wire:navigate>Home</a> &nbsp;&rsaquo;&nbsp;
@@ -16,5 +16,5 @@
 </main>
 
 @push('styles')
-    <style>@include('customer::lodging.css')@include('customer::lodging.book-css')@include('customer::lodging.photos-css')</style>
+    <style>@include('customer::lodging.css')@include('customer::lodging.book-css')@include('customer::lodging.photos-css')@include('customer::lodging.picks-css')</style>
 @endpush
