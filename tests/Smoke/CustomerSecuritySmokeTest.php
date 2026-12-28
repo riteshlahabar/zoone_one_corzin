@@ -139,4 +139,17 @@ final class CustomerSecuritySmokeTest extends TestCase
             ->assertSee('mailto:care@zooneone.test', false)
             ->assertSee('tel:+919876543210', false);
     }
+
+    public function test_help_links_to_the_ticket_page_and_the_ticket_page_links_back(): void
+    {
+        $this->actingAs($this->customer)
+            ->get(route('customer.account.help'))
+            ->assertOk()
+            ->assertSee('href="'.route('customer.account.support').'">Raise a ticket</a>', false);
+
+        $this->actingAs($this->customer)
+            ->get(route('customer.account.support'))
+            ->assertOk()
+            ->assertSee('href="'.route('customer.account.help').'"', false);
+    }
 }
