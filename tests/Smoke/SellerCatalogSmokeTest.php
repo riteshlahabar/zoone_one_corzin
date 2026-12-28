@@ -109,12 +109,13 @@ final class SellerCatalogSmokeTest extends TestCase
             ->set('form.stock_qty', '10')
             ->call('submit')
             ->assertHasErrors([
-                'form.category_id' => 'required',
                 'form.name' => 'required',
                 'form.unit_quantity' => 'required',
                 'form.selling_unit_id' => 'required',
                 'form.price_rupees' => 'required',
             ])
+            // Optional: only variations need a subcategory.
+            ->assertHasNoErrors('form.category_id')
             // The first invalid field in on-screen order, not the first reported.
             ->assertDispatched('crud-focus-invalid', field: 'name');
     }

@@ -33,8 +33,10 @@ trait ExportsOwnItems
     private function fileValue(string $column, Item $item): string
     {
         return match ($column) {
-            // The store's own wording: it names the category too when two may share a subcategory name.
-            'subcategory' => ($this->fileSubcategories ??= $this->categoryOptions())[(int) $item->category_id] ?? (string) $item->category?->name,
+            // Empty for an item listed directly under the store's main category. Else the
+            // store's own wording: it names the category too when two may share a subcategory name.
+            'subcategory' => $this->inMainCategory($item) ? ''
+                : ($this->fileSubcategories ??= $this->categoryOptions())[(int) $item->category_id] ?? (string) $item->category?->name,
             'price_rupees' => Money::fromPaise((int) $item->price_paise)->toDecimal(),
             'purchase_rupees' => $item->purchase_price_paise === null ? '' : Money::fromPaise((int) $item->purchase_price_paise)->toDecimal(),
             'is_in_stock' => $item->is_in_stock ? 'Yes' : 'No',

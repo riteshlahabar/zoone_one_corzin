@@ -7,8 +7,10 @@ namespace App\Actions\Catalog;
 use App\Actions\Catalog\Concerns\ChangesItemStatus;
 use App\Enums\ItemStatus;
 use App\Models\Item;
+use App\Models\Seller;
 use App\Models\User;
 use App\Support\IstDate;
+use App\Support\ItemFiling;
 
 /**
  * What a seller's save does to the item's status.
@@ -46,7 +48,7 @@ final class PublishOwnItemAction
         return in_array($item->status, self::UNPUBLISHED, true)
             // A variation follows its product; it is never sent on its own.
             && (! $item->needsApproval() || $item->parent_item_id === null)
-            && $item->isFiledUnderSubcategory()
+            && ItemFiling::allows(Seller::query()->findOrFail($item->seller_id), (int) $item->category_id)
             && $this->hasSomethingToSell($item);
     }
 

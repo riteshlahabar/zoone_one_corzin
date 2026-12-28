@@ -9,6 +9,7 @@ use App\Enums\BusinessType;
 use App\Enums\ItemKind;
 use App\Models\Item;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Support\ItemFiling;
 use App\Support\ItemSlug;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -99,6 +100,11 @@ final class SaveItemVariantAction
 
         if ($variant !== null && (int) $variant->parent_item_id !== (int) $product->id) {
             throw new InvalidArgumentException('That variant belongs to another product.');
+        }
+
+        // Every size, colour, portion or pack belongs to a product with a subcategory.
+        if ($variant === null && ! ItemFiling::hasSubcategory((int) $product->category_id)) {
+            throw new InvalidArgumentException(ItemFiling::variationsNeedSubcategory($product->businessType() === BusinessType::Food), self::FIELD_OPTIONS);
         }
 
         $label = $product->isVariable() ? $this->combinationLabel($product, $data, $variant) : $data->label;

@@ -169,7 +169,7 @@ final class ServiceForm extends ResourceForm
             'seller_id' => (int) $store->id,
             // UpsertItemAction refuses a service for a store that sells none.
             'kind' => ItemKind::Service,
-            'category_id' => $this->form['category_id'],
+            'category_id' => $this->chosenCategoryId(),
             'name' => $this->form['name'],
             'description' => $this->form['description'],
             'short_description' => $this->form['short_description'] ?? '',

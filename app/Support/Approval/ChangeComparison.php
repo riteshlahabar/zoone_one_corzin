@@ -148,7 +148,7 @@ final class ChangeComparison
         }
 
         return match ($column) {
-            'category_id' => (string) Category::query()->whereKey((int) $value)->value('name'),
+            'category_id' => $this->filedIn((int) $value),
             'gst_rate_id' => (string) GstRate::query()->whereKey((int) $value)->value('name'),
             'product_type' => ProductType::tryFrom((string) $value)?->label() ?? '',
             'food_type' => FoodType::tryFrom((string) $value)?->label() ?? '',
@@ -156,6 +156,16 @@ final class ChangeComparison
             'is_in_stock' => $value ? 'Yes' : 'No',
             default => (string) $value,
         };
+    }
+
+    /** The subcategory, or that there is none and which category the product is listed under. */
+    private function filedIn(int $categoryId): string
+    {
+        $category = Category::query()->find($categoryId, ['id', 'name', 'parent_id']);
+
+        return $category !== null && $category->parent_id === null
+            ? "No subcategory (listed under {$category->name})"
+            : (string) $category?->name;
     }
 
     private function attributeText(CatalogAttribute $attribute, mixed $value): string

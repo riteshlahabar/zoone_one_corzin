@@ -55,14 +55,15 @@ trait ShowsWhatYouReceive
 
     /**
      * The item as the form has it. The subcategory counts only if it is one
-     * this store sells in, as saving would require; else the store's own.
+     * this store sells in, as saving would require; without one the item is
+     * charged as it is listed, by the store's main category.
      */
     private function receiveItemAsTyped(?int $gstRateId): Item
     {
         $category = (int) ($this->form['category_id'] ?? 0);
 
         return new Item([
-            'category_id' => array_key_exists($category, $this->subcategoryChoices()) ? $category : null,
+            'category_id' => array_key_exists($category, $this->subcategoryChoices()) ? $category : $this->store()->category_id,
             'gst_rate_id' => $gstRateId,
         ]);
     }

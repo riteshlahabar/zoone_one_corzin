@@ -13,9 +13,11 @@ use App\Enums\SellerEvent;
 use App\Exceptions\ApprovalBlockedException;
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\Seller;
 use App\Models\User;
 use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 use App\Support\Approval\ReviewVersion;
+use App\Support\ItemFiling;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -48,7 +50,7 @@ final class ApproveProductAction
                 $isChange = $product->isApprovedProduct();
 
                 $product = $isChange ? $this->apply->handle($product) : $this->publish($product, $by);
-                $this->assertSubcategoryLive($product);
+                $this->assertCategoryLive($product);
                 $product->forceFill(['approval_requested_at' => null])->save();
 
                 $this->history->handle((int) $product->seller_id, SellerEvent::ProductApproved, $by, null, [
@@ -78,11 +80,11 @@ final class ApproveProductAction
         return $product->refresh();
     }
 
-    private function assertSubcategoryLive(Item $product): void
+    private function assertCategoryLive(Item $product): void
     {
-        if (! $product->isFiledUnderSubcategory()
+        if (! ItemFiling::allows(Seller::query()->findOrFail($product->seller_id), (int) $product->category_id)
             || ! Category::query()->liveBranch()->whereKey($product->category_id)->exists()) {
-            throw new InvalidArgumentException('Its subcategory is switched off or does not belong to this store any more.');
+            throw new InvalidArgumentException('Its category or subcategory is switched off or does not belong to this store any more.');
         }
     }
 }

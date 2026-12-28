@@ -57,7 +57,7 @@
     @if ($stale !== [])
         <div class="col-12" data-crud-field="removeStaleAttributes">
             <div class="alert alert-light-warning mb-0">
-                These saved details do not apply to the chosen subcategory or product type:
+                {{ $this->noSubcategoryChosen() ? 'These saved details belong to the subcategory you took off:' : 'These saved details do not apply to the chosen subcategory or product type:' }}
                 <b>{{ implode(', ', $stale) }}</b>.
                 <div class="form-check mt-2">
                     <input class="form-check-input" type="checkbox" id="removeStaleAttributes" wire:model="removeStaleAttributes">

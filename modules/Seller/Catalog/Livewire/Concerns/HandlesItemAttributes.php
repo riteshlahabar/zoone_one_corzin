@@ -69,9 +69,16 @@ trait HandlesItemAttributes
 
     private function keepApplicableAttributes(): void
     {
+        $this->removeStaleAttributes = false;
+
+        // Without a subcategory none is shown or saved. What was typed stays,
+        // for a seller who picks the same subcategory again.
+        if ($this->noSubcategoryChosen()) {
+            return;
+        }
+
         $definitions = $this->attributeDefinitions();
         $this->attrs = array_intersect_key($this->attrs, array_flip($definitions->pluck('id')->all()));
-        $this->removeStaleAttributes = false;
         $this->prepareMultiSelects($definitions);
     }
 

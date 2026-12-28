@@ -36,7 +36,7 @@ final class SellerImportErrorFileSmokeTest extends TestCase
 
     private const PRICE = 'Price (₹): The price must be a number, such as 249 or 249.50.';
 
-    private const SPICES = '"Spices" is not a subcategory of your category. Ask ZooneOne to add it.';
+    private const SPICES = '"Spices" is not a subcategory of your category. Leave the cell empty, or ask ZooneOne to add it.';
 
     protected function setUp(): void
     {
