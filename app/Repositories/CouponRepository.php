@@ -40,6 +40,11 @@ final class CouponRepository implements CouponRepositoryContract
             ->first();
     }
 
+    public function existsForSeller(int $sellerId): bool
+    {
+        return $this->queryForSeller($sellerId)->exists();
+    }
+
     public function liveForSeller(int $sellerId, DateTimeInterface $now, ?CouponAppliesTo $use = null): Collection
     {
         return $this->live(Coupon::query()->where('seller_id', $sellerId), $now)

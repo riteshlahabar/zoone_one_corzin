@@ -21,6 +21,7 @@ use Modules\Seller\Http\Middleware\EnsureSellerArea;
 use Modules\Seller\Http\Middleware\EnsureSellerRole;
 use Modules\Seller\Http\Middleware\ShareSellerMenu;
 use Modules\Seller\Http\Middleware\TouchSellerActivity;
+use Modules\Seller\Marketing\Livewire\AddOfferPopup;
 use Modules\Seller\Shell\Livewire\LiveCounts;
 use Modules\Seller\Store\Livewire\StoreHolidays;
 use Modules\Seller\Store\Livewire\StoreShutter;
@@ -62,6 +63,7 @@ final class SellerServiceProvider extends ServiceProvider
         Livewire::component('seller.booking.service-packages', ServicePackages::class);
         Livewire::component('seller.shell.live-counts', LiveCounts::class);
         Livewire::component('seller.subscription.publish-popup', PublishStorePopup::class);
+        Livewire::component('seller.marketing.add-offer-popup', AddOfferPopup::class);
         Livewire::component('seller.account.bank-details', BankDetailsForm::class);
         Livewire::component('seller.account.own-details', OwnDetailsForm::class);
         Livewire::component('seller.auth.mobile-code-sign-in', MobileCodeSignIn::class);

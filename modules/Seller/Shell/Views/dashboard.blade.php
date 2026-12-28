@@ -116,4 +116,8 @@
     @if ($publishFor !== null)
         @livewire('seller.subscription.publish-popup', ['storeId' => (int) $publishFor])
     @endif
+
+    @if ($offerFor !== null)
+        @livewire('seller.marketing.add-offer-popup', ['storeId' => $offerFor])
+    @endif
 </div>
