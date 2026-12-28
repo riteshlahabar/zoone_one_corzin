@@ -9,7 +9,7 @@
     <div>
         <h3>{{ $type->name }}</h3>
         <p>Up to {{ $type->max_guests }} {{ Str::plural('guest', $type->max_guests) }} per room</p>
-        <span class="left">{{ $room->free }} {{ Str::plural('room', $room->free) }} left</span>
+        <span class="left">{{ $room->free }} {{ Str::plural('room', $room->free) }} available</span>
     </div>
     <div class="cost">
         <b>{{ $type->pricePerNight()->format() }} <small>per night</small></b>
