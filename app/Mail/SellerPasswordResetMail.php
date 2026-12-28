@@ -23,7 +23,7 @@ final class SellerPasswordResetMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Reset your '.BusinessName::current().' vendor password',
+            subject: 'Reset your '.BusinessName::current().' seller password',
         );
     }
 

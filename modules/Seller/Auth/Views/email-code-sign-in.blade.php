@@ -1,10 +1,10 @@
-{{-- The "Email" side of the vendor login (EmailCodeSignIn): the address, then
+{{-- The "Email" side of the seller login (EmailCodeSignIn): the address, then
      the mailed code. The notice reads the same whether or not the address has
      an account. --}}
 <div>
     @if ($step === 'code')
         <form class="form active" wire:key="sign-in-email-code" wire:submit="verify" novalidate>
-            <div class="notice show" role="status" style="overflow-wrap:anywhere">If <b>{{ $sentTo }}</b> belongs to an active vendor account, a six-digit sign-in code is on its way.</div>
+            <div class="notice show" role="status" style="overflow-wrap:anywhere">If <b>{{ $sentTo }}</b> belongs to an active seller account, a six-digit sign-in code is on its way.</div>
 
             <x-otp-boxes model="otp" id="otp" label="Six-digit code" autofocus>It expires {{ \App\Actions\Auth\RequestEmailOtpAction::VALID_MINUTES }} minutes after it was sent and works once. Check your spam folder if it has not arrived.</x-otp-boxes>
 

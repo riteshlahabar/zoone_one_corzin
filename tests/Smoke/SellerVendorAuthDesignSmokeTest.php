@@ -10,7 +10,7 @@ use Tests\Smoke\Concerns\OpensAStore;
 use Tests\TestCase;
 
 /**
- * The client's vendor login & registration design: both screens share the
+ * The client's seller login & registration design: both screens share the
  * partner shell, and registration verifies a code before it writes anything.
  * Signing in is in SellerMobileSignInSmokeTest and SellerEmailSignInSmokeTest.
  */
@@ -32,6 +32,8 @@ final class SellerVendorAuthDesignSmokeTest extends TestCase
                 ->assertSee('assets/seller-auth/partner.css', false)
                 ->assertSee('ZOONE ONE PARTNER NETWORK')
                 ->assertSee($heading)
+                ->assertSee('Seller Login')
+                ->assertDontSeeText('vendor')->assertDontSeeText('Vendor')
                 ->assertSee('href="'.route('seller.login').'"', false)
                 ->assertSee('href="'.route('seller.register').'"', false)
                 ->assertSee('href="'.route('customer.login').'"', false);
@@ -41,6 +43,7 @@ final class SellerVendorAuthDesignSmokeTest extends TestCase
     public function test_the_first_submit_opens_the_code_box_and_writes_nothing(): void
     {
         $this->fillTheForm(['otpSent' => false, 'otp' => ''])
+            ->assertSee('Create Seller Account')
             ->call('submit')
             ->assertHasNoErrors()
             ->assertSet('otpSent', true)
@@ -76,6 +79,7 @@ final class SellerVendorAuthDesignSmokeTest extends TestCase
 
         $this->fillTheForm(['phone' => '9876500000', 'email' => 'other@example.com'])
             ->call('submit')
-            ->assertHasErrors(['phone' => 'unique']);
+            ->assertHasErrors(['phone' => 'unique'])
+            ->assertSee('A seller account already uses this mobile number. Sign in instead.');
     }
 }

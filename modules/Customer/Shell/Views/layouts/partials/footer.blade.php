@@ -63,7 +63,7 @@
                     <a href="{{ route('seller.register') }}">Become a Seller</a>
                 @endif
                 @if (Route::has('seller.login'))
-                    <a href="{{ route('seller.login') }}">Vendor Login</a>
+                    <a href="{{ route('seller.login') }}">Seller Login</a>
                 @endif
             </div>
 

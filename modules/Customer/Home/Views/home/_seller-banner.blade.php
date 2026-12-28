@@ -39,7 +39,7 @@
                 <a class="btn" href="{{ route('seller.register') }}">Become a Seller <span>&rarr;</span></a>
             @else
                 <button type="button" class="btn"
-                    onclick="notify('Vendor registration is not connected yet.')">Become a Seller
+                    onclick="notify('Seller registration is not connected yet.')">Become a Seller
                     <span>&rarr;</span></button>
             @endif
         </div>
