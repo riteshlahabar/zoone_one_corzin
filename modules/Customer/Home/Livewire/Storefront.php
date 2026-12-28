@@ -67,13 +67,12 @@ final class Storefront extends Component
 
     /**
      * The nearby map: the admin's places and approved stores of the All tab of
-     * `/places`, by the same rule: around the customer (their GPS position, else
-     * the pincode's centre), else the nearest further away, or all of them
-     * without a location. Display only — no listing filters on it, and the GPS
-     * position is not among what it returns. The rows beside it are the
-     * categories `/places` has a tab for.
+     * `/places`, by the same rule: only those around the customer (their GPS
+     * position, else the pincode's centre), or all of them without a location.
+     * Display only — no listing filters on it, and the GPS position is not among
+     * what it returns. The rows beside it are the categories `/places` has a tab for.
      *
-     * @return array{categories: iterable<Category>, pins: list<array<string, mixed>>, centre: ?array{lat: float, lng: float}, label: ?string, around: ?string, note: ?string}
+     * @return array{categories: iterable<Category>, pins: list<array<string, mixed>>, centre: ?array{lat: float, lng: float}, label: ?string, around: ?string, note: ?NearbyNote}
      */
     private function nearbyMap(): array
     {
@@ -96,7 +95,7 @@ final class Storefront extends Component
             'centre' => PlacePins::centre($location->point()),
             'label' => $location->label(),
             'around' => $gps === null ? $location->label() : 'your current location',
-            'note' => $found === null ? null : NearbyNote::for($found, $location->pincode(), NearbyListing::DEFAULT_KM, fromGps: $gps !== null),
+            'note' => $found === null ? null : NearbyNote::whenEmpty($found, $location->pincode(), NearbyListing::DEFAULT_KM, $gps !== null),
         ];
     }
 }

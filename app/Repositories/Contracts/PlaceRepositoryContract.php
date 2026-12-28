@@ -31,14 +31,6 @@ interface PlaceRepositoryContract
     public function around(AroundPincode $around, array $filters = []): Collection;
 
     /**
-     * As around(), however far away they are.
-     *
-     * @param  array{search?: string, open_now?: bool, category_id?: ?int}  $filters
-     * @return Collection<int, Place>
-     */
-    public function nearest(AroundPincode $around, array $filters = []): Collection;
-
-    /**
      * id, name and is_store (0) of every place customers may see, unordered,
      * for a union with the stores' names().
      *

@@ -10,13 +10,13 @@ use App\Models\Place;
 use App\Places\NearbyEntry;
 use App\Places\NearbyListing;
 use App\Places\NearbyPage;
-use App\Places\NearbyReach;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\CustomerLocation;
 use App\Support\MapPoint;
 use App\Support\NearbyPlace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Customer\Place\Livewire\NearbyPlaces;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
@@ -136,11 +136,11 @@ final class NearbyRadiusSmokeTest extends TestCase
         app(CustomerLocation::class)->set(self::HERE);
         Livewire::test(NearbyPlaces::class)->assertSeeInOrder(['Near Clinic', '1.9 km away', 'A Lost Here', 'Distance not known'])->assertDontSee('A Lost Elsewhere');
 
-        // Alone it is no answer to "within 2 km", so the nearest measured ones come too.
+        // Alone it is still the whole list: nothing further away comes with it.
         $near->update(['lat' => 18.70, 'lng' => 73.8567]);
-        $this->assertSame(NearbyReach::Further, $this->look(2)->reach);
-        $this->assertSame(['A Lost Here', 'Near Clinic', 'Smoke Kitchen', 'A Lost Elsewhere'], $this->names($this->look(2)));
-        $this->assertSame(['A Lost Here', 'Smoke Kitchen', 'A Lost Elsewhere'], $this->names($this->stores(2)));
+        $this->assertSame(['A Lost Here'], $this->names($this->look(2)));
+        $this->assertSame(['A Lost Here'], $this->names($this->stores(2)));
+        Livewire::test(NearbyPlaces::class)->assertSee('1 place found.')->assertSee('Distance not known')->assertDontSee('Nothing within')->assertDontSee('Near Clinic');
     }
 
     public function test_a_store_pinned_at_the_middle_of_its_pincode_only_says_about(): void
@@ -151,22 +151,24 @@ final class NearbyRadiusSmokeTest extends TestCase
         $this->assertSame('About 3 km', $this->stores(5, $this->gpsAt(3, 0))->rows->first()->distanceLabel());
     }
 
-    public function test_nothing_inside_shows_the_nearest_and_says_from_where(): void
+    public function test_nothing_inside_shows_nothing_and_says_from_where(): void
     {
+        $nothing = fn (Testable $page, string $from): Testable => $page->assertSeeText("within 5 km of {$from}. Try a bigger distance.")
+            ->assertDontSee('Far Clinic')->assertDontSee('Smoke Kitchen')->assertSee('data-pins="[]"', false);
         $this->placeAt('Far Clinic', $this->pointAt(...self::CENTRE, km: 5.1), $this->clinics);
         $customer = app(CustomerLocation::class);
 
         $customer->set(self::HERE);
-        Livewire::test(NearbyPlaces::class)
-            ->assertSee('Distances are from the centre of pincode 411001.')->assertSee('Nothing within 5 km of pincode 411001. Showing the nearest further away.')
+        $nothing(Livewire::test(NearbyPlaces::class), 'pincode 411001')
+            ->assertSee('Distances are from the centre of pincode 411001.')->assertSee('Nothing within 5 km')
             ->set('withinKm', 10)->assertDontSee('Nothing within')->assertSee('5.1 km away')->assertDontSee('Smoke Kitchen');
 
         $customer->set(self::HERE, $this->gpsAt(4, 180));
         foreach (['all', 'clinics'] as $tab) {
-            Livewire::withQueryParams(['type' => $tab, 'km' => 5])->test(NearbyPlaces::class)
-                ->assertSee('Distances are from your current location.')->assertSee('Nothing within 5 km of your current location.')->assertSee('9.1 km away');
+            $nothing(Livewire::withQueryParams(['type' => $tab, 'km' => 5])->test(NearbyPlaces::class), 'your location')
+                ->assertSee('Distances are from your current location.')
+                ->set('withinKm', 10)->assertSee('9.1 km away');
         }
-        $this->get(route('customer.home'))->assertOk()->assertSee('Nothing within 5 km of your current location.');
     }
 
     public function test_changing_the_distance_goes_back_to_page_one(): void

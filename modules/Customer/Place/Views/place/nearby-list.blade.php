@@ -1,13 +1,13 @@
 {{--
     The All and category tabs of /places: places the admin added and approved
-    stores, near the customer or, without a location, all by name.
+    stores, only those near the customer or, without a location, all by name.
 
-    Expects: $category (?Category), $found (NearbyPage of NearbyEntry), $filtered,
+    Expects: $category (?Category), $found (NearbyPage of NearbyEntry), $unmet,
     $pins, $centre, $measured, $fromGps, $radii, $km, $locationLabel
 --}}
 @php
     $what = $category?->name ?? 'Places';
-    $near = $found->reach === \App\Places\NearbyReach::Near;
+    $near = $found->reach !== \App\Places\NearbyReach::Everywhere;
 @endphp
 <section class="public-results" id="place-results" x-data="{ view: 'list' }">
     <div class="main-layout">
@@ -18,9 +18,9 @@
                 <div>
                     <strong>{{ $category === null ? ($near ? 'Places around you' : 'All places') : $what.($near ? ' nearby' : '') }}</strong>
                     <small>{{ match ($found->reach) {
-                        \App\Places\NearbyReach::Near => $measured ? 'Nearest first' : 'In pincode '.$locationLabel,
-                        \App\Places\NearbyReach::Further => 'Nearest first',
-                        default => 'By name',
+                        \App\Places\NearbyReach::Near => 'Nearest first',
+                        \App\Places\NearbyReach::Unmeasured => 'In pincode '.$locationLabel,
+                        \App\Places\NearbyReach::Everywhere => 'By name',
                     } }}</small>
                 </div>
                 <div class="view-toggle" role="group" aria-label="View">
@@ -39,7 +39,7 @@
                 <button type="button" class="clear" wire:click="clearFilters">Clear filters</button>
             </div>
 
-            @include('customer::place.results-summary', ['noun' => 'place', 'nothing' => \App\Support\FieldLabel::midSentence($what)])
+            @include('customer::place.results-summary', ['noun' => 'place', 'listed' => $category === null ? null : \App\Support\FieldLabel::midSentence($what)])
 
             <div class="place-list">
                 @foreach ($found->rows as $entry)

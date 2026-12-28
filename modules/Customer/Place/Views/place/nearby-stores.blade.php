@@ -3,7 +3,7 @@
     NearbyPlaceRepository. The map shows this page's stores; each card's
     Directions opens Google Maps.
 
-    Expects: $found (NearbyPage of NearbyPlace), $filtered, $pins, $centre, $measured,
+    Expects: $found (NearbyPage of NearbyPlace), $unmet, $pins, $centre, $measured,
     $fromGps, $verticals, $radii, $km, $sortOptions, $locationLabel
 --}}
 <div class="categories">
@@ -30,7 +30,7 @@
                 <input type="checkbox" wire:model.live="openNow"> Open now
             </label>
             {{-- A list by name has no distance to sort. --}}
-            @if (in_array($found->reach, [\App\Places\NearbyReach::Near, \App\Places\NearbyReach::Further], true))
+            @if ($found->reach !== \App\Places\NearbyReach::Everywhere)
                 <div class="field" data-field="sort">
                     <label class="sr-only" for="placeSort">Sort places</label>
                     <select id="placeSort" wire:model.live="sort">
@@ -46,7 +46,7 @@
             <button type="button" class="clear" wire:click="clearFilters">Clear filters</button>
         </div>
 
-        @include('customer::place.results-summary', ['noun' => 'store', 'nothing' => 'stores'])
+        @include('customer::place.results-summary', ['noun' => 'store', 'listed' => 'stores'])
 
         <div class="places">
             @foreach ($found->rows as $place)

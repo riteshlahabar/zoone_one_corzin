@@ -45,7 +45,7 @@
             <span>&#8982; Exploring around <b>pincode {{ $locationLabel }}</b>@if ($measured). Distances are from {{ $fromGps ? 'your current location' : 'the centre of pincode '.$locationLabel }}.@endif</span>
             @if ($roughBy !== null)
                 <small>Your location is accurate only to about {{ $roughBy }}.</small>
-            @elseif (! $measured && $found->reach === \App\Places\NearbyReach::Near)
+            @elseif ($found->reach === \App\Places\NearbyReach::Unmeasured)
                 <small>We can't measure distance from this pincode yet, so only places in it are listed.</small>
             @endif
         @else
