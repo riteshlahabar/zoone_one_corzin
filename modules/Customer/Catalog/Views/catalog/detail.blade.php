@@ -111,7 +111,7 @@
                     <livewire:customer.engagement.wishlist-button :item-id="$item->id" :key="'wishlist-'.$item->id" />
 
                     <div class="delivery-box">
-                        <b>&#8982; Check delivery availability</b>
+                        <b>&#8982; Check {{ $seller->delivery_type->allowsDelivery() ? 'delivery' : 'pickup' }} availability</b>
                         <div class="pin-row">
                             <div class="field" data-field="pincode">
                                 <label for="pincode">PIN code<span class="req">*</span></label>

@@ -155,7 +155,7 @@ final class ItemDetail extends Component
             'quantity.integer' => 'Quantity must be a whole number.',
             'quantity.min' => 'Quantity cannot be lower than 1.',
             'quantity.max' => 'You can order at most '.CartLine::MAX_QUANTITY.' of one item.',
-            'pincode.required' => 'Please enter the 6-digit PIN code you want delivery to.',
+            'pincode.required' => $this->pincodeRequiredMessage(),
             'pincode.regex' => Pincode::CUSTOMER_MESSAGE,
         ];
     }

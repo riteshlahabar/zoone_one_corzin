@@ -7,11 +7,13 @@ namespace App\Support;
 use App\Enums\CoverageLevel;
 use App\Models\Seller;
 use App\Models\SellerCoverage;
+use App\Repositories\Contracts\PincodeRepositoryContract;
 use App\Repositories\Contracts\SellerCoverageRepositoryContract;
 
 /**
  * One line saying where a store sells — "All India", "Maharashtra, Pune and
- * 2 more", "Pincode 411001". For a single-store screen: one query.
+ * 2 more", "Pincode 411001"; its own city for a pickup-only store. For a
+ * single-store screen: one query.
  */
 final class CoverageSummary
 {
@@ -19,10 +21,15 @@ final class CoverageSummary
 
     public function __construct(
         private readonly SellerCoverageRepositoryContract $coverages,
+        private readonly PincodeRepositoryContract $pincodes,
     ) {}
 
     public function for(Seller $seller): string
     {
+        if ($seller->isPickupOnly()) {
+            return $this->pincodes->centroid((string) $seller->pincode)?->city ?? 'Pincode '.$seller->pincode;
+        }
+
         if ($seller->covers_all_india) {
             return 'All India';
         }

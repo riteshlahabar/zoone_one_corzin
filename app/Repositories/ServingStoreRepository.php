@@ -15,7 +15,8 @@ use Illuminate\Database\Eloquent\Builder;
  * Which stores sell to a pincode. One class, one question.
  *
  * Sales coverage decides it — all India, chosen states, chosen cities, chosen
- * pincodes, and always the shop's own pincode. The old radius rule
+ * pincodes, and always the shop's own pincode. A pickup-only store has no
+ * areas: the pincodes of its own city see it. The old radius rule
  * (zone_radius_km around lat/lng) no longer decides availability; distance is
  * still shown, never used to hide a store. See docs/map/seller-coverage.md.
  */

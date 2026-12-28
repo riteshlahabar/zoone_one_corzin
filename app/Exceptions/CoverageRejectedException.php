@@ -6,12 +6,17 @@ namespace App\Exceptions;
 
 use RuntimeException;
 
-/** A coverage pick that is not a real state, or not in the pincode master. Names the field it is about. */
+/** Coverage that cannot be saved: a pick that is not real, or a store that has no areas. Names the field it is about. */
 final class CoverageRejectedException extends RuntimeException
 {
     public function __construct(public readonly string $field, string $message)
     {
         parent::__construct($message);
+    }
+
+    public static function pickupOnly(): self
+    {
+        return new self('states', 'A pickup-only shop needs no delivery areas. Turn on Home delivery in My store → Profile to choose them.');
     }
 
     public static function unknownState(string $state): self

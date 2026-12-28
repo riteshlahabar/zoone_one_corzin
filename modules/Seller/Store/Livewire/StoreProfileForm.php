@@ -89,7 +89,7 @@ final class StoreProfileForm extends StoreSettingsForm
             ->section('Shop location', [$this->locationField()], 'Customers use this pin to find your shop and get directions.', 'fa-solid fa-map-location-dot');
 
         if ($this->takesOrders()) {
-            $config->section('How does the customer get the order?', $this->fulfilmentFields(), 'Keep at least one on.', 'fa-solid fa-truck-fast');
+            $config->section('How does the customer get the order?', $this->fulfilmentFields(), 'Keep at least one on. With pickup only, customers in your city see your shop and Delivery Areas is not needed.', 'fa-solid fa-truck-fast');
         }
 
         if ($this->takesOrders()) {

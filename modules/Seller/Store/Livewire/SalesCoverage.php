@@ -29,7 +29,8 @@ use Modules\Seller\Store\Livewire\Concerns\DescribesAreaDropdowns;
  * "Delivery Areas" ("Service Areas" for a service store, "Booking Areas" for a lodging store): where the signed-in
  * store sells. All India, or State → City → Pincode dropdowns with ticks
  * (CascadesAreaPicks), plus single pincodes new to the list (AddsNewPincodes).
- * The shop's own pincode is always on.
+ * The shop's own pincode is always on. A pickup-only store has no areas, so
+ * it is sent to its profile, where home delivery is turned on.
  *
  * Nothing posted names a store: the store is CurrentStore, re-read on every
  * call, so one seller cannot read or write another's areas (no IDOR).
@@ -47,6 +48,13 @@ final class SalesCoverage extends Component
     public function mount(): void
     {
         $store = $this->store();
+
+        if ($store->isPickupOnly()) {
+            $this->leaveToProfile();
+
+            return;
+        }
+
         $this->allIndia = (bool) $store->covers_all_india;
         $rows = app(SellerCoverageRepositoryContract::class)->forSeller((int) $store->id);
 
@@ -57,6 +65,11 @@ final class SalesCoverage extends Component
 
     public function save(): mixed
     {
+        // Turned to pickup only in another tab since this page was opened.
+        if ($this->store()->isPickupOnly()) {
+            return $this->leaveToProfile();
+        }
+
         if (! $this->allIndia) {
             $this->validateAndFocus();
         }
@@ -97,6 +110,13 @@ final class SalesCoverage extends Component
             'pageTitle' => $words->areas,
             'breadcrumbs' => [['label' => 'My store'], ['label' => $words->areas]],
         ]);
+    }
+
+    private function leaveToProfile(): mixed
+    {
+        session()->flash('info', CoverageRejectedException::pickupOnly()->getMessage());
+
+        return $this->redirectRoute('seller.store.profile', navigate: false);
     }
 
     private function validateAndFocus(): void
