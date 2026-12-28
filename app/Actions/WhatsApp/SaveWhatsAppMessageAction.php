@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\WhatsApp;
 
 use App\Repositories\Contracts\WhatsAppMessageSettingRepositoryContract;
+use App\WhatsApp\Messages\MessageFields;
 use App\WhatsApp\Messages\MessageText;
 use App\WhatsApp\Messages\MessageType;
 use Illuminate\Support\Facades\Log;
@@ -23,7 +24,7 @@ final class SaveWhatsAppMessageAction
     {
         $body = $body === null ? null : trim(str_replace("\r\n", "\n", $body));
 
-        if ($body !== null && MessageText::unknownPlaceholders($body, $type->placeholders()) !== []) {
+        if ($body !== null && MessageText::unknownPlaceholders($body, MessageFields::accepted($type)) !== []) {
             throw new InvalidArgumentException('The text uses a placeholder this message cannot fill.');
         }
 

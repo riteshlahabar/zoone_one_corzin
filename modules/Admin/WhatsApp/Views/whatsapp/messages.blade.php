@@ -14,7 +14,7 @@
 
         @foreach (['customer' => 'To customers', 'seller' => 'To sellers'] as $audience => $heading)
             <h6 class="mt-2 mb-2">{{ $heading }}</h6>
-            <div class="table-responsive mb-3">
+            <div class="table-responsive wa-scroll mb-3">
                 <table class="table table-bordered align-middle mb-0 wa-table">
                     <thead class="table-light">
                         <tr>
@@ -35,29 +35,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if ($editing === $type->value)
-                                        <div data-crud-field="body">
-                                            <label class="form-label" for="waBody">
-                                                Text <span class="text-danger">*</span>
-                                            </label>
-                                            <textarea id="waBody" rows="4" maxlength="{{ \App\WhatsApp\Messages\MessageType::MAX_LENGTH }}"
-                                                class="form-control @error('body') is-invalid @enderror"
-                                                wire:model="body"></textarea>
-                                            @error('body')
-                                                <div class="invalid-feedback d-block">{{ $message }}</div>
-                                            @enderror
-                                            <div class="f-light f-12 mt-1">
-                                                Can use: {{ '{' . implode('} {', $type->placeholders()) . '}' }}
-                                            </div>
-                                            <div class="d-flex flex-wrap gap-2 mt-2">
-                                                <button type="button" class="btn btn-primary btn-sm" wire:click="save">Save</button>
-                                                <button type="button" class="btn btn-light btn-sm" wire:click="useDefault">Use default text</button>
-                                                <button type="button" class="btn btn-light btn-sm" wire:click="cancel">Cancel</button>
-                                            </div>
-                                        </div>
-                                    @else
-                                        <div class="wa-text f-14 {{ $row['enabled'] ? '' : 'text-muted' }}">{{ $row['text'] }}</div>
-                                    @endif
+                                    <div class="wa-text f-14 {{ $row['enabled'] ? '' : 'text-muted' }}">{{ $row['text'] }}</div>
                                 </td>
                                 <td>
                                     <div class="form-check form-switch m-0">
@@ -75,6 +53,11 @@
                                     </button>
                                 </td>
                             </tr>
+                            @if ($editing === $type->value)
+                                <tr wire:key="wa-edit-{{ $type->value }}">
+                                    <td colspan="4">@include('admin::whatsapp.message-editor')</td>
+                                </tr>
+                            @endif
                         @endforeach
                     </tbody>
                 </table>

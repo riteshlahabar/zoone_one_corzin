@@ -16,7 +16,9 @@ use App\Actions\Payment\CancelUnpaidAction;
 use App\Enums\ServiceLocation;
 use App\Models\Booking;
 use App\Models\WhatsAppMessage;
+use App\Repositories\Contracts\WhatsAppMessageSettingRepositoryContract;
 use App\Support\IstDate;
+use App\WhatsApp\Messages\MessageType;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Smoke\Booking\Concerns\BuildsAServiceProvider;
@@ -104,6 +106,25 @@ final class WhatsAppBookingMessagesSmokeTest extends TestCase
         $this->assertSame(0, Booking::query()->where('status', 'pending_payment')->count());
         $this->assertSame([], $this->queuedTypes());
         CarbonImmutable::setTestNow();
+    }
+
+    /** Texts an admin saved before the fields got clear names. */
+    public function test_a_text_saved_with_the_old_names_sends_the_same(): void
+    {
+        $settings = app(WhatsAppMessageSettingRepositoryContract::class);
+        $settings->save(MessageType::BookingReceived, true, 'Hi {name}, {shop}: {booking_no}, {service}, {date} {time}, {amount}.');
+        $settings->save(MessageType::SellerNewBooking, true, 'Dear {name}, {service} at {shop} on {date}.');
+        $settings->save(MessageType::SellerBookingCancelled, true, '{name}, {shop}: {booking_no} stopped by {by}, {reason}.');
+
+        $booking = $this->place('09:00');
+        $day = IstDate::date($booking->starts_at);
+        app(CancelBookingAction::class)->handle($booking, 'Changed my mind');
+
+        $this->assertSame([
+            "Hi Asha Customer, Smoke Kitchen: {$booking->reference}, Deep Home Cleaning — Basic, {$day} 09:00 AM, \u{20B9}1,548.00.",
+            "Dear Smoke Kitchen, Deep Home Cleaning — Basic at Smoke Kitchen on {$day}.",
+            "Smoke Kitchen, Smoke Kitchen: {$booking->reference} stopped by the customer, Changed my mind.",
+        ], WhatsAppMessage::query()->orderBy('id')->pluck('body')->all());
     }
 
     private function place(string $time): Booking

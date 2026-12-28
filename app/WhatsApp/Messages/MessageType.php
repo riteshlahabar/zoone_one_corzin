@@ -8,8 +8,9 @@ namespace App\WhatsApp\Messages;
  * Every WhatsApp message the platform sends about an order, a booking or a
  * table booking. Each is switchable and its text editable on the admin page;
  * the table holds only what the admin changed, so a new case here works with
- * no migration. A new message needs a case with a label, an audience,
- * placeholders and a default text, and a hook that calls QueueWhatsAppMessage.
+ * no migration. A new message needs a case with a label, an audience, a
+ * subject and a default text, and a hook that calls QueueWhatsAppMessage.
+ * MessageFields says what each text can fill in.
  */
 enum MessageType: string
 {
@@ -43,6 +44,13 @@ enum MessageType: string
     case SellerTableBookingCancelled = 'seller_table_booking_cancelled';
 
     public const MAX_LENGTH = 700;
+
+    /** The three things a message can be about: subject(). */
+    public const ORDER = 'order';
+
+    public const BOOKING = 'booking';
+
+    public const TABLE = 'table';
 
     public function label(): string
     {
@@ -84,60 +92,47 @@ enum MessageType: string
         return str_starts_with($this->value, 'seller_') ? 'seller' : 'customer';
     }
 
-    /** @return list<string> placeholders this text may use, without braces */
-    public function placeholders(): array
+    /** ORDER, BOOKING (a service) or TABLE: what the message is about. */
+    public function subject(): string
     {
-        $order = ['name', 'shop', 'order_no', 'amount', 'link'];
-        $booking = ['name', 'shop', 'booking_no', 'service', 'date', 'time', 'amount', 'link'];
-        $table = ['name', 'shop', 'booking_no', 'date', 'time', 'guests', 'link'];
-
-        return match ($this) {
-            self::OrderRejected, self::OrderCancelled => [...$order, 'reason'],
-            self::SellerOrderCancelled => [...$order, 'by', 'reason'],
-            self::BookingDeclined, self::BookingRescheduleDeclined, self::BookingCancelled,
-            self::SellerRescheduleRequest => [...$booking, 'reason'],
-            self::SellerBookingCancelled => [...$booking, 'by', 'reason'],
-            self::TableBookingRejected => [...$table, 'reason'],
-            self::TableBookingCancelled, self::SellerTableBookingCancelled => [...$table, 'by', 'reason'],
-            self::TableBookingReceived, self::TableBookingConfirmed, self::TableBookingTimeChanged,
-            self::SellerNewTableBooking, self::SellerTableBookingTimeChanged => $table,
-            self::OrderPlaced, self::OrderAccepted, self::OrderReadyForPickup, self::OrderOutForDelivery,
-            self::OrderDelivered, self::OrderRefunded, self::SellerNewOrder => $order,
-            default => $booking,
+        return match (true) {
+            str_contains($this->value, 'table_booking') => self::TABLE,
+            str_contains($this->value, 'order') => self::ORDER,
+            default => self::BOOKING,
         };
     }
 
     public function defaultText(): string
     {
         return match ($this) {
-            self::OrderPlaced => 'Hi {name}, your order {order_no} at {shop} is placed. Total {amount}. Track it here: {link}',
-            self::OrderAccepted => 'Hi {name}, {shop} accepted your order {order_no}. Track it here: {link}',
-            self::OrderRejected => 'Hi {name}, sorry, {shop} could not take your order {order_no}. Reason: {reason}. Details: {link}',
-            self::OrderReadyForPickup => 'Hi {name}, your order {order_no} is ready for pickup at {shop}. Details: {link}',
-            self::OrderOutForDelivery => 'Hi {name}, your order {order_no} from {shop} is out for delivery. Track it here: {link}',
-            self::OrderDelivered => 'Hi {name}, your order {order_no} from {shop} is delivered. Please rate it here: {link}',
-            self::OrderCancelled => 'Hi {name}, your order {order_no} at {shop} was cancelled. Reason: {reason}. Details: {link}',
-            self::OrderRefunded => 'Hi {name}, the refund for your order {order_no} at {shop} is done. Details: {link}',
-            self::BookingReceived => 'Hi {name}, your booking {booking_no} for {service} at {shop} on {date} at {time} is received. The provider will confirm soon. Details: {link}',
-            self::BookingConfirmed => 'Hi {name}, {shop} confirmed your booking {booking_no} for {service} on {date} at {time}. Details: {link}',
-            self::BookingDeclined => 'Hi {name}, sorry, {shop} could not take your booking {booking_no}. Reason: {reason}. Details: {link}',
-            self::BookingChangeProposed => 'Hi {name}, {shop} proposed {date} at {time}, {amount} for your booking {booking_no}. Please accept or decline here: {link}',
-            self::BookingRescheduleApproved => 'Hi {name}, {shop} moved your booking {booking_no} to {date} at {time}. Details: {link}',
-            self::BookingRescheduleDeclined => 'Hi {name}, {shop} could not move your booking {booking_no}. It stays on {date} at {time}. Reason: {reason}. Details: {link}',
-            self::BookingCancelled => 'Hi {name}, your booking {booking_no} at {shop} was cancelled. Reason: {reason}. Details: {link}',
-            self::TableBookingReceived => 'Hi {name}, your table booking {booking_no} at {shop} for {guests} on {date}, {time} is received. The table is held for you; the restaurant will accept it soon. Details: {link}',
-            self::TableBookingConfirmed => 'Hi {name}, {shop} accepted your table booking {booking_no} for {guests} on {date}, {time}. Please arrive on time. Details: {link}',
-            self::TableBookingRejected => 'Hi {name}, sorry, {shop} could not take your table booking {booking_no} for {date}, {time}. Reason: {reason}. Details: {link}',
-            self::TableBookingTimeChanged => 'Hi {name}, your table booking {booking_no} at {shop} is moved to {date}, {time} for {guests}. The restaurant will accept it again soon. Details: {link}',
-            self::TableBookingCancelled => 'Hi {name}, your table booking {booking_no} at {shop} on {date}, {time} was cancelled by {by}. Reason: {reason}. Details: {link}',
-            self::SellerNewOrder => 'New order {order_no} at {shop}. Total {amount}. Open it here: {link}',
-            self::SellerOrderCancelled => 'Order {order_no} at {shop} was cancelled by {by}. Reason: {reason}. Details: {link}',
-            self::SellerNewBooking => 'New booking {booking_no} at {shop}: {service} on {date} at {time}. Open it here: {link}',
-            self::SellerRescheduleRequest => 'The customer asks to move booking {booking_no} to {date} at {time}. Reason: {reason}. Answer here: {link}',
-            self::SellerBookingCancelled => 'Booking {booking_no} at {shop} on {date} at {time} was cancelled by {by}. Reason: {reason}. Details: {link}',
-            self::SellerNewTableBooking => 'New table booking {booking_no} at {shop}: {guests} on {date}, {time}. Please accept or reject it here: {link}',
-            self::SellerTableBookingTimeChanged => 'The customer moved table booking {booking_no} to {date}, {time} for {guests}. Please accept or reject it again here: {link}',
-            self::SellerTableBookingCancelled => 'Table booking {booking_no} at {shop} on {date}, {time} was cancelled by {by}. Reason: {reason}. Details: {link}',
+            self::OrderPlaced => 'Hi {customer_name}, your order {order_no} at {shop_name} is placed. Total {amount}. Track it here: {link}',
+            self::OrderAccepted => 'Hi {customer_name}, {shop_name} accepted your order {order_no}. Track it here: {link}',
+            self::OrderRejected => 'Hi {customer_name}, sorry, {shop_name} could not take your order {order_no}. Reason: {reason}. Details: {link}',
+            self::OrderReadyForPickup => 'Hi {customer_name}, your order {order_no} is ready for pickup at {shop_name}. Details: {link}',
+            self::OrderOutForDelivery => 'Hi {customer_name}, your order {order_no} from {shop_name} is out for delivery. Track it here: {link}',
+            self::OrderDelivered => 'Hi {customer_name}, your order {order_no} from {shop_name} is delivered. Please rate it here: {link}',
+            self::OrderCancelled => 'Hi {customer_name}, your order {order_no} at {shop_name} was cancelled. Reason: {reason}. Details: {link}',
+            self::OrderRefunded => 'Hi {customer_name}, the refund for your order {order_no} at {shop_name} is done. Details: {link}',
+            self::BookingReceived => 'Hi {customer_name}, your booking {booking_no} for {service} at {shop_name} on {date} at {time} is received. The provider will confirm soon. Details: {link}',
+            self::BookingConfirmed => 'Hi {customer_name}, {shop_name} confirmed your booking {booking_no} for {service} on {date} at {time}. Details: {link}',
+            self::BookingDeclined => 'Hi {customer_name}, sorry, {shop_name} could not take your booking {booking_no}. Reason: {reason}. Details: {link}',
+            self::BookingChangeProposed => 'Hi {customer_name}, {shop_name} proposed {date} at {time}, {amount} for your booking {booking_no}. Please accept or decline here: {link}',
+            self::BookingRescheduleApproved => 'Hi {customer_name}, {shop_name} moved your booking {booking_no} to {date} at {time}. Details: {link}',
+            self::BookingRescheduleDeclined => 'Hi {customer_name}, {shop_name} could not move your booking {booking_no}. It stays on {date} at {time}. Reason: {reason}. Details: {link}',
+            self::BookingCancelled => 'Hi {customer_name}, your booking {booking_no} at {shop_name} was cancelled. Reason: {reason}. Details: {link}',
+            self::TableBookingReceived => 'Hi {customer_name}, your table booking {booking_no} at {shop_name} for {guests} on {date}, {time} is received. The table is held for you; the restaurant will accept it soon. Details: {link}',
+            self::TableBookingConfirmed => 'Hi {customer_name}, {shop_name} accepted your table booking {booking_no} for {guests} on {date}, {time}. Please arrive on time. Details: {link}',
+            self::TableBookingRejected => 'Hi {customer_name}, sorry, {shop_name} could not take your table booking {booking_no} for {date}, {time}. Reason: {reason}. Details: {link}',
+            self::TableBookingTimeChanged => 'Hi {customer_name}, your table booking {booking_no} at {shop_name} is moved to {date}, {time} for {guests}. The restaurant will accept it again soon. Details: {link}',
+            self::TableBookingCancelled => 'Hi {customer_name}, your table booking {booking_no} at {shop_name} on {date}, {time} was cancelled by {cancelled_by}. Reason: {reason}. Details: {link}',
+            self::SellerNewOrder => 'New order {order_no} from {customer_name}. Total {amount}. Open it here: {link}',
+            self::SellerOrderCancelled => 'Order {order_no} from {customer_name} at {shop_name} was cancelled by {cancelled_by}. Reason: {reason}. Details: {link}',
+            self::SellerNewBooking => 'New booking {booking_no} from {customer_name} at {shop_name}: {service} on {date} at {time}. Open it here: {link}',
+            self::SellerRescheduleRequest => 'Booking {booking_no}: {customer_name} asks to move it to {date} at {time}. Reason: {reason}. Answer here: {link}',
+            self::SellerBookingCancelled => 'Booking {booking_no} from {customer_name} at {shop_name} on {date} at {time} was cancelled by {cancelled_by}. Reason: {reason}. Details: {link}',
+            self::SellerNewTableBooking => 'New table booking {booking_no} from {customer_name} at {shop_name}: {guests} on {date}, {time}. Please accept or reject it here: {link}',
+            self::SellerTableBookingTimeChanged => 'Table booking {booking_no}: {customer_name} moved it to {date}, {time} for {guests}. Please accept or reject it again here: {link}',
+            self::SellerTableBookingCancelled => 'Table booking {booking_no} from {customer_name} at {shop_name} on {date}, {time} was cancelled by {cancelled_by}. Reason: {reason}. Details: {link}',
         };
     }
 }

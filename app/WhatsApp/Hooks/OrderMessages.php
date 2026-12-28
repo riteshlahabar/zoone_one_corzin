@@ -10,7 +10,6 @@ use App\Enums\OrderActor;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\OrderStatusEvent;
-use App\Support\BusinessName;
 use App\WhatsApp\Messages\MessageType;
 
 /**
@@ -34,7 +33,7 @@ final class OrderMessages
             return;
         }
 
-        $order = Order::query()->with(['customer', 'seller.owner'])->find($event->order_id);
+        $order = Order::query()->with(['customer', 'seller.owner', 'lines', 'payments'])->find($event->order_id);
 
         if ($order === null) {
             return;
@@ -44,7 +43,7 @@ final class OrderMessages
             $this->queue->handle(
                 $type,
                 $order->delivery_phone ?: $order->customer?->phone,
-                $this->values($order, $event, (string) ($order->delivery_name ?: $order->customer?->name), $this->customerLink($type, $order)),
+                OrderValues::of($order, $event, $this->customerLink($type, $order)),
                 "order-event:{$event->id}:customer",
                 (string) $order->order_number,
             );
@@ -54,7 +53,7 @@ final class OrderMessages
             $this->queue->handle(
                 $type,
                 $order->seller?->phone ?: $order->seller?->owner?->phone,
-                $this->values($order, $event, (string) $order->seller?->store_name, MessageLinks::to('seller.order.show', ['id' => $order->id])),
+                OrderValues::of($order, $event, MessageLinks::to('seller.order.show', ['id' => $order->id])),
                 "order-event:{$event->id}:seller",
                 (string) $order->order_number,
             );
@@ -90,23 +89,5 @@ final class OrderMessages
         return $type === MessageType::OrderDelivered
             ? MessageLinks::to('customer.account.reviews')
             : MessageLinks::to('customer.order', ['id' => $order->id]);
-    }
-
-    /** @return array<string, string> */
-    private function values(Order $order, OrderStatusEvent $event, string $name, string $link): array
-    {
-        return [
-            'name' => $name !== '' ? $name : 'there',
-            'shop' => (string) $order->seller?->store_name,
-            'order_no' => (string) $order->order_number,
-            'amount' => $order->grandTotal()->format(),
-            'reason' => trim((string) $event->reason) !== '' ? (string) $event->reason : 'not given',
-            'by' => match ($event->actor) {
-                OrderActor::Customer => 'the customer',
-                OrderActor::Admin => BusinessName::current(),
-                default => 'the system',
-            },
-            'link' => $link,
-        ];
     }
 }

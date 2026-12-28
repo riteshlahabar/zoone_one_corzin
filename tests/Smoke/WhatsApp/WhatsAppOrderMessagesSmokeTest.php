@@ -114,6 +114,25 @@ final class WhatsAppOrderMessagesSmokeTest extends TestCase
         $this->assertSame("Order {$order->order_number} placed, thanks Smoke Customer!", WhatsAppMessage::query()->sole()->body);
     }
 
+    /** Texts an admin saved before the fields got clear names: {name} was whoever reads it. */
+    public function test_a_text_saved_with_the_old_names_sends_the_same(): void
+    {
+        $settings = app(WhatsAppMessageSettingRepositoryContract::class);
+        $settings->save(MessageType::OrderPlaced, true, 'Hi {name}, {shop} has {order_no} for {amount}.');
+        $settings->save(MessageType::SellerNewOrder, true, 'Dear {name}, order {order_no} at {shop}.');
+        $settings->save(MessageType::SellerOrderCancelled, true, '{name} / {shop}: {order_no} stopped by {by}, {reason}.');
+
+        $order = $this->makePlacedOrder([[$this->makePublishedItem(), 2]]);
+        $number = $order->order_number;
+        app(CancelOrderAction::class)->handle($order, OrderActor::Customer, 'Ordered twice', $this->customer);
+
+        $this->assertSame([
+            "Hi Smoke Customer, Smoke Kitchen has {$number} for \u{20B9}430.00.",
+            "Dear Smoke Kitchen, order {$number} at Smoke Kitchen.",
+            "Smoke Kitchen / Smoke Kitchen: {$number} stopped by the customer, Ordered twice.",
+        ], WhatsAppMessage::query()->orderBy('id')->pluck('body')->all());
+    }
+
     public function test_a_rolled_back_order_leaves_no_message(): void
     {
         $order = $this->makeOrder([[$this->makePublishedItem(), 1]]);
