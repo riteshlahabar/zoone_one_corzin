@@ -112,4 +112,8 @@
             @include('seller-shell::partials.store-card')
         </div>
     </div>
+
+    @if ($publishFor !== null)
+        @livewire('seller.subscription.publish-popup', ['storeId' => (int) $publishFor])
+    @endif
 </div>

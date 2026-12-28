@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Seller;
 
 use App\Actions\Seller\Concerns\PutsStoreLive;
+use App\Actions\Subscription\ClaimPublishPromptAction;
 use App\Enums\SellerEvent;
 use App\Enums\StorePublishCondition;
 use App\Models\Seller;
@@ -37,6 +38,7 @@ final class PublishStoreAction
         private readonly StorePublishConditions $conditions,
         private readonly StorePublishRepositoryContract $stores,
         private readonly RecordSellerEventAction $history,
+        private readonly ClaimPublishPromptAction $prompt,
     ) {}
 
     /**
@@ -82,6 +84,8 @@ final class PublishStoreAction
 
             $store->forceFill(['is_published' => false])->save();
             $this->history->handle((int) $store->id, SellerEvent::StoreUnpublished, $by);
+            // Hidden on purpose: a plan renewed while it was live does not ask to publish it.
+            $this->prompt->handle($store);
 
             return $store->refresh();
         });

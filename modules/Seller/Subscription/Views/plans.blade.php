@@ -18,6 +18,11 @@
                                 Runs until <strong>{{ IstDate::dateTime($running->ends_at) }}</strong> IST
                                 · {{ $running->daysLeft() }} {{ Str::plural('day', $running->daysLeft()) }} left
                             </p>
+                            @if ($publishNext)
+                                {{-- The same popup that opens by itself when the plan starts. --}}
+                                <button type="button" class="btn bg-white text-primary f-w-600 mt-3" data-publish-next x-data="{ sent: false }" x-show="! sent"
+                                    x-on:store-publish-sent.window="sent = true" x-on:click="$dispatch('publish-store-open')">Publish your store</button>
+                            @endif
                             {{-- Requirements 6.9–6.12: automatic renewal, with consent. --}}
                             <div class="zo-subs-pending mt-2" data-auto-renew>
                                 @if ($running->auto_renew)
@@ -193,6 +198,8 @@
         </div>
     </div>
 
+
+    @livewire('seller.subscription.publish-popup', ['storeId' => $storeId], key('publish-popup'))
 
     @if ($online)
         {{-- Razorpay Checkout. Loaded only when online payment is switched on.

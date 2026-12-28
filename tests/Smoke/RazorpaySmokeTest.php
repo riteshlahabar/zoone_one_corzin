@@ -257,6 +257,12 @@ final class RazorpaySmokeTest extends TestCase
         $pay = fn () => Livewire::actingAs($this->owner)->test(SubscriptionPlans::class)
             ->call('confirmRazorpay', 'order_T1', 'pay_X1', $this->sign('order_T1|pay_X1', self::SECRET));
 
+        // The popup says the next step (PublishStorePopup), so the message only confirms the payment.
+        $pay();
+        $this->assertSame('Payment received — you are on the Starter plan.', session('success'));
+
+        // Shown already: the message says it.
+        SellerSubscription::query()->sole()->forceFill(['status' => SubscriptionStatus::Pending, 'publish_prompted_at' => now()])->save();
         $pay();
         $this->assertStringNotContainsString('is live', (string) session('success'));
         $this->assertMatchesRegularExpression('/not published yet.+Next step: add \d+ more products, then publish your store under Store Management/', (string) session('success'));

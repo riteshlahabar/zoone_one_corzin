@@ -91,6 +91,15 @@ final class SubscriptionRepository implements SubscriptionRepositoryContract
             ->first();
     }
 
+    public function settledFor(int $sellerId, string $gatewayOrderId): ?SellerSubscription
+    {
+        return SellerSubscription::query()
+            ->where('seller_id', $sellerId)
+            ->where('gateway_order_id', $gatewayOrderId)
+            ->where('status', SubscriptionStatus::Active->value)
+            ->first();
+    }
+
     public function latestEndFor(int $sellerId): ?CarbonInterface
     {
         $row = SellerSubscription::query()
