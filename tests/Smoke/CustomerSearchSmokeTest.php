@@ -218,7 +218,7 @@ final class CustomerSearchSmokeTest extends TestCase
         $this->assertSame(route('customer.search', ['q' => 'kettle']), app(ReturnAfterSignIn::class)->take());
 
         $this->actingAs($this->customer);
-        $page->call('addToCart', $this->item->id)->assertDispatched('catalog-notice');
+        $page->call('addToCart', $this->item->id)->assertDispatched('cart-notify');
         $this->assertSame(1, app(CartRepositoryContract::class)->unitsForCustomer((int) $this->customer->id));
     }
 

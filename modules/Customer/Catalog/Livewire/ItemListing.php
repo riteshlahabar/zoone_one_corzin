@@ -13,6 +13,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Modules\Customer\Cart\Livewire\Concerns\AddsFromCards;
 use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
 
 /**
@@ -20,8 +21,8 @@ use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
  *
  * The screen owns no query and no price arithmetic. The category comes from
  * CatalogRepository, the rows from ItemRepository::publicListingQuery() (which
- * is where "a customer may see this" is defined), the basket write from
- * AddToCartAction, and every rupee figure from App\Support\Money.
+ * is where "a customer may see this" is defined), the basket writes from
+ * AddsFromCards, and every rupee figure from App\Support\Money.
  *
  * Two deliberate omissions against the design page: it draws a strike-through
  * MRP with a "% OFF" badge and a star rating, and `items` has neither an MRP
@@ -31,7 +32,7 @@ use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
 #[Layout('customer::layouts.app')]
 final class ItemListing extends Component
 {
-    use Concerns\AddsListedItemToBasket;
+    use AddsFromCards;
     use Concerns\BuildsListingCards;
     use Concerns\FiltersTheListing;
     use Concerns\FocusesFirstInvalidField;
@@ -77,6 +78,7 @@ final class ItemListing extends Component
             'heroImage' => CategoryImageUrl::smallOrPlaceholder(($category->parent ?? $category)->image_path),
             'subcategories' => $category->children,
             'items' => $this->listedItems(),
+            'inCart' => $this->cardQuantities(),
             'locationLabel' => $this->locationPincode(),
         ])->layoutData([
             'title' => 'Shop '.$category->name,
@@ -116,7 +118,7 @@ final class ItemListing extends Component
         return $this->resolved;
     }
 
-    /** Where a guest who pressed Add to Cart comes back to after signing in. */
+    /** Where a guest who pressed Add comes back to after signing in. */
     protected function signInReturnUrl(): string
     {
         return route('customer.catalog', ['category' => $this->category]);

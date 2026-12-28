@@ -26,6 +26,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class AddToCartAction
 {
+    use Concerns\LocksTheBaskets;
+
     public function __construct(private readonly CartRepositoryContract $carts) {}
 
     /** @throws CartLineDeniedException */
@@ -37,6 +39,8 @@ final class AddToCartAction
         $sellerId = (int) $item->seller_id;
 
         return DB::transaction(function () use ($customer, $item, $quantity, $sellerId): Cart {
+            $this->lockBaskets((int) $customer->id);
+
             $cart = $this->carts->findForStore((int) $customer->id, $sellerId)
                 ?? Cart::query()->create([
                     'customer_id' => $customer->id,

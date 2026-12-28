@@ -152,6 +152,7 @@
 </main>
 
 @include('customer::catalog.reviews-styles')
+@include('customer::shell.notify-script')
 @push('styles')
     <style>
         /* Page CSS for /stores/{id}. Scoped to #storeProfile; shared

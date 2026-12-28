@@ -259,7 +259,7 @@ final class CustomerCatalogSmokeTest extends TestCase
 
         Livewire::test(ItemListing::class, ['category' => 'biryani'])
             ->call('addToCart', $this->item->id)
-            ->assertDispatched('catalog-notice');
+            ->assertDispatched('cart-notify');
 
         $carts = app(CartRepositoryContract::class);
         $cart = $carts->findForStore((int) $this->customer->id, (int) $this->store->id);
@@ -279,7 +279,7 @@ final class CustomerCatalogSmokeTest extends TestCase
 
         Livewire::test(ItemListing::class, ['category' => 'biryani'])
             ->call('addToCart', $withdrawn->id)
-            ->assertDispatched('catalog-notice');
+            ->assertDispatched('cart-notify');
 
         $this->assertSame(0, app(CartRepositoryContract::class)->unitsForCustomer((int) $this->customer->id));
     }
