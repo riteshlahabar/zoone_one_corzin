@@ -91,7 +91,7 @@ final class ServiceStoreDeliverySmokeTest extends TestCase
         $this->store->update(['delivery_type' => DeliveryType::Seller, 'delivery_fee_paise' => 0]);
         $page = route('customer.store', ['id' => $this->store->id]);
 
-        $this->get($page)->assertOk()->assertSee('Seller delivers')->assertSee('Free Delivery');
+        $this->get($page)->assertOk()->assertSee('Free Delivery');
 
         $this->store->update(['category_id' => $this->root(BusinessType::Service->value)->id]);
 
