@@ -222,15 +222,15 @@ final class ServiceRepository implements ServiceRepositoryContract
     }
 
     /**
-     * A sellable root item of kind service, in an active category under the
-     * Services or Both super-category, from an approved store, with at least
-     * one bookable package.
+     * An offered() root item of kind service ("Taking bookings" on), in an
+     * active category under the Services or Both super-category, from an
+     * approved store, with at least one bookable package.
      *
      * @param  list<int>  $categoryIds
      */
     private function bookableService(Builder $item, array $categoryIds = []): void
     {
-        $item->sellable()
+        $item->offered()
             ->where('items.kind', ItemKind::Service->value)
             ->whereHas('category', function (Builder $category): void {
                 $category->liveBranch()->ofBusinessType(BusinessType::Service);

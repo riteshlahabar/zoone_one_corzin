@@ -160,7 +160,7 @@ trait FindsSearchCandidates
     private function soldBySeller(SearchQuery $query, array $categoryIds, SearchCategories $categories): array
     {
         $sold = [];
-        $onSale = fn (): Builder => Item::query()->sellable()->distinct()->limit(self::MOST_CANDIDATES);
+        $onSale = fn (): Builder => Item::query()->offered()->distinct()->limit(self::MOST_CANDIDATES);
 
         $named = $onSale()->where(function (Builder $any) use ($query): void {
             foreach ($query->words as $word) {

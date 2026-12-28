@@ -220,7 +220,7 @@ final class ItemRepository implements ItemRepositoryContract
 
     public function sellableCountForSeller(int $sellerId): int
     {
-        return Item::query()->forSeller($sellerId)->sellable()->count();
+        return Item::query()->forSeller($sellerId)->offered()->count();
     }
 
     public function countForSeller(int $sellerId): int
