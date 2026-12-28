@@ -23,7 +23,16 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <x-brand.icons />
 
-    <title>{{ isset($title) ? $title.' | '.\App\Support\BusinessName::current() : \App\Support\BusinessName::current().' — Discover Offers. Shop Smart.' }}</title>
+    {{-- $seo is Admin → SEO Settings, passed by the home page only, and null until it is saved. --}}
+    @isset($seo)
+        <title>{{ $seo->title }}</title>
+        <meta name="description" content="{{ $seo->description }}">
+        @if (filled($seo->keywords))
+            <meta name="keywords" content="{{ $seo->keywords }}">
+        @endif
+    @else
+        <title>{{ isset($title) ? $title.' | '.\App\Support\BusinessName::current() : \App\Support\HomePageTitle::default() }}</title>
+    @endisset
 
     {{-- The two faces the design uses, served from this site (fonts.css). The
          latin files are asked for at once: the first text of every page needs

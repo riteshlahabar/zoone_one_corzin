@@ -69,6 +69,7 @@ use Modules\Admin\SellingUnit\Livewire\SellingUnitList;
 use Modules\Admin\Setting\Livewire\BusinessSettingsForm;
 use Modules\Admin\Setting\Livewire\MailSettingsForm;
 use Modules\Admin\Setting\Livewire\ReviewSettingsForm;
+use Modules\Admin\Setting\Livewire\SeoSettingsForm;
 use Modules\Admin\Setting\Livewire\SystemSettings;
 use Modules\Admin\Subscription\Livewire\PlanCouponForm;
 use Modules\Admin\Subscription\Livewire\PlanCouponList;
@@ -173,6 +174,7 @@ class AdminServiceProvider extends ServiceProvider
         'admin.cms-page-list' => CmsPageList::class,
         'admin.cms-page-form' => CmsPageForm::class,
         'admin.business-settings-form' => BusinessSettingsForm::class,
+        'admin.seo-settings-form' => SeoSettingsForm::class,
         'admin.refund-request-list' => RefundRequestList::class,
         'admin.refund-request-review' => RefundRequestReview::class,
         'admin.home-banner-list' => HomeBannerList::class,

@@ -205,12 +205,8 @@ final class AdminMenu
                 'icon' => 'blog',
                 'active' => 'admin.cms.*',
             ],
-            [
-                'label' => 'Header and Footer',
-                'route' => 'admin.setting.business',
-                'icon' => 'landing-page',
-                'active' => 'admin.setting.business',
-            ],
+            ['label' => 'Header and Footer', 'route' => 'admin.setting.business', 'icon' => 'landing-page', 'active' => 'admin.setting.business'],
+            ['label' => 'SEO Settings', 'route' => 'admin.setting.seo', 'icon' => 'search', 'active' => 'admin.setting.seo'],
 
             ['heading' => 'Reviews and Marketing'],
             [
