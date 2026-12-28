@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Customer\Store\Livewire;
 
 use App\Enums\BusinessType;
+use App\Lodging\LodgingDoor;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\OfferRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
@@ -117,6 +118,7 @@ final class StoreDirectory extends Component
             'stores' => $stores,
             // One query for the whole page of cards: seller id => best offer.
             'bestOffers' => app(OfferRepositoryContract::class)->bestForStores($stores->pluck('id')->all(), IstDate::now()),
+            'takingRooms' => app(LodgingDoor::class)->openAmong($stores->items()),
             'sortOptions' => $sellers->publicSortOptions(),
             'verticals' => app(CatalogRepositoryContract::class)->activeBusinessTypes(),
             'locationLabel' => $this->locationPincode(),

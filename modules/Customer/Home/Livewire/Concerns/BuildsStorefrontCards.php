@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Customer\Home\Livewire\Concerns;
 
 use App\Enums\BusinessType;
+use App\Lodging\LodgingDoor;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ReviewSettingRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
@@ -99,7 +100,7 @@ trait BuildsStorefrontCards
      *
      * @return array{topRated: bool, cards: list<array{
      *     name: string, vertical: string, city: string, isOpen: bool,
-     *     photo: string, url: string, directionsUrl: string, rating: ?string
+     *     photo: string, url: string, bookUrl: ?string, directionsUrl: string, rating: ?string
      * }>}
      */
     private function storeCards(?string $servesPincode): array
@@ -119,6 +120,7 @@ trait BuildsStorefrontCards
                 ->publiclyListedStores((int) $settings->home_store_limit, $servesPincode);
         }
 
+        $takingRooms = app(LodgingDoor::class)->openAmong($stores);
         $cards = [];
 
         foreach ($stores->values() as $store) {
@@ -129,6 +131,8 @@ trait BuildsStorefrontCards
                 'isOpen' => $store->isOpenNow(),
                 'photo' => $store->smallCoverUrl() ?? self::placeholder(),
                 'url' => route('customer.store', ['id' => (int) $store->id]),
+                // A lodge that can be booked: straight to its dates.
+                'bookUrl' => in_array((int) $store->id, $takingRooms, true) ? route('customer.lodging.book', ['id' => (int) $store->id]) : null,
                 'directionsUrl' => $store->directionsUrl(),
                 'rating' => $topRated
                     ? number_format((float) $store->reviews_avg, 1).' ('.(int) $store->reviews_total.' '.Str::plural('review', (int) $store->reviews_total).')'

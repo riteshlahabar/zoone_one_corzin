@@ -36,6 +36,24 @@ final class LodgingDoor
         return SellerItemKinds::type($store) === BusinessType::Lodging && $this->missing((int) $store->id) === [];
     }
 
+    /**
+     * isOpenAt() for a whole page of store cards: one query, and none when
+     * there is no lodge among them.
+     *
+     * @param  iterable<Seller>  $stores
+     * @return list<int> the ids of the lodges customers may book at
+     */
+    public function openAmong(iterable $stores): array
+    {
+        $lodges = collect($stores)
+            ->filter(fn (Seller $store): bool => $store->businessType() === BusinessType::Lodging)
+            ->map(fn (Seller $store): int => (int) $store->id)
+            ->values()
+            ->all();
+
+        return $lodges === [] ? [] : $this->types->sellersTakingBookings($lodges);
+    }
+
     /** @return list<string> what the seller still has to do before customers can book */
     public function missing(int $sellerId): array
     {
