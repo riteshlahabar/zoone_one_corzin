@@ -13,7 +13,7 @@
 #serviceDetail .section{padding:38px 0}
 #serviceDetail .detail-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(315px,.72fr);gap:30px;align-items:start}
 #serviceDetail .gallery{display:grid;grid-template-columns:1fr 105px;gap:12px}
-#serviceDetail .gallery-main{height:390px;border-radius:20px;overflow:hidden;background:#f0eef7}
+#serviceDetail .gallery-main{position:relative;height:390px;border-radius:20px;overflow:hidden;background:#f0eef7}
 #serviceDetail .gallery-main:only-child{grid-column:1/-1}
 #serviceDetail .gallery-main img{width:100%;height:100%;object-fit:cover}
 #serviceDetail .thumbs{display:flex;flex-direction:column;gap:10px}
@@ -68,7 +68,8 @@
 #serviceDetail .review-top{display:flex;justify-content:space-between;font-size:12px;color:var(--navy);font-weight:800}
 #serviceDetail .review p{font-size:12px;color:#747b91;line-height:1.6;margin:7px 0 0}
 #serviceDetail .related{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
-#serviceDetail .related-card{border:1px solid var(--line);border-radius:15px;overflow:hidden}
+#serviceDetail .related-cell{position:relative;display:flex;min-width:0;transition:.22s}
+#serviceDetail .related-card{flex:1;min-width:0;border:1px solid var(--line);border-radius:15px;overflow:hidden}
 #serviceDetail .related-card img{width:100%;height:130px;object-fit:cover;display:block}
 #serviceDetail .related-card div{padding:12px}
 #serviceDetail .related-card b{display:block;color:var(--navy);font-size:13px}
@@ -90,7 +91,7 @@
     #serviceDetail .booking-card{padding:18px}
     #serviceDetail .content-grid{grid-template-columns:1fr}
     #serviceDetail .related{grid-template-columns:1fr 1fr}
-    #serviceDetail .related-card:nth-child(n+3){display:none}
+    #serviceDetail .related-cell:nth-child(n+3){display:none}
 }
 #serviceDetail .hero{min-height:265px;padding:34px 42px;border-radius:28px;background:radial-gradient(circle at 84% 20%,rgba(245,130,0,.22),transparent 25%),linear-gradient(115deg,#101943 0%,#292064 58%,#482593 100%);box-shadow:0 22px 55px rgba(33,25,91,.17)}
 #serviceDetail .hero:after{content:"";position:absolute;width:340px;height:340px;border:1px solid #ffffff20;border-radius:50%;right:24%;top:-180px;box-shadow:0 0 0 38px #ffffff08,0 0 0 78px #ffffff06}
@@ -159,7 +160,8 @@
 #serviceDetail .review-top{font-size:13px}
 #serviceDetail .related{gap:17px}
 #serviceDetail .related-card{border:1px solid #eae8f1;border-radius:18px;background:#fff;box-shadow:0 7px 22px #17194b07;transition:.22s}
-#serviceDetail .related-card:hover{transform:translateY(-5px);box-shadow:0 16px 34px #17194b13}
+#serviceDetail .related-cell:hover{transform:translateY(-5px)}
+#serviceDetail .related-cell:hover .related-card{box-shadow:0 16px 34px #17194b13}
 #serviceDetail .related-card img{height:150px}
 #serviceDetail .related-card div{padding:15px}
 #serviceDetail .related-card b{font-size:14px;margin-bottom:6px}

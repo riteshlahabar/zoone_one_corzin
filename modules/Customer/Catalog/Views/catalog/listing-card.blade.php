@@ -17,6 +17,9 @@
         @unless ($card['service'])
             @include('customer::engagement.card-heart', ['itemId' => $card['id']])
         @endunless
+        @if ($card['url'])
+            @include('customer::engagement.share-button', ['name' => $card['name'], 'url' => $card['url']])
+        @endif
     </div>
     <div class="product-info">
         <div class="vendor">{{ $card['store'] }} &middot; {{ $card['category'] }}</div>

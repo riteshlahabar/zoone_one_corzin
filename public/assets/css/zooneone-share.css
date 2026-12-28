@@ -1,0 +1,95 @@
+/* The share icon of every product, service and food item
+   (customer::engagement.share-button, zooneone-share.js). On a card it sits on
+   the photo, left of the wishlist heart, in the heart's own size and look; a
+   card without a heart has it in the corner itself. */
+
+.card-share,
+.share-btn {
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+
+.card-share {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 3;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .94);
+    box-shadow: 0 3px 10px rgba(17, 27, 80, .16);
+    color: var(--ink, #111b50);
+    transition: transform .15s, color .15s;
+}
+
+.card-heart + .card-share {
+    right: 54px;
+}
+
+/* My Wishlist and Recently Viewed have a heart of their own: smaller, no shadow. */
+.eg-photo .card-share {
+    top: 10px;
+    right: 50px;
+    width: 34px;
+    height: 34px;
+    box-shadow: none;
+}
+
+/* The details page: a square beside "Save to wishlist", as tall as it. */
+.share-btn {
+    flex: none;
+    width: 48px;
+    padding: 0;
+}
+
+.card-share svg,
+.share-btn svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.card-share:hover {
+    transform: scale(1.08);
+    color: var(--purple, #40218f);
+}
+
+.card-share:focus-visible,
+.share-btn:focus-visible {
+    outline: 3px solid var(--purple, #40218f);
+    outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+    .card-share {
+        top: 6px;
+        right: 6px;
+    }
+
+    .card-heart + .card-share {
+        right: 52px;
+    }
+
+    .eg-photo .card-share {
+        top: 10px;
+        right: 56px;
+        width: 40px;
+        height: 40px;
+    }
+}
+
+/* "VIEWED 3 HOURS AGO" stays clear of the two icons; on a phone it is at the bottom. */
+@media (min-width: 641px) {
+    .card-share ~ .eg-tag {
+        max-width: calc(100% - 116px);
+        border-radius: 12px;
+    }
+}

@@ -40,6 +40,7 @@
     <link rel="stylesheet" href="{{ $versioned('assets/customer/chrome.css') }}">
     <link rel="stylesheet" href="{{ $versioned('assets/css/zooneone-viewer.css') }}">
     <link rel="stylesheet" href="{{ $versioned('assets/css/zooneone-card-heart.css') }}">
+    <link rel="stylesheet" href="{{ $versioned('assets/css/zooneone-share.css') }}">
 
     @stack('styles')
 
@@ -71,6 +72,8 @@
     <x-viewer.scripts />
     {{-- The wishlist heart on every product card (customer::engagement.card-heart). --}}
     <script src="{{ $versioned('assets/js/zooneone-card-heart.js') }}"></script>
+    {{-- The share icon of every item (customer::engagement.share-button). --}}
+    <script src="{{ $versioned('assets/js/zooneone-share.js') }}"></script>
 
     @livewireScripts
 

@@ -77,6 +77,7 @@
                         @unless ($card['service'])
                             @include('customer::engagement.card-heart', ['itemId' => $card['id']])
                         @endunless
+                        @include('customer::engagement.share-button', ['name' => $card['name'], 'url' => $card['url']])
                         <a class="productvisual" href="{{ $card['url'] }}" tabindex="-1" aria-hidden="true">
                             <img src="{{ $card['photo'] }}" alt="{{ $card['name'] }}" loading="lazy">
                         </a>

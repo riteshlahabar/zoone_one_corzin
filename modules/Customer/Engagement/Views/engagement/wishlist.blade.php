@@ -48,6 +48,9 @@
                             <article class="eg-card" wire:key="wish-{{ $row->id }}">
                                 <div class="eg-photo">
                                     @include('customer::engagement.item-photo', ['item' => $item])
+                                    @if ($available)
+                                        @include('customer::engagement.share-button', ['name' => $row->item_name, 'url' => $item->publicUrl()])
+                                    @endif
                                     @unless ($available)
                                         <span class="eg-tag">UNAVAILABLE</span>
                                     @endunless

@@ -59,6 +59,9 @@
                             <article class="eg-card" wire:key="seen-{{ $row->id }}">
                                 <div class="eg-photo">
                                     @include('customer::engagement.item-photo', ['item' => $item])
+                                    @if ($available)
+                                        @include('customer::engagement.share-button', ['name' => $row->item_name, 'url' => $item->publicUrl()])
+                                    @endif
                                     <span class="eg-tag">VIEWED {{ mb_strtoupper($row->viewed_at->diffForHumans()) }}</span>
                                     @if ($available || $isSaved)
                                         <button type="button" class="eg-heart"

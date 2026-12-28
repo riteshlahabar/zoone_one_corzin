@@ -53,6 +53,8 @@
                             <a href="{{ $photos->first() }}" :href="photo" style="display:block;height:100%;cursor:zoom-in" aria-label="View {{ $service->name }} larger"
                                 data-viewer="{{ $service->name }}" data-viewer-items="{{ $photos->toJson() }}"><img src="{{ $photos->first() }}" :src="photo" alt="{{ $service->name }}"></a>
                         @endif
+                        {{-- The same corner as on the cards: a service has no wishlist heart to sit beside. --}}
+                        @include('customer::engagement.share-button', ['name' => $service->name, 'url' => $service->publicUrl()])
                     </div>
                     @if ($photos->count() > 1)
                         <div class="thumbs">
@@ -131,11 +133,14 @@
             </div>
             <div class="related">
                 @foreach ($related as $other)
-                    <a class="related-card" href="{{ route('customer.services.show', ['id' => $other->id]) }}" wire:navigate>
-                        <img src="{{ \App\Support\ItemPhotoUrl::small($other->image_path) ?? $placeholder }}" alt="{{ $other->name }}" loading="lazy">
-                        <div><b>{{ $other->name }}</b>
-                            <small>From {{ \App\Support\Money::fromPaise((int) $other->packages->min('price_paise'))->format() }} &middot; {{ $other->seller?->store_name }}</small></div>
-                    </a>
+                    <div class="related-cell">
+                        @include('customer::engagement.share-button', ['name' => $other->name, 'url' => $other->publicUrl()])
+                        <a class="related-card" href="{{ route('customer.services.show', ['id' => $other->id]) }}" wire:navigate>
+                            <img src="{{ \App\Support\ItemPhotoUrl::small($other->image_path) ?? $placeholder }}" alt="{{ $other->name }}" loading="lazy">
+                            <div><b>{{ $other->name }}</b>
+                                <small>From {{ \App\Support\Money::fromPaise((int) $other->packages->min('price_paise'))->format() }} &middot; {{ $other->seller?->store_name }}</small></div>
+                        </a>
+                    </div>
                 @endforeach
             </div>
         </section>
