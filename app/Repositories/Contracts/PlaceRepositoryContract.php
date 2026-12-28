@@ -22,7 +22,7 @@ interface PlaceRepositoryContract
     public function findListed(int $id): ?Place;
 
     /**
-     * Places customers may see near a pincode, unsorted, each with its hours
+     * Places customers may see near the customer, unsorted, each with its hours
      * and categories: the nearest, at most one more than App\Places\NearbyPage::CAP.
      *
      * @param  array{search?: string, open_now?: bool, category_id?: ?int}  $filters

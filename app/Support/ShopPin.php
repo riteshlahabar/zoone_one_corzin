@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\PincodeCentroid;
 use App\Models\Seller;
 use App\Repositories\Contracts\PincodeRepositoryContract;
 
@@ -18,13 +19,13 @@ final class ShopPin
 
     public function isOwn(Seller $store): bool
     {
-        if (! $store->hasLocation()) {
-            return false;
-        }
+        return $store->hasLocation() && ! self::isMiddle($store, $this->pincodes->located((string) $store->pincode));
+    }
 
-        $middle = $this->pincodes->located((string) $store->pincode);
-
-        return $middle === null || ! self::samePlace($store->lat, $store->lng, (string) $middle->lat, (string) $middle->lng);
+    /** @param  ?PincodeCentroid  $middle  the located row of the store's own pincode; null when it has none */
+    public static function isMiddle(Seller $store, ?PincodeCentroid $middle): bool
+    {
+        return $middle !== null && self::samePlace($store->lat, $store->lng, (string) $middle->lat, (string) $middle->lng);
     }
 
     /** Equal to about ten centimetres, which is finer than any pin is put. */

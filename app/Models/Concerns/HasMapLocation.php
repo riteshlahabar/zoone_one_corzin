@@ -6,8 +6,6 @@ namespace App\Models\Concerns;
 
 use App\Places\GoogleMapsLinks;
 use App\Support\StoreAddress;
-use Illuminate\Database\Eloquent\Attributes\Scope;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 
 /**
@@ -15,8 +13,9 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
  * one a seller added, with no location.
  *
  * `sellers.lat`/`lng` are NOT NULL, so "no location" is stored as 0,0 (a
- * point in the Atlantic, never an Indian shop). That stays inside this trait:
- * everywhere else lat and lng read as null, and setting null stores 0.
+ * point in the Atlantic, never an Indian shop). In PHP lat and lng then read
+ * as null, and setting null stores 0. In SQL ask withoutLocation(), never
+ * `lat is null`.
  */
 trait HasMapLocation
 {
@@ -51,12 +50,6 @@ trait HasMapLocation
         return $this->hasLocation()
             ? GoogleMapsLinks::directions((float) $this->lat, (float) $this->lng)
             : GoogleMapsLinks::directionsTo($this->mapQuery());
-    }
-
-    #[Scope]
-    protected function withoutLocation(Builder $query): void
-    {
-        $query->where('lat', 0)->where('lng', 0);
     }
 
     private function coordinate(): Attribute

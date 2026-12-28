@@ -1,9 +1,9 @@
 {{--
     The All and category tabs of /places: places the admin added and approved
-    stores, near the chosen pincode or, without one, all by name.
+    stores, near the customer or, without a location, all by name.
 
     Expects: $category (?Category), $found (NearbyPage of NearbyEntry), $filtered,
-    $pins, $centre, $measured, $radii, $km, $locationLabel
+    $pins, $centre, $measured, $fromGps, $radii, $km, $locationLabel
 --}}
 @php
     $what = $category?->name ?? 'Places';
@@ -18,7 +18,7 @@
                 <div>
                     <strong>{{ $category === null ? ($near ? 'Places around you' : 'All places') : $what.($near ? ' nearby' : '') }}</strong>
                     <small>{{ match ($found->reach) {
-                        \App\Places\NearbyReach::Near => 'Pincode '.$locationLabel.' first'.($measured ? ', then the nearest' : ''),
+                        \App\Places\NearbyReach::Near => $measured ? 'Nearest first' : 'In pincode '.$locationLabel,
                         \App\Places\NearbyReach::Further => 'Nearest first',
                         default => 'By name',
                     } }}</small>

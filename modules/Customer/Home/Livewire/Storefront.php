@@ -67,19 +67,21 @@ final class Storefront extends Component
 
     /**
      * The nearby map: the admin's places and approved stores of the All tab of
-     * `/places`, by the same rule: around the chosen pincode, else the nearest
-     * further away, or all of them without one. Display only — no listing filters
-     * on it, so the no-coordinate rule above holds. The rows beside it are the
+     * `/places`, by the same rule: around the customer (their GPS position, else
+     * the pincode's centre), else the nearest further away, or all of them
+     * without a location. Display only — no listing filters on it, and the GPS
+     * position is not among what it returns. The rows beside it are the
      * categories `/places` has a tab for.
      *
-     * @return array{categories: iterable<Category>, pins: list<array<string, mixed>>, centre: ?array{lat: float, lng: float}, label: ?string, note: ?string}
+     * @return array{categories: iterable<Category>, pins: list<array<string, mixed>>, centre: ?array{lat: float, lng: float}, label: ?string, around: ?string, note: ?string}
      */
     private function nearbyMap(): array
     {
         $location = app(CustomerLocation::class);
+        $gps = $location->gps();
 
         try {
-            $found = app(NearbyListing::class)->look($location->pincode(), NearbyPlaces::PER_PAGE);
+            $found = app(NearbyListing::class)->look($location->pincode(), NearbyPlaces::PER_PAGE, gps: $gps);
             $categories = app(NearbyListing::class)->categories()->take(self::NEARBY_ROWS);
         } catch (QueryException $e) {
             // The places table is not migrated yet: the rest of the home page still works.
@@ -93,7 +95,8 @@ final class Storefront extends Component
             'pins' => PlacePins::forEntries($found?->onMap ?? []),
             'centre' => PlacePins::centre($location->point()),
             'label' => $location->label(),
-            'note' => $found === null ? null : NearbyNote::for($found, $location->pincode(), NearbyListing::DEFAULT_KM),
+            'around' => $gps === null ? $location->label() : 'your current location',
+            'note' => $found === null ? null : NearbyNote::for($found, $location->pincode(), NearbyListing::DEFAULT_KM, fromGps: $gps !== null),
         ];
     }
 }

@@ -9,6 +9,8 @@ use App\Models\PincodeCentroid;
 use App\Models\User;
 use App\Repositories\Contracts\AddressRepositoryContract;
 use App\Repositories\Contracts\PincodeRepositoryContract;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Contracts\Encryption\StringEncrypter;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\Auth;
 
@@ -20,18 +22,26 @@ use Illuminate\Support\Facades\Auth;
  * signs in. It survives navigation, and it is the only thing every listing
  * filters on.
  *
- * **Only the six digits are stored.** The centroid is resolved per request,
- * never cached beside them — so a corrected centroid takes effect at once and
- * no screen can render a coordinate that no longer matches its pincode.
- * Resolve once per request and pass the floats down; do not call `centroid()`
- * once per row of a list.
+ * **What is kept:** the six digits, and after "Use my current location" also
+ * the GPS point itself, rounded to about 11 metres. The point is only there to
+ * measure the distances of Nearby Places; the pincode alone decides who sells
+ * to the customer. It lives and dies with the session: it is in no column, URL
+ * or page, and it is encrypted, because the session itself is a database row.
+ * Choosing any pincode, or everywhere, drops it.
+ *
+ * The centroid is resolved per request, never cached beside the digits — so a
+ * corrected centroid takes effect at once. Resolve once per request and pass
+ * the floats down; do not call `centroid()` once per row of a list.
  */
 final class CustomerLocation
 {
     public const SESSION_KEY = 'customer.pincode';
 
+    private const GPS_KEY = 'customer.gps';
+
     public function __construct(
         private readonly Session $session,
+        private readonly StringEncrypter $encrypter,
         private readonly PincodeRepositoryContract $pincodes,
         private readonly AddressRepositoryContract $addresses,
     ) {}
@@ -59,8 +69,11 @@ final class CustomerLocation
         return $this->pincode() !== null;
     }
 
-    /** @return bool whether it was accepted */
-    public function set(string $pincode): bool
+    /**
+     * @param  ?MapPoint  $gps  where the customer really is, when the pincode was found from it
+     * @return bool whether it was accepted
+     */
+    public function set(string $pincode, ?MapPoint $gps = null): bool
     {
         $pincode = Pincode::normalise($pincode);
 
@@ -69,6 +82,11 @@ final class CustomerLocation
         }
 
         $this->session->put(self::SESSION_KEY, $pincode);
+        $this->session->forget(self::GPS_KEY);
+
+        if ($gps !== null) {
+            $this->session->put(self::GPS_KEY, $this->encrypter->encryptString((string) json_encode([$pincode, $gps->lat, $gps->lng, $gps->accuracy])));
+        }
 
         return true;
     }
@@ -76,6 +94,26 @@ final class CustomerLocation
     public function forget(): void
     {
         $this->session->put(self::SESSION_KEY, '');
+        $this->session->forget(self::GPS_KEY);
+    }
+
+    /**
+     * Where the customer really is, or null when they chose a pincode instead.
+     * A point kept with another pincode than the chosen one is not theirs any more.
+     */
+    public function gps(): ?MapPoint
+    {
+        $kept = $this->session->get(self::GPS_KEY);
+
+        try {
+            $kept = is_string($kept) ? json_decode($this->encrypter->decryptString($kept), true) : null;
+        } catch (DecryptException) {
+            return null;
+        }
+
+        return is_array($kept) && ($kept[0] ?? null) === $this->session->get(self::SESSION_KEY)
+            ? MapPoint::reported($kept[1] ?? null, $kept[2] ?? null, $kept[3] ?? null)
+            : null;
     }
 
     private function defaultAddressPincode(): string
@@ -91,8 +129,8 @@ final class CustomerLocation
 
     /**
      * The row of the chosen pincode, or null when none is chosen or the
-     * pincode is not in the dataset. It names the place; to measure a
-     * distance or centre a map, use `point()`.
+     * pincode is not in the dataset. It names the place; to centre a map or
+     * measure a distance, use `point()`, and `gps()` first for Nearby Places.
      */
     public function centroid(): ?PincodeCentroid
     {
@@ -102,8 +140,8 @@ final class CustomerLocation
     }
 
     /**
-     * The chosen pincode when it has a map location, else null: "cannot
-     * measure", so a screen shows no distance rather than a wrong one.
+     * The centre of the chosen pincode when it has a map location, else null:
+     * "cannot measure", so a screen shows no distance rather than a wrong one.
      */
     public function point(): ?PincodeCentroid
     {

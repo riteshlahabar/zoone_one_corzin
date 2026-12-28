@@ -8,7 +8,8 @@
     and there is no public review list yet. Page CSS lives in
     place.details-styles, scoped to #placeDetails.
 
-    Expects: $place, $store, $related
+    Expects: $place, $store, $related, $notSoldTo (the customer's pincode when
+    the store does not sell to it, else null)
 --}}
 <main id="placeDetails" class="wrap">
     <div class="breadcrumb">
@@ -46,6 +47,9 @@
                 @endif
                 @if (\App\Support\DeliveryText::appliesTo($store))
                     <span class="chip">&#9635; {{ $store->delivery_type->customerLabel() }}</span>
+                @endif
+                @if ($notSoldTo !== null)
+                    <span class="chip">Does not sell to pincode {{ $notSoldTo }}</span>
                 @endif
             </div>
 

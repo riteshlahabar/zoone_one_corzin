@@ -56,7 +56,7 @@
         @endif
 
         <p class="lochint">
-            We show only the shops and services that deliver to your pincode.
+            We show the shops and services that deliver to your pincode. Nearby Places shows others around you too.
         </p>
 
         <div class="locactions">

@@ -41,6 +41,12 @@ final class PincodeRepository implements PincodeRepositoryContract
         return $row?->hasLocation() ? $row : null;
     }
 
+    public function locatedAmong(array $pincodes): array
+    {
+        return $pincodes === [] ? [] : PincodeCentroid::query()->whereKey($pincodes)
+            ->whereNotNull('lat')->whereNotNull('lng')->get()->keyBy('pincode')->all();
+    }
+
     /** @return Collection<int, PincodeCentroid> */
     public function suggest(string $term, int $limit = 8): Collection
     {

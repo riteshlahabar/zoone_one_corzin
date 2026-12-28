@@ -7,8 +7,8 @@ namespace App\Support;
 use App\Models\Seller;
 
 /**
- * One row of the nearby places list: a store, how far it is from the
- * customer's chosen pincode, and its public rating.
+ * One row of the nearby places list: a store, how far it is from the customer
+ * (their GPS position, else the centre of their pincode), and its public rating.
  *
  * The distance is null when it cannot be measured — no location chosen, or a
  * pincode or store with no place on the map. A card then says nothing about
@@ -20,12 +20,14 @@ final class NearbyPlace
         public readonly Seller $store,
         public readonly ?float $distanceKm,
         public readonly SellerRating $rating,
+        /** The store's pin is only the middle of its pincode (ShopPin). */
+        public readonly bool $isRough = false,
     ) {}
 
-    /** "800 m" under a kilometre, "2.4 km" above it, null when unknown. */
+    /** "800 m" under a kilometre, "2.4 km" above it, "About 2 km" to a rough pin, null when unknown. */
     public function distanceLabel(): ?string
     {
-        return DistanceLabel::for($this->distanceKm);
+        return DistanceLabel::for($this->distanceKm, $this->isRough);
     }
 
     public function directionsUrl(): string

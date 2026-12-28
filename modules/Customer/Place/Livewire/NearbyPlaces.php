@@ -10,6 +10,7 @@ use App\Places\NearbyListing;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
 use App\Support\CustomerLocation;
+use App\Support\MapPoint;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Arr;
 use Livewire\Attributes\Layout;
@@ -28,6 +29,10 @@ use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
  * alone, with their own filters, through NearbyPlaceRepository. Nothing comes
  * from Google but the map. `?type=` is `all`, `stores` or the slug of an active
  * marketplace category; anything else means All.
+ *
+ * Distances are from the customer's GPS point when they gave it, else from the
+ * centre of their pincode. The point stays on the server: no property, map or
+ * link of this page holds it.
  */
 #[Layout('customer::layouts.app')]
 #[Title('Nearby Places')]
@@ -131,6 +136,7 @@ final class NearbyPlaces extends Component
     public function render(): View
     {
         $pincode = $this->locationPincode();
+        $gps = app(CustomerLocation::class)->gps();
         $point = app(CustomerLocation::class)->point();
         $category = $this->chosenCategory();
         $shared = [
@@ -138,17 +144,20 @@ final class NearbyPlaces extends Component
             'radii' => Arr::sort(NearbyPlaceRepositoryContract::RADII_KM),
             'km' => $this->radius(),
             // Whether distances can be measured: no without a location too.
-            'measured' => $point !== null,
+            'measured' => $gps !== null || $point !== null,
+            'fromGps' => $gps !== null,
+            'roughBy' => $gps?->roughBy(),
+            // Only for a map without pins, so the pincode's centre will do.
             'centre' => PlacePins::centre($point),
             // The chosen tab stays even when it has nothing, so a link to it opens it.
             'tabs' => app(NearbyListing::class)->categories($category?->id),
         ];
 
         if ($this->type === self::STORES) {
-            return view('customer::place.nearby', $shared + $this->storeData($pincode));
+            return view('customer::place.nearby', $shared + $this->storeData($pincode, $gps));
         }
 
-        return view('customer::place.nearby', $shared + $this->entryData($category) + ['category' => $category]);
+        return view('customer::place.nearby', $shared + $this->entryData($category, $gps) + ['category' => $category]);
     }
 
     /**
@@ -173,10 +182,11 @@ final class NearbyPlaces extends Component
     }
 
     /** @return array<string, mixed> */
-    private function storeData(?string $pincode): array
+    private function storeData(?string $pincode, ?MapPoint $gps): array
     {
         $found = app(NearbyPlaceRepositoryContract::class)->page([
             'pincode' => $pincode,
+            'gps' => $gps,
             'search' => $this->search,
             'business_type' => $this->businessType,
             'within_km' => $this->withinKm,

@@ -48,7 +48,8 @@ final class ListedPlaceDetails extends Component
     {
         $place = app(PlaceRepositoryContract::class)->findListed($this->placeId) ?? abort(404);
         $location = app(CustomerLocation::class);
-        $point = $location->point();
+        $gps = $location->gps();
+        $point = $gps ?? $location->point();
 
         return view('customer::place.listed', [
             'place' => $place,
@@ -57,8 +58,8 @@ final class ListedPlaceDetails extends Component
             'open' => $place->isOpenNow(),
             'openNote' => $this->openNote($place),
             'pins' => PlacePins::forPlace($place),
-            'related' => app(NearbyListing::class)->alsoNear($place, $location->pincode(), 3),
-            // Without a chosen pincode "related" is measured from the place's own.
+            'related' => app(NearbyListing::class)->alsoNear($place, $location->pincode(), 3, $gps),
+            // Without a chosen pincode "related" is measured from the place itself.
             'hasPincode' => $location->isSet(),
         ])->title($place->name.' | Nearby Places');
     }

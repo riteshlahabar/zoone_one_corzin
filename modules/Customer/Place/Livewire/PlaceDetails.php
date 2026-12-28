@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Place\Livewire;
 
+use App\Enums\BusinessType;
+use App\Models\Seller;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
+use App\Serviceability\ServiceabilityChecker;
+use App\Support\CustomerLocation;
 use App\Support\NearbyPlace;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -48,18 +52,27 @@ final class PlaceDetails extends Component
     public function render(): View
     {
         $place = $this->place();
+        $pincode = $this->locationPincode();
 
         return view('customer::place.details', [
             'place' => $place,
             'store' => $place->store,
+            'notSoldTo' => $this->sellsTo($place->store, $pincode) ? null : $pincode,
             'related' => app(NearbyPlaceRepositoryContract::class)
-                ->alsoNearby($place->store, $this->locationPincode(), 3),
+                ->alsoNearby($place->store, $pincode, 3, app(CustomerLocation::class)->gps()),
         ])->title($place->store->store_name.' | Nearby Places');
+    }
+
+    /** Nearby Places lists stores that do not, so their page must say it. Guests come to a lodge, so it serves no area. */
+    private function sellsTo(Seller $store, ?string $pincode): bool
+    {
+        return $pincode === null || $store->businessType() === BusinessType::Lodging
+            || app(ServiceabilityChecker::class)->coversPincode($store, $pincode);
     }
 
     private function place(): NearbyPlace
     {
-        return app(NearbyPlaceRepositoryContract::class)->find($this->placeId, $this->locationPincode())
-            ?? abort(404);
+        return app(NearbyPlaceRepositoryContract::class)
+            ->find($this->placeId, $this->locationPincode(), app(CustomerLocation::class)->gps()) ?? abort(404);
     }
 }

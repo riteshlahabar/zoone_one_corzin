@@ -11,6 +11,7 @@ use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
 use App\Repositories\Contracts\PincodeRepositoryContract;
 use App\Repositories\Contracts\PlaceRepositoryContract;
 use App\Serviceability\AroundPincode;
+use App\Support\MapPoint;
 use App\Support\NearbyPlace;
 use App\Support\Pincode;
 use Illuminate\Database\Query\Builder;
@@ -19,8 +20,12 @@ use Illuminate\Support\Collection;
 
 /**
  * The admin's active places and the approved stores as one list, of every
- * marketplace category or of one: near a pincode, else the nearest further
+ * marketplace category or of one: near a customer, else the nearest further
  * away, else all by name.
+ *
+ * `$gps` is where the customer really is, when they said so; without it
+ * distances are from the centre of their pincode. A store is listed whether
+ * or not it sells to the pincode: it can be visited.
  */
 final class NearbyListing
 {
@@ -57,7 +62,7 @@ final class NearbyListing
      *
      * @return NearbyPage<NearbyEntry>
      */
-    public function look(?string $pincode, int $perPage, int $page = 1, ?int $categoryId = null, int $km = self::DEFAULT_KM, string $search = '', bool $openNow = false): NearbyPage
+    public function look(?string $pincode, int $perPage, int $page = 1, ?int $categoryId = null, int $km = self::DEFAULT_KM, string $search = '', bool $openNow = false, ?MapPoint $gps = null): NearbyPage
     {
         $filters = ['search' => $search, 'open_now' => $openNow, 'category_id' => $categoryId];
 
@@ -65,11 +70,11 @@ final class NearbyListing
             return $this->byName($filters, NearbyReach::Everywhere, $perPage, $page);
         }
 
-        $around = $this->area((string) $pincode, $km);
+        $around = $this->area((string) $pincode, $km, $gps);
         $found = $this->sorted($around, $this->places->around($around, $filters), $this->stores->around($around, $filters));
         $reach = NearbyReach::Near;
 
-        if ($found->isEmpty()) {
+        if (! $around->foundIn($found)) {
             if (! $around->isMeasured()) {
                 return $this->byName($filters, NearbyReach::Unmeasured, $perPage, $page);
             }
@@ -82,18 +87,18 @@ final class NearbyListing
     }
 
     /**
-     * What is in the pincode or within `$km` of it, the pincode's own first,
-     * then the nearest; at most NearbyPage::CAP.
+     * What is within `$km`, nearest first, then what is in the pincode but
+     * has no map location; at most NearbyPage::CAP.
      *
      * @return Collection<int, NearbyEntry> empty without a valid pincode
      */
-    public function near(?string $pincode, ?int $categoryId = null, int $km = self::DEFAULT_KM): Collection
+    public function near(?string $pincode, ?int $categoryId = null, int $km = self::DEFAULT_KM, ?MapPoint $gps = null): Collection
     {
         if (! Pincode::isValid((string) $pincode)) {
             return new Collection;
         }
 
-        $around = $this->area((string) $pincode, $km);
+        $around = $this->area((string) $pincode, $km, $gps);
         $filters = ['category_id' => $categoryId];
 
         return $this->sorted($around, $this->places->around($around, $filters), $this->stores->around($around, $filters))
@@ -106,9 +111,11 @@ final class NearbyListing
      *
      * @return Collection<int, NearbyEntry>
      */
-    public function alsoNear(Place $place, ?string $pincode, int $limit): Collection
+    public function alsoNear(Place $place, ?string $pincode, int $limit, ?MapPoint $gps = null): Collection
     {
-        [$same, $other] = $this->near($pincode ?? $place->pincode)
+        $from = $pincode === null ? new MapPoint((float) $place->lat, (float) $place->lng) : $gps;
+
+        [$same, $other] = $this->near($pincode ?? $place->pincode, gps: $from)
             ->reject(fn (NearbyEntry $e): bool => ! $e->isStore && $e->id === (int) $place->id)
             ->partition(fn (NearbyEntry $e): bool => in_array((int) $place->category_id, $e->categoryIds, true));
 
@@ -156,8 +163,8 @@ final class NearbyListing
             ->values();
     }
 
-    private function area(string $pincode, int $km): AroundPincode
+    private function area(string $pincode, int $km, ?MapPoint $gps): AroundPincode
     {
-        return new AroundPincode($pincode, $this->pincodes->located($pincode), (float) $km);
+        return new AroundPincode($pincode, $gps ?? $this->pincodes->located($pincode), (float) $km);
     }
 }

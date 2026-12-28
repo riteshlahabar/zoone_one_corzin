@@ -23,9 +23,9 @@ use LogicException;
 final class PincodeDirectory
 {
     /** India, islands included. Anything outside is a typing mistake or 0,0. */
-    private const LAT = [6.0, 38.0];
+    public const LAT = [6.0, 38.0];
 
-    private const LNG = [68.0, 98.0];
+    public const LNG = [68.0, 98.0];
 
     /** @var array<int, array<string, int>> pincode => "State|City" => offices */
     private array $places = [];

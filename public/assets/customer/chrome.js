@@ -152,7 +152,8 @@
 
     /* "Use my current location": asks the browser for a GPS fix and hands the
        point to the header's LocationPicker, which matches it to the nearest
-       pincode. The browser asks permission and only allows it over HTTPS. */
+       pincode and keeps the point for this visit, to measure the distances of
+       Nearby Places. The browser asks permission and only allows it over HTTPS. */
     window.zoUseMyLocation = function (button) {
         if (!navigator.geolocation) {
             window.notify('Your browser cannot share your location. Enter your pincode instead.');
@@ -166,13 +167,14 @@
         navigator.geolocation.getCurrentPosition(function (position) {
             window.Livewire.dispatch('use-coordinates', {
                 lat: position.coords.latitude,
-                lng: position.coords.longitude
+                lng: position.coords.longitude,
+                accuracy: position.coords.accuracy
             });
         }, function () {
             if (button) {
                 button.disabled = false;
             }
             window.notify('Location permission was not given. Enter your pincode instead.');
-        }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 });
+        }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
     };
 })();

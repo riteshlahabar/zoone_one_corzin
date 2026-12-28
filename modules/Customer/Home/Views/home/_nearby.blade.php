@@ -1,6 +1,6 @@
 {{--
     The nearby explorer. The map shows our own places and stores around the
-    chosen pincode, else the nearest, or all without one (Storefront::nearbyMap).
+    customer, else the nearest, or all without a location (Storefront::nearbyMap).
     Each row is a category with a place or store; its Explore opens
     /places?type=<slug>. Without any, the rows open All and the stores.
 --}}
@@ -77,7 +77,7 @@
                     @elseif ($nearbyMap['note'] !== null)
                         {{ $nearbyMap['note'] }}
                     @else
-                        {{ count($nearbyMap['pins']) }} {{ \Illuminate\Support\Str::plural('place', count($nearbyMap['pins'])) }} around {{ $nearbyMap['label'] }}
+                        {{ count($nearbyMap['pins']) }} {{ \Illuminate\Support\Str::plural('place', count($nearbyMap['pins'])) }} around {{ $nearbyMap['around'] }}
                     @endif
                 </div>
             </div>

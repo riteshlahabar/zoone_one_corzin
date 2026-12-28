@@ -2,12 +2,12 @@
     Above the cards of both /places lists: how far it had to look and how many
     it found, or why there is nothing.
 
-    Expects: $found (NearbyPage), $filtered, $km, $locationLabel, $noun
+    Expects: $found (NearbyPage), $filtered, $km, $locationLabel, $fromGps, $noun
     ('place' or 'store'), $nothing (what there is none of, mid sentence)
 --}}
 @php
     $total = $found->rows->total();
-    $note = \Modules\Customer\Place\Support\NearbyNote::for($found, $locationLabel, $km, $filtered);
+    $note = \Modules\Customer\Place\Support\NearbyNote::for($found, $locationLabel, $km, $filtered, $fromGps);
 @endphp
 @if ($total === 0)
     <div class="empty">
