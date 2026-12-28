@@ -19,6 +19,8 @@ final class BusinessSettingsRules
     public static function rules(): array
     {
         $url = fn (string $host): array => ['nullable', 'url:https', 'max:255', 'regex:#^https://([a-z0-9-]+\.)*'.$host.'/#i'];
+        // No SVG: an SVG can carry script, and the logos are served from this origin.
+        $logo = ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg,webp', 'mimetypes:image/png,image/jpeg,image/webp', 'max:'.self::LOGO_MAX_KILOBYTES, new ProcessablePicture(PicturePurpose::BusinessLogo)];
 
         return [
             'form.min_listings_to_publish' => ['required', 'integer', 'min:0', 'max:1000'],
@@ -35,8 +37,8 @@ final class BusinessSettingsRules
             'form.seller_signup_enabled' => ['boolean'],
             'form.maintenance_enabled' => ['boolean'],
             'form.maintenance_message' => ['nullable', 'string', 'max:500'],
-            // No SVG: an SVG can carry script, and the logo is served from this origin.
-            'logo' => ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg,webp', 'mimetypes:image/png,image/jpeg,image/webp', 'max:'.self::LOGO_MAX_KILOBYTES, new ProcessablePicture(PicturePurpose::BusinessLogo)],
+            'logo' => $logo,
+            'footerLogo' => $logo,
             'favicon' => ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg', 'mimetypes:image/png,image/jpeg', 'max:'.self::FAVICON_MAX_KILOBYTES, 'dimensions:min_width=16,min_height=16', new ProcessablePicture(PicturePurpose::Favicon)],
         ];
     }
@@ -74,6 +76,11 @@ final class BusinessSettingsRules
             'logo.mimes' => 'The logo must be a PNG, JPG or WebP file.',
             'logo.mimetypes' => 'The logo must be a PNG, JPG or WebP file.',
             'logo.max' => 'The logo must be 10 MB or smaller.',
+            'footerLogo.file' => 'The footer logo did not upload. Choose the file again.',
+            'footerLogo.image' => 'The footer logo must be an image.',
+            'footerLogo.mimes' => 'The footer logo must be a PNG, JPG or WebP file.',
+            'footerLogo.mimetypes' => 'The footer logo must be a PNG, JPG or WebP file.',
+            'footerLogo.max' => 'The footer logo must be 10 MB or smaller.',
             'favicon.file' => 'The favicon did not upload. Choose the file again.',
             'favicon.image' => 'The favicon must be a PNG or JPG image.',
             'favicon.mimes' => 'The favicon must be a PNG or JPG file.',

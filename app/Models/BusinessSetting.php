@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
     'business_name', 'logo_path', 'support_email', 'support_phone', 'address',
     'facebook_url', 'instagram_url', 'x_url', 'youtube_url', 'whatsapp_number',
     'seller_signup_enabled', 'maintenance_enabled', 'maintenance_message',
-    'min_listings_to_publish', 'subscription_grace_days', 'favicon_path',
+    'min_listings_to_publish', 'subscription_grace_days', 'favicon_path', 'footer_logo_path',
 ])]
 class BusinessSetting extends Model
 {
@@ -37,6 +37,8 @@ class BusinessSetting extends Model
         // Consolidated requirements 6.14 and 11.4.
         'subscription_grace_days' => 3,
         'favicon_path' => null,
+        // The website footer only; null shows the logo there.
+        'footer_logo_path' => null,
     ];
 
     protected function casts(): array

@@ -107,11 +107,13 @@ Route::livewire('offers/{id}', 'customer.offer.offer-details')->whereNumber('id'
 /*
  * Admin-written content pages (terms, privacy…). `{slug}` resolves through
  * CmsPageRepository::findPublishedBySlug — an unpublished page is a 404.
- * `brand/*` streams the logo and favicon from Admin → Business settings;
+ * `brand/*` streams the logo, the footer's own logo and the favicon from
+ * Admin → Business settings;
  * `favicon.ico` is what a browser asks for when a page names no icon.
  */
 Route::livewire('page/{slug}', 'customer.page.cms-page')->where('slug', '[a-z0-9-]+')->name('page');
 Route::get('brand/logo', BrandLogoController::class)->name('brand.logo');
+Route::get('brand/footer-logo', [BrandLogoController::class, 'footerLogo'])->name('brand.footer-logo');
 Route::get('brand/favicon', [BrandLogoController::class, 'favicon'])->name('brand.favicon');
 Route::get('favicon.ico', [BrandLogoController::class, 'rootFavicon'])->name('brand.root-favicon');
 // A store with no cover shows its KYC shop photograph (see StoreShopPhotoController).

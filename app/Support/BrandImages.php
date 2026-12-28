@@ -35,11 +35,24 @@ final class BrandImages
         return filled(self::path('favicon_path'));
     }
 
+    public static function hasFooterLogo(): bool
+    {
+        return filled(self::path('footer_logo_path'));
+    }
+
     public static function logoUrl(string $bundled = self::BUNDLED_LOGO): string
     {
         return self::hasLogo()
             ? route('customer.brand.logo', ['v' => self::version(self::path('logo_path'))])
             : asset($bundled);
+    }
+
+    /** The website footer only: its own logo, else the logo as everywhere. */
+    public static function footerLogoUrl(): string
+    {
+        return self::hasFooterLogo()
+            ? route('customer.brand.footer-logo', ['v' => self::version(self::path('footer_logo_path'))])
+            : self::logoUrl();
     }
 
     public static function faviconUrl(string $bundled = self::BUNDLED_FAVICON): string
