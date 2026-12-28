@@ -66,6 +66,8 @@
         #nearbyPlaces .trust p{margin:0;font-size:13px;color:var(--muted)}
         #nearbyPlaces .trust a{padding:14px 18px;border-radius:12px;background:var(--orange);color:var(--white);font-size:12px;font-weight:800;white-space:nowrap}
 
+        @include('customer::shell.card-link-css')
+
         @media(max-width:950px){
             #nearbyPlaces .main-layout{grid-template-columns:1fr}
             #nearbyPlaces .map-panel{position:relative;top:auto;height:300px}

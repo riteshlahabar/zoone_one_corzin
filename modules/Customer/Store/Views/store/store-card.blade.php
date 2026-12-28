@@ -9,10 +9,13 @@
 
     A lodge that can be booked also gets Book Now, which opens its dates.
 
+    The name's link covers the card (shell.card-link-css), so "Visit store" is
+    no second Tab stop.
+
     Expects: $store, $bestOffers (seller id => its best live offer) and
     $takingRooms (the ids of the lodges on the page that can be booked)
 --}}
-<article class="store">
+<article class="store card-opens">
     <div class="cover">
         <img src="{{ $store->smallCoverUrl() ?? asset('assets/customer/placeholder.svg') }}"
             alt="{{ $store->store_name }} storefront" loading="lazy">
@@ -28,7 +31,7 @@
                 <span class="storelogo" aria-hidden="true">{{ mb_strtoupper(mb_substr($store->store_name, 0, 1)) }}</span>
             @endif
             <div>
-                <h3>{{ $store->store_name }}</h3>
+                <h3><a class="card-link" href="{{ route('customer.store', ['id' => $store->id]) }}" wire:navigate>{{ $store->store_name }}</a></h3>
                 <span class="type">{{ $store->category?->name }}</span>
             </div>
             @if ($store->isOpenNow())
@@ -67,7 +70,7 @@
                     aria-label="Book Now {{ $store->store_name }}">Book Now</a>
             @endif
             <a class="{{ $takesRooms ? 'direction' : 'view' }}" href="{{ route('customer.store', ['id' => $store->id]) }}"
-                wire:navigate>Visit store &#8599;</a>
+                wire:navigate tabindex="-1">Visit store &#8599;</a>
             <x-shop.directions class="direction" :url="$store->directionsUrl()" :name="$store->store_name" />
         </div>
     </div>

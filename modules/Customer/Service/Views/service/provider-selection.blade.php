@@ -3,7 +3,7 @@
     `zoone_one_provider_selection.html`, scoped to #providerSelection. The
     design's experience years and skill tags are replaced by facts the
     domain holds: the provider's bookable services in this category, each
-    with its own buttons.
+    with its own buttons. The name's link covers the card and opens the shop's page.
 --}}
 <main id="providerSelection" class="wrap">
     <div class="breadcrumb">
@@ -57,13 +57,13 @@
                         $distance = $facts['distances'][(int) $provider->id] ?? null;
                         $cover = collect($list)->lazy()->map(fn ($service) => \App\Support\ItemPhotoUrl::small($service->image_path))->filter()->first();
                     @endphp
-                    <article class="provider" wire:key="provider-{{ $provider->id }}">
+                    <article class="provider card-opens" wire:key="provider-{{ $provider->id }}">
                         <div class="photo">
                             <img src="{{ $cover ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $provider->store_name }}" loading="lazy">
                             <span class="verified">&check; VERIFIED</span>
                         </div>
                         <div>
-                            <div class="pname"><h3>{{ $provider->store_name }}</h3>
+                            <div class="pname"><h3><a class="card-link" href="{{ route('customer.store', ['id' => $provider->id]) }}" wire:navigate>{{ $provider->store_name }}</a></h3>
                                 @if ($rating && ! $rating->isUnrated() && $rating->average >= 4.5) <span class="topchoice">TOP RATED</span> @endif
                             </div>
                             <div class="role">{{ $category->name }} &middot; {{ $provider->city }}</div>
@@ -130,6 +130,7 @@
         #providerSelection .empty{padding:40px;text-align:center;border:1px dashed var(--line);border-radius:17px;background:#fff;color:var(--muted);font-size:13px}
         #providerSelection .empty b{display:block;color:var(--navy);margin-bottom:6px}
         @include('customer::service.css.provider-selection')
+        @include('customer::shell.card-link-css')
         @include('customer::service.service-rows-css')
     </style>
 @endpush

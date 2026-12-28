@@ -1,6 +1,7 @@
 {{--
     Account → Favourite Stores. Content from the <main> of
-    `zoone_one_customer_favourite_stores.html`.
+    `zoone_one_customer_favourite_stores.html`. The card of a store that is trading
+    opens its page wherever it is clicked (shell.card-link-css).
     Expects: $customer, $rows, $ratings (seller id => SellerRating), $total, $sorts
 --}}
 <main id="account-favourite-stores" class="accountpage">
@@ -49,7 +50,7 @@
                                 $photo = $logo ?? \App\Support\StoreImagePath::smallUrl($store?->cover_path, (int) $row->seller_id);
                                 $rating = $ratings[(int) $row->seller_id] ?? null;
                             @endphp
-                            <article class="eg-card" wire:key="fav-{{ $row->id }}">
+                            <article @class(['eg-card', 'card-opens' => $trading]) wire:key="fav-{{ $row->id }}">
                                 <div class="eg-photo">
                                     @if ($photo !== null)
                                         <img src="{{ $photo }}" alt="{{ $row->store_name }}" loading="lazy" @if ($logo !== null) style="object-fit:contain" @endif>
@@ -68,7 +69,7 @@
                                     <div class="eg-vendor">{{ $store?->category?->name ?? 'Store' }}</div>
                                     <h3>
                                         @if ($trading)
-                                            <a href="{{ route('customer.store', $row->seller_id) }}">{{ $row->store_name }}</a>
+                                            <a class="card-link" href="{{ route('customer.store', $row->seller_id) }}">{{ $row->store_name }}</a>
                                         @else
                                             {{ $row->store_name }}
                                         @endif
@@ -89,7 +90,7 @@
                                         <button type="button" class="btn light"
                                             wire:click="remove({{ (int) $row->seller_id }})">Remove</button>
                                         @if ($trading)
-                                            <a class="btn primary" href="{{ route('customer.store', $row->seller_id) }}">Visit store</a>
+                                            <a class="btn primary" href="{{ route('customer.store', $row->seller_id) }}" tabindex="-1">Visit store</a>
                                         @endif
                                     </div>
                                 </div>
@@ -105,3 +106,8 @@
 </main>
 
 @include('customer::engagement.styles')
+@push('styles')
+    <style>
+        @include('customer::shell.card-link-css')
+    </style>
+@endpush
