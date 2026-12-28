@@ -1,4 +1,4 @@
-/* The wishlist heart on the photo of every storefront product card
+/* The wishlist heart on the photo of every storefront item card
    (customer::engagement.card-heart, zooneone-card-heart.js). Its card sets
    position:relative; the heart sits in the photo's top-right corner. Outline
    when not saved, filled when saved. 40px round, so a thumb can hit it. */

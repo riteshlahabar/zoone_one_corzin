@@ -20,8 +20,8 @@ use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 
 /**
  * Add, −, + and Buy Now on product cards (customer::cart.card-button), for
- * every screen that shows them: the home page's strip, /c/{category}, /search
- * and /stores/{id}.
+ * every screen that shows them: the home page's strip, /c/{category}, /search,
+ * /stores/{id}, the strips under an item, My Wishlist and Recently Viewed.
  *
  * ONLY AN ITEM ID crosses this boundary. How many are in the cart, the price,
  * the stock and the limits are the server's, so nothing a browser sends can

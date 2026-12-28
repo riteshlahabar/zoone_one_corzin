@@ -46,23 +46,24 @@
 #serviceDirectory .results-top span{font-size:12px;color:var(--muted)}
 #serviceDirectory .sort{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:#555d76;font-size:12px}
 #serviceDirectory .providers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
-#serviceDirectory .provider{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;transition:.22s;position:relative}
+#serviceDirectory .provider{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;transition:.22s;position:relative}
 #serviceDirectory .provider:hover{transform:translateY(-5px);box-shadow:var(--shadow);border-color:#ddd2f2}
 #serviceDirectory .provider-img{height:165px;position:relative;background:#eee}
 #serviceDirectory .provider-img img{width:100%;height:100%;object-fit:cover;display:block}
 #serviceDirectory .tag{position:absolute;top:12px;left:12px;background:#fff;color:var(--purple);padding:6px 9px;border-radius:7px;font-size:10px;font-weight:800}
 #serviceDirectory .heart{position:absolute;right:12px;top:12px;border:0;background:#fff;width:33px;height:33px;border-radius:50%;font-size:17px;color:#6e7290;cursor:pointer}
-#serviceDirectory .provider-body{padding:15px}
+#serviceDirectory .provider-body{flex:1;display:flex;flex-direction:column;padding:15px}
 #serviceDirectory .provider-type{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--orange);font-weight:850}
 #serviceDirectory .provider h3{font-size:16px;color:var(--navy);margin:6px 0}
 #serviceDirectory .provider-meta{display:flex;gap:10px;flex-wrap:wrap;color:#737b94;font-size:11px;margin:8px 0}
 #serviceDirectory .rating{color:#e58a00;font-weight:800}
-#serviceDirectory .provider-foot{border-top:1px solid #f0eff5;margin-top:13px;padding-top:12px;display:flex;justify-content:space-between;align-items:center}
-#serviceDirectory .price{font-size:12px;color:#747b91}
-#serviceDirectory .price b{font-size:17px;color:var(--navy)}
+/* At the bottom, so the last line of one row of cards is level. */
+#serviceDirectory .provider-foot{border-top:1px solid #f0eff5;margin-top:auto;padding-top:12px;display:flex;justify-content:space-between;align-items:center}
+#serviceDirectory .provider-foot .price{font-size:12px;color:#747b91}
+#serviceDirectory .provider-foot .price b{font-size:17px;color:var(--navy)}
 #serviceDirectory .book{border:0;background:#f1eaff;color:var(--purple);border-radius:9px;padding:9px 12px;font-size:11px;font-weight:850;cursor:pointer}
 #serviceDirectory .book:hover{background:var(--purple);color:white}
-#serviceDirectory .provider-directions{display:inline-block;margin-top:8px;padding:8px 0;font-size:12px;font-weight:800;color:var(--purple)}
+#serviceDirectory .provider-directions{align-self:flex-start;margin-top:8px;padding:8px 0;font-size:12px;font-weight:800;color:var(--purple)}
 #serviceDirectory .provider-directions:hover{text-decoration:underline}
 #serviceDirectory .trust{margin:10px 0 48px;border-radius:20px;padding:24px 28px;background:#f7f5fc;display:flex;align-items:center;justify-content:space-between;gap:20px}
 #serviceDirectory .trust h3{margin:0 0 5px;color:var(--navy);font-size:20px}
@@ -98,14 +99,15 @@
     #serviceDirectory .provider-body{padding:11px}
     #serviceDirectory .provider h3{font-size:13px}
     #serviceDirectory .provider-meta{font-size:10px;gap:6px}
-    #serviceDirectory .price b{font-size:14px}
+    #serviceDirectory .provider-foot .price b{font-size:14px}
     #serviceDirectory .book{padding:8px}
     #serviceDirectory .trust{align-items:flex-start;flex-direction:column;padding:22px}
     #serviceDirectory .results-top{align-items:flex-start;flex-direction:column}
 }
+{{-- One card a line on a phone: with its services' buttons, half a phone makes it very tall. --}}
+@media(max-width:560px){#serviceDirectory .providers{grid-template-columns:1fr}}
 @media(max-width:420px){
     #serviceDirectory .category-row{grid-template-columns:repeat(3,1fr)}
-    #serviceDirectory .providers{grid-template-columns:1fr 1fr}
     #serviceDirectory .provider-img{height:110px}
     #serviceDirectory .provider-foot{align-items:flex-start;gap:5px;flex-direction:column}
     #serviceDirectory .hero h1{font-size:32px}

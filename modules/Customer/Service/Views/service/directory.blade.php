@@ -166,8 +166,9 @@
         #serviceDirectory .linkbtn{border:0;background:none;padding:0;cursor:pointer}
         #serviceDirectory .empty{padding:45px;text-align:center;border:1px dashed var(--line);border-radius:18px;color:var(--muted);font-size:13px}
         #serviceDirectory .empty b{display:block;color:var(--navy);margin-bottom:7px}
-        #serviceDirectory .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-        #serviceDirectory .chips a{font-size:10px;font-weight:700;color:var(--purple);background:#f0eaff;padding:4px 8px;border-radius:7px}
         @include('customer::service.css.directory')
+        @include('customer::service.service-rows-css')
     </style>
 @endpush
+
+@include('customer::shell.notify-script')

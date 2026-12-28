@@ -1,11 +1,11 @@
 {{--
     One provider card (`<article class="provider">` of the service listing design).
     The cover is the first listed service's own photo, else the placeholder.
+    View services opens the shop's page, where all of them are.
     Expects: $provider (Seller with from_price_paise), $services, $rating, $distance
 --}}
-@php($first = $services[0] ?? null)
-@php($cover = collect($services)->lazy()->map(fn ($s) => \App\Support\ItemPhotoUrl::small($s['image_path'] ?? null))->filter()->first())
-<article class="provider">
+@php($cover = collect($services)->lazy()->map(fn ($service) => \App\Support\ItemPhotoUrl::small($service->image_path))->filter()->first())
+<article class="provider" wire:key="provider-{{ $provider->id }}">
     <div class="provider-img">
         <img src="{{ $cover ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $provider->store_name }}" loading="lazy">
         <span class="tag">&check; VERIFIED</span>
@@ -24,18 +24,10 @@
             @endif
             <span>&bull; {{ $provider->isOpenNow() ? 'Open now' : $provider->city }}</span>
         </div>
-        @if (count($services) > 1)
-            <div class="chips">
-                @foreach (array_slice($services, 0, 3) as $service)
-                    <a href="{{ route('customer.services.show', ['id' => $service['id']]) }}" wire:navigate>{{ $service['name'] }}</a>
-                @endforeach
-            </div>
-        @endif
+        @includeWhen($services !== [], 'customer::service.service-rows')
         <div class="provider-foot">
             <div class="price">@if ((int) $provider->from_price_paise > 0) Services from <b>{{ \App\Support\Money::fromPaise((int) $provider->from_price_paise)->format() }}</b> @else <b>Request Quote</b> @endif</div>
-            @if ($first)
-                <a class="book" href="{{ route('customer.services.show', ['id' => $first['id']]) }}" wire:navigate>View services</a>
-            @endif
+            <a class="book" href="{{ route('customer.store', ['id' => $provider->id]) }}" wire:navigate>View services</a>
         </div>
         <x-shop.directions class="provider-directions" :url="$provider->directionsUrl()" :name="$provider->store_name" />
     </div>

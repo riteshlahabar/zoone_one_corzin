@@ -27,6 +27,7 @@ use Modules\Customer\Service\Support\ProviderFacts;
 #[Title('Services')]
 final class ServiceDirectory extends Component
 {
+    use Concerns\AddsServicesAtTheirShop;
     use Concerns\ReportsBookingErrors;
     use WithPagination;
 

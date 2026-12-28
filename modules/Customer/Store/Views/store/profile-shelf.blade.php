@@ -14,10 +14,8 @@
             @php($hasPhoto = preg_match('#^https?://#i', $photo) === 1)
             @php($itemUrl = $item->publicUrl())
             @php($tag = \App\Support\PriceTag::for($item))
-            {{-- Outside the link, so a tap saves without opening the product. A service is booked, not saved. --}}
-            @if ($item->kind !== \App\Enums\ItemKind::Service)
-                @include('customer::engagement.card-heart', ['itemId' => $item->id])
-            @endif
+            {{-- Outside the link, so a tap saves without opening the product. --}}
+            @include('customer::engagement.card-heart', ['itemId' => $item->id])
             @include('customer::engagement.share-button', ['name' => $item->name, 'url' => $itemUrl])
             <a href="{{ $itemUrl }}" wire:navigate tabindex="-1" aria-hidden="true">
                 <img @class(['productphoto', 'is-placeholder' => ! $hasPhoto])

@@ -133,13 +133,23 @@
             </div>
             <div class="related">
                 @foreach ($related as $other)
-                    <div class="related-cell">
+                    <div class="related-cell" wire:key="related-{{ $other->id }}">
+                        @include('customer::engagement.card-heart', ['itemId' => $other->id])
                         @include('customer::engagement.share-button', ['name' => $other->name, 'url' => $other->publicUrl()])
                         <a class="related-card" href="{{ route('customer.services.show', ['id' => $other->id]) }}" wire:navigate>
                             <img src="{{ \App\Support\ItemPhotoUrl::small($other->image_path) ?? $placeholder }}" alt="{{ $other->name }}" loading="lazy">
                             <div><b>{{ $other->name }}</b>
-                                <small>From {{ \App\Support\Money::fromPaise((int) $other->packages->min('price_paise'))->format() }} &middot; {{ $other->seller?->store_name }}</small></div>
+                                <small>{{ $other->isQuotationOnly() ? 'Price on quotation' : 'From '.\App\Support\Money::fromPaise((int) $other->packages->min('price_paise'))->format() }} &middot; {{ $other->seller?->store_name }}</small></div>
                         </a>
+                        <div class="related-buttons">
+                            @include('customer::service.card-buttons', [
+                                'look' => 'relatedbtn',
+                                'itemId' => (int) $other->id,
+                                'name' => $other->name,
+                                'url' => $other->publicUrl(),
+                                'quote' => $other->isQuotationOnly(),
+                            ])
+                        </div>
                     </div>
                 @endforeach
             </div>
@@ -148,6 +158,7 @@
 </main>
 
 @include('customer::catalog.reviews-styles')
+@include('customer::shell.notify-script')
 @push('styles')
     <style>
         #serviceDetail{--soft:#f7f6fc}

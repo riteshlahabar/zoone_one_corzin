@@ -7,9 +7,10 @@ namespace Modules\Customer\Shell\SignIn;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * The product a guest tapped the heart on when sign-in was asked for. Kept in
- * the server session only, one at a time, for a short while, and read once.
- * It proves nothing: ContinueAfterSignIn loads the item again before saving.
+ * The product or service a guest tapped the heart on when sign-in was asked
+ * for. Kept in the server session only, one at a time, for a short while, and
+ * read once. It proves nothing: ContinueAfterSignIn loads the item again
+ * before saving.
  */
 final class PendingWishlistSave
 {

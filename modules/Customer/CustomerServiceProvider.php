@@ -58,6 +58,8 @@ final class CustomerServiceProvider extends ServiceProvider
         'customer.catalog.category-directory' => 'Modules\Customer\Catalog\Livewire\CategoryDirectory',
         'customer.catalog.item-listing' => 'Modules\Customer\Catalog\Livewire\ItemListing',
         'customer.catalog.item-detail' => 'Modules\Customer\Catalog\Livewire\ItemDetail',
+        // Nested on the item page: "More from this store" and "You may also like".
+        'customer.catalog.related-items' => 'Modules\Customer\Catalog\Livewire\RelatedItems',
 
         // Search — the header's search box lands here
         'customer.search.search-results' => 'Modules\Customer\Search\Livewire\SearchResults',

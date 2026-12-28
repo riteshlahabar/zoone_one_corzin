@@ -102,6 +102,12 @@ trait AddsServicesFromCards
     /** @return array{services: list<Item>, said: list<string>} */
     private function readAdded(): array
     {
-        return $this->added ??= app(PickedServices::class)->read($this->storeId);
+        if ($this->added === null) {
+            $this->added = app(PickedServices::class)->read($this->storeId);
+            // Add was pressed on another page, and this one opened to show it.
+            array_unshift($this->added['said'], ...app(ShopPicks::class)->takeNote($this->storeId));
+        }
+
+        return $this->added;
     }
 }

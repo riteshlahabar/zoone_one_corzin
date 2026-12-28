@@ -73,10 +73,8 @@
             <div class="productgrid">
                 @foreach ($productCards as $card)
                     <article class="product" wire:key="card-{{ $card['id'] }}">
-                        {{-- Outside the link, so a tap saves without opening the product. A service is booked, not saved. --}}
-                        @unless ($card['service'])
-                            @include('customer::engagement.card-heart', ['itemId' => $card['id']])
-                        @endunless
+                        {{-- Outside the link, so a tap saves without opening the product. --}}
+                        @include('customer::engagement.card-heart', ['itemId' => $card['id']])
                         @include('customer::engagement.share-button', ['name' => $card['name'], 'url' => $card['url']])
                         <a class="productvisual" href="{{ $card['url'] }}" tabindex="-1" aria-hidden="true">
                             <img src="{{ $card['photo'] }}" alt="{{ $card['name'] }}" loading="lazy">

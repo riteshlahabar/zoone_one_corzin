@@ -14,6 +14,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Modules\Customer\Cart\Livewire\Concerns\AddsFromCards;
+use Modules\Customer\Service\Livewire\Concerns\AddsServicesAtTheirShop;
 use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
 
 /**
@@ -33,6 +34,7 @@ use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
 final class ItemListing extends Component
 {
     use AddsFromCards;
+    use AddsServicesAtTheirShop;
     use Concerns\BuildsListingCards;
     use Concerns\FiltersTheListing;
     use Concerns\FocusesFirstInvalidField;
@@ -69,6 +71,7 @@ final class ItemListing extends Component
     public function render()
     {
         $category = $this->resolvedCategory();
+        $items = $this->listedItems();
 
         // Not `category`: that is the slug property, and Livewire's own public
         // properties reach the view under their own names.
@@ -77,8 +80,9 @@ final class ItemListing extends Component
             // Only marketplace categories have an image: a subcategory shows its category's.
             'heroImage' => CategoryImageUrl::smallOrPlaceholder(($category->parent ?? $category)->image_path),
             'subcategories' => $category->children,
-            'items' => $this->listedItems(),
+            'items' => $items,
             'inCart' => $this->cardQuantities(),
+            'bookable' => $this->bookableAmong($items->getCollection()->where('service', true)->pluck('id')->all()),
             'locationLabel' => $this->locationPincode(),
         ])->layoutData([
             'title' => 'Shop '.$category->name,
