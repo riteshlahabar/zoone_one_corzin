@@ -11,10 +11,10 @@ use App\Enums\ItemKind;
 use App\Exceptions\CartLineDeniedException;
 use App\Models\Item;
 use App\Models\User;
-use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Contracts\Session\Session;
+use Modules\Customer\Cart\Support\BuyNow;
 use Throwable;
 
 /**
@@ -35,7 +35,7 @@ final class ContinueAfterSignIn
         private readonly PendingPurchase $purchases,
         private readonly ItemRepositoryContract $items,
         private readonly AddToCartAction $addToCart,
-        private readonly CartRepositoryContract $carts,
+        private readonly BuyNow $buyNow,
         private readonly PendingWishlistSave $saves,
         private readonly SaveToWishlistAction $saveToWishlist,
         private readonly PendingFavouriteStore $stores,
@@ -73,20 +73,28 @@ final class ContinueAfterSignIn
         }
 
         $option = $this->option($item, $purchase['option']);
-        $refusal = match (true) {
-            $purchase['expired'] => "Signing in took a while, so {$item->name} was not added. Please add it again.",
-            $option === null => "Please choose an available option of {$item->name}.",
-            default => $this->add($customer, $option, $purchase['quantity']),
-        };
 
-        if ($refusal !== null) {
-            $this->tell($refusal, failed: true, option: $option);
-
-            return $item->publicUrl();
+        if ($purchase['expired']) {
+            return $this->refuse("Signing in took a while, so {$item->name} was not added. Please add it again.", $item, $option);
         }
 
-        if ($purchase['buy']) {
-            return $this->buyNowUrl($customer, $option);
+        if ($option === null) {
+            return $this->refuse("Please choose an available option of {$item->name}.", $item);
+        }
+
+        try {
+            if ($purchase['buy']) {
+                return $this->buyNow->checkoutUrl($customer, $option, $purchase['quantity']);
+            }
+
+            $this->addToCart->handle($customer, $option, (int) $purchase['quantity']);
+        } catch (CartLineDeniedException $e) {
+            return $this->refuse($e->getMessage(), $item, $option);
+        } catch (Throwable $e) {
+            // The sign-in itself worked, so it must not end on an error page.
+            report($e);
+
+            return $this->refuse("{$option->name} could not be added to your basket. Please try again.", $item, $option);
         }
 
         $this->tell($item->hasVariants()
@@ -96,13 +104,12 @@ final class ContinueAfterSignIn
         return $back;
     }
 
-    /** Buy Now orders just this item's line; the rest of the cart and its ticks stay. */
-    private function buyNowUrl(User $customer, Item $option): string
+    /** Nothing was added: the item's own page says why. */
+    private function refuse(string $reason, Item $item, ?Item $option = null): string
     {
-        $cart = $this->carts->findForStore((int) $customer->id, (int) $option->seller_id);
-        $line = $cart === null ? null : $this->carts->findLine($cart, (int) $option->id);
+        $this->tell($reason, failed: true, option: $option);
 
-        return route('customer.checkout', ['buy' => $line?->id]);
+        return $item->publicUrl();
     }
 
     /** The heart a guest tapped on a product card: saved now, and the page they were on says so. */
@@ -159,23 +166,6 @@ final class ContinueAfterSignIn
     private function option(Item $item, ?int $optionId): ?Item
     {
         return $item->options()->firstWhere('id', $optionId ?? (int) $item->id);
-    }
-
-    /** @return string|null why it was refused, or null when it is in the basket */
-    private function add(User $customer, Item $option, int $quantity): ?string
-    {
-        try {
-            $this->addToCart->handle($customer, $option, $quantity);
-        } catch (CartLineDeniedException $e) {
-            return $e->getMessage();
-        } catch (Throwable $e) {
-            // The sign-in itself worked, so it must not end on an error page.
-            report($e);
-
-            return "{$option->name} could not be added to your basket. Please try again.";
-        }
-
-        return null;
     }
 
     private function tell(string $message, bool $failed = false, ?Item $option = null): void

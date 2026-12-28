@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Search\Livewire;
 
+use App\Lodging\LodgingDoor;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Place;
@@ -90,6 +91,8 @@ final class SearchResults extends Component
             // One query for the store cards: seller id => best offer.
             'bestOffers' => app(OfferRepositoryContract::class)
                 ->bestForStores($storePage?->rows->pluck('id')->all() ?? [], IstDate::now()),
+            // The lodges among them that can be booked.
+            'takingRooms' => app(LodgingDoor::class)->openAmong($storePage?->rows->items() ?? []),
             'locationLabel' => $location,
             'askLocation' => $searchable && $pincode === null && $location === null && SearchQuery::fromText($this->term)->nearMe,
             'tryStores' => $tryStores,

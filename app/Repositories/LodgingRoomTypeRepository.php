@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Models\LodgingRoomType;
+use App\Models\LodgingSetting;
 use App\Repositories\Contracts\LodgingRoomTypeRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -34,5 +35,17 @@ final class LodgingRoomTypeRepository implements LodgingRoomTypeRepositoryContra
     public function activeForSeller(int $sellerId): Collection
     {
         return LodgingRoomType::query()->where('seller_id', $sellerId)->where('is_active', true)->orderBy('id')->get()->toBase();
+    }
+
+    public function sellersTakingBookings(array $sellerIds): array
+    {
+        return LodgingRoomType::query()
+            ->whereIn('seller_id', $sellerIds)
+            ->where('is_active', true)
+            ->whereIn('seller_id', LodgingSetting::query()->select('seller_id'))
+            ->distinct()
+            ->pluck('seller_id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
     }
 }

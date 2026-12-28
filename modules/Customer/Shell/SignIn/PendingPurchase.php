@@ -19,8 +19,11 @@ final class PendingPurchase
 
     public function __construct(private readonly Session $session) {}
 
-    /** Call after ReturnAfterSignIn, which clears any older purchase. */
-    public function remember(int $itemId, ?int $optionId, int $quantity, bool $buyNow): void
+    /**
+     * Call after ReturnAfterSignIn, which clears any older purchase. A null
+     * quantity is Buy Now on a product card (Cart\Support\BuyNow).
+     */
+    public function remember(int $itemId, ?int $optionId, ?int $quantity, bool $buyNow): void
     {
         $this->session->put(self::KEY, [
             'item' => $itemId,
@@ -41,7 +44,7 @@ final class PendingPurchase
     /**
      * The waiting purchase, removed as it is read.
      *
-     * @return array{item: int, option: ?int, quantity: int, buy: bool, expired: bool}|null
+     * @return array{item: int, option: ?int, quantity: ?int, buy: bool, expired: bool}|null
      */
     public function take(): ?array
     {

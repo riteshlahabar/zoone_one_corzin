@@ -10,13 +10,13 @@
     rule and means a change to the hero cannot touch the store grid's CSS.
     The shell's shared primitives (section, .softsection, .sectionhead,
     .kicker, .textlink, .price, .rating, .qicon, .btn) are reused, never
-    redefined.
+    redefined. Popular products is a nested component, for its cards' buttons.
 --}}
 <main id="home">
     @include('customer::home._hero')
     @include('customer::home._quick')
     @include('customer::home._categories')
-    @include('customer::home._products')
+    <livewire:customer.home.popular-products />
     @include('customer::home._services')
     @include('customer::home._nearby')
     @include('customer::home._stores')

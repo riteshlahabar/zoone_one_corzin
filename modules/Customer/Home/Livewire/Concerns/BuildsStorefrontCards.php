@@ -5,33 +5,24 @@ declare(strict_types=1);
 namespace Modules\Customer\Home\Livewire\Concerns;
 
 use App\Enums\BusinessType;
-use App\Enums\ItemKind;
+use App\Lodging\LodgingDoor;
 use App\Repositories\Contracts\CatalogRepositoryContract;
-use App\Repositories\Contracts\PopularItemRepositoryContract;
 use App\Repositories\Contracts\ReviewSettingRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\TopRatedStoreRepositoryContract;
 use App\Support\CategoryImageUrl;
-use App\Support\ItemPhotoUrl;
-use App\Support\PriceTag;
 use Illuminate\Support\Str;
 
 /**
- * Turns the three collections the storefront reads into flat card arrays, so
- * the Blade partials render strings and never reach into a model.
+ * Turns the categories and stores the storefront reads into flat card arrays,
+ * so the Blade partials render strings and never reach into a model. The
+ * product cards are PopularProducts's own.
  *
- * Two things live here rather than in a view. Money is formatted once, through
- * App\Support\Money, because a rupee figure must never be built in Blade. And
- * `items.image_path` is seller-supplied free text with no upload pipeline
- * behind it, so it is only used when it is an https URL or a site-relative
- * path — otherwise the card shows one neutral placeholder graphic. Stores
- * have no image column, so their cards always use it.
- *
- * Two of the three strips take the customer's chosen pincode and hand it
- * straight to the repository, so the home page shows only what reaches them.
- * The category tiles do not: a vertical is a taxonomy row, not a shop, and
- * hiding one because no nearby store stocks it would make the storefront look
- * broken rather than local.
+ * The stores take the customer's chosen pincode and hand it straight to the
+ * repository, so the home page shows only what reaches them. The category
+ * tiles do not: a vertical is a taxonomy row, not a shop, and hiding one
+ * because no nearby store stocks it would make the storefront look broken
+ * rather than local.
  */
 trait BuildsStorefrontCards
 {
@@ -102,39 +93,6 @@ trait BuildsStorefrontCards
     }
 
     /**
-     * @return list<array{
-     *     id: int, name: string, service: bool, store: string, category: string,
-     *     price: string, photo: string, url: string
-     * }>
-     */
-    private function productCards(int $limit, ?string $servesPincode): array
-    {
-        $cards = [];
-
-        $items = app(PopularItemRepositoryContract::class)
-            ->popularPubliclyListed($limit, $servesPincode)
-            ->values();
-
-        foreach ($items as $item) {
-            $cards[] = [
-                'id' => (int) $item->id,
-                'name' => (string) $item->name,
-                // A service is booked, not saved: its card gets no wishlist heart.
-                'service' => $item->kind === ItemKind::Service,
-                'store' => (string) ($item->seller?->store_name ?? ''),
-                'category' => (string) ($item->category?->name ?? ''),
-                'price' => $item->listingPriceLabel(),
-                'tag' => PriceTag::for($item),
-                'food' => $item->foodType()->value,
-                'photo' => self::photo($item->image_path),
-                'url' => $item->publicUrl(),
-            ];
-        }
-
-        return $cards;
-    }
-
-    /**
      * Top-rated stores (published average ≥ the admin's minimum over at least
      * the admin's minimum count of reviews, decided 09-12-2026). When no store
      * qualifies yet the strip falls back to the plain store list, and says so
@@ -142,7 +100,7 @@ trait BuildsStorefrontCards
      *
      * @return array{topRated: bool, cards: list<array{
      *     name: string, vertical: string, city: string, isOpen: bool,
-     *     photo: string, url: string, directionsUrl: string, rating: ?string
+     *     photo: string, url: string, bookUrl: ?string, directionsUrl: string, rating: ?string
      * }>}
      */
     private function storeCards(?string $servesPincode): array
@@ -162,6 +120,7 @@ trait BuildsStorefrontCards
                 ->publiclyListedStores((int) $settings->home_store_limit, $servesPincode);
         }
 
+        $takingRooms = app(LodgingDoor::class)->openAmong($stores);
         $cards = [];
 
         foreach ($stores->values() as $store) {
@@ -172,6 +131,8 @@ trait BuildsStorefrontCards
                 'isOpen' => $store->isOpenNow(),
                 'photo' => $store->smallCoverUrl() ?? self::placeholder(),
                 'url' => route('customer.store', ['id' => (int) $store->id]),
+                // A lodge that can be booked: straight to its dates.
+                'bookUrl' => in_array((int) $store->id, $takingRooms, true) ? route('customer.lodging.book', ['id' => (int) $store->id]) : null,
                 'directionsUrl' => $store->directionsUrl(),
                 'rating' => $topRated
                     ? number_format((float) $store->reviews_avg, 1).' ('.(int) $store->reviews_total.' '.Str::plural('review', (int) $store->reviews_total).')'
@@ -180,19 +141,6 @@ trait BuildsStorefrontCards
         }
 
         return ['topRated' => $topRated, 'cards' => $cards];
-    }
-
-    private static function photo(?string $stored): string
-    {
-        $stored = trim((string) $stored);
-
-        if (ItemPhotoUrl::isStored($stored)) {
-            return (string) ItemPhotoUrl::small($stored);
-        }
-
-        return $stored !== '' && Str::startsWith($stored, ['https://', '/'])
-            ? $stored
-            : self::placeholder();
     }
 
     /** The one neutral image used wherever no real image exists. */

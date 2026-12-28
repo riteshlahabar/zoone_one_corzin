@@ -24,9 +24,9 @@ use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
  * lookup — the screen takes no id, no slug and no query string, which is why
  * it has no IDOR surface to scope. Every data strip comes from repositories
  * that filter on publicly-listed status themselves (CatalogRepository's active
- * verticals, ItemRepository's published-and-in-stock items of approved stores,
- * SellerRepository's approved stores), so this class never writes a where
- * clause of its own.
+ * verticals, SellerRepository's approved stores), so this class never writes a
+ * where clause of its own. The product strip is a nested component:
+ * PopularProducts.
  *
  * Content comes from the canonical design page's `<main id="home">`. The
  * design's demo-only sections (offers, testimonials) had no data behind them
@@ -40,9 +40,6 @@ final class Storefront extends Component
 
     /** The carousel scrolls, so a full vertical list is fine; the cap is a sanity bound. */
     private const CATEGORY_TILES = 12;
-
-    /** One row of four, as the design has it. */
-    private const PRODUCT_CARDS = 4;
 
     /** One row of three service categories, as the design has it. */
     private const SERVICE_TILES = 3;
@@ -61,7 +58,6 @@ final class Storefront extends Component
         return view('customer::home.storefront', [
             'categoryTiles' => $this->categoryTiles(self::CATEGORY_TILES),
             'serviceTiles' => $this->serviceTiles(self::SERVICE_TILES),
-            'productCards' => $this->productCards(self::PRODUCT_CARDS, $pincode),
             'storeCards' => $stores['cards'],
             'storesTopRated' => $stores['topRated'],
             'locationLabel' => $pincode,

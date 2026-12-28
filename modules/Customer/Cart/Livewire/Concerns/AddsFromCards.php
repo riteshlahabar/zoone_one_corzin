@@ -8,17 +8,20 @@ use App\Actions\Cart\AddToCartAction;
 use App\Actions\Cart\TakeOneFromCartAction;
 use App\Enums\UserRole;
 use App\Exceptions\CartLineDeniedException;
+use App\Models\Item;
 use App\Models\User;
 use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use Illuminate\Support\Facades\Auth;
+use Modules\Customer\Cart\Support\BuyNow;
 use Modules\Customer\Shell\Livewire\CartLink;
 use Modules\Customer\Shell\SignIn\PendingPurchase;
 use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 
 /**
- * Add, − and + on product cards (customer::cart.card-button), for every
- * screen that shows them: /c/{category}, /search and /stores/{id}.
+ * Add, −, + and Buy Now on product cards (customer::cart.card-button), for
+ * every screen that shows them: the home page's strip, /c/{category}, /search
+ * and /stores/{id}.
  *
  * ONLY AN ITEM ID crosses this boundary. How many are in the cart, the price,
  * the stock and the limits are the server's, so nothing a browser sends can
@@ -39,11 +42,7 @@ trait AddsFromCards
         return Auth::user()?->role === UserRole::Customer ? ['cart-changed' => '$refresh'] : [];
     }
 
-    /**
-     * One more of an item: Add, and + when it is already in the cart. The id
-     * is re-read through the publicly-listed lookup, so a tampered click
-     * cannot reach a draft, a paused item or a suspended store's row.
-     */
+    /** One more of an item: Add, and + when it is already in the cart. */
     public function addToCart(int $itemId): void
     {
         $customer = $this->shopper();
@@ -57,18 +56,9 @@ trait AddsFromCards
             return;
         }
 
-        $item = app(ItemRepositoryContract::class)->findPubliclyListed($itemId);
+        $item = $this->itemForSale($itemId);
 
         if ($item === null) {
-            $this->notice('That item is no longer available.');
-
-            return;
-        }
-
-        // Only its variations sell, so the customer picks one on its page first.
-        if ($item->isVariable()) {
-            $this->redirect($item->publicUrl(), navigate: true);
-
             return;
         }
 
@@ -86,6 +76,39 @@ trait AddsFromCards
             $this->recountHeader();
             $this->notice($item->name.' is in your basket.');
         }
+    }
+
+    /**
+     * Checkout for this item alone. What is in the cart already is bought as
+     * it is, so a second tap adds nothing; the rest of the cart stays.
+     */
+    public function buyNow(int $itemId): void
+    {
+        $customer = $this->shopper();
+
+        if ($customer === null) {
+            $this->askToSignIn();
+            // No quantity: that is up to the cart they turn out to have.
+            app(PendingPurchase::class)->remember($itemId, null, null, buyNow: true);
+
+            return;
+        }
+
+        $item = $this->itemForSale($itemId);
+
+        if ($item === null) {
+            return;
+        }
+
+        try {
+            $checkout = app(BuyNow::class)->checkoutUrl($customer, $item, null);
+        } catch (CartLineDeniedException $e) {
+            $this->notice($e->getMessage());
+
+            return;
+        }
+
+        $this->redirect($checkout, navigate: false);
     }
 
     /** The −. The action finds the line in this customer's own baskets, or not at all. */
@@ -130,6 +153,31 @@ trait AddsFromCards
         return $customer === null
             ? []
             : app(CartRepositoryContract::class)->quantitiesForCustomer((int) $customer->id);
+    }
+
+    /**
+     * The item, or null with the customer told or sent on. The id is re-read
+     * through the publicly-listed lookup, so a tampered click cannot reach a
+     * draft, a paused item or a suspended store's row.
+     */
+    private function itemForSale(int $itemId): ?Item
+    {
+        $item = app(ItemRepositoryContract::class)->findPubliclyListed($itemId);
+
+        if ($item === null) {
+            $this->notice('That item is no longer available.');
+
+            return null;
+        }
+
+        // Only its variations sell, so the customer picks one on its page first.
+        if ($item->isVariable()) {
+            $this->redirect($item->publicUrl(), navigate: true);
+
+            return null;
+        }
+
+        return $item;
     }
 
     /** A seller or admin browsing the storefront has no basket, so counts as a guest. */

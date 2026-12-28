@@ -24,6 +24,9 @@
 {{ $scope }} .view:hover{background:var(--purple2);transform:translateY(-1px)}
 {{ $scope }} .direction{padding:11px 13px;border:1px solid var(--line);border-radius:12px;color:var(--purple);font-size:12px;font-weight:800}
 {{ $scope }} .direction:hover{background:var(--purple-soft)}
+/* A lodge's third button goes to a second line on a phone. */
+{{ $scope }} .takes-rooms{flex-wrap:wrap}
+{{ $scope }} .takes-rooms>a{flex:1 1 auto;text-align:center;white-space:nowrap}
 @media(max-width:950px){
     {{ $scope }} .stores{grid-template-columns:1fr}
 }

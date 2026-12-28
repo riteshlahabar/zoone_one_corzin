@@ -86,7 +86,7 @@
                 @endif
             @endif
             @if ($takesRooms)
-                <a class="btn primary" href="{{ route('customer.lodging.book', ['id' => $store->id]) }}" wire:navigate>Book a Room</a>
+                <a class="btn primary" href="{{ route('customer.lodging.book', ['id' => $store->id]) }}" wire:navigate>Book Now</a>
             @endif
             {{-- Lane B: favourite this store. Nested so this page owns nothing about favourites. --}}
             <livewire:customer.engagement.favourite-store-button :seller-id="$store->id" :key="'favourite-'.$store->id" />

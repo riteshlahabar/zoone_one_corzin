@@ -79,6 +79,8 @@
 @include('customer::cart.card-button-css')
 .cardstep{border-radius:10px;background:var(--white);color:var(--purple);box-shadow:inset 0 0 0 1px var(--purple)}
 @media(hover:hover){.cardstep button:hover{background:var(--purple);color:var(--white)}}
+.cardbuy{background:var(--purple);color:var(--white)}
+.cardbuy:hover{background:var(--purple2)}
 .delivery{font-size:11px;color:var(--muted);margin-top:9px}
 .empty-note{padding:30px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius-md)}
 

@@ -24,4 +24,12 @@ interface LodgingRoomTypeRepositoryContract
 
     /** @return Collection<int, LodgingRoomType> the ones customers may book, oldest first */
     public function activeForSeller(int $sellerId): Collection;
+
+    /**
+     * Which of these stores have saved their settings and have an active room type.
+     *
+     * @param  list<int>  $sellerIds
+     * @return list<int>
+     */
+    public function sellersTakingBookings(array $sellerIds): array;
 }

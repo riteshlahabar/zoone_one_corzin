@@ -7,7 +7,10 @@
     or the neutral placeholder when it has none; the logo falls back to the
     store's initial.
 
-    Expects: $store, $bestOffers (seller id => its best live offer)
+    A lodge that can be booked also gets Book Now, which opens its dates.
+
+    Expects: $store, $bestOffers (seller id => its best live offer) and
+    $takingRooms (the ids of the lodges on the page that can be booked)
 --}}
 <article class="store">
     <div class="cover">
@@ -57,8 +60,13 @@
             </div>
         @endif
 
-        <div class="store-actions">
-            <a class="view" href="{{ route('customer.store', ['id' => $store->id]) }}"
+        @php($takesRooms = in_array((int) $store->id, $takingRooms, true))
+        <div @class(['store-actions', 'takes-rooms' => $takesRooms])>
+            @if ($takesRooms)
+                <a class="view" href="{{ route('customer.lodging.book', ['id' => $store->id]) }}" wire:navigate
+                    aria-label="Book Now {{ $store->store_name }}">Book Now</a>
+            @endif
+            <a class="{{ $takesRooms ? 'direction' : 'view' }}" href="{{ route('customer.store', ['id' => $store->id]) }}"
                 wire:navigate>Visit store &#8599;</a>
             <x-shop.directions class="direction" :url="$store->directionsUrl()" :name="$store->store_name" />
         </div>

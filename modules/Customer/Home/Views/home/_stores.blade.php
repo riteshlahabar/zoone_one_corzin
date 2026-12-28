@@ -26,6 +26,10 @@
         .store-link:focus-visible:after{outline:3px solid var(--purple);outline-offset:-3px}
         .store-directions{position:relative;z-index:1;display:inline-block;margin:6px 0 -6px -8px;padding:8px;font-size:12px;font-weight:800;color:var(--purple)}
         .store-directions:hover{text-decoration:underline}
+        /* A lodge's Book Now, beside Get Directions, or below it on a narrow card. */
+        .store-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px}
+        .store-book{position:relative;z-index:1;flex:0 1 auto;display:grid;place-items:center;min-height:40px;margin-top:8px;padding:8px 16px;border-radius:10px;background:var(--purple);color:var(--white);font-size:12px;font-weight:800;white-space:nowrap}
+        .store-book:hover{background:var(--purple2)}
         .store-empty{color:var(--muted);font-size:14px;margin:0}
         @media(max-width:1050px){.storegrid-modern{grid-template-columns:repeat(2,1fr)}}
         @media(max-width:760px){
@@ -64,7 +68,7 @@
             <div class="storegrid storegrid-modern">
                 @foreach ($storeCards as $card)
                     <article class="store-modern">
-                        {{-- The name's link covers the whole card; the directions link lies above it. --}}
+                        {{-- The name's link covers the whole card; the directions and Book Now links lie above it. --}}
                         <img src="{{ $card['photo'] }}" alt="{{ $card['name'] }}" loading="lazy">
                         <div class="store-modern-body">
                             <div class="store-label">
@@ -85,7 +89,12 @@
                                 <small>&#9673; {{ $card['city'] }}</small>
                                 <span>Visit store &#8599;</span>
                             </div>
-                            <x-shop.directions class="store-directions" :url="$card['directionsUrl']" :name="$card['name']" />
+                            <div class="store-foot">
+                                <x-shop.directions class="store-directions" :url="$card['directionsUrl']" :name="$card['name']" />
+                                @if ($card['bookUrl'] !== null)
+                                    <a class="store-book" href="{{ $card['bookUrl'] }}" aria-label="Book Now {{ $card['name'] }}">Book Now</a>
+                                @endif
+                            </div>
                         </div>
                     </article>
                 @endforeach

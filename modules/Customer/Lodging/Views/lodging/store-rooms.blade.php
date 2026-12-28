@@ -18,6 +18,10 @@
                 <h4>{{ $type->name }}</h4>
                 <p>Up to {{ $type->max_guests }} {{ Str::plural('guest', $type->max_guests) }} per room</p>
                 <b>{{ $type->pricePerNight()->format() }} <small>per night</small></b>
+                @if ($takesRooms)
+                    <a class="smallbtn cardbuy" href="{{ route('customer.lodging.book', ['id' => $store->id]) }}" wire:navigate
+                        aria-label="Book Now {{ $type->name }}">Book Now</a>
+                @endif
             </li>
         @endforeach
     </ul>
