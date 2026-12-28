@@ -184,19 +184,7 @@
 
     @include('customer::catalog.detail-tabs')
 
-    @include('customer::catalog.detail-related', [
-        'strip' => $storeItems,
-        'heading' => 'More from '.$seller->store_name,
-        'intro' => 'Other items this store has on sale now.',
-        'moreUrl' => route('customer.store', ['id' => $seller->id]),
-    ])
-
-    @include('customer::catalog.detail-related', [
-        'strip' => $related->reject(fn ($other) => $storeItems->contains('id', $other->id))->values(),
-        'heading' => 'You may also like',
-        'intro' => 'More from '.($category?->name ?? 'this category').' at local stores.',
-        'moreUrl' => $category ? route('customer.catalog', ['category' => $category->slug]) : null,
-    ])
+    <livewire:customer.catalog.related-items :item="$item" :key="'related-'.$item->id" />
 </main>
 
 @push('scripts')

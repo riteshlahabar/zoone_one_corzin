@@ -1,5 +1,6 @@
 {{--
-    The wishlist heart on a product card's photo. Expects: $itemId.
+    The wishlist heart on a product, food or service card's photo. Expects:
+    $itemId. Optional: $heartClass, added for a place that is not a photo.
     The card itself must be position:relative and the heart must sit OUTSIDE
     the card's link, so a tap never opens the product. Saved state comes from
     Engagement\Support\CardHearts (one query per page); zooneone-card-heart.js
@@ -8,7 +9,7 @@
 @php($hearts = app(\Modules\Customer\Engagement\Support\CardHearts::class))
 @if ($hearts->shown())
     @php($isSaved = $hearts->isSaved((int) $itemId))
-    <button type="button" @class(['card-heart', 'is-saved' => $isSaved])
+    <button type="button" @class(['card-heart', $heartClass ?? '', 'is-saved' => $isSaved])
         data-wishlist-heart="{{ route('customer.wishlist.heart', ['id' => (int) $itemId]) }}"
         data-item="{{ (int) $itemId }}"
         aria-pressed="{{ $isSaved ? 'true' : 'false' }}"

@@ -2,10 +2,17 @@
      item page: a stored image_path reaches <img src> only through
      ItemPhotoUrl (http(s) or our own upload), so it can never become a
      javascript: or data: URI.
-     Expects: $item --}}
-@php($url = \App\Support\ItemPhotoUrl::small($item?->image_path))
+     Expects: $item, and $url, the page it opens (null for one that opens none;
+     the item's name beside it is the same link, so this one is for a tap) --}}
+@php($photo = \App\Support\ItemPhotoUrl::small($item?->image_path))
 @if ($url !== null)
-    <img src="{{ $url }}" alt="{{ $item->name }}" loading="lazy">
+    <a class="eg-photolink" href="{{ $url }}" tabindex="-1" aria-hidden="true">
+@endif
+@if ($photo !== null)
+    <img src="{{ $photo }}" alt="{{ $item->name }}" loading="lazy">
 @else
     <span class="eg-mono" aria-hidden="true">{{ mb_strtoupper(mb_substr((string) ($item?->name ?? '?'), 0, 1)) }}</span>
+@endif
+@if ($url !== null)
+    </a>
 @endif

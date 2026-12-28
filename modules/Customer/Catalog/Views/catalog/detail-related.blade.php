@@ -2,7 +2,8 @@
     One strip of item cards under the product: "More from {store}" or "You may
     also like". `$strip` comes from publicly listed rows only (the store shelf
     or relatedPubliclyListed), so no card can link to something /i/{id} would
-    404 on. The section is dropped when there is nothing to show.
+    404 on. The section is dropped when there is nothing to show. Included by
+    related-items, whose $inCart and $bookable its buttons read.
 --}}
 @if ($strip->isNotEmpty())
     <section class="related">
@@ -19,17 +20,16 @@
 
             <div class="related-grid">
                 @foreach ($strip as $other)
-                    {{-- The heart sits beside the link, not in it, so a tap saves without opening the product. --}}
+                    {{-- The heart and the buttons sit beside the link, not in it, so a tap never opens the product. --}}
                     <div class="related-cell" wire:key="strip-{{ $other->id }}">
-                        @if ($other->kind !== \App\Enums\ItemKind::Service)
-                            @include('customer::engagement.card-heart', ['itemId' => $other->id])
-                        @endif
+                        @include('customer::engagement.card-heart', ['itemId' => $other->id])
                         @include('customer::engagement.share-button', ['name' => $other->name, 'url' => $other->publicUrl()])
                         <a class="related-card" href="{{ $other->publicUrl() }}">
-                            <img src="{{ \App\Support\ItemPhotoUrl::small($other->image_path) ?? $placeholder }}" alt="{{ $other->name }}" loading="lazy">
+                            <img src="{{ \App\Support\ItemPhotoUrl::small($other->image_path) ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $other->name }}" loading="lazy">
                             <b>@include('customer::catalog.food-dot', ['foodType' => $other->foodType()]) {{ $other->name }}</b>
                             @include('customer::catalog.price-tag', ['tag' => \App\Support\PriceTag::for($other)])
                         </a>
+                        @include('customer::cart.item-buttons', ['item' => $other, 'look' => 'relatedbtn'])
                     </div>
                 @endforeach
             </div>

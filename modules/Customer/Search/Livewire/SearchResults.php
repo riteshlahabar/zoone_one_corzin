@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Search\Livewire;
 
+use App\Enums\BusinessType;
 use App\Lodging\LodgingDoor;
 use App\Models\Category;
 use App\Models\Item;
@@ -27,6 +28,7 @@ use Livewire\WithPagination;
 use Modules\Customer\Cart\Livewire\Concerns\AddsFromCards;
 use Modules\Customer\Catalog\Livewire\Concerns\BuildsListingCards;
 use Modules\Customer\Search\Support\SearchCriteria;
+use Modules\Customer\Service\Livewire\Concerns\AddsServicesAtTheirShop;
 use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
 
 /**
@@ -45,6 +47,7 @@ use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
 final class SearchResults extends Component
 {
     use AddsFromCards;
+    use AddsServicesAtTheirShop;
     use BuildsListingCards;
     use ReadsCustomerLocation;
     use WithPagination;
@@ -88,6 +91,8 @@ final class SearchResults extends Component
             'groups' => SearchCriteria::GROUPS,
             'results' => $results,
             'inCart' => $this->cardQuantities(),
+            // The search finds only services that can be booked now.
+            'bookable' => array_column(($results[BusinessType::Service->value] ?? null)?->rows->items() ?? [], 'id'),
             // One query for the store cards: seller id => best offer.
             'bestOffers' => app(OfferRepositoryContract::class)
                 ->bestForStores($storePage?->rows->pluck('id')->all() ?? [], IstDate::now()),

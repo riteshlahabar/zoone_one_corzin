@@ -24,13 +24,14 @@ use Livewire\WithPagination;
  *
  * Not built from the design: the category filter (a seller's own category
  * tree is not a customer-facing taxonomy here), the strike-through MRP and
- * "% off" (no MRP column), and the tag ribbons. Add to cart is a link to the
- * item page, which owns quantity and the cart rules.
+ * "% off" (no MRP column), and the tag ribbons. The cards have the buttons of
+ * every product card, and Remove, which the heart does too.
  */
 #[Layout('customer::layouts.app')]
 #[Title('My Wishlist')]
 final class Wishlist extends Component
 {
+    use Concerns\BuysSavedItems;
     use Concerns\ListsSavedRows;
     use Concerns\OwnsTheAccount;
     use WithPagination;
@@ -38,10 +39,12 @@ final class Wishlist extends Component
     public function render(): View
     {
         $config = $this->listConfig();
+        $rows = $this->pagedRows($config);
 
         return view('customer::engagement.wishlist', [
             'customer' => $this->customer(),
-            'rows' => $this->pagedRows($config),
+            'rows' => $rows,
+            ...$this->cardData($rows),
             'total' => app(WishlistRepositoryContract::class)->countForCustomer($this->customerId()),
             'sorts' => $this->sortOptions($config, 'Recently added'),
         ]);
@@ -52,6 +55,11 @@ final class Wishlist extends Component
         app(RemoveFromWishlistAction::class)->handle($this->customer(), $itemId);
 
         $this->js("notify('Removed from your wishlist.')");
+    }
+
+    protected function signInReturnUrl(): string
+    {
+        return route('customer.account.wishlist');
     }
 
     protected function baseQuery(): Builder

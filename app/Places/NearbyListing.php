@@ -20,8 +20,8 @@ use Illuminate\Support\Collection;
 
 /**
  * The admin's active places and the approved stores as one list, of every
- * marketplace category or of one: near a customer, else the nearest further
- * away, else all by name.
+ * marketplace category or of one: only what is near a customer who chose a
+ * location, else all by name.
  *
  * `$gps` is where the customer really is, when they said so; without it
  * distances are from the centre of their pincode. A store is listed whether
@@ -43,8 +43,7 @@ final class NearbyListing
 
     /**
      * The active marketplace categories with a place or a store anywhere, A
-     * to Z. No location narrows them: look() always finds the
-     * nearest of each.
+     * to Z. No location narrows them, so the tabs stay when the distance changes.
      *
      * @param  ?int  $keep  an active category to list even when it has nothing
      * @return Collection<int, Category>
@@ -58,7 +57,7 @@ final class NearbyListing
 
     /**
      * One page of what to show a customer at the pincode, or at none. Empty
-     * only when nothing anywhere matches.
+     * when nothing near them matches: nothing further away is ever listed.
      *
      * @return NearbyPage<NearbyEntry>
      */
@@ -67,23 +66,13 @@ final class NearbyListing
         $filters = ['search' => $search, 'open_now' => $openNow, 'category_id' => $categoryId];
 
         if (! Pincode::isValid((string) $pincode)) {
-            return $this->byName($filters, NearbyReach::Everywhere, $perPage, $page);
+            return $this->byName($filters, $perPage, $page);
         }
 
         $around = $this->area((string) $pincode, $km, $gps);
         $found = $this->sorted($around, $this->places->around($around, $filters), $this->stores->around($around, $filters));
-        $reach = NearbyReach::Near;
 
-        if (! $around->foundIn($found)) {
-            if (! $around->isMeasured()) {
-                return $this->byName($filters, NearbyReach::Unmeasured, $perPage, $page);
-            }
-
-            $found = $this->sorted($around, $this->places->nearest($around, $filters), $this->stores->nearest($around, $filters));
-            $reach = NearbyReach::Further;
-        }
-
-        return NearbyPage::cut($found->take(NearbyPage::CAP), $reach, $found->count() > NearbyPage::CAP, $perPage, $page);
+        return NearbyPage::cut($found->take(NearbyPage::CAP), NearbyReach::of($around), $found->count() > NearbyPage::CAP, $perPage, $page);
     }
 
     /**
@@ -129,7 +118,7 @@ final class NearbyListing
      * @param  array{search: string, open_now: bool, category_id: ?int}  $filters
      * @return NearbyPage<NearbyEntry>
      */
-    private function byName(array $filters, NearbyReach $reach, int $perPage, int $page): NearbyPage
+    private function byName(array $filters, int $perPage, int $page): NearbyPage
     {
         $names = fn (): Builder => $this->places->names($filters)->unionAll($this->stores->names($filters));
         $ordered = fn (): Builder => $names()->orderBy('name')->orderBy('is_store')->orderBy('id');
@@ -146,7 +135,7 @@ final class NearbyListing
         $pick = fn (Collection $rows): Collection => $rows
             ->map(fn (object $row): ?NearbyEntry => $entries->get(($row->is_store ? 'store-' : 'place-').$row->id))->filter()->values();
 
-        return new NearbyPage(new LengthAwarePaginator($pick($shown), $total, $perPage, $page), $pick($onMap), $reach);
+        return new NearbyPage(new LengthAwarePaginator($pick($shown), $total, $perPage, $page), $pick($onMap), NearbyReach::Everywhere);
     }
 
     /**
@@ -158,8 +147,8 @@ final class NearbyListing
     {
         return $places->map(fn (Place $p): NearbyEntry => NearbyEntry::fromPlace($p, $around->distanceTo($p->lat, $p->lng)))
             ->concat($stores->map(NearbyEntry::fromStore(...)))
-            ->sort(fn (NearbyEntry $a, NearbyEntry $b): int => $around->rank($a->pincode, $a->distanceKm, $a->name)
-                <=> $around->rank($b->pincode, $b->distanceKm, $b->name))
+            ->sort(fn (NearbyEntry $a, NearbyEntry $b): int => AroundPincode::rank($a->distanceKm, $a->name)
+                <=> AroundPincode::rank($b->distanceKm, $b->name))
             ->values();
     }
 

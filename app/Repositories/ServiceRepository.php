@@ -163,19 +163,19 @@ final class ServiceRepository implements ServiceRepositoryContract
             return [];
         }
 
-        $rows = Item::query()
+        return Item::query()
             ->whereIn('seller_id', $sellerIds)
             ->where(fn (Builder $item) => $this->bookableService($item, $categoryIds))
             ->orderBy('name')
-            ->get(['id', 'seller_id', 'name', 'image_path']);
+            ->get(['id', 'seller_id', 'kind', 'name', 'image_path', 'price_type', 'selling_price', 'original_price'])
+            ->groupBy('seller_id')
+            ->map(fn (Collection $services): array => $services->all())
+            ->all();
+    }
 
-        $bySeller = [];
-
-        foreach ($rows as $row) {
-            $bySeller[(int) $row->seller_id][] = ['id' => (int) $row->id, 'name' => (string) $row->name, 'image_path' => $row->image_path];
-        }
-
-        return $bySeller;
+    public function bookableAmong(array $ids): array
+    {
+        return $ids === [] ? [] : array_map(intval(...), $this->publicServicesQuery()->whereKey($ids)->pluck('id')->all());
     }
 
     public function ownedServices(int $sellerId): Collection

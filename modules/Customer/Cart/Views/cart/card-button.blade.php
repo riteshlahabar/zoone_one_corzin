@@ -1,13 +1,15 @@
 {{--
-    The buttons of a product card on the home page, /c/{category}, /search and
-    /stores/{id}: Add, which becomes − N + once the item is in the cart, and Buy
-    Now beside it. Choose Option alone when only its variations sell; Book Now
-    or Request Quote alone for a service.
+    The buttons of an item's card: Add, which becomes − N + once the item is in
+    the cart, and Buy Now beside it. Choose Option alone when only its
+    variations sell. For a service see service.card-buttons.
 
     Expects: $look (the page's own button class), $itemId, $name, $url,
     $service, $quote, $variable and $quantity (how many are in the cart). The
     screen uses Cart\Livewire\Concerns\AddsFromCards, and its css includes
     cart.card-button-css.
+
+    Also $bookable on every page that lists services but the shop's own:
+    whether a booking of this service can start. One that cannot has no button.
 
     − and + also send the time of the tap, which the server ignores: Livewire
     joins waiting calls that are exactly alike, so without it three quick taps
@@ -18,7 +20,9 @@
     `held`: when the pressed button makes way for another one, the new one
     takes the keyboard focus the old one had.
 --}}
-@if ($service)
+@if ($service && isset($bookable))
+    @includeWhen($bookable, 'customer::service.card-buttons')
+@elseif ($service)
     <a class="{{ $look }}" href="{{ $url }}" wire:navigate>{{ $quote ? 'Request Quote' : 'Book Now' }}</a>
 @elseif ($variable)
     <a class="{{ $look }}" href="{{ $url }}" wire:navigate>Choose Option</a>

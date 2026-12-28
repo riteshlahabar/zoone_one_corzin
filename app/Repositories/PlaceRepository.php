@@ -48,14 +48,9 @@ final class PlaceRepository implements PlaceRepositoryContract
 
     public function around(AroundPincode $around, array $filters = []): Collection
     {
-        return $this->nearestOf($around->narrow($this->cards($filters)), $around)
+        return $around->nearestFirst($around->narrow($this->cards($filters)))->limit(NearbyPage::CAP + 1)->get()->toBase()
             ->filter(fn (Place $p): bool => $around->covers($p->pincode, $around->distanceTo($p->lat, $p->lng)))
             ->values();
-    }
-
-    public function nearest(AroundPincode $around, array $filters = []): Collection
-    {
-        return $this->nearestOf($this->cards($filters), $around);
     }
 
     public function names(array $filters): QueryBuilder
@@ -71,12 +66,6 @@ final class PlaceRepository implements PlaceRepositoryContract
     public function categoryIds(): array
     {
         return array_map(intval(...), Place::query()->listed()->distinct()->pluck('category_id')->all());
-    }
-
-    /** @return Collection<int, Place> */
-    private function nearestOf(Builder $query, AroundPincode $around): Collection
-    {
-        return $around->nearestFirst($query)->limit(NearbyPage::CAP + 1)->get()->toBase();
     }
 
     /** @param  array{search?: string, open_now?: bool, category_id?: ?int}  $filters */

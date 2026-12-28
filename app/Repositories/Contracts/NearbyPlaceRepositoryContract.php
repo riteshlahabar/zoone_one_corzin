@@ -32,11 +32,9 @@ interface NearbyPlaceRepositoryContract
     /**
      * One page of places.
      *
-     * With a pincode: the stores within `within_km` of the customer (see
-     * AroundPincode); when there are none, the nearest further away. Without
-     * one, or when one that cannot be measured has none: every approved store
-     * by name, with no distance — an unfiltered list is a better answer than an
-     * empty one.
+     * With a pincode: only the stores within `within_km` of the customer (see
+     * AroundPincode), even when there are none. Without one: every approved
+     * store by name, with no distance.
      *
      * @param  array{pincode?: ?string, gps?: ?MapPoint, search?: string, business_type?: string, within_km?: int, open_now?: bool, sort?: string}  $filters
      * @return NearbyPage<NearbyPlace>
@@ -53,14 +51,6 @@ interface NearbyPlaceRepositoryContract
      * @return Collection<int, NearbyPlace>
      */
     public function around(AroundPincode $around, array $filters = []): Collection;
-
-    /**
-     * As around(), however far away they are.
-     *
-     * @param  array{search?: string, business_type?: string, open_now?: bool, category_id?: ?int}  $filters
-     * @return Collection<int, NearbyPlace>
-     */
-    public function nearest(AroundPincode $around, array $filters = []): Collection;
 
     /**
      * id, name and is_store (1) of every approved store, unordered, for a
@@ -86,8 +76,8 @@ interface NearbyPlaceRepositoryContract
 
     /**
      * A few other places for the "you may also like" strip, of the same
-     * vertical: within the largest of RADII_KM, nearest first, or by name when
-     * nothing can be measured.
+     * vertical: within the largest of RADII_KM, nearest first; when nothing can
+     * be measured, those of the pincode; without a location, by name.
      *
      * @return Collection<int, NearbyPlace>
      */

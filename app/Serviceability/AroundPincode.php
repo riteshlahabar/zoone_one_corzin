@@ -7,7 +7,6 @@ namespace App\Serviceability;
 use App\Models\PincodeCentroid;
 use App\Support\MapPoint;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
 
 /**
  * "Near a customer at this pincode", the one rule for stores and admin places
@@ -49,13 +48,12 @@ final class AroundPincode
     }
 
     /**
-     * rank() for SQL, near enough to pick which rows to load: those of the
-     * pincode that have no map location, then the nearest on a flat map, then
-     * the others without one. Sort the loaded rows by rank().
+     * Which of narrow()'s rows to load: those without a map location, then the
+     * nearest on a flat map. Sort the loaded rows by rank().
      */
     public function nearestFirst(Builder $query): Builder
     {
-        $query->reorder()->orderByRaw('case when lat = 0 and lng = 0 then case when pincode = ? then 0 else 2 end else 1 end', [$this->pincode]);
+        $query->reorder()->orderByRaw('case when lat = 0 and lng = 0 then 0 else 1 end');
 
         if ($this->from !== null) {
             $lat = (float) $this->from->lat;
@@ -88,29 +86,13 @@ final class AroundPincode
     }
 
     /**
-     * Whether rows that covers() let through are an answer to "within this
-     * distance". Only a measured one is, wherever distances can be measured.
-     *
-     * @param  Collection<int, covariant object>  $rows  each with a `distanceKm`
-     */
-    public function foundIn(Collection $rows): bool
-    {
-        return $rows->contains(fn (object $row): bool => ! $this->isMeasured() || $row->distanceKm !== null);
-    }
-
-    /**
-     * Sort key: within the distance, nearest first; then those of the pincode
-     * without a map location; then the nearest further away; then the rest.
+     * Sort key of the rows covers() let through: nearest first, then those
+     * without a distance, by name.
      *
      * @return array{0: int, 1: float, 2: string}
      */
-    public function rank(?string $pincode, ?float $distanceKm, string $name): array
+    public static function rank(?float $distanceKm, string $name): array
     {
-        $group = match (true) {
-            $distanceKm !== null => $distanceKm <= $this->km ? 0 : 2,
-            default => $this->isAt($pincode) ? 1 : 3,
-        };
-
-        return [$group, $distanceKm ?? 0.0, mb_strtolower($name)];
+        return [$distanceKm === null ? 1 : 0, $distanceKm ?? 0.0, mb_strtolower($name)];
     }
 }

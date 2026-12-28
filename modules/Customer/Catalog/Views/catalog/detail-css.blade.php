@@ -113,12 +113,22 @@
 .related h2{font-family:var(--font-display);font-size:29px;font-weight:800;color:var(--navy);margin:0}
 .related p{color:var(--muted);font-size:14px;margin:6px 0 0}
 .related-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:20px}
-.related-cell{position:relative;display:flex;min-width:0}
-.related-cell>.related-card{flex:1;min-width:0}
-.related-card{display:block;background:var(--white);border:1px solid var(--line);border-radius:17px;padding:15px}
-.related-card:hover{box-shadow:var(--shadow-sm);transform:translateY(-2px)}
+.related-cell{position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;padding:15px;background:var(--white);border:1px solid var(--line);border-radius:17px;transition:.2s}
+.related-cell:hover{box-shadow:var(--shadow-sm);transform:translateY(-2px)}
+/* Takes the room left, so the buttons of one row line up. */
+.related-card{flex:1;min-width:0}
 .related-card img{width:100%;height:150px;object-fit:contain}
-.related-card b{display:block;color:var(--navy);margin:9px 0 5px;font-size:14px}
+.related-card b{display:block;color:var(--navy);margin:9px 0 5px;font-size:14px;overflow-wrap:anywhere}
+/* Add as outlined, Buy Now in the colour of the page's own. */
+.relatedbtn{display:grid;place-items:center;width:100%;min-height:40px;padding:9px 8px;border:1px solid var(--purple);border-radius:var(--radius-sm);background:var(--white);color:var(--purple);font-size:12px;font-weight:800;text-align:center;transition:.2s}
+.relatedbtn[disabled]{opacity:.6}
+@include('customer::cart.card-button-css')
+.cardstep{border-radius:var(--radius-sm);background:var(--white);color:var(--purple);box-shadow:inset 0 0 0 1px var(--purple)}
+.relatedbtn.cardbuy{border-color:var(--orange);background:var(--orange);color:var(--white)}
+@media(hover:hover){
+    .relatedbtn:not(.cardbuy):hover,.cardstep button:hover{background:var(--purple);color:var(--white)}
+    .relatedbtn.cardbuy:hover{filter:brightness(1.04)}
+}
 .related+.related{padding-top:0}
 .related-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding-top:28px}
 .related-more{color:var(--purple);font-size:13px;font-weight:800;white-space:nowrap}
@@ -161,6 +171,6 @@
     .thumbs{flex-direction:row;order:2;overflow:auto}
     .thumb{width:64px;height:64px;flex:none}
     .related-grid{gap:10px}
-    .related-card{padding:10px}
+    .related-cell{padding:10px}
     .related-card img{height:115px}
 }

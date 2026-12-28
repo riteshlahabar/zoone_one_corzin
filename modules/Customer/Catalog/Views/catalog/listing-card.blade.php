@@ -2,7 +2,7 @@
     One product card in the listing grid. `$card` is the flat array
     Concerns\BuildsListingCards built, so nothing here reaches into a model and
     no rupee figure is assembled in Blade. `$inCart` is AddsFromCards's
-    item id => quantity.
+    item id => quantity, `$bookable` AddsServicesAtTheirShop's service ids.
 --}}
 <article class="product-card" wire:key="card-{{ $card['id'] }}">
     <div class="product-image">
@@ -13,10 +13,7 @@
         @else
             <img loading="lazy" src="{{ $card['photo'] }}" alt="{{ $card['name'] }}">
         @endif
-        {{-- Products only: a service is booked, not saved for later. --}}
-        @unless ($card['service'])
-            @include('customer::engagement.card-heart', ['itemId' => $card['id']])
-        @endunless
+        @include('customer::engagement.card-heart', ['itemId' => $card['id']])
         @if ($card['url'])
             @include('customer::engagement.share-button', ['name' => $card['name'], 'url' => $card['url']])
         @endif
@@ -45,6 +42,7 @@
             'quote' => $card['tag']->quote,
             'variable' => $card['variable'],
             'quantity' => $inCart[$card['id']] ?? 0,
+            'bookable' => in_array($card['id'], $bookable, true),
         ])
         <div class="delivery">&#8982; Sold by {{ $card['store'] }}</div>
     </div>

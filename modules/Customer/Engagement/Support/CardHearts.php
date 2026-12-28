@@ -9,7 +9,7 @@ use App\Repositories\Contracts\WishlistRepositoryContract;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * The hearts on the product cards of one storefront request.
+ * The hearts on the cards of one storefront request.
  *
  * Bound `scoped` in CustomerServiceProvider, so a page of any number of cards
  * reads the customer's saved ids once — one query — and a guest costs none.

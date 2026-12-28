@@ -16,6 +16,7 @@
         .eg-card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;display:flex;flex-direction:column}
         .eg-photo{position:relative;aspect-ratio:4/3;background:linear-gradient(135deg,var(--orange-soft),var(--purple-soft));display:grid;place-items:center}
         .eg-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+        .eg-photolink{position:absolute;inset:0;display:grid;place-items:center}
         .eg-mono{font-family:var(--font-display);font-size:34px;font-weight:800;color:var(--purple)}
         .eg-tag{position:absolute;left:10px;top:10px;font-size:10px;font-weight:800;letter-spacing:.6px;background:var(--white);color:var(--navy);padding:5px 8px;border-radius:999px}
         .eg-heart{position:absolute;right:10px;top:10px;height:34px;width:34px;border-radius:50%;border:0;background:var(--white);color:var(--red);font-size:17px;cursor:pointer}
@@ -29,6 +30,15 @@
         .eg-directions:hover{text-decoration:underline}
         .eg-actions{display:flex;gap:8px;margin-top:auto;padding-top:8px}
         .eg-actions .btn{flex:1;justify-content:center;padding:9px 10px;font-size:12px}
+        /* An item's own buttons, then Remove below them. Buy Now looks as .btn.primary. */
+        @include('customer::cart.card-button-css')
+        .eg-buy{flex-direction:column}
+        .eg-buy>.btn{flex:none}
+        .eg-buy .btn{min-height:40px;border-radius:var(--radius-sm)}
+        .eg-buy .cardqty .btn{width:100%}
+        .eg-buy .cardstep{border-radius:var(--radius-sm);background:var(--white);color:var(--purple);box-shadow:inset 0 0 0 1px var(--purple)}
+        .eg-buy .cardbuy{flex:1 1 80px;border-color:transparent;background:linear-gradient(115deg,#171F5B,var(--purple));background-origin:border-box;color:var(--white)}
+        @media (hover:hover){.eg-buy .cardbuy:hover{background:linear-gradient(115deg,var(--orange),#ED6B00);background-origin:border-box}.eg-buy .cardstep button:hover{background:var(--purple);color:var(--white)}}
         .eg-empty{background:var(--white);border:1px dashed var(--line);border-radius:var(--radius-md);padding:38px 20px;text-align:center;color:var(--muted)}
         .eg-empty h3{font-family:var(--font-display);color:var(--navy);margin:0 0 6px}
         .eg-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px;font-size:13px;color:var(--muted)}

@@ -18,8 +18,8 @@ use Modules\Customer\Place\Livewire\NearbyPlaces;
 use Tests\TestCase;
 
 /**
- * /places never hides what exists: all of it without a location, the nearest
- * further away when nothing is close.
+ * /places lists everything by name without a location, only what is near with
+ * one, and only the pincode's own when its distances cannot be measured.
  *
  *   php artisan test --filter=NearbyWithoutLocationSmokeTest
  */
@@ -40,6 +40,7 @@ final class NearbyWithoutLocationSmokeTest extends TestCase
         parent::setUp();
 
         PincodeCentroid::query()->create(['pincode' => self::PUNE, 'lat' => 18.5204, 'lng' => 73.8567, 'city' => 'Pune', 'state' => 'Maharashtra']);
+        PincodeCentroid::query()->create(['pincode' => '110001', 'lat' => 28.61, 'lng' => 77.20, 'city' => 'Delhi', 'state' => 'Delhi']);
         PincodeCentroid::query()->create(['pincode' => self::UNPLACED, 'city' => 'Bengaluru', 'state' => 'Karnataka']);
         $this->clinics = $this->category('Clinics', 1);
         $this->beauty = $this->category('Beauty', 2);
@@ -69,41 +70,60 @@ final class NearbyWithoutLocationSmokeTest extends TestCase
         $this->assertSame(3, $listing->look(null, 2, 2)->onMap->count());
     }
 
-    public function test_nothing_close_shows_the_nearest_further_away(): void
+    public function test_with_a_location_what_is_further_away_is_never_listed(): void
     {
         $found = $this->look(self::PUNE, $this->beauty);
-        $this->assertSame(NearbyReach::Further, $found->reach);
-        $this->assertSame(['Mumbai Glow', 'Delhi Glow'], $this->names($found));
+        $this->assertSame([NearbyReach::Near, []], [$found->reach, $this->names($found)]);
 
         app(CustomerLocation::class)->set(self::PUNE);
         Livewire::withQueryParams(['type' => 'beauty'])->test(NearbyPlaces::class)
             ->assertSee("selectType('beauty')", false)
-            ->assertSee('Nothing within 5 km of pincode 411001. Showing the nearest further away.');
+            ->assertSeeText('No beauty within 5 km of pincode 411001. Try a bigger distance.')
+            ->assertDontSee('Mumbai Glow');
 
-        // What is close still wins.
         $this->assertSame(['City Clinic'], $this->names($this->look(self::PUNE)));
-        $this->assertSame(['Delhi Glow'], $this->names($this->look(self::PUNE, null, 'delhi')));
+        $this->assertSame([], $this->names($this->look(self::PUNE, null, 'delhi')));
     }
 
-    public function test_a_pincode_that_cannot_be_measured_lists_everything_and_says_so(): void
+    public function test_a_pincode_that_cannot_be_measured_lists_only_its_own_by_name(): void
     {
+        $this->place('Whitefield Glow', $this->beauty, self::UNPLACED, 12.97, 77.75);
+        $this->place('Whitefield Clinic', $this->clinics, self::UNPLACED, 12.98, 77.75);
+
         $found = $this->look(self::UNPLACED);
-        $this->assertSame([NearbyReach::Unmeasured, 3], [$found->reach, $found->rows->total()]);
+        $this->assertSame([NearbyReach::Unmeasured, ['Whitefield Clinic', 'Whitefield Glow'], 2], [$found->reach, $this->names($found), $found->onMap->count()]);
+        $this->assertSame(['Whitefield Glow'], $this->names($this->look(self::UNPLACED, $this->beauty)));
 
         app(CustomerLocation::class)->set(self::UNPLACED);
-        Livewire::test(NearbyPlaces::class)->assertSee('measure distance from pincode 560099')->assertSee('City Clinic');
+        Livewire::test(NearbyPlaces::class)
+            ->assertSee('so only places in it are listed.')->assertSee('In pincode 560099')->assertSee('2 places found.')
+            ->assertDontSee('City Clinic')->assertDontSee('placeRadius')->assertDontSee(' away')
+            ->set('search', 'mumbai')->assertSeeText('No places in pincode 560099 match your search.');
     }
 
-    public function test_open_now_looks_further_and_needs_known_hours(): void
+    public function test_a_pincode_that_cannot_be_measured_and_has_nothing_says_what_to_do(): void
+    {
+        $nothing = 'in pincode 560099. We can\'t measure distance from this pincode yet. Press "Use my current location" to see what is near you.';
+
+        app(CustomerLocation::class)->set(self::UNPLACED);
+        foreach (['all' => 'Nothing', 'beauty' => 'No beauty', 'stores' => 'No stores'] as $tab => $none) {
+            Livewire::withQueryParams(['type' => $tab])->test(NearbyPlaces::class)->assertSeeText("{$none} {$nothing}")
+                ->assertDontSee('City Clinic')->assertDontSee('Mumbai Glow')->assertDontSee('bigger distance')->assertSee('data-pins="[]"', false);
+        }
+
+        $this->get(route('customer.home'))->assertOk()->assertSeeText("Nothing {$nothing}")->assertDontSee('City Clinic');
+    }
+
+    public function test_open_now_needs_known_hours_and_stays_in_the_distance(): void
     {
         foreach (range(1, 7) as $weekday) {
             Place::query()->where('name', 'Delhi Glow')->sole()->weeklyHours()
                 ->create(['weekday' => $weekday, 'opens_at' => '00:00:00', 'closes_at' => '23:59:59', 'is_closed' => false]);
         }
 
-        foreach ([null, self::PUNE] as $pincode) {
-            $this->assertSame(['Delhi Glow'], $this->names($this->look($pincode, null, '', true)));
-        }
+        $this->assertSame(['Delhi Glow'], $this->names($this->look(null, null, '', true)));
+        $this->assertSame([], $this->names($this->look(self::PUNE, null, '', true)));
+        $this->assertSame(['Delhi Glow'], $this->names($this->look('110001', null, '', true)));
     }
 
     private function look(?string $pincode, ?Category $category = null, string $search = '', bool $openNow = false): NearbyPage
