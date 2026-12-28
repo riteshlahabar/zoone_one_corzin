@@ -18,6 +18,7 @@ final class NearbyEntry
     /**
      * @param  list<int>  $categoryIds  its marketplace categories, the main one first
      * @param  ?bool  $openNow  null when the hours are not known
+     * @param  bool  $isRough  its pin is only the middle of its pincode (App\Support\ShopPin)
      */
     private function __construct(
         public readonly int $id,
@@ -33,6 +34,7 @@ final class NearbyEntry
         public readonly ?float $lng,
         public readonly ?float $distanceKm,
         public readonly string $directionsUrl,
+        private readonly bool $isRough = false,
     ) {}
 
     public static function fromPlace(Place $place, ?float $distanceKm): self
@@ -54,7 +56,7 @@ final class NearbyEntry
         return new self(
             (int) $store->id, true, $store->store_name, $store->category?->name ?? 'Store', array_values(array_map(intval(...), array_filter([$store->category_id, ...$extra]))),
             $store->smallCoverUrl() ?? asset(PlacePhotoUrl::PLACEHOLDER), $store->isOpenNow(), (string) $store->city, (string) $store->pincode,
-            $placed ? (float) $store->lat : null, $placed ? (float) $store->lng : null, $row->distanceKm, $row->directionsUrl(),
+            $placed ? (float) $store->lat : null, $placed ? (float) $store->lng : null, $row->distanceKm, $row->directionsUrl(), $row->isRough,
         );
     }
 
@@ -66,6 +68,6 @@ final class NearbyEntry
 
     public function distanceLabel(): ?string
     {
-        return DistanceLabel::for($this->distanceKm);
+        return DistanceLabel::for($this->distanceKm, $this->isRough);
     }
 }

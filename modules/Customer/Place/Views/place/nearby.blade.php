@@ -7,8 +7,8 @@
     approved-store listing (place.nearby-stores). Google only draws the map. Page CSS is in
     place.nearby-styles and place.nearby-list-styles, scoped to #nearbyPlaces.
 
-    Expects: $type (property), $tabs (categories), $radii, $km, $measured, $centre,
-    $found (NearbyPage), $locationLabel, plus the partial's own data.
+    Expects: $type (property), $tabs (categories), $radii, $km, $measured, $fromGps,
+    $roughBy (?string), $centre, $found (NearbyPage), $locationLabel, plus the partial's own data.
 --}}
 <main id="nearbyPlaces" class="wrap">
     <div class="breadcrumb">
@@ -42,8 +42,10 @@
 
     <div class="location-strip">
         @if ($locationLabel !== null)
-            <span>&#8982; Exploring around <b>pincode {{ $locationLabel }}</b></span>
-            @if (! $measured && $found->reach === \App\Places\NearbyReach::Near)
+            <span>&#8982; Exploring around <b>pincode {{ $locationLabel }}</b>@if ($measured). Distances are from {{ $fromGps ? 'your current location' : 'the centre of pincode '.$locationLabel }}.@endif</span>
+            @if ($roughBy !== null)
+                <small>Your location is accurate only to about {{ $roughBy }}.</small>
+            @elseif (! $measured && $found->reach === \App\Places\NearbyReach::Near)
                 <small>We can't measure distance from this pincode yet, so only places in it are listed.</small>
             @endif
         @else

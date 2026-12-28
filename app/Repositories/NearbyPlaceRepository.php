@@ -14,9 +14,11 @@ use App\Repositories\Contracts\ReviewRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Serviceability\AroundPincode;
 use App\Serviceability\Haversine;
+use App\Support\MapPoint;
 use App\Support\NearbyPlace;
 use App\Support\Pincode;
 use App\Support\SellerRating;
+use App\Support\ShopPin;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -30,9 +32,10 @@ use Illuminate\Support\Facades\DB;
  * publiclyListedQuery() already selects APPROVED rows and public columns only,
  * and already knows the vertical and open-now filters.
  *
- * Which stores count as near is AroundPincode's rule. At most the nearest
- * NearbyPage::CAP are loaded, few enough to sort and page in PHP, which is
- * what a distance or rating order needs.
+ * Which stores count as near is AroundPincode's rule, whether or not they sell
+ * to the customer's pincode. At most the nearest NearbyPage::CAP are loaded,
+ * few enough to sort and page in PHP, which is what a distance or rating order
+ * needs.
  */
 final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
 {
@@ -57,11 +60,11 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
 
         $radius = (int) ($filters['within_km'] ?? self::RADII_KM[0]);
         $radius = in_array($radius, self::RADII_KM, true) ? $radius : self::RADII_KM[0];
-        $around = new AroundPincode($pincode, $this->pincodes->located($pincode), (float) $radius);
+        $around = new AroundPincode($pincode, $this->from($pincode, $filters['gps'] ?? null), (float) $radius);
         $found = $this->around($around, $directory);
         $reach = NearbyReach::Near;
 
-        if ($found->isEmpty()) {
+        if (! $around->foundIn($found)) {
             if (! $around->isMeasured()) {
                 return $this->pageByName($directory, NearbyReach::Unmeasured, $perPage, $page);
             }
@@ -81,10 +84,7 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
 
     public function around(AroundPincode $around, array $filters = []): Collection
     {
-        // Distance narrows the map; coverage still decides who may sell here.
-        $stores = $this->matching($filters + ['serves_pincode' => $around->pincode]);
-
-        return $this->nearestOf($around->narrow($stores), $around)
+        return $this->nearestOf($around->narrow($this->matching($filters)), $around)
             ->filter(fn (NearbyPlace $p): bool => $around->covers($p->store->pincode, $p->distanceKm))
             ->values();
     }
@@ -114,7 +114,7 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
             ->filter()->map(fn (int|string $id): int => (int) $id)->unique()->values()->all();
     }
 
-    public function find(int $sellerId, ?string $pincode): ?NearbyPlace
+    public function find(int $sellerId, ?string $pincode, ?MapPoint $gps = null): ?NearbyPlace
     {
         $store = $this->sellers->findPubliclyListed($sellerId);
 
@@ -122,26 +122,30 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
             return null;
         }
 
-        $centroid = Pincode::isValid((string) $pincode) ? $this->pincodes->located((string) $pincode) : null;
-
-        return $this->measure(new Collection([$store]), $centroid)->first();
+        return $this->measure(new Collection([$store]), $this->from($pincode, $gps))->first();
     }
 
-    public function alsoNearby(Seller $place, ?string $pincode, int $limit): Collection
+    public function alsoNearby(Seller $place, ?string $pincode, int $limit, ?MapPoint $gps = null): Collection
     {
-        $centroid = Pincode::isValid((string) $pincode) ? $this->pincodes->located((string) $pincode) : null;
-        $sameVertical = ['business_type' => (string) $place->businessType()?->value, 'serves_pincode' => $pincode];
+        $from = $this->from($pincode, $gps);
+        $sameVertical = ['business_type' => (string) $place->businessType()?->value];
 
-        $query = $this->sellers->publiclyListedQuery($sameVertical, 'name')->whereKeyNot($place->id);
-
-        if ($centroid === null) {
-            return $this->measure($query->limit($limit)->get(), null);
+        if ($from === null) {
+            // Nothing to measure from, so those that sell to the customer are the better guess.
+            return $this->measure($this->sellers->publiclyListedQuery($sameVertical + ['serves_pincode' => $pincode], 'name')
+                ->whereKeyNot($place->id)->limit($limit)->get(), null);
         }
 
-        return $this->measure(
-            $query->withinBox($centroid->lat, $centroid->lng, (float) max(self::RADII_KM))->get(),
-            $centroid,
-        )->sortBy('distanceKm')->take($limit)->values();
+        $around = new AroundPincode((string) $pincode, $from, (float) max(self::RADII_KM));
+
+        return $this->sort($this->around($around, $sameVertical), 'nearest', $around)
+            ->reject(fn (NearbyPlace $p): bool => $p->store->is($place))->take($limit)->values();
+    }
+
+    /** What distances are measured from: where the customer really is, else the centre of the pincode. */
+    private function from(?string $pincode, ?MapPoint $gps): MapPoint|PincodeCentroid|null
+    {
+        return Pincode::isValid((string) $pincode) ? $gps ?? $this->pincodes->located((string) $pincode) : null;
     }
 
     /**
@@ -163,7 +167,7 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
     /**
      * Publicly listed stores, each with its further categories.
      *
-     * @param  array{search?: string, business_type?: string, open_now?: bool, category_id?: ?int, serves_pincode?: string}  $filters
+     * @param  array{search?: string, business_type?: string, open_now?: bool, category_id?: ?int}  $filters
      */
     private function matching(array $filters): Builder
     {
@@ -186,9 +190,9 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
      * @param  Collection<int, Seller>  $stores
      * @return Collection<int, NearbyPlace>
      */
-    private function measure(Collection $stores, ?PincodeCentroid $from): Collection
+    private function measure(Collection $stores, MapPoint|PincodeCentroid|null $from): Collection
     {
-        return $this->rows($stores, fn (Seller $store): ?float => $from === null || ! $store->hasLocation() ? null : Haversine::kilometres(
+        return $this->rows($stores, $from === null ? null : fn (Seller $store): ?float => ! $store->hasLocation() ? null : Haversine::kilometres(
             $from->lat,
             $from->lng,
             (float) $store->lat,
@@ -198,17 +202,19 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
 
     /**
      * @param  Collection<int, Seller>  $stores
-     * @param  Closure(Seller): ?float  $distance
+     * @param  ?Closure(Seller): ?float  $distance  null when nothing is measured
      * @return Collection<int, NearbyPlace>
      */
-    private function rows(Collection $stores, Closure $distance): Collection
+    private function rows(Collection $stores, ?Closure $distance): Collection
     {
         $ratings = $this->reviews->ratingsForSellers($stores->pluck('id')->all());
+        $middles = $distance === null ? [] : $this->pincodes->locatedAmong($stores->pluck('pincode')->unique()->values()->all());
 
         return $stores->map(fn (Seller $store): NearbyPlace => new NearbyPlace(
             $store,
-            $distance($store),
+            $distance === null ? null : $distance($store),
             $ratings[$store->id] ?? SellerRating::none(),
+            ShopPin::isMiddle($store, $middles[$store->pincode] ?? null),
         ))->values();
     }
 

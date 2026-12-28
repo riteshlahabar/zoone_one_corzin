@@ -30,6 +30,14 @@ interface PincodeRepositoryContract
     public function located(string $pincode): ?PincodeCentroid;
 
     /**
+     * Those of the pincodes that have a map location, in one query.
+     *
+     * @param  list<string>  $pincodes
+     * @return array<string, PincodeCentroid> pincode => its row
+     */
+    public function locatedAmong(array $pincodes): array;
+
+    /**
      * Suggestions for the picker — matches a partial pincode or a city name.
      *
      * @return Collection<int, PincodeCentroid>

@@ -15,8 +15,9 @@ use App\Support\CustomerLocation;
  * straight to a repository.
  *
  * It returns the six digits and nothing else. The centroid is resolved inside
- * the repository, per request — a screen must never carry a coordinate, or a
- * corrected centroid would not take effect until the session was dropped.
+ * the repository, per request — a screen must never carry a coordinate in a
+ * property, where the page shows it and a corrected centroid would not reach
+ * it. Only Nearby Places also asks CustomerLocation::gps(), to measure.
  * See docs/status/parallel/names.md.
  *
  * Null is not an error. It means the visitor has not chosen a location yet,

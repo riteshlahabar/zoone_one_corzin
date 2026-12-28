@@ -111,7 +111,7 @@ trait FindsSearchCandidates
                     SearchText::fold($place->name),
                     $categories->text($place->category_id, $place->subcategory?->is_active ? $place->subcategory_id : null),
                     area: SearchText::join(...array_values($place->only(self::PLACE_AREA))),
-                    reaches: $around === null || $around->covers($place->pincode, $distance),
+                    reaches: $around === null || $around->isAt($place->pincode) || $around->covers($place->pincode, $distance),
                     distanceKm: $distance,
                 );
             });

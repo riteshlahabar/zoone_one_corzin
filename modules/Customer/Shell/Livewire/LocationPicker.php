@@ -7,6 +7,7 @@ namespace Modules\Customer\Shell\Livewire;
 use App\Models\PincodeCentroid;
 use App\Repositories\Contracts\PincodeRepositoryContract;
 use App\Support\CustomerLocation;
+use App\Support\MapPoint;
 use App\Support\Pincode;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\On;
@@ -27,15 +28,16 @@ use Modules\Customer\Shell\Concerns\FocusesFirstInvalidField;
  * reachable by a guest. There is no account column behind it on purpose: the
  * storefront has to be browsable before anybody signs in.
  *
- * It writes the session and nothing else. It owns no listing, no query and no
- * coordinate — `CustomerLocation` validates and stores the six digits, and
- * each repository resolves the centroid itself, once per request.
+ * It writes the session and nothing else. It owns no listing and no query.
+ * `CustomerLocation` validates and keeps the six digits and, after "Use my
+ * current location", the GPS point beside them for the distances of Nearby
+ * Places. No property here holds that point, so it is never in the page.
  */
 final class LocationPicker extends Component
 {
     use FocusesFirstInvalidField;
 
-    /** The six digits as typed. Never a coordinate — see CustomerLocation. */
+    /** The six digits as typed. Never a coordinate: a property is readable in the page. */
     public string $pincode = '';
 
     /** Whether the dropdown panel is open. Closed on every page load. */
@@ -111,13 +113,19 @@ final class LocationPicker extends Component
      */
     public function apply(): void
     {
+        $this->keep(null);
+    }
+
+    /** @param  ?MapPoint  $gps  only from useCoordinates(): a chosen pincode is measured from its centre */
+    private function keep(?MapPoint $gps): void
+    {
         $this->validateFieldAndFocus('pincode');
 
         // Any valid pincode is accepted, in our list or not: when nobody sells
         // there, CoverageNotice says so under the header. Refused rather than
         // trusted even after validation: this is the value every listing's
         // where clause is built from.
-        if (! $this->location()->set($this->pincode)) {
+        if (! $this->location()->set($this->pincode, $gps)) {
             $this->addError('pincode', Pincode::CUSTOMER_MESSAGE);
             $this->dispatch('crud-focus-invalid', field: 'pincode');
 
@@ -137,11 +145,12 @@ final class LocationPicker extends Component
 
     /**
      * "Use my current location": the browser's GPS point, matched to the
-     * nearest pincode in our dataset. Only the pincode is kept — the point
-     * itself is never stored.
+     * nearest pincode in our dataset. The pincode decides what is listed; the
+     * point is kept beside it for this session only (CustomerLocation), so
+     * Nearby Places can say how far things really are.
      */
     #[On('use-coordinates')]
-    public function useCoordinates(mixed $lat = null, mixed $lng = null): void
+    public function useCoordinates(mixed $lat = null, mixed $lng = null, mixed $accuracy = null): void
     {
         $this->open = true;
 
@@ -151,7 +160,9 @@ final class LocationPicker extends Component
             return;
         }
 
-        $nearest = app(PincodeRepositoryContract::class)->nearest((float) $lat, (float) $lng);
+        // Null outside India, where no pincode is near either.
+        $here = MapPoint::reported($lat, $lng, $accuracy);
+        $nearest = $here === null ? null : app(PincodeRepositoryContract::class)->nearest($here->lat, $here->lng);
 
         if ($nearest === null) {
             $this->addError('pincode', 'We do not serve your current area yet. Enter a pincode instead.');
@@ -160,7 +171,7 @@ final class LocationPicker extends Component
         }
 
         $this->pincode = (string) $nearest->pincode;
-        $this->apply();
+        $this->keep($here);
     }
 
     /** Back to browsing everything, which is the unfiltered storefront. */

@@ -10,10 +10,10 @@ enum NearbyReach
     /** No location chosen: everything, by name. */
     case Everywhere;
 
-    /** In the pincode or within the chosen distance of it. */
+    /** Within the chosen distance, or in the pincode when it has no map location. */
     case Near;
 
-    /** Nothing near: the nearest wherever they are. */
+    /** Nothing measured within the distance: the nearest wherever they are. */
     case Further;
 
     /** The pincode has no map location and nothing in it: everything, by name. */

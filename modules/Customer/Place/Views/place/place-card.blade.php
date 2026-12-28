@@ -1,8 +1,9 @@
 {{--
     One place card. The image is the store cover, or the neutral placeholder
-    when it has none. Distance shows only when it was measured.
+    when it has none. Distance shows only when it was measured, and a card
+    without one says so on a list with distances.
 
-    Expects: $place (App\Support\NearbyPlace)
+    Expects: $place (App\Support\NearbyPlace), $measured
 --}}
 @php($store = $place->store)
 <article class="place" wire:key="place-{{ $store->id }}">
@@ -21,7 +22,7 @@
             @if ($place->distanceLabel() !== null)
                 <span>&middot; {{ $place->distanceLabel() }} away</span>
             @else
-                <span>&middot; {{ $store->city }} {{ $store->pincode }}</span>
+                <span>&middot; {{ $store->city }} {{ $store->pincode }}{{ $measured ? ' · Distance not known' : '' }}</span>
             @endif
         </div>
         <div class="place-actions">

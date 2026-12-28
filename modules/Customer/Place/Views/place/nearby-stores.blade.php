@@ -4,7 +4,7 @@
     Directions opens Google Maps.
 
     Expects: $found (NearbyPage of NearbyPlace), $filtered, $pins, $centre, $measured,
-    $verticals, $radii, $km, $sortOptions, $locationLabel
+    $fromGps, $verticals, $radii, $km, $sortOptions, $locationLabel
 --}}
 <div class="categories">
     <button type="button" class="cat {{ $businessType === '' ? 'active' : '' }}"

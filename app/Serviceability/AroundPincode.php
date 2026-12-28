@@ -5,54 +5,61 @@ declare(strict_types=1);
 namespace App\Serviceability;
 
 use App\Models\PincodeCentroid;
+use App\Support\MapPoint;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
- * "Near this pincode", the one rule for stores and admin places alike:
- * everything in the pincode itself, plus everything within `$km` of its
- * centre. A pincode with no map location is matched exactly, with no distance.
+ * "Near a customer at this pincode", the one rule for stores and admin places
+ * alike: what is really within `$km` of the point distances are measured from.
+ * That point is their GPS position when they gave it, else the pincode's centre.
+ *
+ * A row without a map location cannot be measured. It counts only in the
+ * customer's own pincode, without a distance. So does every row when there is
+ * no point to measure from.
  *
  * narrow() filters in SQL with a square, covers() trims its corners in PHP.
  * nearestFirst() orders in SQL, so a query can stop after the nearest few.
  */
 final class AroundPincode
 {
+    /** @param  MapPoint|PincodeCentroid|null  $from  a PincodeCentroid must have a location */
     public function __construct(
         public readonly string $pincode,
-        private readonly ?PincodeCentroid $centre,
+        private readonly MapPoint|PincodeCentroid|null $from,
         private readonly float $km,
     ) {}
 
-    /** For a model with a `pincode` column and the withinBox() scope. */
+    /** For a model with a `pincode` column and the FindsWithinBox scopes. */
     public function narrow(Builder $query): Builder
     {
-        return $query->where(function (Builder $near): void {
-            $near->where('pincode', $this->pincode);
+        if ($this->from === null) {
+            return $query->where('pincode', $this->pincode);
+        }
 
-            if ($this->centre !== null) {
-                $near->orWhere(fn (Builder $box) => $box->withinBox((float) $this->centre->lat, (float) $this->centre->lng, $this->km));
-            }
-        });
+        return $query->where(fn (Builder $near) => $near
+            ->where(fn (Builder $box) => $box->withinBox((float) $this->from->lat, (float) $this->from->lng, $this->km))
+            ->orWhere(fn (Builder $unplaced) => $unplaced->where('pincode', $this->pincode)->withoutLocation()));
     }
 
-    /** Whether the pincode has a map location to measure from. */
+    /** Whether there is a point to measure from. */
     public function isMeasured(): bool
     {
-        return $this->centre !== null;
+        return $this->from !== null;
     }
 
     /**
-     * rank() for SQL, near enough to pick which rows to load: the pincode's
-     * own, then the nearest on a flat map, then rows without a pin. Sort the
-     * loaded rows by rank().
+     * rank() for SQL, near enough to pick which rows to load: those of the
+     * pincode that have no map location, then the nearest on a flat map, then
+     * the others without one. Sort the loaded rows by rank().
      */
     public function nearestFirst(Builder $query): Builder
     {
-        $query->reorder()->orderByRaw('case when pincode = ? then 0 when lat is null or lng is null then 2 else 1 end', [$this->pincode]);
+        $query->reorder()->orderByRaw('case when lat = 0 and lng = 0 then case when pincode = ? then 0 else 2 end else 1 end', [$this->pincode]);
 
-        if ($this->centre !== null) {
-            $lat = (float) $this->centre->lat;
-            $lng = (float) $this->centre->lng;
+        if ($this->from !== null) {
+            $lat = (float) $this->from->lat;
+            $lng = (float) $this->from->lng;
 
             // A degree of longitude shrinks with cos(latitude).
             $query->orderByRaw('(lat - ?) * (lat - ?) + (lng - ?) * (lng - ?) * ?', [$lat, $lat, $lng, $lng, cos(deg2rad($lat)) ** 2]);
@@ -61,17 +68,18 @@ final class AroundPincode
         return $query->orderBy('id');
     }
 
-    /** From the pincode's centre to a pin; null when either has no location. */
+    /** From the point measured from to a pin; null when either has no location. */
     public function distanceTo(string|float|null $lat, string|float|null $lng): ?float
     {
-        return $this->centre === null || $lat === null || $lng === null
+        return $this->from === null || $lat === null || $lng === null
             ? null
-            : Haversine::kilometres((float) $this->centre->lat, (float) $this->centre->lng, (float) $lat, (float) $lng);
+            : Haversine::kilometres((float) $this->from->lat, (float) $this->from->lng, (float) $lat, (float) $lng);
     }
 
+    /** @param  ?float  $distanceKm  what distanceTo() said; null when it cannot be measured */
     public function covers(?string $pincode, ?float $distanceKm): bool
     {
-        return $this->isAt($pincode) || ($distanceKm !== null && $distanceKm <= $this->km);
+        return $distanceKm === null ? $this->isAt($pincode) : $distanceKm <= $this->km;
     }
 
     public function isAt(?string $pincode): bool
@@ -80,12 +88,29 @@ final class AroundPincode
     }
 
     /**
-     * Sort key: the pincode's own first, then the nearest, then by name.
+     * Whether rows that covers() let through are an answer to "within this
+     * distance". Only a measured one is, wherever distances can be measured.
+     *
+     * @param  Collection<int, covariant object>  $rows  each with a `distanceKm`
+     */
+    public function foundIn(Collection $rows): bool
+    {
+        return $rows->contains(fn (object $row): bool => ! $this->isMeasured() || $row->distanceKm !== null);
+    }
+
+    /**
+     * Sort key: within the distance, nearest first; then those of the pincode
+     * without a map location; then the nearest further away; then the rest.
      *
      * @return array{0: int, 1: float, 2: string}
      */
     public function rank(?string $pincode, ?float $distanceKm, string $name): array
     {
-        return [$this->isAt($pincode) ? 0 : 1, $distanceKm ?? INF, mb_strtolower($name)];
+        $group = match (true) {
+            $distanceKm !== null => $distanceKm <= $this->km ? 0 : 2,
+            default => $this->isAt($pincode) ? 1 : 3,
+        };
+
+        return [$group, $distanceKm ?? 0.0, mb_strtolower($name)];
     }
 }

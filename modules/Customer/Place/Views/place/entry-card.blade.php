@@ -2,7 +2,8 @@
     One card of the All and category tabs, in the design's .place layout. The
     open badge shows only when the hours are known, the distance only when measured.
 
-    Expects: $entry (App\Places\NearbyEntry)
+    Expects: $entry (App\Places\NearbyEntry); $measured on a list with distances,
+    where a card without one says so
 --}}
 <article class="public-place" wire:key="{{ $entry->key() }}">
     <img class="public-photo" src="{{ $entry->imageUrl }}" alt="{{ $entry->name }}" loading="lazy">
@@ -19,6 +20,8 @@
         <div class="place-meta">
             @if ($entry->distanceLabel() !== null)
                 <span>{{ $entry->distanceLabel() }} away &bull;</span>
+            @elseif ($measured ?? false)
+                <span>Distance not known &bull;</span>
             @endif
             <span>{{ $entry->city }} {{ $entry->pincode }}</span>
             @if ($entry->isStore)
