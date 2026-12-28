@@ -60,10 +60,28 @@ final class FinalChromeRoundSmokeTest extends TestCase
     public function test_the_store_list_uses_the_panel_row_buttons(): void
     {
         $html = Livewire::actingAs($this->owner)->test(StoreList::class)
-            ->assertSeeInOrder(['aria-label="View"', 'aria-label="Edit"', 'aria-label="Unpublish"'], false)
+            ->assertSeeInOrder(['aria-label="View"', 'aria-label="Edit"', 'aria-label="Unpublish: '], false)
             ->assertDontSee('btn-xs', false)->assertDontSee('Manage Items')->html();
 
-        $this->assertSame(3, substr_count($html, 'class="crud-row-action'));
+        $this->assertSame(2, substr_count($html, 'class="crud-row-action'));
+    }
+
+    /** Owner, 28-12-2026: publishing is a button in words, not a play or pause icon. */
+    public function test_the_store_list_says_publish_waiting_or_unpublish_in_words(): void
+    {
+        $link = route('seller.stores.show', ['id' => $this->store->id]).'#publish';
+
+        foreach ([
+            ['Publish', 'btn-success', false, null],
+            ['Waiting for approval', 'btn-outline-warning', false, now()],
+            ['Unpublish', 'btn-outline-secondary', true, null],
+        ] as [$text, $tone, $published, $requested]) {
+            $this->store->forceFill(['is_published' => $published, 'publish_requested_at' => $requested])->save();
+
+            Livewire::actingAs($this->owner)->test(StoreList::class)
+                ->assertSeeHtml("<a class=\"btn btn-sm {$tone} crud-row-publish\" href=\"{$link}\" aria-label=\"{$text}: {$this->store->store_name}\">{$text}</a>")
+                ->assertDontSee('fa-circle-play', false)->assertDontSee('fa-circle-pause', false)->assertDontSee('fa-clock', false);
+        }
     }
 
     public function test_the_404_page_shows_the_uploaded_logo(): void
