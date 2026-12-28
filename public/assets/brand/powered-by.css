@@ -15,8 +15,8 @@
    width; padding-right = blank pixels right of the tagline / picture width. */
 
 /* Clicks on the raised credit still reach the logo's link underneath. */
-:is(a:has(img[src*="/zoone-one-logo."], img[src*="/brand/logo?v=9c2b1eafac8a"]),
-    img[src*="/zoone-one-logo."], img[src*="/brand/logo?v=9c2b1eafac8a"]) + .powered-by {
+:is(a:has(img[src*="/zoone-one-logo."], img[src*="/brand/logo?v=9c2b1eafac8a"], img[src*="/brand/footer-logo?v=23287403a416"]),
+    img[src*="/zoone-one-logo."], img[src*="/brand/logo?v=9c2b1eafac8a"], img[src*="/brand/footer-logo?v=23287403a416"]) + .powered-by {
     padding-top: 0;
     line-height: 1;
     pointer-events: none;
@@ -25,6 +25,13 @@
 /* The owner's upload, 800x257: 48px blank below, none to the right. */
 :is(a:has(img[src*="/brand/logo?v=9c2b1eafac8a"]), img[src*="/brand/logo?v=9c2b1eafac8a"]) + .powered-by {
     margin-top: calc(-6% + var(--credit-nudge, 0px));
+}
+
+/* The owner's footer upload, 800x267: 70px blank below the tagline (the pin on
+   its left goes lower, clear of the credit), 8px to the right. */
+:is(a:has(img[src*="/brand/footer-logo?v=23287403a416"]), img[src*="/brand/footer-logo?v=23287403a416"]) + .powered-by {
+    margin-top: calc(-8.75% + var(--credit-nudge, 0px));
+    padding-right: 1%;
 }
 
 /* The bundled logo, 2048x682: 194px blank below, 279px to the right. */
