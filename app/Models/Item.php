@@ -317,7 +317,8 @@ class Item extends Model
     /**
      * The one definition of "a customer may buy this right now": a published,
      * un-withdrawn top-level row with at least one option in stock — itself,
-     * or one of its variants (or a service's package tiers).
+     * or one of its variants (or a service's package tiers). What customers
+     * are shown is offered(), which asks a service's own switch too.
      */
     #[Scope]
     protected function sellable(Builder $query): void

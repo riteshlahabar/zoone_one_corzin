@@ -25,7 +25,7 @@ trait ListsPublicItems
      */
     private function publiclyListed(): Builder
     {
-        return $this->ofTradingStores(Item::query()->sellable());
+        return $this->ofTradingStores(Item::query()->offered());
     }
 
     /** The store's half of it, whatever the items are. */

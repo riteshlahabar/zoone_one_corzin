@@ -100,6 +100,18 @@ trait HasVariantOptions
         return $this->kind === ItemKind::Service ? collect([$this]) : $this->options();
     }
 
+    /**
+     * What customers are offered: sellable(), and a service only while its own
+     * "Taking bookings" switch is on, whatever its packages say.
+     */
+    #[Scope]
+    protected function offered(Builder $query): void
+    {
+        $query->sellable()->where(fn (Builder $any) => $any
+            ->where('kind', '!=', ItemKind::Service->value)
+            ->orWhere('is_in_stock', true));
+    }
+
     /** On its page and not paused by its shop: what sellable() asks besides stock. */
     #[Scope]
     protected function listed(Builder $query): void
