@@ -79,6 +79,12 @@
 
                     <div class="panel">
                         <div class="panelhead"><h2>Contact support</h2></div>
+                        @if (Route::has('customer.account.support'))
+                            <div class="hp-ticket">
+                                <p class="sub">Tell us the problem and see our reply here.</p>
+                                <a class="btn primary" href="{{ route('customer.account.support') }}">Raise a ticket</a>
+                            </div>
+                        @endif
                         @if ($contact['email'] !== '')
                             <div class="hp-contact"><i aria-hidden="true">&#9993;</i>
                                 <div><strong>Email support</strong><a href="mailto:{{ $contact['email'] }}">{{ $contact['email'] }}</a></div></div>
@@ -112,10 +118,13 @@
         .hp-faq{border-top:1px solid var(--line);padding:12px 0}
         .hp-faq summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:14px}
         .hp-faq p{font-size:13px;color:var(--muted);line-height:1.65;margin:8px 0 0}
+        .hp-ticket{margin-bottom:16px}
+        .hp-ticket .btn{width:100%;margin-top:12px}
         .hp-contact{display:flex;gap:11px;padding:11px 0;border-top:1px solid var(--line)}
         .hp-contact i{font-style:normal;color:var(--purple);font-size:18px}
         .hp-contact strong{display:block;color:var(--navy);font-size:13px}
         .hp-contact a,.hp-contact span{font-size:13px;color:var(--muted)}
-        @media (max-width:860px){.hp-quick,.hp-grid{grid-template-columns:1fr}}
+        /* On a phone the Contact support panel (Raise a ticket) comes before the FAQ. */
+        @media (max-width:860px){.hp-quick,.hp-grid{grid-template-columns:1fr}.hp-grid>.panel:last-child{order:-1}}
     </style>
 @endpush

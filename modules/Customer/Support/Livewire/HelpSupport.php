@@ -18,8 +18,10 @@ use Livewire\Component;
  * customer-care contact from Admin → Business settings (config fallback). Read-only: nothing here
  * writes, and no id reaches it.
  *
- * Not built from the design yet: support tickets (waiting on who answers
- * them), booking and returns links (no bookings or returns flow), offer codes.
+ * Support tickets are their own page (SupportTickets); this one links to it.
+ *
+ * Not built from the design yet: booking and returns links (no bookings or
+ * returns flow), offer codes.
  */
 #[Layout('customer::layouts.app')]
 #[Title('Help & Support')]
