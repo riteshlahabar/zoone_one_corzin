@@ -24,75 +24,7 @@
         </div>
     </section>
 
-    <div class="profile-card @if ($takesTables || $takesRooms) takes-tables @endif">
-        @if ($store->logoUrl())
-            <img class="brandmark" src="{{ $store->smallLogoUrl() }}" alt="{{ $store->store_name }} logo">
-        @else
-            <span class="brandmark" aria-hidden="true">{{ mb_strtoupper(mb_substr($store->store_name, 0, 1)) }}</span>
-        @endif
-        <div class="identity">
-            <h2>
-                {{ $store->store_name }}
-                <span class="verified">&check; VERIFIED BY {{ mb_strtoupper(\App\Support\BusinessName::current()) }}</span>
-            </h2>
-            <p>{{ $store->category?->name }}@if ($takesOrders) &middot; {{ $store->delivery_type->customerLabel() }}@endif</p>
-        </div>
-
-        <div class="stats">
-            {{-- A lodge has room types, not listed items, and stays are not reviewed. --}}
-            @if ($isLodge)
-                <div class="stat">
-                    <b>{{ $roomTypes->count() }}</b>
-                    <span>{{ \Illuminate\Support\Str::plural('Room type', $roomTypes->count()) }}</span>
-                </div>
-            @else
-                <div class="stat">
-                    <b>{{ $rating->isUnrated() ? 'New' : $rating->stars().' ★' }}</b>
-                    <span>{{ $rating->isUnrated() ? 'No reviews yet' : $rating->count.' '.\Illuminate\Support\Str::plural('review', $rating->count) }}</span>
-                </div>
-                <div class="stat">
-                    <b>{{ $shelfCount }}</b>
-                    <span>{{ \Illuminate\Support\Str::plural($listingNoun, $shelfCount) }}</span>
-                </div>
-            @endif
-            {{-- A service is booked, not ordered: no minimum order or preparation time. --}}
-            @if ($takesOrders)
-                <div class="stat">
-                    <b>{{ $store->minOrder()->format() }}</b>
-                    <span>Minimum order</span>
-                </div>
-                <div class="stat">
-                    <b>{{ \App\Support\DeliveryText::offer($store) }}</b>
-                    <span>{{ \App\Support\DeliveryText::pickupNote($store) ?? 'How you get it' }}</span>
-                </div>
-                <div class="stat">
-                    <b>~{{ $store->prep_minutes }} min</b>
-                    <span>Prep time</span>
-                </div>
-            @endif
-            @if ($reach !== null && $reach['distance'] !== null)
-                <div class="stat">
-                    <b>{{ $reach['distance'] }}</b>
-                    <span>From your address</span>
-                </div>
-            @endif
-        </div>
-
-        <div class="profile-actions">
-            @if ($takesTables)
-                <a class="btn primary" href="{{ route('customer.table.book', ['id' => $store->id]) }}" wire:navigate>Book a Table</a>
-                @if ($tableWithBasket)
-                    <a class="btn" href="{{ route('customer.table.book', ['id' => $store->id, 'food' => 'cart']) }}" data-book-table-basket>Book a table with my basket</a>
-                @endif
-            @endif
-            @if ($takesRooms)
-                <a class="btn primary" href="{{ route('customer.lodging.book', ['id' => $store->id]) }}" wire:navigate>Book Now</a>
-            @endif
-            {{-- Lane B: favourite this store. Nested so this page owns nothing about favourites. --}}
-            <livewire:customer.engagement.favourite-store-button :seller-id="$store->id" :key="'favourite-'.$store->id" />
-            <x-shop.directions class="btn primary" :url="$store->directionsUrl()" :name="$store->store_name" />
-        </div>
-    </div>
+    @include('customer::store.profile-card')
 
     <div class="quickinfo">
         <span class="{{ $store->isOpenNow() ? 'open' : 'shut' }}">
@@ -100,9 +32,6 @@
         </span>
         <span>&#8982; {{ $store->city }}, {{ $store->state }} {{ $store->pincode }}</span>
         <span>&#9711; Today: {{ $store->tradingHours()->todayLabel() }} IST</span>
-        @if ($takesOrders)
-            <span>&#9635; <b>{{ $store->delivery_type->customerLabel() }}</b></span>
-        @endif
     </div>
 
     <livewire:customer.store.store-offers :store-id="$store->id" :key="'offers-'.$store->id" />
@@ -170,21 +99,8 @@
         #storeProfile .covercopy h1{font-family:var(--font-display);font-size:clamp(27px,4vw,43px);letter-spacing:-1.5px;margin:8px 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
         #storeProfile .covercopy p{margin:0;font-size:13px;color:#E5E6F2}
 
-        #storeProfile .profile-card{position:relative;z-index:2;display:flex;align-items:center;gap:16px;margin:-34px 24px 0;padding:19px 22px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--white);box-shadow:var(--shadow)}
-        #storeProfile .brandmark{flex:0 0 76px;width:76px;height:76px;border-radius:17px;object-fit:cover;border:4px solid var(--white);box-shadow:0 4px 15px #111b5018;background:var(--purple-soft);color:var(--purple);display:grid;place-items:center;font-family:var(--font-display);font-size:30px;font-weight:900}
+        @include('customer::store.profile-card-css')
         #storeProfile .abouttext{margin:0 0 16px;font-size:13px;line-height:1.8;color:var(--muted);white-space:pre-line}
-        #storeProfile .identity{min-width:0}
-        #storeProfile .identity h2{font-family:var(--font-display);font-size:20px;color:var(--navy);margin:0 0 5px}
-        #storeProfile .verified{display:inline-flex;align-items:center;gap:5px;margin-left:6px;color:var(--green);font-size:10px;font-weight:800}
-        #storeProfile .identity p{margin:0;font-size:12px;color:var(--muted)}
-        #storeProfile .stats{display:flex;gap:20px;margin-left:auto}
-        #storeProfile .stat b{display:block;font-size:15px;color:var(--navy)}
-        #storeProfile .stat span{font-size:10px;color:var(--muted)}
-        #storeProfile .profile-actions{display:flex;gap:8px;margin-left:12px}
-        /* Three buttons do not fit beside the figures, so they get a line of their own. */
-        #storeProfile .takes-tables{flex-wrap:wrap}
-        #storeProfile .takes-tables .profile-actions{flex:1 0 100%;justify-content:flex-end;margin-left:0}
-        #storeProfile .takes-tables .btn{white-space:nowrap}
 
         #storeProfile .quickinfo{display:flex;gap:20px;flex-wrap:wrap;padding:17px 5px 20px;font-size:12px;color:var(--muted)}
         #storeProfile .quickinfo span{display:flex;align-items:center;gap:7px}
@@ -239,19 +155,11 @@
         @media(max-width:950px){
             #storeProfile .content-layout{grid-template-columns:1fr}
             #storeProfile .sidecols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-            #storeProfile .profile-card{flex-wrap:wrap}
-            #storeProfile .profile-actions{margin-left:0}
         }
         @media(max-width:760px){
             #storeProfile .storecover{height:220px;border-radius:19px}
             #storeProfile .covercopy{left:20px;right:20px;bottom:37px}
             #storeProfile .covercopy h1{-webkit-line-clamp:3}
-            #storeProfile .profile-card{margin:-25px 9px 0;padding:14px;gap:10px}
-            #storeProfile .brandmark{flex-basis:58px;width:58px;height:58px;border-radius:13px;font-size:22px}
-            #storeProfile .stats{width:100%;margin:4px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-            #storeProfile .profile-actions{width:100%;flex-wrap:wrap}
-            #storeProfile .profile-actions .btn{flex:1 1 auto;padding:13px 12px;white-space:nowrap}
-            #storeProfile .takes-tables .savebtnwrap{display:flex;flex:1 1 auto}
             #storeProfile .sidecols{grid-template-columns:1fr}
             #storeProfile .aboutgrid{grid-template-columns:1fr}
             #storeProfile .pager{justify-content:center}
