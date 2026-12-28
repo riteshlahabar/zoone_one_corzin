@@ -70,23 +70,6 @@ final class ServiceButtonsOutsideShopSmokeTest extends TestCase
         }
     }
 
-    public function test_a_card_shows_three_services_at_most_with_their_prices(): void
-    {
-        foreach (['Bathroom', 'Carpet', 'Zebra blinds'] as $name) {
-            $this->addPackage($this->addService($name, $this->serviceCategory), 'Only', '250', 30, 30);
-        }
-
-        foreach ([route('customer.services'), $this->categoryPage()] as $page) {
-            $this->assertSame(3, substr_count($this->get($page)->assertOk()->getContent(), 'class="svcrow"'));
-            $this->get($page)->assertSeeInOrder(['Bathroom', 'From ₹100.00', 'Carpet', 'Deep Home Cleaning', 'From ₹1,499.00'])
-                ->assertDontSee('Zebra blinds');
-        }
-
-        // The other link of each card is there as before; all of them are on the shop's page.
-        $this->get(route('customer.services'))->assertSee('View services')->assertSee(route('customer.store', ['id' => $this->store->id]), false);
-        $this->get($this->categoryPage())->assertSee('Select provider');
-    }
-
     public function test_the_category_page_lists_services_of_that_category_only(): void
     {
         $this->buildSofaCleaning();

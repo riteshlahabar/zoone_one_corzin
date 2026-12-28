@@ -2,8 +2,9 @@
     `/services/category/{category}` — content is the <main> of
     `zoone_one_provider_selection.html`, scoped to #providerSelection. The
     design's experience years and skill tags are replaced by facts the
-    domain holds: the provider's bookable services in this category, each
-    with its own buttons. The name's link covers the card and opens the shop's page.
+    domain holds. Each card is one bookable service of this category: its
+    name's link covers the card and opens the service's page, its shop's name
+    opens the shop's page.
 --}}
 <main id="providerSelection" class="wrap">
     <div class="breadcrumb">
@@ -28,12 +29,12 @@
             <div class="toolbar">
                 <div>
                     <h2>Available professionals{{ $locationLabel ? ' near you' : '' }}</h2>
-                    <p>{{ $locationLabel ? $locationLabel.' · ' : '' }}{{ $providers->total() }} {{ \Illuminate\Support\Str::plural('provider', $providers->total()) }} found
-                        @if ($locationLabel && $providers->total() > 0) <span style="color:#16865b;font-weight:800">&#9679; Available for your area</span> @endif
+                    <p>{{ $locationLabel ? $locationLabel.' · ' : '' }}{{ $services->total() }} {{ \Illuminate\Support\Str::plural('service', $services->total()) }} found
+                        @if ($locationLabel && $services->total() > 0) <span style="color:#16865b;font-weight:800">&#9679; Available for your area</span> @endif
                     </p>
                 </div>
                 <div data-field="sort">
-                    <label class="sr-only" for="providerSort">Sort providers</label>
+                    <label class="sr-only" for="providerSort">Sort services</label>
                     <select class="sort" id="providerSort" wire:model.live="sort">
                         <option value="recommended">Sort: Recommended</option>
                         <option value="rating">Highest rated</option>
@@ -50,23 +51,23 @@
             </div>
 
             <div id="providers">
-                @forelse ($providers as $provider)
+                @forelse ($services as $service)
                     @php
-                        $list = $servicesBySeller[(int) $provider->id] ?? [];
-                        $rating = $facts['ratings'][(int) $provider->id] ?? null;
-                        $distance = $facts['distances'][(int) $provider->id] ?? null;
-                        $cover = collect($list)->lazy()->map(fn ($service) => \App\Support\ItemPhotoUrl::small($service->image_path))->filter()->first();
+                        $shop = $service->seller;
+                        $rating = $facts['ratings'][(int) $shop->id] ?? null;
+                        $distance = $facts['distances'][(int) $shop->id] ?? null;
                     @endphp
-                    <article class="provider card-opens" wire:key="provider-{{ $provider->id }}">
+                    <article class="provider card-opens" wire:key="service-{{ $service->id }}">
                         <div class="photo">
-                            <img src="{{ $cover ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $provider->store_name }}" loading="lazy">
+                            <img src="{{ \App\Support\ItemPhotoUrl::small($service->image_path) ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $service->name }}" loading="lazy">
                             <span class="verified">&check; VERIFIED</span>
                         </div>
                         <div>
-                            <div class="pname"><h3><a class="card-link" href="{{ route('customer.store', ['id' => $provider->id]) }}" wire:navigate>{{ $provider->store_name }}</a></h3>
+                            <div class="pname"><h3><a class="card-link" href="{{ $service->publicUrl() }}" wire:navigate>{{ $service->name }}</a></h3>
                                 @if ($rating && ! $rating->isUnrated() && $rating->average >= 4.5) <span class="topchoice">TOP RATED</span> @endif
                             </div>
-                            <div class="role">{{ $category->name }} &middot; {{ $provider->city }}</div>
+                            <a class="cardshop" href="{{ route('customer.store', ['id' => $shop->id]) }}" wire:navigate>{{ $shop->store_name }}</a>
+                            <div class="role">{{ $category->name }} &middot; {{ $shop->city }}</div>
                             <div class="stats">
                                 @if ($rating && ! $rating->isUnrated())
                                     <span class="stars">&#9733; <b>{{ number_format($rating->average, 1) }}</b></span>
@@ -76,27 +77,29 @@
                                 @endif
                                 @if ($distance) <span><b>{{ $distance }}</b></span> @endif
                             </div>
-                            <x-shop.directions class="provider-directions" :url="$provider->directionsUrl()" :name="$provider->store_name" />
+                            <x-shop.directions class="provider-directions" :url="$shop->directionsUrl()" :name="$shop->store_name" />
                         </div>
                         <div class="pricebox">
-                            <small>Starting from</small>
-                            <strong>{{ (int) $provider->from_price_paise > 0 ? \App\Support\Money::fromPaise((int) $provider->from_price_paise)->format() : 'On quotation' }}</strong>
-                            <em>Pay after service</em>
-                            @if ($list !== [])
-                                <a class="selectbtn" href="{{ route('customer.book', ['id' => $list[0]->id]) }}" wire:navigate>Select provider</a>
-                            @endif
+                            <div class="cardicons">
+                                @include('customer::engagement.card-heart', ['itemId' => $service->id, 'heartClass' => 'card-icon'])
+                                @include('customer::engagement.share-button', [
+                                    'name' => $service->name,
+                                    'url' => $service->publicUrl(),
+                                    'shareClass' => 'card-share card-icon',
+                                ])
+                            </div>
+                            @include('customer::service.card-offer', ['note' => 'Pay after service'])
                         </div>
-                        @includeWhen($list !== [], 'customer::service.service-rows', ['services' => $list])
                     </article>
                 @empty
                     <div class="empty">
-                        <b>No providers found</b>
+                        <b>No services found</b>
                         {{ $locationLabel ? 'No provider in '.$category->name.' serves '.$locationLabel.' yet.' : 'Try another filter.' }}
                     </div>
                 @endforelse
             </div>
 
-            @include('customer::service.pager', ['paginator' => $providers, 'noun' => 'provider'])
+            @include('customer::service.pager', ['paginator' => $services, 'noun' => 'service'])
         </section>
 
         <aside class="side">
@@ -126,12 +129,11 @@
 
 @push('styles')
     <style>
-        #providerSelection a.selectbtn{text-align:center}
         #providerSelection .empty{padding:40px;text-align:center;border:1px dashed var(--line);border-radius:17px;background:#fff;color:var(--muted);font-size:13px}
         #providerSelection .empty b{display:block;color:var(--navy);margin-bottom:6px}
         @include('customer::service.css.provider-selection')
         @include('customer::shell.card-link-css')
-        @include('customer::service.service-rows-css')
+        @include('customer::service.service-card-css')
     </style>
 @endpush
 

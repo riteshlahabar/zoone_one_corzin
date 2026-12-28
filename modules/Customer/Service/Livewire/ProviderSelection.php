@@ -16,11 +16,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `/services/category/{category}` — the design's provider step, entered from
- * a service category. Each card is one approved provider with a bookable
- * service in this category, with its services to add or book there; Select
- * provider opens the booking form for that provider's service. Entering from
- * a service page skips this step, because a service already belongs to one
- * provider.
+ * a service category. Each card is one bookable service of this category, to
+ * add or book there, with its provider. Entering from a service page skips
+ * this step, because a service already belongs to one provider.
  */
 #[Layout('customer::layouts.app')]
 final class ProviderSelection extends Component
@@ -73,14 +71,12 @@ final class ProviderSelection extends Component
             $filters['store_ids'] = $serving;
         }
 
-        $providers = $services->providerDirectoryQuery($filters, $this->sort)->paginate(self::PER_PAGE);
-        $ids = $providers->getCollection()->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $page = $services->serviceDirectoryQuery($filters, $this->sort)->paginate(self::PER_PAGE);
 
         return view('customer::service.provider-selection', [
             'category' => $category,
-            'providers' => $providers,
-            'facts' => $facts->forSellers($providers->getCollection()),
-            'servicesBySeller' => $services->servicesForSellers($ids, [(int) $category->id]),
+            'services' => $page,
+            'facts' => $facts->forSellers($page->getCollection()->pluck('seller')->unique('id')),
             'locationLabel' => $facts->locationLabel(),
         ])->title('Choose a provider · '.$category->name);
     }

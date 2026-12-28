@@ -11,7 +11,10 @@ use DOMXPath;
 /** Reads a card that opens its page wherever it is clicked (customer::shell.card-link-css) as a browser would. */
 trait ReadsCardLinks
 {
-    /** One link on the name covers the card; it holds no other control, and no second Tab stop opens the same page. */
+    /**
+     * One link on the name covers the card; it holds no other control, and no second
+     * Tab stop opens the same page. Book Now is a button, though a new tab opens its link.
+     */
     private function assertOpens(string $url, DOMElement $card): void
     {
         $this->assertStringContainsString('card-opens', $card->getAttribute('class'));
@@ -23,7 +26,7 @@ trait ReadsCardLinks
         $this->assertSame([], $this->find($card, './/a//a | .//a//button | .//button//a'));
 
         $stops = array_filter(
-            $this->find($card, './/a[not(@tabindex="-1")]'),
+            $this->find($card, './/a[not(@tabindex="-1") and not(parent::div[@class="cardbtns"])]'),
             static fn (DOMElement $link): bool => $link->getAttribute('href') === $url,
         );
         $this->assertCount(1, $stops, 'Tab stops once for the page the card opens.');

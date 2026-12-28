@@ -15,10 +15,10 @@ use Modules\Customer\Service\Support\ProviderFacts;
 
 /**
  * `/services` — the Services vertical's landing page: service categories as
- * tiles, then a filterable directory of approved providers with at least one
- * bookable service. Every clause lives in
- * ServiceRepository::providerDirectoryQuery(); the header location narrows
- * the list to providers serving that pincode.
+ * tiles, then a filterable directory of every bookable service of approved
+ * providers, one card each. Every clause lives in
+ * ServiceRepository::serviceDirectoryQuery(); the header location narrows
+ * the list to services of providers serving that pincode.
  *
  * The design's "Available this week" filter is left out: every listed
  * provider has a weekly slot template, so it would filter nothing.
@@ -114,16 +114,12 @@ final class ServiceDirectory extends Component
             $filters['store_ids'] = $serving;
         }
 
-        $providers = $services->providerDirectoryQuery($filters, $this->sort)
-            ->with('category:id,name,parent_id,business_type')
-            ->paginate(self::PER_PAGE);
-        $sellerIds = $providers->getCollection()->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $page = $services->serviceDirectoryQuery($filters, $this->sort)->paginate(self::PER_PAGE);
 
         return view('customer::service.directory', [
             'categories' => $services->serviceCategories(),
-            'providers' => $providers,
-            'facts' => $facts->forSellers($providers->getCollection()),
-            'servicesBySeller' => $services->servicesForSellers($sellerIds, $filters['category_ids']),
+            'services' => $page,
+            'facts' => $facts->forSellers($page->getCollection()->pluck('seller')->unique('id')),
             'locationLabel' => $facts->locationLabel(),
         ]);
     }

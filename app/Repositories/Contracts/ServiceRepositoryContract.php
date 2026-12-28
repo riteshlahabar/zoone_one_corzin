@@ -26,13 +26,14 @@ interface ServiceRepositoryContract
     public function findServiceCategory(string $slug): ?Category;
 
     /**
-     * Approved providers with at least one bookable service, each row carrying
-     * `from_price_paise` (cheapest bookable package) and `rating_average`.
+     * Every bookable service as a row of its own, with what its card reads:
+     * its category, its shop and the shop's hours. The rating is its shop's;
+     * the price is the service's own, as its card shows it.
      *
      * @param  array{category_ids?: list<int>, min_rating?: float, today?: bool, store_ids?: list<int>, min_price_paise?: int, max_price_paise?: int, search?: string}  $filters
      * @param  string  $sort  recommended | rating | price_asc | price_desc
      */
-    public function providerDirectoryQuery(array $filters = [], string $sort = 'recommended'): Builder;
+    public function serviceDirectoryQuery(array $filters = [], string $sort = 'recommended'): Builder;
 
     /** Every service findPublicService() would open, for a listing to narrow and paginate. */
     public function publicServicesQuery(): Builder;
@@ -59,14 +60,13 @@ interface ServiceRepositoryContract
     public function findInShop(int $sellerId, array $ids): Collection;
 
     /**
-     * The bookable services of each store, by name, with only the columns a
-     * provider card reads: name, photo and price. One query for all stores.
+     * The bookable services of each store, by name, with only their name, photo
+     * and price. One query for all stores.
      *
      * @param  list<int>  $sellerIds
-     * @param  list<int>  $categoryIds  empty for every category
      * @return array<int, list<Item>> keyed by seller id
      */
-    public function servicesForSellers(array $sellerIds, array $categoryIds = []): array;
+    public function servicesForSellers(array $sellerIds): array;
 
     /**
      * Which of these ids findPublicService() would open, for a page of cards.

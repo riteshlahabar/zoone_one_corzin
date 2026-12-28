@@ -1,8 +1,6 @@
 {{--
     `/services` — content is the <main> of `zoone_one_service_category_listing.html`.
     The shell owns the chrome. Page CSS is the design's, scoped to #serviceDirectory.
-    The design's heart button is left off the cards: the favourite button
-    lives on the provider's service page.
 --}}
 <main id="serviceDirectory" class="wrap">
     <div class="breadcrumb">
@@ -106,10 +104,10 @@
                 <div class="results-top">
                     <div>
                         <strong>Popular providers</strong><br>
-                        <span>{{ $providers->total() }} {{ \Illuminate\Support\Str::plural('provider', $providers->total()) }}{{ $locationLabel ? ' serving '.$locationLabel : '' }}</span>
+                        <span>{{ $services->total() }} {{ \Illuminate\Support\Str::plural('service', $services->total()) }}{{ $locationLabel ? ' serving '.$locationLabel : '' }}</span>
                     </div>
                     <div data-field="sort">
-                        <label class="sr-only" for="serviceSort">Sort providers</label>
+                        <label class="sr-only" for="serviceSort">Sort services</label>
                         <select class="sort" id="serviceSort" wire:model.live="sort">
                             <option value="recommended">Recommended</option>
                             <option value="rating">Top rated</option>
@@ -119,9 +117,9 @@
                     </div>
                 </div>
 
-                @if ($providers->isEmpty())
+                @if ($services->isEmpty())
                     <div class="empty">
-                        <b>No providers match</b>
+                        <b>No services match</b>
                         @if ($locationLabel)
                             No provider serves {{ $locationLabel }} with these filters yet. Try clearing filters, or choose
                             &ldquo;Show everywhere&rdquo; in the location box at the top.
@@ -131,18 +129,16 @@
                     </div>
                 @else
                     <div class="providers">
-                        @foreach ($providers as $provider)
-                            @include('customer::service.provider-card', [
-                                'provider' => $provider,
-                                'services' => $servicesBySeller[(int) $provider->id] ?? [],
-                                'rating' => $facts['ratings'][(int) $provider->id] ?? null,
-                                'distance' => $facts['distances'][(int) $provider->id] ?? null,
+                        @foreach ($services as $service)
+                            @include('customer::service.service-card', [
+                                'rating' => $facts['ratings'][(int) $service->seller_id] ?? null,
+                                'distance' => $facts['distances'][(int) $service->seller_id] ?? null,
                             ])
                         @endforeach
                     </div>
                 @endif
 
-                @include('customer::service.pager', ['paginator' => $providers, 'noun' => 'provider'])
+                @include('customer::service.pager', ['paginator' => $services, 'noun' => 'service'])
             </div>
         </div>
     </section>
@@ -168,7 +164,7 @@
         #serviceDirectory .empty b{display:block;color:var(--navy);margin-bottom:7px}
         @include('customer::service.css.directory')
         @include('customer::shell.card-link-css')
-        @include('customer::service.service-rows-css')
+        @include('customer::service.service-card-css')
     </style>
 @endpush
 
