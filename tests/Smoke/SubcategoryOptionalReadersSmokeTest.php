@@ -166,6 +166,7 @@ final class SubcategoryOptionalReadersSmokeTest extends TestCase
         $this->actingAs($this->owner->fresh());
 
         Livewire::test(ServiceForm::class)->assertSeeText('Optional. Without a subcategory, the service is listed under Marketplace product.')
+            ->assertSeeText('Need another subcategory? Contact ZooneOne.')->assertDontSeeText('Subcategory is required for')
             ->set('form.name', 'Tap repair')->set('form.price_rupees', '299')
             ->set('form.duration_min_minutes', '30')->set('form.duration_max_minutes', '60')->set('form.service_location', 'customer')
             ->call('submit')->assertHasNoErrors();
