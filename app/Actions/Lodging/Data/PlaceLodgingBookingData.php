@@ -8,12 +8,15 @@ use Carbon\CarbonImmutable;
 
 /**
  * What the customer chose; who they are comes from the session, never the
- * form. The room type is looked up among the lodge's own. No amount: the
- * price is read on the server.
+ * form. The room type and the rooms are looked up among the lodge's own. No
+ * amount: the price is read on the server.
  */
 final readonly class PlaceLodgingBookingData
 {
-    /** @param  int  $rooms  how many rooms of the type, all for the same dates */
+    /**
+     * @param  int  $rooms  how many rooms of the type, all for the same dates
+     * @param  list<int>  $roomIds  the rooms picked, as many as $rooms
+     */
     public function __construct(
         public int $customerId,
         public int $sellerId,
@@ -22,6 +25,7 @@ final readonly class PlaceLodgingBookingData
         public CarbonImmutable $checkOut,
         public int $guests,
         public int $rooms,
+        public array $roomIds,
         public string $contactName,
         public string $contactPhone,
     ) {}

@@ -24,14 +24,19 @@ use Modules\Seller\Shell\CurrentStore;
 
 /**
  * Adds or edits one room type of the open store: name, price per night,
- * guests, its rooms by name and its photos. Another store's id is a 404.
+ * guests, its rooms by name with their own photos, and the photos of the type.
+ * Another store's id is a 404.
  */
 #[Layout('cuba.layouts.master')]
 final class RoomTypeForm extends ResourceForm
 {
     use Concerns\NamesRooms;
     use Concerns\OpensLodgingStore;
-    use HandlesItemPhotos, ReturnsToList, StaysOnItsStore, UsesStoreWords;
+    use Concerns\PhotographsRooms;
+    use HandlesItemPhotos {
+        uploadLimits as private typePhotoLimits;
+    }
+    use ReturnsToList, StaysOnItsStore, UsesStoreWords;
 
     #[Locked]
     public ?int $typeId = null;
@@ -68,7 +73,8 @@ final class RoomTypeForm extends ResourceForm
                     ->hint('For one room for one night.'),
                 Field::number('guests', 'Number of guests')->required()->width(4)->placeholder('2')
                     ->hint('The most guests who can stay in one room.'),
-                Field::view('rooms', 'Rooms', 'seller-lodging::types.rooms-field')->required()->errorPrefixes('roomNames.'),
+                Field::view('rooms', 'Rooms', 'seller-lodging::types.rooms-field')->required()
+                    ->errorPrefixes('roomNames.', 'roomPhotos.', ...array_map(fn (string $token): string => 'newPhotos.'.$token, $this->roomPhotoTokens())),
                 Field::view('photos', 'Photos', 'seller-lodging::types.photos-field')->required()
                     ->errorPrefixes('photoOrder', 'incomingPhotos', 'newPhotos.'),
             ])
@@ -143,6 +149,17 @@ final class RoomTypeForm extends ResourceForm
             'breadcrumbs' => [['label' => 'Lodging bookings', 'route' => 'seller.lodging.index'],
                 ['label' => 'Room types', 'route' => 'seller.lodging.types'], ['label' => $this->title()]],
         ]);
+    }
+
+    protected function uploadLimits(): array
+    {
+        return [...$this->typePhotoLimits(), 'roomPhotos.*' => self::PHOTO_MAX_KB];
+    }
+
+    /** A tile may be a photo of the type or of one of its rooms. */
+    protected function holdsPhoto(string $token): bool
+    {
+        return in_array($token, [...$this->photoOrder, ...$this->roomPhotoTokens()], true);
     }
 
     protected function listRoute(): string

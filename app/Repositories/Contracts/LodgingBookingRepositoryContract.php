@@ -19,6 +19,7 @@ interface LodgingBookingRepositoryContract
     /** With its rooms, payments, room type (photos) and store (name, phone, address). */
     public function customerQuery(int $customerId): Builder;
 
+    /** As sellerQuery(), with its room type (photos). */
     public function findForSeller(int $id, int $sellerId): ?LodgingBooking;
 
     public function findForCustomer(int $id, int $customerId): ?LodgingBooking;

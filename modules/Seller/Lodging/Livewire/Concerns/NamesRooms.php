@@ -14,7 +14,8 @@ use Modules\Seller\Lodging\Livewire\RoomTypeRules;
  * The rooms of the room type form: one box for each room's name or number,
  * added and removed one by one. Rows are known by key, not by place, so
  * removing one never moves what was typed in another. Which row is a room the
- * lodge already has sits in a #[Locked] map the browser cannot change.
+ * lodge already has sits in a #[Locked] map the browser cannot change. The
+ * photos of each row are PhotographsRooms'.
  */
 trait NamesRooms
 {
@@ -36,7 +37,9 @@ trait NamesRooms
     private function loadRooms(iterable $rooms): void
     {
         foreach ($rooms as $room) {
-            $this->roomIds[$this->newRoomRow($room->name)] = (int) $room->id;
+            $key = $this->newRoomRow($room->name);
+            $this->roomIds[$key] = (int) $room->id;
+            $this->loadRoomPhotos($key, $room);
             $this->savedRooms[(int) $room->id] = mb_strtolower($room->name);
         }
 
@@ -55,6 +58,7 @@ trait NamesRooms
     public function removeRoom(string $key): void
     {
         if (count($this->roomNames) > 1) {
+            $this->forgetRoomPhotos($key);
             unset($this->roomNames[$key], $this->roomIds[$key]);
             $this->resetValidation(['roomNames.'.$key, 'form.rooms']);
         }
@@ -94,7 +98,7 @@ trait NamesRooms
 
         foreach ($this->roomNames as $key => $typed) {
             $name = trim((string) $typed);
-            $rooms[] = new RoomData($name, $this->roomIds[$key] ?? $removed[mb_strtolower($name)] ?? null);
+            $rooms[] = new RoomData($name, $this->roomIds[$key] ?? $removed[mb_strtolower($name)] ?? null, $this->orderedPhotos($this->roomPhotoOrder[$key] ?? []));
         }
 
         return $rooms;

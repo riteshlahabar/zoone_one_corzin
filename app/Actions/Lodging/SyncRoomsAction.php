@@ -14,7 +14,8 @@ use Illuminate\Support\Str;
 
 /**
  * Makes a room type's rooms the list the seller gave: renames, adds and
- * removes. Called by SaveRoomTypeAction, under its lock on the store.
+ * removes, each with its photos. Called by SaveRoomTypeAction, under its lock
+ * on the store.
  */
 final class SyncRoomsAction
 {
@@ -23,7 +24,7 @@ final class SyncRoomsAction
     public function __construct(private readonly LodgingRoomRepositoryContract $rooms) {}
 
     /**
-     * @param  list<RoomData>  $wanted
+     * @param  list<RoomData>  $wanted  with their photos stored (StoreLodgingPhotosAction)
      *
      * @throws LodgingRefusedException on `rooms` or `rooms.{index}`
      */
@@ -43,8 +44,12 @@ final class SyncRoomsAction
         $renamed->each(fn (RoomData $room, int $i) => $current[$room->id]->update(['name' => $names[$i]]));
 
         foreach ($wanted as $i => $room) {
+            $photos = $room->photos === null ? [] : ['photos' => $room->photos ?: null];
+
             if ($room->id === null) {
-                $type->rooms()->create(['seller_id' => $sellerId, 'name' => $names[$i]]);
+                $type->rooms()->create(['seller_id' => $sellerId, 'name' => $names[$i], ...$photos]);
+            } else {
+                $current[$room->id]->update($photos);
             }
         }
     }

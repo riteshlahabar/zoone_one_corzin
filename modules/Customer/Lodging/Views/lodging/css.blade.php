@@ -14,6 +14,9 @@
 #lodge .facts dd{margin:0;text-align:right;color:var(--navy);font-weight:700;overflow-wrap:anywhere}
 #lodge .facts .when{white-space:nowrap}
 #lodge .facts a{color:var(--purple);font-weight:800}
+#lodge .given{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin:0 0 10px;padding:0;list-style:none}
+#lodge .given img{display:block;width:100%;height:96px;object-fit:cover;border-radius:12px;background:var(--bg)}
+#lodge .given b{display:block;margin-top:7px;font-size:14px;color:var(--navy);overflow-wrap:anywhere}
 #lodge .tips{margin:0;padding-left:18px;font-size:13.5px;line-height:1.7;color:var(--muted)}
 #lodge .tips li+li{margin-top:6px}
 #lodge .tips b{color:var(--navy)}

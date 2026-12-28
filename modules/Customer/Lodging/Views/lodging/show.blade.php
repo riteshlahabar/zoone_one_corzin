@@ -33,10 +33,10 @@
         <div>
             <section class="panel">
                 <h2>Your booking</h2>
+                @include('customer::lodging.given-rooms', ['given' => $booking->rooms->map(fn ($room): array => [$room->title(), $booking->photosOf($room)])])
                 <dl class="facts">
                     <div><dt>Room type</dt><dd>{{ $booking->room_type_name }}</dd></div>
-                    {{-- Which rooms they are is the lodge's word, given by accepting. --}}
-                    <div><dt>Rooms booked</dt><dd>{{ $roomCount }}@if ($status === Status::Confirmed) ({{ $booking->room_titles }})@endif</dd></div>
+                    <div><dt>Rooms booked</dt><dd>{{ $roomCount }} ({{ $booking->room_titles }})</dd></div>
                     <div><dt>Check-in</dt><dd>{{ $booking->check_in->format('l') }}, <span class="when">{{ IstDate::dateTime($booking->arrives_at) }}</span></dd></div>
                     <div><dt>Check-out</dt><dd>{{ $booking->check_out->format('l') }}, <span class="when">{{ IstDate::dateTime($booking->leaves_at) }}</span></dd></div>
                     <div><dt>Nights</dt><dd>{{ $booking->nights }}</dd></div>

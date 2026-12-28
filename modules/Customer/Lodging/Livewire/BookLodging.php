@@ -8,10 +8,10 @@ use App\Actions\Lodging\Data\PlaceLodgingBookingData;
 use App\Actions\Lodging\PlaceLodgingBookingAction;
 use App\Enums\UserRole;
 use App\Exceptions\LodgingRefusedException;
-use App\Lodging\FreeRoomFinder;
-use App\Lodging\FreeRoomType;
 use App\Lodging\LodgingCancelWindow;
 use App\Lodging\LodgingDoor;
+use App\Lodging\PickedRooms;
+use App\Lodging\RoomPicker;
 use App\Models\Seller;
 use App\Models\User;
 use App\Repositories\Contracts\LodgingSettingRepositoryContract;
@@ -26,8 +26,8 @@ use Modules\Customer\Payment\Livewire\Concerns\TakesPayment;
 use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 
 /**
- * `/stores/{id}/rooms` — book rooms at a lodge: the stay and the room types
- * free for it, then review and pay. A guest may do all but pay; signing in
+ * `/stores/{id}/rooms` — book rooms at a lodge: the stay and the rooms
+ * available for it, then review and pay. A guest may do all but pay; signing in
  * brings them back to the same review. The store is looked up through
  * LodgingDoor on every request: one that is not listed, not a lodge or not
  * taking bookings yet is a 404. The browser sends the choices only;
@@ -37,6 +37,7 @@ use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 final class BookLodging extends Component
 {
     use Concerns\ChoosesAStay;
+    use Concerns\PicksRooms;
     use TakesPayment;
 
     #[Locked]
@@ -72,14 +73,19 @@ final class BookLodging extends Component
         $this->dispatch('lodging-rooms-shown');
     }
 
-    /** render() reviews it, or says that it is not free any more. */
-    public function choose(string $roomType): void
+    /**
+     * render() reviews the rooms picked, or says what is wrong with them.
+     *
+     * @param  ?string  $room  the one room to book, when one is asked for
+     */
+    public function choose(string $roomType, ?string $room = null): void
     {
         $this->resetValidation();
         $this->roomType = $roomType;
+        $this->picked = $room ?? $this->picked;
     }
 
-    /** Back to the dates and the list of free rooms. */
+    /** Back to the dates and the list of available rooms. */
     public function change(): void
     {
         $this->resetValidation();
@@ -119,7 +125,7 @@ final class BookLodging extends Component
         try {
             $booking = $place->handle(new PlaceLodgingBookingData(
                 (int) $customer->id, $this->storeId, (int) $this->roomType, $stay->checkIn, $stay->checkOut,
-                (int) $this->guests, (int) $this->rooms, $this->contactName, $this->contactPhone,
+                (int) $this->guests, (int) $this->rooms, $this->pickedIds(), $this->contactName, $this->contactPhone,
             ));
         } catch (LodgingRefusedException $e) {
             $this->refuse($e);
@@ -135,38 +141,41 @@ final class BookLodging extends Component
         $store = $this->store();
         $settings = app(LodgingSettingRepositoryContract::class)->forSeller($this->storeId);
         $chosen = $this->roomType === '' ? null : $this->chosenRooms();
+        $free = $chosen === null ? $this->freeRooms() : null;
+
+        if ($free !== null) {
+            $this->dropPicksThatDoNotFit($free);
+        }
 
         return view('customer::lodging.book', [
             'store' => $store,
             'settings' => $settings,
             'chosen' => $chosen,
-            'cancelNotice' => $chosen === null ? null : app(LodgingCancelWindow::class)->noticeBeforeBooking($chosen->stay, $settings),
-            'free' => $chosen === null ? $this->freeRooms() : null,
+            'cancelNotice' => $chosen === null ? null : app(LodgingCancelWindow::class)->noticeBeforeBooking($chosen->found->stay, $settings),
+            'free' => $free,
+            'picks' => $this->pickedIds(),
             'signedIn' => $this->customer() !== null,
         ])->title('Book a room · '.$store->store_name);
     }
 
-    /** The type under review while it can still be booked. Else the page goes back to the list and says why. */
-    private function chosenRooms(): ?FreeRoomType
+    /** The rooms under review while they can still be booked. Else the page goes back to the list and says why. */
+    private function chosenRooms(): ?PickedRooms
     {
-        $chosen = null;
         $stay = $this->stay();
 
         if ($stay !== null) {
             try {
-                $chosen = app(FreeRoomFinder::class)
-                    ->ofType($this->storeId, (int) $this->roomType, $stay, (int) $this->guests, (int) $this->rooms)
-                    ?? throw new LodgingRefusedException('That room type is not free for this stay any more. Please choose another.', 'room_type');
+                return app(RoomPicker::class)
+                    ->pick($this->storeId, (int) $this->roomType, $stay, (int) $this->guests, (int) $this->rooms, $this->pickedIds());
             } catch (LodgingRefusedException $e) {
                 $this->addRefusal($e);
             }
         }
 
-        if ($chosen === null) {
-            $this->roomType = '';
-        }
+        $this->roomType = '';
+        $this->focusFirstError();
 
-        return $chosen;
+        return null;
     }
 
     private function validateContact(): void
@@ -203,14 +212,12 @@ final class BookLodging extends Component
     {
         // Rooms that have gone are said before signing in, not after it.
         if ($this->chosenRooms() === null) {
-            $this->focusFirstError();
-
             return;
         }
 
         app(ReturnAfterSignIn::class)->remember(route('customer.lodging.book', [
             'id' => $this->storeId, 'in' => $this->checkIn, 'out' => $this->checkOut,
-            'guests' => $this->guests, 'rooms' => $this->rooms, 'room' => $this->roomType,
+            'guests' => $this->guests, 'rooms' => $this->rooms, 'room' => $this->roomType, 'picked' => $this->picked,
         ]));
 
         $this->redirectRoute('customer.login', navigate: true);

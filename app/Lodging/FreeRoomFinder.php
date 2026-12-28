@@ -13,9 +13,8 @@ use App\Support\IstDate;
 use Illuminate\Support\Collection;
 
 /**
- * What a customer can still book at a lodge for a stay. The search page and
- * the review page show it and PlaceLodgingBookingAction books by it, so all
- * follow one rule. The action asks again under the lock on the store.
+ * What a customer can still book at a lodge for a stay. The search page shows
+ * it and RoomPicker checks the picked rooms by it, so all follow one rule.
  *
  * Today can be booked until the end of the day: the check-in time is the
  * earliest arrival. A store holiday takes no guests for that night, as it
@@ -40,17 +39,18 @@ final class FreeRoomFinder
     {
         $types = $this->types->activeForSeller($sellerId);
         $this->assertAsked($sellerId, $stay, $guests, $rooms, (int) $types->max('max_guests'));
-        $free = $this->rooms->freeForStay($sellerId, $stay)->countBy('lodging_room_type_id');
+        $free = $this->rooms->freeForStay($sellerId, $stay)->groupBy('lodging_room_type_id');
 
         return $types
             ->filter(fn (LodgingRoomType $type): bool => $guests <= $rooms * $type->max_guests)
-            ->map(fn (LodgingRoomType $type): FreeRoomType => new FreeRoomType($type, $stay, $rooms, (int) $free->get($type->id)))
-            ->filter(fn (FreeRoomType $found): bool => $found->free >= $rooms)
+            ->map(fn (LodgingRoomType $type): FreeRoomType => new FreeRoomType($type, $stay, $rooms, $free->get($type->id, collect())))
+            ->filter(fn (FreeRoomType $found): bool => $found->isEnough())
             ->values();
     }
 
     /**
-     * The one type the customer picked, looked up among the lodge's own; null once it is not free for the stay any more.
+     * The one type the customer chose, looked up among the lodge's own, with the rooms still free: maybe fewer than asked
+     * for, or none. Null when it cannot be booked at all.
      *
      * @throws LodgingRefusedException as forStay()
      */
@@ -63,9 +63,8 @@ final class FreeRoomFinder
         }
 
         $this->assertAsked($sellerId, $stay, $guests, $rooms, $type->max_guests);
-        $free = $this->rooms->freeForStay($sellerId, $stay)->where('lodging_room_type_id', $type->id)->count();
 
-        return $free >= $rooms ? new FreeRoomType($type, $stay, $rooms, $free) : null;
+        return new FreeRoomType($type, $stay, $rooms, $this->rooms->freeForStay($sellerId, $stay)->where('lodging_room_type_id', $type->id)->values());
     }
 
     /** @param  int  $perRoom  the most guests one room takes; 0 when there is no room type */

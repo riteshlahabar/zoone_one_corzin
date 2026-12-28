@@ -10,8 +10,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** One room of a lodge, by the name the seller gave it. Written only by app/Actions/Lodging. */
-#[Fillable(['seller_id', 'lodging_room_type_id', 'name', 'is_open'])]
+/**
+ * One room of a lodge, by the name the seller gave it. Written only by app/Actions/Lodging.
+ * `photos` are its own, stored paths with the cover first; show them through LodgingRoomType::photosFor().
+ */
+#[Fillable(['seller_id', 'lodging_room_type_id', 'name', 'photos', 'is_open'])]
 class LodgingRoom extends Model
 {
     /** @var array<string, mixed> */
@@ -21,6 +24,7 @@ class LodgingRoom extends Model
     {
         return [
             'lodging_room_type_id' => 'integer',
+            'photos' => 'array',
             'is_open' => 'boolean',
         ];
     }

@@ -20,8 +20,9 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
  * reorder and choose the cover (always the first). Each tile can
  * be replaced (the file swaps in place) or removed (rule 5); an old or
  * removed file is deleted on save.
- * The variation rows of the Add item screen use its checks and its file
- * store too (CollectsNewVariantPhotos).
+ * The variation rows of the Add item screen (CollectsNewVariantPhotos) and
+ * the rooms of a room type (PhotographsRooms) use its checks and its file
+ * store too.
  * Nothing is stored until the form is saved; SaveItemPhotosAction then
  * writes files and rows.
  *
@@ -146,7 +147,7 @@ trait HandlesItemPhotos
         unset($this->replacementPhotos[$token]);
         $this->resetValidation('newPhotos.'.$token);
 
-        if (! in_array($token, $this->photoOrder, true)) {
+        if (! $this->holdsPhoto($token)) {
             return;
         }
 
@@ -168,20 +169,12 @@ trait HandlesItemPhotos
     public function removePhoto(string $token): void
     {
         $this->photoOrder = array_values(array_diff($this->photoOrder, [$token]));
-        unset($this->newPhotos[$token]);
-        $this->forgetFailedUpload('replacementPhotos.'.$token);
+        $this->forgetPhoto($token);
     }
 
     public function movePhoto(string $token, int $by): void
     {
-        $from = array_search($token, $this->photoOrder, true);
-        $to = is_int($from) ? $from + ($by < 0 ? -1 : 1) : -1;
-
-        if ($to < 0 || $to >= count($this->photoOrder)) {
-            return;
-        }
-
-        [$this->photoOrder[$from], $this->photoOrder[$to]] = [$this->photoOrder[$to], $this->photoOrder[$from]];
+        $this->photoOrder = $this->orderMoving($this->photoOrder, $token, $by);
     }
 
     /** Drag-and-drop sends the whole order; only known tokens are kept. */
@@ -196,6 +189,34 @@ trait HandlesItemPhotos
         if (in_array($token, $this->photoOrder, true)) {
             $this->photoOrder = [$token, ...array_values(array_diff($this->photoOrder, [$token]))];
         }
+    }
+
+    /** Has this screen a tile for the photo? One with more photos than $photoOrder says so for those too. */
+    protected function holdsPhoto(string $token): bool
+    {
+        return in_array($token, $this->photoOrder, true);
+    }
+
+    private function forgetPhoto(string $token): void
+    {
+        unset($this->newPhotos[$token]);
+        $this->forgetFailedUpload('replacementPhotos.'.$token);
+    }
+
+    /**
+     * @param  list<string>  $order
+     * @return list<string> with the token one place to the left (below 0) or right
+     */
+    private function orderMoving(array $order, string $token, int $by): array
+    {
+        $from = array_search($token, $order, true);
+        $to = is_int($from) ? $from + ($by < 0 ? -1 : 1) : -1;
+
+        if ($to >= 0 && $to < count($order)) {
+            [$order[$from], $order[$to]] = [$order[$to], $order[$from]];
+        }
+
+        return $order;
     }
 
     /** @return list<array{token: string, url: ?string, name: string}> for the view */

@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
 
 /**
- * The dates, guests and number of rooms, and what is free for them. All four
+ * The dates, guests and number of rooms, and what is available for them. All four
  * are in the address bar, so a refresh and signing in keep them. They are
  * checked on every request, and FreeRoomFinder decides what can be booked.
  */
@@ -114,7 +114,8 @@ trait ChoosesAStay
     /** Shows the domain's message under its form field (`check_in` is `checkIn` here) and answers with that field. */
     private function addRefusal(LodgingRefusedException $e): string
     {
-        $field = Str::camel($e->field);
+        // Every room type has its own rooms to pick from.
+        $field = $e->field === 'picked' ? 'picked.'.$this->roomType : Str::camel($e->field);
         $this->addError($field, $e->getMessage());
 
         return $field;
@@ -123,7 +124,9 @@ trait ChoosesAStay
     /** Scrolls to the first field with a message, in the order they are on the page. */
     private function focusFirstError(): void
     {
-        foreach (['checkIn', 'checkOut', 'guests', 'rooms', 'roomType', 'contactName', 'contactPhone', 'payment'] as $field) {
+        $picks = preg_grep('/^picked\./', $this->getErrorBag()->keys());
+
+        foreach (['checkIn', 'checkOut', 'guests', 'rooms', 'roomType', ...$picks, 'contactName', 'contactPhone', 'payment'] as $field) {
             if ($this->getErrorBag()->has($field)) {
                 $this->dispatch('crud-focus-invalid', field: $field);
 

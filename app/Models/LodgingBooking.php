@@ -68,6 +68,16 @@ class LodgingBooking extends Model
         return $this->hasMany(LodgingBookingRoom::class)->orderBy('id');
     }
 
+    /**
+     * The photos of one room it holds, cover first. Needs `roomType` and `rooms.room` loaded.
+     *
+     * @return list<string>
+     */
+    public function photosOf(LodgingBookingRoom $room): array
+    {
+        return $this->roomType->photosFor($room->room);
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
@@ -95,7 +105,7 @@ class LodgingBooking extends Model
         return Attribute::get(fn (): int => (int) $this->check_in->diffInDays($this->check_out));
     }
 
-    /** "Room 101, Room 102", for the lodge. Needs `rooms.room` loaded. */
+    /** "Room 101, Room 102". Needs `rooms.room` loaded. */
     protected function roomTitles(): Attribute
     {
         return Attribute::get(fn (): string => $this->rooms->map(fn (LodgingBookingRoom $room): string => $room->title())->implode(', '));

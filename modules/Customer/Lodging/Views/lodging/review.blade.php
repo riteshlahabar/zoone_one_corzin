@@ -1,10 +1,11 @@
-{{-- Review and pay. Expects: $store, $settings, $chosen (FreeRoomType), $cancelNotice, $signedIn --}}
+{{-- Review and pay. Expects: $store, $settings, $chosen (PickedRooms), $cancelNotice, $signedIn --}}
 @php
     use App\Lodging\LodgingBill;
     use App\Support\IstDate;
     use Illuminate\Support\Str;
-    $type = $chosen->type;
-    $stay = $chosen->stay;
+    $type = $chosen->found->type;
+    $stay = $chosen->found->stay;
+    $total = $chosen->found->total()->format();
 @endphp
 <div wire:key="review" x-data x-init="window.scrollTo(0, 0)">
     @include('customer::lodging.steps', ['at' => 2, 'last' => 'Lodge accepts', 'refused' => false])
@@ -15,15 +16,13 @@
         <div>
             <section class="panel">
                 <div class="phead"><h2>Your stay</h2><button type="button" class="change" wire:click="change">Change</button></div>
-                <div class="chosen">
-                    <img src="{{ \App\Support\ItemPhotoUrl::small($type->cover_photo) ?? asset('assets/customer/placeholder.svg') }}" alt="">
-                    <div><b>{{ $type->name }}</b><small>Up to {{ $type->max_guests }} {{ Str::plural('guest', $type->max_guests) }} per room</small></div>
-                </div>
+                <p class="chosen"><b>{{ $type->name }}</b><small>Up to {{ $type->max_guests }} {{ Str::plural('guest', $type->max_guests) }} per room</small></p>
+                @include('customer::lodging.given-rooms', ['given' => $chosen->rooms->map(fn ($room): array => [$room->title(), $type->photosFor($room)])])
                 <dl class="facts">
                     <div><dt>Check-in</dt><dd>{{ $stay->checkIn->format('l') }}, {{ IstDate::date($stay->checkIn) }}</dd></div>
                     <div><dt>Check-out</dt><dd>{{ $stay->checkOut->format('l') }}, {{ IstDate::date($stay->checkOut) }}</dd></div>
                     <div><dt>Nights</dt><dd>{{ $stay->nights() }}</dd></div>
-                    <div><dt>Rooms</dt><dd>{{ $chosen->rooms }}</dd></div>
+                    <div><dt>Rooms</dt><dd>{{ $chosen->rooms->count() }}</dd></div>
                     <div><dt>Guests</dt><dd>{{ (int) $guests }}</dd></div>
                 </dl>
                 <ul class="tips">@include('customer::lodging.terms')</ul>
@@ -61,16 +60,16 @@
             <div class="panel">
                 <h2>Price</h2>
                 <ul class="bill">
-                    <li><span>{{ LodgingBill::sum($chosen->rooms, $stay->nights(), $type->pricePerNight()) }}</span><span>{{ $chosen->total()->format() }}</span></li>
+                    <li><span>{{ LodgingBill::sum($chosen->rooms->count(), $stay->nights(), $type->pricePerNight()) }}</span><span>{{ $total }}</span></li>
                 </ul>
-                <div class="total"><span>Total to pay</span><strong>{{ $chosen->total()->format() }}</strong></div>
+                <div class="total"><span>Total to pay</span><strong>{{ $total }}</strong></div>
                 {{-- Next to the button, so it is read before paying. --}}
                 <p class="notice">{{ $cancelNotice }}</p>
                 <div class="field" data-field="payment">
                     @error('payment')<span class="field-error" role="alert">{{ $message }}</span>@enderror
                 </div>
                 <button type="submit" class="btn primary full" wire:loading.attr="disabled" wire:target="pay">
-                    <span wire:loading.remove wire:target="confirmPayment">{{ $signedIn ? 'Pay '.$chosen->total()->format() : 'Sign in to pay' }}</span>
+                    <span wire:loading.remove wire:target="confirmPayment">{{ $signedIn ? 'Pay '.$total : 'Sign in to pay' }}</span>
                     <span wire:loading wire:target="confirmPayment">Confirming your payment&hellip;</span>
                 </button>
                 <p class="small">If the lodge does not accept, or you cancel in time, the full amount is refunded.</p>

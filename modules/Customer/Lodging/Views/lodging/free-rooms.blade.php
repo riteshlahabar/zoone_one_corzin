@@ -1,4 +1,4 @@
-{{-- The answer to the stay asked for. Expects: $free (null while something typed has to be corrected), $checkIn, $checkOut, $guests, $rooms --}}
+{{-- The answer to the stay asked for. Expects: $free (null while something typed has to be corrected), $picks, $checkIn, $checkOut, $guests, $rooms --}}
 @php
     use App\Support\IstDate;
     use Illuminate\Support\Str;
@@ -19,6 +19,7 @@
     @if ($free->isEmpty())
         <p class="notice">No room type has {{ $roomCount }} free for {{ $guestCount }} on these nights. Please try other dates{{ (int) $rooms > 1 ? ' or fewer rooms' : '' }}.</p>
     @else
+        @if ((int) $rooms > 1)<p class="small pickhint">Pick {{ (int) $rooms }} rooms of one room type, then press Book now.</p>@endif
         <ul class="rooms">
             @foreach ($free as $room)
                 @include('customer::lodging.room')
