@@ -32,6 +32,14 @@ trait ChecksDeliveryPincode
         );
     }
 
+    /** A pickup-only shop delivers nowhere, so it does not ask where to. */
+    private function pincodeRequiredMessage(): string
+    {
+        return $this->item()?->seller->delivery_type->allowsDelivery() === false
+            ? 'Please enter your 6-digit PIN code.'
+            : 'Please enter the 6-digit PIN code you want delivery to.';
+    }
+
     /** Re-typing the PIN clears the previous verdict rather than contradicting it. */
     public function updatedPincode(): void
     {

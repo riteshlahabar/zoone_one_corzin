@@ -75,7 +75,8 @@ final class SellerMenu
                     ['label' => 'Profile', 'route' => 'seller.store.profile', 'active' => 'seller.store.profile'],
                     ['label' => 'Storefront', 'route' => 'seller.store.storefront', 'active' => 'seller.store.storefront'],
                     ['label' => 'Timings & holidays', 'route' => 'seller.store.timings', 'active' => 'seller.store.timings'],
-                    ['label' => StoreWords::for($seller)->areas, 'route' => 'seller.store.coverage', 'active' => 'seller.store.coverage'],
+                    // Nothing is delivered from a pickup-only store: its own city sees it.
+                    ...($seller->isPickupOnly() ? [] : [['label' => StoreWords::for($seller)->areas, 'route' => 'seller.store.coverage', 'active' => 'seller.store.coverage']]),
                 ],
             ],
             [

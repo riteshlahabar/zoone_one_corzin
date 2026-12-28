@@ -25,6 +25,8 @@ use Illuminate\Support\Facades\DB;
  * sellers may sell to a pincode we did not know. The shop's own pincode is
  * always covered by the lookup itself, so it is never stored as a row.
  * While all India is on, the areas are ignored: only all India is saved.
+ * A pickup-only store has no areas to choose, so it is refused and what it
+ * saved while it delivered stays for when it delivers again.
  *
  * It takes effect on the storefront only while the store trades (approved,
  * KYC verified, plan running): the lookup reads Seller::trading().
@@ -39,6 +41,10 @@ final class SaveSalesCoverageAction
     /** @throws CoverageRejectedException */
     public function handle(Seller $seller, SalesCoverageData $data): void
     {
+        if ($seller->isPickupOnly()) {
+            throw CoverageRejectedException::pickupOnly();
+        }
+
         DB::transaction(function () use ($seller, $data): void {
             $rows = $data->allIndia ? [] : [...$this->stateRows($data), ...$this->cityRows($data), ...$this->pincodeRows($data)];
 
