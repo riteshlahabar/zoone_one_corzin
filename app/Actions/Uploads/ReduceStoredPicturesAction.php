@@ -147,7 +147,7 @@ final class ReduceStoredPicturesAction
 
     private function diskOf(string $target): string
     {
-        return in_array($target, ['business_settings.logo_path', 'refund_requests.photo_path', 'seller_documents.path'], true)
+        return in_array($target, ['business_settings.logo_path', 'business_settings.footer_logo_path', 'refund_requests.photo_path', 'seller_documents.path'], true)
             ? 'local' : 'public';
     }
 
@@ -160,7 +160,7 @@ final class ReduceStoredPicturesAction
             'home_banners.mobile_image_path', 'page_banners.mobile_image_path' => PicturePurpose::BannerMobile,
             'sellers.logo_path' => PicturePurpose::StoreLogo,
             'sellers.cover_path' => PicturePurpose::StoreCover,
-            'business_settings.logo_path' => PicturePurpose::BusinessLogo,
+            'business_settings.logo_path', 'business_settings.footer_logo_path' => PicturePurpose::BusinessLogo,
             'refund_requests.photo_path' => PicturePurpose::ReturnPhoto,
             // Only a shop photograph has a copy, and its new file gets one again.
             'seller_documents.path' => SmallCopy::existing($path, 'local') === null ? PicturePurpose::Document : PicturePurpose::ShopPhoto,

@@ -23,6 +23,12 @@ final class BrandLogoController
         return $this->stream($settings->current()->logo_path, asset(BrandImages::BUNDLED_LOGO), 'logo');
     }
 
+    /** The website footer's own logo, else the logo above. */
+    public function footerLogo(BusinessSettingRepositoryContract $settings): Response
+    {
+        return $this->stream($settings->current()->footer_logo_path ?? null, BrandImages::logoUrl(), 'footer-logo');
+    }
+
     /** Requirement 11.4: the favicon set in Business settings, else the bundled one. */
     public function favicon(BusinessSettingRepositoryContract $settings): Response
     {

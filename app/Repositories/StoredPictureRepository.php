@@ -20,7 +20,8 @@ final class StoredPictureRepository implements StoredPictureRepositoryContract
         'items.image_path', 'item_images.path', 'categories.image_path', 'coupons.image_path',
         'home_banners.image_path', 'home_banners.mobile_image_path', 'page_banners.image_path', 'page_banners.mobile_image_path',
         'sellers.logo_path', 'sellers.cover_path',
-        'business_settings.logo_path', 'refund_requests.photo_path', 'seller_documents.path',
+        'business_settings.logo_path', 'business_settings.footer_logo_path',
+        'refund_requests.photo_path', 'seller_documents.path',
     ];
 
     public function __construct(

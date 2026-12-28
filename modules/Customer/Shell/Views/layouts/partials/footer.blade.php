@@ -15,7 +15,7 @@
                 <div class="brand-logo footer-brand-logo">
                     <a class="brand" href="{{ route('customer.home') }}"
                         aria-label="{{ $business->business_name }} home">
-                        <img src="{{ \App\Support\BrandImages::logoUrl() }}"
+                        <img src="{{ \App\Support\BrandImages::footerLogoUrl() }}"
                             alt="{{ $business->business_name }}">
                     </a>
                     <x-brand.powered-by />

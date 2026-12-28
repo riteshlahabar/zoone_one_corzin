@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Admin\Setting\Livewire;
 
 use App\Actions\Setting\Data\BusinessSettingsData;
+use App\Actions\Setting\Data\PictureChange;
 use App\Actions\Setting\SaveBusinessSettingsAction;
 use App\Livewire\Concerns\WithGuardedUploads;
 use App\Livewire\Crud\Config\Field;
@@ -33,12 +34,17 @@ class BusinessSettingsForm extends ResourceForm
     /** Requirement 11.4: the favicon is the other editable branding image. */
     public ?TemporaryUploadedFile $favicon = null;
 
+    /** The website footer only; without one the footer shows $logo. */
+    public ?TemporaryUploadedFile $footerLogo = null;
+
     public bool $hasLogo = false;
 
     public bool $hasFavicon = false;
 
-    /** @var array{logo: bool, favicon: bool} ticked by Remove: cleared and its file deleted on save */
-    public array $removeImages = ['logo' => false, 'favicon' => false];
+    public bool $hasFooterLogo = false;
+
+    /** @var array{logo: bool, favicon: bool, footerLogo: bool} ticked by Remove: cleared and its file deleted on save */
+    public array $removeImages = ['logo' => false, 'favicon' => false, 'footerLogo' => false];
 
     public function mount(BusinessSettingRepositoryContract $settings): void
     {
@@ -46,6 +52,7 @@ class BusinessSettingsForm extends ResourceForm
         $this->form = $this->blankForm();
         $this->hasLogo = filled($row->logo_path);
         $this->hasFavicon = filled($row->favicon_path);
+        $this->hasFooterLogo = BrandImages::hasFooterLogo();
         $this->fillForm([
             ...$row->only(array_keys(BusinessSetting::DEFAULTS)),
             'seller_signup_enabled' => (bool) $row->seller_signup_enabled,
@@ -59,9 +66,11 @@ class BusinessSettingsForm extends ResourceForm
         return FormConfig::make('Business settings')
             ->subtitle('What customers see in the storefront header, footer and Help & Support.')
             ->section('Business', [
-                Field::text('business_name', 'Business name')->required()->width(6),
+                Field::text('business_name', 'Business name')->required()->fullWidth(),
                 Field::view('logo', 'Logo', 'crud.image-field')->width(6)
                     ->hint('Optional. PNG, JPG or WebP. '.PictureStore::HINT.' Shown on the storefront, both panels and the sign-in pages; without one the ZOONE ONE logo is used.'),
+                Field::view('footerLogo', 'Footer logo', 'crud.image-field')->width(6)
+                    ->hint('Optional. PNG, JPG or WebP. '.PictureStore::HINT.' Shown only in the website footer, which is dark; without one the logo is used there.'),
                 Field::view('favicon', 'Favicon', 'crud.image-field')->width(6)
                     ->hint('Optional. PNG or JPG up to 10 MB. We turn it into a square icon automatically; a square picture of 192 px or more looks best. Shown in browser tabs; without one the ZOONE ONE icon is used.'),
                 Field::textarea('address', 'Address')->rows(2),
@@ -106,6 +115,11 @@ class BusinessSettingsForm extends ResourceForm
         $this->removeImages['favicon'] = false;
     }
 
+    public function updatedFooterLogo(): void
+    {
+        $this->removeImages['footerLogo'] = false;
+    }
+
     /** @return array{model: string, saved: ?string, removeFlag: ?string, shape: string, fit: string, accept?: string} for crud.image-field */
     public function imageFieldState(string $key): array
     {
@@ -120,6 +134,17 @@ class BusinessSettingsForm extends ResourceForm
             ];
         }
 
+        if ($key === 'footerLogo') {
+            return [
+                'model' => 'footerLogo',
+                'saved' => $this->hasFooterLogo ? BrandImages::footerLogoUrl() : null,
+                'removeFlag' => $this->hasFooterLogo ? 'removeImages.footerLogo' : null,
+                'fit' => 'contain',
+                // On the footer's own colour, so a white logo can be seen here too.
+                'shape' => 'max-height:48px;max-width:180px;width:auto;height:48px;background:#0D1644',
+            ];
+        }
+
         return [
             'model' => 'logo',
             'saved' => $this->hasLogo ? BrandImages::logoUrl() : null,
@@ -131,7 +156,11 @@ class BusinessSettingsForm extends ResourceForm
 
     protected function uploadLimits(): array
     {
-        return ['logo' => BusinessSettingsRules::LOGO_MAX_KILOBYTES, 'favicon' => BusinessSettingsRules::FAVICON_MAX_KILOBYTES];
+        return [
+            'logo' => BusinessSettingsRules::LOGO_MAX_KILOBYTES,
+            'footerLogo' => BusinessSettingsRules::LOGO_MAX_KILOBYTES,
+            'favicon' => BusinessSettingsRules::FAVICON_MAX_KILOBYTES,
+        ];
     }
 
     protected function rules(): array
@@ -152,6 +181,7 @@ class BusinessSettingsForm extends ResourceForm
             (bool) $this->removeImages['logo'],
             $this->favicon,
             (bool) $this->removeImages['favicon'],
+            new PictureChange($this->footerLogo, (bool) $this->removeImages['footerLogo']),
         );
 
         session()->flash('success', 'Business settings saved. The site uses them straight away.');
