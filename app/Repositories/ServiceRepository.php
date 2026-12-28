@@ -143,12 +143,18 @@ final class ServiceRepository implements ServiceRepositoryContract
 
     public function othersOfShop(Item $service): Collection
     {
-        return $this->publicServicesQuery()
-            ->forSeller((int) $service->seller_id)
-            ->whereKeyNot($service->id)
-            ->with(['packages' => fn (HasMany $packages) => $this->bookablePackage($packages)])
-            ->orderBy('name')
-            ->get();
+        return $this->ofShop((int) $service->seller_id)->whereKeyNot($service->id)->orderBy('name')->get();
+    }
+
+    public function findInShop(int $sellerId, array $ids): Collection
+    {
+        return $this->ofShop($sellerId)->whereKey($ids)->get()->keyBy('id');
+    }
+
+    private function ofShop(int $sellerId): Builder
+    {
+        return $this->publicServicesQuery()->forSeller($sellerId)
+            ->with(['packages' => fn (HasMany $packages) => $this->bookablePackage($packages)]);
     }
 
     public function servicesForSellers(array $sellerIds, array $categoryIds = []): array

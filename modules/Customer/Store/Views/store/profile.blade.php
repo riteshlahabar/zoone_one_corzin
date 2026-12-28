@@ -149,6 +149,8 @@
 
         @include('customer::store.profile-sidebar', ['store' => $store, 'reach' => $isLodge ? null : $reach, 'delivers' => $delivers])
     </div>
+
+    @include('customer::store.added-bar')
 </main>
 
 @include('customer::catalog.reviews-styles')
@@ -202,6 +204,7 @@
         #storeProfile .sectiontitle p{margin:5px 0 0;font-size:12px;color:var(--muted)}
 
         @include('customer::store.profile-shelf-css')
+        @include('customer::store.added-css')
         @if ($isLodge) @include('customer::lodging.photos-css') @include('customer::lodging.store-rooms-css') @endif
         #storeProfile .shelfempty{padding:34px;border:1px dashed var(--line);border-radius:var(--radius-md);text-align:center;font-size:13px;color:var(--muted)}
         #storeProfile .shelfempty b{display:block;margin-bottom:7px;color:var(--navy)}

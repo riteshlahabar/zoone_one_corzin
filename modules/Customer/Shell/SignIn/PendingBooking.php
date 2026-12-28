@@ -17,7 +17,7 @@ final class PendingBooking
 {
     private const KEY = 'customer.pending_booking';
 
-    private const MINUTES = 45;
+    public const MINUTES = 45;
 
     public function __construct(private readonly Session $session) {}
 

@@ -119,6 +119,7 @@ final class BookingForm extends Component
         // Another place may not suit a ticked service.
         if ($property === 'location' || str_starts_with($property, 'moreServices')) {
             $this->settleMoreServices();
+            $this->showOnTheShopPage();
         }
     }
 

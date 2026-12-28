@@ -50,6 +50,15 @@ interface ServiceRepositoryContract
     public function othersOfShop(Item $service): Collection;
 
     /**
+     * The shop's bookable services among these ids, with their bookable
+     * packages; an id of another shop or of anything else is left out.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, Item> by id
+     */
+    public function findInShop(int $sellerId, array $ids): Collection;
+
+    /**
      * Bookable service names per store, for the tags on a provider card.
      *
      * @param  list<int>  $sellerIds

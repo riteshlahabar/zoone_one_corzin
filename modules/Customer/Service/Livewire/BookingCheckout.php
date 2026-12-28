@@ -23,6 +23,7 @@ use Livewire\Component;
 use Modules\Customer\Payment\Livewire\Concerns\TakesPayment;
 use Modules\Customer\Service\Support\BookingDraft;
 use Modules\Customer\Service\Support\DraftServices;
+use Modules\Customer\Service\Support\ShopPicks;
 
 /**
  * `/book/{id}/review` — step 4: everything chosen, the price breakdown and
@@ -101,6 +102,7 @@ final class BookingCheckout extends Component
         }
 
         $draft->forget($service->id);
+        app(ShopPicks::class)->forget((int) $service->seller_id);
 
         if ($booking->status === BookingStatus::PendingPayment) {
             $this->openPayment((string) $booking->reference);
