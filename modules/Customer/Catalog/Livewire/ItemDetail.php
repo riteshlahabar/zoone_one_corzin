@@ -23,6 +23,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Modules\Customer\Cart\Support\BuyNow;
 use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
 use Modules\Customer\Shell\SignIn\PendingPurchase;
 use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
@@ -219,18 +220,16 @@ final class ItemDetail extends Component
         $this->validateFieldAndFocus('quantity');
 
         try {
-            $cart = app(AddToCartAction::class)->handle($customer, $option, $this->quantity);
+            if ($thenCheckout) {
+                $this->redirect(app(BuyNow::class)->checkoutUrl($customer, $option, $this->quantity), navigate: false);
+
+                return;
+            }
+
+            app(AddToCartAction::class)->handle($customer, $option, $this->quantity);
         } catch (CartLineDeniedException $e) {
             // The message is already written for the customer to read.
             $this->announce($e->getMessage(), failed: true);
-
-            return;
-        }
-
-        if ($thenCheckout) {
-            // Buy Now orders just this line; the rest of the cart and its ticks stay.
-            $line = $cart->lines->firstWhere('item_id', $option->id);
-            $this->redirectRoute('customer.checkout', ['buy' => $line?->id], navigate: false);
 
             return;
         }

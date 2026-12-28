@@ -49,6 +49,7 @@ final class CustomerServiceProvider extends ServiceProvider
 
         // Home
         'customer.home.storefront' => 'Modules\Customer\Home\Livewire\Storefront',
+        'customer.home.popular-products' => 'Modules\Customer\Home\Livewire\PopularProducts',
 
         // Content pages — admin-written, /page/{slug}
         'customer.page.cms-page' => 'Modules\Customer\Page\Livewire\CmsPageView',

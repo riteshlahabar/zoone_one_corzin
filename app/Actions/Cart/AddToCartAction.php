@@ -4,16 +4,13 @@ declare(strict_types=1);
 
 namespace App\Actions\Cart;
 
-use App\Enums\ItemKind;
 use App\Exceptions\CartLineDeniedException;
 use App\Models\Cart;
 use App\Models\CartLine;
 use App\Models\Item;
 use App\Models\User;
 use App\Repositories\Contracts\CartRepositoryContract;
-use App\Support\KycRequirement;
 use App\Support\OrderQuantityLimit;
-use App\Support\SubscriptionGate;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -26,6 +23,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class AddToCartAction
 {
+    use Concerns\ChecksItemCanSell;
     use Concerns\LocksTheBaskets;
 
     public function __construct(private readonly CartRepositoryContract $carts) {}
@@ -84,33 +82,6 @@ final class AddToCartAction
     {
         if ($quantity < 1 || $quantity > CartLine::MAX_QUANTITY) {
             throw CartLineDeniedException::quantityOutOfRange($quantity);
-        }
-    }
-
-    /**
-     * A service is booked with a date, never bought. Then two separate refusals: a store that may not trade at all, and an item
-     * that cannot be sold right now. A store merely closed for the evening is
-     * not one of them — a basket is allowed to outlive opening hours, and
-     * PlaceOrderAction is where the shutter matters.
-     *
-     * @throws CartLineDeniedException
-     */
-    private function assertSellable(Item $item): void
-    {
-        if ($item->kind === ItemKind::Service) {
-            throw CartLineDeniedException::bookedNotBought($item);
-        }
-
-        $seller = $item->seller;
-
-        if ($seller === null
-            || ! app(KycRequirement::class)->allowsSelling($seller)
-            || ! app(SubscriptionGate::class)->allowsSelling((int) $seller->id)) {
-            throw CartLineDeniedException::storeNotTrading($seller?->store_name ?? 'This store');
-        }
-
-        if (! $item->isSellable()) {
-            throw CartLineDeniedException::itemUnavailable($item);
         }
     }
 }

@@ -20,6 +20,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Customer\Account\Livewire\LoginRegister;
 use Modules\Customer\Catalog\Livewire\ItemListing;
+use Modules\Customer\Home\Livewire\PopularProducts;
 use Modules\Customer\Search\Livewire\SearchResults;
 use Modules\Customer\Shell\Livewire\CartLink;
 use Modules\Customer\Shell\SignIn\PendingPurchase;
@@ -29,7 +30,8 @@ use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\TestCase;
 
 /**
- * Add, − and + on the product cards of /c/{category}, /search and /stores/{id}.
+ * Add, − and + on the product cards of the home page, /c/{category}, /search
+ * and /stores/{id}. Buy Now beside them is CardBuyNowSmokeTest.
  *
  *   php artisan test --filter=CardAddButtonSmokeTest
  */
@@ -50,6 +52,12 @@ final class CardAddButtonSmokeTest extends TestCase
 
     /** @return array<string, array{0: string}> */
     public static function screens(): array
+    {
+        return ['home' => ['home'], ...self::screensWithServices()];
+    }
+
+    /** @return array<string, array{0: string}> the home page's strip has products and food only */
+    public static function screensWithServices(): array
     {
         return ['category' => ['category'], 'search' => ['search'], 'store' => ['store']];
     }
@@ -174,7 +182,7 @@ final class CardAddButtonSmokeTest extends TestCase
         $this->assertSame(2, CartLine::query()->sole()->quantity);
     }
 
-    #[DataProvider('screens')]
+    #[DataProvider('screensWithServices')]
     public function test_a_service_is_booked_and_never_added(string $screen): void
     {
         $this->marketplaceCategory->forceFill(['business_type' => BusinessType::Service->value])->save();
@@ -259,6 +267,7 @@ final class CardAddButtonSmokeTest extends TestCase
         $this->actingAs($this->customer);
 
         return match ($screen) {
+            'home' => Livewire::test(PopularProducts::class),
             'category' => Livewire::test(ItemListing::class, ['category' => 'biryani']),
             'search' => Livewire::withQueryParams(['q' => 'kettle'])->test(SearchResults::class),
             'store' => Livewire::test(StoreProfile::class, ['id' => $this->store->id]),
@@ -268,6 +277,7 @@ final class CardAddButtonSmokeTest extends TestCase
     private function address(string $screen): string
     {
         return match ($screen) {
+            'home' => route('customer.home'),
             'category' => route('customer.catalog', ['category' => 'biryani']),
             'search' => route('customer.search', ['q' => 'kettle']),
             'store' => route('customer.store', ['id' => $this->store->id]),
