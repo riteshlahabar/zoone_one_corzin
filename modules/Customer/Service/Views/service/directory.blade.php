@@ -167,6 +167,7 @@
         #serviceDirectory .empty{padding:45px;text-align:center;border:1px dashed var(--line);border-radius:18px;color:var(--muted);font-size:13px}
         #serviceDirectory .empty b{display:block;color:var(--navy);margin-bottom:7px}
         @include('customer::service.css.directory')
+        @include('customer::shell.card-link-css')
         @include('customer::service.service-rows-css')
     </style>
 @endpush

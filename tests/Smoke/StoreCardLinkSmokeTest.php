@@ -9,12 +9,10 @@ use App\Enums\BusinessType;
 use App\Enums\SellerStatus;
 use App\Models\Category;
 use App\Models\Seller;
-use DOMDocument;
-use DOMElement;
-use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Smoke\Concerns\BuildsEveryStatus;
 use Tests\Smoke\Concerns\PlacesThingsAtDistances;
+use Tests\Smoke\Concerns\ReadsCardLinks;
 use Tests\TestCase;
 
 /**
@@ -28,6 +26,7 @@ final class StoreCardLinkSmokeTest extends TestCase
 {
     use BuildsEveryStatus;
     use PlacesThingsAtDistances;
+    use ReadsCardLinks;
     use RefreshDatabase;
 
     private Seller $lodge;
@@ -108,53 +107,6 @@ final class StoreCardLinkSmokeTest extends TestCase
         $this->assertSame([], $this->find($card, './/a'), 'A store that is not trading has no link.');
         $this->assertStringNotContainsString('card-opens', $card->getAttribute('class'));
         $this->assertSame(['♥', 'Remove'], $this->otherControls($card));
-    }
-
-    /** One link on the name covers the card; it holds no other control, and no second Tab stop opens the same page. */
-    private function assertOpens(string $url, DOMElement $card): void
-    {
-        $this->assertStringContainsString('card-opens', $card->getAttribute('class'));
-        $this->assertFalse($card->hasAttribute('onclick'));
-
-        $links = $this->find($card, './/h3/a[@class="card-link"]');
-        $this->assertCount(1, $links);
-        $this->assertSame($url, $links[0]->getAttribute('href'));
-        $this->assertSame([], $this->find($card, './/a//a | .//a//button | .//button//a'));
-
-        $stops = array_filter(
-            $this->find($card, './/a[not(@tabindex="-1")]'),
-            static fn (DOMElement $link): bool => $link->getAttribute('href') === $url,
-        );
-        $this->assertCount(1, $stops, 'Tab stops once for the page the card opens.');
-    }
-
-    /** @return list<string> what the card's other links and buttons say, in order */
-    private function otherControls(DOMElement $card): array
-    {
-        return array_map(
-            static fn (DOMElement $control): string => trim($control->textContent),
-            $this->find($card, './/a[not(@class="card-link")] | .//button'),
-        );
-    }
-
-    private function cardOf(string $url, string $name): DOMElement
-    {
-        $html = $this->get($url)->assertOk()->getContent();
-        $this->assertStringContainsString('.card-link:after{', $html, "The covering link has no style on {$url}");
-
-        $page = new DOMDocument;
-        // Html5 tags and Alpine's attributes are unknown to libxml.
-        @$page->loadHTML('<?xml encoding="UTF-8">'.$html);
-        $cards = $this->find($page->documentElement, '//article[.//h3[normalize-space()="'.$name.'"]]');
-        $this->assertCount(1, $cards, "One card for {$name} on {$url}");
-
-        return $cards[0];
-    }
-
-    /** @return list<DOMElement> */
-    private function find(DOMElement $within, string $path): array
-    {
-        return array_values(iterator_to_array((new DOMXPath($within->ownerDocument))->query($path, $within)));
     }
 
     private function shopUrl(Seller $store): string
