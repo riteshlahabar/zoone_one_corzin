@@ -12,7 +12,6 @@ use App\Exceptions\SubscriptionBlockedException;
 use App\Models\SellerSubscription;
 use App\Payment\OnlinePayments;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
-use App\Support\StoreLaunchStatus;
 
 /**
  * Razorpay Checkout for a plan request.
@@ -23,7 +22,7 @@ use App\Support\StoreLaunchStatus;
  * from the browser can never settle another store's plan. The signed webhook
  * confirms the same payment independently if the browser closes too early.
  *
- * Expects the host to provide store().
+ * Expects the host to provide store() and launchNote().
  */
 trait PaysOnline
 {
@@ -52,7 +51,8 @@ trait PaysOnline
     /** Checkout's success handler posts here. Believed only if the signature verifies. */
     public function confirmRazorpay(string $orderId, string $paymentId, string $signature): void
     {
-        $pending = $this->ownPending();
+        // The webhook may have settled this very payment first; the signature is checked all the same.
+        $pending = $this->ownPending() ?? app(SubscriptionRepositoryContract::class)->settledFor((int) $this->store()->id, $orderId);
 
         if ($pending === null || strlen($orderId) > 64 || strlen($paymentId) > 64 || strlen($signature) > 128) {
             session()->flash('error', 'That payment does not belong to a request of yours.');
@@ -63,7 +63,7 @@ trait PaysOnline
 
         try {
             $active = app(ConfirmSubscriptionPaymentAction::class)->fromCheckout($pending, $orderId, $paymentId, $signature);
-            session()->flash('success', "Payment received — you are on the {$active->plan_name} plan. ".app(StoreLaunchStatus::class)->message($this->store()->refresh()));
+            session()->flash('success', "Payment received — you are on the {$active->plan_name} plan.".$this->launchNote());
         } catch (SubscriptionBlockedException $e) {
             session()->flash('error', $e->getMessage());
         }

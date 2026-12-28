@@ -24,6 +24,7 @@ use Modules\Seller\Http\Middleware\TouchSellerActivity;
 use Modules\Seller\Shell\Livewire\LiveCounts;
 use Modules\Seller\Store\Livewire\StoreHolidays;
 use Modules\Seller\Store\Livewire\StoreShutter;
+use Modules\Seller\Subscription\Livewire\PublishStorePopup;
 
 /**
  * Wires the seller panel: its middleware aliases, its routes and one view
@@ -60,6 +61,7 @@ final class SellerServiceProvider extends ServiceProvider
         Livewire::component('seller.catalog.item-variants', ItemVariants::class);
         Livewire::component('seller.booking.service-packages', ServicePackages::class);
         Livewire::component('seller.shell.live-counts', LiveCounts::class);
+        Livewire::component('seller.subscription.publish-popup', PublishStorePopup::class);
         Livewire::component('seller.account.bank-details', BankDetailsForm::class);
         Livewire::component('seller.account.own-details', OwnDetailsForm::class);
         Livewire::component('seller.auth.mobile-code-sign-in', MobileCodeSignIn::class);

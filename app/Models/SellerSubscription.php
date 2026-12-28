@@ -57,6 +57,7 @@ class SellerSubscription extends Model
             'auto_renew' => 'boolean',
             'auto_renew_consented_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
+            'publish_prompted_at' => 'datetime',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'decided_at' => 'datetime',

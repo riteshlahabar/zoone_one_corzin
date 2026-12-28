@@ -13,6 +13,7 @@ use App\Exceptions\SubscriptionCouponRejectedException;
 use App\Models\Seller;
 use App\Models\SubscriptionPlan;
 use App\Repositories\Contracts\SubscriptionRepositoryContract;
+use App\Support\PublishInvitation;
 use App\Support\StoreLaunchStatus;
 use App\Support\SubscriptionGate;
 use Illuminate\Contracts\View\View;
@@ -165,10 +166,18 @@ final class SubscriptionPlans extends Component
         }
 
         session()->flash('success', $subscription->status === SubscriptionStatus::Active
-            ? "You are on the {$subscription->plan_name} plan. ".app(StoreLaunchStatus::class)->message($this->store())
+            ? "You are on the {$subscription->plan_name} plan.".$this->launchNote()
             : "Your {$subscription->plan_name} request was sent. ZooneOne will activate it once the payment is confirmed.");
 
         $this->redirectRoute('seller.subscription.index', navigate: true);
+    }
+
+    /** The store's next step, for the message of a plan that just started; nothing when PublishStorePopup opens and says it. */
+    private function launchNote(): string
+    {
+        $store = $this->store();
+
+        return app(PublishInvitation::class)->isDue($store) ? '' : ' '.app(StoreLaunchStatus::class)->message($store);
     }
 
     /** @throws ValidationException */
@@ -194,13 +203,17 @@ final class SubscriptionPlans extends Component
     public function render(): View
     {
         $repo = app(SubscriptionRepositoryContract::class);
-        $storeId = (int) $this->store()->id;
+        $store = $this->store();
+        $storeId = (int) $store->id;
         $selectedPlan = $this->chosenPlan();
         $coupon = $this->couponQuote($selectedPlan);
         $this->shownTotalPaise = $coupon?->total()->toPaise() ?? 0;
 
         return view('seller-subscription::plans', [
-            'running' => $repo->runningFor($storeId),
+            'storeId' => $storeId,
+            'running' => $running = $repo->runningFor($storeId),
+            // The button stays until the store is published or waits for ZooneOne.
+            'publishNext' => $running !== null && app(PublishInvitation::class)->stands($store),
             'pending' => $repo->pendingFor($storeId),
             // Point 71: a Commission-only store is offered no plans.
             'commissionOnly' => $this->store()->revenue_model === RevenueModel::CommissionOnly,

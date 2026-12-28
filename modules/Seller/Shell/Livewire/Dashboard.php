@@ -7,6 +7,7 @@ namespace Modules\Seller\Shell\Livewire;
 use App\Enums\StaffPermission;
 use App\Models\Seller;
 use App\Support\EarningsTotals;
+use App\Support\PublishInvitation;
 use App\Support\SubscriptionGate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -57,6 +58,8 @@ final class Dashboard extends Component
             'watchesStock' => $watchesStock,
             'kycState' => $owner ? $this->kycState($seller) : null,
             'hiddenForPlan' => $owner && $sellerId !== null && ! app(SubscriptionGate::class)->allowsSelling($sellerId),
+            // Another store's plan may have started while the seller was away: a new sign-in opens the first store.
+            'publishFor' => $owner && $seller !== null ? app(PublishInvitation::class)->due(app(CurrentStore::class)->stores(), $seller)?->id : null,
             'inactivity' => $owner ? app(InactivityCountdown::class)->for($seller) : null,
             'month' => $sellerId === null || ! $gate->may(StaffPermission::Earnings) ? EarningsTotals::empty() : $figures->thisMonth($sellerId),
             'recentOrders' => $sellerId === null || ! $worksList || $layout->takesBookings ? new Collection : $figures->recentOrders($sellerId),

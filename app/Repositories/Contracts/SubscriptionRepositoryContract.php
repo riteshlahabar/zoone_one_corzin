@@ -45,6 +45,9 @@ interface SubscriptionRepositoryContract
     /** The open request for this store, or null. */
     public function pendingFor(int $sellerId): ?SellerSubscription;
 
+    /** This store's period paid with that gateway order and already active, or null. */
+    public function settledFor(int $sellerId, string $gatewayOrderId): ?SellerSubscription;
+
     /** The last day any confirmed period of this store runs to, or null. */
     public function latestEndFor(int $sellerId): ?CarbonInterface;
 
