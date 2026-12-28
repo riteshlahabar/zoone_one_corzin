@@ -11,7 +11,6 @@ use App\Exceptions\CouponRejectedException;
 use App\Models\Item;
 use App\Repositories\Contracts\CouponRepositoryContract;
 use App\Support\IstDate;
-use App\Support\Money;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Modules\Customer\Service\Support\BookingDraft;
@@ -19,11 +18,11 @@ use Modules\Customer\Shell\PendingCoupon;
 
 /**
  * The coupon box on the booking review. A code is text, never money: it is
- * checked by BookingCoupon against the provider's own coupons and the package
- * price, kept in the session draft once it passes, and checked again by
+ * checked by BookingCoupon against the provider's own coupons and the price of
+ * the chosen services, kept in the session draft once it passes, and checked again by
  * PlaceBookingAction.
  *
- * Requires the host to provide service() and the draft: BookingCheckout does.
+ * Requires the host to provide service() and bundle(): BookingCheckout does.
  */
 trait AppliesBookingCoupon
 {
@@ -42,7 +41,7 @@ trait AppliesBookingCoupon
 
         if ($problem === null) {
             try {
-                app(BookingCoupon::class)->check($this->service()->seller, $code, $this->packagePrice(), (int) Auth::id());
+                app(BookingCoupon::class)->check($this->service()->seller, $code, $this->bundle()->price(), (int) Auth::id());
                 app(BookingDraft::class)->merge($this->serviceId, ['coupon_code' => $code]);
                 $this->couponCode = '';
 
@@ -88,20 +87,12 @@ trait AppliesBookingCoupon
 
     private function couponQuote(Item $service): ?CouponQuote
     {
-        return app(BookingCoupon::class)->quote($service->seller, $this->appliedCode(), $this->packagePrice(), (int) Auth::id());
+        return app(BookingCoupon::class)->quote($service->seller, $this->appliedCode(), $this->bundle()->price(), (int) Auth::id());
     }
 
     private function couponOffers(Item $service): Collection
     {
         return app(CouponRepositoryContract::class)
             ->liveForSeller((int) $service->seller_id, IstDate::now(), CouponAppliesTo::Services);
-    }
-
-    private function packagePrice(): Money
-    {
-        $service = $this->service();
-        $package = $service->packages->firstWhere('id', app(BookingDraft::class)->packageId($service->id)) ?? $service->packages->first();
-
-        return Money::fromPaise((int) ($package?->price_paise ?? 0));
     }
 }

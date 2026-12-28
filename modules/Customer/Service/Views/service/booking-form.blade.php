@@ -6,6 +6,7 @@
 @php
     $duration = new \App\Support\ServiceDuration($package->duration_min_minutes, $package->duration_max_minutes);
     $atCustomer = $location === \App\Enums\ServiceLocation::AtCustomer->value;
+    $visitFee = $bundle->visitFee(\App\Enums\ServiceLocation::AtCustomer);
     $chosen = $addresses->firstWhere('id', $addressId);
 @endphp
 <main id="bookingForm" class="wrap">
@@ -73,12 +74,14 @@
                 </div>
             </div>
 
+            @include('customer::service.booking-form-more')
+
             <div class="section">
                 <div class="section-title"><h3>Where will the service take place? <span class="req">*</span></h3><span>Select one</span></div>
                 <div class="choices" data-field="location">
                     @if ($service->serves_at_customer)
                         <label class="choice {{ $atCustomer ? 'selected' : '' }}"><input type="radio" value="at_customer" wire:model.live="location">
-                            <span class="choice-icon">&#8962;</span><span><strong>At my location</strong><small>The provider visits your address{{ $service->visit_fee_paise > 0 ? ' · visit fee '.\App\Support\Money::fromPaise((int) $service->visit_fee_paise)->format() : '' }}.</small></span></label>
+                            <span class="choice-icon">&#8962;</span><span><strong>At my location</strong><small>The provider visits your address{{ $visitFee->isZero() ? '' : ' · visit fee '.$visitFee->format() }}.</small></span></label>
                     @endif
                     @if ($service->serves_at_provider)
                         <label class="choice {{ $location === 'at_provider' ? 'selected' : '' }}"><input type="radio" value="at_provider" wire:model.live="location">
@@ -98,22 +101,7 @@
 
             <div class="section">
                 <div class="section-title"><h3>Tell us a little more</h3><span>Helps the provider prepare</span></div>
-                @if ($questions->isNotEmpty())
-                    <div class="field-row">
-                        @foreach ($questions as $question)
-                            <div class="field" style="margin-top:0" data-field="answers.{{ $question->id }}">
-                                <label for="q{{ $question->id }}">{{ mb_strtoupper($question->label) }} @if ($question->is_required)<span class="req">*</span>@endif</label>
-                                <select id="q{{ $question->id }}" wire:model="answers.{{ $question->id }}">
-                                    <option value="">Choose&hellip;</option>
-                                    @foreach ($question->optionList() as $option)
-                                        <option value="{{ $option }}">{{ $option }}</option>
-                                    @endforeach
-                                </select>
-                                @error('answers.'.$question->id) <span class="field-error">{{ $message }}</span> @enderror
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
+                @include('customer::service.booking-form-questions')
                 <div class="field" data-field="notes">
                     <label for="bookNotes">SPECIAL INSTRUCTIONS <span style="font-weight:500;color:#9a9eac">(OPTIONAL)</span></label>
                     <textarea id="bookNotes" maxlength="500" wire:model="notes" placeholder="Any areas needing extra attention? Share access instructions or preferences…"></textarea>
@@ -124,15 +112,7 @@
 
         <aside class="aside">
             <div class="panel">
-                <div class="summary-top"><div class="summary-icon">&#9636;</div><div><strong>Your booking summary</strong><small>Review before you continue</small></div></div>
-                <div class="summary-row"><span>Selected service</span><b>{{ $service->name }}</b></div>
-                <div class="summary-row"><span>Package</span><b>{{ $package->name }}</b></div>
-                <div class="summary-row"><span>Provider</span><b>{{ $service->seller->store_name }}</b></div>
-                <div class="summary-row"><span>Service location</span><b>{{ $atCustomer ? ($chosen?->city ?? 'Choose an address') : 'At the provider' }}</b></div>
-                <div class="summary-row"><span>Estimated duration</span><b>{{ $duration->label() }}</b></div>
-                <div class="rule"></div>
-                <div class="total"><span>Package price</span><strong>{{ $service->isQuotationOnly() ? 'On quotation' : \App\Support\Money::fromPaise((int) $package->price_paise)->format() }}</strong></div>
-                <div class="note">{{ $atCustomer && $service->visit_fee_paise > 0 ? 'A visit fee of '.\App\Support\Money::fromPaise((int) $service->visit_fee_paise)->format().' is added for a home visit. ' : '' }}You pay the provider after the service.</div>
+                @include('customer::service.booking-form-summary')
                 <button type="submit" class="cta" wire:loading.attr="disabled">Continue to date &amp; time &nbsp; &rarr;</button>
                 <div class="secure-note">&#128274; &nbsp; No payment required at this step</div>
             </div>
@@ -157,5 +137,6 @@
         #bookingForm .address.selected{border-color:var(--purple);background:#f4f0ff}
         #bookingForm .address input{accent-color:var(--purple)}
         @include('customer::service.css.booking-form')
+        @include('customer::service.css.booking-form-more')
     </style>
 @endpush

@@ -13,8 +13,8 @@
             <x-shop.directions class="info-directions" :url="$booking->seller->directionsUrl()" :name="$booking->seller->store_name" />
         @endif
     </div></div>
-    <div class="info"><span class="ico">&#8962;</span><div><strong>SERVICE</strong>
-        <small>{{ $booking->service_name }}<br>{{ $booking->package_name }} &middot; {{ $booking->location->label() }}</small></div></div>
+    <div class="info"><span class="ico">&#8962;</span><div><strong>{{ $booking->hasSeveralServices() ? 'SERVICES' : 'SERVICE' }}</strong>
+        <small>@if ($booking->hasSeveralServices()) @include('customer::service.booking-services') @else {{ $booking->service_name }}<br>{{ $booking->package_name }} &middot; @endif {{ $booking->location->label() }}</small></div></div>
     <div class="info"><span class="ico">&#9742;</span><div><strong>CONTACT NUMBER</strong>
         <small>{{ $booking->contact_phone ?: '—' }}<br>Shared with the provider</small></div></div>
 </div>

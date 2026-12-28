@@ -141,6 +141,16 @@ final class ServiceRepository implements ServiceRepositoryContract
             ->get();
     }
 
+    public function othersOfShop(Item $service): Collection
+    {
+        return $this->publicServicesQuery()
+            ->forSeller((int) $service->seller_id)
+            ->whereKeyNot($service->id)
+            ->with(['packages' => fn (HasMany $packages) => $this->bookablePackage($packages)])
+            ->orderBy('name')
+            ->get();
+    }
+
     public function servicesForSellers(array $sellerIds, array $categoryIds = []): array
     {
         if ($sellerIds === []) {

@@ -6,6 +6,7 @@ namespace Modules\Customer\Service\Livewire;
 
 use App\Actions\Booking\Data\PlaceBookingData;
 use App\Actions\Booking\PlaceBookingAction;
+use App\Booking\BundledService;
 use App\Enums\BookingStatus;
 use App\Enums\ServiceLocation;
 use App\Exceptions\BookingBlockedException;
@@ -21,6 +22,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Modules\Customer\Payment\Livewire\Concerns\TakesPayment;
 use Modules\Customer\Service\Support\BookingDraft;
+use Modules\Customer\Service\Support\DraftServices;
 
 /**
  * `/book/{id}/review` — step 4: everything chosen, the price breakdown and
@@ -32,6 +34,7 @@ use Modules\Customer\Service\Support\BookingDraft;
 final class BookingCheckout extends Component
 {
     use Concerns\AppliesBookingCoupon;
+    use Concerns\ReadsChosenServices;
     use Concerns\ReportsBookingErrors;
     use Concerns\ResolvesPublicService;
     use TakesPayment;
@@ -59,10 +62,17 @@ final class BookingCheckout extends Component
         return null;
     }
 
-    public function confirm(PlaceBookingAction $place, BookingDraft $draft): mixed
+    public function confirm(PlaceBookingAction $place, BookingDraft $draft, DraftServices $chosen): mixed
     {
         // Already booked: its payment is open on this page.
         if ($this->payReference !== null) {
+            return null;
+        }
+
+        // One was switched off meanwhile: named here, and refused by the action too.
+        if ($this->reportGoneServices()) {
+            $this->dispatch('crud-focus-invalid', field: 'moreServices');
+
             return null;
         }
 
@@ -82,6 +92,7 @@ final class BookingCheckout extends Component
                 notes: $notes === '' ? null : $notes,
                 couponCode: $this->appliedCode(),
                 payOnline: $this->payOnline && $this->canPayOnline($service),
+                others: $chosen->others($service->id),
             ));
         } catch (BookingBlockedException $e) {
             $this->showBlocked($e);
@@ -104,27 +115,23 @@ final class BookingCheckout extends Component
     {
         $service = $this->service();
         $saved = $draft->get($service->id);
-        $package = $service->packages->firstWhere('id', $draft->packageId($service->id)) ?? $service->packages->first();
+        $bundle = $this->bundle();
         $location = $draft->location($service->id) ?? ServiceLocation::AtCustomer;
-        $fee = $location === ServiceLocation::AtCustomer ? (int) $service->visit_fee_paise : 0;
+        $fee = $bundle->visitFee($location)->toPaise();
         $coupon = $this->couponQuote($service);
-        $answers = [];
-
-        foreach ($services->questionsForCategory((int) $service->category_id) as $question) {
-            if (($saved['answers'][$question->id] ?? '') !== '') {
-                $answers[] = $saved['answers'][$question->id];
-            }
-        }
+        $given = [$service->id => $saved['answers'] ?? []] + array_column($draft->others($service->id), 'answers', 'service_id');
+        $this->reportGoneServices();
 
         return view('customer::service.booking-checkout', [
             'service' => $service,
-            'package' => $package,
+            'package' => $bundle->first()->package,
+            'bundle' => $bundle,
             'location' => $location,
             'startsAt' => $draft->startsAt($service->id),
             'address' => isset($saved['address_id']) ? $addresses->findForCustomer((int) $saved['address_id'], (int) Auth::id()) : null,
-            'answers' => $answers,
+            'answers' => array_map(fn (BundledService $s): array => $this->answered($services, $s->service, (array) ($given[$s->service->id] ?? [])), $bundle->services),
             'fee' => $fee,
-            'total' => (int) $package->price_paise + $fee - ($coupon?->discount->toPaise() ?? 0),
+            'total' => $bundle->price()->toPaise() + $fee - ($coupon?->discount->toPaise() ?? 0),
             'coupon' => $coupon,
             'offers' => $this->couponOffers($service),
             'rating' => $reviews->ratingForSeller((int) $service->seller_id),
@@ -132,6 +139,18 @@ final class BookingCheckout extends Component
             'simulated' => app(OnlinePayments::class)->isSimulated(),
             'rules' => app(SellerBookingRuleRepositoryContract::class)->forSeller((int) $service->seller_id),
         ])->title('Review your booking');
+    }
+
+    /**
+     * @param  array<int, string>  $given  question id => answer
+     * @return list<string> the answers to this service's questions, in their order
+     */
+    private function answered(ServiceRepositoryContract $services, Item $service, array $given): array
+    {
+        return $given === [] ? [] : $services->questionsForCategory((int) $service->category_id)
+            ->map(fn ($question): string => (string) ($given[$question->id] ?? ''))
+            ->filter(fn (string $answer): bool => $answer !== '')
+            ->values()->all();
     }
 
     /** A quotation price is not known yet, so it cannot be paid in advance. */

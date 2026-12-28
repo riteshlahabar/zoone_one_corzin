@@ -19,7 +19,7 @@ use Illuminate\Support\Collection;
 
 final class BookingRepository implements BookingRepositoryContract
 {
-    private const WITH = ['seller', 'service.category', 'package', 'events', 'review'];
+    private const WITH = ['seller', 'service.category', 'package', 'events', 'review', 'services'];
 
     public function earningsTotals(int $sellerId, ?\DateTimeInterface $from = null, ?\DateTimeInterface $to = null): EarningsTotals
     {
@@ -218,7 +218,7 @@ final class BookingRepository implements BookingRepositoryContract
     {
         return Booking::query()
             ->inStatuses([BookingStatus::Confirmed, BookingStatus::InProgress, BookingStatus::Completed])
-            ->with(['seller.account', 'service.gstRate', 'service.category.parent']);
+            ->with(['seller.account', 'service.gstRate', 'service.category.parent', 'services.service.gstRate', 'services.service.category.parent']);
     }
 
     public function approvedRescheduleCount(int $bookingId): int
