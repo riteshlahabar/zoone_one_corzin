@@ -1,4 +1,4 @@
-{{-- Vendor registration, client design (multiple stores, requirement 2): one
+{{-- Seller registration, client design (multiple stores, requirement 2): one
      seller account — name, mobile, email, password. No business type, category
      or store here: stores are added in the Seller Panel after KYC approval.
      After the details pass, a code goes on WhatsApp and the code box opens.
@@ -53,7 +53,7 @@
                 </div>
             </div>
         @else
-            <button class="primary" type="submit" wire:loading.attr="disabled">Create Vendor Account &nbsp; →</button>
+            <button class="primary" type="submit" wire:loading.attr="disabled">Create Seller Account &nbsp; →</button>
         @endif
 
         <div class="footnote">After signing up, complete your KYC once. When it is approved you can add one or more stores — products, food or services — from the Seller Panel.</div>

@@ -24,7 +24,7 @@ use Modules\Seller\Auth\Livewire\Concerns\ThrottlesRegistrationCode;
 use Modules\Seller\Auth\Livewire\Concerns\ValidatesRegistration;
 
 /**
- * Vendor registration: owner name, mobile, email, password and terms.
+ * Seller registration: owner name, mobile, email, password and terms.
  *
  * Two steps on one screen. The first submit validates the details and sends a
  * six-digit code on WhatsApp to the mobile (by email when WhatsApp is down);
@@ -32,7 +32,7 @@ use Modules\Seller\Auth\Livewire\Concerns\ValidatesRegistration;
  * in and lands on /seller/status. The code is bound to the number it went to
  * ($sentTo, locked): a different number needs a new code.
  */
-#[Layout('seller-auth::layouts.partner', ['title' => 'Create Vendor Account'])]
+#[Layout('seller-auth::layouts.partner', ['title' => 'Create Seller Account'])]
 final class Register extends Component
 {
     use ThrottlesRegistrationCode;
@@ -161,7 +161,7 @@ final class Register extends Component
 
         if (WhatsAppNumber::tenDigits($this->phone) !== $this->sentTo) {
             $this->backToDetails();
-            $this->addError('phone', 'The mobile number was changed after the code was sent. Tap "Create Vendor Account" to get a code on the new number.');
+            $this->addError('phone', 'The mobile number was changed after the code was sent. Tap "Create Seller Account" to get a code on the new number.');
             $this->dispatch('crud-focus-invalid', field: 'phone');
 
             return null;

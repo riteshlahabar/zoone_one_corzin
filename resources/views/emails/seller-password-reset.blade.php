@@ -1,7 +1,7 @@
 <x-mail::message>
-# Reset your vendor password
+# Reset your seller password
 
-Enter this code on the vendor password reset page:
+Enter this code on the seller password reset page:
 
 <x-mail::panel>
 # {{ $code }}

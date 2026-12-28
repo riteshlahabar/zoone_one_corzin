@@ -1,4 +1,4 @@
-{{-- Vendor login, client design. Two ways to sign in, as on the customer
+{{-- Seller login, client design. Two ways to sign in, as on the customer
      sign-in, mobile first: a code on WhatsApp (the MobileCodeSignIn child) or
      by email (the EmailCodeSignIn child). --}}
 <section class="card">
@@ -29,5 +29,5 @@
     @endif
 
     <div class="divider">BUSINESS PARTNER ACCESS</div>
-    <div class="footnote">Use the {{ $via === 'email' ? 'email address' : 'mobile number' }} registered with your vendor account.</div>
+    <div class="footnote">Use the {{ $via === 'email' ? 'email address' : 'mobile number' }} registered with your seller account.</div>
 </section>

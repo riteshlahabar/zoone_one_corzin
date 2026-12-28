@@ -10,11 +10,11 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * Vendor sign-in, two ways, mobile first, like the customer one (owner,
+ * Seller sign-in, two ways, mobile first, like the customer one (owner,
  * 22/12/2026): a code on WhatsApp (the MobileCodeSignIn child) or a code by
  * email (the EmailCodeSignIn child; owner, 23/12/2026: no password here).
  */
-#[Layout('seller-auth::layouts.partner', ['title' => 'Vendor Login'])]
+#[Layout('seller-auth::layouts.partner', ['title' => 'Seller Login'])]
 final class Login extends Component
 {
     /** Where the code goes: 'mobile' or 'email'. In the address so links can pick one. */

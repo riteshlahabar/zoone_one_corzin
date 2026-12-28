@@ -8,6 +8,6 @@
     <span class="secure">♢ Secure access</span>
 </div>
 <div class="tabs">
-    <a class="tab {{ $active === 'login' ? 'active' : '' }}" href="{{ route('seller.login') }}">Vendor Login</a>
+    <a class="tab {{ $active === 'login' ? 'active' : '' }}" href="{{ route('seller.login') }}">Seller Login</a>
     <a class="tab {{ $active === 'register' ? 'active' : '' }}" href="{{ route('seller.register') }}">Create Account</a>
 </div>

@@ -1,4 +1,4 @@
-{{-- Vendor password reset, in the login card's design. Step one asks for the
+{{-- Seller password reset, in the login card's design. Step one asks for the
      email; step two takes the mailed code and the new password together. The
      notice reads the same whether or not the address has an account. --}}
 <section class="card">
@@ -16,7 +16,7 @@
         </form>
     @else
         <div class="notice show" role="status">
-            If {{ $requestedEmail }} belongs to an active vendor account, a six-digit code is on its way. It is valid for {{ $validMinutes }} minutes.
+            If {{ $requestedEmail }} belongs to an active seller account, a six-digit code is on its way. It is valid for {{ $validMinutes }} minutes.
             If nothing arrives, check your spam folder, ask for a new code, or contact {{ \App\Support\BusinessName::current() }} support.
         </div>
 
@@ -48,5 +48,5 @@
         </form>
     @endif
 
-    <div class="footnote">Remembered it? <a class="backlink" href="{{ route('seller.login', ['via' => 'email']) }}">Back to Vendor Login</a></div>
+    <div class="footnote">Remembered it? <a class="backlink" href="{{ route('seller.login', ['via' => 'email']) }}">Back to Seller Login</a></div>
 </section>

@@ -1,4 +1,4 @@
-{{-- Vendor login and registration shell, from the client design
+{{-- Seller login and registration shell, from the client design
      zoone_one_vendor_login_registration.html: pitch on the left, card on the
      right. Login and Register each render only the card's form. --}}
 <!DOCTYPE html>
@@ -8,7 +8,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ?? 'Vendor Login & Registration' }} | {{ \App\Support\BusinessName::current() }}</title>
+    <title>{{ $title ?? 'Seller Login & Registration' }} | {{ \App\Support\BusinessName::current() }}</title>
     <x-brand.icons />
     <link rel="stylesheet" href="{{ asset('assets/seller-auth/partner.css') }}?v={{ filemtime(public_path('assets/seller-auth/partner.css')) }}">
     @livewireStyles

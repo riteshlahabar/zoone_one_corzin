@@ -8,7 +8,7 @@ use App\Enums\UserRole;
 use Illuminate\Validation\Rule;
 
 /**
- * Field rules and per-field messages for the vendor registration form, kept
+ * Field rules and per-field messages for the seller registration form, kept
  * apart from its flow.
  */
 trait ValidatesRegistration
@@ -47,7 +47,7 @@ trait ValidatesRegistration
             'ownerName.max' => 'The name cannot exceed 150 characters.',
             'phone.required' => 'Enter the mobile number for this business.',
             'phone.regex' => 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9.',
-            'phone.unique' => 'A vendor account already uses this mobile number. Sign in instead.',
+            'phone.unique' => 'A seller account already uses this mobile number. Sign in instead.',
             'email.required' => 'Enter the business email address.',
             'email.email' => 'That does not look like a valid email address.',
             'email.unique' => 'An account already uses that email address. Sign in instead.',
