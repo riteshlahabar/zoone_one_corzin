@@ -35,6 +35,12 @@ trait PicksSubcategory
         return null;
     }
 
+    /** What the seller is told under the field while it may be left empty. */
+    protected function optionalSubcategoryNote(): string
+    {
+        return "Without a subcategory, the {$this->words()->noun} is listed under {$this->storeCategoryName()}.";
+    }
+
     /** The store's registered marketplace category, for display. */
     public function storeCategoryName(): ?string
     {

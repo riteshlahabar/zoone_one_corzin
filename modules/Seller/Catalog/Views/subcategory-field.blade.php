@@ -25,7 +25,7 @@
         @if ($gone = $this->switchedOffSubcategory())
             Its subcategory <b>{{ $gone }}</b> is switched off now. {{ $field->required ? 'Choose another.' : "Choose another, or save to list it under {$categoryName}." }}
         @elseif (! $field->required && $categoryName)
-            Optional. Without a subcategory, the {{ $noun }} is listed under {{ $categoryName }}.
+            Optional. {{ $this->optionalSubcategoryNote() }}
         @elseif (! $this->choosesAcrossCategories())
             Category: {{ $categoryName }}.
         @endif

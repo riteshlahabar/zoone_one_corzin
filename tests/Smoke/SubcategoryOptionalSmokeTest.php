@@ -50,7 +50,8 @@ final class SubcategoryOptionalSmokeTest extends TestCase
     public function test_a_product_is_saved_without_a_subcategory_and_may_get_one_later(): void
     {
         $form = $this->simple('Plain rice');
-        $form->assertSeeText('Optional. Without a subcategory, the item is listed under Marketplace product.');
+        $form->assertSeeText('Optional. Subcategory is required for variants (size, colour).')
+            ->assertSeeText('Need another subcategory? Contact ZooneOne.')->assertDontSeeText('Without a subcategory');
         $this->assertFalse($this->starred($form));
         $form->call('submit')->assertHasNoErrors();
 
@@ -217,7 +218,8 @@ final class SubcategoryOptionalSmokeTest extends TestCase
         $dish = fn (string $name): Testable => Livewire::actingAs($this->owner->fresh())->test(ItemForm::class)->set('form.name', $name)
             ->set('form.food_type', 'veg')->set('form.unit_quantity', '1')->set('form.selling_unit_id', $this->unitId('plate'))->set('form.price_rupees', '120');
 
-        $dish('Masala dosa')->assertSeeText('Without a subcategory, the dish is listed under Marketplace product.')->call('submit')->assertHasNoErrors();
+        $dish('Masala dosa')->assertSeeText('Optional. Subcategory is required for portions.')
+            ->assertSeeText('Need another subcategory? Contact ZooneOne.')->assertDontSeeText('Without a subcategory')->assertDontSeeText('variants (size, colour)')->call('submit')->assertHasNoErrors();
         $this->assertSame((int) $this->marketplaceCategory->id, (int) $this->named('Masala dosa')->category_id);
 
         $form = $dish('Thali')->set('form.product_type', 'variable')->assertSeeText(self::PORTIONS)->call('submit');

@@ -155,6 +155,12 @@ final class ItemForm extends ResourceForm
                 .($food ? 'choose one portion.' : 'make it a simple product.');
     }
 
+    /** Only variants, or a dish's portions, need one: said before the seller chooses them (owner, 28-12-2026). */
+    protected function optionalSubcategoryNote(): string
+    {
+        return 'Subcategory is required for '.($this->foodForm() ? 'portions.' : 'variants (size, colour).');
+    }
+
     /** The type decides whether a subcategory is needed. A Simple product has no variation rows, so a file refused in one must not hold it back. */
     public function updatedFormProductType(): void
     {
