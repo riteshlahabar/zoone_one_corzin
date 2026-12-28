@@ -22,6 +22,9 @@
                 </div>
                 <p style="max-width:290px">Discover local stores, shop products, book services and explore
                     useful places — all in one place.</p>
+                @if (Route::has('seller.register') && $business->seller_signup_enabled)
+                    <a class="footer-business" href="{{ route('seller.register') }}">Have a business? <b>Grow with {{ \App\Support\BusinessName::current() }} &rarr;</b></a>
+                @endif
 
                 {{-- Admin → Business settings. Each line shows only when set. --}}
                 <div class="footer-contact">
