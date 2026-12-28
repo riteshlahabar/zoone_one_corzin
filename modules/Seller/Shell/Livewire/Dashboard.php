@@ -18,6 +18,7 @@ use Modules\Seller\Shell\CurrentStore;
 use Modules\Seller\Shell\DashboardFigures;
 use Modules\Seller\Shell\DashboardLayout;
 use Modules\Seller\Shell\InactivityCountdown;
+use Modules\Seller\Shell\OfferInvitation;
 use Modules\Seller\Shell\StoreWords;
 
 /**
@@ -46,6 +47,10 @@ final class Dashboard extends Component
         // Figures a staff user may not see are not read either, only hidden.
         $worksList = $layout->listsWork && $gate->may($layout->takesBookings ? StaffPermission::Bookings : StaffPermission::Orders);
         $watchesStock = $layout->watchesStock && $gate->may(StaffPermission::Stock);
+        // Another store's plan may have started while the seller was away: a new sign-in opens the first store.
+        $publishFor = $owner && $seller !== null ? app(PublishInvitation::class)->due(app(CurrentStore::class)->stores(), $seller)?->id : null;
+        // One popup a page: publishing goes first, and the offer popup keeps its turn for a later visit.
+        $offerDue = $publishFor === null && $seller !== null && $gate->may(StaffPermission::Coupons) && app(OfferInvitation::class)->isDue($seller);
 
         return view('seller-shell::dashboard', [
             'seller' => $seller,
@@ -58,8 +63,8 @@ final class Dashboard extends Component
             'watchesStock' => $watchesStock,
             'kycState' => $owner ? $this->kycState($seller) : null,
             'hiddenForPlan' => $owner && $sellerId !== null && ! app(SubscriptionGate::class)->allowsSelling($sellerId),
-            // Another store's plan may have started while the seller was away: a new sign-in opens the first store.
-            'publishFor' => $owner && $seller !== null ? app(PublishInvitation::class)->due(app(CurrentStore::class)->stores(), $seller)?->id : null,
+            'publishFor' => $publishFor,
+            'offerFor' => $offerDue ? $sellerId : null,
             'inactivity' => $owner ? app(InactivityCountdown::class)->for($seller) : null,
             'month' => $sellerId === null || ! $gate->may(StaffPermission::Earnings) ? EarningsTotals::empty() : $figures->thisMonth($sellerId),
             'recentOrders' => $sellerId === null || ! $worksList || $layout->takesBookings ? new Collection : $figures->recentOrders($sellerId),

@@ -27,6 +27,9 @@ interface CouponRepositoryContract
 
     public function findByCodeForSeller(string $code, int $sellerId): ?Coupon;
 
+    /** Whether the store has any coupon, whatever its state and whoever made it. */
+    public function existsForSeller(int $sellerId): bool;
+
     /** The store's coupons usable right now (optionally for one use): "Available offers". */
     public function liveForSeller(int $sellerId, DateTimeInterface $now, ?CouponAppliesTo $use = null): Collection;
 
