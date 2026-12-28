@@ -25,7 +25,7 @@ use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 
 /**
  * `/services/{id}` — one provider's service: gallery, packages, a booking
- * card with live slots, reviews, and the enquiry form.
+ * card with live slots, reviews, the enquiry form, and similar services.
  *
  * Book Now stores the package and slot in the booking draft and moves to the
  * booking form; a guest's choices are held through sign-in instead
@@ -36,6 +36,7 @@ use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 #[Layout('customer::layouts.app')]
 final class ServiceDetail extends Component
 {
+    use Concerns\AddsServicesAtTheirShop;
     use Concerns\OffersFreeSlots;
     use Concerns\ReportsBookingErrors;
     use Concerns\ResolvesPublicService;

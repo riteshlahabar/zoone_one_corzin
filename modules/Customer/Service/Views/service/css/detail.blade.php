@@ -68,12 +68,23 @@
 #serviceDetail .review-top{display:flex;justify-content:space-between;font-size:12px;color:var(--navy);font-weight:800}
 #serviceDetail .review p{font-size:12px;color:#747b91;line-height:1.6;margin:7px 0 0}
 #serviceDetail .related{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
-#serviceDetail .related-cell{position:relative;display:flex;min-width:0;transition:.22s}
-#serviceDetail .related-card{flex:1;min-width:0;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+#serviceDetail .related-cell{position:relative;display:flex;flex-direction:column;min-width:0;overflow:hidden;transition:.22s}
+#serviceDetail .related-card{flex:1;min-width:0}
 #serviceDetail .related-card img{width:100%;height:130px;object-fit:cover;display:block}
 #serviceDetail .related-card div{padding:12px}
 #serviceDetail .related-card b{display:block;color:var(--navy);font-size:13px}
 #serviceDetail .related-card small{color:var(--muted);font-size:11px}
+#serviceDetail .related-card :is(b,small){overflow-wrap:anywhere}
+#serviceDetail .related-buttons{padding:0 15px 15px}
+/* Add as the page's own second button, Book Now as its first. */
+#serviceDetail .relatedbtn{display:grid;place-items:center;width:100%;min-height:40px;padding:9px 10px;border:1px solid #dcd5ef;border-radius:11px;background:#fff;color:var(--purple);font-size:12px;font-weight:800;text-align:center;transition:.2s}
+#serviceDetail .relatedbtn[disabled]{opacity:.6}
+@include('customer::cart.card-button-css')
+#serviceDetail .relatedbtn.cardbuy{border-color:var(--orange);background:var(--orange);color:var(--navy)}
+@media(hover:hover){
+    #serviceDetail .relatedbtn:hover{border-color:var(--purple);background:var(--purple);color:#fff}
+    #serviceDetail .relatedbtn.cardbuy:hover{border-color:#ff9417;background:#ff9417;color:var(--navy)}
+}
 @media(max-width:900px){
     #serviceDetail .detail-layout{grid-template-columns:minmax(0,1fr)}
     #serviceDetail .booking-card{position:static}
@@ -159,9 +170,8 @@
 #serviceDetail .review{padding:17px 0}
 #serviceDetail .review-top{font-size:13px}
 #serviceDetail .related{gap:17px}
-#serviceDetail .related-card{border:1px solid #eae8f1;border-radius:18px;background:#fff;box-shadow:0 7px 22px #17194b07;transition:.22s}
-#serviceDetail .related-cell:hover{transform:translateY(-5px)}
-#serviceDetail .related-cell:hover .related-card{box-shadow:0 16px 34px #17194b13}
+#serviceDetail .related-cell{border:1px solid #eae8f1;border-radius:18px;background:#fff;box-shadow:0 7px 22px #17194b07}
+#serviceDetail .related-cell:hover{transform:translateY(-5px);box-shadow:0 16px 34px #17194b13}
 #serviceDetail .related-card img{height:150px}
 #serviceDetail .related-card div{padding:15px}
 #serviceDetail .related-card b{font-size:14px;margin-bottom:6px}

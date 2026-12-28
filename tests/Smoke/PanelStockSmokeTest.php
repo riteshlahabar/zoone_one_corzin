@@ -119,7 +119,7 @@ final class PanelStockSmokeTest extends TestCase
         app(SaveToWishlistAction::class)->handle($this->customer, $this->shirt);
 
         $this->actingAs($this->customer)->get(route('customer.account.wishlist'))
-            ->assertOk()->assertSee('Cotton shirt')->assertSee('View item')->assertDontSee('UNAVAILABLE');
+            ->assertOk()->assertSee('Cotton shirt')->assertSee('Choose Option')->assertDontSee('UNAVAILABLE');
     }
 
     public function test_the_low_stock_card_lists_options_not_the_empty_product_row(): void

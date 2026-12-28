@@ -43,7 +43,8 @@ final class SoldOutProductPageSmokeTest extends TestCase
     {
         $this->get($this->item->publicUrl())->assertOk()
             ->assertSee('Last tin of ghee')->assertSee('Out of stock')
-            ->assertDontSee('Add to Cart')->assertDontSee('Buy Now')->assertDontSee('In stock');
+            // The shop's other items below have a Buy Now of their own.
+            ->assertDontSee('Add to Cart')->assertDontSee('wire:click="buyNow"', false)->assertDontSee('In stock');
 
         // The buttons are gone, but the call can still be posted.
         foreach (['addToCart', 'buyNow'] as $button) {

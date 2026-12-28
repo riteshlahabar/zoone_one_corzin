@@ -11,9 +11,9 @@ use App\Models\Item;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 
 /**
- * The services added on a shop's page (ShopPicks), read fresh from the
- * catalog, and the booking page opened with them. ServiceBundler says which
- * may go together.
+ * The services added at a shop (ShopPicks), read fresh from the catalog, and
+ * the booking page opened with them. ServiceBundler says which may go
+ * together.
  */
 final class PickedServices
 {
@@ -60,6 +60,31 @@ final class PickedServices
         $this->picks->keep($shopId, array_column($kept, 'name', 'id'));
 
         return ['services' => $kept, 'said' => $said];
+    }
+
+    /**
+     * Added on a card outside the shop's page. The shop is the service's own,
+     * and its page, opened next, shows the list and says what went wrong.
+     *
+     * @return ?int the shop whose page to open; null when it cannot be booked any more
+     */
+    public function addAtItsShop(int $serviceId): ?int
+    {
+        $shopId = $this->shopOf($serviceId);
+
+        if ($shopId !== null) {
+            $this->picks->leaveNote($shopId, $this->read($shopId, $serviceId)['said']);
+        }
+
+        return $shopId;
+    }
+
+    /** The shop of a service that can be booked now, or null. */
+    public function shopOf(int $serviceId): ?int
+    {
+        $service = $this->services->findPublicService($serviceId);
+
+        return $service === null ? null : (int) $service->seller_id;
     }
 
     /**

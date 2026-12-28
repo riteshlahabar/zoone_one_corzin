@@ -59,13 +59,22 @@ interface ServiceRepositoryContract
     public function findInShop(int $sellerId, array $ids): Collection;
 
     /**
-     * Bookable service names per store, for the tags on a provider card.
+     * The bookable services of each store, by name, with only the columns a
+     * provider card reads: name, photo and price. One query for all stores.
      *
      * @param  list<int>  $sellerIds
      * @param  list<int>  $categoryIds  empty for every category
-     * @return array<int, list<array{id: int, name: string, image_path: ?string}>> keyed by seller id
+     * @return array<int, list<Item>> keyed by seller id
      */
     public function servicesForSellers(array $sellerIds, array $categoryIds = []): array;
+
+    /**
+     * Which of these ids findPublicService() would open, for a page of cards.
+     *
+     * @param  list<int>  $ids
+     * @return list<int>
+     */
+    public function bookableAmong(array $ids): array;
 
     /** The booking-form dropdowns for a category, in order. */
     public function questionsForCategory(int $categoryId): Collection;

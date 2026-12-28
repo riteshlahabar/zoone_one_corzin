@@ -2,7 +2,8 @@
     `/services/category/{category}` — content is the <main> of
     `zoone_one_provider_selection.html`, scoped to #providerSelection. The
     design's experience years and skill tags are replaced by facts the
-    domain holds: the provider's bookable services in this category.
+    domain holds: the provider's bookable services in this category, each
+    with its own buttons.
 --}}
 <main id="providerSelection" class="wrap">
     <div class="breadcrumb">
@@ -54,9 +55,9 @@
                         $list = $servicesBySeller[(int) $provider->id] ?? [];
                         $rating = $facts['ratings'][(int) $provider->id] ?? null;
                         $distance = $facts['distances'][(int) $provider->id] ?? null;
-                        $cover = collect($list)->lazy()->map(fn ($s) => \App\Support\ItemPhotoUrl::small($s['image_path'] ?? null))->filter()->first();
+                        $cover = collect($list)->lazy()->map(fn ($service) => \App\Support\ItemPhotoUrl::small($service->image_path))->filter()->first();
                     @endphp
-                    <article class="provider">
+                    <article class="provider" wire:key="provider-{{ $provider->id }}">
                         <div class="photo">
                             <img src="{{ $cover ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $provider->store_name }}" loading="lazy">
                             <span class="verified">&check; VERIFIED</span>
@@ -75,11 +76,6 @@
                                 @endif
                                 @if ($distance) <span><b>{{ $distance }}</b></span> @endif
                             </div>
-                            <div class="tags">
-                                @foreach (array_slice($list, 0, 3) as $item)
-                                    <a href="{{ route('customer.services.show', ['id' => $item['id']]) }}" wire:navigate>{{ $item['name'] }}</a>
-                                @endforeach
-                            </div>
                             <x-shop.directions class="provider-directions" :url="$provider->directionsUrl()" :name="$provider->store_name" />
                         </div>
                         <div class="pricebox">
@@ -87,9 +83,10 @@
                             <strong>{{ (int) $provider->from_price_paise > 0 ? \App\Support\Money::fromPaise((int) $provider->from_price_paise)->format() : 'On quotation' }}</strong>
                             <em>Pay after service</em>
                             @if ($list !== [])
-                                <a class="selectbtn" href="{{ route('customer.book', ['id' => $list[0]['id']]) }}" wire:navigate>Select provider</a>
+                                <a class="selectbtn" href="{{ route('customer.book', ['id' => $list[0]->id]) }}" wire:navigate>Select provider</a>
                             @endif
                         </div>
+                        @includeWhen($list !== [], 'customer::service.service-rows', ['services' => $list])
                     </article>
                 @empty
                     <div class="empty">
@@ -129,10 +126,12 @@
 
 @push('styles')
     <style>
-        #providerSelection .tags a{font-size:9px;color:var(--purple);background:#f5f5f8;padding:5px 7px;border-radius:6px}
         #providerSelection a.selectbtn{text-align:center}
         #providerSelection .empty{padding:40px;text-align:center;border:1px dashed var(--line);border-radius:17px;background:#fff;color:var(--muted);font-size:13px}
         #providerSelection .empty b{display:block;color:var(--navy);margin-bottom:6px}
         @include('customer::service.css.provider-selection')
+        @include('customer::service.service-rows-css')
     </style>
 @endpush
+
+@include('customer::shell.notify-script')

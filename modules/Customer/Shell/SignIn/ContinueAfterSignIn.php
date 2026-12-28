@@ -7,7 +7,6 @@ namespace Modules\Customer\Shell\SignIn;
 use App\Actions\Cart\AddToCartAction;
 use App\Actions\Engagement\FavouriteStoreAction;
 use App\Actions\Engagement\SaveToWishlistAction;
-use App\Enums\ItemKind;
 use App\Exceptions\CartLineDeniedException;
 use App\Models\Item;
 use App\Models\User;
@@ -15,6 +14,7 @@ use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Contracts\Session\Session;
 use Modules\Customer\Cart\Support\BuyNow;
+use Modules\Customer\Engagement\Support\SavableItems;
 use Throwable;
 
 /**
@@ -37,6 +37,7 @@ final class ContinueAfterSignIn
         private readonly AddToCartAction $addToCart,
         private readonly BuyNow $buyNow,
         private readonly PendingWishlistSave $saves,
+        private readonly SavableItems $savable,
         private readonly SaveToWishlistAction $saveToWishlist,
         private readonly PendingFavouriteStore $stores,
         private readonly SellerRepositoryContract $sellers,
@@ -112,7 +113,7 @@ final class ContinueAfterSignIn
         return $item->publicUrl();
     }
 
-    /** The heart a guest tapped on a product card: saved now, and the page they were on says so. */
+    /** The heart a guest tapped on a card: saved now, and the page they were on says so. */
     private function saveWaitingItem(User $customer): void
     {
         $itemId = $this->saves->take();
@@ -121,9 +122,9 @@ final class ContinueAfterSignIn
             return;
         }
 
-        $item = $this->items->findForItemPage($itemId);
+        $item = $this->savable->find($itemId);
 
-        if ($item === null || $item->kind === ItemKind::Service) {
+        if ($item === null) {
             $this->tell('That item is no longer available.', failed: true);
 
             return;

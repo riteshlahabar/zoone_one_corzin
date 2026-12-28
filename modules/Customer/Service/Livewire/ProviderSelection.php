@@ -17,13 +17,15 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * `/services/category/{category}` — the design's provider step, entered from
  * a service category. Each card is one approved provider with a bookable
- * service in this category; Select provider opens the booking form for that
- * provider's service. Entering from a service page skips this step, because
- * a service already belongs to one provider.
+ * service in this category, with its services to add or book there; Select
+ * provider opens the booking form for that provider's service. Entering from
+ * a service page skips this step, because a service already belongs to one
+ * provider.
  */
 #[Layout('customer::layouts.app')]
 final class ProviderSelection extends Component
 {
+    use Concerns\AddsServicesAtTheirShop;
     use WithPagination;
 
     public const PER_PAGE = 8;

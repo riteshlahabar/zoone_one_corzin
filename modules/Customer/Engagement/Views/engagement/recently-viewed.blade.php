@@ -1,7 +1,8 @@
 {{--
     Account → Recently Viewed. Content from the <main> of
     `zoone_one_customer_recently_viewed.html`.
-    Expects: $customer, $rows, $saved (item ids on the wishlist), $total, $sorts
+    Expects: $customer, $rows, $saved (item ids on the wishlist), $inCart,
+    $bookable, $offSale, $total, $sorts
 --}}
 <main id="account-recently-viewed" class="accountpage">
     <div class="wrap">
@@ -53,12 +54,13 @@
                         @foreach ($rows as $row)
                             @php
                                 $item = $row->item;
-                                $available = $item?->isOnSale() && (bool) $item?->seller?->status?->canTrade();
+                                $reason = $offSale[$row->item_id];
+                                $available = $reason === null;
                                 $isSaved = in_array((int) $row->item_id, $saved, true);
                             @endphp
                             <article class="eg-card" wire:key="seen-{{ $row->id }}">
                                 <div class="eg-photo">
-                                    @include('customer::engagement.item-photo', ['item' => $item])
+                                    @include('customer::engagement.item-photo', ['item' => $item, 'url' => $available ? $item->publicUrl() : null])
                                     @if ($available)
                                         @include('customer::engagement.share-button', ['name' => $row->item_name, 'url' => $item->publicUrl()])
                                     @endif
@@ -71,21 +73,10 @@
                                     @endif
                                 </div>
                                 <div class="eg-info">
-                                    <div class="eg-vendor">{{ $item?->seller?->store_name ?? \App\Support\BusinessName::current().' store' }}</div>
-                                    <h3>
-                                        @if ($available)
-                                            <a href="{{ route('customer.item', $row->item_id) }}">{{ $row->item_name }}</a>
-                                        @else
-                                            {{ $row->item_name }}
-                                        @endif
-                                    </h3>
-                                    <div class="price">{{ \App\Support\Money::fromPaise((int) $row->item_price_paise)->format() }}</div>
-                                    @unless ($available)
-                                        <div class="eg-off">{{ $item?->offSaleReason() ?? 'Store not trading' }}</div>
-                                    @endunless
+                                    @include('customer::engagement.item-facts')
                                     @if ($available)
-                                        <div class="eg-actions">
-                                            <a class="btn primary" href="{{ route('customer.item', $row->item_id) }}">View item</a>
+                                        <div class="eg-actions eg-buy">
+                                            @include('customer::cart.item-buttons', ['look' => 'btn light'])
                                         </div>
                                     @endif
                                 </div>
@@ -101,3 +92,4 @@
 </main>
 
 @include('customer::engagement.styles')
+@include('customer::shell.notify-script')

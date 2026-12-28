@@ -10,7 +10,6 @@ use App\Actions\Engagement\SaveToWishlistAction;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Models\RecentlyViewedItem;
-use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\RecentlyViewedRepositoryContract;
 use App\Repositories\Contracts\WishlistRepositoryContract;
 use Illuminate\Contracts\View\View;
@@ -19,6 +18,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Modules\Customer\Engagement\Support\SavableItems;
 
 /**
  * Account → Recently Viewed (`zoone_one_customer_recently_viewed.html`).
@@ -28,12 +28,14 @@ use Livewire\WithPagination;
  * RecentlyViewedRepository::listQuery(Auth::id()).
  *
  * The heart saves to the wishlist through the same Actions as the item page,
- * and the item is re-loaded through findPubliclyListed() before it is saved.
+ * and the item is re-loaded through SavableItems before it is saved.
+ * Add, Buy Now and a service's Add and Book Now are those of every card.
  */
 #[Layout('customer::layouts.app')]
 #[Title('Recently Viewed')]
 final class RecentlyViewed extends Component
 {
+    use Concerns\BuysSavedItems;
     use Concerns\ListsSavedRows;
     use Concerns\OwnsTheAccount;
     use WithPagination;
@@ -50,6 +52,7 @@ final class RecentlyViewed extends Component
         return view('customer::engagement.recently-viewed', [
             'customer' => $this->customer(),
             'rows' => $rows,
+            ...$this->cardData($rows),
             'saved' => app(WishlistRepositoryContract::class)->savedAmong($this->customerId(), $itemIds),
             'total' => app(RecentlyViewedRepositoryContract::class)->countForCustomer($this->customerId()),
             'sorts' => $this->sortOptions($config, 'Recently viewed'),
@@ -67,7 +70,7 @@ final class RecentlyViewed extends Component
             return;
         }
 
-        $item = app(ItemRepositoryContract::class)->findPubliclyListed($itemId);
+        $item = app(SavableItems::class)->find($itemId);
 
         if ($item === null) {
             $this->js("notify('That item is not available any more.')");
@@ -85,6 +88,11 @@ final class RecentlyViewed extends Component
         $this->resetPage();
 
         $this->js("notify('Your viewing history was cleared.')");
+    }
+
+    protected function signInReturnUrl(): string
+    {
+        return route('customer.account.recently-viewed');
     }
 
     protected function baseQuery(): Builder

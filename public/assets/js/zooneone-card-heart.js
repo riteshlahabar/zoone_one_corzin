@@ -1,5 +1,5 @@
 /**
- * The wishlist heart on every storefront product card
+ * The wishlist heart on every storefront item card
  * (customer::engagement.card-heart). One listener for the whole page, so no
  * card mounts a component of its own.
  *

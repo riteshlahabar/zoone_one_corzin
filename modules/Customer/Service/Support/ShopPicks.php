@@ -16,10 +16,15 @@ use Modules\Customer\Shell\SignIn\PendingBooking;
  *
  * `booking` is the service whose booking page was opened with them. That page
  * and this list show the same services until the list changes on the shop page.
+ *
+ * A service can also be added from a card on another page. What the customer
+ * has to be told about it waits here for the shop's page, which opens next.
  */
 final class ShopPicks
 {
     private const KEY = 'customer.shop_picks';
+
+    private const NOTE = 'customer.shop_picks_note';
 
     public function __construct(private readonly Session $session) {}
 
@@ -75,6 +80,18 @@ final class ShopPicks
     public function forget(int $shopId): void
     {
         $this->store($shopId, [], null);
+    }
+
+    /** @param list<string> $said for the shop's page, the newest press only */
+    public function leaveNote(int $shopId, array $said): void
+    {
+        $this->session->put(self::NOTE, ['shop' => $shopId, 'said' => $said]);
+    }
+
+    /** @return list<string> read once */
+    public function takeNote(int $shopId): array
+    {
+        return ($this->session->get(self::NOTE)['shop'] ?? null) === $shopId ? $this->session->pull(self::NOTE)['said'] : [];
     }
 
     /** @param array<int, string> $services */
