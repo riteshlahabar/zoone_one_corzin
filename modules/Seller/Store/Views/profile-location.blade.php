@@ -1,6 +1,7 @@
 {{-- The shop's pin on My store → Profile. Behaviour: zooneone-shop-location.js.
-     The two number boxes are what is saved; the pin, the address search and GPS
-     only fill them, so the form also works without a map key. --}}
+     The two number boxes are what is saved; the pin, the typed address and GPS
+     only fill them, so the form also works without a map key. With a key, GPS
+     fills the shop address boxes above as well. --}}
 @php
     $map = $this->mapState();
     $hasKey = $map['key'] !== '';
@@ -13,20 +14,15 @@
         @if ($hasKey)
             The pin is placed from your address by itself. Drag it, or press on the map, to put it exactly on your shop.
         @else
-            The map cannot place the pin from your address on this website yet. At your shop, press “Use my current location”,
+            The map cannot place the pin from your address on this website yet. At your shop, press “Fetch Current location”,
             or type the two numbers below.
         @endif
     </p>
 
-    <div class="d-flex flex-wrap gap-2 mb-2">
+    <div class="mb-2">
         <button type="button" class="btn btn-outline-primary" data-shop-gps>
-            <i class="fa-solid fa-location-crosshairs me-1" aria-hidden="true"></i> Use my current location
+            <i class="fa-solid fa-location-crosshairs me-1" aria-hidden="true"></i> Fetch Current location
         </button>
-        @if ($hasKey)
-            <button type="button" class="btn btn-outline-secondary" data-shop-find>
-                <i class="fa-solid fa-magnifying-glass-location me-1" aria-hidden="true"></i> Find from my address
-            </button>
-        @endif
     </div>
 
     <div wire:ignore>

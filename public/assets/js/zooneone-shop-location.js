@@ -1,8 +1,9 @@
 /* ============================================================================
    The shop's pin on the seller's store profile (seller-store::profile-location).
    Fills form.lat and form.lng from the typed address, from GPS or from the pin
-   itself; nothing is saved until the form is. A pin the seller placed, today or
-   before, is never moved by an address without asking.
+   itself, and the address boxes from GPS; nothing is saved until the form is.
+   A pin the seller placed, today or before, is never moved by an address
+   without asking.
 
    Every text goes into the page with textContent: an address or a place name
    is never read as HTML.
@@ -18,11 +19,13 @@
 
     /** What the pin is found from; the landmark is a hint for people, not for a map. */
     var ADDRESS = ['address_line', 'address_line_2', 'city', 'district', 'state', 'pincode'];
-    var LABELS = { pincode: 'Pincode', city: 'City / village', district: 'District', state: 'State' };
-    var OTHER_WAY = ' Drag the pin onto your shop, or use “Use my current location” when you are there.';
+    var LABELS = {
+        address_line: 'Address', address_line_2: 'Area / locality', city: 'City / village', district: 'District', state: 'State', pincode: 'Pincode',
+    };
+    var OTHER_WAY = ' Drag the pin onto your shop, or use “Fetch Current location” when you are there.';
     var CHECK = ' Check the pin, drag it if needed, then press Save profile.';
     var POOR_METRES = 100; // warn above this
-    var USELESS_METRES = 500; // too far off to say anything about the address
+    var USELESS_METRES = 500; // too far off to fill the address
     var SAME_METRES = 150; // a pin this near to the address needs no question
 
     function mount(root, wire) {
@@ -30,11 +33,11 @@
         var note = root.querySelector('[data-shop-note]');
         var map = root.querySelector('[data-zo-map]');
         var gps = root.querySelector('[data-shop-gps]');
-        var find = root.querySelector('[data-shop-find]');
         var key = root.getAttribute('data-key') || '';
         var states = JSON.parse(root.getAttribute('data-states') || '{}');
         var placedBySeller = root.getAttribute('data-own-pin') === '1';
         var seen = signature();
+        var fetched = null; // the address GPS filled, once it did
         var search = 0; // a later search, or a pin moved meanwhile, makes an answer stale
         var timer = null;
 
@@ -48,6 +51,13 @@
 
         function isComplete() {
             return ADDRESS.every(function (name) { return field(name) !== ''; }) && /^[1-9]\d{5}$/.test(field('pincode'));
+        }
+
+        /** Still in the town GPS gave: a shop number or an area typed after it says nothing new about the pin. */
+        function isFetchedTown() {
+            return fetched !== null && ['city', 'district', 'state', 'pincode'].every(function (name) {
+                return fetched[name] === '' || fetched[name] === field(name);
+            });
         }
 
         /** @param {Array<{label: string, run: function()}>} [choices] buttons under the text */
@@ -97,16 +107,9 @@
             show(lat, lng);
         }
 
-        function metresFromPin(lat, lng) {
-            var y = (lat - Number(field('lat'))) * 111320;
-            var x = (lng - Number(field('lng'))) * 111320 * Math.cos(lat * Math.PI / 180);
-
-            return Math.sqrt(x * x + y * y);
-        }
-
         /* -------------------------------------------------- address to pin */
 
-        function findAddress(asked) {
+        function findAddress() {
             var mine = ++search;
             var typed = { pincode: field('pincode'), state: field('state') };
             var line = [field('address_line'), field('address_line_2'), field('city'), field('district'), field('state') + ' ' + field('pincode'), 'India'].join(', ');
@@ -115,7 +118,7 @@
             say('info', 'Finding your address on the map…');
             window.zoGeocode.ask(key, { address: line, componentRestrictions: { country: 'IN' } }).then(function (results) {
                 if (mine === search) {
-                    useAddress(window.zoGeocode.choose(results, typed, states), asked);
+                    useAddress(window.zoGeocode.choose(results, typed, states));
                 }
             }).catch(function (error) {
                 if (mine === search) {
@@ -124,7 +127,7 @@
             });
         }
 
-        function useAddress(found, asked) {
+        function useAddress(found) {
             if (!found.result) {
                 say('warning', found.fault + ' The pin was not moved.' + OTHER_WAY);
 
@@ -134,13 +137,14 @@
             var spot = found.result.geometry.location;
             var move = function () {
                 placedBySeller = false;
+                fetched = null;
                 put(spot.lat(), spot.lng());
                 say('success', (window.zoGeocode.isExact(found.result) ? 'The pin is on your address.' : 'The pin is near your address.') + CHECK);
             };
 
-            if (!placedBySeller || asked) {
+            if (!placedBySeller) {
                 move();
-            } else if (metresFromPin(spot.lat(), spot.lng()) <= SAME_METRES) {
+            } else if (window.zoGeocode.metres(spot.lat(), spot.lng(), Number(field('lat')), Number(field('lng'))) <= SAME_METRES) {
                 say('success', 'Your pin already fits this address.');
             } else {
                 say('info', 'Your address changed. Move the pin to the new address?', [
@@ -153,13 +157,13 @@
         function addressChanged() {
             clearTimeout(timer);
             timer = setTimeout(function () {
-                if (root.isConnected && key !== '' && isComplete() && signature() !== seen) {
-                    findAddress(false);
+                if (root.isConnected && key !== '' && isComplete() && signature() !== seen && !isFetchedTown()) {
+                    findAddress();
                 }
             }, 700);
         }
 
-        /* ------------------------------------------------------ GPS to pin */
+        /* ------------------------------------------ GPS to pin and address */
 
         function locate() {
             gps.disabled = true;
@@ -171,67 +175,62 @@
 
         function located(coords) {
             var metres = Math.round(coords.accuracy);
-            var text = 'The pin is at your current location, exact to about ' + (metres < 1000 ? metres + ' metres.' : (metres / 1000).toFixed(1) + ' km.')
-                + (metres > POOR_METRES ? ' That is not very exact: drag the pin onto your shop.' : CHECK);
             var tone = metres > POOR_METRES ? 'warning' : 'success';
-            var mine = ++search;
+            var text = 'The pin is at your current location, exact to about ' + (metres < 1000 ? metres + ' metres.' : (metres / 1000).toFixed(1) + ' km.')
+                + (metres > POOR_METRES ? ' That is not very exact: drag the pin onto your shop.' : '');
 
+            clearTimeout(timer); // an address typed just before may not take the pin away again
+            search++;
             placedBySeller = true;
             put(coords.latitude, coords.longitude);
-            say(tone, text);
 
-            if (key === '' || metres > USELESS_METRES) {
-                return;
+            if (key === '') {
+                say(tone, text + ' Your address cannot be filled on this website yet: please type it, then press Save profile.');
+            } else if (metres > USELESS_METRES) {
+                say(tone, text + ' It is not exact enough to fill your address. Try again on a mobile with GPS on, or type the address.');
+            } else {
+                fetchAddress(coords, tone, text);
             }
-
-            window.zoGeocode.ask(key, { location: { lat: coords.latitude, lng: coords.longitude } }).then(function (results) {
-                if (mine === search) {
-                    suggest(window.zoGeocode.merge(results, states), tone, text);
-                }
-            }).catch(function () { /* The pin is placed; only the suggestion is missing. */ });
         }
 
-        /** Empty boxes are filled; a box with something in it is changed only when the seller says so. */
-        function suggest(parts, tone, text) {
-            var differ = Object.keys(parts).filter(function (name) {
-                if (parts[name] !== '' && field(name) === '') {
-                    fill(name, parts[name]);
+        function fetchAddress(coords, tone, text) {
+            var mine = search;
+
+            say('info', text + ' Getting your address…');
+            // In English, whatever the browser speaks: the state is picked from a list in English.
+            window.zoGeocode.ask(key, { location: { lat: coords.latitude, lng: coords.longitude }, language: 'en' }).then(function (results) {
+                if (mine === search) {
+                    fillAddress(window.zoGeocode.addressAt(results, states, coords), tone, text);
                 }
-
-                return parts[name] !== '' && window.zoGeocode.key(parts[name]) !== window.zoGeocode.key(field(name));
+            }).catch(function (error) {
+                if (mine === search) {
+                    say('warning', text + ' Your address was not filled. ' + window.zoGeocode.errorText(error) + ' You can also type the address.');
+                }
             });
+        }
 
-            seen = signature();
+        /** The seller pressed for it, so it replaces what is in the boxes. A box Google has nothing for stays. */
+        function fillAddress(parts, tone, text) {
+            var known = Object.keys(parts).filter(function (name) { return parts[name] !== ''; });
 
-            if (differ.length === 0) {
-                return;
+            if (known.length === 0) {
+                throw new Error('ZERO_RESULTS');
             }
 
-            say(tone, text + ' Google says this place is in: ' + differ.map(function (name) {
-                return LABELS[name] + ' ' + parts[name];
-            }).join(', ') + '. Change your address to this?', [
-                { label: 'Change my address', run: function () {
-                    differ.forEach(function (name) { fill(name, parts[name]); });
-                    seen = signature();
-                    say(tone, 'Your address was changed. ' + text);
-                } },
-                { label: 'Keep what I typed', run: function () { say(tone, text); } },
-            ]);
+            known.forEach(function (name) { fill(name, parts[name]); });
+            seen = signature(); // not typed, so it is not looked up and the pin stays
+            fetched = parts;
+
+            // Still empty, or still what was there before: the seller has to type these.
+            var missing = ADDRESS.filter(function (name) { return parts[name] === ''; }).map(function (name) { return LABELS[name]; });
+
+            say(missing.length ? 'warning' : tone, text + ' Your address is filled. Please check it and add your shop number.'
+                + (missing.length ? ' Google does not know these here, so please type them: ' + missing.join(', ') + '.' : '') + ' Then press Save profile.');
         }
 
         /* ---------------------------------------------------------- events */
 
         gps.addEventListener('click', locate);
-
-        if (find) {
-            find.addEventListener('click', function () {
-                if (isComplete()) {
-                    findAddress(true);
-                } else {
-                    say('warning', 'Fill in the full shop address with a 6-digit pincode first.');
-                }
-            });
-        }
 
         root.addEventListener('zo-map-picked', function (event) {
             search++;
@@ -265,7 +264,7 @@
 
         // A pin that is only the middle of the pincode, or none: look the address up at once.
         if (key !== '' && !placedBySeller && isComplete()) {
-            findAddress(false);
+            findAddress();
         }
     }
 

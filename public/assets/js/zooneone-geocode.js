@@ -2,13 +2,25 @@
    Where is it? Reads the answers of Google's Geocoder for an Indian shop
    address, and asks the browser for its own position. No page and no map in
    here: it says what an answer means, and whether it is good enough to put a
-   pin on. Used by zooneone-shop-location.js.
+   pin on, or to write in the address boxes. Used by zooneone-shop-location.js.
    ========================================================================== */
 (function () {
     'use strict';
 
     /** An answer that is only a town, a pincode area or bigger: not a shop. */
     var ROUGH = ['country', 'locality', 'postal_code', 'postal_town', 'colloquial_area', 'natural_feature'];
+
+    /** The parts of an answer for the Address box and for Area / locality, smallest first. */
+    var STREET = ['premise', 'street_number', 'route'];
+    var AREA = ['neighborhood', 'sublocality_level_3', 'sublocality_level_2', 'sublocality_level_1', 'sublocality'];
+
+    /** What the server takes at most (EditsStoreAddress). */
+    var LONGEST = { address_line: 255, address_line_2: 255, city: 80, district: 120 };
+
+    /** Names that are no address: a Plus Code, like GV6X+2Q, and "Unnamed Road". */
+    var NO_NAME = /[2-9CFGHJMPQRVWX]{4,8}\+[2-9CFGHJMPQRVWX]{2,}|^unnamed road/i;
+
+    var NEAR_METRES = 100; // a building further away than this is not the shop's
 
     /** By the error code of the browser's geolocation. */
     var NO_POSITION = {
@@ -53,6 +65,35 @@
         });
     }
 
+    /** Near enough for a small distance, without a map library. */
+    function metres(lat, lng, otherLat, otherLng) {
+        var y = (lat - otherLat) * 111320;
+        var x = (lng - otherLng) * 111320 * Math.cos(lat * Math.PI / 180);
+
+        return Math.sqrt(x * x + y * y);
+    }
+
+    /** A road or an area is measured from its middle, so only one place can be too far from a position. */
+    function isNear(result, coords) {
+        var spot = result.geometry.location;
+
+        return isRough(result) || result.types.indexOf('route') !== -1 || result.types.indexOf('political') !== -1
+            || metres(spot.lat(), spot.lng(), coords.latitude, coords.longitude) <= NEAR_METRES;
+    }
+
+    /** The named parts of one answer in one line, each once, without the names that have a box of their own. */
+    function line(result, types, elsewhere) {
+        var used = elsewhere.map(key);
+
+        return types.map(function (type) { return component(result, type).trim(); }).filter(function (name) {
+            var isNew = name !== '' && !NO_NAME.test(name) && used.indexOf(key(name)) === -1;
+
+            used.push(key(name));
+
+            return isNew;
+        }).join(', ');
+    }
+
     /** Why an answer may not be used, or '' when it may. */
     function fault(result, typed, states) {
         var parts = read(result, states);
@@ -91,6 +132,7 @@
 
     window.zoGeocode = {
         key: key,
+        metres: metres,
 
         /** One question to Google's Geocoder, with the site's map key: its list of answers. */
         ask: function (mapKey, request) {
@@ -112,15 +154,27 @@
             return { result: good === -1 ? null : results[good], fault: faults[0] || 'Google did not find this address.' };
         },
 
-        /** The address around a position: each part from the nearest answer that names it. */
-        merge: function (results, states) {
-            return (results || []).reduce(function (parts, result) {
-                var more = read(result, states);
+        /**
+         * The address at a position (its coords), by the names of the form's boxes; '' where Google names
+         * nothing. Each box comes whole from the nearest answer that has something for it, so a building
+         * never gets the street of another answer.
+         */
+        addressAt: function (results, states, coords) {
+            var near = (results || []).filter(function (result) { return isNear(result, coords); });
+            var nearest = function (text) {
+                return near.reduce(function (found, result) { return found || text(result); }, '');
+            };
+            var parts = { address_line_2: nearest(function (result) { return line(result, AREA, []); }) };
 
-                Object.keys(more).forEach(function (name) { parts[name] = parts[name] || more[name]; });
+            ['city', 'district', 'state', 'pincode'].forEach(function (name) {
+                parts[name] = nearest(function (result) { return read(result, states)[name]; });
+            });
+            parts.address_line = nearest(function (result) {
+                return line(result, STREET, parts.address_line_2.split(', ').concat(parts.city, parts.district));
+            });
+            Object.keys(LONGEST).forEach(function (name) { parts[name] = parts[name].slice(0, LONGEST[name]).trim(); });
 
-                return parts;
-            }, { pincode: '', city: '', district: '', state: '' });
+            return parts;
         },
 
         isExact: function (result) {
