@@ -1,0 +1,41 @@
+{{--
+    The one button of a product card on /c/{category}, /search and
+    /stores/{id}: Add, which becomes − N + once the item is in the cart. Choose
+    Option when only its variations sell; Book Now or Request Quote for a service.
+
+    Expects: $look (the page's own button class), $itemId, $name, $url,
+    $service, $quote, $variable and $quantity (how many are in the cart). The
+    screen uses Cart\Livewire\Concerns\AddsFromCards, and its css includes
+    cart.card-button-css.
+
+    − and + also send the time of the tap, which the server ignores: Livewire
+    joins waiting calls that are exactly alike, so without it three quick taps
+    would count as one. Add goes without it on purpose, and is switched off
+    while it works: a double tap on Add adds one.
+
+    `held`: when the pressed button makes way for another one, the new one
+    takes the keyboard focus the old one had.
+--}}
+@if ($service)
+    <a class="{{ $look }}" href="{{ $url }}" wire:navigate>{{ $quote ? 'Request Quote' : 'Book Now' }}</a>
+@elseif ($variable)
+    <a class="{{ $look }}" href="{{ $url }}" wire:navigate>Choose Option</a>
+@else
+    @php($takeFocus = 'if (held && document.activeElement === document.body) $el.focus({ preventScroll: true }); held = false')
+    <div class="cardqty" wire:key="cardqty-{{ $itemId }}" x-data="{ held: false }">
+        @if ($quantity > 0)
+            <div class="cardstep" role="group" aria-label="{{ $name }} in your cart">
+                <button type="button" aria-label="One fewer {{ $name }}" x-on:click="held = true"
+                    wire:click="takeOneOut({{ $itemId }}, $event.timeStamp)">&minus;</button>
+                <span class="cardcount" aria-live="polite">{{ $quantity }}</span>
+                <button type="button" aria-label="One more {{ $name }}" x-init="{{ $takeFocus }}"
+                    wire:click="addToCart({{ $itemId }}, $event.timeStamp)">+</button>
+            </div>
+        @else
+            <button type="button" class="{{ $look }}" aria-label="Add {{ $name }} to cart"
+                x-init="{{ $takeFocus }}" x-on:click="held = true"
+                wire:click="addToCart({{ $itemId }})"
+                wire:loading.attr="disabled" wire:target="addToCart({{ $itemId }})">Add</button>
+        @endif
+    </div>
+@endif

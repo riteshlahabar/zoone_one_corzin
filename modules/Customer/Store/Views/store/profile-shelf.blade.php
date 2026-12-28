@@ -1,11 +1,12 @@
 {{--
     The product cards on /stores/{id}. Expects: $shelf, one page of items sorted
-    by subcategory, then name. The subcategory is a label on the card, not a
-    heading between rows, so the cards always fill the grid.
+    by subcategory, then name, and $inCart, item id => quantity in the cart. The
+    subcategory is a label on the card, not a heading between rows, so the cards
+    always fill the grid. The photo and the name open the details page.
 --}}
 <div class="products">
     @foreach ($shelf as $item)
-        <article class="product">
+        <article class="product" wire:key="card-{{ $item->id }}">
             {{-- The item's own image URL, else the neutral placeholder. --}}
             @php($photo = (string) (\App\Support\ItemPhotoUrl::small($item->image_path) ?? ''))
             @php($hasPhoto = preg_match('#^https?://#i', $photo) === 1)
@@ -25,13 +26,16 @@
                 <h4>@include('customer::catalog.food-dot', ['foodType' => $item->foodType()]) <a href="{{ $itemUrl }}" wire:navigate>{{ $item->name }}</a></h4>
                 <span class="unit">{{ $item->unit_label }}</span>
                 <div class="productprice">@include('customer::catalog.price-tag', ['tag' => $tag])</div>
-                <a class="smallbtn" wire:navigate href="{{ $itemUrl }}">
-                    @if ($item->kind === \App\Enums\ItemKind::Service)
-                        {{ $tag->quote ? 'Request Quote' : 'Book Now' }}
-                    @else
-                        View details
-                    @endif
-                </a>
+                @include('customer::cart.card-button', [
+                    'look' => 'smallbtn',
+                    'itemId' => $item->id,
+                    'name' => $item->name,
+                    'url' => $itemUrl,
+                    'service' => $item->kind === \App\Enums\ItemKind::Service,
+                    'quote' => $tag->quote,
+                    'variable' => $item->isVariable(),
+                    'quantity' => $inCart[$item->id] ?? 0,
+                ])
             </div>
         </article>
     @endforeach

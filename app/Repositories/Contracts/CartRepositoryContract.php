@@ -36,6 +36,17 @@ interface CartRepositoryContract
     /** The line this item already has in the cart, if any. */
     public function findLine(Cart $cart, int $itemId): ?CartLine;
 
+    /** This customer's line of one item, whichever basket it is in, or null. */
+    public function findLineOfItem(int $itemId, int $customerId): ?CartLine;
+
+    /**
+     * How many of each item this customer is holding, in one query — the
+     * numbers on a page of product cards.
+     *
+     * @return array<int, int> item id => quantity
+     */
+    public function quantitiesForCustomer(int $customerId): array;
+
     /** Units across every basket. */
     public function unitsForCustomer(int $customerId): int;
 

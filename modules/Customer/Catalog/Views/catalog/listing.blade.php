@@ -179,15 +179,4 @@
     </div>
 </main>
 
-@push('scripts')
-    <script>
-        document.addEventListener('livewire:init', function () {
-            /* The shell owns the toast; this only hands it the message. */
-            Livewire.on('catalog-notice', function (payload) {
-                var detail = Array.isArray(payload) ? payload[0] : payload;
-
-                window.notify(detail && detail.message ? detail.message : 'Done.');
-            });
-        });
-    </script>
-@endpush
+@include('customer::shell.notify-script')

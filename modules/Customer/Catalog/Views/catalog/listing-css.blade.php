@@ -76,6 +76,9 @@
 .add-cart{display:grid;place-items:center;min-height:40px;width:100%;border:1px solid var(--purple);background:var(--white);color:var(--purple);border-radius:10px;padding:10px;font-size:12px;font-weight:800;transition:.2s}
 .add-cart:hover{background:var(--purple);color:var(--white)}
 .add-cart[disabled]{opacity:.6}
+@include('customer::cart.card-button-css')
+.cardstep{border-radius:10px;background:var(--white);color:var(--purple);box-shadow:inset 0 0 0 1px var(--purple)}
+@media(hover:hover){.cardstep button:hover{background:var(--purple);color:var(--white)}}
 .delivery{font-size:11px;color:var(--muted);margin-top:9px}
 .empty-note{padding:30px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius-md)}
 

@@ -23,7 +23,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
-use Modules\Customer\Catalog\Livewire\Concerns\AddsListedItemToBasket;
+use Modules\Customer\Cart\Livewire\Concerns\AddsFromCards;
 use Modules\Customer\Catalog\Livewire\Concerns\BuildsListingCards;
 use Modules\Customer\Search\Support\SearchCriteria;
 use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
@@ -43,7 +43,7 @@ use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
 #[Title('Search')]
 final class SearchResults extends Component
 {
-    use AddsListedItemToBasket;
+    use AddsFromCards;
     use BuildsListingCards;
     use ReadsCustomerLocation;
     use WithPagination;
@@ -86,6 +86,7 @@ final class SearchResults extends Component
             'searchable' => $searchable,
             'groups' => SearchCriteria::GROUPS,
             'results' => $results,
+            'inCart' => $this->cardQuantities(),
             // One query for the store cards: seller id => best offer.
             'bestOffers' => app(OfferRepositoryContract::class)
                 ->bestForStores($storePage?->rows->pluck('id')->all() ?? [], IstDate::now()),

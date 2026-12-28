@@ -1,9 +1,10 @@
 {{--
     One product card in the listing grid. `$card` is the flat array
     Concerns\BuildsListingCards built, so nothing here reaches into a model and
-    no rupee figure is assembled in Blade.
+    no rupee figure is assembled in Blade. `$inCart` is AddsFromCards's
+    item id => quantity.
 --}}
-<article class="product-card">
+<article class="product-card" wire:key="card-{{ $card['id'] }}">
     <div class="product-image">
         @if ($card['url'])
             <a href="{{ $card['url'] }}" tabindex="-1" aria-hidden="true">
@@ -31,21 +32,17 @@
             @include('customer::catalog.price-tag', ['tag' => $card['tag']])
             <span class="unit">{{ $card['unit'] }}</span>
         </div>
-        {{-- Point 53: Add to Cart for products and food, Choose Option when only its variations sell; Book Now or Request Quote for a service. --}}
-        @if ($card['service'])
-            <a class="add-cart" href="{{ $card['url'] }}" wire:navigate>
-                {{ $card['tag']->quote ? 'Request Quote' : 'Book Now' }}
-            </a>
-        @elseif ($card['variable'])
-            <a class="add-cart" href="{{ $card['url'] }}" wire:navigate>Choose Option</a>
-        @else
-            <button class="add-cart" type="button"
-                wire:click="addToCart({{ $card['id'] }})"
-                wire:loading.attr="disabled"
-                wire:target="addToCart({{ $card['id'] }})">
-                &#65291; Add to Cart
-            </button>
-        @endif
+        {{-- Point 53: the action that fits the listing. --}}
+        @include('customer::cart.card-button', [
+            'look' => 'add-cart',
+            'itemId' => $card['id'],
+            'name' => $card['name'],
+            'url' => $card['url'],
+            'service' => $card['service'],
+            'quote' => $card['tag']->quote,
+            'variable' => $card['variable'],
+            'quantity' => $inCart[$card['id']] ?? 0,
+        ])
         <div class="delivery">&#8982; Sold by {{ $card['store'] }}</div>
     </div>
 </article>

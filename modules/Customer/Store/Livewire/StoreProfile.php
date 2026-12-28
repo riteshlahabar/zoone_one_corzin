@@ -20,6 +20,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Modules\Customer\Cart\Livewire\Concerns\AddsFromCards;
 use Modules\Customer\Shell\PendingCoupon;
 
 /**
@@ -40,6 +41,7 @@ use Modules\Customer\Shell\PendingCoupon;
 #[Layout('customer::layouts.app')]
 final class StoreProfile extends Component
 {
+    use AddsFromCards;
     use Concerns\ShowsDeliveryReach;
     use WithPagination;
 
@@ -86,6 +88,8 @@ final class StoreProfile extends Component
             'store' => $store,
             'shelf' => $items->publicShelfForSeller($this->storeId)->paginate(self::PER_PAGE),
             'shelfCount' => $items->sellableCountForSeller($this->storeId),
+            // Only the products tab has cards, and a lodge shows rooms there.
+            'inCart' => $this->tab === 'products' && ! $isLodge ? $this->cardQuantities() : [],
             'reach' => $this->deliveryReach($store),
             'rating' => $reviews->ratingForSeller($this->storeId),
             ...($this->tab === 'reviews' ? [
@@ -112,6 +116,12 @@ final class StoreProfile extends Component
         $cart = Auth::check() ? app(CartRepositoryContract::class)->findForStore((int) Auth::id(), $this->storeId) : null;
 
         return $cart !== null && $cart->lines()->where('selected', true)->exists();
+    }
+
+    /** Where a guest who pressed Add comes back to after signing in. */
+    protected function signInReturnUrl(): string
+    {
+        return route('customer.store', ['id' => $this->storeId]);
     }
 
     /** Every load re-checks that this store is still publicly listed. */

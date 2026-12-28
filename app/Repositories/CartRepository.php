@@ -51,6 +51,21 @@ final class CartRepository implements CartRepositoryContract
             ->first();
     }
 
+    public function findLineOfItem(int $itemId, int $customerId): ?CartLine
+    {
+        return $this->linesOf($customerId)
+            ->with(['item', 'cart'])
+            ->where('item_id', $itemId)
+            ->first();
+    }
+
+    public function quantitiesForCustomer(int $customerId): array
+    {
+        return $this->linesOf($customerId)
+            ->pluck('quantity', 'item_id')
+            ->all();
+    }
+
     public function unitsForCustomer(int $customerId): int
     {
         return (int) CartLine::query()
@@ -62,9 +77,14 @@ final class CartRepository implements CartRepositoryContract
     {
         // Runs on every storefront page of a signed-in customer: one count,
         // no basket or item loaded.
+        return $this->linesOf($customerId)->count();
+    }
+
+    /** The lines in this customer's own baskets, whatever the store. */
+    private function linesOf(int $customerId): Builder
+    {
         return CartLine::query()
-            ->whereIn('cart_id', Cart::query()->forCustomer($customerId)->select('id'))
-            ->count();
+            ->whereIn('cart_id', Cart::query()->forCustomer($customerId)->select('id'));
     }
 
     /**
