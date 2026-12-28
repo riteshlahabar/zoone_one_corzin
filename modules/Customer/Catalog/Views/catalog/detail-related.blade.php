@@ -24,6 +24,7 @@
                         @if ($other->kind !== \App\Enums\ItemKind::Service)
                             @include('customer::engagement.card-heart', ['itemId' => $other->id])
                         @endif
+                        @include('customer::engagement.share-button', ['name' => $other->name, 'url' => $other->publicUrl()])
                         <a class="related-card" href="{{ $other->publicUrl() }}">
                             <img src="{{ \App\Support\ItemPhotoUrl::small($other->image_path) ?? $placeholder }}" alt="{{ $other->name }}" loading="lazy">
                             <b>@include('customer::catalog.food-dot', ['foodType' => $other->foodType()]) {{ $other->name }}</b>

@@ -64,7 +64,7 @@
 .item-notice.failed{background:rgba(214,75,75,.08);color:var(--red)}
 
 /* --- Delivery check, trust strip and the store card -------------------- */
-.savebtnwrap{margin-bottom:18px}
+.save-row{display:flex;gap:10px;margin-bottom:18px}
 .delivery-box{border:1px solid var(--line);border-radius:var(--radius-md);padding:15px;background:var(--surface)}
 .delivery-box>b{font-size:13px;color:var(--navy)}
 .pin-row{display:flex;gap:8px;margin-top:11px;align-items:flex-start}

@@ -18,6 +18,7 @@
             @if ($item->kind !== \App\Enums\ItemKind::Service)
                 @include('customer::engagement.card-heart', ['itemId' => $item->id])
             @endif
+            @include('customer::engagement.share-button', ['name' => $item->name, 'url' => $itemUrl])
             <a href="{{ $itemUrl }}" wire:navigate tabindex="-1" aria-hidden="true">
                 <img @class(['productphoto', 'is-placeholder' => ! $hasPhoto])
                     src="{{ $hasPhoto ? $photo : asset('assets/customer/placeholder.svg') }}"

@@ -108,7 +108,14 @@
                     @include('customer::catalog.detail-buy')
 
                     {{-- Lane B: save to wishlist. Nested so this page owns nothing about wishlists. --}}
-                    <livewire:customer.engagement.wishlist-button :item-id="$item->id" :key="'wishlist-'.$item->id" />
+                    <div class="save-row">
+                        <livewire:customer.engagement.wishlist-button :item-id="$item->id" :key="'wishlist-'.$item->id" />
+                        @include('customer::engagement.share-button', [
+                            'name' => $item->name,
+                            'url' => $item->publicUrl(),
+                            'shareClass' => 'btn light share-btn',
+                        ])
+                    </div>
 
                     <div class="delivery-box">
                         <b>&#8982; Check {{ $seller->delivery_type->allowsDelivery() ? 'delivery' : 'pickup' }} availability</b>
