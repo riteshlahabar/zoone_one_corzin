@@ -42,6 +42,7 @@ use Modules\Customer\Shell\PendingCoupon;
 final class StoreProfile extends Component
 {
     use AddsFromCards;
+    use Concerns\AddsServicesFromCards;
     use Concerns\ShowsDeliveryReach;
     use WithPagination;
 
@@ -90,6 +91,8 @@ final class StoreProfile extends Component
             'shelfCount' => $items->sellableCountForSeller($this->storeId),
             // Only the products tab has cards, and a lodge shows rooms there.
             'inCart' => $this->tab === 'products' && ! $isLodge ? $this->cardQuantities() : [],
+            // On every tab: the bar stays while services are added.
+            'added' => $isLodge ? null : $this->addedServices(),
             'reach' => $this->deliveryReach($store),
             'rating' => $reviews->ratingForSeller($this->storeId),
             ...($this->tab === 'reviews' ? [
@@ -116,6 +119,12 @@ final class StoreProfile extends Component
         $cart = Auth::check() ? app(CartRepositoryContract::class)->findForStore((int) Auth::id(), $this->storeId) : null;
 
         return $cart !== null && $cart->lines()->where('selected', true)->exists();
+    }
+
+    /** For guests as well, unlike other card pages: they add services too, so Back must read them again. */
+    protected function getListeners(): array
+    {
+        return ['cart-changed' => '$refresh'];
     }
 
     /** Where a guest who pressed Add comes back to after signing in. */

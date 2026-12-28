@@ -1,8 +1,10 @@
 {{--
     The product cards on /stores/{id}. Expects: $shelf, one page of items sorted
-    by subcategory, then name, and $inCart, item id => quantity in the cart. The
-    subcategory is a label on the card, not a heading between rows, so the cards
-    always fill the grid. The photo and the name open the details page.
+    by subcategory, then name, $inCart, item id => quantity in the cart, and
+    $added, the services added to book together, or null. The subcategory is a
+    label on the card, not a heading between rows, so the cards always fill the
+    grid. The photo and the name open the details page. A service on quotation
+    is booked alone, so it has no Add.
 --}}
 <div class="products">
     @foreach ($shelf as $item)
@@ -26,16 +28,25 @@
                 <h4>@include('customer::catalog.food-dot', ['foodType' => $item->foodType()]) <a href="{{ $itemUrl }}" wire:navigate>{{ $item->name }}</a></h4>
                 <span class="unit">{{ $item->unit_label }}</span>
                 <div class="productprice">@include('customer::catalog.price-tag', ['tag' => $tag])</div>
-                @include('customer::cart.card-button', [
-                    'look' => 'smallbtn',
-                    'itemId' => $item->id,
-                    'name' => $item->name,
-                    'url' => $itemUrl,
-                    'service' => $item->kind === \App\Enums\ItemKind::Service,
-                    'quote' => $tag->quote,
-                    'variable' => $item->isVariable(),
-                    'quantity' => $inCart[$item->id] ?? 0,
-                ])
+                @if ($item->kind === \App\Enums\ItemKind::Service && ! $tag->quote && $item->hasVariants())
+                    @include('customer::store.service-buttons', [
+                        'itemId' => $item->id,
+                        'name' => $item->name,
+                        'url' => $itemUrl,
+                        'added' => in_array((int) $item->id, $added['ids'] ?? [], true),
+                    ])
+                @else
+                    @include('customer::cart.card-button', [
+                        'look' => 'smallbtn',
+                        'itemId' => $item->id,
+                        'name' => $item->name,
+                        'url' => $itemUrl,
+                        'service' => $item->kind === \App\Enums\ItemKind::Service,
+                        'quote' => $tag->quote,
+                        'variable' => $item->isVariable(),
+                        'quantity' => $inCart[$item->id] ?? 0,
+                    ])
+                @endif
             </div>
         </article>
     @endforeach

@@ -12,6 +12,7 @@ use App\Models\Item;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
+use Modules\Customer\Service\Support\ShopPicks;
 
 /**
  * Step 1's tick boxes: the shop's other services, to book in the same visit.
@@ -82,6 +83,14 @@ trait PicksMoreServices
         $this->dispatch('crud-focus-invalid', field: 'moreServices');
 
         return false;
+    }
+
+    /** Opened from the services added on the shop's page: what is ticked here is what is added there. */
+    private function showOnTheShopPage(): void
+    {
+        $service = $this->service();
+
+        app(ShopPicks::class)->follow((int) $service->seller_id, (int) $service->id, array_column([$service, ...$this->ticked()], 'name', 'id'));
     }
 
     /** A package that exists, and an empty answer per question. */

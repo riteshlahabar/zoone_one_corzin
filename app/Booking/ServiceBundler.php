@@ -22,6 +22,8 @@ final class ServiceBundler
 
     public const QUOTATION_ALONE = 'This service is priced on quotation, so it is booked on its own.';
 
+    public const ONE_PLACE = 'All services of one booking are done at one place.';
+
     public function __construct(private readonly ServiceRepositoryContract $services) {}
 
     /**
@@ -84,6 +86,48 @@ final class ServiceBundler
             },
             default => null,
         };
+    }
+
+    /**
+     * The same while no place is chosen yet, as on the shop page: a service
+     * can join these when at least one place suits them all.
+     *
+     * @param  list<Item>  $chosen
+     */
+    public function problemBeforePlace(array $chosen, Item $other): ?string
+    {
+        if ($other->isQuotationOnly()) {
+            return self::QUOTATION_ALONE;
+        }
+
+        if ($chosen === []) {
+            return null;
+        }
+
+        if (count($chosen) >= ServiceBundle::MAX_SERVICES) {
+            return self::tooMany();
+        }
+
+        $problems = array_map(
+            fn (ServiceLocation $place): ?string => $this->problem($chosen[0], $other, $place),
+            $this->commonPlaces($chosen),
+        );
+
+        return in_array(null, $problems, true) ? null : implode(' ', [...$problems, self::ONE_PLACE]);
+    }
+
+    /**
+     * Where all of these are done, in the order the booking page prefers.
+     *
+     * @param  list<Item>  $services
+     * @return list<ServiceLocation>
+     */
+    public function commonPlaces(array $services): array
+    {
+        return array_values(array_filter(
+            [ServiceLocation::Online, ServiceLocation::AtCustomer, ServiceLocation::AtProvider],
+            fn (ServiceLocation $place): bool => collect($services)->every(fn (Item $service): bool => $this->isOffered($service, $place)),
+        ));
     }
 
     public static function tooMany(): string
