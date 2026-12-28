@@ -6,14 +6,14 @@
     $roomCount = (int) $rooms.' '.Str::plural('room', (int) $rooms);
 @endphp
 @if ($free === null)
-    <p class="notice">Correct what is marked in red, then press Show free rooms.</p>
+    <p class="notice">Correct what is marked in red, then press Show available rooms.</p>
 @else
     @php
         [$from, $to] = [IstDate::parse($checkIn), IstDate::parse($checkOut)];
         $nights = (int) $from->diffInDays($to);
     @endphp
     <h2 class="found" id="found">
-        {{ $free->isEmpty() ? 'No free rooms' : 'Free rooms' }}
+        {{ $free->isEmpty() ? 'No available rooms' : 'Available rooms' }}
         <small>{{ IstDate::date($from) }} to {{ IstDate::date($to) }}, {{ $nights }} {{ Str::plural('night', $nights) }}, {{ $guestCount }}, {{ $roomCount }}</small>
     </h2>
     @if ($free->isEmpty())

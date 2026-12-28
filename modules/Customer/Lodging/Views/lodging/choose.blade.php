@@ -31,7 +31,7 @@
                         </div>
                     @endforeach
                 </div>
-                <button type="submit" class="btn primary full" wire:loading.attr="disabled" wire:target="search">Show free rooms</button>
+                <button type="submit" class="btn primary full" wire:loading.attr="disabled" wire:target="search">Show available rooms</button>
             </form>
 
             <div data-field="roomType">
@@ -40,7 +40,7 @@
 
             {{-- What was changed and not searched for yet hides the older answer. --}}
             <div class="answer" wire:dirty.class="changed">
-                <p class="notice again">Press Show free rooms to see what is free for this stay.</p>
+                <p class="notice again">Press Show available rooms to see what is free for this stay.</p>
                 <div class="found-rooms">@include('customer::lodging.free-rooms')</div>
             </div>
         </div>
