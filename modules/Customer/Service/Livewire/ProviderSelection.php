@@ -78,7 +78,7 @@ final class ProviderSelection extends Component
             'services' => $page,
             'facts' => $facts->forSellers($page->getCollection()->pluck('seller')->unique('id')),
             'locationLabel' => $facts->locationLabel(),
-        ])->title('Choose a provider · '.$category->name);
+        ])->title('Choose a service · '.$category->name);
     }
 
     private function category(): Category

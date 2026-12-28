@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Smoke\Booking;
 
 use App\Enums\ServicePriceType;
+use App\Support\CustomerLocation;
+use Database\Seeders\PincodeSeeder;
 use DOMElement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -163,6 +165,35 @@ final class ServiceCardsSmokeTest extends TestCase
         $this->store->forceFill(['is_published' => false])->save();
         $this->assertSame([], $names());
         Livewire::test($screen, $with)->assertSeeText('0 services');
+    }
+
+    public function test_the_pages_speak_of_services_as_each_card_is_one(): void
+    {
+        $this->seed(PincodeSeeder::class);
+        $old = ['service providers', 'Popular providers', 'SERVICE PROVIDERS', 'Choose provider', 'Choose a provider', 'Available professionals', 'All providers'];
+
+        foreach ([null, '411001'] as $pincode) {
+            $this->withSession([CustomerLocation::SESSION_KEY => $pincode]);
+            $near = $pincode !== null;
+
+            $directory = $this->get($this->servicesPage())->assertOk()
+                ->assertSee('<div class="kicker">'.($near ? 'POPULAR NEAR YOU' : 'SERVICES').'</div>', false)
+                ->assertSee('<h2>Recommended services</h2>', false)
+                ->assertSee('<strong>Popular services</strong>', false)
+                ->assertSeeText('Provider rating');
+            $category = $this->get($this->categoryPage())->assertOk()
+                ->assertSee('<title>Choose a service · Home Cleaning | ', false)
+                ->assertSee('<b>Choose service</b>', false)
+                ->assertSee('<h2>Available services'.($near ? ' near you' : '').'</h2>', false)
+                ->assertSeeInOrder(['All services', 'Top rated', 'Available today', 'Budget friendly'])
+                ->assertSeeText('1. Choose a service')
+                ->assertSeeText('Every provider is checked');
+
+            foreach ($old as $words) {
+                $directory->assertDontSee($words);
+                $category->assertDontSee($words);
+            }
+        }
     }
 
     private function textOf(DOMElement $card, string $path): string

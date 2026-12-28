@@ -59,8 +59,8 @@
     <section class="section" style="padding-top:5px" id="providers">
         <div class="section-head">
             <div>
-                <div class="kicker">{{ $locationLabel ? 'POPULAR NEAR YOU' : 'SERVICE PROVIDERS' }}</div>
-                <h2>Recommended service providers</h2>
+                <div class="kicker">{{ $locationLabel ? 'POPULAR NEAR YOU' : 'SERVICES' }}</div>
+                <h2>Recommended services</h2>
                 <p>Explore local professionals and find the right match for your needs.</p>
             </div>
         </div>
@@ -103,7 +103,7 @@
             <div>
                 <div class="results-top">
                     <div>
-                        <strong>Popular providers</strong><br>
+                        <strong>Popular services</strong><br>
                         <span>{{ $services->total() }} {{ \Illuminate\Support\Str::plural('service', $services->total()) }}{{ $locationLabel ? ' serving '.$locationLabel : '' }}</span>
                     </div>
                     <div data-field="sort">
@@ -165,6 +165,7 @@
         @include('customer::service.css.directory')
         @include('customer::shell.card-link-css')
         @include('customer::service.service-card-css')
+        @include('customer::service.pager-css', ['scope' => '#serviceDirectory'])
     </style>
 @endpush
 

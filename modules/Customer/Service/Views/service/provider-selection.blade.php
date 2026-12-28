@@ -10,7 +10,7 @@
     <div class="breadcrumb">
         <a href="{{ route('customer.home') }}" wire:navigate>Home</a> &nbsp; / &nbsp;
         <a href="{{ route('customer.services') }}" wire:navigate>Services</a> &nbsp; / &nbsp;
-        {{ $category->name }} &nbsp; / &nbsp; <b>Choose provider</b>
+        {{ $category->name }} &nbsp; / &nbsp; <b>Choose service</b>
     </div>
 
     <section class="hero">
@@ -28,7 +28,7 @@
         <section>
             <div class="toolbar">
                 <div>
-                    <h2>Available professionals{{ $locationLabel ? ' near you' : '' }}</h2>
+                    <h2>Available services{{ $locationLabel ? ' near you' : '' }}</h2>
                     <p>{{ $locationLabel ? $locationLabel.' · ' : '' }}{{ $services->total() }} {{ \Illuminate\Support\Str::plural('service', $services->total()) }} found
                         @if ($locationLabel && $services->total() > 0) <span style="color:#16865b;font-weight:800">&#9679; Available for your area</span> @endif
                     </p>
@@ -45,7 +45,7 @@
 
             <div class="filters">
                 <span class="filter-label">FILTER BY</span>
-                @foreach (['all' => 'All providers', 'top' => 'Top rated', 'today' => 'Available today', 'budget' => 'Budget friendly'] as $key => $label)
+                @foreach (['all' => 'All services', 'top' => 'Top rated', 'today' => 'Available today', 'budget' => 'Budget friendly'] as $key => $label)
                     <button type="button" class="chip {{ $chip === $key ? 'active' : '' }}" wire:click="setChip('{{ $key }}')">{{ $label }}</button>
                 @endforeach
             </div>
@@ -106,7 +106,7 @@
             <div class="card">
                 <h3>How booking works</h3>
                 <p class="sub">Four short steps</p>
-                <div class="sumrow"><span>1. Choose a provider</span><b>Now</b></div>
+                <div class="sumrow"><span>1. Choose a service</span><b>Now</b></div>
                 <div class="sumrow"><span>2. Pick a package and place</span><b>Next</b></div>
                 <div class="sumrow"><span>3. Choose a date and time</span><b>&nbsp;</b></div>
                 <div class="sumrow"><span>4. Review and send</span><b>&nbsp;</b></div>
@@ -134,6 +134,7 @@
         @include('customer::service.css.provider-selection')
         @include('customer::shell.card-link-css')
         @include('customer::service.service-card-css')
+        @include('customer::service.pager-css', ['scope' => '#providerSelection'])
     </style>
 @endpush
 
