@@ -36,7 +36,7 @@ if (! window.zoPay) {
                 + '<p style="font-size:22px;font-weight:700;margin:0 0 16px">' + rupees + '</p>'
                 + '<p style="font-size:12px;color:#888;margin:0 0 16px">Test mode: no money moves.</p>'
                 + '<div style="display:flex;gap:8px"><button type="button" data-zo-sim="pay" class="btn btn-primary">Pay ' + rupees + '</button>'
-                + '<button type="button" data-zo-sim="fail" class="btn btn-outline-danger">Fail payment</button></div></div>';
+                + '<button type="button" data-zo-sim="fail" class="btn btn-outline-danger">Cancel payment</button></div></div>';
             document.body.appendChild(box);
             box.querySelector('[data-zo-sim="pay"]').onclick = () => {
                 box.remove();
