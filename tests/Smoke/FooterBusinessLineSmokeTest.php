@@ -41,7 +41,7 @@ final class FooterBusinessLineSmokeTest extends TestCase
 
     private function assertLineShows(string $escapedName): void
     {
-        $words = "Have a business? <b>Grow with {$escapedName} &rarr;</b>";
+        $words = "Have a business? <b>Grow with {$escapedName}</b>";
         $link = '<a class="footer-business" href="'.route('seller.register').'">'.$words.'</a>';
 
         foreach ([route('customer.home'), route('customer.stores')] as $url) {
@@ -83,7 +83,7 @@ final class FooterBusinessLineSmokeTest extends TestCase
         foreach ([route('customer.home'), route('customer.stores')] as $url) {
             [$strip, $about] = $this->parts($url);
 
-            $this->assertStringContainsString('Have a business? <b>Grow with ZOONE ONE &rarr;</b>', $strip, $url);
+            $this->assertStringContainsString('Have a business? <b>Grow with ZOONE ONE</b>', $strip, $url);
             $this->assertStringNotContainsString('Have a business?', $about, $url);
             $this->assertStringNotContainsString(route('seller.register'), $about, $url);
         }

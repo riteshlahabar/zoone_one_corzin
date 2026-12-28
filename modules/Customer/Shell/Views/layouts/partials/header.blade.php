@@ -20,7 +20,7 @@
 <div class="announcement">
     <div class="wrap">
         <span>Discover local businesses, everyday essentials and experiences.</span>
-        <span>Have a business? <b>Grow with {{ \App\Support\BusinessName::current() }} &rarr;</b></span>
+        <span>Have a business? <b>Grow with {{ \App\Support\BusinessName::current() }}</b></span>
     </div>
 </div>
 
