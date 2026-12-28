@@ -70,12 +70,12 @@
                                 <div class="action crud-row-actions" role="group" aria-label="Actions for {{ $store->store_name }}">
                                     <a class="crud-row-action crud-row-action-view" href="{{ $page }}" title="View" aria-label="View"><i class="fa-solid fa-eye" aria-hidden="true"></i></a>
                                     <button type="button" class="crud-row-action crud-row-action-edit" wire:click="openStore({{ $store->id }}, 'edit')" title="Edit" aria-label="Edit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
-                                    @php([$publish, $publishIcon] = match (true) {
-                                        $store->is_published => ['Unpublish', 'fa-circle-pause'],
-                                        $store->awaitsPublishApproval() => ['Waiting for ZooneOne approval', 'fa-clock'],
-                                        default => ['Publish', 'fa-circle-play'],
+                                    @php([$publish, $publishTone] = match (true) {
+                                        $store->is_published => ['Unpublish', 'outline-secondary'],
+                                        $store->awaitsPublishApproval() => ['Waiting for approval', 'outline-warning'],
+                                        default => ['Publish', 'success'],
                                     })
-                                    <a class="crud-row-action" href="{{ $page }}#publish" title="{{ $publish }}" aria-label="{{ $publish }}"><i class="fa-solid {{ $publishIcon }}" aria-hidden="true"></i></a>
+                                    <a class="btn btn-sm btn-{{ $publishTone }} crud-row-publish" href="{{ $page }}#publish" aria-label="{{ $publish }}: {{ $store->store_name }}">{{ $publish }}</a>
                                 </div>
                             </td>
                         </tr>

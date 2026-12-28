@@ -194,6 +194,11 @@ body.dark-only .crud-row-action:not(:hover) i { color: #b3aaff; }
 body.dark-only .crud-row-action-view:not(:hover) i { color: #82d0fa; }
 body.dark-only .crud-row-action-delete:not(:hover) i { color: #ff9c94; }
 
+/* All Stores: Publish, Waiting for approval or Unpublish in words. One width keeps the
+   icons before it in line; waiting is a soft amber label, not a call to act. */
+.crud-row-actions .crud-row-publish { flex: none; width: 128px; padding: 4px 8px; border-radius: 8px; line-height: 1.25; letter-spacing: 0; }
+.crud-row-actions .crud-row-publish.btn-outline-warning:not(:hover) { border-color: transparent; background-color: rgba(255, 184, 41, .16); }
+
 /* The room the buttons take comes from the space between columns, so a list is no wider. */
 .page-body .crud-scroll > .table > * > tr > * { padding-left: 9px; padding-right: 9px; }
 .page-body .crud-scroll > .table > * > tr > .crud-pinned { padding-left: 6px; }
@@ -274,6 +279,8 @@ body.dark-only .crud-row-action-delete:not(:hover) i { color: #ff9c94; }
 @media (max-width: 575.98px) {
     .crud-pinned .crud-row-actions { flex-wrap: wrap; justify-content: center; max-width: 72px; margin-left: auto; }
     .crud-pinned .crud-row-actions:has(> :nth-child(2)) { min-width: 72px; }
+    .crud-pinned .crud-row-actions:has(> .crud-row-publish) { max-width: 92px; }
+    .crud-row-actions .crud-row-publish { width: 92px; white-space: normal; }
     .crud-clamp { min-width: 140px; max-width: 200px; }
 }
 
