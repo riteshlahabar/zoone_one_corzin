@@ -71,14 +71,22 @@ final class CommissionLedgerRepository implements CommissionLedgerRepositoryCont
             ->toBase()
             ->selectRaw('COALESCE(sub.parent_id, sub.id) as root_id, orders.id as order_id, NULL as booking_id')
             ->selectRaw(NetOfRefunds::LINE_UNITS.' as units, '.NetOfRefunds::LINE_PAID.' as sales, '.NetOfRefunds::LINE_COMMISSION.' as commission');
-        $bookings = Booking::query()->earned($from, $to)
+        // A booking with several services is counted per service below, each in its own category.
+        $bookings = Booking::query()->earned($from, $to)->whereDoesntHave('services')
             ->join('items', 'items.id', '=', 'bookings.service_item_id')
             ->join('categories as sub', 'sub.id', '=', 'items.category_id')
             ->toBase()
             ->selectRaw('COALESCE(sub.parent_id, sub.id) as root_id, NULL as order_id, bookings.id as booking_id')
             ->selectRaw('0 as units, bookings.price - bookings.discount as sales, bookings.commission as commission');
+        $together = Booking::query()->earned($from, $to)
+            ->join('booking_services', 'booking_services.booking_id', '=', 'bookings.id')
+            ->join('items', 'items.id', '=', 'booking_services.service_item_id')
+            ->join('categories as sub', 'sub.id', '=', 'items.category_id')
+            ->toBase()
+            ->selectRaw('COALESCE(sub.parent_id, sub.id) as root_id, NULL as order_id, bookings.id as booking_id')
+            ->selectRaw('0 as units, booking_services.price - booking_services.discount as sales, booking_services.commission as commission');
 
-        return DB::query()->fromSub($orders->unionAll($bookings), 'earned_rows')
+        return DB::query()->fromSub($orders->unionAll($bookings)->unionAll($together), 'earned_rows')
             ->groupBy('root_id')
             ->selectRaw('root_id, COUNT(DISTINCT order_id) as orders_count, COUNT(DISTINCT booking_id) as bookings_count')
             ->selectRaw('SUM(units) as units, SUM(sales) as sales, SUM(commission) as commission');

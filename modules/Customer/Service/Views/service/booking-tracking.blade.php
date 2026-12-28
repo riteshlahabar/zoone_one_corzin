@@ -63,7 +63,7 @@
             <div class="panel">
                 <div class="panel-head"><div><h2>Appointment details</h2><p class="sub">Your service and appointment window</p></div></div>
                 <div class="cardrow"><img src="{{ \App\Support\ItemPhotoUrl::small($booking->service?->image_path) ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $booking->service_name }}">
-                    <div><strong>{{ $booking->service_name }}</strong><small>{{ $booking->package_name }} &middot; {{ $booking->location->shortLabel() }}<br>{{ $booking->seller?->store_name }}</small></div></div>
+                    <div><strong>{{ $booking->service_name }}</strong><small>@if ($booking->hasSeveralServices()) @include('customer::service.booking-services') @else {{ $booking->package_name }} &middot; @endif {{ $booking->location->shortLabel() }}<br>{{ $booking->seller?->store_name }}</small></div></div>
                 <div class="info"><span class="ico">&#9638;</span><div><strong>DATE &amp; TIME</strong>
                     <small>{{ $start->format('l') }}, {{ \App\Support\IstDate::date($start) }}<br>{{ \App\Support\IstDate::time($start) }} &ndash; {{ \App\Support\IstDate::time($booking->ends_at) }} (at most)</small></div></div>
                 <div class="info"><span class="ico">&#8982;</span><div><strong>{{ $booking->location === \App\Enums\ServiceLocation::AtCustomer ? 'SERVICE ADDRESS' : 'PROVIDER ADDRESS' }}</strong>
@@ -77,8 +77,7 @@
         <aside>
             <div class="panel">
                 <h2 style="margin-bottom:15px">Booking summary</h2>
-                <div class="price"><span>{{ $booking->package_name }}</span><b>{{ $booking->price_label }}</b></div>
-                @unless ($booking->visitFee()->isZero()) <div class="price"><span>Visit fee</span><b>{{ $booking->visitFee()->format() }}</b></div> @endunless
+                @include('customer::service.booking-price-lines', ['row' => 'price'])
                 <div class="rule"></div>
                 <div class="total"><span>Total</span><strong>{{ $booking->total_label }}</strong></div>
                 <div class="price" style="margin-top:13px"><span>Payment method</span><b>{{ $booking->paymentMethodLabel() }}</b></div>

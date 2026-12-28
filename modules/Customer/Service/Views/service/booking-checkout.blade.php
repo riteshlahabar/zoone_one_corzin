@@ -7,7 +7,6 @@
 --}}
 @php
     $money = static fn (int $p): string => \App\Support\Money::fromPaise($p)->format();
-    $duration = new \App\Support\ServiceDuration($package->duration_min_minutes, $package->duration_max_minutes);
     $ist = $startsAt->setTimezone(\App\Support\IstDate::TIMEZONE);
     $atCustomer = $location === \App\Enums\ServiceLocation::AtCustomer;
 @endphp
@@ -31,15 +30,18 @@
 
     <div class="layout">
         <section>
+            @include('customer::service.booking-services-problem')
             <div class="panel">
-                <div class="panel-head"><div><h2>Service details</h2><p class="sub">The service you have selected</p></div>
+                <div class="panel-head"><div><h2>Service details</h2><p class="sub">{{ $bundle->hasSeveral() ? 'The '.count($bundle->services).' services you have selected, done one after another' : 'The service you have selected' }}</p></div>
                     <a class="edit" href="{{ route('customer.book', ['id' => $service->id]) }}" wire:navigate>Edit details</a></div>
-                <div class="service">
-                    <img src="{{ \App\Support\ItemPhotoUrl::small($service->image_path) ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $service->name }}">
-                    <div><strong>{{ $service->name }} &middot; {{ $package->name }}</strong>
-                        <small>{{ $service->category?->name }}{{ $answers !== [] ? ' · '.implode(' · ', $answers) : '' }} &middot; {{ $location->label() }}</small>
-                        <span class="tag">{{ mb_strtoupper($duration->label()) }}</span></div>
-                </div>
+                @foreach ($bundle->services as $i => $bundled)
+                    <div class="service">
+                        <img src="{{ \App\Support\ItemPhotoUrl::small($bundled->service->image_path) ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $bundled->service->name }}">
+                        <div><strong>{{ $bundled->service->name }} &middot; {{ $bundled->package->name }}</strong>
+                            <small>{{ $bundled->service->category?->name }}{{ $answers[$i] !== [] ? ' · '.implode(' · ', $answers[$i]) : '' }} &middot; {{ $location->label() }}</small>
+                            <span class="tag">{{ mb_strtoupper($bundled->duration()->label()) }}</span></div>
+                    </div>
+                @endforeach
             </div>
 
             <div class="panel">
@@ -56,7 +58,7 @@
                     <a class="edit" href="{{ route('customer.book.time', ['id' => $service->id]) }}" wire:navigate>Edit</a></div>
                 <div class="detailgrid">
                     <div class="detail"><span class="detail-icon">&#9638;</span><div><strong>DATE &amp; TIME</strong>
-                        <small>{{ $ist->format('l') }}, {{ \App\Support\IstDate::date($ist) }}<br>{{ \App\Support\IstDate::time($ist) }} &ndash; {{ \App\Support\IstDate::time($ist->addMinutes((int) $package->duration_max_minutes)) }} (at most)</small></div></div>
+                        <small>{{ $ist->format('l') }}, {{ \App\Support\IstDate::date($ist) }}<br>{{ \App\Support\IstDate::time($ist) }} &ndash; {{ \App\Support\IstDate::time($ist->addMinutes($bundle->maxMinutes())) }} (at most)</small></div></div>
                     <div class="detail"><span class="detail-icon">&#8982;</span><div><strong>{{ $atCustomer ? 'SERVICE ADDRESS' : 'PROVIDER ADDRESS' }}</strong>
                         <small>{{ $atCustomer ? $address?->summary() : \App\Support\StoreAddress::line($service->seller) }}</small></div></div>
                 </div>
@@ -78,7 +80,7 @@
                 @error($field) <div data-field="{{ $field }}"><span class="field-error">{{ $message }}</span></div> @enderror
             @endforeach
             @foreach ($errors->keys() as $key)
-                @if (str_starts_with($key, 'answers.')) <div data-field="{{ $key }}"><span class="field-error">{{ $errors->first($key) }} <a href="{{ route('customer.book', ['id' => $service->id]) }}" wire:navigate>Edit details</a></span></div> @endif
+                @if (str_starts_with($key, 'answers.') || str_starts_with($key, 'moreAnswers.')) <div data-field="{{ $key }}"><span class="field-error">{{ $errors->first($key) }} <a href="{{ route('customer.book', ['id' => $service->id]) }}" wire:navigate>Edit details</a></span></div> @endif
             @endforeach
         </section>
 
@@ -86,8 +88,14 @@
             <div class="panel summary">
                 <div class="panel-head"><div><h2>Price breakdown</h2><p class="sub">Your service total</p></div></div>
                 @include('customer::service.booking-coupon')
-                <div class="row"><span>{{ $package->name }}</span><b>{{ $service->isQuotationOnly() ? 'On quotation' : $money((int) $package->price_paise) }}</b></div>
-                @if ($fee > 0) <div class="row"><span>Visit fee</span><b>{{ $money($fee) }}</b></div> @endif
+                @if ($bundle->hasSeveral())
+                    @foreach ($bundle->services as $bundled)
+                        <div class="row"><span>{{ $bundled->service->name }} &middot; {{ $bundled->package->name }}</span><b>{{ $bundled->price()->format() }}</b></div>
+                    @endforeach
+                @else
+                    <div class="row"><span>{{ $package->name }}</span><b>{{ $service->isQuotationOnly() ? 'On quotation' : $money((int) $package->price_paise) }}</b></div>
+                @endif
+                @if ($fee > 0) <div class="row"><span>Visit fee{{ $bundle->hasSeveral() ? ' (charged once)' : '' }}</span><b>{{ $money($fee) }}</b></div> @endif
                 @if ($coupon?->applies() && ! $coupon->discount->isZero())
                     <div class="row"><span>Coupon {{ $coupon->coupon->code }}</span><b>&minus; {{ $coupon->discount->format() }}</b></div>
                 @endif
@@ -122,6 +130,7 @@
 @push('styles')
     <style>
         #bookingCheckout .monogram{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#f0eaff;color:var(--purple);font-weight:900}
+        #bookingCheckout .service+.service{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
         #bookingCheckout .pay.disabled{opacity:.5;cursor:not-allowed}
         #bookingCheckout [data-field] .field-error{margin-bottom:10px}
         @include('customer::service.css.booking-checkout')

@@ -25,7 +25,15 @@
                     <div class="table-responsive">
                         <table class="table table-bordernone">
                             <tbody>
-                                <tr><th scope="row" class="f-light">Service</th><td>{{ $booking->service_name }} · {{ $booking->package_name }}</td></tr>
+                                @if ($booking->hasSeveralServices())
+                                    <tr data-services><th scope="row" class="f-light">Services ({{ $booking->services->count() }})</th><td>
+                                        @foreach ($booking->services as $line)
+                                            <div>{{ $loop->iteration }}. {{ $line->service_name }} · {{ $line->package_name }} <span class="f-light">({{ $line->duration()->label() }})</span></div>
+                                        @endforeach
+                                    </td></tr>
+                                @else
+                                    <tr><th scope="row" class="f-light">Service</th><td>{{ $booking->service_name }} · {{ $booking->package_name }}</td></tr>
+                                @endif
                                 <tr><th scope="row" class="f-light">When</th><td>{{ IstDate::dateTime($booking->starts_at) }} – {{ IstDate::time($booking->ends_at) }} ({{ $booking->duration()->label() }})</td></tr>
                                 <tr><th scope="row" class="f-light">Where</th><td>{{ $booking->location->label() }}@if ($booking->address_text)<br>{{ $booking->address_text }}@endif</td></tr>
                                 @foreach ($booking->answerList() as $row)
@@ -35,8 +43,13 @@
                                 @if ($booking->status_reason)<tr><th scope="row" class="f-light">{{ $booking->statusReasonLabel() }}</th><td>{{ $booking->status_reason }}</td></tr>@endif
                             </tbody>
                             <tfoot>
-                                <tr><td class="text-end f-light">Package</td><td class="text-end">{{ $booking->price_label }}</td></tr>
-                                <tr><td class="text-end f-light">Visit fee</td><td class="text-end">{{ $booking->visitFee()->format() }}</td></tr>
+                                @foreach ($booking->services as $line)
+                                    <tr><td class="text-end f-light">{{ $line->service_name }} · {{ $line->package_name }}</td><td class="text-end">{{ $line->price()->format() }}</td></tr>
+                                @endforeach
+                                @unless ($booking->hasSeveralServices())
+                                    <tr><td class="text-end f-light">Package</td><td class="text-end">{{ $booking->price_label }}</td></tr>
+                                @endunless
+                                <tr><td class="text-end f-light">Visit fee{{ $booking->hasSeveralServices() ? ' (charged once)' : '' }}</td><td class="text-end">{{ $booking->visitFee()->format() }}</td></tr>
                                 @unless ($booking->discount()->isZero())
                                     <tr><td class="text-end f-light">Your coupon {{ $booking->coupon_code }}</td><td class="text-end">&minus; {{ $booking->discount()->format() }}</td></tr>
                                 @endunless
@@ -90,7 +103,7 @@
                             @if ($priceFixed)
                                 <p class="f-light f-12 mb-0" data-price-fixed>{{ \App\Booking\BookingPaymentPosition::PRICE_FIXED }}</p>
                             @else
-                                <label class="form-label" for="proposedPrice">{{ $quote ? 'Quoted price (₹)' : 'Revised price (₹, optional)' }}@if ($quote) <span class="text-danger" aria-hidden="true">*</span>@endif</label>
+                                <label class="form-label" for="proposedPrice">{{ $quote ? 'Quoted price (₹)' : ($booking->hasSeveralServices() ? 'Revised price for all the services (₹, optional)' : 'Revised price (₹, optional)') }}@if ($quote) <span class="text-danger" aria-hidden="true">*</span>@endif</label>
                                 <input id="proposedPrice" type="number" min="1" step="0.01" class="form-control @error('proposedPrice') is-invalid @enderror" wire:model="proposedPrice">
                                 @error('proposedPrice')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                             @endif

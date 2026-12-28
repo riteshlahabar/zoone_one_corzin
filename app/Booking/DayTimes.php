@@ -17,6 +17,9 @@ final readonly class DayTimes
 
     public const TAKEN = 'That slot was just taken. Please pick another.';
 
+    /** For several services, whose total may simply be longer than the free time. */
+    public const TOO_SHORT_FOR_ALL = 'There is not enough free time then for all your services. Please pick another time.';
+
     /** @var list<array{time: string, label: string, period: string, starts_at: CarbonImmutable}> what a customer may take */
     public array $free;
 

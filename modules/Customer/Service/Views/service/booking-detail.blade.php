@@ -40,11 +40,11 @@
     <div class="layout">
         <section>
             <div class="panel">
-                <div class="panel-head"><div><h2>Service booked</h2><p class="sub">Your selected service</p></div><span class="tag">{{ mb_strtoupper($booking->location->shortLabel()) }}</span></div>
+                <div class="panel-head"><div><h2>{{ $booking->hasSeveralServices() ? 'Services booked' : 'Service booked' }}</h2><p class="sub">{{ $booking->hasSeveralServices() ? 'Your '.$booking->services->count().' services, done one after another' : 'Your selected service' }}</p></div><span class="tag">{{ mb_strtoupper($booking->location->shortLabel()) }}</span></div>
                 <div class="summary-service">
                     <img src="{{ \App\Support\ItemPhotoUrl::small($booking->service?->image_path) ?? asset('assets/customer/placeholder.svg') }}" alt="{{ $booking->service_name }}">
                     <div><h3>{{ $booking->service_name }}</h3>
-                        <p>{{ $booking->package_name }} &middot; {{ $booking->location->label() }}<br>Estimated duration: {{ $booking->duration()->label() }}</p>
+                        <p>@if ($booking->hasSeveralServices()) @include('customer::service.booking-services') @else {{ $booking->package_name }} &middot; @endif {{ $booking->location->label() }}<br>{{ $booking->hasSeveralServices() ? 'Total time' : 'Estimated duration' }}: {{ $booking->duration()->label() }}</p>
                         <span class="tag">ZOONE VERIFIED PROVIDER</span></div>
                 </div>
             </div>

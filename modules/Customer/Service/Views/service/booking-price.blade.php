@@ -2,10 +2,7 @@
 @php($payment = \App\Booking\BookingPaymentPosition::of($booking))
 <div class="panel">
     <div class="panel-head"><div><h2>Payment summary</h2><p class="sub">Amount for this booking</p></div></div>
-    <div class="price-row"><span>{{ $booking->package_name }}</span><b>{{ $booking->price_label }}</b></div>
-    @unless ($booking->visitFee()->isZero())
-        <div class="price-row"><span>Visit fee</span><b>{{ $booking->visitFee()->format() }}</b></div>
-    @endunless
+    @include('customer::service.booking-price-lines', ['row' => 'price-row'])
     @unless ($booking->discount()->isZero())
         <div class="price-row"><span>Coupon {{ $booking->coupon_code }}</span><b>&minus; {{ $booking->discount()->format() }}</b></div>
     @endunless

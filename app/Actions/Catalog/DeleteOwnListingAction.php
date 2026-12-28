@@ -39,7 +39,8 @@ final class DeleteOwnListingAction
 
         $history = [
             'orders' => OrderLine::query()->whereIn('item_id', $ids)->distinct()->count('order_id'),
-            'bookings' => Booking::query()->where(fn ($q) => $q->whereIn('service_item_id', $ids)->orWhereIn('package_item_id', $ids))->count(),
+            'bookings' => Booking::query()->where(fn ($q) => $q->whereIn('service_item_id', $ids)->orWhereIn('package_item_id', $ids)
+                ->orWhereHas('services', fn ($s) => $s->whereIn('service_item_id', $ids)->orWhereIn('package_item_id', $ids)))->count(),
             'reviews' => Review::query()->whereIn('item_id', $ids)->count(),
         ];
 

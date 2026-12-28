@@ -7,6 +7,7 @@ namespace App\Actions\Booking;
 use App\Actions\Booking\Concerns\ChangesBookingStatus;
 use App\Booking\BookingCommission;
 use App\Booking\BookingPaymentPosition;
+use App\Booking\BundleCommission;
 use App\Booking\SlotCalendar;
 use App\Booking\StoredTime;
 use App\Enums\BookingActor;
@@ -66,6 +67,12 @@ final class AnswerBookingProposalAction
                     // Point 78: commission on the confirmed final amount.
                     ...app(BookingCommission::class)->forAgreedPrice($booking, $price, $discount),
                 ];
+
+                if ($booking->hasSeveralServices()) {
+                    foreach (app(BundleCommission::class)->forAgreedPrice($booking, $price, $discount) as $id => $money) {
+                        $booking->services->find($id)->update($money);
+                    }
+                }
             }
 
             $booking->forceFill([...$changes, 'proposed_starts_at' => null, 'proposed_price_paise' => null])->save();

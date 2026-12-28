@@ -19,7 +19,7 @@ final class BookingDraft
 
     public function __construct(private readonly Session $session) {}
 
-    /** @return array{package_id?: int, location?: string, address_id?: ?int, answers?: array<int, string>, notes?: ?string, starts_at?: string, schedule_note?: ?string} */
+    /** @return array{package_id?: int, location?: string, address_id?: ?int, answers?: array<int, string>, notes?: ?string, starts_at?: string, schedule_note?: ?string, coupon_code?: ?string, others?: list<array{service_id: int, package_id: int, name: string, answers: array<int, string>}>} */
     public function get(int $serviceId): array
     {
         $all = (array) $this->session->get(self::KEY, []);
@@ -58,6 +58,17 @@ final class BookingDraft
         $value = $this->get($serviceId)['starts_at'] ?? null;
 
         return $value === null ? null : CarbonImmutable::parse((string) $value);
+    }
+
+    /**
+     * Further services of the same shop, to book in the same visit. The name
+     * is kept only to say which one is gone.
+     *
+     * @return list<array{service_id: int, package_id: int, name: string, answers: array<int, string>}>
+     */
+    public function others(int $serviceId): array
+    {
+        return array_values((array) ($this->get($serviceId)['others'] ?? []));
     }
 
     /** Step one is done once a package and a location are chosen. */

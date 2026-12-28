@@ -12,6 +12,7 @@ use App\Enums\ServiceLocation;
 use App\Enums\ServicePriceType;
 use App\Models\Concerns\EarnsCommission;
 use App\Models\Concerns\HasReviews;
+use App\Models\Concerns\HasSeveralServices;
 use App\Models\Concerns\StoresRupees;
 use App\Support\IstDate;
 use App\Support\Money;
@@ -30,7 +31,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  *
  * Status, the status stamps and the reschedule trio are NOT fillable: they
  * move only through app/Actions/Booking, which asks BookingStateMachine first.
- * Everything fillable is the snapshot PlaceBookingAction writes once.
+ * Everything fillable is the snapshot PlaceBookingAction writes once. With
+ * several services the names, durations and money are those of all of them
+ * together, and service_item_id is the first (HasSeveralServices).
  */
 #[Fillable([
     'reference', 'customer_id', 'seller_id', 'service_item_id', 'package_item_id',
@@ -45,6 +48,7 @@ class Booking extends Model
 {
     use EarnsCommission;
     use HasReviews;
+    use HasSeveralServices;
     use StoresRupees;
 
     /** When its commission is earned (EarnsCommission). */

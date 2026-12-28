@@ -46,6 +46,9 @@ interface ServiceRepositoryContract
     /** Other bookable services in the same category, cheapest package first. */
     public function relatedServices(Item $service, int $limit = 3): Collection;
 
+    /** @return Collection<int, Item> the shop's other bookable services, by name, with their bookable packages */
+    public function othersOfShop(Item $service): Collection;
+
     /**
      * Bookable service names per store, for the tags on a provider card.
      *

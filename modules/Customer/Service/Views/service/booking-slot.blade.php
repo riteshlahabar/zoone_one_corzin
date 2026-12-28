@@ -26,6 +26,7 @@
 
     <div class="layout">
         <section>
+            @include('customer::service.booking-services-problem')
             <div class="panel" data-field="date">
                 <div class="panel-head">
                     <div><h2>Select your preferred date <span class="req">*</span></h2><p class="sub">Days the provider works are open. Choose the day that suits you.</p></div>
@@ -89,14 +90,21 @@
         <aside class="side">
             <div class="panel">
                 <div class="summary-top"><div class="sumicon">&#9638;</div><div><strong>Booking summary</strong><small>Your selected service and provider</small></div></div>
-                <div class="sumrow"><span>Service</span><b>{{ $service->name }}</b></div>
-                <div class="sumrow"><span>Package</span><b>{{ $package->name }}</b></div>
+                @if ($bundle->hasSeveral())
+                    @foreach ($bundle->services as $bundled)
+                        <div class="sumrow"><span>{{ $bundled->service->name }} &middot; {{ $bundled->package->name }}<br>{{ $bundled->duration()->label() }}</span><b>{{ $bundled->price()->format() }}</b></div>
+                    @endforeach
+                    <div class="sumrow"><span>Total time</span><b>{{ $bundle->duration()->label() }}</b></div>
+                @else
+                    <div class="sumrow"><span>Service</span><b>{{ $service->name }}</b></div>
+                    <div class="sumrow"><span>Package</span><b>{{ $package->name }}</b></div>
+                @endif
                 <div class="sumrow"><span>Provider</span><b>{{ $service->seller->store_name }}</b></div>
                 <div class="sumrow"><span>Address</span><b>{{ $address ? $address->city.' · '.$address->pincode : 'At the provider' }}</b></div>
                 <div class="sumrow"><span>Selected date</span><b>{{ $chosenDay ? \App\Support\IstDate::date($chosenDay) : 'Not selected' }}</b></div>
                 <div class="sumrow"><span>Time slot</span><b>{{ $time !== '' ? \App\Support\IstDate::time($time) : 'Not selected' }}</b></div>
                 <div class="line"></div>
-                <div class="total"><span>Package price</span><strong>{{ \App\Support\Money::fromPaise((int) $package->price_paise)->format() }}</strong></div>
+                <div class="total"><span>{{ $bundle->hasSeveral() ? 'Price of '.count($bundle->services).' services' : 'Package price' }}</span><strong>{{ $bundle->price()->format() }}</strong></div>
                 <div class="hint">Your booking is not sent yet. You can review every detail on the next step.</div>
                 <button type="button" class="cta" wire:click="continue" wire:loading.attr="disabled" @disabled($date === '' || $time === '')>Continue to booking review &rarr;</button>
                 @if ($date === '' || $time === '') <div class="selection-note">Select a date and time to continue</div> @endif
