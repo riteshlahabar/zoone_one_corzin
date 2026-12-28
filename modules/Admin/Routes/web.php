@@ -59,10 +59,6 @@ use Modules\Admin\Seller\Livewire\SellerListings;
 use Modules\Admin\Seller\Livewire\SellerReview;
 use Modules\Admin\Seller\Livewire\SellerZoneForm;
 use Modules\Admin\Seller\Livewire\StoreRevenueForm;
-use Modules\Admin\Setting\Livewire\BusinessSettingsForm;
-use Modules\Admin\Setting\Livewire\MailSettingsForm;
-use Modules\Admin\Setting\Livewire\ReviewSettingsForm;
-use Modules\Admin\Setting\Livewire\SystemSettings;
 use Modules\Admin\Subscription\Livewire\PlanCouponForm;
 use Modules\Admin\Subscription\Livewire\PlanCouponList;
 use Modules\Admin\Subscription\Livewire\PlanCouponUses;
@@ -83,7 +79,6 @@ use Modules\Admin\Wallet\Livewire\AdjustmentForm;
 use Modules\Admin\Wallet\Livewire\BankAccountList;
 use Modules\Admin\Wallet\Livewire\LedgerList;
 use Modules\Admin\Wallet\Livewire\WithdrawalQueue;
-use Modules\Admin\WhatsApp\Livewire\WhatsAppPage;
 
 /*
  * The admin panel. Sign-in is always /admin/login; every other route sits
@@ -281,22 +276,6 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('{id}', ReviewModeration::class)->whereNumber('id')->name('show');
         });
 
-        // Menu 11 — where each operational setting lives, read-only. No
-        // settings table: three of the four already have an owner and the
-        // fourth, tax, has no column to configure.
-        //
-        // Mail is the exception that writes: the SMTP account is an operations
-        // detail that carries no money, and login codes ride on it, so an
-        // operator owns it from here rather than over SSH. Why that is a
-        // different answer from the gateway keys is argued in the
-        // create_mail_settings_table migration.
-        Route::prefix('settings')->name('setting.')->group(function (): void {
-            Route::get('/', SystemSettings::class)->name('index');
-            Route::get('mail', MailSettingsForm::class)->name('mail');
-            Route::get('reviews', ReviewSettingsForm::class)->name('reviews');
-            Route::get('business', BusinessSettingsForm::class)->name('business');
-            // Engine address and key come from .env only; this page never edits them.
-            Route::get('whatsapp', WhatsAppPage::class)->name('whatsapp');
-        });
+        require __DIR__.'/settings.php';
     });
 });

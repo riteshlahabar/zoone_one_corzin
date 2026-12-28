@@ -62,6 +62,7 @@ use App\Repositories\Contracts\SellerPasswordResetRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Repositories\Contracts\SellerStaffRepositoryContract;
 use App\Repositories\Contracts\SellingUnitRepositoryContract;
+use App\Repositories\Contracts\SeoSettingRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Repositories\Contracts\StockRowRepositoryContract;
@@ -117,6 +118,7 @@ class RepositoryServiceProvider extends ServiceProvider
         MailSettingRepositoryContract::class => MailSettingRepository::class,
         GstRateRepositoryContract::class => GstRateRepository::class,
         ReviewSettingRepositoryContract::class => ReviewSettingRepository::class,
+        SeoSettingRepositoryContract::class => SeoSettingRepository::class,
         TableBookingRepositoryContract::class => TableBookingRepository::class,
         TableBookingSetupRepositoryContract::class => TableBookingSetupRepository::class,
         TableBookingSlotRepositoryContract::class => TableBookingSlotRepository::class,

@@ -6,6 +6,7 @@ namespace Modules\Customer\Home\Livewire;
 
 use App\Models\Category;
 use App\Places\NearbyListing;
+use App\Repositories\Contracts\SeoSettingRepositoryContract;
 use App\Support\CustomerLocation;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
@@ -62,7 +63,7 @@ final class Storefront extends Component
             'storesTopRated' => $stores['topRated'],
             'locationLabel' => $pincode,
             'nearbyMap' => $this->nearbyMap(),
-        ]);
+        ])->layoutData(['seo' => app(SeoSettingRepositoryContract::class)->current()]);
     }
 
     /**
