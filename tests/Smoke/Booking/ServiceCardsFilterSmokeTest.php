@@ -171,6 +171,25 @@ final class ServiceCardsFilterSmokeTest extends TestCase
         Livewire::test(ServiceDirectory::class)->call('gotoPage', 3)->set('search', 'same')->assertSeeText('Page 1 of 3')->assertSeeText('19 services');
     }
 
+    public function test_the_pager_looks_as_it_does_on_the_stores_page(): void
+    {
+        $stores = $this->get(route('customer.stores'))->assertOk()->getContent();
+        preg_match_all('/#storeDirectory (\.page(?:r|btn|count)\b[^}]*})/', $stores, $rules);
+        $this->assertCount(5, $rules[1]);
+
+        foreach (range(1, 9) as $number) {
+            $this->priced('Service '.$number, '250');
+        }
+
+        foreach (['#serviceDirectory' => $this->servicesPage(), '#providerSelection' => $this->categoryPage()] as $scope => $page) {
+            $html = $this->get($page)->assertOk()->assertSee('<nav class="pager"', false)->assertSeeText('Page 1 of 2')->getContent();
+            foreach ($rules[1] as $rule) {
+                $this->assertStringContainsString($scope.' '.$rule, $html);
+            }
+            $this->assertMatchesRegularExpression('/@media\(max-width:760px\)\{\s*'.$scope.' \.pager\{justify-content:center\}/', $html);
+        }
+    }
+
     public function test_more_cards_cost_no_more_queries(): void
     {
         $this->rate($this->store, 5);
