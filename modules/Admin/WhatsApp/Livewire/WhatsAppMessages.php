@@ -6,17 +6,20 @@ namespace Modules\Admin\WhatsApp\Livewire;
 
 use App\Actions\WhatsApp\SaveWhatsAppMessageAction;
 use App\Repositories\Contracts\WhatsAppMessageSettingRepositoryContract;
+use App\WhatsApp\Messages\MessageFields;
 use App\WhatsApp\Messages\MessageText;
 use App\WhatsApp\Messages\MessageType;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Modules\Admin\WhatsApp\Livewire\Concerns\FocusesFirstInvalidField;
 
 /**
  * Every message the platform sends, with an on/off switch and its text.
- * One text is edited at a time. Only the placeholders that message can fill
- * are allowed, and the text is plain: WhatsApp shows it as typed.
+ * One text is edited at a time. Only the fields that message can fill are
+ * allowed, and the text is plain: WhatsApp shows it as typed. A text saved
+ * with an old field name is shown with the clear one it stands for.
  */
 final class WhatsAppMessages extends Component
 {
@@ -42,7 +45,10 @@ final class WhatsAppMessages extends Component
     {
         $message = $this->type($type);
         $this->editing = $message->value;
-        $this->body = $settings->textFor($message);
+        $text = $settings->textFor($message);
+        $clear = MessageFields::withNewNames($message, $text);
+        // The clear names are longer: a text they would push over the limit stays as it was.
+        $this->body = mb_strlen($clear) <= MessageType::MAX_LENGTH ? $clear : $text;
         $this->saved = '';
         $this->resetValidation();
     }
@@ -69,10 +75,10 @@ final class WhatsAppMessages extends Component
                     $fail('Plain text only: remove the < > tags.');
                 }
 
-                $unknown = MessageText::unknownPlaceholders((string) $value, $message->placeholders());
+                $wrong = $this->wrongFields($message, (string) $value);
 
-                if ($unknown !== []) {
-                    $fail('This message cannot fill {'.implode('}, {', $unknown).'}. Use only the placeholders listed.');
+                if ($wrong !== '') {
+                    $fail($wrong);
                 }
             }]],
             [
@@ -89,14 +95,29 @@ final class WhatsAppMessages extends Component
 
     public function render(WhatsAppMessageSettingRepositoryContract $settings): View
     {
+        $editing = MessageType::tryFrom((string) $this->editing);
+
         return view('admin::whatsapp.messages', [
+            'fields' => $editing === null ? [] : MessageFields::for($editing),
+            'samples' => $editing === null ? [] : MessageFields::samples($editing),
             'messages' => collect(MessageType::cases())->map(fn (MessageType $type): array => [
                 'type' => $type,
                 'enabled' => $settings->isEnabled($type),
-                'text' => $settings->textFor($type),
+                'text' => MessageFields::withNewNames($type, $settings->textFor($type)),
                 'custom' => $settings->hasCustomText($type),
             ])->groupBy(fn (array $row): string => $row['type']->audience()),
         ]);
+    }
+
+    /** Every field in the text this message does not have, with the one probably meant; '' when all are right. */
+    private function wrongFields(MessageType $message, string $text): string
+    {
+        return implode(' ', array_map(function (string $name) use ($message): string {
+            $meant = MessageFields::closest($message, $name);
+
+            return 'This message has no field {'.Str::limit($name, 40).'}. '
+                .($meant === null ? 'Use only the fields under the text box.' : "Did you mean {$meant->code()}?");
+        }, MessageText::unknownPlaceholders($text, MessageFields::accepted($message))));
     }
 
     private function type(string $value): MessageType

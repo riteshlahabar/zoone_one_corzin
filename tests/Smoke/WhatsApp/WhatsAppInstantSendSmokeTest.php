@@ -60,7 +60,7 @@ final class WhatsAppInstantSendSmokeTest extends TestCase
         $this->assertSame(['phone' => '919900110044', 'message' => $customer->body], $this->sentToEngine[0]);
         $this->assertSame(['phone' => '919900110022', 'message' => $seller->body], $this->sentToEngine[1]);
         $this->assertStringContainsString("your order {$order->order_number} at Smoke Kitchen is placed", $customer->body);
-        $this->assertStringStartsWith("New order {$order->order_number} at Smoke Kitchen.", $seller->body);
+        $this->assertStringStartsWith("New order {$order->order_number} from Smoke Customer.", $seller->body);
         $this->assertSame([WhatsAppMessage::SENT, WhatsAppMessage::SENT], [$customer->status, $seller->status]);
         $this->assertSame([1, 1], [$customer->attempts, $seller->attempts]);
     }

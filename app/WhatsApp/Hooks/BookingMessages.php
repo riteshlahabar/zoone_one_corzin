@@ -10,8 +10,6 @@ use App\Enums\BookingEventKind as Kind;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\BookingEvent;
-use App\Support\BusinessName;
-use App\Support\IstDate;
 use App\WhatsApp\Messages\MessageType;
 
 /**
@@ -31,7 +29,7 @@ final class BookingMessages
 
     public function forEvent(BookingEvent $event): void
     {
-        $booking = Booking::query()->with(['customer', 'seller.owner'])->find($event->booking_id);
+        $booking = Booking::query()->with(['customer', 'seller.owner', 'services'])->find($event->booking_id);
 
         if ($booking === null || ! $this->wasAnnounced($booking, $event)) {
             return;
@@ -43,7 +41,7 @@ final class BookingMessages
             $this->queue->handle(
                 $customerType,
                 $booking->contact_phone ?: $booking->customer?->phone,
-                $this->values($booking, $event, $customerType, (string) $booking->customer?->name,
+                BookingValues::of($booking, $event, $customerType,
                     MessageLinks::to('customer.booking', ['id' => $booking->id])),
                 "booking-event:{$event->id}:customer",
                 (string) $booking->reference,
@@ -54,7 +52,7 @@ final class BookingMessages
             $this->queue->handle(
                 $sellerType,
                 $booking->seller?->phone ?: $booking->seller?->owner?->phone,
-                $this->values($booking, $event, $sellerType, (string) $booking->seller?->store_name,
+                BookingValues::of($booking, $event, $sellerType,
                     MessageLinks::to('seller.booking.show', ['id' => $booking->id])),
                 "booking-event:{$event->id}:seller",
                 (string) $booking->reference,
@@ -98,38 +96,5 @@ final class BookingMessages
             ->where('booking_id', $booking->id)
             ->where('kind', Kind::Paid->value)
             ->exists();
-    }
-
-    /** @return array<string, string> */
-    private function values(Booking $booking, BookingEvent $event, MessageType $type, string $name, string $link): array
-    {
-        $at = match ($type) {
-            MessageType::BookingChangeProposed => $booking->proposed_starts_at ?? $booking->starts_at,
-            MessageType::SellerRescheduleRequest => $booking->reschedule_starts_at ?? $booking->starts_at,
-            default => $booking->starts_at,
-        };
-        $reason = match ($type) {
-            MessageType::SellerRescheduleRequest => (string) $booking->reschedule_reason,
-            default => (string) ($event->note ?? ''),
-        };
-
-        return [
-            'name' => $name !== '' ? $name : 'there',
-            'shop' => (string) $booking->seller?->store_name,
-            'booking_no' => (string) $booking->reference,
-            'service' => trim($booking->service_name.' — '.$booking->package_name, ' —'),
-            'date' => IstDate::date($at),
-            'time' => IstDate::time($at),
-            'amount' => $type === MessageType::BookingChangeProposed && $booking->proposedPrice() !== null
-                ? $booking->proposedPrice()->format()
-                : $booking->total_label,
-            'reason' => trim($reason) !== '' ? trim($reason) : 'not given',
-            'by' => match ($event->actor) {
-                BookingActor::Customer => 'the customer',
-                BookingActor::Admin => BusinessName::current(),
-                default => 'the system',
-            },
-            'link' => $link,
-        ];
     }
 }

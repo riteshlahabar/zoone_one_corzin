@@ -8,8 +8,6 @@ use App\Actions\WhatsApp\QueueWhatsAppMessageAction;
 use App\Enums\BookingActor;
 use App\Enums\TableBookingStatus;
 use App\Models\TableBooking;
-use App\Support\BusinessName;
-use App\Support\IstDate;
 use App\WhatsApp\Messages\MessageType;
 
 /**
@@ -51,8 +49,7 @@ final class TableBookingMessages
             $this->queue->handle(
                 $customerType,
                 $booking->contact_phone ?: $booking->customer?->phone,
-                $this->values($booking, (string) ($booking->contact_name ?: $booking->customer?->name),
-                    MessageLinks::to('customer.table.show', ['id' => $booking->id])),
+                TableBookingValues::of($booking, MessageLinks::to('customer.table.show', ['id' => $booking->id])),
                 "{$key}:customer",
                 (string) $booking->reference,
             );
@@ -62,8 +59,7 @@ final class TableBookingMessages
             $this->queue->handle(
                 $sellerType,
                 $booking->seller?->phone ?: $booking->seller?->owner?->phone,
-                $this->values($booking, (string) $booking->seller?->store_name,
-                    MessageLinks::to('seller.table-booking.show', ['id' => $booking->id])),
+                TableBookingValues::of($booking, MessageLinks::to('seller.table-booking.show', ['id' => $booking->id])),
                 "{$key}:seller",
                 (string) $booking->reference,
             );
@@ -100,28 +96,5 @@ final class TableBookingMessages
             },
             default => [null, null],
         };
-    }
-
-    /** @return array<string, string> */
-    private function values(TableBooking $booking, string $name, string $link): array
-    {
-        $reason = trim((string) $booking->status_reason);
-
-        return [
-            'name' => $name !== '' ? $name : 'there',
-            'shop' => (string) $booking->seller?->store_name,
-            'booking_no' => (string) $booking->reference,
-            'date' => IstDate::date($booking->starts_at),
-            'time' => IstDate::time($booking->starts_at).' – '.IstDate::time($booking->ends_at),
-            'guests' => $booking->guests.($booking->guests === 1 ? ' guest' : ' guests'),
-            'reason' => $reason !== '' ? $reason : 'not given',
-            'by' => match ($booking->cancelled_by) {
-                BookingActor::Customer => 'the customer',
-                BookingActor::Provider => 'the restaurant',
-                BookingActor::Admin => BusinessName::current(),
-                default => 'the system',
-            },
-            'link' => $link,
-        ];
     }
 }

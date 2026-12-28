@@ -30,9 +30,14 @@
 <style>
     .wa-page .wa-qr { width: 240px; max-width: 100%; height: auto; border: 1px solid #eee; border-radius: 8px; }
     .wa-page .wa-text { white-space: pre-wrap; word-break: break-word; }
+    .wa-page .wa-field { padding: 5px 9px; }
+    .wa-page .wa-preview { padding: 10px 12px; min-height: 42px; background: rgba(101, 193, 92, .12); border-radius: 8px; }
     .wa-page .table td, .wa-page .table th { vertical-align: middle; }
     /* Narrow screens scroll the table sideways instead of squeezing the text. */
     .wa-page .wa-table { min-width: 620px; }
+    /* The editor stays as wide as what is on screen and does not scroll away with the table. */
+    .wa-page .wa-scroll { container-type: inline-size; }
+    .wa-page .wa-editor { position: sticky; left: 13px; max-width: calc(100cqw - 26px); padding: 4px 0; }
     @media (max-width: 575.98px) {
         .wa-page .card-body { padding: 16px; }
         .wa-page .wa-actions .btn { width: 100%; }

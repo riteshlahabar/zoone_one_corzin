@@ -17,7 +17,7 @@ use App\Models\TableBooking;
 use App\Models\WhatsAppMessage;
 use App\Repositories\Contracts\WhatsAppMessageRepositoryContract;
 use App\Repositories\Contracts\WhatsAppMessageSettingRepositoryContract;
-use App\WhatsApp\Messages\MessageText;
+use App\Support\BusinessName;
 use App\WhatsApp\Messages\MessageType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -104,7 +104,7 @@ final class WhatsAppTableBookingMessagesSmokeTest extends TestCase
         ], $this->queuedTypes());
 
         $first = WhatsAppMessage::query()->where('message_type', 'seller_table_booking_time_changed')->orderBy('id')->first();
-        $this->assertStringContainsString('moved table booking '.$booking->reference.' to 23/12/2026, 08:30 PM – 09:30 PM for 2 guests', $first->body);
+        $this->assertStringContainsString('Table booking '.$booking->reference.': Asha moved it to 23/12/2026, 08:30 PM – 09:30 PM for 2 guests', $first->body);
         $this->assertStringContainsString('again soon', $this->message('table_booking_time_changed', last: true)->body);
     }
 
@@ -138,16 +138,26 @@ final class WhatsAppTableBookingMessagesSmokeTest extends TestCase
         $this->assertSame("Table {$booking->reference} for 3 guests, thanks Asha!", WhatsAppMessage::query()->sole()->body);
     }
 
-    public function test_every_table_text_uses_only_its_own_placeholders(): void
+    /** Texts an admin saved before the fields got clear names. */
+    public function test_a_text_saved_with_the_old_names_sends_the_same(): void
     {
-        foreach (MessageType::cases() as $type) {
-            if (str_contains($type->value, 'table_booking')) {
-                $this->assertContains('guests', $type->placeholders(), $type->value);
-                $this->assertNotContains('service', $type->placeholders(), $type->value);
-            }
+        $settings = app(WhatsAppMessageSettingRepositoryContract::class);
+        $settings->save(MessageType::TableBookingReceived, true, 'Hi {name}, {shop}: {booking_no}, {guests}, {date} {time}.');
+        $settings->save(MessageType::SellerNewTableBooking, true, 'Dear {name}, {guests} at {shop}.');
+        $settings->save(MessageType::TableBookingCancelled, true, 'Hi {name}, {shop} lost {booking_no}: {by}, {reason}.');
+        $settings->save(MessageType::SellerTableBookingCancelled, true, 'Dear {name}, {booking_no} at {shop}: {by}, {reason}.');
 
-            $this->assertSame([], MessageText::unknownPlaceholders($type->defaultText(), $type->placeholders()), $type->value);
-        }
+        $booking = $this->book('2026-12-23 19:00', 4);
+        app(CancelTableBookingAsStaffAction::class)->handle($booking, BookingActor::Admin, 'Asked to close');
+        $number = $booking->reference;
+        $marketplace = BusinessName::current();
+
+        $this->assertSame([
+            "Hi Asha, Smoke Kitchen: {$number}, 4 guests, 23/12/2026 07:00 PM – 08:00 PM.",
+            'Dear Smoke Kitchen, 4 guests at Smoke Kitchen.',
+            "Hi Asha, Smoke Kitchen lost {$number}: {$marketplace}, Asked to close.",
+            "Dear Smoke Kitchen, {$number} at Smoke Kitchen: {$marketplace}, Asked to close.",
+        ], WhatsAppMessage::query()->orderBy('id')->pluck('body')->all());
     }
 
     public function test_a_rolled_back_booking_leaves_no_message(): void
