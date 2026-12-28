@@ -42,8 +42,11 @@ interface OfferRepositoryContract
      */
     public function liveOffersQuery(array $filters, string $sort, ?array $sellerIds, DateTimeInterface $now): Builder;
 
-    /** One live offer the customer may see, or null (the caller 404s). */
-    public function findLiveOffer(int $id, ?array $sellerIds, DateTimeInterface $now): ?Coupon;
+    /**
+     * One live offer of a trading store, or null (the caller 404s). Not narrowed
+     * by pincode: the store's own page shows the same offers to everyone.
+     */
+    public function findLiveOffer(int $id, DateTimeInterface $now): ?Coupon;
 
     /**
      * Every live offer of one store, best first. "Best" is the "Highest

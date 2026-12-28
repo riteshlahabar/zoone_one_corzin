@@ -50,9 +50,9 @@ final class OfferRepository implements OfferRepositoryContract
         };
     }
 
-    public function findLiveOffer(int $id, ?array $sellerIds, DateTimeInterface $now): ?Coupon
+    public function findLiveOffer(int $id, DateTimeInterface $now): ?Coupon
     {
-        return $this->visible($sellerIds, $now)
+        return $this->visible(null, $now)
             ->with('seller.category')
             ->whereKey($id)
             ->first();

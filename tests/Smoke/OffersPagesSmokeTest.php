@@ -147,9 +147,10 @@ final class OffersPagesSmokeTest extends TestCase
         $this->get(route('customer.offer', 999999))->assertNotFound();
         $this->get(route('customer.offer', $live->id))->assertOk();
 
-        // Out of the store's coverage: the same id is a 404.
-        $this->withSession([CustomerLocation::SESSION_KEY => '110001'])
-            ->get(route('customer.offer', $live->id))->assertNotFound();
+        // Out of the store's coverage it is not listed, but it opens: the store's own page links to it.
+        $this->withSession([CustomerLocation::SESSION_KEY => '110001']);
+        $this->get(route('customer.offers'))->assertOk()->assertSeeText('No matching offers found');
+        $this->get(route('customer.offer', $live->id))->assertOk();
 
         $this->store->forceFill(['status' => 'suspended'])->save();
         $this->get(route('customer.offer', $live->id))->assertNotFound();

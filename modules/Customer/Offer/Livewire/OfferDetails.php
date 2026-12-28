@@ -18,9 +18,10 @@ use Modules\Customer\Shell\PendingCoupon;
 
 /**
  * `/offers/{id}` — one offer. `{id}` is a coupon id and is public, so it is
- * resolved through OfferRepository::findLiveOffer() with the stores covering
- * the customer's pincode: an expired, blocked, used-up or out-of-area coupon,
- * or one whose store does not trade, is a 404 — re-checked on every render.
+ * resolved through OfferRepository::findLiveOffer(): an expired, blocked or
+ * used-up coupon, or one whose store does not trade, is a 404 — re-checked on
+ * every render. The customer's pincode does not matter here: the store's own
+ * page shows the same offers whatever it is, and its cards link to this page.
  *
  * The design's "claim code" form collected a name and mobile number; this
  * flow collects nothing. Shop now opens the store with `?coupon=CODE` (the
@@ -79,10 +80,6 @@ final class OfferDetails extends Component
 
     private function offer(): Coupon
     {
-        return app(OfferRepositoryContract::class)->findLiveOffer(
-            $this->offerId,
-            app(OfferAudience::class)->sellerIds(),
-            IstDate::now(),
-        ) ?? abort(404);
+        return app(OfferRepositoryContract::class)->findLiveOffer($this->offerId, IstDate::now()) ?? abort(404);
     }
 }

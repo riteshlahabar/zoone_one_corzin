@@ -98,8 +98,8 @@ Route::livewire('services/{id}', 'customer.service.service-detail')->whereNumber
 
 /*
  * Offers & Deals. `{id}` is a coupon id, resolved through
- * OfferRepository::findLiveOffer() with the stores covering the header's
- * pincode — an expired, blocked, used-up or out-of-area coupon is a 404.
+ * OfferRepository::findLiveOffer() — an expired, blocked or used-up coupon, or
+ * one whose store does not trade, is a 404.
  */
 Route::livewire('offers', 'customer.offer.offer-list')->name('offers');
 Route::livewire('offers/{id}', 'customer.offer.offer-details')->whereNumber('id')->name('offer');
