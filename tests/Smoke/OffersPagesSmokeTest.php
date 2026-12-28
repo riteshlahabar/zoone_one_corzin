@@ -20,8 +20,8 @@ use Tests\TestCase;
 
 /**
  * `/offers` and `/offers/{id}`: the header link, only live coupons of trading
- * stores covering the customer's pincode, filters and sort, the details 404
- * rules, the Shop now link carrying the code, and escaped coupon text.
+ * stores covering the customer's pincode, cards that open their own offer,
+ * filters and sort, the details 404 rules, the Shop now link carrying the code, and escaped coupon text.
  *
  *   php artisan test --testsuite=Smoke --filter=OffersPagesSmokeTest
  */
@@ -75,6 +75,35 @@ final class OffersPagesSmokeTest extends TestCase
             ->get(route('customer.offers'))->assertOk()
             ->assertSeeText('Rival deal')
             ->assertDontSeeText('Live deal');
+    }
+
+    public function test_the_whole_card_opens_its_own_offer(): void
+    {
+        $urls = [];
+
+        foreach (['First "best" deal', 'Second deal'] as $i => $title) {
+            $urls[$title] = route('customer.offer', $this->makeCoupon(['code' => "CARD{$i}", 'title' => $title])->id);
+        }
+
+        $html = (string) $this->withSession([CustomerLocation::SESSION_KEY => '411001'])
+            ->get(route('customer.offers'))->assertOk()
+            ->assertSee('#offersDeals .deal-link:after{content:"";position:absolute;inset:0', false)
+            ->getContent();
+
+        $this->assertSame(2, preg_match_all('~<article class="deal">.*?</article>~s', $html, $cards));
+
+        foreach ($cards[0] as $card) {
+            $title = str_contains($card, 'Second deal') ? 'Second deal' : 'First "best" deal';
+            $link = 'href="'.$urls[$title].'" wire:navigate';
+
+            // The title's link covers the card; View offer is a second way in, but not a second tab stop.
+            $this->assertStringContainsString('<h3><a class="deal-link" '.$link.'>'.e($title).'</a></h3>', $card);
+            $this->assertMatchesRegularExpression('~<a class="claim" '.preg_quote($link, '~')
+                .'\s+tabindex="-1" aria-label="View offer: '.preg_quote(e($title), '~').'">~', $card);
+            $this->assertSame(2, substr_count($card, '<a '));
+            $this->assertStringNotContainsString('onclick', $card);
+            $this->get($urls[$title])->assertOk()->assertSeeText($title);
+        }
     }
 
     public function test_a_store_that_stops_trading_loses_its_offers(): void

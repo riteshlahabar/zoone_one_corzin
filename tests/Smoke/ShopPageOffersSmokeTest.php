@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Smoke;
 
 use App\Repositories\Contracts\OfferRepositoryContract;
+use App\Support\CustomerLocation;
 use App\Support\IstDate;
+use Database\Seeders\PincodeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -17,7 +19,7 @@ use Tests\TestCase;
 
 /**
  * Offers on `/stores/{id}` and the best-offer badge on store cards: live
- * coupons only, Apply remembers the code for this store, another store's or
+ * coupons only, each card opens its own offer, Apply remembers the code for this store, another store's or
  * an ended offer is refused, and "best" is the Offers page's Highest discount.
  *
  *   php artisan test --testsuite=Smoke --filter=ShopPageOffersSmokeTest
@@ -60,6 +62,42 @@ final class ShopPageOffersSmokeTest extends TestCase
             ->assertSeeText('Valid until '.IstDate::date(IstDate::now()->addDays(7)))
             ->assertSeeText('Applies to products and services')
             ->assertDontSeeText('Expired deal');
+    }
+
+    public function test_every_card_opens_its_own_offer_whatever_the_pincode(): void
+    {
+        $this->seed(PincodeSeeder::class);
+
+        foreach (['products', 'services', 'both'] as $use) {
+            $this->makeCoupon(['code' => 'FOR'.strtoupper($use), 'title' => "Deal for {$use}", 'applies_to' => $use]);
+        }
+
+        // Everywhere, the store's own pincode, and one it does not sell to: the page shows its offers in all three.
+        foreach (['', '411001', '110001'] as $pincode) {
+            $this->withSession([CustomerLocation::SESSION_KEY => $pincode]);
+            $html = (string) $this->get(route('customer.store', $this->store->id))->assertOk()
+                ->assertSee('#storeProfile .offerlink:after{content:"";position:absolute;inset:0', false)
+                ->getContent();
+
+            $this->assertSame(3, preg_match_all('~<article class="shopoffer.*?</article>~s', $html, $cards));
+
+            foreach ($cards[0] as $card) {
+                $this->assertSame(1, preg_match('~<h4><a class="offerlink" href="([^"]+)" wire:navigate>([^<]+)</a></h4>~', $card, $link), $card);
+                $this->assertSame(1, substr_count($card, '<a '));
+                $this->assertStringNotContainsString('View offer', $card);
+                $this->get($link[1])->assertOk()->assertSeeText($link[2]);
+            }
+        }
+    }
+
+    public function test_a_chosen_card_still_opens_its_offer(): void
+    {
+        $offer = $this->makeCoupon(['code' => 'SAVE50', 'title' => 'Half price']);
+
+        Livewire::test(StoreOffers::class, ['storeId' => $this->store->id])
+            ->call('apply', $offer->id)
+            ->assertSeeText('Chosen')
+            ->assertSeeHtml('<a class="offerlink" href="'.route('customer.offer', $offer->id).'" wire:navigate>Half price</a>');
     }
 
     public function test_a_guest_applies_an_offer(): void
