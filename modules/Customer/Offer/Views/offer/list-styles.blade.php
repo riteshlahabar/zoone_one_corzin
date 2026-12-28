@@ -42,13 +42,16 @@
         #offersDeals .deal-body{padding:17px}
         #offersDeals .deal-type{font-size:10px;color:var(--purple);font-weight:900;letter-spacing:1px;text-transform:uppercase;min-height:12px}
         #offersDeals .deal h3{font-family:var(--font-display);font-size:17px;color:var(--navy);margin:8px 0 5px;letter-spacing:-.3px}
+        #offersDeals .deal-link:after{content:"";position:absolute;inset:0;border-radius:21px}
+        #offersDeals .deal-link:focus-visible{outline:0}
+        #offersDeals .deal-link:focus-visible:after{outline:3px solid var(--purple);outline-offset:-3px}
         #offersDeals .deal-desc{font-size:12px;color:var(--muted);line-height:1.55;min-height:37px}
         #offersDeals .merchant{display:flex;align-items:center;gap:8px;margin:14px 0;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
         #offersDeals .merchant img,#offersDeals .merchant .initial{width:27px;height:27px;border-radius:50%;object-fit:cover;background:var(--purple-soft);color:var(--purple);display:grid;place-items:center;font-weight:900;font-size:12px}
         #offersDeals .deal-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px}
         #offersDeals .terms-line{display:grid;gap:3px;font-size:11px;color:var(--muted)}
         #offersDeals .terms-line b{color:var(--navy)}
-        #offersDeals .claim{border-radius:10px;background:var(--purple);color:var(--white);font-size:11px;font-weight:850;padding:11px 14px;white-space:nowrap}
+        #offersDeals .claim{position:relative;z-index:1;border-radius:10px;background:var(--purple);color:var(--white);font-size:11px;font-weight:850;padding:11px 14px;white-space:nowrap}
         #offersDeals .claim:hover{background:var(--purple2)}
         #offersDeals .expiry{font-size:10px;color:var(--muted);margin-top:12px}
         #offersDeals .expiry b{color:#D66C00}

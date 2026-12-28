@@ -1,6 +1,7 @@
 {{--
     "Offers at this shop" on /stores/{id}. With no live offer only the empty
     root element Livewire needs is left. Styles: customer::store.offers-css.
+    The title's link covers the whole card; the code and Apply lie above it.
 
     Expects: $store, $offers, $total, $chosen, $cartCoupon, $blockedBy
 --}}
@@ -25,7 +26,7 @@
                         <img src="{{ $P::cardImage($offer, $store) }}" alt="" loading="lazy">
                         <div class="offertext">
                             <span class="offerbadge">{{ $P::badge($offer) }}</span>
-                            <h4>{{ $offer->title }}</h4>
+                            <h4><a class="offerlink" href="{{ route('customer.offer', $offer->id) }}" wire:navigate>{{ $offer->title }}</a></h4>
                             <p>{{ $P::summary($offer) }} {{ $P::appliesTo($offer) }}.</p>
                             <p>Valid until <b>{{ $P::validUntil($offer) }}</b></p>
                         </div>

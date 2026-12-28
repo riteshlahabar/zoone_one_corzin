@@ -3,6 +3,9 @@
     old-price pair is replaced by the coupon's minimum order and its maximum
     saving: a coupon has no product price.
 
+    The title's link covers the whole card. View offer lies above it and is
+    out of the tab order, so the keyboard stops once per card.
+
     Expects: $offer (Coupon with seller.category), $distance (?string)
 --}}
 @php($P = \Modules\Customer\Offer\Support\OfferPresenter::class)
@@ -13,7 +16,7 @@
     </div>
     <div class="deal-body">
         <div class="deal-type">{{ $offer->seller->category?->name }}</div>
-        <h3>{{ $offer->title }}</h3>
+        <h3><a class="deal-link" href="{{ route('customer.offer', $offer->id) }}" wire:navigate>{{ $offer->title }}</a></h3>
         <div class="deal-desc">{{ $P::summary($offer) }} {{ $P::appliesTo($offer) }}.</div>
         <div class="merchant">
             @if ($offer->seller->logoUrl())
@@ -30,7 +33,8 @@
                     <span>Save up to <b>{{ $P::maxSaving($offer) }}</b></span>
                 @endif
             </div>
-            <a class="claim" href="{{ route('customer.offer', $offer->id) }}" wire:navigate>View offer &#8599;</a>
+            <a class="claim" href="{{ route('customer.offer', $offer->id) }}" wire:navigate
+                tabindex="-1" aria-label="View offer: {{ $offer->title }}">View offer &#8599;</a>
         </div>
         <div class="expiry">Valid until <b>{{ $P::validUntil($offer) }}</b></div>
     </div>
