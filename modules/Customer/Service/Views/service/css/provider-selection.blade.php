@@ -28,7 +28,7 @@
 #providerSelection .filter-label{font-size:10px;color:#8b90a0;font-weight:850;margin-right:3px}
 #providerSelection .chip{border:1px solid #e4e3eb;border-radius:30px;background:#fff;padding:8px 12px;font-size:10px;color:#646a7c;cursor:pointer}
 #providerSelection .chip.active{background:#f2effa;border-color:#cfc4e8;color:var(--purple);font-weight:850}
-#providerSelection .provider{background:#fff;border:1px solid var(--line);border-radius:17px;padding:17px;margin-bottom:13px;display:grid;grid-template-columns:116px minmax(0,1fr) 125px;gap:16px;align-items:center;box-shadow:0 6px 22px #171b4106;transition:.2s}
+#providerSelection .provider{background:#fff;border:1px solid var(--line);border-radius:17px;padding:17px;margin-bottom:13px;display:grid;grid-template-columns:116px minmax(0,1fr) 182px;gap:16px;align-items:center;box-shadow:0 6px 22px #171b4106;transition:.2s}
 #providerSelection .provider:hover{border-color:#d5cce9;box-shadow:0 12px 25px #171b4110;transform:translateY(-1px)}
 #providerSelection .photo{width:116px;height:125px;position:relative}
 #providerSelection .photo img{width:100%;height:100%;object-fit:cover;border-radius:12px}
@@ -40,17 +40,13 @@
 #providerSelection .stats{display:flex;gap:12px;flex-wrap:wrap;font-size:9px;color:#73788a}
 #providerSelection .stats b{color:#34394e}
 #providerSelection .stars{color:#c18a18}
-#providerSelection .svcrows{grid-column:1/-1;margin:0}
-#providerSelection .svcrow:last-child{padding-bottom:0}
 #providerSelection .provider-directions{display:inline-block;margin-top:6px;padding:7px 0;font-size:11px;font-weight:800;color:var(--purple)}
 #providerSelection .provider-directions:hover{text-decoration:underline}
 #providerSelection .pricebox{text-align:right;border-left:1px solid #eeeeF3;padding-left:12px}
-#providerSelection .pricebox small{font-size:9px;color:#8c91a1}
-#providerSelection .pricebox strong{display:block;font-size:18px;color:var(--navy);margin:4px 0}
-#providerSelection .pricebox em{font-style:normal;font-size:8px;color:var(--muted)}
-#providerSelection .selectbtn{display:block;width:100%;margin-top:11px;border:0;border-radius:9px;background:var(--purple);color:#fff;padding:10px 8px;font-size:10px;font-weight:900;cursor:pointer}
-#providerSelection .selectbtn:hover{background:#5333a5}
-#providerSelection .selectbtn.selected{background:#eaf7f0;color:var(--green);border:1px solid #ccebd9}
+#providerSelection .cardicons{display:flex;justify-content:flex-end;margin:-10px -10px 0 0}
+#providerSelection .card-icon{position:static;background:none;box-shadow:none}
+#providerSelection .pricebox .ptag{justify-content:flex-end;font-size:18px}
+#providerSelection .pricebox em{display:block;font-style:normal;font-size:8px;color:var(--muted);margin:4px 0 11px}
 #providerSelection .side .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:19px;margin-bottom:15px;box-shadow:0 7px 24px #171b4106}
 #providerSelection .side h3{font-size:14px;color:var(--navy);margin:0 0 5px}
 #providerSelection .side .sub{font-size:10px;color:var(--muted);margin:0 0 15px}
@@ -92,11 +88,11 @@
     #providerSelection .pname h3{font-size:13px}
     #providerSelection .role{font-size:9px}
     #providerSelection .stats{gap:7px;font-size:8px}
-    #providerSelection .pricebox{grid-column:1/-1;border-left:0;border-top:1px solid #eee;padding:10px 0 0;display:flex;align-items:center;gap:8px;text-align:left}
-    #providerSelection .pricebox strong{font-size:15px;margin:0}
-    #providerSelection .pricebox small{margin-left:auto}
+    #providerSelection .pricebox{grid-column:1/-1;border-left:0;border-top:1px solid #eee;padding:10px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;text-align:left}
+    #providerSelection .cardicons{order:1;margin:0 -10px 0 0}
+    #providerSelection .pricebox .ptag{flex:1 1 0;justify-content:flex-start;font-size:15px}
     #providerSelection .pricebox em{display:none}
-    #providerSelection .selectbtn{width:auto;margin:0 0 0 auto;padding:9px 14px}
+    #providerSelection .pricebox>:last-child{order:2}
     #providerSelection .side{display:block}
     #providerSelection .side .card{margin-bottom:12px}
 }

@@ -13,8 +13,8 @@ use App\Support\SellerRating;
 use Illuminate\Support\Collection;
 
 /**
- * The per-provider labels a provider card shows — rating and distance — read
- * once for a whole page of providers rather than once per card.
+ * The per-provider labels a service's card shows — rating and distance — read
+ * once for a whole page of cards rather than once per card.
  */
 final class ProviderFacts
 {

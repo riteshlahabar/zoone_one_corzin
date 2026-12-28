@@ -58,11 +58,8 @@
 #serviceDirectory .provider-meta{display:flex;gap:10px;flex-wrap:wrap;color:#737b94;font-size:11px;margin:8px 0}
 #serviceDirectory .rating{color:#e58a00;font-weight:800}
 /* At the bottom, so the last line of one row of cards is level. */
-#serviceDirectory .provider-foot{border-top:1px solid #f0eff5;margin-top:auto;padding-top:12px;display:flex;justify-content:space-between;align-items:center}
-#serviceDirectory .provider-foot .price{font-size:12px;color:#747b91}
-#serviceDirectory .provider-foot .price b{font-size:17px;color:var(--navy)}
-#serviceDirectory .book{border:0;background:#f1eaff;color:var(--purple);border-radius:9px;padding:9px 12px;font-size:11px;font-weight:850;cursor:pointer}
-#serviceDirectory .book:hover{background:var(--purple);color:white}
+#serviceDirectory .provider-foot{border-top:1px solid #f0eff5;margin-top:auto;padding-top:12px;display:grid;gap:10px}
+#serviceDirectory .provider-foot .ptag{font-size:17px}
 #serviceDirectory .provider-directions{align-self:flex-start;margin-top:8px;padding:8px 0;font-size:12px;font-weight:800;color:var(--purple)}
 #serviceDirectory .provider-directions:hover{text-decoration:underline}
 #serviceDirectory .trust{margin:10px 0 48px;border-radius:20px;padding:24px 28px;background:#f7f5fc;display:flex;align-items:center;justify-content:space-between;gap:20px}
@@ -99,16 +96,14 @@
     #serviceDirectory .provider-body{padding:11px}
     #serviceDirectory .provider h3{font-size:13px}
     #serviceDirectory .provider-meta{font-size:10px;gap:6px}
-    #serviceDirectory .provider-foot .price b{font-size:14px}
-    #serviceDirectory .book{padding:8px}
+    #serviceDirectory .provider-foot .ptag{font-size:14px}
     #serviceDirectory .trust{align-items:flex-start;flex-direction:column;padding:22px}
     #serviceDirectory .results-top{align-items:flex-start;flex-direction:column}
 }
-{{-- One card a line on a phone: with its services' buttons, half a phone makes it very tall. --}}
+{{-- One card a line on a phone: with its buttons, half a phone makes it very tall. --}}
 @media(max-width:560px){#serviceDirectory .providers{grid-template-columns:1fr}}
 @media(max-width:420px){
     #serviceDirectory .category-row{grid-template-columns:repeat(3,1fr)}
     #serviceDirectory .provider-img{height:110px}
-    #serviceDirectory .provider-foot{align-items:flex-start;gap:5px;flex-direction:column}
     #serviceDirectory .hero h1{font-size:32px}
 }

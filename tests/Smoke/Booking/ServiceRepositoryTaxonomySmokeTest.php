@@ -57,7 +57,7 @@ final class ServiceRepositoryTaxonomySmokeTest extends TestCase
 
         $this->assertNull($this->services->findPublicService($this->service->id));
         $this->assertSame([], $this->services->servicesForSellers([$this->store->id]));
-        $this->assertSame(0, $this->services->providerDirectoryQuery()->count());
+        $this->assertSame(0, $this->services->serviceDirectoryQuery()->count());
     }
 
     public function test_product_kind_children_are_not_bookable_packages(): void

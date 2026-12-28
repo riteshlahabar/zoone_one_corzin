@@ -51,7 +51,6 @@ class Seller extends Model
         'gmv_paise' => 'gmv_rupees',
         'commission_paise' => 'commission_rupees',
         'payout_paise' => 'payout_rupees',
-        'from_price_paise' => 'from_price_rupees',
         'min_order_paise' => 'min_order',
         'delivery_fee_paise' => 'delivery_fee',
     ];

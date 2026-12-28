@@ -6,7 +6,7 @@ namespace App\Repositories;
 
 use App\Enums\BusinessType;
 use App\Enums\ItemKind;
-use App\Enums\ItemStatus;
+use App\Enums\ServicePriceType;
 use App\Models\BookingQuestion;
 use App\Models\Category;
 use App\Models\Item;
@@ -45,62 +45,62 @@ final class ServiceRepository implements ServiceRepositoryContract
             ->first();
     }
 
-    public function providerDirectoryQuery(array $filters = [], string $sort = 'recommended'): Builder
+    public function serviceDirectoryQuery(array $filters = [], string $sort = 'recommended'): Builder
     {
-        $categoryIds = $filters['category_ids'] ?? [];
+        $shopRating = fn (string $average): Builder => Review::query()->published()
+            ->selectRaw($average)
+            ->whereColumn('reviews.seller_id', 'items.seller_id');
 
-        $query = Seller::query()
-            ->select('sellers.*')
-            ->trading()
-            ->whereHas('items', fn (Builder $item) => $this->bookableService($item, $categoryIds))
-            ->addSelect([
-                'from_price_rupees' => $this->fromPriceSubquery($categoryIds),
-                'rating_average' => Review::query()->published()
-                    ->selectRaw('avg(rating)')
-                    ->whereColumn('reviews.seller_id', 'sellers.id'),
+        $query = Item::query()
+            ->where(fn (Builder $item) => $this->bookableService($item, $filters['category_ids'] ?? []))
+            ->with([
+                'category:id,name',
+                'seller:'.implode(',', SellerRepository::PUBLIC_COLUMNS),
+                ...array_map(fn (string $hours): string => 'seller.'.$hours, SellerRepository::HOURS),
             ]);
 
         $search = trim((string) ($filters['search'] ?? ''));
 
         if ($search !== '') {
-            $this->whereEveryWord($query, $search, ['sellers.store_name'], fn (Builder $any, Closure $match) => $any
-                ->orWhereHas('items', function (Builder $item) use ($categoryIds, $match): void {
-                    $this->bookableService($item, $categoryIds);
-                    $item->where(fn (Builder $name) => $match($name, 'items.name'));
-                }));
+            $this->whereEveryWord($query, $search, ['items.name'], fn (Builder $any, Closure $match) => $any
+                ->orWhereHas('seller', fn (Builder $seller) => $seller->where(fn (Builder $name) => $match($name, 'sellers.store_name'))));
         }
 
         if (isset($filters['store_ids'])) {
-            $query->whereIn('sellers.id', $filters['store_ids']);
+            $query->whereIn('items.seller_id', $filters['store_ids']);
         }
 
         if (($filters['min_rating'] ?? 0) > 0) {
-            $query->where(
-                Review::query()->published()->selectRaw('avg(rating)')->whereColumn('reviews.seller_id', 'sellers.id'),
-                '>=',
-                (float) $filters['min_rating'],
-            );
+            // In whole tenths of a star, as TopRatedStoreRepository compares them.
+            $query->where($shopRating('avg(rating) * 10'), '>=', (int) round($filters['min_rating'] * 10));
         }
 
         foreach (['min_price_paise' => '>=', 'max_price_paise' => '<='] as $key => $operator) {
             if (($filters[$key] ?? 0) > 0) {
-                $query->where($this->fromPriceSubquery($categoryIds), $operator, Money::fromPaise((int) $filters[$key])->toDecimal());
+                // The card of a service on quotation shows no price to compare.
+                $query->where('items.price_type', '!=', ServicePriceType::Quotation->value)
+                    ->where('items.selling_price', $operator, Money::fromPaise((int) $filters[$key])->toDecimal());
             }
         }
 
         if (($filters['today'] ?? false) === true) {
-            $query->where('sellers.is_open', true)
+            $query->whereHas('seller', fn (Builder $seller) => $seller->where('sellers.is_open', true)
                 ->whereExists(app(ProviderSlotRepositoryContract::class)
                     ->openOnQuery(IstDate::today()->format('Y-m-d'), IstDate::today()->isoWeekday())
-                    ->whereColumn('provider_slots.seller_id', 'sellers.id'));
+                    ->whereColumn('provider_slots.seller_id', 'sellers.id')));
         }
 
-        return match ($sort) {
-            'rating' => $query->orderByDesc('rating_average')->orderBy('sellers.id'),
-            'price_asc' => $query->orderBy('from_price_rupees')->orderBy('sellers.id'),
-            'price_desc' => $query->orderByDesc('from_price_rupees')->orderBy('sellers.id'),
-            default => $query->orderByDesc('rating_average')->orderBy('sellers.store_name')->orderBy('sellers.id'),
+        $query = match ($sort) {
+            'rating' => $query->orderByDesc($shopRating('avg(rating)')),
+            'price_asc' => $query->orderBy('items.selling_price'),
+            'price_desc' => $query->orderByDesc('items.selling_price'),
+            default => $query->orderByDesc($shopRating('avg(rating)'))
+                ->orderBy(Seller::query()->select('store_name')->whereColumn('sellers.id', 'items.seller_id'))
+                ->orderBy('items.name'),
         };
+
+        // Equal rows keep their order, so no service is on two pages or on none.
+        return $query->orderBy('items.id');
     }
 
     public function publicServicesQuery(): Builder
@@ -157,7 +157,7 @@ final class ServiceRepository implements ServiceRepositoryContract
             ->with(['packages' => fn (HasMany $packages) => $this->bookablePackage($packages)]);
     }
 
-    public function servicesForSellers(array $sellerIds, array $categoryIds = []): array
+    public function servicesForSellers(array $sellerIds): array
     {
         if ($sellerIds === []) {
             return [];
@@ -165,7 +165,7 @@ final class ServiceRepository implements ServiceRepositoryContract
 
         return Item::query()
             ->whereIn('seller_id', $sellerIds)
-            ->where(fn (Builder $item) => $this->bookableService($item, $categoryIds))
+            ->where(fn (Builder $item) => $this->bookableService($item))
             ->orderBy('name')
             ->get(['id', 'seller_id', 'kind', 'name', 'image_path', 'price_type', 'selling_price', 'original_price'])
             ->groupBy('seller_id')
@@ -268,31 +268,5 @@ final class ServiceRepository implements ServiceRepositoryContract
             ->where('is_in_stock', true)
             ->where('is_stock_blocked', false)
             ->whereNotNull('duration_max_minutes');
-    }
-
-    /** @param list<int> $categoryIds */
-    private function fromPriceSubquery(array $categoryIds): Builder
-    {
-        $query = Item::query()
-            ->from('items as pkg')
-            ->join('items as svc', 'svc.id', '=', 'pkg.parent_item_id')
-            ->selectRaw('min(pkg.selling_price)')
-            // Quotation packages carry no price, so they never set "from".
-            ->where('pkg.selling_price', '>', 0)
-            ->whereColumn('svc.seller_id', 'sellers.id')
-            ->where('svc.status', ItemStatus::Published->value)
-            ->where('svc.kind', ItemKind::Service->value)
-            ->where('pkg.kind', ItemKind::Service->value)
-            ->where('svc.is_in_stock', true)
-            ->where('svc.is_stock_blocked', false)
-            ->where('pkg.is_in_stock', true)
-            ->where('pkg.is_stock_blocked', false)
-            ->whereNotNull('pkg.duration_max_minutes');
-
-        if ($categoryIds !== []) {
-            $query->whereIn('svc.category_id', $this->withSubcategories($categoryIds));
-        }
-
-        return $query;
     }
 }
