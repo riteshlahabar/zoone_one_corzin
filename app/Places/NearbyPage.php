@@ -9,7 +9,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 /**
- * One page of a nearby list, and how far it had to look.
+ * One page of a nearby list, and what it is limited to.
  *
  * @template TRow of NearbyEntry|NearbyPlace
  */
@@ -22,14 +22,12 @@ final readonly class NearbyPage
      * @param  LengthAwarePaginator<int, TRow>  $rows
      * @param  Collection<int, TRow>  $onMap  rows for the map, of this page and others
      * @param  bool  $capped  more were found than CAP
-     * @param  ?float  $nearestKm  null when none has a distance
      */
     public function __construct(
         public LengthAwarePaginator $rows,
         public Collection $onMap,
         public NearbyReach $reach,
         public bool $capped = false,
-        public ?float $nearestKm = null,
     ) {}
 
     /** @param  Collection<int, TRow>  $found  in list order, at most one more than CAP from each source */
@@ -40,7 +38,7 @@ final readonly class NearbyPage
 
         return new self(
             new LengthAwarePaginator($found->forPage($page, $perPage)->values(), $total, $perPage, $page),
-            $found, $reach, $capped, $found->min('distanceKm'),
+            $found, $reach, $capped,
         );
     }
 

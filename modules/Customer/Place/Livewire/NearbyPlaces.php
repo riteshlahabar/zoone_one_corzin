@@ -18,6 +18,7 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Modules\Customer\Place\Support\NearbyNote;
 use Modules\Customer\Place\Support\PlacePins;
 use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
 
@@ -197,7 +198,7 @@ final class NearbyPlaces extends Component
         return [
             'found' => $found,
             'pins' => $found->rows->getCollection()->flatMap(fn ($place): array => PlacePins::forStore($place))->all(),
-            'filtered' => $this->openNow || $this->businessType !== '' || trim($this->search) !== '',
+            'unmet' => NearbyNote::unmet(trim($this->search) !== '', $this->openNow, $this->businessType !== ''),
             'verticals' => app(CatalogRepositoryContract::class)->activeBusinessTypes(),
             'sortOptions' => NearbyPlaceRepositoryContract::SORTS,
         ];

@@ -1,6 +1,6 @@
 {{--
-    The nearby explorer. The map shows our own places and stores around the
-    customer, else the nearest, or all without a location (Storefront::nearbyMap).
+    The nearby explorer. The map shows only our own places and stores around the
+    customer, or all without a location (Storefront::nearbyMap).
     Each row is a category with a place or store; its Explore opens
     /places?type=<slug>. Without any, the rows open All and the stores.
 --}}
@@ -14,6 +14,7 @@
         .map-reference-label span{font-size:9px;letter-spacing:1px;color:var(--orange-ink);font-weight:800}
         .map-reference-label b{font-size:14px}
         .map-reference-note{position:absolute;z-index:2;bottom:0;left:0;right:0;padding:11px 14px;background:rgba(255,255,255,.94);font-size:11px;color:var(--muted)}
+        .map-reference-note a{color:var(--purple);font-weight:800}
         .placelist{display:grid;gap:10px}
         .place{background:var(--white);border:1px solid var(--line);border-radius:17px;padding:16px;display:flex;align-items:center;gap:14px}
         .placeicon{width:49px;height:49px;border-radius:13px;background:var(--purple-soft);color:var(--purple);display:grid;place-items:center;font-size:23px;flex:none;overflow:hidden}
@@ -72,10 +73,16 @@
                 <div class="map-reference-note">
                     @if ($locationLabel === null)
                         Explore any row now, or set your location in the header to see the nearest first.
+                    @elseif ($nearbyMap['note'] !== null)
+                        {{ $nearbyMap['note']->title }}
+                        {{-- The distance is chosen on /places; a pincode without a map location has no centre and no distance. --}}
+                        @if ($nearbyMap['centre'] !== null)
+                            <a href="{{ route('customer.places') }}" wire:navigate>{{ $nearbyMap['note']->hint }}</a>
+                        @else
+                            {{ $nearbyMap['note']->hint }}
+                        @endif
                     @elseif ($nearbyMap['pins'] === [])
                         No places on the map yet.
-                    @elseif ($nearbyMap['note'] !== null)
-                        {{ $nearbyMap['note'] }}
                     @else
                         {{ count($nearbyMap['pins']) }} {{ \Illuminate\Support\Str::plural('place', count($nearbyMap['pins'])) }} around {{ $nearbyMap['around'] }}
                     @endif

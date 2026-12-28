@@ -11,6 +11,7 @@ use App\Places\NearbyPage;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
 use App\Support\CustomerLocation;
 use App\Support\MapPoint;
+use Modules\Customer\Place\Support\NearbyNote;
 use Modules\Customer\Place\Support\PlacePins;
 
 /**
@@ -20,7 +21,7 @@ use Modules\Customer\Place\Support\PlacePins;
  */
 trait ListsEntries
 {
-    /** @return array{found: NearbyPage<NearbyEntry>, pins: list<array<string, mixed>>, filtered: bool} */
+    /** @return array{found: NearbyPage<NearbyEntry>, pins: list<array<string, mixed>>, unmet: ?string} */
     private function entryData(?Category $category, ?MapPoint $gps): array
     {
         $search = mb_substr($this->search, 0, 80);
@@ -31,7 +32,7 @@ trait ListsEntries
         return [
             'found' => $found,
             'pins' => PlacePins::forEntries($found->onMap),
-            'filtered' => $this->openNow || trim($search) !== '',
+            'unmet' => NearbyNote::unmet(trim($search) !== '', $this->openNow),
         ];
     }
 

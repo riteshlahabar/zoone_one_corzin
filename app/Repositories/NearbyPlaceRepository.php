@@ -55,43 +55,30 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
         ];
 
         if (! Pincode::isValid($pincode)) {
-            return $this->pageByName($directory, NearbyReach::Everywhere, $perPage, $page);
+            return $this->pageByName($directory, $perPage, $page);
         }
 
         $radius = (int) ($filters['within_km'] ?? self::RADII_KM[0]);
         $radius = in_array($radius, self::RADII_KM, true) ? $radius : self::RADII_KM[0];
         $around = new AroundPincode($pincode, $this->from($pincode, $filters['gps'] ?? null), (float) $radius);
         $found = $this->around($around, $directory);
-        $reach = NearbyReach::Near;
-
-        if (! $around->foundIn($found)) {
-            if (! $around->isMeasured()) {
-                return $this->pageByName($directory, NearbyReach::Unmeasured, $perPage, $page);
-            }
-
-            $found = $this->nearest($around, $directory);
-            $reach = NearbyReach::Further;
-        }
 
         // Cut to the nearest first; the chosen order is within those.
-        $kept = $this->sort($found, 'nearest', $around)->take(NearbyPage::CAP);
+        $kept = $this->sort($found, 'nearest')->take(NearbyPage::CAP);
 
         return NearbyPage::cut(
-            $this->sort($kept, (string) ($filters['sort'] ?? 'nearest'), $around)->values(),
-            $reach, $found->count() > NearbyPage::CAP, $perPage, $page,
+            $this->sort($kept, (string) ($filters['sort'] ?? 'nearest'))->values(),
+            NearbyReach::of($around), $found->count() > NearbyPage::CAP, $perPage, $page,
         );
     }
 
     public function around(AroundPincode $around, array $filters = []): Collection
     {
-        return $this->nearestOf($around->narrow($this->matching($filters)), $around)
+        $stores = $around->nearestFirst($around->narrow($this->matching($filters)))->limit(NearbyPage::CAP + 1)->get();
+
+        return $this->rows($stores, fn (Seller $store): ?float => $around->distanceTo($store->lat, $store->lng))
             ->filter(fn (NearbyPlace $p): bool => $around->covers($p->store->pincode, $p->distanceKm))
             ->values();
-    }
-
-    public function nearest(AroundPincode $around, array $filters = []): Collection
-    {
-        return $this->nearestOf($this->matching($filters), $around);
     }
 
     public function names(array $filters): QueryBuilder
@@ -127,18 +114,16 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
 
     public function alsoNearby(Seller $place, ?string $pincode, int $limit, ?MapPoint $gps = null): Collection
     {
-        $from = $this->from($pincode, $gps);
         $sameVertical = ['business_type' => (string) $place->businessType()?->value];
 
-        if ($from === null) {
-            // Nothing to measure from, so those that sell to the customer are the better guess.
-            return $this->measure($this->sellers->publiclyListedQuery($sameVertical + ['serves_pincode' => $pincode], 'name')
+        if (! Pincode::isValid((string) $pincode)) {
+            return $this->measure($this->sellers->publiclyListedQuery($sameVertical, 'name')
                 ->whereKeyNot($place->id)->limit($limit)->get(), null);
         }
 
-        $around = new AroundPincode((string) $pincode, $from, (float) max(self::RADII_KM));
+        $around = new AroundPincode((string) $pincode, $this->from($pincode, $gps), (float) max(self::RADII_KM));
 
-        return $this->sort($this->around($around, $sameVertical), 'nearest', $around)
+        return $this->sort($this->around($around, $sameVertical), 'nearest')
             ->reject(fn (NearbyPlace $p): bool => $p->store->is($place))->take($limit)->values();
     }
 
@@ -154,14 +139,14 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
      * @param  array{search: string, business_type: string, open_now: bool}  $directory
      * @return NearbyPage<NearbyPlace>
      */
-    private function pageByName(array $directory, NearbyReach $reach, int $perPage, int $page): NearbyPage
+    private function pageByName(array $directory, int $perPage, int $page): NearbyPage
     {
         $query = $this->sellers->publiclyListedQuery($directory, 'name');
         $total = $query->toBase()->getCountForPagination();
         $page = NearbyPage::clamp($page, $total, $perPage);
         $rows = $this->measure($query->forPage($page, $perPage)->get(), null);
 
-        return new NearbyPage(new LengthAwarePaginator($rows, $total, $perPage, $page), $rows, $reach);
+        return new NearbyPage(new LengthAwarePaginator($rows, $total, $perPage, $page), $rows, NearbyReach::Everywhere);
     }
 
     /**
@@ -177,13 +162,6 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
             ->with('extraCategories:id')
             ->when($categoryId !== null, fn (Builder $q) => $q->where(fn (Builder $in) => $in->where('category_id', $categoryId)
                 ->orWhereHas('extraCategories', fn (Builder $extra) => $extra->whereKey($categoryId))));
-    }
-
-    /** @return Collection<int, NearbyPlace> */
-    private function nearestOf(Builder $stores, AroundPincode $around): Collection
-    {
-        return $this->rows($around->nearestFirst($stores)->limit(NearbyPage::CAP + 1)->get(),
-            fn (Seller $store): ?float => $around->distanceTo($store->lat, $store->lng));
     }
 
     /**
@@ -222,7 +200,7 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
      * @param  Collection<int, NearbyPlace>  $places
      * @return Collection<int, NearbyPlace>
      */
-    private function sort(Collection $places, string $sort, AroundPincode $around): Collection
+    private function sort(Collection $places, string $sort): Collection
     {
         return match ($sort) {
             'rating' => $places->sortBy([
@@ -231,8 +209,8 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
                 fn (NearbyPlace $a, NearbyPlace $b): int => ($a->distanceKm ?? INF) <=> ($b->distanceKm ?? INF),
             ]),
             'name' => $places->sortBy(fn (NearbyPlace $p): string => mb_strtolower($p->store->store_name)),
-            default => $places->sort(fn (NearbyPlace $a, NearbyPlace $b): int => $around->rank($a->store->pincode, $a->distanceKm, $a->store->store_name)
-                <=> $around->rank($b->store->pincode, $b->distanceKm, $b->store->store_name)),
+            default => $places->sort(fn (NearbyPlace $a, NearbyPlace $b): int => AroundPincode::rank($a->distanceKm, $a->store->store_name)
+                <=> AroundPincode::rank($b->distanceKm, $b->store->store_name)),
         };
     }
 }

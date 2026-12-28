@@ -70,14 +70,12 @@ final class CustomerNearbyPlacesSmokeTest extends TestCase
             ->assertSee('away');
     }
 
-    public function test_a_far_pincode_gets_the_nearest_store_further_away(): void
+    public function test_a_far_pincode_gets_no_store(): void
     {
         $page = app(NearbyPlaceRepositoryContract::class)
             ->page(['pincode' => self::FAR, 'within_km' => 25], 8, 1);
 
-        $this->assertSame(NearbyReach::Further, $page->reach);
-        $this->assertSame(1, $page->rows->total());
-        $this->assertGreaterThan(1000, $page->nearestKm);
+        $this->assertSame([NearbyReach::Near, 0, 0], [$page->reach, $page->rows->total(), $page->onMap->count()]);
     }
 
     public function test_an_unknown_radius_falls_back_to_the_default(): void
