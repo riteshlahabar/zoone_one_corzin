@@ -25,7 +25,7 @@ final class ReturnAfterSignIn
     /** A redirect reaches the sign-in screen at once; a later visit is a new one. */
     private const REDIRECT_SECONDS = 120;
 
-    private const SIGN_IN_SCREENS = ['customer.login', 'customer.login.code'];
+    private const SIGN_IN_SCREEN = 'customer.login';
 
     public function __construct(
         private readonly Session $session,
@@ -51,7 +51,7 @@ final class ReturnAfterSignIn
         $this->remember($this->page($this->referer()) ?? $fallback);
     }
 
-    /** A sign-in screen was opened. */
+    /** The sign-in screen was opened. */
     public function arrive(): void
     {
         $stored = $this->session->get(self::KEY);
@@ -86,7 +86,7 @@ final class ReturnAfterSignIn
         $this->session->put(self::KEY, ['url' => $url, 'from' => $from, 'sent_at' => $sentAt]);
     }
 
-    /** Moving between the two sign-in screens, or refreshing one (the browser repeats the Referer). */
+    /** Opened again from the sign-in screen itself, or refreshed (the browser repeats the Referer). */
     private function isSameVisit(?string $from, ?string $referer): bool
     {
         if ($referer === null) {
@@ -94,7 +94,7 @@ final class ReturnAfterSignIn
             return $from === null && $this->page($this->session->previousUrl()) === null;
         }
 
-        return $referer === $from || in_array($this->screen($referer), self::SIGN_IN_SCREENS, true);
+        return $referer === $from || $this->screen($referer) === self::SIGN_IN_SCREEN;
     }
 
     private function referer(): ?string
@@ -107,7 +107,7 @@ final class ReturnAfterSignIn
     {
         $screen = $this->screen($url);
 
-        return $screen === null || in_array($screen, self::SIGN_IN_SCREENS, true)
+        return $screen === null || $screen === self::SIGN_IN_SCREEN
             ? null
             : url((string) SameSiteUrl::path((string) $url, url('/')));
     }

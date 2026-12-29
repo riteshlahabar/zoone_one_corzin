@@ -2,7 +2,7 @@
      seller account — name, mobile, email, password. No business type, category
      or store here: stores are added in the Seller Panel after KYC approval.
      After the details pass, a code goes on WhatsApp and the code box opens.
-     The email fallback is not mentioned on screen (owner, 22/12/2026). --}}
+     The email copy is not mentioned on screen (owner, 22/12/2026). --}}
 <section class="card">
     @include('seller-auth::partials.card-top', ['active' => 'register'])
 

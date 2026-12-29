@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Smoke;
 
-use App\Actions\Auth\RequestEmailOtpAction;
 use App\Actions\Catalog\Data\VariantData;
 use App\Actions\Catalog\SaveItemVariantAction;
 use App\Models\CartLine;
@@ -14,7 +13,6 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Admin\Auth\Livewire\LoginForm;
 use Modules\Customer\Account\Livewire\LoginRegister;
-use Modules\Customer\Account\Livewire\OtpLogin;
 use Modules\Customer\Catalog\Livewire\ItemDetail;
 use Modules\Customer\Catalog\Livewire\ItemListing;
 use Modules\Customer\Engagement\Livewire\FavouriteStoreButton;
@@ -24,6 +22,7 @@ use Modules\Customer\Shell\SignIn\PendingPurchase;
 use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\Smoke\Concerns\CompletesRegisterCode;
+use Tests\Smoke\Concerns\SignsInByEmailCode;
 use Tests\Smoke\WhatsApp\Concerns\FakesWhatsAppEngine;
 use Tests\TestCase;
 
@@ -38,6 +37,7 @@ final class ContinueAfterSignInSmokeTest extends TestCase
     use CompletesRegisterCode;
     use FakesWhatsAppEngine;
     use RefreshDatabase;
+    use SignsInByEmailCode;
 
     private Item $item;
 
@@ -140,19 +140,12 @@ final class ContinueAfterSignInSmokeTest extends TestCase
         $this->assertSame(1, CartLine::query()->count());
     }
 
-    public function test_an_email_code_continues_after_moving_between_the_screens_and_a_wrong_code(): void
+    public function test_an_email_code_continues_after_switching_to_email_and_a_wrong_code(): void
     {
-        config(['login_otp.test_emails' => [$this->customer->email], 'login_otp.test_code' => '123456']);
         $this->guestPresses('buyNow');
+        Livewire::test(LoginRegister::class)->set('via', 'email')->assertSee('Email me a code');
 
-        Livewire::test(LoginRegister::class);
-        app(RequestEmailOtpAction::class)->handle($this->customer->email);
-
-        Livewire::withHeaders(['Referer' => route('customer.login')])
-            ->test(OtpLogin::class)
-            ->set('step', 'code')
-            ->set('email', $this->customer->email)
-            ->set('code', '654321')->call('verify')->assertHasErrors()
+        $this->enterEmailCode($this->customer->email, '654321')->assertHasErrors('code')
             ->set('code', '123456')->call('verify')
             ->assertRedirect($this->buyNowCheckout());
 
@@ -276,11 +269,7 @@ final class ContinueAfterSignInSmokeTest extends TestCase
 
     private function signIn(?string $referer = null): Testable
     {
-        return ($referer === null ? Livewire::getFacadeRoot() : Livewire::withHeaders(['Referer' => $referer]))
-            ->test(LoginRegister::class)
-            ->set('email', $this->customer->email)
-            ->set('password', 'password')
-            ->call('signIn');
+        return $this->signInByEmailCode($this->customer->email, $referer);
     }
 
     /** Buy Now opens a checkout of just the one line it put in the basket. */

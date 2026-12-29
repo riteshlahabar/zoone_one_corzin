@@ -38,9 +38,11 @@ final class SellerRegisterCodeSmokeTest extends TestCase
         parent::setUp();
         $this->seedAVerticalAndAPincode();
         Mail::fake();
+        // The email goes after the response; run it inline.
+        $this->withoutDefer();
     }
 
-    public function test_the_code_goes_on_whatsapp_and_only_its_hash_is_kept(): void
+    public function test_the_code_goes_on_whatsapp_and_by_email_and_only_its_hash_is_kept(): void
     {
         $this->fillTheForm(['phone' => '9876501234', 'otpSent' => false])
             ->call('submit')
@@ -67,7 +69,8 @@ final class SellerRegisterCodeSmokeTest extends TestCase
         $this->assertNull($row->user_id);
         $this->assertStringNotContainsString($code, (string) $row->code_hash);
         $this->assertSame(0, User::query()->count());
-        Mail::assertNothingSent();
+        Mail::assertSent(LoginOtpMail::class, 1);
+        Mail::assertSent(LoginOtpMail::class, fn (LoginOtpMail $mail): bool => $mail->content()->with['text'] === $this->sentToEngine[0]['message']);
     }
 
     public function test_a_wrong_code_then_the_right_one_creates_the_account(): void
@@ -247,7 +250,7 @@ final class SellerRegisterCodeSmokeTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_when_whatsapp_is_down_the_code_goes_to_the_form_email_unsaid(): void
+    public function test_when_whatsapp_is_down_the_code_still_goes_to_the_form_email_unsaid(): void
     {
         $this->engineMode = 'qr';
 

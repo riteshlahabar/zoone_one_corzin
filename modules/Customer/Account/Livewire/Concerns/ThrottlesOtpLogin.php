@@ -14,37 +14,40 @@ use Illuminate\Validation\ValidationException;
  *    minutes. The thing being protected there is somebody else's inbox: an
  *    unthrottled Send button is a free mail bomb aimed at any address an
  *    attacker types, and it spends the platform's sending reputation doing it.
+ *    It is also throttled at 10 per IP per hour across addresses, as for
+ *    mobile numbers: the screen says when an address is not registered, so
+ *    every typed address counts and none can be checked in bulk.
  *  - **Entering** a code is throttled at 10 per address and IP per 10 minutes.
  *    EmailOtp::MAX_ATTEMPTS already kills one code after five wrong guesses,
  *    but on its own that just means an attacker requests a new code and
  *    carries on. This is the wall that makes the guessing pointless, and it is
  *    why both exist.
  *
- * Keyed by address *and* IP, like ThrottlesCustomerLogin: an IP-only key lets
- * one shared office connection lock out a whole building, and an
- * address-only key lets a botnet lock a named victim out of their own account.
+ * The other two are keyed by address *and* IP: a tight IP-only key lets one
+ * shared office connection lock out a whole building, and an address-only key
+ * lets a botnet lock a named victim out of their own account.
  */
 trait ThrottlesOtpLogin
 {
-    private const REQUEST_LIMIT = 3;
-
     private const VERIFY_LIMIT = 10;
 
     private const DECAY_SECONDS = 600;
 
-    protected function ensureCanRequestCode(): void
+    /** Counted before it is judged, so parallel requests cannot slip past together. */
+    protected function throttleCodeRequest(): void
     {
-        $this->guard($this->requestKey(), self::REQUEST_LIMIT, 'email');
-    }
-
-    protected function countCodeRequest(): void
-    {
-        RateLimiter::hit($this->requestKey(), self::DECAY_SECONDS);
+        foreach ($this->requestLimits() as [$key, $limit, $decay]) {
+            if (RateLimiter::hit($key, $decay) > $limit) {
+                $this->refuseTooMany($key, 'email');
+            }
+        }
     }
 
     protected function ensureCanEnterCode(): void
     {
-        $this->guard($this->verifyKey(), self::VERIFY_LIMIT, 'code');
+        if (RateLimiter::tooManyAttempts($this->verifyKey(), self::VERIFY_LIMIT)) {
+            $this->refuseTooMany($this->verifyKey(), 'code');
+        }
     }
 
     protected function countCodeEntry(): void
@@ -52,19 +55,15 @@ trait ThrottlesOtpLogin
         RateLimiter::hit($this->verifyKey(), self::DECAY_SECONDS);
     }
 
-    /** Both ceilings lift together once a code actually opens the account. */
+    /** Only this person's own ceilings lift on success; the per-IP one stays. */
     protected function clearOtpThrottles(): void
     {
-        RateLimiter::clear($this->requestKey());
+        RateLimiter::clear($this->requestLimits()[0][0]);
         RateLimiter::clear($this->verifyKey());
     }
 
-    private function guard(string $key, int $limit, string $field): void
+    private function refuseTooMany(string $key, string $field): never
     {
-        if (! RateLimiter::tooManyAttempts($key, $limit)) {
-            return;
-        }
-
         $seconds = RateLimiter::availableIn($key);
         $minutes = (int) ceil($seconds / 60);
 
@@ -77,9 +76,15 @@ trait ThrottlesOtpLogin
         ]);
     }
 
-    private function requestKey(): string
+    /** @return list<array{0: string, 1: int, 2: int}> key, limit, decay seconds; narrowest first */
+    private function requestLimits(): array
     {
-        return 'otp-request:'.mb_strtolower(trim($this->email)).'|'.request()->ip();
+        $ip = (string) request()->ip();
+
+        return [
+            ['otp-request:'.mb_strtolower(trim($this->email)).'|'.$ip, 3, self::DECAY_SECONDS],
+            ['otp-ip:'.$ip, 10, 3600],
+        ];
     }
 
     private function verifyKey(): string

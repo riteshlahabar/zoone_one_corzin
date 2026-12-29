@@ -4,7 +4,7 @@
     navigator belong to the shell or to the design folder, never to this file.
 
     Sign in has two ways, mobile first: a code on WhatsApp (the
-    MobileCodeSignIn child) or email and password (login-email-form). The
+    MobileCodeSignIn child) or a code by email (the OtpLogin child). The
     design's Google button is still not reproduced: it has no backend.
 --}}
 <main id="account-login">
@@ -34,7 +34,7 @@
                         $buying => 'Sign in or register to continue with your purchase.',
                         $booking => 'Sign in or register to continue with your booking. Your choices are kept.',
                         $mode === 'register' => 'A few details and you are ready to shop.',
-                        $via === 'email' => 'Sign in with your email address and password.',
+                        $via === 'email' => 'Sign in with your email address. We send you a code by email.',
                         default => 'Sign in with your mobile number. We send you a code on WhatsApp.',
                     } }}
                 </p>
@@ -65,7 +65,7 @@
                 </fieldset>
 
                 @if ($via === 'email')
-                    @include('customer::account.login-email-form')
+                    <livewire:customer.account.otp-login wire:key="email-code-sign-in" />
                 @else
                     <livewire:customer.account.mobile-code-sign-in wire:key="mobile-code-sign-in" />
                 @endif

@@ -160,8 +160,8 @@ final class SellerStaffAccessSmokeTest extends TestCase
         app(SetStaffActiveAction::class)->handle($staff, $this->store->account, false, $this->owner);
 
         $this->actingAs($staff->user->fresh())->get(route('seller.dashboard'))->assertRedirect(route('seller.login'));
-        $this->withoutDefer();
-        Livewire::test(EmailCodeSignIn::class)->set('email', $staff->user->email)->call('sendCode')->assertHasNoErrors();
+        Livewire::test(EmailCodeSignIn::class)->set('email', $staff->user->email)->call('sendCode')
+            ->assertHasErrors('email')->assertSee('This account is switched off. Please contact support.');
         $this->assertDatabaseMissing('email_otps', ['email' => $staff->user->email]);
     }
 

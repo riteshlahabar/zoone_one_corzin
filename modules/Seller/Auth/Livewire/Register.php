@@ -27,7 +27,7 @@ use Modules\Seller\Auth\Livewire\Concerns\ValidatesRegistration;
  * Seller registration: owner name, mobile, email, password and terms.
  *
  * Two steps on one screen. The first submit validates the details and sends a
- * six-digit code on WhatsApp to the mobile (by email when WhatsApp is down);
+ * six-digit code on WhatsApp to the mobile, and the same code to the email;
  * the second checks the code and creates the owner account, signs the owner
  * in and lands on /seller/status. The code is bound to the number it went to
  * ($sentTo, locked): a different number needs a new code.
@@ -43,6 +43,9 @@ final class Register extends Component
 
     /** Session flash: a number the login found no account for, to start this form with. */
     public const PHONE_FROM_LOGIN = 'seller_register_phone';
+
+    /** The same for an email address. */
+    public const EMAIL_FROM_LOGIN = 'seller_register_email';
 
     public string $ownerName = '';
 
@@ -71,6 +74,7 @@ final class Register extends Component
     public function mount(): void
     {
         $this->phone = WhatsAppNumber::tenDigits((string) session(self::PHONE_FROM_LOGIN)) ?? '';
+        $this->email = (string) session(self::EMAIL_FROM_LOGIN);
     }
 
     public function render(): View

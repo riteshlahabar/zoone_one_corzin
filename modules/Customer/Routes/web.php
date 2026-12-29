@@ -134,16 +134,10 @@ Route::post('wishlist/items/{id}', WishlistHeartController::class)
 Route::middleware('guest')->group(function (): void {
     Route::livewire('login', 'customer.account.login-register')->name('login');
 
-    /*
-     * The same accounts, reached with a code mailed to the address instead of
-     * a password. Behind `guest` for the same reason as /login, and it signs
-     * nobody up — a code proves somebody can read an inbox, not what to call
-     * them. OtpLogin carries its own, stricter throttles.
-     */
-    Route::livewire('login/code', 'customer.account.otp-login')->name('login.code');
-
-    // The WhatsApp code is now the Sign in tab's own first choice
-    // (MobileCodeSignIn). The old address stays so links to it still work.
+    // Both codes are asked for on the Sign in tab itself now: by email
+    // (OtpLogin) and for the mobile number (MobileCodeSignIn). The old
+    // addresses stay so links to them still work.
+    Route::redirect('login/code', '/login?via=email')->name('login.code');
     Route::redirect('login/whatsapp', '/login')->name('login.whatsapp');
 });
 

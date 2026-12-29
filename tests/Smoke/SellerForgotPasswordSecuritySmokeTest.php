@@ -113,7 +113,7 @@ final class SellerForgotPasswordSecuritySmokeTest extends TestCase
         // And a live sign-in code resets nothing once the account is a seller's.
         Cache::flush();
         app(RequestEmailOtpAction::class)->handle(self::EMAIL);
-        $loginCode = Mail::sent(LoginOtpMail::class)->last()->content()->with['code'];
+        $loginCode = substr(Mail::sent(LoginOtpMail::class)->last()->content()->with['text'], 0, 6);
         $this->seller->forceFill(['role' => UserRole::Seller])->save();
 
         $this->assertRefused($loginCode);

@@ -9,7 +9,6 @@ use App\Models\Booking;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
-use Modules\Customer\Account\Livewire\LoginRegister;
 use Modules\Customer\Service\Livewire\BookingCheckout;
 use Modules\Customer\Service\Livewire\BookingForm;
 use Modules\Customer\Service\Livewire\BookingSlot;
@@ -19,6 +18,7 @@ use Modules\Customer\Store\Livewire\StoreProfile;
 use Tests\Smoke\Booking\Concerns\BooksSeveralServices;
 use Tests\Smoke\Booking\Concerns\BuildsAServiceProvider;
 use Tests\Smoke\Booking\Concerns\SetsBookingRules;
+use Tests\Smoke\Concerns\SignsInByEmailCode;
 use Tests\TestCase;
 
 /**
@@ -33,6 +33,7 @@ final class BookAddedServicesSmokeTest extends TestCase
     use BuildsAServiceProvider;
     use RefreshDatabase;
     use SetsBookingRules;
+    use SignsInByEmailCode;
 
     protected function setUp(): void
     {
@@ -65,8 +66,7 @@ final class BookAddedServicesSmokeTest extends TestCase
         $this->shop([$this->service->id, $this->sofa->id])->call('bookAdded')->assertRedirect($this->bookPage());
         $this->get($this->bookPage())->assertRedirect(route('customer.login'));
 
-        Livewire::test(LoginRegister::class)->set('email', $this->customer->email)->set('password', 'password')
-            ->call('signIn')->assertRedirect($this->bookPage());
+        $this->signInByEmailCode($this->customer->email)->assertRedirect($this->bookPage());
 
         $this->form()->assertSet('moreServices', [$this->sofa->id]);
         $this->assertCount(2, $this->picks());

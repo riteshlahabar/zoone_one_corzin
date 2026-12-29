@@ -41,6 +41,8 @@ final class SellerMobileSignInSmokeTest extends TestCase
         parent::setUp();
         $this->fakeEngine();
         Mail::fake();
+        // The email goes after the response; run it inline.
+        $this->withoutDefer();
         $this->seller = $this->user('9811100011', UserRole::Seller);
     }
 
@@ -63,7 +65,7 @@ final class SellerMobileSignInSmokeTest extends TestCase
             ->set('via', 'mobile')->assertSee('Send code on WhatsApp');
     }
 
-    public function test_the_code_goes_on_whatsapp_as_a_seller_code_and_only_its_hash_is_kept(): void
+    public function test_the_code_goes_on_whatsapp_and_by_email_as_a_seller_code_and_only_its_hash_is_kept(): void
     {
         $this->send('+91 98111 00011')->assertHasNoErrors()->assertSet('step', 'code')->assertSet('sentTo', '9811100011')
             ->assertSee('Sign-in code sent on WhatsApp to')->assertSee('+91 98XXXXXX11')
@@ -78,7 +80,9 @@ final class SellerMobileSignInSmokeTest extends TestCase
         $this->assertSame((int) $this->seller->id, (int) $row->user_id);
         $this->assertStringNotContainsString($this->lastCode(), (string) $row->code_hash);
         $this->assertSame(0, WhatsAppMessage::query()->count(), 'a code never enters the outbox or its log');
-        Mail::assertNothingSent();
+        Mail::assertSent(LoginOtpMail::class, 1);
+        Mail::assertSent(LoginOtpMail::class, fn (LoginOtpMail $mail): bool => $mail->hasTo($this->seller->email)
+            && $mail->content()->with['text'] === $this->sentToEngine[0]['message']);
     }
 
     public function test_the_right_code_opens_the_panel_with_a_new_session(): void
@@ -169,7 +173,7 @@ final class SellerMobileSignInSmokeTest extends TestCase
         $this->assertAuthenticatedAs($second);
     }
 
-    public function test_when_whatsapp_is_down_the_code_goes_to_the_accounts_email_unsaid(): void
+    public function test_when_whatsapp_is_down_the_code_still_goes_to_the_accounts_email_unsaid(): void
     {
         $this->engineMode = 'qr';
 

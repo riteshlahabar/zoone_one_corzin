@@ -15,7 +15,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
 use Modules\Customer\Account\Livewire\OtpLogin;
 use Tests\TestCase;
@@ -27,8 +26,9 @@ use Tests\TestCase;
  *   php artisan test --testsuite=Smoke
  *
  * The tests that matter most here are the negative ones. A code login is only
- * as good as what it refuses, so most of this file is about enumeration, brute
- * force, replay and expiry rather than the happy path.
+ * as good as what it refuses, so most of this file is about brute force, replay
+ * and expiry rather than the happy path. What an address with no account reads
+ * is in EmailNotRegisteredSmokeTest.
  */
 final class EmailOtpLoginSmokeTest extends TestCase
 {
@@ -39,6 +39,8 @@ final class EmailOtpLoginSmokeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The app mails after the response; run it inline.
+        $this->withoutDefer();
 
         $this->customer = User::query()->create([
             'name' => 'Smoke Shopper',
@@ -49,9 +51,11 @@ final class EmailOtpLoginSmokeTest extends TestCase
         ]);
     }
 
-    public function test_the_code_screen_loads_for_a_guest(): void
+    public function test_the_old_code_address_opens_the_email_side_of_sign_in(): void
     {
-        $this->get(route('customer.login.code'))->assertOk();
+        $this->get(route('customer.login.code'))->assertRedirect('/login?via=email');
+        $this->get('/login?via=email')->assertOk()->assertSee('Email me a code')
+            ->assertSee('Sign in with your email address. We send you a code by email.');
     }
 
     public function test_a_signed_in_customer_is_kept_off_the_code_screen(): void
@@ -79,16 +83,6 @@ final class EmailOtpLoginSmokeTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/^\d{6}$/', (string) $row->code_hash);
 
         Mail::assertSent(LoginOtpMail::class);
-    }
-
-    public function test_an_unknown_address_writes_no_row_and_sends_nothing(): void
-    {
-        Mail::fake();
-
-        app(RequestEmailOtpAction::class)->handle('nobody@zooneone.test');
-
-        $this->assertSame(0, EmailOtp::query()->count());
-        Mail::assertNothingSent();
     }
 
     /**
@@ -141,24 +135,6 @@ final class EmailOtpLoginSmokeTest extends TestCase
         Mail::assertSent(LoginOtpMail::class);
     }
 
-    public function test_a_seller_address_cannot_be_mailed_a_storefront_code(): void
-    {
-        Mail::fake();
-
-        User::query()->create([
-            'name' => 'Smoke Seller',
-            'email' => 'seller@zooneone.test',
-            'password' => 'password',
-            'role' => UserRole::Seller,
-            'is_active' => true,
-        ]);
-
-        app(RequestEmailOtpAction::class)->handle('seller@zooneone.test');
-
-        $this->assertSame(0, EmailOtp::query()->count());
-        Mail::assertNothingSent();
-    }
-
     public function test_a_deactivated_customer_gets_no_code(): void
     {
         Mail::fake();
@@ -169,29 +145,6 @@ final class EmailOtpLoginSmokeTest extends TestCase
 
         $this->assertSame(0, EmailOtp::query()->count());
         Mail::assertNothingSent();
-    }
-
-    public function test_the_screen_says_the_same_thing_for_a_real_and_a_fake_address(): void
-    {
-        Mail::fake();
-
-        $real = Livewire::test(OtpLogin::class)
-            ->set('email', 'shopper@zooneone.test')
-            ->call('sendCode')
-            ->assertHasNoErrors()
-            ->assertSet('step', 'code');
-
-        RateLimiter::clear('otp-request:fake@zooneone.test|127.0.0.1');
-
-        $fake = Livewire::test(OtpLogin::class)
-            ->set('email', 'fake@zooneone.test')
-            ->call('sendCode')
-            ->assertHasNoErrors()
-            ->assertSet('step', 'code');
-
-        // Same step, same absence of errors: the form is not an oracle for
-        // which addresses have accounts.
-        $this->assertSame($real->get('step'), $fake->get('step'));
     }
 
     public function test_a_correct_code_signs_the_customer_in(): void

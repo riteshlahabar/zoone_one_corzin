@@ -17,7 +17,6 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
-use Modules\Customer\Account\Livewire\LoginRegister;
 use Modules\Customer\Catalog\Livewire\ItemDetail;
 use Modules\Customer\Catalog\Livewire\RelatedItems;
 use Modules\Customer\Engagement\Livewire\RecentlyViewed;
@@ -25,6 +24,7 @@ use Modules\Customer\Engagement\Livewire\Wishlist;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionProperty;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
+use Tests\Smoke\Concerns\SignsInByEmailCode;
 use Tests\TestCase;
 
 /**
@@ -37,6 +37,7 @@ final class SavedAndRelatedItemButtonsSmokeTest extends TestCase
 {
     use BuildsACustomerBasket;
     use RefreshDatabase;
+    use SignsInByEmailCode;
 
     /** The product whose page holds the strips. */
     private Item $page;
@@ -152,7 +153,7 @@ final class SavedAndRelatedItemButtonsSmokeTest extends TestCase
             ->assertRedirect(route('customer.login'));
         $this->assertSame(0, CartLine::query()->count());
 
-        Livewire::test(LoginRegister::class)->set('email', $this->customer->email)->set('password', 'password')->call('signIn')
+        $this->signInByEmailCode($this->customer->email)
             ->assertRedirect(route('customer.item', ['id' => $this->page->id]));
         $this->assertSame((int) $this->kettle->id, (int) CartLine::query()->sole()->item_id);
 

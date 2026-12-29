@@ -11,10 +11,13 @@ use Modules\Customer\Account\Livewire\LoginRegister;
 use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
 use Modules\Customer\Shell\SignIn\PendingBooking;
 use Modules\Customer\TableBooking\Livewire\BookTable;
+use Tests\Smoke\Concerns\SignsInByEmailCode;
 
 /** A guest fills the table form, presses Book and signs in. Needs SetsUpARestaurant. */
 trait HoldsATableAsGuest
 {
+    use SignsInByEmailCode;
+
     /** @param  array<int, int>  $plates  item id => plates; none means table only */
     private function guestBooks(string $date = '2026-12-22', string $time = '19:00', array $plates = [], string $guests = '2'): void
     {
@@ -43,21 +46,16 @@ trait HoldsATableAsGuest
 
     private function signInWithEmail(?string $referer = null): Testable
     {
-        return ($referer === null ? Livewire::getFacadeRoot() : Livewire::withHeaders(['Referer' => $referer]))
-            ->test(LoginRegister::class)
-            ->set('via', 'email')
-            ->set('email', $this->diner->email)
-            ->set('password', 'password')
-            ->call('signIn');
+        return $this->signInByEmailCode($this->diner->email, $referer);
     }
 
     /** The sign-in screen opened at once and was left open for a while. */
     private function signInWithEmailAfter(int $minutes): Testable
     {
-        $screen = Livewire::test(LoginRegister::class)->assertSee('continue with your booking');
+        Livewire::test(LoginRegister::class)->assertSee('continue with your booking');
         $this->travel($minutes)->minutes();
 
-        return $screen->set('via', 'email')->set('email', $this->diner->email)->set('password', 'password')->call('signIn');
+        return $this->enterEmailCode($this->diner->email);
     }
 
     /** Signs out the way the header does, which empties the session. */

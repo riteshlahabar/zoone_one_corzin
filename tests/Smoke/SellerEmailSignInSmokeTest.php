@@ -17,9 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
-use Livewire\Features\SupportTesting\Testable;
 use Modules\Seller\Auth\Livewire\EmailCodeSignIn;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Smoke\Concerns\BuildsASellerCatalog;
 use Tests\Smoke\Concerns\BuildsSellerStaff;
 use Tests\Smoke\Concerns\DrivesSellerEmailSignIn;
@@ -39,6 +37,10 @@ final class SellerEmailSignInSmokeTest extends TestCase
     use RefreshDatabase;
 
     private const REFUSED = 'That code is wrong or no longer valid.';
+
+    private const NOT_REGISTERED = 'This email address is not registered. Please create your seller account first, then sign in.';
+
+    private const SWITCHED_OFF = 'This account is switched off. Please contact support.';
 
     private string $email;
 
@@ -113,25 +115,21 @@ final class SellerEmailSignInSmokeTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_other_addresses_get_nothing_and_the_screen_reads_the_same(): void
+    public function test_other_addresses_get_nothing_and_stay_on_the_email_step(): void
     {
         $this->account('shopper@zooneone.test', UserRole::Customer);
         $this->account('boss@zooneone.test', UserRole::Admin);
         $this->account('blocked@zooneone.test', UserRole::Seller, active: false);
         $this->account('off-staff@zooneone.test', UserRole::SellerStaff, active: false);
 
-        $real = $this->askByEmail($this->email);
-        $page = $this->pageOf($real, $this->email);
-        $refusal = $real->set('otp', $this->wrongLoginCode())->call('verify')->errors()->first('otp');
-
-        foreach (['nobody', 'shopper', 'boss', 'blocked', 'off-staff'] as $name) {
-            $screen = $this->askByEmail($name.'@zooneone.test')->assertHasNoErrors();
-            $this->assertSame($page, $this->pageOf($screen, $name.'@zooneone.test'));
-            $this->assertSame($refusal, $screen->set('otp', '123456')->call('verify')->errors()->first('otp'));
+        foreach (['nobody' => self::NOT_REGISTERED, 'shopper' => self::NOT_REGISTERED, 'boss' => self::NOT_REGISTERED,
+            'blocked' => self::SWITCHED_OFF, 'off-staff' => self::SWITCHED_OFF] as $name => $message) {
+            $this->askByEmail($name.'@zooneone.test')->assertHasErrors('email')->assertSee($message)
+                ->assertSet('step', 'email')->assertSet('sentTo', '')->call('verify')->assertNoRedirect();
         }
 
-        Mail::assertSentCount(1);
-        $this->assertSame(1, EmailOtp::query()->count());
+        Mail::assertNothingSent();
+        $this->assertSame(0, EmailOtp::query()->count());
         $this->assertGuest();
     }
 
@@ -204,34 +202,29 @@ final class SellerEmailSignInSmokeTest extends TestCase
         $this->assertGuest();
     }
 
-    /** @return array<string, array{0: string}> */
-    public static function addresses(): array
+    public function test_sending_and_entering_are_limited(): void
     {
-        return ['a seller' => ['seller'], 'nobody' => ['nobody']];
-    }
-
-    #[DataProvider('addresses')]
-    public function test_sending_and_entering_are_limited_for_any_address(string $who): void
-    {
-        $email = $who === 'seller' ? $this->email : 'nobody@zooneone.test';
-
         for ($i = 0; $i < 3; $i++) {
-            $screen = $this->askByEmail($email)->assertHasNoErrors();
+            $screen = $this->askByEmail($this->email)->assertHasNoErrors();
+            $this->askByEmail('nobody@zooneone.test')->assertSee(self::NOT_REGISTERED);
         }
-        $this->askByEmail($email)->assertHasErrors('email')->assertSee('Too many attempts')->assertSet('step', 'email')
-            ->assertDispatched('crud-focus-invalid', field: 'email');
+
+        foreach ([$this->email, 'nobody@zooneone.test'] as $email) {
+            $this->askByEmail($email)->assertHasErrors('email')->assertSee('Too many attempts')->assertSet('step', 'email')
+                ->assertDispatched('crud-focus-invalid', field: 'email');
+        }
 
         for ($i = 0; $i < 10; $i++) {
-            $screen->set('otp', '000000')->call('verify')->assertSee(self::REFUSED);
+            $screen->set('otp', $this->wrongLoginCode())->call('verify')->assertSee(self::REFUSED);
         }
-        $screen->set('otp', '000000')->call('verify')->assertHasErrors('otp')->assertSee('Too many attempts');
+        $screen->set('otp', $this->wrongLoginCode())->call('verify')->assertHasErrors('otp')->assertSee('Too many attempts');
         $this->assertGuest();
     }
 
     public function test_one_connection_cannot_work_through_a_list_of_addresses(): void
     {
         for ($i = 0; $i < 10; $i++) {
-            $this->askByEmail("nobody{$i}@zooneone.test")->assertHasNoErrors();
+            $this->askByEmail("nobody{$i}@zooneone.test")->assertSee(self::NOT_REGISTERED);
         }
 
         $this->askByEmail($this->email)->assertHasErrors('email')->assertSee('Too many attempts');
@@ -266,11 +259,5 @@ final class SellerEmailSignInSmokeTest extends TestCase
         return User::query()->create([
             'name' => 'Smoke Person', 'email' => $email, 'password' => 'password', 'role' => $role, 'is_active' => $active,
         ]);
-    }
-
-    /** What the visitor sees, without the typed address. */
-    private function pageOf(Testable $screen, string $email): string
-    {
-        return str_replace($email, '', strip_tags($screen->html()));
     }
 }

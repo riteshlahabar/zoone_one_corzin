@@ -14,10 +14,10 @@ use Throwable;
 /**
  * Mails a password reset code to a seller who may sign in.
  *
- * Returns nothing, for the reason RequestEmailOtpAction gives: an unknown
- * address, another role's, a deactivated account and a failed send must all
- * look the same to the person asking. Unlike that Action there is no standing
- * code for test accounts: every reset code is random and mailed.
+ * Returns nothing: an unknown address, another role's, a deactivated account
+ * and a failed send must all look the same to the person asking. Unlike
+ * RequestEmailOtpAction there is no standing code for test accounts: every
+ * reset code is random and mailed.
  */
 final class RequestSellerPasswordResetAction
 {

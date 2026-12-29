@@ -12,8 +12,9 @@ use Modules\Customer\Account\Livewire\MobileCodeSignIn;
 
 /**
  * Create account, step one (owner, 22/12/2026): check every field, then send
- * a code on WhatsApp to the mobile typed. The number it went to is kept in a
- * locked property; the account is made only with that number.
+ * a code on WhatsApp to the mobile typed, and the same code to the email typed.
+ * The number it went to is kept in a locked property; the account is made only
+ * with that number.
  *
  * Needs ValidatesCustomerRegistration, ThrottlesCustomerSignup and
  * ThrottlesPhoneOtpLogin on the component: the WhatsApp limits are the same

@@ -32,6 +32,7 @@ use Modules\Customer\Shell\SignIn\ContinueHeldBooking;
 use Modules\Customer\Shell\SignIn\PendingBooking;
 use Tests\Smoke\Booking\Concerns\BuildsAServiceProvider;
 use Tests\Smoke\Concerns\CompletesRegisterCode;
+use Tests\Smoke\Concerns\SignsInByEmailCode;
 use Tests\Smoke\WhatsApp\Concerns\FakesWhatsAppEngine;
 use Tests\TestCase;
 
@@ -48,6 +49,7 @@ final class HeldServiceBookingSmokeTest extends TestCase
     use CompletesRegisterCode;
     use FakesWhatsAppEngine;
     use RefreshDatabase;
+    use SignsInByEmailCode;
 
     private string $date;
 
@@ -164,11 +166,11 @@ final class HeldServiceBookingSmokeTest extends TestCase
     {
         $this->guestBooks();
         // The sign-in screen opened at once, and was left open.
-        $screen = Livewire::test(LoginRegister::class)->assertSee('continue with your booking');
+        Livewire::test(LoginRegister::class)->assertSee('continue with your booking');
         $this->travel(46)->minutes();
 
-        $screen->set('via', 'email')->set('email', $this->customer->email)->set('password', 'password')
-            ->call('signIn')->assertRedirect(route('customer.services.show', ['id' => $this->service->id]));
+        $this->enterEmailCode($this->customer->email)
+            ->assertRedirect(route('customer.services.show', ['id' => $this->service->id]));
 
         $this->assertStringContainsString('were not kept', session(ContinueAfterSignIn::NOTICE)['message']);
         $this->assertSame([], app(BookingDraft::class)->get($this->service->id));
@@ -229,12 +231,7 @@ final class HeldServiceBookingSmokeTest extends TestCase
 
     private function signInWithEmail(?string $referer = null): Testable
     {
-        return ($referer === null ? Livewire::getFacadeRoot() : Livewire::withHeaders(['Referer' => $referer]))
-            ->test(LoginRegister::class)
-            ->set('via', 'email')
-            ->set('email', $this->customer->email)
-            ->set('password', 'password')
-            ->call('signIn');
+        return $this->signInByEmailCode($this->customer->email, $referer);
     }
 
     private function assertKept(): void

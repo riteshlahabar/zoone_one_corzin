@@ -9,12 +9,15 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
+use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Customer\Account\Livewire\LoginRegister;
+use Modules\Customer\Account\Livewire\OtpLogin;
 use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\Smoke\Concerns\CompletesRegisterCode;
+use Tests\Smoke\Concerns\SignsInByEmailCode;
 use Tests\Smoke\WhatsApp\Concerns\FakesWhatsAppEngine;
 use Tests\TestCase;
 
@@ -27,9 +30,8 @@ use Tests\TestCase;
  * because EnsureCustomer writes the return page to the session and a component
  * test would never notice if the session were missing from the stack.
  *
- * Throttling, the credentials array and session regeneration mirror
- * modules/Seller/Auth/Livewire/Login.php, and these tests are the guard that
- * keeps the storefront from becoming the softer of the two front doors.
+ * Nobody signs in with a password here (owner, 29/12/2026): these tests use a
+ * code by email; the code itself is tested in EmailOtpLoginSmokeTest.
  *
  *   php artisan test --filter=CustomerAccountScreensSmokeTest
  */
@@ -39,6 +41,7 @@ final class CustomerAccountScreensSmokeTest extends TestCase
     use CompletesRegisterCode;
     use FakesWhatsAppEngine;
     use RefreshDatabase;
+    use SignsInByEmailCode;
 
     protected function setUp(): void
     {
@@ -118,38 +121,22 @@ final class CustomerAccountScreensSmokeTest extends TestCase
     {
         $before = session()->getId();
 
-        Livewire::test(LoginRegister::class)
-            ->set('email', $this->customer->email)
-            ->set('password', 'password')
-            ->call('signIn')
-            ->assertRedirect(route('customer.home'));
+        $this->signInByEmailCode($this->customer->email)->assertRedirect(route('customer.home'));
 
         $this->assertAuthenticatedAs($this->customer);
         $this->assertNotSame($before, session()->getId(), 'the session id must change on sign-in');
     }
 
-    public function test_a_wrong_password_and_a_seller_password_fail_with_the_same_message(): void
+    public function test_the_right_password_signs_nobody_in_any_more(): void
     {
-        $message = 'Those credentials do not match our records.';
+        $page = Livewire::test(LoginRegister::class)->set('via', 'email')->assertDontSeeHtml('type="password"')
+            ->set('email', $this->customer->email)->set('password', 'password');
 
-        Livewire::test(LoginRegister::class)
-            ->set('email', $this->customer->email)
-            ->set('password', 'not-the-password')
-            ->call('signIn')
-            ->assertHasErrors('email')
-            ->assertSee($message);
-
-        $this->assertGuest();
-
-        // A seller's real password, typed into the customer form. The role is
-        // part of the credentials, so the attempt never succeeds — and the
-        // wording gives nothing away.
-        Livewire::test(LoginRegister::class)
-            ->set('email', $this->owner->email)
-            ->set('password', 'password')
-            ->call('signIn')
-            ->assertHasErrors('email')
-            ->assertSee($message);
+        try {
+            $page->call('signIn');
+            $this->fail('The sign-in page still takes a password.');
+        } catch (MethodNotFoundException) {
+        }
 
         $this->assertGuest();
     }
@@ -158,47 +145,22 @@ final class CustomerAccountScreensSmokeTest extends TestCase
     {
         $this->customer->forceFill(['is_active' => false])->save();
 
-        Livewire::test(LoginRegister::class)
-            ->set('email', $this->customer->email)
-            ->set('password', 'password')
-            ->call('signIn')
-            ->assertHasErrors('email');
+        $this->signInByEmailCode($this->customer->email)->assertHasErrors('code');
 
         $this->assertGuest();
     }
 
-    public function test_sign_in_is_throttled_after_five_attempts(): void
+    public function test_the_email_side_reports_each_empty_field_specifically(): void
     {
-        RateLimiter::clear('customer-login:'.$this->customer->email.'|127.0.0.1');
-
-        for ($attempt = 1; $attempt <= 5; $attempt++) {
-            Livewire::test(LoginRegister::class)
-                ->set('email', $this->customer->email)
-                ->set('password', 'wrong-'.$attempt)
-                ->call('signIn')
-                ->assertHasErrors('email');
-        }
-
-        // The sixth is refused before Auth::attempt() is reached, so the right
-        // password would not help either.
-        Livewire::test(LoginRegister::class)
-            ->set('email', $this->customer->email)
-            ->set('password', 'password')
-            ->call('signIn')
-            ->assertHasErrors('email')
-            ->assertSee('Too many attempts');
-
-        $this->assertGuest();
-    }
-
-    public function test_sign_in_reports_each_empty_field_specifically(): void
-    {
-        Livewire::test(LoginRegister::class)
-            ->call('signIn')
-            ->assertHasErrors(['email' => 'required', 'password' => 'required'])
+        Livewire::test(OtpLogin::class)->call('sendCode')
+            ->assertHasErrors(['email' => 'required'])
             ->assertSee('Enter the email address you registered with.')
-            ->assertSee('Enter your password.')
             ->assertDispatched('crud-focus-invalid', field: 'email');
+
+        Livewire::test(OtpLogin::class)->set('email', $this->customer->email)->call('sendCode')->call('verify')
+            ->assertHasErrors(['code' => 'required'])
+            ->assertSee('Enter the six-digit code from your email.')
+            ->assertDispatched('crud-focus-invalid', field: 'code');
     }
 
     public function test_registering_creates_an_active_customer_and_signs_them_in(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Auth;
 
+use App\Enums\EmailCodeOutcome;
 use App\Enums\EmailOtpPurpose;
 use App\Mail\LoginOtpMail;
 use App\Models\EmailOtp;
@@ -14,20 +15,21 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
+use function Illuminate\Support\defer;
+
 /**
  * Mails a fresh sign-in code to a customer, or to a seller or staff user when
  * the purpose is SellerSignIn.
  *
- * **It returns nothing, and that is the security property.** An unknown
- * address, another role's address, a deactivated account and a real one all
- * produce the same silence, so the screen can only ever say "if that address
- * has an account, the code is on its way". A method that returned false for
- * "no such account" would hand an attacker a list of every registered
- * address, one request at a time.
+ * It says what happened (owner's decision 29/12/2026: an unregistered address
+ * is told to create an account first). Only Sent creates a code. An address
+ * that only another kind of account has reads as NotRegistered, so those
+ * accounts stay unseen. Callers must rate-limit every lookup, unknown
+ * addresses included, so the answer cannot be harvested in bulk (see
+ * ThrottlesOtpLogin and ThrottlesEmailCode).
  *
- * A send failure is swallowed for the same reason — a visible error on a real
- * address and silence on a fake one is the same oracle wearing a different
- * hat. It is logged, and the customer is covered by the Resend button.
+ * The mail goes after the response, so the screen never waits for the mail
+ * server. A send failure is logged, and the person is covered by Resend.
  */
 final class RequestEmailOtpAction
 {
@@ -42,11 +44,16 @@ final class RequestEmailOtpAction
         string $email,
         ?string $ip = null,
         EmailOtpPurpose $purpose = EmailOtpPurpose::SignIn,
-    ): void {
+    ): EmailCodeOutcome {
         $email = mb_strtolower(trim($email));
+        $account = $this->codes->accountFor($email, $purpose);
 
-        if ($this->codes->activeAccountFor($email, $purpose) === null) {
-            return;
+        if ($account === null) {
+            return EmailCodeOutcome::NotRegistered;
+        }
+
+        if (! $account->canSignIn()) {
+            return EmailCodeOutcome::SwitchedOff;
         }
 
         // Asking for a new code kills every older one. Without this, each
@@ -72,16 +79,21 @@ final class RequestEmailOtpAction
         ]);
 
         // A test address knows its own code, and no mailbox is waiting for it.
-        if ($isTestAddress) {
-            return;
+        if (! $isTestAddress) {
+            defer(fn () => $this->mail($email, $code), always: true);
         }
 
+        return EmailCodeOutcome::Sent;
+    }
+
+    private function mail(string $email, string $code): void
+    {
         try {
             Mail::to($email)->send(new LoginOtpMail($code, self::VALID_MINUTES));
         } catch (Throwable $e) {
-            // Never rethrown: the caller must not learn that this address was
-            // real enough to attempt a send. Mail settings being unconfigured
-            // shows up here, which is why the admin screen has a test button.
+            // Never rethrown: the response has already gone. Mail settings
+            // being unconfigured shows up here, which is why the admin screen
+            // has a test button.
             Log::warning('Login code could not be mailed.', [
                 'email' => $email,
                 'error' => $e->getMessage(),

@@ -6,6 +6,7 @@ namespace Modules\Seller\Auth\Livewire;
 
 use App\Actions\Auth\RequestEmailOtpAction;
 use App\Actions\Auth\VerifyEmailOtpAction;
+use App\Enums\EmailCodeOutcome;
 use App\Enums\EmailOtpPurpose;
 use App\Exceptions\OtpRejectedException;
 use Illuminate\Contracts\View\View;
@@ -16,15 +17,14 @@ use Livewire\Component;
 use Modules\Seller\Auth\Livewire\Concerns\FocusesFirstInvalidField;
 use Modules\Seller\Auth\Livewire\Concerns\ThrottlesEmailCode;
 
-use function Illuminate\Support\defer;
-
 /**
  * The "Email" side of the seller login (owner, 23/12/2026): a code mailed to
  * the address on the account, in place of the password. Lives in Login.
  *
- * The code is a SellerSignIn one, so a customer code opens nothing here. The
- * screen never says whether an address has a seller login: it always moves on
- * to the code, and every refused code reads the same. What the account may
+ * The code is a SellerSignIn one, so a customer code opens nothing here. An
+ * address with no seller or staff login is told it is not registered (owner,
+ * 29/12/2026), customers' and admins' too, and every lookup counts against the
+ * rate limits, so addresses cannot be checked in bulk. What the account may
  * then open is for EnsureSellerRole and EnsureSellerApproved to say.
  */
 final class EmailCodeSignIn extends Component
@@ -38,7 +38,7 @@ final class EmailCodeSignIn extends Component
     /** On-screen order, for the scroll-to-first-invalid rule. */
     private const FIELD_ORDER = ['email', 'otp'];
 
-    /** One sentence for every refusal: "expired" or "3 tries left" is only ever true of a real account. */
+    /** One sentence for every refused code. */
     private const BAD_CODE = 'That code is wrong or no longer valid. Check the latest email, or ask for a new code.';
 
     /** 'email' while asking for the address, 'code' once one was asked for. */
@@ -52,6 +52,10 @@ final class EmailCodeSignIn extends Component
     /** The address the code was asked for. Verify reads this, never the editable field. */
     #[Locked]
     public string $sentTo = '';
+
+    /** The last address tried has no seller login: offer Create account. */
+    #[Locked]
+    public bool $notRegistered = false;
 
     /** When the last code was asked for (Unix time), for the resend countdown. */
     #[Locked]
@@ -67,15 +71,19 @@ final class EmailCodeSignIn extends Component
     public function sendCode(RequestEmailOtpAction $request): void
     {
         $this->email = mb_strtolower(trim($this->email));
+        $this->notRegistered = false;
         $this->validateAndFocus(['email' => ['required', 'string', 'email', 'max:150']]);
         $this->throttleCodeSend($this->email);
 
-        // After the response: looking up the account, hashing and mailing take
-        // longer for a real address, and that delay would give it away.
-        [$email, $ip] = [$this->email, request()->ip()];
-        defer(fn () => $request->handle($email, $ip, EmailOtpPurpose::SellerSignIn));
+        $outcome = $request->handle($this->email, request()->ip(), EmailOtpPurpose::SellerSignIn);
 
-        $this->sentTo = $email;
+        if ($outcome !== EmailCodeOutcome::Sent) {
+            $this->refuse($outcome);
+
+            return;
+        }
+
+        $this->sentTo = $this->email;
         $this->step = 'code';
         $this->sentAt = now()->getTimestamp();
         $this->otp = '';
@@ -107,8 +115,17 @@ final class EmailCodeSignIn extends Component
     {
         $this->step = 'email';
         $this->sentTo = '';
+        $this->notRegistered = false;
         $this->otp = '';
         $this->resetValidation();
+    }
+
+    /** "Create account" under an address that has none: seller registration with it filled in. */
+    public function createAccount(): mixed
+    {
+        session()->flash(Register::EMAIL_FROM_LOGIN, mb_strtolower(trim($this->email)));
+
+        return $this->redirectRoute('seller.register', navigate: false);
     }
 
     public function verify(VerifyEmailOtpAction $verify): mixed
@@ -144,6 +161,16 @@ final class EmailCodeSignIn extends Component
     private function resendIn(): int
     {
         return max(0, $this->sentAt + self::RESEND_AFTER - now()->getTimestamp(), $this->codeSendWaitSeconds($this->sentTo));
+    }
+
+    private function refuse(EmailCodeOutcome $outcome): void
+    {
+        $this->notRegistered = $outcome === EmailCodeOutcome::NotRegistered;
+
+        $this->addError('email', $outcome === EmailCodeOutcome::SwitchedOff
+            ? 'This account is switched off. Please contact support.'
+            : 'This email address is not registered. Please create your seller account first, then sign in.');
+        $this->dispatch('crud-focus-invalid', field: 'email');
     }
 
     /** @return array<string, string> */

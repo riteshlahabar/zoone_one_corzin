@@ -13,10 +13,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
-use Modules\Customer\Account\Livewire\LoginRegister;
 use Modules\Customer\Engagement\Livewire\WishlistButton;
 use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
+use Tests\Smoke\Concerns\SignsInByEmailCode;
 use Tests\TestCase;
 
 /**
@@ -30,6 +30,7 @@ final class CardWishlistHeartSmokeTest extends TestCase
 {
     use BuildsACustomerBasket;
     use RefreshDatabase;
+    use SignsInByEmailCode;
 
     private Item $item;
 
@@ -114,11 +115,7 @@ final class CardWishlistHeartSmokeTest extends TestCase
             ->assertJson(['redirect' => route('customer.login')]);
         $this->assertSame(0, WishlistItem::query()->count(), 'Nothing is saved before sign-in.');
 
-        Livewire::test(LoginRegister::class)
-            ->set('email', $this->customer->email)
-            ->set('password', 'password')
-            ->call('signIn')
-            ->assertRedirect($listing);
+        $this->signInByEmailCode($this->customer->email)->assertRedirect($listing);
 
         $this->assertTrue(WishlistItem::query()
             ->where('customer_id', $this->customer->id)->where('item_id', $this->item->id)->exists());
@@ -133,10 +130,7 @@ final class CardWishlistHeartSmokeTest extends TestCase
             ->assertRedirect(route('customer.login'));
         $this->assertSame(0, WishlistItem::query()->count(), 'Nothing is saved before sign-in.');
 
-        Livewire::test(LoginRegister::class)
-            ->set('email', $this->customer->email)
-            ->set('password', 'password')
-            ->call('signIn')
+        $this->signInByEmailCode($this->customer->email)
             ->assertRedirect(route('customer.item', ['id' => $this->item->id]));
 
         $this->assertTrue(WishlistItem::query()

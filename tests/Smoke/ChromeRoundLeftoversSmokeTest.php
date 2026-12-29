@@ -120,7 +120,7 @@ final class ChromeRoundLeftoversSmokeTest extends TestCase
             ->assertSeeInOrder(['Enter a 10-digit mobile number', 'Please enter your full name.',
                 'That does not look like a valid email address.', 'Please choose a password.', 'Repeat the password to confirm it.'])
             ->assertDispatched('crud-focus-invalid', field: 'phone')
-            ->call('setMode', 'login')->set('via', 'email')->assertSeeHtml('<form wire:submit="signIn" novalidate>');
+            ->call('setMode', 'login')->set('via', 'email')->assertSeeHtml('<form wire:submit="sendCode" novalidate>');
     }
 
     private function pickupOrder(OrderStatus $status): Order

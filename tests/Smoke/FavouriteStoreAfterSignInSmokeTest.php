@@ -15,6 +15,7 @@ use Modules\Customer\Account\Livewire\LoginRegister;
 use Modules\Customer\Engagement\Livewire\FavouriteStoreButton;
 use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
+use Tests\Smoke\Concerns\SignsInByEmailCode;
 use Tests\TestCase;
 
 /**
@@ -27,6 +28,7 @@ final class FavouriteStoreAfterSignInSmokeTest extends TestCase
 {
     use BuildsACustomerBasket;
     use RefreshDatabase;
+    use SignsInByEmailCode;
 
     protected function setUp(): void
     {
@@ -102,10 +104,7 @@ final class FavouriteStoreAfterSignInSmokeTest extends TestCase
 
     private function signIn(): Testable
     {
-        return Livewire::test(LoginRegister::class)
-            ->set('email', $this->customer->email)
-            ->set('password', 'password')
-            ->call('signIn');
+        return $this->signInByEmailCode($this->customer->email);
     }
 
     private function storeUrl(): string

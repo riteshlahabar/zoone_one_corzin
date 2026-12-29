@@ -1,102 +1,63 @@
 {{--
-    Sign in with an emailed code. Content only — header and footer belong to
-    the shell.
-
-    It reuses the authshell markup and `login-styles` from the sign-in page
-    rather than restyling: this is the same front door with a different key,
-    and the design has one login visual. The extra rules at the bottom are the
-    flash banner and the link buttons, neither of which the password form needs.
+    The "Email" side of the Sign in tab (OtpLogin): the address, then the
+    mailed code. Its styles come with the page: login-styles, otp-styles and
+    login-method-styles, all included by login.blade.php.
 --}}
-<main id="account-otp-login" class="otp-screen">
-    <div class="authshell">
-        <div class="visual">
-            <div class="visual-content">
-                <div class="kicker">WELCOME TO {{ \App\Support\BusinessName::current() }}</div>
-                <h1>No password?<br>No problem.</h1>
-                <p>We will email you a six-digit code. Enter it and you are in.</p>
-                <div class="perks">
-                    <div class="perk"><i aria-hidden="true">&#8982;</i> Nothing to remember</div>
-                    <div class="perk"><i aria-hidden="true">&#10003;</i> Works on any device</div>
-                    <div class="perk"><i aria-hidden="true">&#65285;</i> The code expires in {{ $validMinutes }} minutes</div>
-                </div>
+<div class="otp-screen">
+    @if (session('success'))
+        <div class="otp-flash" role="status">{{ session('success') }}</div>
+    @endif
+
+    @if ($step === 'code')
+        <form wire:submit="verify" novalidate>
+            <p class="sent-to" style="overflow-wrap: anywhere">We emailed a six-digit code to <b>{{ $email }}</b></p>
+
+            <x-otp-boxes model="code" id="otp-code" label="Six-digit code" autofocus>
+                It expires {{ $validMinutes }} minutes after it was sent and works once.
+                Check your spam folder if it has not arrived.
+            </x-otp-boxes>
+
+            <button class="btn primary submit" type="submit" wire:loading.attr="disabled">
+                <span wire:loading.remove wire:target="verify">Verify and sign in</span>
+                <span wire:loading wire:target="verify">Checking…</span>
+            </button>
+
+            <div class="otp-actions" data-field="email">
+                <button type="button" class="linkish" wire:click="sendCode"
+                    wire:loading.attr="disabled" wire:target="sendCode">
+                    Send a new code
+                </button>
+                <button type="button" class="linkish" wire:click="changeEmail">
+                    Use a different address
+                </button>
             </div>
-            <div class="visual-foot">
-                One account for shopping and local discovery.<br>Discover Offers. Shop Smart.
-            </div>
-        </div>
 
-        <div class="formside">
-            <div class="formtop">
-                <h2>{{ $step === 'code' ? 'Enter your code' : 'Sign in with a code' }}</h2>
-                <p>
-                    {{ $step === 'code'
-                        ? 'We emailed a six-digit code to ' . $email . '.'
-                        : 'Tell us your email address and we will send you a sign-in code.' }}
-                </p>
-            </div>
+            @error('email')
+                <span class="field-error">{{ $message }}</span>
+            @enderror
 
-            @if (session('success'))
-                <div class="otp-flash" role="status">{{ session('success') }}</div>
-            @endif
-
-            @if ($step === 'code')
-                <form wire:submit="verify" novalidate>
-                    <x-otp-boxes model="code" id="otp-code" label="Six-digit code" autofocus>
-                        It expires {{ $validMinutes }} minutes after it was sent and works once.
-                        Check your spam folder if it has not arrived.
-                    </x-otp-boxes>
-
-                    @error('email')
-                        <span class="field-error">{{ $message }}</span>
-                    @enderror
-
-                    <button class="btn primary submit" type="submit" wire:loading.attr="disabled">
-                        <span wire:loading.remove wire:target="verify">Sign in</span>
-                        <span wire:loading wire:target="verify">Checking…</span>
+            <p class="terms">Asking for a new code cancels the old one, so use the most recent email.</p>
+        </form>
+    @else
+        <form wire:submit="sendCode" novalidate>
+            <div class="field" data-field="email">
+                <label for="login-email">Email address<span class="req">*</span></label>
+                <input id="login-email" type="email" wire:model="email" autocomplete="email"
+                    placeholder="you@example.com">
+                @error('email')
+                    <span class="field-error">{{ $message }}</span>
+                @enderror
+                @if ($notRegistered)
+                    <button type="button" class="btn light create-account" wire:click="createAccount">
+                        Create account
                     </button>
+                @endif
+            </div>
 
-                    <div class="otp-actions">
-                        <button type="button" class="linkish" wire:click="sendCode"
-                            wire:loading.attr="disabled" wire:target="sendCode">
-                            Send a new code
-                        </button>
-                        <button type="button" class="linkish" wire:click="changeEmail">
-                            Use a different address
-                        </button>
-                    </div>
-
-                    <p class="terms">
-                        Asking for a new code cancels the old one, so use the most recent email.
-                    </p>
-                </form>
-            @else
-                <form wire:submit="sendCode" novalidate>
-                    <div class="field" data-field="email">
-                        <label for="otp-email">Email address<span class="req">*</span></label>
-                        <input id="otp-email" type="email" wire:model="email" autocomplete="email"
-                            placeholder="you@example.com">
-                        @error('email')
-                            <span class="field-error">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                    <button class="btn primary submit" type="submit" wire:loading.attr="disabled">
-                        <span wire:loading.remove wire:target="sendCode">Email me a code</span>
-                        <span wire:loading wire:target="sendCode">Sending…</span>
-                    </button>
-
-                    <p class="terms">
-                        Prefer a password? <a href="{{ route('customer.login', ['via' => 'email']) }}" wire:navigate>Sign in
-                            the usual way</a>. New to {{ \App\Support\BusinessName::current() }}? Codes sign you in to an existing
-                        account — <a href="{{ route('customer.login') }}" wire:navigate>create one
-                            first</a>.
-                    </p>
-                </form>
-            @endif
-        </div>
-    </div>
-</main>
-
-@include('customer::account.login-styles')
-
-@include('customer::account.otp-styles')
+            <button class="btn primary submit" type="submit" wire:loading.attr="disabled">
+                <span wire:loading.remove wire:target="sendCode">Email me a code</span>
+                <span wire:loading wire:target="sendCode">Sending…</span>
+            </button>
+        </form>
+    @endif
+</div>

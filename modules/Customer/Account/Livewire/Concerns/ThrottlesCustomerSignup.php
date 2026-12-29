@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
  * same: five new accounts per connection per hour.
  *
  * Keyed by IP alone, unlike the sign-in throttle in
- * ThrottlesCustomerLogin. A signup has no existing account to key on — an
+ * ThrottlesOtpLogin. A signup has no existing account to key on — an
  * attacker varies the email by definition, so an email-keyed limit here would
  * reset itself on every attempt and limit nothing.
  *
