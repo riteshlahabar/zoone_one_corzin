@@ -12,7 +12,7 @@
 @include('seller-catalog::photo-tips', ['words' => $words ?? $this->words()])
 <div data-crud-field="incomingPhotos">
     @include('crud.image-upload-button', ['id' => $idPrefix.'field-photos', 'model' => 'incomingPhotos', 'hasImage' => false,
-        'multiple' => true, 'invalid' => $errors->has('incomingPhotos') || $errors->has('photoOrder'),
+        'multiple' => true, 'label' => 'Upload', 'invalid' => $errors->has('incomingPhotos') || $errors->has('photoOrder'),
         'disabled' => count($tiles) >= \App\Actions\Catalog\SaveItemPhotosAction::MAX])
     @foreach (array_merge($errors->get('incomingPhotos'), $errors->get('photoOrder')) as $message)
         <div class="invalid-feedback d-block">{{ $message }}</div>

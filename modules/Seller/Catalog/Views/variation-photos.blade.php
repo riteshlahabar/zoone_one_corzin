@@ -37,7 +37,7 @@
         </div>
     @endif
     @include('crud.image-upload-button', ['id' => 'photos-'.$key, 'model' => $model, 'hasImage' => false, 'multiple' => true,
-        'invalid' => $errors->has($model) || $countError !== '',
+        'label' => 'Upload', 'invalid' => $errors->has($model) || $countError !== '',
         'disabled' => count($tiles) >= \App\Actions\Catalog\SaveItemPhotosAction::MAX])
     @foreach (array_filter([...$errors->get($model), $countError]) as $message)
         <div class="invalid-feedback d-block">{{ $message }}</div>
