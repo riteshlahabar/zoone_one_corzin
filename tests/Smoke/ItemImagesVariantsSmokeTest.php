@@ -7,6 +7,7 @@ namespace Tests\Smoke;
 use App\Actions\Catalog\Data\ItemPhotoReplacement;
 use App\Actions\Catalog\SaveItemPhotosAction;
 use App\Enums\AttributeInputType;
+use App\Enums\BusinessType;
 use App\Models\CatalogAttribute;
 use App\Models\Item;
 use App\Models\ItemImage;
@@ -16,6 +17,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Modules\Seller\Catalog\Livewire\ItemForm;
+use Modules\Seller\Catalog\Livewire\ItemVariants;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\Smoke\Concerns\MakesSubcategories;
 use Tests\TestCase;
@@ -254,5 +257,32 @@ final class ItemImagesVariantsSmokeTest extends TestCase
         $this->get(route('customer.item', ['id' => $product->id]))->assertOk()
             ->assertSee('5 kg')->assertSee('₹550.00')->assertSee('6 in stock')
             ->assertDontSee('20 in stock');
+    }
+
+    /** Never the label of the field above the button, such as Selling price or SKU. */
+    #[TestWith([BusinessType::Food])]
+    #[TestWith([BusinessType::Product])]
+    public function test_the_photo_button_of_a_variation_reads_upload(BusinessType $type): void
+    {
+        $this->marketplaceCategory->forceFill(['business_type' => $type->value])->save();
+        $size = CatalogAttribute::query()->create([
+            'category_id' => $this->ownCategory($this->category)->id, 'name' => 'Size', 'input_type' => AttributeInputType::Dropdown,
+            'is_required' => false, 'is_variation' => true, 'sort_order' => 0,
+        ]);
+        $half = $size->options()->create(['value' => 'Half', 'sort_order' => 0]);
+        $labels = fn (mixed $page): array => preg_match_all('~<span data-upload-label>(.*?)</span>~', $page->html(), $found) ? $found[1] : [];
+
+        $form = $this->addForm()->set('form.product_type', 'variable')->call('addVariantRow');
+        $this->assertSame(['Upload', 'Upload'], $labels($form), 'Add: the row, then the main photos.');
+
+        $food = $type === BusinessType::Food;
+        $form->set("newVariants.0.options.{$size->id}", (string) $half->id)->set('newVariants.0.price_rupees', '100')
+            ->set('newVariants.0.stock_qty', $food ? '' : '5')->set('form.stock_qty', $food ? '' : '20')
+            ->set('form.food_type', $food ? 'veg' : '')->call('submit')->assertHasNoErrors();
+
+        $product = Item::query()->whereNull('parent_item_id')->where('name', 'Basmati Rice')->firstOrFail();
+        $card = Livewire::actingAs($this->owner)->test(ItemVariants::class, ['itemId' => $product->id])
+            ->call('edit', $product->variants()->sole()->id);
+        $this->assertSame(['Upload'], $labels($card), 'Edit: the Variations card.');
     }
 }
