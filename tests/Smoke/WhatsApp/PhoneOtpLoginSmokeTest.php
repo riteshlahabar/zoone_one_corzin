@@ -14,9 +14,12 @@ use App\Models\PhoneOtp;
 use App\Models\User;
 use App\Models\WhatsAppMessage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Modules\Customer\Account\Livewire\MobileCodeSignIn;
+use RuntimeException;
 use Tests\Smoke\WhatsApp\Concerns\FakesWhatsAppEngine;
 use Tests\TestCase;
 
@@ -86,6 +89,27 @@ final class PhoneOtpLoginSmokeTest extends TestCase
 
         $this->assertSame([], $this->sentToEngine);
         Mail::assertSent(LoginOtpMail::class, fn (LoginOtpMail $mail): bool => $mail->hasTo('phone-shopper@zooneone.test'));
+    }
+
+    /** A failed email stops nothing, and its log line has no code, number or address. */
+    public function test_when_the_email_fails_whatsapp_still_carries_the_code_and_the_log_gives_nothing_away(): void
+    {
+        Mail::shouldReceive('to')->once()->andThrow(new RuntimeException('550 phone-shopper@zooneone.test refused'));
+        $logged = [];
+        Log::listen(function (MessageLogged $line) use (&$logged): void {
+            $logged[] = $line->message.json_encode($line->context);
+        });
+
+        Livewire::test(MobileCodeSignIn::class)->set('phone', '9811100011')->call('sendCode')
+            ->assertHasNoErrors()->assertSet('step', 'code');
+
+        $this->assertCount(1, $this->sentToEngine);
+        $this->assertCount(1, $logged);
+        $this->assertStringContainsString('could not be sent by email', $logged[0]);
+
+        foreach ([substr($this->sentToEngine[0]['message'], 0, 6), '9811100011', 'phone-shopper'] as $private) {
+            $this->assertStringNotContainsString($private, $logged[0]);
+        }
     }
 
     public function test_unknown_shared_and_seller_numbers_get_nothing(): void
