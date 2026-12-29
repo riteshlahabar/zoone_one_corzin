@@ -250,7 +250,7 @@ final class AdminMenu
                 'active' => 'admin.setting.index',
             ],
             [
-                'label' => 'Notification Settings',
+                'label' => 'Mail Settings',
                 'route' => 'admin.setting.mail',
                 'icon' => 'email',
                 'active' => 'admin.setting.mail',
