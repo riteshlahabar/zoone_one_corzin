@@ -15,8 +15,8 @@ use Illuminate\Validation\ValidationException;
  *  - 10 per IP per hour across addresses.
  *
  * Entering a code: 10 per address and IP per 10 minutes, on top of the five
- * guesses each code allows. Every typed address counts, registered or not, so
- * being refused says nothing about whether an account exists.
+ * guesses each code allows. Every typed address counts, registered or not: the
+ * screen says when one is not registered, and none may be checked in bulk.
  */
 trait ThrottlesEmailCode
 {

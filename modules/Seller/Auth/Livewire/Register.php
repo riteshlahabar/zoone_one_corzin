@@ -44,6 +44,9 @@ final class Register extends Component
     /** Session flash: a number the login found no account for, to start this form with. */
     public const PHONE_FROM_LOGIN = 'seller_register_phone';
 
+    /** The same for an email address. */
+    public const EMAIL_FROM_LOGIN = 'seller_register_email';
+
     public string $ownerName = '';
 
     public string $phone = '';
@@ -71,6 +74,7 @@ final class Register extends Component
     public function mount(): void
     {
         $this->phone = WhatsAppNumber::tenDigits((string) session(self::PHONE_FROM_LOGIN)) ?? '';
+        $this->email = (string) session(self::EMAIL_FROM_LOGIN);
     }
 
     public function render(): View

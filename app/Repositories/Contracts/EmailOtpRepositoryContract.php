@@ -9,14 +9,13 @@ use App\Models\EmailOtp;
 use App\Models\User;
 
 /**
- * Login codes, and the one account lookup that code login needs.
+ * Login codes, and the account lookups that code login needs.
  *
- * The account lookup lives here rather than on CustomerRepositoryContract on
+ * The account lookups live here rather than on CustomerRepositoryContract on
  * purpose: that contract states it is the admin console's, every method scoped
- * for a screen that may show any customer. This one answers a different
- * question — "may this address be signed in right now" — and keeps the role
- * and the active flag inside the query, so a seller's or a deactivated
- * account's address can never be mailed a storefront code, nor a customer's a
+ * for a screen that may show any customer. These answer a different question
+ * — "may this address sign in here" — and keep the role inside the query, so a
+ * seller's address can never be mailed a storefront code, nor a customer's a
  * seller one.
  */
 interface EmailOtpRepositoryContract
@@ -37,10 +36,13 @@ interface EmailOtpRepositoryContract
     public function supersede(string $email, EmailOtpPurpose $purpose): int;
 
     /**
-     * The active account with that address that a code of this purpose may sign
-     * in, or null. Null is the answer for an unknown address, another role's and
-     * a deactivated account's alike — the caller must not be able to tell which.
+     * The account with that address that a code of this purpose is for, switched
+     * off or not. Null is the answer for an unknown address and another role's
+     * alike — the caller must not be able to tell which.
      */
+    public function accountFor(string $email, EmailOtpPurpose $purpose): ?User;
+
+    /** The same account, but only while it is active: the one a code may sign in. */
     public function activeAccountFor(string $email, EmailOtpPurpose $purpose): ?User;
 
     /** Drops rows whose code expired before the given cutoff. */

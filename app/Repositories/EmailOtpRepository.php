@@ -8,6 +8,7 @@ use App\Enums\EmailOtpPurpose;
 use App\Models\EmailOtp;
 use App\Models\User;
 use App\Repositories\Contracts\EmailOtpRepositoryContract;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
@@ -35,16 +36,14 @@ final class EmailOtpRepository implements EmailOtpRepositoryContract
             ->update(['consumed_at' => Carbon::now()]);
     }
 
+    public function accountFor(string $email, EmailOtpPurpose $purpose): ?User
+    {
+        return $this->accounts($email, $purpose)->first();
+    }
+
     public function activeAccountFor(string $email, EmailOtpPurpose $purpose): ?User
     {
-        return User::query()
-            ->where('email', $this->normalise($email))
-            // Role and active state are part of the query, never a check after
-            // the fact, so no panel account can be mailed a storefront code
-            // and no customer a seller one.
-            ->whereIn('role', $purpose->signInRoles())
-            ->where('is_active', true)
-            ->first();
+        return $this->accounts($email, $purpose)->where('is_active', true)->first();
     }
 
     public function pruneExpired(): int
@@ -52,6 +51,19 @@ final class EmailOtpRepository implements EmailOtpRepositoryContract
         return EmailOtp::query()
             ->where('expires_at', '<', Carbon::now())
             ->delete();
+    }
+
+    /**
+     * The role is part of the query, never a check after the fact, so no panel
+     * account can be mailed a storefront code and no customer a seller one.
+     *
+     * @return Builder<User>
+     */
+    private function accounts(string $email, EmailOtpPurpose $purpose): Builder
+    {
+        return User::query()
+            ->where('email', $this->normalise($email))
+            ->whereIn('role', $purpose->signInRoles());
     }
 
     /**

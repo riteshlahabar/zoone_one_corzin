@@ -1,7 +1,6 @@
 {{--
     The "Email" side of the Sign in tab (OtpLogin): the address, then the
-    mailed code. The banner reads the same whether or not the address has an
-    account. Its styles come with the page: login-styles, otp-styles and
+    mailed code. Its styles come with the page: login-styles, otp-styles and
     login-method-styles, all included by login.blade.php.
 --}}
 <div class="otp-screen">
@@ -48,6 +47,11 @@
                 @error('email')
                     <span class="field-error">{{ $message }}</span>
                 @enderror
+                @if ($notRegistered)
+                    <button type="button" class="btn light create-account" wire:click="createAccount">
+                        Create account
+                    </button>
+                @endif
             </div>
 
             <button class="btn primary submit" type="submit" wire:loading.attr="disabled">

@@ -89,11 +89,18 @@ final class LoginRegister extends Component
         $this->reset('password', 'passwordConfirmation');
     }
 
-    /** "Create account" from the mobile sign-in: that tab, with the number filled in. */
+    /** "Create account" from either sign-in side: that tab, with the number or the address filled in. */
     #[On('start-register')]
-    public function startRegister(string $phone = ''): void
+    public function startRegister(string $phone = '', ?string $email = null): void
     {
         $this->setMode('register');
+
+        if ($email !== null) {
+            $this->email = $email;
+
+            return;
+        }
+
         $this->phone = WhatsAppNumber::tenDigits($phone) ?? '';
     }
 
