@@ -18,7 +18,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
-use Modules\Customer\Account\Livewire\LoginRegister;
 use Modules\Customer\Catalog\Livewire\ItemListing;
 use Modules\Customer\Home\Livewire\PopularProducts;
 use Modules\Customer\Search\Livewire\SearchResults;
@@ -27,6 +26,7 @@ use Modules\Customer\Shell\SignIn\PendingPurchase;
 use Modules\Customer\Store\Livewire\StoreProfile;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
+use Tests\Smoke\Concerns\SignsInByEmailCode;
 use Tests\TestCase;
 
 /**
@@ -39,6 +39,7 @@ final class CardAddButtonSmokeTest extends TestCase
 {
     use BuildsACustomerBasket;
     use RefreshDatabase;
+    use SignsInByEmailCode;
 
     private Item $item;
 
@@ -242,8 +243,7 @@ final class CardAddButtonSmokeTest extends TestCase
         $this->assertTrue(app(PendingPurchase::class)->isWaiting());
         $this->assertSame(0, CartLine::query()->count());
 
-        Livewire::test(LoginRegister::class)
-            ->set('email', $this->customer->email)->set('password', 'password')->call('signIn')
+        $this->signInByEmailCode($this->customer->email)
             ->assertRedirect(route('customer.store', ['id' => $this->store->id]));
 
         $this->assertSame(1, CartLine::query()->sole()->quantity);

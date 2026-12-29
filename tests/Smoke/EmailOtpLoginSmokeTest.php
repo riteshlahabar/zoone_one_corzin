@@ -49,9 +49,11 @@ final class EmailOtpLoginSmokeTest extends TestCase
         ]);
     }
 
-    public function test_the_code_screen_loads_for_a_guest(): void
+    public function test_the_old_code_address_opens_the_email_side_of_sign_in(): void
     {
-        $this->get(route('customer.login.code'))->assertOk();
+        $this->get(route('customer.login.code'))->assertRedirect('/login?via=email');
+        $this->get('/login?via=email')->assertOk()->assertSee('Email me a code')
+            ->assertSee('Sign in with your email address. We send you a code by email.');
     }
 
     public function test_a_signed_in_customer_is_kept_off_the_code_screen(): void

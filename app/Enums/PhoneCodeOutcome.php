@@ -7,7 +7,7 @@ namespace App\Enums;
 /** What asking for a mobile sign-in code did. Only Sent means a code exists. */
 enum PhoneCodeOutcome
 {
-    /** One active account has the number: a code went on WhatsApp (or by email). */
+    /** One active account has the number: a code went on WhatsApp and by email. */
     case Sent;
 
     /** No account that may sign in here has the number. One that signs in elsewhere reads the same. */

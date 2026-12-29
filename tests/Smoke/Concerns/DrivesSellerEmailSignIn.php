@@ -27,7 +27,7 @@ trait DrivesSellerEmailSignIn
 
     private function mailedLoginCode(): string
     {
-        return Mail::sent(LoginOtpMail::class)->last()->content()->with['code'];
+        return substr(Mail::sent(LoginOtpMail::class)->last()->content()->with['text'], 0, 6);
     }
 
     private function wrongLoginCode(): string

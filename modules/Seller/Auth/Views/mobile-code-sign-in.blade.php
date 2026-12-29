@@ -1,5 +1,5 @@
 {{-- The "Mobile number" side of the vendor login (MobileCodeSignIn): the
-     number, then the code from WhatsApp. The email fallback is not mentioned
+     number, then the code from WhatsApp. The email copy is not mentioned
      on screen (owner, 22/12/2026). --}}
 <div>
     @if ($step === 'code')

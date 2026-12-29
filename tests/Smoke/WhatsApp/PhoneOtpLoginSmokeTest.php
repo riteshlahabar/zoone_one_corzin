@@ -21,7 +21,7 @@ use Tests\Smoke\WhatsApp\Concerns\FakesWhatsAppEngine;
 use Tests\TestCase;
 
 /**
- * Sign in with a code sent on WhatsApp, or by email when WhatsApp is down.
+ * Sign in with a code sent on WhatsApp and to the account's email.
  * Mostly about what it refuses: guessing, replay, logging, panel accounts.
  * An unregistered number is told so (owner, 22/12/2026), under rate limits.
  *
@@ -39,6 +39,8 @@ final class PhoneOtpLoginSmokeTest extends TestCase
         parent::setUp();
         $this->fakeEngine();
         Mail::fake();
+        // The email goes after the response; run it inline.
+        $this->withoutDefer();
         $this->customer = User::query()->create([
             'name' => 'Phone Shopper', 'email' => 'phone-shopper@zooneone.test', 'phone' => '9811100011',
             'password' => 'password', 'role' => UserRole::Customer, 'is_active' => true,
@@ -53,7 +55,7 @@ final class PhoneOtpLoginSmokeTest extends TestCase
         $this->get(route('customer.login.whatsapp'))->assertRedirect('/login');
     }
 
-    public function test_the_code_goes_on_whatsapp_and_only_its_hash_is_kept(): void
+    public function test_the_code_goes_on_whatsapp_and_by_email_and_only_its_hash_is_kept(): void
     {
         app(RequestPhoneOtpAction::class)->handle('+91 98111 00011', '127.0.0.1');
 
@@ -66,7 +68,9 @@ final class PhoneOtpLoginSmokeTest extends TestCase
         $this->assertNotSame($code, $row->code_hash);
         $this->assertStringNotContainsString($code, (string) $row->code_hash);
         $this->assertSame(0, WhatsAppMessage::query()->count(), 'a code never enters the outbox or its log');
-        Mail::assertNothingSent();
+        Mail::assertSent(LoginOtpMail::class, 1);
+        Mail::assertSent(LoginOtpMail::class, fn (LoginOtpMail $mail): bool => $mail->hasTo('phone-shopper@zooneone.test')
+            && $mail->content()->with['text'] === $this->sentToEngine[0]['message']);
 
         $this->assertTrue(app(VerifyPhoneOtpAction::class)->handle('9811100011', $code)->is($this->customer));
 
@@ -74,7 +78,7 @@ final class PhoneOtpLoginSmokeTest extends TestCase
         app(VerifyPhoneOtpAction::class)->handle('9811100011', $code);
     }
 
-    public function test_when_whatsapp_is_down_the_code_goes_by_email(): void
+    public function test_when_whatsapp_is_down_the_code_still_goes_by_email(): void
     {
         $this->engineMode = 'qr';
 

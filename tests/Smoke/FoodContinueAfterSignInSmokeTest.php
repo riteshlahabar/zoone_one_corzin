@@ -24,6 +24,7 @@ use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
 use Modules\Customer\Shell\SignIn\PendingPurchase;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\Smoke\Concerns\CompletesRegisterCode;
+use Tests\Smoke\Concerns\SignsInByEmailCode;
 use Tests\Smoke\WhatsApp\Concerns\FakesWhatsAppEngine;
 use Tests\TestCase;
 
@@ -39,6 +40,7 @@ final class FoodContinueAfterSignInSmokeTest extends TestCase
     use CompletesRegisterCode;
     use FakesWhatsAppEngine;
     use RefreshDatabase;
+    use SignsInByEmailCode;
 
     private Item $dish;
 
@@ -259,12 +261,7 @@ final class FoodContinueAfterSignInSmokeTest extends TestCase
 
     private function signIn(?string $referer = null): Testable
     {
-        return ($referer === null ? Livewire::getFacadeRoot() : Livewire::withHeaders(['Referer' => $referer]))
-            ->test(LoginRegister::class)
-            ->set('via', 'email')
-            ->set('email', $this->customer->email)
-            ->set('password', 'password')
-            ->call('signIn');
+        return $this->signInByEmailCode($this->customer->email, $referer);
     }
 
     private function assertHalfInBasket(int $plates): void

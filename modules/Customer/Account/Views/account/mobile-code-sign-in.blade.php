@@ -13,7 +13,7 @@
         <form wire:submit="verify" novalidate>
             <p class="sent-to" role="status">
                 Sign-in code sent on WhatsApp to <b>+91 {{ $this->maskedPhone() }}</b>
-                {{-- Hidden on the owner's request 22/12/2026 (email fallback still works): ", or by email if WhatsApp was not working." --}}
+                {{-- Hidden on the owner's request 22/12/2026 (the code goes by email too): ", or by email if WhatsApp was not working." --}}
             </p>
 
             <x-otp-boxes model="code" id="otp-code" label="Six-digit code" autofocus>

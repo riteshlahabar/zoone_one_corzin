@@ -20,7 +20,7 @@ use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
 
 /**
  * The "Mobile number" side of the Sign in tab: a code sent on WhatsApp to the
- * number on the account, or to the account's email when WhatsApp is down.
+ * number on the account, and the same code to the account's email.
  * Lives inside LoginRegister, which has already called arrive() for the page.
  *
  * An unregistered number is told so, with a button to Create account (owner's
@@ -97,8 +97,8 @@ final class MobileCodeSignIn extends Component
         $this->reset('code');
         $this->resetValidation();
         // The view says "Sign-in code sent on WhatsApp to +91 98XXXXXX44" for as long as the
-        // code step shows. The email-fallback sentence that went with it is hidden on the
-        // owner's request 22/12/2026 (the fallback itself still works):
+        // code step shows. The sentence about email that went with it is hidden on the
+        // owner's request 22/12/2026 (the code does go by email too):
         // 'If WhatsApp is not working, it goes to the email address on the account.'
     }
 

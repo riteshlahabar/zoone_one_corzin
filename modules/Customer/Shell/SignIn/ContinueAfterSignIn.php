@@ -18,7 +18,7 @@ use Modules\Customer\Engagement\Support\SavableItems;
 use Throwable;
 
 /**
- * The step after every storefront sign-in (password, new account, email code):
+ * The step after every storefront sign-in (mobile code, email code, new account):
  * finishes the purchase, wishlist save or favourite store the guest had
  * started, if any, or brings back a held service booking (ContinueHeldBooking),
  * and answers with the page to open. Each goes through the same lookup and

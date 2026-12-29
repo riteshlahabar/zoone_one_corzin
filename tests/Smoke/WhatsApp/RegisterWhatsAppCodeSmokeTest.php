@@ -34,6 +34,8 @@ final class RegisterWhatsAppCodeSmokeTest extends TestCase
         parent::setUp();
         $this->fakeEngine();
         Mail::fake();
+        // The email goes after the response; run it inline.
+        $this->withoutDefer();
         User::query()->create([
             'name' => 'Old Shopper', 'email' => 'old@example.com', 'phone' => '9811100044',
             'password' => 'password', 'role' => UserRole::Customer, 'is_active' => true,
@@ -57,7 +59,7 @@ final class RegisterWhatsAppCodeSmokeTest extends TestCase
         $this->assertSame(0, PhoneOtp::query()->count());
     }
 
-    public function test_the_code_goes_on_whatsapp_with_the_sign_up_text_and_no_account_yet(): void
+    public function test_the_code_goes_on_whatsapp_and_by_email_with_the_sign_up_text_and_no_account_yet(): void
     {
         $this->sendFor()->assertHasNoErrors()->assertSet('registerStep', 'code')->assertSet('codeSentTo', '9811100088')
             ->assertSee('Code sent on WhatsApp to')->assertSee('+91 98XXXXXX88')
@@ -77,7 +79,9 @@ final class RegisterWhatsAppCodeSmokeTest extends TestCase
         $this->assertNull($row->user_id);
         $this->assertStringNotContainsString($code, (string) $row->code_hash);
         $this->assertFalse(User::query()->where('email', 'fresh@example.com')->exists());
-        Mail::assertNothingSent();
+        Mail::assertSent(LoginOtpMail::class, 1);
+        Mail::assertSent(LoginOtpMail::class, fn (LoginOtpMail $mail): bool => $mail->hasTo('fresh@example.com')
+            && $mail->content()->with['text'] === $this->sentToEngine[0]['message']);
     }
 
     public function test_the_right_code_makes_the_account_and_signs_in(): void
@@ -132,7 +136,7 @@ final class RegisterWhatsAppCodeSmokeTest extends TestCase
         $this->assertSame(1, User::query()->count());
     }
 
-    public function test_when_whatsapp_is_down_the_code_goes_to_the_email_typed(): void
+    public function test_when_whatsapp_is_down_the_code_still_goes_to_the_email_typed(): void
     {
         $this->engineMode = 'qr';
 

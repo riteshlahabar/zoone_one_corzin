@@ -10,19 +10,16 @@ use App\Exceptions\OtpRejectedException;
 use App\Support\BusinessName;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Customer\Account\Livewire\Concerns\FocusesFirstInvalidField;
 use Modules\Customer\Account\Livewire\Concerns\ThrottlesOtpLogin;
 use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
-use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 
 /**
- * Signing in with a code mailed to the address instead of a password — the
- * design's OTP box, finally with a backend, but on email rather than SMS.
- *
- * Two steps on one screen: the address, then the six digits.
+ * The "Email" side of the Sign in tab: a code mailed to the address, no
+ * password (owner, 29/12/2026). Two steps: the address, then the six digits.
+ * Lives inside LoginRegister, which has already called arrive() for the page;
+ * calling it again here could drop a purchase or booking waiting for sign-in.
  *
  * **It never says whether an account exists.** Step one always advances and
  * always shows the same sentence, because RequestEmailOtpAction is silent by
@@ -31,13 +28,8 @@ use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
  *
  * **It signs in, it does not sign up.** A code proves somebody can read an
  * inbox; it does not supply the name a new account needs. Creating one stays
- * with LoginRegister, which is also where the password front door lives — this
- * screen is a second door onto the same accounts, not a softer one, which is
- * why ThrottlesOtpLogin is stricter than ThrottlesCustomerLogin rather than
- * looser.
+ * with LoginRegister.
  */
-#[Layout('customer::layouts.app')]
-#[Title('Sign in with a code')]
 final class OtpLogin extends Component
 {
     use FocusesFirstInvalidField;
@@ -52,11 +44,6 @@ final class OtpLogin extends Component
 
     /** How long the code the customer is holding stays good, for the copy. */
     public int $validMinutes = RequestEmailOtpAction::VALID_MINUTES;
-
-    public function mount(ReturnAfterSignIn $return): void
-    {
-        $return->arrive();
-    }
 
     public function render(): View
     {
@@ -123,10 +110,9 @@ final class OtpLogin extends Component
 
         $this->clearOtpThrottles();
 
-        // No `remember` here. A password sign-in offers "keep me signed in"
-        // because the customer chose and typed a secret; a code is a one-off
-        // from an inbox, and turning it into a long-lived cookie would make a
-        // single forwarded email a persistent session.
+        // No `remember` here: a code is a one-off from an inbox, and turning it
+        // into a long-lived cookie would make a single forwarded email a
+        // persistent session.
         Auth::login($user);
         session()->regenerate();
 

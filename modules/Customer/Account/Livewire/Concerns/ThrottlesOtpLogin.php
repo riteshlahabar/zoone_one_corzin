@@ -20,9 +20,9 @@ use Illuminate\Validation\ValidationException;
  *    carries on. This is the wall that makes the guessing pointless, and it is
  *    why both exist.
  *
- * Keyed by address *and* IP, like ThrottlesCustomerLogin: an IP-only key lets
- * one shared office connection lock out a whole building, and an
- * address-only key lets a botnet lock a named victim out of their own account.
+ * Keyed by address *and* IP: an IP-only key lets one shared office connection
+ * lock out a whole building, and an address-only key lets a botnet lock a named
+ * victim out of their own account.
  */
 trait ThrottlesOtpLogin
 {

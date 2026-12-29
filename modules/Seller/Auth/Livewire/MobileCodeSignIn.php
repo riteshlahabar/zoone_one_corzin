@@ -21,7 +21,7 @@ use Modules\Seller\Auth\Livewire\Concerns\ThrottlesRegistrationCode;
 /**
  * The "Mobile number" side of the seller login (owner, 22/12/2026), the same
  * as the customer sign-in: a code sent on WhatsApp to the number on the
- * account, or to the account's email when WhatsApp is down. Lives in Login.
+ * account, and the same code to the account's email. Lives in Login.
  *
  * The code is a SellerSignIn one, so a customer code opens nothing here. A
  * number with no seller or staff login reads as not registered, customers'

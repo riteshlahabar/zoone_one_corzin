@@ -15,6 +15,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Customer\Account\Livewire\LoginRegister;
 use Modules\Customer\Account\Livewire\MobileCodeSignIn;
+use Modules\Customer\Account\Livewire\OtpLogin;
 use Modules\Customer\Catalog\Livewire\ItemDetail;
 use Tests\Smoke\Concerns\BuildsACustomerBasket;
 use Tests\Smoke\Concerns\CompletesRegisterCode;
@@ -55,22 +56,22 @@ final class MobileFirstSignInSmokeTest extends TestCase
             ->assertDontSee('id="login-email"', false);
 
         $this->get(route('customer.login', ['via' => 'email']))->assertOk()
-            ->assertSee('id="login-email"', false)->assertSee(route('customer.login.code'))
+            ->assertSee('id="login-email"', false)->assertSee('Email me a code')->assertDontSee('type="password"', false)
             ->assertDontSee('Send code on WhatsApp');
 
         Livewire::withQueryParams(['via' => '<b>odd</b>'])->test(LoginRegister::class)->assertSet('via', 'mobile');
     }
 
-    public function test_the_email_choice_survives_a_validation_error_and_still_signs_in(): void
+    public function test_the_email_side_asks_for_the_address_then_the_code_and_signs_in(): void
     {
-        Livewire::test(LoginRegister::class)
-            ->set('via', 'email')
-            ->call('signIn')
-            ->assertHasErrors(['email' => 'required', 'password' => 'required'])
-            ->assertSet('via', 'email')
-            ->assertSeeHtml('id="login-email"')
-            ->set('email', $this->customer->email)->set('password', 'password')
-            ->call('signIn')
+        config(['login_otp.test_emails' => [$this->customer->email], 'login_otp.test_code' => '123456']);
+        Livewire::test(LoginRegister::class)->set('via', 'email')->assertSeeHtml('id="login-email"');
+
+        Livewire::test(OtpLogin::class)
+            ->call('sendCode')->assertHasErrors(['email' => 'required'])->assertSet('step', 'email')
+            ->set('email', $this->customer->email)->call('sendCode')
+            ->assertHasNoErrors()->assertSet('step', 'code')->assertSeeHtml('id="otp-code"')
+            ->set('code', '123456')->call('verify')
             ->assertRedirect(route('customer.home'));
 
         $this->assertAuthenticatedAs($this->customer);

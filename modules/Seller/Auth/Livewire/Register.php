@@ -27,7 +27,7 @@ use Modules\Seller\Auth\Livewire\Concerns\ValidatesRegistration;
  * Seller registration: owner name, mobile, email, password and terms.
  *
  * Two steps on one screen. The first submit validates the details and sends a
- * six-digit code on WhatsApp to the mobile (by email when WhatsApp is down);
+ * six-digit code on WhatsApp to the mobile, and the same code to the email;
  * the second checks the code and creates the owner account, signs the owner
  * in and lands on /seller/status. The code is bound to the number it went to
  * ($sentTo, locked): a different number needs a new code.

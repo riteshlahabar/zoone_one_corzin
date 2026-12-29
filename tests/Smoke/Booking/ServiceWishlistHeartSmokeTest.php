@@ -12,13 +12,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
-use Modules\Customer\Account\Livewire\LoginRegister;
 use Modules\Customer\Engagement\Livewire\Wishlist;
 use Modules\Customer\Service\Support\ShopPicks;
 use Modules\Customer\Shell\SignIn\ContinueAfterSignIn;
 use Tests\Smoke\Booking\Concerns\BooksSeveralServices;
 use Tests\Smoke\Booking\Concerns\BuildsAServiceProvider;
 use Tests\Smoke\Concerns\ReadsShareIcons;
+use Tests\Smoke\Concerns\SignsInByEmailCode;
 use Tests\TestCase;
 
 /**
@@ -33,6 +33,7 @@ final class ServiceWishlistHeartSmokeTest extends TestCase
     use BuildsAServiceProvider;
     use ReadsShareIcons;
     use RefreshDatabase;
+    use SignsInByEmailCode;
 
     private Item $similar;
 
@@ -192,8 +193,7 @@ final class ServiceWishlistHeartSmokeTest extends TestCase
 
     private function signIn(): Testable
     {
-        return Livewire::test(LoginRegister::class)
-            ->set('email', $this->customer->email)->set('password', 'password')->call('signIn');
+        return $this->signInByEmailCode($this->customer->email);
     }
 
     private function save(): void

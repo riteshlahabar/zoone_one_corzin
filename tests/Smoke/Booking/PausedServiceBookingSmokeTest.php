@@ -19,7 +19,6 @@ use App\Support\IstDate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
-use Modules\Customer\Account\Livewire\LoginRegister;
 use Modules\Customer\Engagement\Livewire\ReviewsRatings;
 use Modules\Customer\Payment\Livewire\PayNow;
 use Modules\Customer\Service\Livewire\BookingCheckout;
@@ -37,6 +36,7 @@ use Tests\Smoke\Booking\Concerns\BooksSeveralServices;
 use Tests\Smoke\Booking\Concerns\BuildsAServiceProvider;
 use Tests\Smoke\Booking\Concerns\PaysForBookingsOnline;
 use Tests\Smoke\Booking\Concerns\SetsBookingRules;
+use Tests\Smoke\Concerns\SignsInByEmailCode;
 use Tests\TestCase;
 
 /**
@@ -53,6 +53,7 @@ final class PausedServiceBookingSmokeTest extends TestCase
     use PaysForBookingsOnline;
     use RefreshDatabase;
     use SetsBookingRules;
+    use SignsInByEmailCode;
 
     protected function setUp(): void
     {
@@ -135,8 +136,7 @@ final class PausedServiceBookingSmokeTest extends TestCase
         $this->servicePage()->set('date', $this->tomorrow())->call('selectSlot', '09:00')->call('bookNow')->assertRedirect(route('customer.login'));
         $this->service->forceFill(['is_in_stock' => false])->save();
 
-        Livewire::test(LoginRegister::class)->set('via', 'email')->set('email', $this->customer->email)->set('password', 'password')
-            ->call('signIn')->assertRedirect(route('customer.services'));
+        $this->signInByEmailCode($this->customer->email)->assertRedirect(route('customer.services'));
         $this->assertSame('That service is no longer available. Please choose another.', session(ContinueAfterSignIn::NOTICE)['message']);
         $this->assertSame([], app(BookingDraft::class)->get($this->service->id));
     }

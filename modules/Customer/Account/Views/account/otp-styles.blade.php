@@ -1,6 +1,5 @@
 {{-- Shared by the email and the WhatsApp code screens: the flash banner and the link buttons. --}}
 <style>
-    /* The two things the password form has no use for. */
     .otp-screen .otp-flash {
         border-radius: 12px;
         padding: 13px 15px;

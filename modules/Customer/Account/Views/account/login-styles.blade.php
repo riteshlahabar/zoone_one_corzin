@@ -4,8 +4,7 @@
         /* Page CSS for the sign-in screen. Every colour is a token; the shell's
            .btn, .field, .req, .field-error and .kicker primitives are reused
            as-is rather than restated. */
-        #account-login,
-        #account-otp-login {
+        #account-login {
             min-height: 60vh;
             background: linear-gradient(120deg, var(--surface) 0%, var(--purple-soft) 55%, var(--orange-soft) 100%);
             padding: 48px 22px 64px;
@@ -24,8 +23,7 @@
             box-shadow: var(--shadow);
         }
 
-        #account-login .visual,
-        #account-otp-login .visual {
+        #account-login .visual {
             background: linear-gradient(145deg, var(--navy), #2B2375 65%, var(--purple));
             padding: 42px;
             color: var(--white);
@@ -35,8 +33,7 @@
             gap: 32px;
         }
 
-        #account-login .visual h1,
-        #account-otp-login .visual h1 {
+        #account-login .visual h1 {
             font-family: var(--font-display);
             font-size: 34px;
             line-height: 1.15;
@@ -44,8 +41,7 @@
             margin: 14px 0;
         }
 
-        #account-login .visual p,
-        #account-otp-login .visual p {
+        #account-login .visual p {
             font-size: 14px;
             color: rgba(255, 255, 255, .82);
             line-height: 1.8;
@@ -53,8 +49,7 @@
             margin: 0;
         }
 
-        #account-login .visual .kicker,
-        #account-otp-login .visual .kicker {
+        #account-login .visual .kicker {
             color: var(--orange-soft);
         }
 
@@ -168,20 +163,6 @@
             line-height: 1.5;
         }
 
-        .checkline {
-            display: flex;
-            gap: 9px;
-            align-items: center;
-            font-size: 13px;
-            color: var(--muted);
-            margin: 2px 0 16px;
-        }
-
-        .checkline input {
-            width: 16px;
-            height: 16px;
-        }
-
         .submit {
             width: 100%;
         }
@@ -197,33 +178,6 @@
             color: var(--purple);
         }
 
-        /*
-         * The code-login link lives inside this paragraph and inherited its
-         * muted grey, so the one route past a forgotten password read as plain
-         * text. It is the only way in for a customer who never set a password,
-         * so it is underlined as well as coloured — colour alone is not a
-         * click affordance, and not everyone sees it.
-         */
-        .terms a {
-            color: var(--purple);
-            font-weight: 700;
-            text-decoration: underline;
-            text-underline-offset: 3px;
-            text-decoration-thickness: 1.5px;
-        }
-
-        .terms a:hover,
-        .terms a:focus-visible {
-            color: var(--navy);
-            text-decoration-thickness: 2px;
-        }
-
-        .terms a:focus-visible {
-            outline: 2px solid var(--purple);
-            outline-offset: 3px;
-            border-radius: 3px;
-        }
-
         @media (max-width: 860px) {
             .authshell {
                 grid-template-columns: 1fr;
@@ -232,13 +186,11 @@
 
             /* Stacked, the panel sits above the form: it shrinks to a short
                brand band so the form is on the first screen. */
-            #account-login .visual,
-            #account-otp-login .visual {
+            #account-login .visual {
                 padding: 16px 26px;
             }
 
-            #account-login .visual h1,
-            #account-otp-login .visual h1 {
+            #account-login .visual h1 {
                 font-size: 18px;
                 line-height: 1.3;
                 letter-spacing: -.4px;
@@ -246,7 +198,6 @@
             }
 
             #account-login .visual :is(.kicker, p, .perks),
-            #account-otp-login .visual :is(.kicker, p, .perks),
             .visual-foot {
                 display: none;
             }
@@ -257,18 +208,15 @@
         }
 
         @media (max-width: 520px) {
-            #account-login,
-            #account-otp-login {
+            #account-login {
                 padding: 14px 13px 40px;
             }
 
-            #account-login .visual,
-            #account-otp-login .visual {
+            #account-login .visual {
                 padding: 12px 20px;
             }
 
-            #account-login .visual h1,
-            #account-otp-login .visual h1 {
+            #account-login .visual h1 {
                 font-size: 16px;
             }
 
