@@ -10,6 +10,7 @@ use App\Repositories\Contracts\BannerLinkTargetRepositoryContract;
 use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\BusinessSettingRepositoryContract;
 use App\Repositories\Contracts\CartRepositoryContract;
+use App\Repositories\Contracts\CartServiceRepositoryContract;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\CmsPageRepositoryContract;
 use App\Repositories\Contracts\CommissionLedgerRepositoryContract;
@@ -97,6 +98,7 @@ class RepositoryServiceProvider extends ServiceProvider
         BookingRepositoryContract::class => BookingRepository::class,
         BusinessSettingRepositoryContract::class => BusinessSettingRepository::class,
         CartRepositoryContract::class => CartRepository::class,
+        CartServiceRepositoryContract::class => CartServiceRepository::class,
         CmsPageRepositoryContract::class => CmsPageRepository::class,
         DashboardRepositoryContract::class => DashboardRepository::class,
         CatalogRepositoryContract::class => CatalogRepository::class,

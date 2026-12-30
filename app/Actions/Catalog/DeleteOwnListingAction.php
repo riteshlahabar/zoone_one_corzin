@@ -7,6 +7,7 @@ namespace App\Actions\Catalog;
 use App\Exceptions\DeleteBlockedException;
 use App\Models\Booking;
 use App\Models\CartLine;
+use App\Models\CartService;
 use App\Models\Item;
 use App\Models\ItemImage;
 use App\Models\OrderLine;
@@ -58,6 +59,7 @@ final class DeleteOwnListingAction
         DB::transaction(function () use ($ids, $listing, $change): void {
             $change?->delete();
             CartLine::query()->whereIn('item_id', $ids)->delete();
+            CartService::query()->whereIn('item_id', $ids)->delete();
             Item::query()->where('parent_item_id', $listing->id)->get()->each->delete();
             $listing->delete();
         });
