@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace Modules\Seller\Marketing\Livewire;
 
 use App\Actions\Coupon\Data\CouponData;
+use App\Actions\Coupon\DeleteCouponAction;
 use App\Actions\Coupon\SaveCouponAction;
 use App\Coupon\CouponRules;
 use App\Enums\CouponAppliesTo;
 use App\Enums\CouponType;
+use App\Exceptions\DeleteBlockedException;
 use App\Livewire\Crud\Concerns\WithCrudImport;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\Filter;
 use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
+use App\Models\Coupon;
 use App\Repositories\Contracts\CouponRepositoryContract;
 use App\Support\IstDate;
 use Illuminate\Contracts\View\View;
@@ -78,7 +81,10 @@ final class CouponList extends DataTable
                 Filter::boolean('is_active', 'Active'),
                 Filter::select('type', 'Type', CouponType::options()),
             ])
-            ->rowActions([RowAction::edit()])
+            ->rowActions([
+                RowAction::edit(),
+                RowAction::delete()->confirm('Delete this coupon?', 'This cannot be undone.', 'Delete'),
+            ])
             ->defaultSort('ends_at', 'desc')
             ->searchPlaceholder('Code or title…')
             ->emptyMessage('No coupons yet. Create one to reward your customers.')
@@ -103,8 +109,19 @@ final class CouponList extends DataTable
 
         abort_if($coupon === null, 404);
 
-        if ($key === 'edit') {
-            $this->redirectRoute('seller.coupon.edit', ['id' => $coupon->id], navigate: true);
+        match ($key) {
+            'edit' => $this->redirectRoute('seller.coupon.edit', ['id' => $coupon->id], navigate: true),
+            'delete' => $this->deleteCoupon($coupon),
+        };
+    }
+
+    private function deleteCoupon(Coupon $coupon): void
+    {
+        try {
+            app(DeleteCouponAction::class)->handle($this->storeId(), $coupon);
+            session()->flash('success', "Coupon {$coupon->code} deleted.");
+        } catch (DeleteBlockedException $e) {
+            session()->flash('error', $e->getMessage());
         }
     }
 

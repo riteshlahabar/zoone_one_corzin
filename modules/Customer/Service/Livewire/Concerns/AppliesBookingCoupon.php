@@ -13,6 +13,7 @@ use App\Repositories\Contracts\CouponRepositoryContract;
 use App\Support\IstDate;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Modules\Customer\Service\Support\BookingDraft;
 use Modules\Customer\Shell\PendingCoupon;
 
@@ -27,6 +28,15 @@ use Modules\Customer\Shell\PendingCoupon;
 trait AppliesBookingCoupon
 {
     public string $couponCode = '';
+
+    /**
+     * The coupon the page took off the price when it was last drawn. Locked:
+     * the browser holds it but cannot change it.
+     *
+     * @var array{id: int, code: string}|null
+     */
+    #[Locked]
+    public ?array $shownCoupon = null;
 
     public function applyCoupon(): void
     {
@@ -87,7 +97,52 @@ trait AppliesBookingCoupon
 
     private function couponQuote(Item $service): ?CouponQuote
     {
-        return app(BookingCoupon::class)->quote($service->seller, $this->appliedCode(), $this->bundle()->price(), (int) Auth::id());
+        $this->dropDeletedCoupon();
+        $quote = app(BookingCoupon::class)->quote($service->seller, $this->appliedCode(), $this->bundle()->price(), (int) Auth::id());
+        $this->shownCoupon = $quote?->applies()
+            ? ['id' => (int) $quote->coupon->id, 'code' => (string) $quote->coupon->code]
+            : null;
+
+        return $quote;
+    }
+
+    /**
+     * A code whose coupon the shop deleted comes off the booking. One that is
+     * switched off, ended or used up is still there and stays, with its reason.
+     */
+    private function dropDeletedCoupon(): void
+    {
+        $code = $this->appliedCode();
+
+        if ($code !== null && app(CouponRepositoryContract::class)->findByCodeForSeller($code, (int) $this->service()->seller_id) === null) {
+            app(BookingDraft::class)->merge($this->serviceId, ['coupon_code' => null]);
+        }
+    }
+
+    /**
+     * Confirm booking stops once when the page still shows the lower price of
+     * a coupon that was deleted since; the next press books at the normal price.
+     */
+    private function shownCouponIsDeleted(): bool
+    {
+        $this->dropDeletedCoupon();
+        $shown = $this->shownCoupon;
+
+        // Another code in the draft is one the customer applied since, in another tab.
+        if ($shown === null || ! in_array($this->appliedCode(), [null, $shown['code']], true)
+            || app(CouponRepositoryContract::class)->findForSeller($shown['id'], (int) $this->service()->seller_id) !== null) {
+            return false;
+        }
+
+        // Still in the draft when the shop made the same code again: that one is not what was shown.
+        if ($this->appliedCode() !== null) {
+            app(BookingDraft::class)->merge($this->serviceId, ['coupon_code' => null]);
+        }
+
+        $this->addError('couponCode', "Coupon {$shown['code']} is no longer available, so the normal price is shown now. Check it and confirm the booking again.");
+        $this->dispatch('crud-focus-invalid', field: 'couponCode');
+
+        return true;
     }
 
     private function couponOffers(Item $service): Collection

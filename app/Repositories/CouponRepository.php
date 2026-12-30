@@ -101,6 +101,16 @@ final class CouponRepository implements CouponRepositoryContract
             ->count();
     }
 
+    public function allUses(int $couponId): array
+    {
+        $uses = CouponRedemption::query()->where('coupon_id', $couponId);
+
+        return [
+            'orders' => (clone $uses)->whereNotNull('order_id')->count(),
+            'bookings' => (clone $uses)->whereNotNull('booking_id')->count(),
+        ];
+    }
+
     public function customerHasOrderedAt(int $customerId, int $sellerId): bool
     {
         return Order::query()

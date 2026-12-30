@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Exceptions;
 
 use App\Support\Money;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -28,6 +30,19 @@ final class CheckoutBlockedException extends RuntimeException
     public static function selectionChanged(): self
     {
         return new self('Your cart changed since this page opened. Check the products below and place the order again.');
+    }
+
+    /**
+     * The store deleted a coupon the checkout page had taken off the total.
+     *
+     * @param  list<string>  $coupons  "CODE from Store"
+     */
+    public static function couponDeleted(array $coupons, Money $total): self
+    {
+        $are = count($coupons) === 1 ? 'is' : 'are';
+
+        return new self(Str::plural('Coupon', count($coupons)).' '.Arr::join($coupons, ', ', ' and ')
+            ." {$are} no longer available. The total is now {$total->format()}. Check it and place the order again.");
     }
 
     public static function storeNotTrading(string $storeName): self

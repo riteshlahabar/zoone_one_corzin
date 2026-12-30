@@ -77,6 +77,10 @@ final class BookingCheckout extends Component
             return null;
         }
 
+        if ($this->shownCouponIsDeleted()) {
+            return null;
+        }
+
         $service = $this->service();
         $saved = $draft->get($service->id);
         $others = $chosen->others($service->id);
