@@ -3,10 +3,18 @@
     @include('cuba.layouts.flash')
     <div class="card">
         <div class="card-header pb-0">
-            <h5 class="mb-1">{{ $enquiry->item?->name }}</h5>
+            <h5 class="mb-1">{{ $enquiry->isForTrader() ? $enquiry->productLabel() : $enquiry->item?->name ?? 'Enquiry' }}</h5>
             <p class="f-light mb-0">{{ $enquiry->customer?->name }} · asked {{ IstDate::dateTime($enquiry->created_at) }}</p>
         </div>
         <div class="card-body">
+            @if ($enquiry->isForTrader())
+                {{-- A trader is asked for a quantity; the rest is filled in only when the customer did. --}}
+                @foreach (['Quantity' => $enquiry->quantity, 'Grade' => $enquiry->grade, 'Place' => $enquiry->place] as $label => $value)
+                    @if (filled($value))
+                        <p class="mb-1"><span class="f-light">{{ $label }}:</span> {{ $value }}</p>
+                    @endif
+                @endforeach
+            @endif
             <p class="mb-4" style="white-space:pre-line">{{ $enquiry->message }}</p>
             <form wire:submit="send" novalidate>
                 <div data-crud-field="reply">
