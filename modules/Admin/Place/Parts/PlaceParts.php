@@ -11,6 +11,7 @@ final class PlaceParts
 {
     /** @var array<string, class-string<PlacePart>> */
     private const PARTS = [
+        BusinessType::MarketYard->value => TraderPart::class,
     ];
 
     public static function for(?BusinessType $type): ?PlacePart

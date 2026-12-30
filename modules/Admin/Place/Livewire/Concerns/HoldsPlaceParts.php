@@ -139,7 +139,13 @@ trait HoldsPlaceParts
 
     private function savePart(Place $place): void
     {
-        $this->placePart()?->save($place, $this->form, $this->removedRows);
+        $this->placePart()?->save($place, $this->partForm(), $this->removedRows);
+    }
+
+    /** @return array<string, mixed> what a part is given: the form, and the place it is of */
+    private function partForm(): array
+    {
+        return [...$this->form, 'place_id' => $this->placeId];
     }
 
     /** @return array<string, mixed>|null crud.image-field state of a row's photo; null for any other field */

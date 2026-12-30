@@ -93,7 +93,7 @@ final class PlaceForm extends ResourceForm
     protected function formConfig(): FormConfig
     {
         return PlaceFormFields::config($this->placeId !== null, $this->categoryOptions(), $this->subcategoryOptions(), $this->chosenCategoryId() !== null,
-            $this->placePart()?->sections($this->form) ?? []);
+            $this->placePart()?->sections($this->partForm()) ?? []);
     }
 
     /** @return array<string, mixed> crud.image-field state: the main photo, or a row's in a part */
@@ -122,7 +122,7 @@ final class PlaceForm extends ResourceForm
             'form.is_active' => ['boolean'],
             ...PlaceRules::hours($this->form),
             ...$this->photoRules(),
-            ...($this->placePart()?->rules($this->form) ?? []),
+            ...($this->placePart()?->rules($this->partForm()) ?? []),
         ];
     }
 
@@ -135,7 +135,7 @@ final class PlaceForm extends ResourceForm
             ...$this->categoryMessages(),
             ...PlaceRules::hourMessages(),
             ...$this->photoRuleMessages(),
-            ...($this->placePart()?->messages($this->form) ?? []),
+            ...($this->placePart()?->messages($this->partForm()) ?? []),
         ];
     }
 
