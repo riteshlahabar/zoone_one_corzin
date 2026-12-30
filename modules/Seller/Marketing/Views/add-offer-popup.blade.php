@@ -1,6 +1,6 @@
 {{-- "Add your first offer" (AddOfferPopup), in the look of the publish popup.
      Empty until it opens. Drawn by Livewire, not Bootstrap JS, so it survives
-     re-renders. Expects: $due, $open. --}}
+     re-renders. Expects: $due, $open, $storeName. --}}
 <div>
     @if ($due)
         {{-- After the page has settled, and only if the seller is not in another dialog or typing. --}}
@@ -16,7 +16,7 @@
             <div class="modal-dialog modal-dialog-centered" role="document">
                 <div class="modal-content" tabindex="-1" autofocus>
                     <div class="modal-header">
-                        <h5 class="modal-title" id="offer-popup-title">Add your first offer</h5>
+                        <h5 class="modal-title text-break" id="offer-popup-title">Add your first offer for {{ $storeName }}</h5>
                         <button type="button" class="btn-close" aria-label="Close" wire:click="later"></button>
                     </div>
 

@@ -29,7 +29,10 @@ final class CurrentStore
 {
     private const SESSION_KEY = 'seller.store_id';
 
-    public function __construct(private readonly SellerMembership $membership) {}
+    public function __construct(
+        private readonly SellerMembership $membership,
+        private readonly OfferTurn $offerTurn,
+    ) {}
 
     /** The account this login works in: a staff user's is its employer's. */
     public function account(): ?SellerAccount
@@ -71,11 +74,19 @@ final class CurrentStore
         return $store;
     }
 
-    /** Switch to one of the stores this login may open; false for any other. */
+    /**
+     * Switch to one of the stores this login may open; false for any other.
+     * Every switch comes through here, so this is where a store gets a new turn
+     * for its "Add your first offer" popup. Picking the open store again is no switch.
+     */
     public function select(int $storeId): bool
     {
         if (! $this->stores()?->whereKey($storeId)->exists()) {
             return false;
+        }
+
+        if ((int) $this->get()?->id !== $storeId) {
+            $this->offerTurn->renew($storeId);
         }
 
         session()->put(self::SESSION_KEY, $storeId);
