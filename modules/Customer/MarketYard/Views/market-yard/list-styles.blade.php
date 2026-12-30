@@ -15,10 +15,10 @@
 
         #traderList .search-panel{background:var(--white);border:1px solid var(--line);border-radius:19px;padding:18px;box-shadow:var(--shadow-sm);margin-top:-28px;position:relative;z-index:3}
         #traderList .search-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:10px}
-        #traderList .field{border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:11px 13px;min-width:0}
+        #traderList .field{margin:0;border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:11px 13px;min-width:0}
         #traderList .field:focus-within{border-color:var(--purple)}
         #traderList .field label{display:block;font-size:10px;color:var(--muted);font-weight:850;letter-spacing:.7px;text-transform:uppercase;margin-bottom:5px}
-        #traderList .field :is(input,select){width:100%;border:0;outline:0;background:transparent;color:var(--navy);font:inherit;font-size:13px;font-weight:650;padding:0}
+        #traderList .field :is(input,select){width:100%;height:auto;border:0;border-radius:0;box-shadow:none;outline:0;background:transparent;color:var(--navy);font:inherit;font-size:13px;font-weight:650;padding:0}
         #traderList .search-btn{border:0;border-radius:11px;background:var(--orange);color:var(--navy);font:inherit;font-size:13px;font-weight:900;padding:13px 23px;cursor:pointer}
         #traderList .field-error{display:block;margin-top:8px;font-size:12px;color:var(--red)}
 
@@ -31,7 +31,7 @@
         #traderList .section-head p{font-size:13px;color:var(--muted);margin:0}
         #traderList .link{border:0;background:none;padding:0;font:inherit;font-size:13px;color:var(--purple);font-weight:850;cursor:pointer;white-space:nowrap}
         #traderList .category-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
-        #traderList .category{background:var(--white);border:1px solid var(--line);border-radius:15px;padding:15px;text-align:left;font:inherit;cursor:pointer;transition:.2s;min-width:0}
+        #traderList .category{display:flex;flex-direction:column;align-items:flex-start;background:var(--white);border:1px solid var(--line);border-radius:15px;padding:15px;text-align:left;font:inherit;cursor:pointer;transition:.2s;min-width:0}
         #traderList .category:hover{transform:translateY(-3px);box-shadow:var(--shadow-sm);border-color:#d7c9f4}
         #traderList .category.active{border-color:var(--purple)}
         #traderList .cat-icon{width:42px;height:42px;border-radius:13px;background:var(--orange-soft);color:var(--orange-ink);display:grid;place-items:center;font-size:21px;margin-bottom:10px;overflow:hidden}

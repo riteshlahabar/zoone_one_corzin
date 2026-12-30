@@ -88,7 +88,7 @@
         #traderProfile .tabs button{border:0;background:none;padding:13px 1px;color:var(--muted);font:inherit;font-size:13px;font-weight:800;white-space:nowrap;border-bottom:2px solid transparent;cursor:pointer}
         #traderProfile .tabs button.active{color:var(--purple);border-color:var(--orange)}
         #traderProfile .tab-content{padding:18px 0 0}
-        #traderProfile .tab-content>p{font-size:13px;line-height:1.75;color:var(--muted);margin:16px 0 0}
+        #traderProfile :is(.tab-content,.openreviews,.rv-item)>p{font-size:13px;line-height:1.75;color:var(--muted);margin:16px 0 0}
         #traderProfile .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
         #traderProfile .detail{border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
         #traderProfile .detail small{font-size:11px;color:var(--muted);display:block}
