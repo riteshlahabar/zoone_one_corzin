@@ -52,7 +52,7 @@ trait BuildsStorefrontCards
                     'name' => (string) $category->name,
                     'label' => Str::upper((string) $vertical->name),
                     'photo' => CategoryImageUrl::smallOrPlaceholder($category->image_path),
-                    'url' => TypePages::listOf($vertical->type) ?? ($isService
+                    'url' => TypePages::listOf($category->businessType()) ?? ($isService
                         ? route('customer.services.category', ['category' => $category->slug])
                         : route('customer.catalog', ['category' => $category->slug])),
                 ];

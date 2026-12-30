@@ -60,7 +60,7 @@ final class ItemListing extends Component
 
         // Petrol pumps and market yard traders have a list of their own. A
         // lodging category has no products to list: its stores are shown instead.
-        $list = TypePages::listOf($shelf->businessType()) ?? TypePages::storesOf($shelf->businessType());
+        $list = TypePages::insteadOfItems($shelf->businessType());
 
         if ($list !== null) {
             $this->redirect($list);
