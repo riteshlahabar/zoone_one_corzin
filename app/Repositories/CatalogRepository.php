@@ -53,7 +53,7 @@ final class CatalogRepository implements CatalogRepositoryContract
             ->ordered()
             ->withCount(['children' => fn (Builder $child) => $child->where('is_active', true)])
             ->get()
-            ->groupBy(fn (Category $c): string => $c->business_type->value);
+            ->groupBy(fn (Category $c): string => $c->business_type->shownAs()->value);
 
         return collect(BusinessType::cases())
             ->filter(fn (BusinessType $type): bool => $roots->has($type->value))

@@ -54,7 +54,7 @@
             </button>
             @foreach ($verticals as $vertical)
                 <button type="button"
-                    class="cat {{ $businessType === $vertical->id ? 'active' : '' }}"
+                    class="cat {{ $chosenType === $vertical->id ? 'active' : '' }}"
                     wire:click="selectVertical('{{ $vertical->id }}')">
                     <span aria-hidden="true">&#9638;</span>{{ $vertical->name }}
                 </button>

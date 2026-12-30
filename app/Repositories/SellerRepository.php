@@ -142,7 +142,7 @@ final class SellerRepository implements SellerRepositoryContract
             ->with(['category:id,name,parent_id,business_type', ...self::HOURS])
             ->when($search !== '', fn (Builder $q) => $this->whereEveryWord($q, $search, ['store_name', 'city', 'pincode'],
                 fn (Builder $any, Closure $match) => $any->orWhereHas('category', fn (Builder $c) => $c->where(fn (Builder $name) => $match($name, 'categories.name')))))
-            ->when($type !== null, fn (Builder $q) => $q->ofBusinessType($type))
+            ->when($type !== null, fn (Builder $q) => $q->whereHas('category', fn (Builder $c) => $c->shownUnder($type)))
             // Mirrors DeliveryType::allowsDelivery() / allowsPickup(), so a
             // store offering both stays in either list.
             ->when(

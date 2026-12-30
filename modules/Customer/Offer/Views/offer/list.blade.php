@@ -50,7 +50,7 @@
                 <span class="ico" aria-hidden="true">&#10022;</span> All Offers
             </button>
             @foreach ($categories as $category)
-                <button type="button" @class(['cat', 'active' => $businessType === $category->id])
+                <button type="button" @class(['cat', 'active' => $chosenType === $category->id])
                     wire:click="selectCategory('{{ $category->id }}')">
                     <img class="ico" src="{{ \App\Support\CategoryImageUrl::smallOrPlaceholder($category->image_path) }}" alt="" aria-hidden="true"> {{ $category->name }}
                 </button>

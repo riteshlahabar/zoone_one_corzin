@@ -31,6 +31,12 @@ final class TypePages
         return self::own($type, 'list');
     }
 
+    /** The stores of a type whose categories hold no items to list, as Lodging: the stores page with only them; null for any other type. */
+    public static function storesOf(?BusinessType $type): ?string
+    {
+        return $type === BusinessType::Lodging ? route('customer.stores', ['in' => $type->value]) : null;
+    }
+
     /** The type's own page of a store; null for a type without one. */
     public static function ownPageOf(Seller $store): ?string
     {

@@ -105,6 +105,8 @@ final class OfferList extends Component
         return view('customer::offer.list', [
             'offers' => $offers,
             'categories' => app(CatalogRepositoryContract::class)->activeBusinessTypes(),
+            // A type under another one, as Lodging, shows as the button it is under.
+            'chosenType' => BusinessType::tryFrom($this->businessType)?->shownAs()->value,
             'deals' => OfferRepositoryContract::DEALS,
             'sorts' => OfferRepositoryContract::SORTS,
             'audience' => $audience,

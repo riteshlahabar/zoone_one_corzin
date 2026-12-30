@@ -61,13 +61,25 @@ enum BusinessType: string
         };
     }
 
-    /** The type this one belongs under: Lodging is a kind of Service in the code (owner, 30/12/2026); no screen shows this. */
+    /** The type this one belongs under: Lodging is a kind of Service (owner, 30/12/2026). Admin and the seller panel keep Lodging apart. */
     public function under(): ?self
     {
         return match ($this) {
             self::Lodging => self::Service,
             self::Product, self::Food, self::Service, self::PetrolPump, self::MarketYard => null,
         };
+    }
+
+    /** The type customers find this one in: the type it belongs under, else itself. */
+    public function shownAs(): self
+    {
+        return $this->under() ?? $this;
+    }
+
+    /** What customers get when they choose this type: itself and the types under it. @return list<self> */
+    public function withTypesUnder(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $type): bool => $type === $this || $type->under() === $this));
     }
 
     /** Whether customers book at such a store, by the hour or by the night: a Service, or a type under it. */

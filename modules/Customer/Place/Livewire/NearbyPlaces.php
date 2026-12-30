@@ -213,6 +213,8 @@ final class NearbyPlaces extends Component
             'pins' => $found->rows->getCollection()->flatMap(fn ($place): array => PlacePins::forStore($place))->all(),
             'unmet' => NearbyNote::unmet(trim($this->search) !== '', $this->openNow, $this->businessType !== ''),
             'verticals' => app(CatalogRepositoryContract::class)->activeBusinessTypes(),
+            // A type under another one, as Lodging, shows as the button it is under.
+            'chosenType' => BusinessType::tryFrom($this->businessType)?->shownAs()->value,
             'sortOptions' => NearbyPlaceRepositoryContract::SORTS,
         ];
     }
