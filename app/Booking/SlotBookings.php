@@ -78,20 +78,36 @@ final class SlotBookings
      */
     public function count(int $sellerId, ProviderSlot $slot, ?CarbonImmutable $onDay = null): int
     {
+        return self::countOn($this->held($sellerId, $onDay), $slot);
+    }
+
+    /**
+     * What count() counts, for all slots at once: the slot each such booking
+     * or request is on, once for each of them.
+     *
+     * @return Collection<int, array{date: string, slot: ProviderSlot}>
+     */
+    public function held(int $sellerId, ?CarbonImmutable $onDay = null): Collection
+    {
         $starts = $this->bookings->liveStarts($sellerId)
             ->map(fn (CarbonImmutable $at): CarbonImmutable => $at->setTimezone(IstDate::TIMEZONE))
             ->filter(fn (CarbonImmutable $at): bool => $onDay === null || $at->isSameDay($onDay));
 
         if ($starts->isEmpty()) {
-            return 0;
+            return collect();
         }
 
         $days = $this->resolver->between($sellerId, $starts->min()->startOfDay(), $starts->max()->startOfDay());
 
-        return $starts->filter(function (CarbonImmutable $at) use ($days, $slot): bool {
-            $held = $days[$at->format('Y-m-d')]->first(fn (ProviderSlot $s): bool => $s->startLabel() === $at->format('H:i'));
+        return $starts->map(fn (CarbonImmutable $at): array => [
+            'date' => $at->format('Y-m-d'),
+            'slot' => $days[$at->format('Y-m-d')]->first(fn (ProviderSlot $s): bool => $s->startLabel() === $at->format('H:i')),
+        ])->filter(fn (array $held): bool => $held['slot'] !== null)->values();
+    }
 
-            return $held !== null && ($held->id === $slot->id || $held->replaces_slot_id === $slot->id);
-        })->count();
+    /** @param  Collection<int, array{date: string, slot: ProviderSlot}>  $held  from held(), of the dates that count */
+    public static function countOn(Collection $held, ProviderSlot $slot): int
+    {
+        return $held->filter(fn (array $h): bool => $h['slot']->id === $slot->id || $h['slot']->replaces_slot_id === $slot->id)->count();
     }
 }

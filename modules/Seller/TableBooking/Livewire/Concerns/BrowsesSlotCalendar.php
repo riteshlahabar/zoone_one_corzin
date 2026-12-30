@@ -53,6 +53,7 @@ trait BrowsesSlotCalendar
 
         $this->selected = $date;
         $this->closeTask();
+        $this->clearTicks();
         $this->syncDays();
     }
 

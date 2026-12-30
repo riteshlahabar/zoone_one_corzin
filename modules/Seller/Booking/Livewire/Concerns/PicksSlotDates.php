@@ -80,6 +80,7 @@ trait PicksSlotDates
         $this->selected = $day->format('Y-m-d');
         $this->closeTask();
         $this->stopAdding();
+        $this->clearTicks();
 
         return $day;
     }

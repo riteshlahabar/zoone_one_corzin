@@ -15,11 +15,19 @@
     .slot-booking + .slot-booking { margin-top: 6px; }
     .slot-break { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: start; margin-bottom: 10px; }
     .slot-break > .btn { margin-top: 32px; }
+    .table .slot-tick { width: 26px; padding-right: 0; }
+    .slot-tick .form-check-input { border-color: rgba(115, 102, 255, .6); }
+    .slot-tick .form-check-input:not(:checked) { background-color: #fff; }
+    .slot-tick-label { display: none; }
     @media (max-width: 575.98px) {
-        .slot-table, .slot-table tbody { display: block; }
-        .slot-table thead { display: none; }
-        .slot-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(115, 102, 255, .2); }
+        .slot-table, .slot-table thead, .slot-table tbody { display: block; }
+        .slot-table thead th:not(.slot-tick) { display: none; }
+        .slot-table tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(115, 102, 255, .2); }
+        .slot-table td.slot-tick { width: 34px; }
+        .slot-table th.slot-tick { grid-column: 1 / -1; width: auto; border: 0; padding: 4px 2px; }
+        .slot-tick-label { display: inline; margin-left: 6px; }
         .slot-table td { border: 0; padding: 4px 2px; }
+        .slot-table .slot-switch { grid-column: 1 / 3; }
         .slot-table td[colspan] { grid-column: 1 / -1; }
         .slot-table .slot-booked { grid-column: 1 / -1; grid-row: 2; }
         .slot-cal { gap: 3px; }
