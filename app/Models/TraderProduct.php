@@ -9,7 +9,10 @@ use App\Enums\TradeStock;
 use App\Enums\TradeUnit;
 use App\Models\Concerns\StoresRupees;
 use App\Trader\TradePrice;
+use App\Trader\TraderOwner;
+use App\Trader\TraderPhoto;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -55,10 +58,21 @@ class TraderProduct extends Model
         return $this->price_from_paise === null;
     }
 
-    /** "₹1,200–1,600 / quintal" or "Ask for price". */
-    public function priceLabel(): string
+    /** `price_label`: "₹1,200–1,600 / quintal" or "Ask for price". */
+    protected function priceLabel(): Attribute
     {
-        return TradePrice::label($this->price_from_paise, $this->price_to_paise, $this->price_unit);
+        return Attribute::get(fn (): string => TradePrice::label($this->price_from_paise, $this->price_to_paise, $this->price_unit));
+    }
+
+    /** For a list or card; null when there is no photo. */
+    public function smallPhotoUrl(): ?string
+    {
+        return TraderPhoto::smallUrl($this->photo_path, TraderOwner::of($this));
+    }
+
+    public function photoUrl(): ?string
+    {
+        return TraderPhoto::url($this->photo_path, TraderOwner::of($this));
     }
 
     /** "Medium size · Standard grade" */

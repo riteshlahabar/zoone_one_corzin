@@ -233,6 +233,9 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu', 'seller.area
         Route::prefix('lodging')->name('lodging.')->group(__DIR__.'/lodging.php');
         Route::prefix('petrol-pump')->name('pump.')->group(__DIR__.'/pump.php');
 
+        // A trader's details and products, for Market Yard stores only (OpensTraderStore).
+        Route::prefix('trader')->name('trader.')->group(__DIR__.'/trader.php');
+
         Route::prefix('enquiries')->name('enquiry.')->group(function (): void {
             Route::get('/', EnquiryInbox::class)->name('index');
             Route::get('{id}', EnquiryReply::class)->whereNumber('id')->name('show');

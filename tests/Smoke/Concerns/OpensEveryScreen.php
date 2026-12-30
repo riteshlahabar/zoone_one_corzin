@@ -38,6 +38,7 @@ trait OpensEveryScreen
         'customer.lodging.book' => 'sellers', 'customer.lodging.show' => 'lodging_bookings',
         'seller.table-booking.tables' => 'dining_tables', 'seller.table-booking' => 'table_bookings',
         'customer.booking' => 'bookings', 'customer.order' => 'orders', 'customer.offer' => 'coupons', 'customer.place.listed' => 'places', 'customer.place' => 'sellers',
+        'customer.trader.listed' => 'places', 'customer.trader' => 'sellers', 'seller.trader' => 'trader_products',
         'customer.store' => 'sellers', 'customer.item' => 'items', 'customer.book' => 'service', 'customer.services' => 'service',
         'seller.booking' => 'bookings', 'seller.coupon' => 'coupons', 'seller.enquiry' => 'enquiries', 'seller.item' => 'products',
         'seller.order' => 'orders', 'seller.service' => 'service', 'seller.staff' => 'seller_staff', 'seller.stores' => 'sellers',

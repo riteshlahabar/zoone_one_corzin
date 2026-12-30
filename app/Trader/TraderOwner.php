@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Trader;
 
+use App\Models\TraderDetail;
+use App\Models\TraderProduct;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -24,9 +26,21 @@ final readonly class TraderOwner
         return new self(null, $placeId);
     }
 
+    /** Whose this row is. */
+    public static function of(TraderDetail|TraderProduct $row): self
+    {
+        return $row->seller_id === null ? self::place((int) $row->place_id) : self::store((int) $row->seller_id);
+    }
+
     public function isStore(): bool
     {
         return $this->sellerId !== null;
+    }
+
+    /** "store-5" or "place-5": the two can share an id. */
+    public function key(): string
+    {
+        return $this->isStore() ? 'store-'.$this->sellerId : 'place-'.$this->placeId;
     }
 
     /** @return array{seller_id: ?int, place_id: ?int} */

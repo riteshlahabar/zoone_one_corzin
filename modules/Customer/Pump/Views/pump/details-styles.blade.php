@@ -1,6 +1,7 @@
 {{-- Page CSS for a petrol pump's page, from the design's details page. Scoped to #petrolPump. --}}
 @push('styles')
     <style>
+        @include('customer::store.about-css', ['scope' => '#petrolPump'])
         #petrolPump{padding-bottom:20px}
         #petrolPump section{padding:0}
         #petrolPump .hero{position:relative;display:flex;align-items:center;min-height:250px;padding:42px 48px;border-radius:28px;overflow:hidden;color:var(--white);background:radial-gradient(circle at 88% 20%,#7750c7 0,transparent 29%),linear-gradient(115deg,#111b50,#352078 70%,#4c2695);box-shadow:0 22px 55px rgba(34,25,90,.18)}

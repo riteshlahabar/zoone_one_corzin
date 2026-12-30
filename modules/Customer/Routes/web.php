@@ -96,6 +96,13 @@ Route::livewire('petrol-pumps', 'customer.pump.pump-list')->name('pumps');
 Route::livewire('petrol-pumps/{id}', 'customer.pump.pump-details')->whereNumber('id')->name('pump');
 Route::livewire('petrol-pumps/listed/{id}', 'customer.pump.listed-pump-details')->whereNumber('id')->name('pump.listed');
 /*
+ * Market yard traders, the same way: `/market-yard/{id}` is a store and
+ * `/market-yard/listed/{id}` a place the admin added. One page shows both.
+ */
+Route::livewire('market-yard', 'customer.market-yard.trader-list')->name('traders');
+Route::livewire('market-yard/{id}', 'customer.market-yard.trader-page')->whereNumber('id')->name('trader');
+Route::livewire('market-yard/listed/{id}', 'customer.market-yard.trader-page')->whereNumber('id')->defaults('listed', true)->name('trader.listed');
+/*
  * Services (lane C). `{id}` is a service — a top-level items row — and is
  * resolved through ServiceRepository::findPublicService(), so a package id,
  * an unpublished service or a withdrawn provider is a 404.

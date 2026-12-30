@@ -75,7 +75,8 @@
                 </div>
 
                 @if ($pump->description() !== '')
-                    <p class="description">{{ $pump->description() }}</p>
+                    {{-- Unescaped only because html() has just cleaned it. --}}
+                    <div class="description abouttext">{!! \App\Support\StoreDescription::html($pump->description()) !!}</div>
                 @endif
 
                 <div class="chips">

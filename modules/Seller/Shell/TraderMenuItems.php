@@ -23,6 +23,7 @@ final class TraderMenuItems
             'icon' => 'package',
             'active' => ['seller.trader.*', 'seller.enquiry.*'],
             'children' => [
+                ['label' => 'Trader details', 'route' => 'seller.trader.details', 'active' => 'seller.trader.details'],
                 ['label' => 'All products', 'route' => 'seller.trader.products', 'active' => ['seller.trader.products', 'seller.trader.products.edit']],
                 ['label' => 'Add product', 'route' => 'seller.trader.products.create', 'active' => 'seller.trader.products.create'],
                 ['label' => 'Enquiries', 'route' => 'seller.enquiry.index', 'active' => 'seller.enquiry.*'],

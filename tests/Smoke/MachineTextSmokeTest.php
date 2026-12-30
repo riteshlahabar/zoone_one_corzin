@@ -62,6 +62,8 @@ final class MachineTextSmokeTest extends TestCase
             ...$this->openAll('seller.', $this->providerOwner),
             ...$this->openAll('seller.table-booking', $this->restaurantOwner),
             ...$this->openAll('seller.lodging', $this->lodgeOwner),
+            ...$this->openAll('seller.trader', $this->traderOwner),
+            ...$this->openAll('seller.enquiry', $this->traderOwner),
         ]);
         $this->assertOnlyWords();
     }
@@ -98,7 +100,7 @@ final class MachineTextSmokeTest extends TestCase
     {
         $tables = 0;
 
-        foreach (['admin.' => $this->marketplaceAdmin, 'seller.' => $this->owner, 'seller.booking' => $this->providerOwner, 'seller.service' => $this->providerOwner, 'seller.table-booking' => $this->restaurantOwner, 'seller.lodging' => $this->lodgeOwner] as $prefix => $user) {
+        foreach (['admin.' => $this->marketplaceAdmin, 'seller.' => $this->owner, 'seller.booking' => $this->providerOwner, 'seller.service' => $this->providerOwner, 'seller.table-booking' => $this->restaurantOwner, 'seller.lodging' => $this->lodgeOwner, 'seller.trader' => $this->traderOwner] as $prefix => $user) {
             foreach ($this->screens($prefix) as $route) {
                 $class = $this->componentOf($route);
 

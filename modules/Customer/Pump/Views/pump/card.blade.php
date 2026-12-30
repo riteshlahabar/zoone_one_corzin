@@ -33,7 +33,7 @@
             @if ($today !== null)<span>&#9719; {{ $today }}</span>@endif
             @unless ($pump->rating->isUnrated())<span>&#9733; {{ $pump->rating->stars() }} ({{ $pump->rating->count }})</span>@endunless
         </div>
-        @if ($pump->description() !== '')<p class="pump-desc">{{ \Illuminate\Support\Str::limit($pump->description(), 180) }}</p>@endif
+        @if ($pump->description() !== '')<p class="pump-desc">{{ \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish(\App\Support\StoreDescription::plain($pump->description())), 180) }}</p>@endif
         @if ($forSale->isNotEmpty() || $chargers->isNotEmpty())
             <div class="fuel-tags">
                 @foreach ($forSale as $fuel)<span class="fuel">{{ $fuel->fuel->label() }}</span>@endforeach

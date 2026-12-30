@@ -11,7 +11,8 @@ use App\Models\Place;
  * What the place form asks only for a category of one business type, such as a
  * petrol pump's fuel prices. Registered in PlaceParts; HoldsPlaceParts keeps
  * its values in `form` with the rest, so field keys must not be used by the
- * place itself (PlaceFormFields).
+ * place itself (PlaceFormFields). $form is all of it, with `place_id`: the place
+ * being edited, or null.
  *
  * A list such as products is held as `form[<list>][<row key>]`. A row may have
  * `id` (a saved row; sent back by the browser, so look it up within the place),

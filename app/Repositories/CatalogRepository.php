@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\CommissionSlab;
 use App\Models\Place;
 use App\Models\Seller;
+use App\Models\TraderDetail;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -195,6 +196,7 @@ final class CatalogRepository implements CatalogRepositoryContract
             'sellers' => $category->sellers()->count(),
             'catalog items' => $category->items()->count(),
             'attributes' => CatalogAttribute::query()->where('category_id', $category->id)->count(),
+            'traders' => TraderDetail::query()->whereHas('dealsIn', fn (Builder $q) => $q->whereKey($category->id))->count(),
             'nearby places' => Place::query()->where('category_id', $category->id)->orWhere('subcategory_id', $category->id)->count(),
         ]);
     }

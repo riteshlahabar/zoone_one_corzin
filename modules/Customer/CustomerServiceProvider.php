@@ -97,6 +97,10 @@ final class CustomerServiceProvider extends ServiceProvider
         'customer.pump.pump-details' => 'Modules\Customer\Pump\Livewire\PumpDetails',
         'customer.pump.listed-pump-details' => 'Modules\Customer\Pump\Livewire\ListedPumpDetails',
 
+        // Market yard — traders and suppliers, stores and the admin's places alike
+        'customer.market-yard.trader-list' => 'Modules\Customer\MarketYard\Livewire\TraderList',
+        'customer.market-yard.trader-page' => 'Modules\Customer\MarketYard\Livewire\TraderPage',
+
         // Account
         'customer.account.login-register' => 'Modules\Customer\Account\Livewire\LoginRegister',
         'customer.account.otp-login' => 'Modules\Customer\Account\Livewire\OtpLogin',

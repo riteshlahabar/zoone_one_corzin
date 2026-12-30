@@ -51,6 +51,7 @@ final class MachineTextFormsSmokeTest extends TestCase
         $this->pressAll('seller.booking', $this->providerOwner);
         $this->pressAll('seller.table-booking', $this->restaurantOwner);
         $this->pressAll('seller.lodging', $this->lodgeOwner);
+        $this->pressAll('seller.trader', $this->traderOwner);
         $this->press(BankDetailsForm::class, [], $this->owner);
         $this->press(StoreHolidays::class, [], $this->owner);
         $this->press(ItemVariants::class, ['itemId' => $this->item->id], $this->owner);

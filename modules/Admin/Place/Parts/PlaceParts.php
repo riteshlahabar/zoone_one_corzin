@@ -12,6 +12,7 @@ final class PlaceParts
     /** @var array<string, class-string<PlacePart>> */
     private const PARTS = [
         BusinessType::PetrolPump->value => PumpPart::class,
+        BusinessType::MarketYard->value => TraderPart::class,
     ];
 
     /** Whether the part has a facilities list of its own, instead of the form's text box. */
