@@ -69,7 +69,7 @@ final class TraderFields
             ...($asksForPrice ? [] : [
                 Field::money($path.'price_from', 'Price from')->required()->width(3),
                 Field::money($path.'price_to', 'Price to')->width(3),
-                Field::select($path.'price_unit', 'Price for', TradeUnit::options())->required()->width(3)->placeholder('kg or quintal'),
+                Field::select($path.'price_unit', 'Price unit', TradeUnit::options())->required()->width(3)->placeholder('kg or quintal'),
             ]),
             Field::select($path.'stock', 'Stock', TradeStock::options())->required()->width(4)->placeholder('Choose the stock'),
             Field::checkbox($path.'is_active', 'Active')->width(4),
