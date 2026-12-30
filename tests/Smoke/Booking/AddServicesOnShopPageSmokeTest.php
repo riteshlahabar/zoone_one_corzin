@@ -173,7 +173,7 @@ final class AddServicesOnShopPageSmokeTest extends TestCase
         $this->assertSame([], $this->picks());
     }
 
-    public function test_the_list_ends_after_45_quiet_minutes(): void
+    public function test_a_guests_list_ends_after_45_quiet_minutes(): void
     {
         $page = $this->shop()->call('addService', $this->sofa->id);
 
@@ -186,6 +186,22 @@ final class AddServicesOnShopPageSmokeTest extends TestCase
         $this->travel(46)->minutes();
         $page->call('bookAdded')->assertNoRedirect()->assertDontSeeHtml('class="addedbar"')->assertDispatched('cart-notify', message: PickedServices::EXPIRED);
         $page->call('$refresh')->assertNotDispatched('cart-notify');
+    }
+
+    public function test_a_customers_list_stays_until_it_is_booked_or_removed(): void
+    {
+        $this->shop()->call('addService', $this->sofa->id);
+        $this->actingAs($this->customer);
+        $page = $this->shop()->call('addService', $this->service->id)->assertSeeText('2 services');
+
+        $this->travel(3)->days();
+        $page->call('$refresh')->assertSeeText('2 services')->assertNotDispatched('cart-notify');
+
+        // Signing out ends the session, not the list.
+        $this->post(route('customer.logout'));
+        $this->shop()->assertDontSeeHtml('class="addedbar"');
+        $this->actingAs($this->customer);
+        $this->shop()->assertSeeText('2 services')->call('dropService', $this->sofa->id)->assertSeeText('1 service');
     }
 
     public function test_the_list_costs_one_lookup_and_none_when_empty(): void

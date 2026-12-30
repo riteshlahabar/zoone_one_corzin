@@ -9,6 +9,7 @@ use App\Booking\ServiceBundle;
 use App\Booking\ServiceBundler;
 use App\Models\Item;
 use App\Repositories\Contracts\ServiceRepositoryContract;
+use App\Support\PriceTag;
 
 /**
  * The services added at a shop (ShopPicks), read fresh from the catalog, and
@@ -57,7 +58,7 @@ final class PickedServices
             }
         }
 
-        $this->picks->keep($shopId, array_column($kept, 'name', 'id'));
+        $this->picks->keep($shopId, $names, array_column($kept, 'name', 'id'));
 
         return ['services' => $kept, 'said' => $said];
     }
@@ -98,6 +99,12 @@ final class PickedServices
             fn (Item $service): BundledService => new BundledService($service, $service->packages->first()),
             $services,
         ));
+    }
+
+    /** "From" before its price: another package, or the job itself, may cost more. */
+    public function startsFrom(Item $service): bool
+    {
+        return $service->packages->count() > 1 || PriceTag::forService($service)->from;
     }
 
     /**

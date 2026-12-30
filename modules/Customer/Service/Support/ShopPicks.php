@@ -4,64 +4,113 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Service\Support;
 
+use App\Actions\Cart\AddServicesToCartAction;
+use App\Actions\Cart\RemoveServicesFromCartAction;
+use App\Enums\UserRole;
+use App\Repositories\Contracts\CartServiceRepositoryContract;
 use Illuminate\Contracts\Session\Session;
-use Modules\Customer\Shell\SignIn\PendingBooking;
+use Illuminate\Support\Facades\Auth;
 
 /**
- * The services a customer added on a shop's page, to book them together.
- * Held in the session per shop, as long as a guest's booking is held
- * (PendingBooking), counted from the last time the shop page was used. Ids
- * and names only: PickedServices reads every service afresh, and the name is
- * kept only to say which one is gone.
+ * The services a customer added, per shop, to book them together: the one
+ * list behind the shop page's bar, the cart page and the cart icon.
  *
- * `booking` is the service whose booking page was opened with them. That page
- * and this list show the same services until the list changes on the shop page.
+ * A signed-in customer's list is saved with their account and stays until
+ * each service is booked or removed. A guest's is GuestPicks, and joins the
+ * saved list as soon as they are signed in. Ids and names only: PickedServices
+ * reads every service afresh, and the name is kept only to say which one is gone.
  *
  * A service can also be added from a card on another page. What the customer
  * has to be told about it waits here for the shop's page, which opens next.
  */
 final class ShopPicks
 {
-    private const KEY = 'customer.shop_picks';
+    private const OPENED = 'customer.shop_picks_opened';
 
     private const NOTE = 'customer.shop_picks_note';
 
-    public function __construct(private readonly Session $session) {}
+    public function __construct(
+        private readonly Session $session,
+        private readonly GuestPicks $guest,
+        private readonly CartServiceRepositoryContract $saved,
+        private readonly AddServicesToCartAction $add,
+        private readonly RemoveServicesFromCartAction $remove,
+    ) {}
+
+    /** @return array<int, array<int, string>> shop id => service id => name, in the order they were added */
+    public function all(): array
+    {
+        $customerId = $this->customerId();
+
+        return $customerId === null ? $this->guest->all() : $this->saved->namesForCustomer($customerId);
+    }
 
     /** @return array<int, string> service id => name, in the order they were added */
     public function of(int $shopId): array
     {
-        $entry = $this->entry($shopId);
-
-        return $entry === null || $this->isOver($entry) ? [] : $entry['services'];
+        return $this->all()[$shopId] ?? [];
     }
 
+    /** For the number on the header's cart icon, which only a customer has: one count, no service loaded. */
+    public function countForCustomer(): int
+    {
+        $customerId = $this->customerId();
+
+        return $customerId === null ? 0 : $this->saved->countForCustomer($customerId);
+    }
+
+    /** Only a guest's list ends by itself. */
     public function hasExpired(int $shopId): bool
     {
-        $entry = $this->entry($shopId);
-
-        return $entry !== null && $this->isOver($entry);
+        return $this->customerId() === null && $this->guest->hasExpired($shopId);
     }
 
-    /** @param array<int, string> $services service id => name */
-    public function keep(int $shopId, array $services): void
+    /**
+     * Writes only what differs from the list as it was read, so a service
+     * added meanwhile on another tab or phone stays.
+     *
+     * @param  array<int, string>  $before  service id => name, from of()
+     * @param  array<int, string>  $services  service id => name
+     */
+    public function keep(int $shopId, array $before, array $services): void
     {
-        $booking = $this->entry($shopId)['booking'] ?? null;
-        $this->store($shopId, $services, $services === $this->of($shopId) ? $booking : null);
+        $customerId = $this->customerId();
+
+        if ($customerId === null) {
+            $this->guest->keep($shopId, $services);
+
+            return;
+        }
+
+        $this->remove->handle($customerId, array_keys(array_diff_key($before, $services)));
+        $this->add->handle($customerId, array_keys(array_diff_key($services, $before)));
     }
 
-    public function drop(int $shopId, int $serviceId): void
+    /** @param list<int> $serviceIds booked or removed; one that is not in this list changes nothing */
+    public function takeOut(int $shopId, array $serviceIds): void
     {
-        // An expired list is left for PickedServices to report.
+        // A guest's expired list is left for PickedServices to report.
         if (! $this->hasExpired($shopId)) {
-            $this->keep($shopId, array_diff_key($this->of($shopId), [$serviceId => true]));
+            $before = $this->of($shopId);
+            $this->keep($shopId, $before, array_diff_key($before, array_flip($serviceIds)));
         }
     }
 
-    /** The booking page of this service was opened with them; null when with none of them. */
+    /**
+     * The booking page of this service was opened with them; null when with
+     * none of them. That page and this list show the same services until the
+     * list changes anywhere else.
+     */
     public function openedIn(int $shopId, ?int $serviceId): void
     {
-        $this->store($shopId, $this->of($shopId), $serviceId);
+        $opened = (array) $this->session->get(self::OPENED, []);
+        unset($opened[$shopId]);
+
+        if ($serviceId !== null) {
+            $opened[$shopId] = $this->opening($serviceId, $this->of($shopId));
+        }
+
+        $this->session->put(self::OPENED, $opened);
     }
 
     /**
@@ -69,17 +118,21 @@ final class ShopPicks
      * not opened with this list.
      *
      * @param  array<int, string>  $services  service id => name, the opened one first
+     * @return bool whether the list changed
      */
-    public function follow(int $shopId, int $serviceId, array $services): void
+    public function follow(int $shopId, int $serviceId, array $services): bool
     {
-        if ($this->of($shopId) !== [] && $this->entry($shopId)['booking'] === $serviceId) {
-            $this->store($shopId, $services, $serviceId);
-        }
-    }
+        $before = $this->of($shopId);
+        $opened = $this->session->get(self::OPENED, [])[$shopId] ?? null;
 
-    public function forget(int $shopId): void
-    {
-        $this->store($shopId, [], null);
+        if ($before === [] || $opened !== $this->opening($serviceId, $before)) {
+            return false;
+        }
+
+        $this->keep($shopId, $before, $services);
+        $this->openedIn($shopId, $serviceId);
+
+        return array_diff_key($before, $services) !== [] || array_diff_key($services, $before) !== [];
     }
 
     /** @param list<string> $said for the shop's page, the newest press only */
@@ -94,33 +147,29 @@ final class ShopPicks
         return ($this->session->get(self::NOTE)['shop'] ?? null) === $shopId ? $this->session->pull(self::NOTE)['said'] : [];
     }
 
-    /** @param array<int, string> $services */
-    private function store(int $shopId, array $services, ?int $booking): void
+    /**
+     * @param  array<int, string>  $services
+     * @return array{service: int, with: list<int>}
+     */
+    private function opening(int $serviceId, array $services): array
     {
-        // Other shops' old lists are cleared out here, so they cannot pile up.
-        $all = array_filter((array) $this->session->get(self::KEY, []), fn (array $entry): bool => ! $this->isOver($entry));
-        unset($all[$shopId]);
+        $with = array_keys($services);
+        sort($with);
 
-        if ($services !== []) {
-            $all[$shopId] = [
-                'services' => $services,
-                'booking' => $booking,
-                'until' => now()->addMinutes(PendingBooking::MINUTES)->getTimestamp(),
-            ];
+        return ['service' => $serviceId, 'with' => $with];
+    }
+
+    /** Null for a guest. What was added before signing in joins the saved list here, after what is in it. */
+    private function customerId(): ?int
+    {
+        $user = Auth::user();
+
+        if ($user?->role !== UserRole::Customer) {
+            return null;
         }
 
-        $this->session->put(self::KEY, $all);
-    }
+        $this->add->handle((int) $user->id, $this->guest->take());
 
-    /** @return ?array{services: array<int, string>, booking: ?int, until: int} */
-    private function entry(int $shopId): ?array
-    {
-        return $this->session->get(self::KEY, [])[$shopId] ?? null;
-    }
-
-    /** @param array{until: int} $entry */
-    private function isOver(array $entry): bool
-    {
-        return $entry['until'] < now()->getTimestamp();
+        return (int) $user->id;
     }
 }

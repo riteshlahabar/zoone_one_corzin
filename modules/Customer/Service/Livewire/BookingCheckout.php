@@ -79,6 +79,7 @@ final class BookingCheckout extends Component
 
         $service = $this->service();
         $saved = $draft->get($service->id);
+        $others = $chosen->others($service->id);
         $notes = trim(implode("\n", array_filter([$saved['notes'] ?? null, isset($saved['schedule_note']) ? 'Timing: '.$saved['schedule_note'] : null])));
 
         try {
@@ -93,7 +94,7 @@ final class BookingCheckout extends Component
                 notes: $notes === '' ? null : $notes,
                 couponCode: $this->appliedCode(),
                 payOnline: $this->payOnline && $this->canPayOnline($service),
-                others: $chosen->others($service->id),
+                others: $others,
             ));
         } catch (BookingBlockedException $e) {
             $this->showBlocked($e);
@@ -102,9 +103,12 @@ final class BookingCheckout extends Component
         }
 
         $draft->forget($service->id);
-        app(ShopPicks::class)->forget((int) $service->seller_id);
+        // The other services added at this shop stay for a later booking.
+        app(ShopPicks::class)->takeOut((int) $service->seller_id, [$service->id, ...array_column($others, 'serviceId')]);
 
         if ($booking->status === BookingStatus::PendingPayment) {
+            // This page stays open for the payment.
+            $this->dispatch('cart-changed');
             $this->openPayment((string) $booking->reference);
 
             return null;

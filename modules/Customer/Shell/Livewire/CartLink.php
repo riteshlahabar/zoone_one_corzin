@@ -10,12 +10,14 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Modules\Customer\Service\Support\ShopPicks;
 
 /**
  * The header's cart icon for a signed-in customer, with the number of
- * different items in their cart (2 milk and 1 bread is 2).
+ * different items in their cart (2 milk and 1 bread is 2), and of the services
+ * they added to book, one each.
  *
- * `cart-changed` is sent by every screen that adds or removes a cart line and
+ * `cart-changed` is sent by every screen that adds or removes one of them and
  * stays open; it only makes this count again. The event carries nothing and
  * there is no public property: whose cart it is comes from the session alone.
  *
@@ -35,7 +37,7 @@ final class CartLink extends Component
         $user = Auth::user();
 
         return $user?->role === UserRole::Customer
-            ? app(CartRepositoryContract::class)->linesForCustomer((int) $user->id)
+            ? app(CartRepositoryContract::class)->linesForCustomer((int) $user->id) + app(ShopPicks::class)->countForCustomer()
             : 0;
     }
 }

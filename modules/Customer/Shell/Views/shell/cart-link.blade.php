@@ -1,5 +1,5 @@
 {{-- `customer::shell.cart-link` — the header's cart icon. $count is the number
-     of different items in the cart; 0 shows no number. Drawn by the CartLink
+     of different items and added services in the cart; 0 shows no number. Drawn by the CartLink
      component for a customer, and included as it is for everyone else. --}}
 <a class="iconbtn" href="{{ route('customer.cart') }}"
     aria-label="{{ $count > 0 ? 'Cart, '.$count.' '.Str::plural('item', $count) : 'Cart' }}">
