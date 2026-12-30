@@ -21,6 +21,16 @@
 #storeProfile .cardbuy{background:var(--purple);color:var(--white)}
 @media(hover:hover){#storeProfile .cardstep button:hover{background:var(--orange-soft);color:var(--orange-ink)}}
 #storeProfile .cardbuy:hover{background:var(--purple2);color:var(--white)}
+/* The search box beside the heading, the field of /stores; under the heading on phones. */
+#storeProfile .withsearch{align-items:center}
+#storeProfile .withsearch>div:first-child{min-width:0;overflow-wrap:anywhere}
+#storeProfile .shelfsearch{flex:0 0 300px;min-width:0}
+#storeProfile .shelfsearchbox{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:16px;background:var(--white);box-shadow:var(--shadow-sm)}
+#storeProfile .shelfsearchbox:focus-within{border-color:#9D8AD8}
+#storeProfile .shelfsearchbox input{flex:1;min-width:0;height:44px;border:0;border-radius:16px;outline:0;background:transparent;padding:0 14px;font-size:14px;color:var(--ink)}
+#storeProfile .shelfsearchbox span{padding-right:14px;font-size:12px;font-weight:700;color:var(--purple)}
 @media(max-width:760px){
     #storeProfile .products{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #storeProfile .withsearch{flex-direction:column;align-items:stretch}
+    #storeProfile .shelfsearch{flex:none}
 }

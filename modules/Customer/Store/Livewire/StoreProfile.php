@@ -18,6 +18,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Modules\Customer\Cart\Livewire\Concerns\AddsFromCards;
@@ -43,6 +44,7 @@ final class StoreProfile extends Component
 {
     use AddsFromCards;
     use Concerns\AddsServicesFromCards;
+    use Concerns\FocusesFirstInvalidField;
     use Concerns\ShowsDeliveryReach;
     use WithPagination;
 
@@ -57,6 +59,10 @@ final class StoreProfile extends Component
 
     public string $tab = 'products';
 
+    /** Narrows the first tab to this store's listings with these words. A lodge has no search box. */
+    #[Url(as: 'q', except: '')]
+    public string $search = '';
+
     public function mount(int $id): void
     {
         $this->storeId = $id;
@@ -68,6 +74,25 @@ final class StoreProfile extends Component
         if (request()->filled('coupon')) {
             app(PendingCoupon::class)->remember($id, request()->query('coupon'));
         }
+    }
+
+    /** @return array<string, list<string>> */
+    public function rules(): array
+    {
+        return ['search' => ['nullable', 'string', 'max:80']];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['search.max' => 'Keep the search under 80 characters.'];
+    }
+
+    /** A new search starts at page one. */
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+        $this->validateFieldAndFocus('search');
     }
 
     public function showTab(string $tab): void
@@ -87,7 +112,7 @@ final class StoreProfile extends Component
 
         return view('customer::store.profile', [
             'store' => $store,
-            'shelf' => $items->publicShelfForSeller($this->storeId)->paginate(self::PER_PAGE),
+            'shelf' => $items->publicShelfForSeller($this->storeId, $this->search)->paginate(self::PER_PAGE),
             'shelfCount' => $items->sellableCountForSeller($this->storeId),
             // Only the products tab has cards, and a lodge shows rooms there.
             'inCart' => $this->tab === 'products' && ! $isLodge ? $this->cardQuantities() : [],
