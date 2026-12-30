@@ -25,8 +25,13 @@ final class CmsBody
         return HtmlSanitizer::clean($body);
     }
 
-    private static function paragraphs(string $text): string
+    /** Text without any markup: escaped, with its paragraphs and line breaks. */
+    public static function paragraphs(string $text): string
     {
+        if (trim($text) === '') {
+            return '';
+        }
+
         $blocks = preg_split('/\R{2,}/', trim(str_replace("\r\n", "\n", $text))) ?: [];
 
         return implode('', array_map(
