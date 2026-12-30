@@ -28,6 +28,7 @@ use Modules\Seller\Shell\CurrentStore;
 final class SlotSchedule extends Component
 {
     use Concerns\AddsDaySlot;
+    use Concerns\DeletesServiceSlots;
     use Concerns\ManagesDaySlots;
     use Concerns\PicksSlotDates;
     use Concerns\TakesWalkIns;
@@ -121,6 +122,7 @@ final class SlotSchedule extends Component
         $this->month = substr($this->selected, 0, 7);
         $this->closeTask();
         $this->stopAdding();
+        $this->clearTicks();
 
         if ($result->created > 0) {
             // These dates now have slots; the times stay for the next dates.
@@ -142,6 +144,7 @@ final class SlotSchedule extends Component
         $booked = $bookings->between($sellerId, $month, $monthEnd);
         $dayBooked = isset($days[$date]) ? $booked : $bookings->between($sellerId, $day, $day);
         $onSlots = $daySlots->mapWithKeys(fn ($slot): array => [$slot->id => SlotBookings::onSlot($dayBooked, $slot, $date)]);
+        $this->keepTicksOf($daySlots);
         $plan = $this->plan($this->form);
         // Half-typed breaks do not change which dates are taken.
         $datePlan = $plan ?? $this->plan([...$this->form, 'breaks' => []]);
@@ -164,6 +167,8 @@ final class SlotSchedule extends Component
             'taken' => $taken,
             'freeDates' => $datePlan === null ? [] : TakenDates::free($datePlan, $taken),
             'target' => $this->slotId === null ? null : $daySlots->firstWhere('id', $this->slotId),
+            'tickedSlots' => $daySlots->whereIn('id', $this->tickedIds()),
+            'lastDate' => IstDate::forInput(IstDate::today()->addDays(SlotPlan::MAX_AHEAD_DAYS)),
         ])->layoutData([
             'pageTitle' => 'Time slots',
             'breadcrumbs' => [['label' => 'Bookings', 'route' => 'seller.booking.index'], ['label' => 'Time slots']],

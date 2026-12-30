@@ -12,6 +12,9 @@
     .tslot-cal-day.in-range { box-shadow: inset 0 0 0 2px rgba(115, 102, 255, .45); }
     .tslot-cal-day.selected { box-shadow: inset 0 0 0 3px var(--theme-deafult, #7366ff); }
     .tslot-break { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+    .table .slot-tick { width: 26px; padding-right: 0; }
+    .slot-tick .form-check-input { border-color: rgba(115, 102, 255, .6); }
+    .slot-tick .form-check-input:not(:checked) { background-color: #fff; }
     @media (max-width: 575.98px) {
         .tslot-cal { gap: 3px; }
         .tslot-cal-day { min-height: 54px; padding: 4px 1px; }

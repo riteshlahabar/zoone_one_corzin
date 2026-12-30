@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Booking;
 
-use App\Actions\Booking\Concerns\ChangesProviderSlots;
+use App\Actions\Booking\Concerns\DeletesProviderSlots;
 use App\Models\ProviderSlot;
 use Carbon\CarbonImmutable;
 
@@ -14,23 +14,14 @@ use Carbon\CarbonImmutable;
  */
 final class DeleteProviderSlotAction
 {
-    use ChangesProviderSlots;
+    use DeletesProviderSlots;
 
     public function handle(int $sellerId, int $slotId, CarbonImmutable $day, bool $everyWeek): void
     {
-        $this->change($sellerId, $slotId, $day, function (ProviderSlot $slot) use ($day, $everyWeek): void {
-            $everyWeek = $everyWeek && $slot->repeats();
-            $this->refuseWhenBooked($slot, $everyWeek ? null : $day, 'Switch it off instead: no new bookings, and these stay.');
+        $this->change($sellerId, $slotId, $day, function (ProviderSlot $slot) use ($sellerId, $day, $everyWeek): void {
+            $result = $this->deleteSlots($sellerId, [$day->format('Y-m-d') => collect([$slot])], $everyWeek);
 
-            if ($everyWeek || (! $slot->repeats() && $slot->replaces_slot_id === null)) {
-                // The dates that replace a repeating slot go with it (foreign key).
-                $slot->delete();
-
-                return;
-            }
-
-            // The row stays, hidden, or the repeating slot would come back on this date.
-            $this->rowForDate($slot, $day)->fill(['is_removed' => true])->save();
+            $this->refuseBooked($result->bookings, 'Switch it off instead: no new bookings, and these stay.');
         });
     }
 }

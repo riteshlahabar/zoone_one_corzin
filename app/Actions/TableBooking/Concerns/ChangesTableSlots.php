@@ -26,6 +26,23 @@ trait ChangesTableSlots
     ) {}
 
     /**
+     * Runs a change while the store's row is locked.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $change
+     * @return T
+     */
+    private function locked(int $sellerId, Closure $change): mixed
+    {
+        return DB::transaction(function () use ($sellerId, $change): mixed {
+            DB::table('sellers')->where('id', $sellerId)->lockForUpdate()->first();
+
+            return $change();
+        });
+    }
+
+    /**
      * @template T
      *
      * @param  Closure(TableBookingSlot): T  $change
@@ -33,9 +50,7 @@ trait ChangesTableSlots
      */
     private function change(int $sellerId, int $slotId, CarbonImmutable $day, Closure $change): mixed
     {
-        return DB::transaction(function () use ($sellerId, $slotId, $day, $change): mixed {
-            DB::table('sellers')->where('id', $sellerId)->lockForUpdate()->first();
-
+        return $this->locked($sellerId, function () use ($sellerId, $slotId, $day, $change): mixed {
             $slot = $day < IstDate::today()
                 ? null
                 : $this->resolver->on($sellerId, $day)->firstWhere('id', $slotId);
@@ -61,8 +76,11 @@ trait ChangesTableSlots
     /** @param  ?CarbonImmutable  $day  null for every date of a repeating slot */
     private function refuseWhenBooked(TableBookingSlot $slot, ?CarbonImmutable $day, string $advice): void
     {
-        $count = $this->bookings->count((int) $slot->seller_id, $slot, $day);
+        $this->refuseBooked($this->bookings->count((int) $slot->seller_id, $slot, $day), $advice);
+    }
 
+    private function refuseBooked(int $count, string $advice): void
+    {
         if ($count > 0) {
             $bookings = $count.' '.($count === 1 ? 'booking' : 'bookings');
 

@@ -7,9 +7,12 @@
     <div class="card-header pb-0">
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
             <h5 class="mb-1">Slots on {{ IstDate::date($day) }}, {{ $day->format('l') }}</h5>
-            @if (! $adding)
-                <button type="button" class="btn btn-outline-primary btn-sm" wire:click="startAdding"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add slot</button>
-            @endif
+            <div class="d-flex flex-wrap gap-2">
+                @if (! $adding)
+                    <button type="button" class="btn btn-outline-primary btn-sm" wire:click="startAdding"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add slot</button>
+                @endif
+                <button type="button" class="btn btn-outline-danger btn-sm" wire:click="askDeleteDates"><i class="fa-solid fa-trash" aria-hidden="true"></i> Delete by dates</button>
+            </div>
         </div>
         <p class="f-light mb-0">Capacity is how many jobs you can run at the same time.</p>
         @if ($longServiceHint !== null)
@@ -20,9 +23,16 @@
         @if ($adding)
             @include('seller-booking::slots.add')
         @endif
+        @include('seller-shell::slots.bulk-bar')
         <table class="table table-hover align-middle mb-0 slot-table">
             <thead class="table-light">
                 <tr>
+                    <th scope="col" class="slot-tick">
+                        <input type="checkbox" class="form-check-input" aria-label="Select all slots" @disabled($daySlots->isEmpty())
+                            x-data x-bind:checked="$wire.ticked.length > 0 && $wire.ticked.length === {{ $daySlots->count() }}"
+                            x-on:change="$wire.ticked = $el.checked ? {{ $daySlots->pluck('id')->toJson() }} : []">
+                        <span class="slot-tick-label">Select all</span>
+                    </th>
                     <th scope="col">Time</th>
                     <th scope="col">Booked</th>
                     <th scope="col">Dates</th>
@@ -37,6 +47,7 @@
                         $held = $onSlots[$slot->id];
                     @endphp
                     <tr wire:key="slot-{{ $slot->id }}">
+                        <td class="slot-tick"><input type="checkbox" class="form-check-input" value="{{ $slot->id }}" wire:model="ticked" aria-label="Select {{ $time }}"></td>
                         <td class="text-nowrap">
                             <strong>{{ $time }}</strong>
                             @if ($slot->endLabel() !== null)
@@ -64,7 +75,7 @@
                                 <span class="badge badge-light-info">This date only</span>
                             @endif
                         </td>
-                        <td>
+                        <td class="slot-switch">
                             <div class="form-check form-switch mb-0" wire:key="switch-{{ $slot->id }}-{{ $slot->is_active ? 'on' : 'off' }}">
                                 <input class="form-check-input" type="checkbox" role="switch" @checked($slot->is_active)
                                     wire:click.prevent="ask('toggle', {{ $slot->id }})" aria-label="{{ $time }} {{ $slot->is_active ? 'active' : 'inactive' }}">
@@ -76,7 +87,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="text-center f-light">No slots on this date. Customers cannot book it.</td></tr>
+                    <tr><td colspan="6" class="text-center f-light">No slots on this date. Customers cannot book it.</td></tr>
                 @endforelse
             </tbody>
         </table>

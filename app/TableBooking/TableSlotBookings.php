@@ -48,22 +48,49 @@ final class TableSlotBookings
         return $this->starts($sellerId)->countBy(fn (CarbonImmutable $at): string => $at->format('Y-m-d'))->all();
     }
 
-    /** @return array<string, int> by Y-m-d */
-    private function perDate(int $sellerId, TableBookingSlot $slot, ?CarbonImmutable $onDay): array
+    /**
+     * What count() counts, for all slots at once: the slot each such booking
+     * is on, once for each of them.
+     *
+     * @return Collection<int, array{date: string, slot: TableBookingSlot}>
+     */
+    public function held(int $sellerId, ?CarbonImmutable $onDay = null): Collection
     {
         $starts = $this->starts($sellerId)->filter(fn (CarbonImmutable $at): bool => $onDay === null || $at->isSameDay($onDay));
 
         if ($starts->isEmpty()) {
-            return [];
+            return collect();
         }
 
         $days = $this->resolver->between($sellerId, $starts->min()->startOfDay(), $starts->max()->startOfDay());
 
-        return $starts->filter(function (CarbonImmutable $at) use ($days, $slot): bool {
-            $held = $days[$at->format('Y-m-d')]->first(fn (TableBookingSlot $s): bool => $s->startLabel() === $at->format('H:i'));
+        return $starts->map(fn (CarbonImmutable $at): array => [
+            'date' => $at->format('Y-m-d'),
+            'slot' => $days[$at->format('Y-m-d')]->first(fn (TableBookingSlot $s): bool => $s->startLabel() === $at->format('H:i')),
+        ])->filter(fn (array $held): bool => $held['slot'] !== null)->values();
+    }
 
-            return $held !== null && ($held->id === $slot->id || $held->replaces_slot_id === $slot->id);
-        })->countBy(fn (CarbonImmutable $at): string => $at->format('Y-m-d'))->all();
+    /** @param  Collection<int, array{date: string, slot: TableBookingSlot}>  $held  from held(), of the dates that count */
+    public static function countOn(Collection $held, TableBookingSlot $slot): int
+    {
+        return self::onSlot($held, $slot)->count();
+    }
+
+    /** @return array<string, int> by Y-m-d */
+    private function perDate(int $sellerId, TableBookingSlot $slot, ?CarbonImmutable $onDay): array
+    {
+        return self::onSlot($this->held($sellerId, $onDay), $slot)->countBy('date')->all();
+    }
+
+    /**
+     * Those on the slot itself, or on a date changed on its own that stands in for it.
+     *
+     * @param  Collection<int, array{date: string, slot: TableBookingSlot}>  $held
+     * @return Collection<int, array{date: string, slot: TableBookingSlot}>
+     */
+    private static function onSlot(Collection $held, TableBookingSlot $slot): Collection
+    {
+        return $held->filter(fn (array $h): bool => $h['slot']->id === $slot->id || $h['slot']->replaces_slot_id === $slot->id);
     }
 
     /** @return Collection<int, CarbonImmutable> IST */
