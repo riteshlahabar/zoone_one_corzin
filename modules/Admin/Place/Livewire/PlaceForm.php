@@ -93,7 +93,7 @@ final class PlaceForm extends ResourceForm
     protected function formConfig(): FormConfig
     {
         return PlaceFormFields::config($this->placeId !== null, $this->categoryOptions(), $this->subcategoryOptions(), $this->chosenCategoryId() !== null,
-            $this->placePart()?->sections($this->form) ?? []);
+            $this->placePart()?->sections($this->form) ?? [], ! $this->partListsFacilities());
     }
 
     /** @return array<string, mixed> crud.image-field state: the main photo, or a row's in a part */
@@ -114,7 +114,7 @@ final class PlaceForm extends ResourceForm
 
     protected function rules(): array
     {
-        $details = PlaceRules::details();
+        $details = array_diff_key(PlaceRules::details(), $this->partListsFacilities() ? ['facilities' => true] : []);
 
         return [
             ...array_combine(array_map(fn (string $key): string => "form.{$key}", array_keys($details)), $details),
@@ -151,7 +151,7 @@ final class PlaceForm extends ResourceForm
 
         try {
             $saved = app(SavePlaceAction::class)->handle(
-                PlaceData::fromArray($this->form),
+                PlaceData::fromArray($this->partListsFacilities() ? [...$this->form, 'facilities' => implode(', ', $place?->facilities ?? [])] : $this->form),
                 $place,
                 $this->form['image'] instanceof UploadedFile ? $this->form['image'] : null,
                 array_values($this->newUploads()),

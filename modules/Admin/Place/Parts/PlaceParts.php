@@ -11,7 +11,14 @@ final class PlaceParts
 {
     /** @var array<string, class-string<PlacePart>> */
     private const PARTS = [
+        BusinessType::PetrolPump->value => PumpPart::class,
     ];
+
+    /** Whether the part has a facilities list of its own, instead of the form's text box. */
+    public static function listsFacilities(?BusinessType $type): bool
+    {
+        return $type === BusinessType::PetrolPump;
+    }
 
     public static function for(?BusinessType $type): ?PlacePart
     {

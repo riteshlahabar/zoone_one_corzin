@@ -21,12 +21,13 @@ final class PlaceFormFields
      * @param  array<int, string>  $categories
      * @param  array<int, string>  $subcategories  of the chosen category
      * @param  list<array{title: string, fields: list<Field>, description?: ?string, icon?: ?string}>  $part  the sections of the category's business type (PlacePart)
+     * @param  bool  $facilitiesText  false when that part has a facilities list of its own
      */
-    public static function config(bool $editing, array $categories, array $subcategories, bool $categoryChosen, array $part = []): FormConfig
+    public static function config(bool $editing, array $categories, array $subcategories, bool $categoryChosen, array $part = [], bool $facilitiesText = true): FormConfig
     {
         $form = FormConfig::make($editing ? 'Edit place' : 'New place')
             ->subtitle('An active place shows on the storefront under Nearby, to customers in its pincode and close to it.')
-            ->section('Place', self::place($categories, $subcategories, $categoryChosen), null, 'fa-solid fa-store');
+            ->section('Place', self::place($categories, $subcategories, $categoryChosen, $facilitiesText), null, 'fa-solid fa-store');
 
         foreach ($part as $section) {
             $form->section($section['title'], $section['fields'], $section['description'] ?? null, $section['icon'] ?? null);
@@ -58,7 +59,7 @@ final class PlaceFormFields
      * @param  array<int, string>  $subcategories
      * @return list<Field>
      */
-    private static function place(array $categories, array $subcategories, bool $categoryChosen): array
+    private static function place(array $categories, array $subcategories, bool $categoryChosen, bool $facilitiesText): array
     {
         $noSubcategory = match (true) {
             ! $categoryChosen => 'Choose a category first',
@@ -76,8 +77,8 @@ final class PlaceFormFields
             Field::text('short_description', 'Short description')->fullWidth()->hint('One or two lines at the top of the page.'),
             Field::textarea('about', 'About')->rows(4)->fullWidth(),
             Field::select('price_range', 'Price range', PriceRange::options())->width(4)->placeholder('Not shown'),
-            Field::text('facilities', 'Facilities')->width(8)->placeholder('Dine-in, Takeaway, Family friendly')
-                ->hint('Separate them with commas, up to '.PlaceRules::MAX_TAGS.'.'),
+            ...($facilitiesText ? [Field::text('facilities', 'Facilities')->width(8)->placeholder('Dine-in, Takeaway, Family friendly')
+                ->hint('Separate them with commas, up to '.PlaceRules::MAX_TAGS.'.')] : []),
             Field::checkbox('is_active', 'Active')->width(4),
         ];
     }

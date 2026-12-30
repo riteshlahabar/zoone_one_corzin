@@ -87,6 +87,12 @@ trait HoldsPlaceParts
         return PlaceParts::for($this->chosenBusinessType());
     }
 
+    /** The facilities text box is then hidden, and what it held stays as it was saved. */
+    private function partListsFacilities(): bool
+    {
+        return PlaceParts::listsFacilities($this->chosenBusinessType());
+    }
+
     private function chosenBusinessType(): ?BusinessType
     {
         $id = $this->chosenCategoryId();
