@@ -20,7 +20,12 @@
 <div class="announcement">
     <div class="wrap">
         <span>Discover local businesses, everyday essentials and experiences.</span>
-        <span>Have a business? <b>Grow with {{ \App\Support\BusinessName::current() }}</b></span>
+        {{-- Phones hide this last span (chrome.css), so the link sits inside it. --}}
+        @if (Route::has('seller.register') && $business->seller_signup_enabled)
+            <span><a href="{{ route('seller.register') }}">Have a business? <b>Grow with {{ \App\Support\BusinessName::current() }}</b></a></span>
+        @else
+            <span>Have a business? <b>Grow with {{ \App\Support\BusinessName::current() }}</b></span>
+        @endif
     </div>
 </div>
 

@@ -13,8 +13,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * "Have a business? Grow with ..." in the footer's about column: one link to
- * the seller signup, shown only while that signup is open.
+ * "Have a business? Grow with ..." in the footer's about column and the top strip:
+ * one link each to the seller signup. While that signup is closed the footer line
+ * is gone and the strip keeps the words without a link.
  *
  *   php artisan test --filter=FooterBusinessLineSmokeTest
  */
@@ -47,8 +48,9 @@ final class FooterBusinessLineSmokeTest extends TestCase
         foreach ([route('customer.home'), route('customer.stores')] as $url) {
             [$strip, $about] = $this->parts($url);
 
-            $this->assertStringContainsString("<span>{$words}</span>", $strip, $url);
-            $this->assertStringNotContainsString('<a', $strip, $url);
+            // The top strip: the same line as a link, the only one there (owner, 30-12-2026).
+            $this->assertStringContainsString('<span><a href="'.route('seller.register').'">'.$words.'</a></span>', $strip, $url);
+            $this->assertSame(1, substr_count($strip, '<a'), $url);
 
             // Under the paragraph, above the contact lines, once.
             $this->assertSame(1, substr_count($about, $link), $url);
@@ -84,6 +86,7 @@ final class FooterBusinessLineSmokeTest extends TestCase
             [$strip, $about] = $this->parts($url);
 
             $this->assertStringContainsString('Have a business? <b>Grow with ZOONE ONE</b>', $strip, $url);
+            $this->assertStringNotContainsString('<a', $strip, $url);
             $this->assertStringNotContainsString('Have a business?', $about, $url);
             $this->assertStringNotContainsString(route('seller.register'), $about, $url);
         }
