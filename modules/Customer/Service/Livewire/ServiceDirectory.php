@@ -142,8 +142,8 @@ final class ServiceDirectory extends Component
     }
 
     /**
-     * A lodging category holds no service to list here: choosing it opens its
-     * stores. It does not stay chosen, so Back returns to the services.
+     * A lodging or petrol pump category holds no service to list here: choosing
+     * it opens its stores. It does not stay chosen, so Back returns to the services.
      */
     private function openChosenStores(): void
     {
@@ -152,7 +152,7 @@ final class ServiceDirectory extends Component
         }
 
         foreach ($this->categories() as $category) {
-            $stores = TypePages::storesOf($category->businessType());
+            $stores = TypePages::insteadOfItems($category->businessType());
             $others = array_values(array_filter($this->categoryIds, fn (mixed $id): bool => (int) $id !== (int) $category->id));
 
             if ($stores !== null && count($others) < count($this->categoryIds)) {

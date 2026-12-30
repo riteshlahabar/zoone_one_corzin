@@ -32,7 +32,7 @@
             <div class="category-grid">
                 @foreach ($vertical->rootCategories as $category)
                     <a class="cat-card tone-{{ $loop->index % 3 }}"
-                        href="{{ \App\Places\TypePages::listOf($vertical->type) ?? route('customer.catalog', ['category' => $category->slug]) }}">
+                        href="{{ \App\Places\TypePages::listOf($category->businessType()) ?? route('customer.catalog', ['category' => $category->slug]) }}">
                         {{-- Admin-uploaded image (own stored paths only), else the placeholder. --}}
                         <img src="{{ \App\Support\CategoryImageUrl::smallOrPlaceholder($category->image_path) }}"
                             alt="{{ $category->name }}" loading="lazy">

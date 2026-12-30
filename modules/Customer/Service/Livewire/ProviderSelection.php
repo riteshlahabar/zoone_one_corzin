@@ -41,8 +41,8 @@ final class ProviderSelection extends Component
     {
         $this->categorySlug = $category;
 
-        // A lodging category has no services to choose from: its stores are shown instead.
-        $stores = TypePages::storesOf($this->category()->businessType());
+        // A lodging or petrol pump category has no services to choose from: its stores are shown instead.
+        $stores = TypePages::insteadOfItems($this->category()->businessType());
 
         if ($stores !== null) {
             $this->redirect($stores);

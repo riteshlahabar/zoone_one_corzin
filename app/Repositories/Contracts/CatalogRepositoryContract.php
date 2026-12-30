@@ -32,7 +32,7 @@ interface CatalogRepositoryContract
      * The public category directory, grouped by business type (Product, Food,
      * Service): one object per type with its active marketplace categories
      * (`rootCategories`, children counted). A type under another one has no
-     * group of its own: Lodging is in Service. Inactive rows
+     * group of its own: Lodging and Petrol Pump are in Service. Inactive rows
      * never leave this method, so the storefront cannot show one.
      */
     public function publicDirectory(): Collection;

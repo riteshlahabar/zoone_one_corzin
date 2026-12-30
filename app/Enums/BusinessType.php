@@ -61,12 +61,12 @@ enum BusinessType: string
         };
     }
 
-    /** The type this one belongs under: Lodging is a kind of Service (owner, 30/12/2026). Admin and the seller panel keep Lodging apart. */
+    /** The type this one belongs under: Lodging and Petrol Pump are kinds of Service (owner, 30/12/2026). Admin and the seller panel keep them apart. */
     public function under(): ?self
     {
         return match ($this) {
-            self::Lodging => self::Service,
-            self::Product, self::Food, self::Service, self::PetrolPump, self::MarketYard => null,
+            self::Lodging, self::PetrolPump => self::Service,
+            self::Product, self::Food, self::Service, self::MarketYard => null,
         };
     }
 
@@ -82,10 +82,13 @@ enum BusinessType: string
         return array_values(array_filter(self::cases(), fn (self $type): bool => $type === $this || $type->under() === $this));
     }
 
-    /** Whether customers book at such a store, by the hour or by the night: a Service, or a type under it. */
+    /** Whether customers book at such a store, by the hour or by the night. Not every type under Service: a pump takes only enquiries. */
     public function takesBookings(): bool
     {
-        return $this === self::Service || $this->under() === self::Service;
+        return match ($this) {
+            self::Service, self::Lodging => true,
+            self::Product, self::Food, self::PetrolPump, self::MarketYard => false,
+        };
     }
 
     /** No order, booking, coupon or payment: customers only ask the store. */
