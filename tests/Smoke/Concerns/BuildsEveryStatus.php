@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
  */
 trait BuildsEveryStatus
 {
-    use BuildsACustomerBasket, FillsBookingRows, FillsCatalogRows, FillsLodgingRows, FillsMoneyRows, FillsOrderRows, FillsSellerRows, FillsTableBookingRows;
+    use BuildsACustomerBasket, FillsBookingRows, FillsCatalogRows, FillsLodgingRows, FillsMoneyRows, FillsOrderRows, FillsSellerRows, FillsTableBookingRows, FillsTraderRows;
 
     private Item $item;
 
@@ -56,6 +56,7 @@ trait BuildsEveryStatus
         $this->fillSellerRows();
         $this->fillTableBookingRows();
         $this->fillLodgingRows();
+        $this->fillTraderRows();
 
         $this->addToBasket($this->item, 2);
     }
