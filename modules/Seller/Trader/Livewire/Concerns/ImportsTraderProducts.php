@@ -30,7 +30,7 @@ trait ImportsTraderProducts
     private function withImport(TableConfig $config): TableConfig
     {
         return $config
-            ->importable(['product', 'size_or_variety', 'grade', 'price_from', 'price_to', 'price_unit', 'stock'], optional: ['is_active'])
+            ->importable(['product', 'size_or_variety', 'grade', 'price_from', 'price_to', 'price_unit', 'stock', 'is_active'], optional: ['is_active'])
             ->importSample(
                 ['product' => 'Red Onion', 'size_or_variety' => 'Medium size', 'grade' => 'Standard', 'price_from' => '1200', 'price_to' => '1600', 'price_unit' => 'quintal', 'stock' => 'Available', 'is_active' => 'Yes'],
                 ['product' => 'Potato', 'size_or_variety' => '', 'grade' => 'Premium', 'price_from' => '', 'price_to' => '', 'price_unit' => '', 'stock' => 'Ask for stock', 'is_active' => 'Yes'],
@@ -40,7 +40,7 @@ trait ImportsTraderProducts
                 'grade' => 'Premium or Standard.',
                 'price_from' => 'In rupees. Leave it blank for "Ask for price".',
                 'price_to' => 'Leave it blank for one price.',
-                'price_unit' => 'kg or quintal.',
+                'price_unit' => 'kg or quintal. Leave it blank for "Ask for price".',
                 'stock' => 'Available or Ask for stock.',
                 'is_active' => 'Yes or No. Blank keeps it as it is; a new product is active.',
             ]);
