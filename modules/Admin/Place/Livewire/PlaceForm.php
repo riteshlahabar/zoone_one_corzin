@@ -6,6 +6,7 @@ namespace Modules\Admin\Place\Livewire;
 
 use App\Actions\Place\Data\PlaceData;
 use App\Actions\Place\SavePlaceAction;
+use App\Livewire\Concerns\SavesPicturesWithRecord;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
 use App\Models\Place;
@@ -16,14 +17,24 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Modules\Admin\Place\Livewire\Concerns\ChoosesPlaceCategory;
 use Modules\Admin\Place\Livewire\Concerns\HandlesPlacePhotos;
+use Modules\Admin\Place\Livewire\Concerns\HoldsPlaceParts;
 use RuntimeException;
 
-/** Add or edit one nearby place. SavePlaceAction owns the write. */
+/**
+ * Add or edit one nearby place. SavePlaceAction owns the write; what only one
+ * business type has (HoldsPlaceParts) is saved with it, all or nothing.
+ */
 #[Layout('cuba.layouts.master')]
 final class PlaceForm extends ResourceForm
 {
     use ChoosesPlaceCategory;
-    use HandlesPlacePhotos;
+    use HandlesPlacePhotos {
+        fieldHolding as private photoFieldHolding;
+        imageFieldState as private mainPhotoState;
+        uploadLimits as private photoLimits;
+    }
+    use HoldsPlaceParts;
+    use SavesPicturesWithRecord;
 
     #[Locked]
     public ?int $placeId = null;
@@ -41,6 +52,7 @@ final class PlaceForm extends ResourceForm
         $this->loadPhotos($place);
         $this->loadCategory($place);
         $this->form = [...$this->form, ...$this->valuesOf($place)];
+        $this->holdPart();
     }
 
     /** A known pincode fills in the district and state; the admin can still change them. */
@@ -48,6 +60,7 @@ final class PlaceForm extends ResourceForm
     {
         if ($key === 'category_id') {
             $this->categoryChanged();
+            $this->holdPart();
         }
 
         if ($key !== 'pincode') {
@@ -79,7 +92,24 @@ final class PlaceForm extends ResourceForm
 
     protected function formConfig(): FormConfig
     {
-        return PlaceFormFields::config($this->placeId !== null, $this->categoryOptions(), $this->subcategoryOptions(), $this->chosenCategoryId() !== null);
+        return PlaceFormFields::config($this->placeId !== null, $this->categoryOptions(), $this->subcategoryOptions(), $this->chosenCategoryId() !== null,
+            $this->placePart()?->sections($this->form) ?? []);
+    }
+
+    /** @return array<string, mixed> crud.image-field state: the main photo, or a row's in a part */
+    public function imageFieldState(string $key): array
+    {
+        return $this->rowPhotoState($key) ?? $this->mainPhotoState($key);
+    }
+
+    protected function uploadLimits(): array
+    {
+        return [...$this->photoLimits(), ...$this->rowPhotoLimits()];
+    }
+
+    protected function fieldHolding(?UploadedFile $file): string
+    {
+        return $this->rowHolding($file) ?? $this->photoFieldHolding($file);
     }
 
     protected function rules(): array
@@ -92,6 +122,7 @@ final class PlaceForm extends ResourceForm
             'form.is_active' => ['boolean'],
             ...PlaceRules::hours($this->form),
             ...$this->photoRules(),
+            ...($this->placePart()?->rules($this->form) ?? []),
         ];
     }
 
@@ -104,6 +135,7 @@ final class PlaceForm extends ResourceForm
             ...$this->categoryMessages(),
             ...PlaceRules::hourMessages(),
             ...$this->photoRuleMessages(),
+            ...($this->placePart()?->messages($this->form) ?? []),
         ];
     }
 
@@ -125,6 +157,7 @@ final class PlaceForm extends ResourceForm
                 array_values($this->newUploads()),
                 $this->removedPhotos,
             );
+            $this->savePart($saved);
         } catch (RuntimeException $e) {
             // Only our own refusals are worded for people. A refused picture
             // shows under its own field (WithGuardedUploads).

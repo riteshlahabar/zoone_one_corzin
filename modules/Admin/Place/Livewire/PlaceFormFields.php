@@ -20,17 +20,23 @@ final class PlaceFormFields
     /**
      * @param  array<int, string>  $categories
      * @param  array<int, string>  $subcategories  of the chosen category
+     * @param  list<array{title: string, fields: list<Field>, description?: ?string, icon?: ?string}>  $part  the sections of the category's business type (PlacePart)
      */
-    public static function config(bool $editing, array $categories, array $subcategories, bool $categoryChosen): FormConfig
+    public static function config(bool $editing, array $categories, array $subcategories, bool $categoryChosen, array $part = []): FormConfig
     {
-        return FormConfig::make($editing ? 'Edit place' : 'New place')
+        $form = FormConfig::make($editing ? 'Edit place' : 'New place')
             ->subtitle('An active place shows on the storefront under Nearby, to customers in its pincode and close to it.')
-            ->section('Place', self::place($categories, $subcategories, $categoryChosen), null, 'fa-solid fa-store')
-            ->section('Photos', [
-                Field::view('image', 'Main photo', 'crud.image-field')->required()->width(6)
-                    ->hint('JPG, PNG or WebP. '.PictureStore::HINT),
-                Field::view('incomingPhotos', 'More photos', 'admin::place.photos-field')->fullWidth()->errorPrefixes('newPhotos'),
-            ], null, 'fa-solid fa-image')
+            ->section('Place', self::place($categories, $subcategories, $categoryChosen), null, 'fa-solid fa-store');
+
+        foreach ($part as $section) {
+            $form->section($section['title'], $section['fields'], $section['description'] ?? null, $section['icon'] ?? null);
+        }
+
+        return $form->section('Photos', [
+            Field::view('image', 'Main photo', 'crud.image-field')->required()->width(6)
+                ->hint('JPG, PNG or WebP. '.PictureStore::HINT),
+            Field::view('incomingPhotos', 'More photos', 'admin::place.photos-field')->fullWidth()->errorPrefixes('newPhotos'),
+        ], null, 'fa-solid fa-image')
             ->section('Contact', [
                 Field::text('phone', 'Phone')->width(4)->placeholder('9876543210'),
                 Field::email('email', 'Email')->width(4),
