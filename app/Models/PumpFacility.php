@@ -24,4 +24,9 @@ class PumpFacility extends Model
             'is_active' => 'boolean',
         ];
     }
+
+    public function title(): string
+    {
+        return $this->facility->label();
+    }
 }

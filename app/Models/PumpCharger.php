@@ -25,6 +25,11 @@ class PumpCharger extends Model
         ];
     }
 
+    public function title(): string
+    {
+        return "{$this->type->label()} {$this->power()} kW";
+    }
+
     /** "7.4", "30". */
     public function power(): string
     {

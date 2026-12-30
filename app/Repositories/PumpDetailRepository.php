@@ -4,37 +4,31 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\PumpDetail;
 use App\Enums\PumpFacilityStatus;
-use App\Models\PumpCharger;
-use App\Models\PumpFacility;
-use App\Models\PumpFuel;
 use App\Pump\PumpOwner;
 use App\Repositories\Contracts\PumpDetailRepositoryContract;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 final class PumpDetailRepository implements PumpDetailRepositoryContract
 {
     public function offeredCount(int $sellerId): int
     {
-        $owner = PumpOwner::store($sellerId);
+        $active = fn (PumpDetail $what): Builder => $this->rows($what, PumpOwner::store($sellerId))->where('is_active', true);
 
-        return $this->fuels($owner)->where('is_active', true)->count()
-            + $this->chargers($owner)->where('is_active', true)->count()
-            + $this->facilities($owner)->where('is_active', true)->where('status', PumpFacilityStatus::Available->value)->count();
+        return $active(PumpDetail::Fuel)->count()
+            + $active(PumpDetail::Charger)->count()
+            + $active(PumpDetail::Facility)->where('status', PumpFacilityStatus::Available->value)->count();
     }
 
-    public function fuels(PumpOwner $owner): Builder
+    public function rows(PumpDetail $what, PumpOwner $owner): Builder
     {
-        return $owner->own(PumpFuel::query());
+        return $owner->own($what->model()::query());
     }
 
-    public function chargers(PumpOwner $owner): Builder
+    public function find(PumpDetail $what, PumpOwner $owner, int $id): ?Model
     {
-        return $owner->own(PumpCharger::query());
-    }
-
-    public function facilities(PumpOwner $owner): Builder
-    {
-        return $owner->own(PumpFacility::query());
+        return $this->rows($what, $owner)->find($id);
     }
 }

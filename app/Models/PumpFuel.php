@@ -31,6 +31,11 @@ class PumpFuel extends Model
         ];
     }
 
+    public function title(): string
+    {
+        return $this->fuel->label();
+    }
+
     public function price(): Money
     {
         return Money::fromPaise((int) $this->price_paise);

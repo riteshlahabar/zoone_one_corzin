@@ -231,6 +231,7 @@ Route::middleware(['seller.role', 'seller.activity', 'seller.menu', 'seller.area
 
         // A lodge's rooms and bookings, for Lodging stores only (OpensLodgingStore).
         Route::prefix('lodging')->name('lodging.')->group(__DIR__.'/lodging.php');
+        Route::prefix('petrol-pump')->name('pump.')->group(__DIR__.'/pump.php');
 
         Route::prefix('enquiries')->name('enquiry.')->group(function (): void {
             Route::get('/', EnquiryInbox::class)->name('index');

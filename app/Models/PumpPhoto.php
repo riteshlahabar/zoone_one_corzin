@@ -18,4 +18,9 @@ class PumpPhoto extends Model
     {
         return ['is_active' => 'boolean'];
     }
+
+    public function title(): string
+    {
+        return 'Photo';
+    }
 }
