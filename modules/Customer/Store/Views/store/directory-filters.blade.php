@@ -11,7 +11,10 @@
     None of these inputs is required, so none carries the red asterisk; each
     still renders its own message inline, in its own [data-field] wrapper.
 
-    Expects: $verticals, $sortOptions (unused here), the component's filters
+    ?in=lodging lists a type that is under Service, so Service's radio carries
+    that value and is chosen; pressing it once more shows all of Service.
+
+    Expects: $verticals, $chosenType, $sortOptions (unused here), the component's filters
 --}}
 <aside class="sidebar">
     <h3>Refine your search</h3>
@@ -22,8 +25,10 @@
             <input type="radio" wire:model.live="businessType" value=""> All categories
         </label>
         @foreach ($verticals as $vertical)
-            <label class="check">
-                <input type="radio" wire:model.live="businessType" value="{{ $vertical->id }}">
+            @php($value = $chosenType === $vertical->id ? $businessType : $vertical->id)
+            <label class="check" wire:key="type-{{ $value }}">
+                <input type="radio" wire:model.live="businessType" value="{{ $value }}"
+                    @if ($value !== $vertical->id) wire:click="selectVertical('{{ $vertical->id }}')" @endif>
                 {{ $vertical->name }}
             </label>
         @endforeach

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Customer\Service\Livewire;
 
 use App\Models\Category;
+use App\Places\TypePages;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -39,7 +40,13 @@ final class ProviderSelection extends Component
     public function mount(string $category): void
     {
         $this->categorySlug = $category;
-        $this->category();
+
+        // A lodging category has no services to choose from: its stores are shown instead.
+        $stores = TypePages::storesOf($this->category()->businessType());
+
+        if ($stores !== null) {
+            $this->redirect($stores);
+        }
     }
 
     public function setChip(string $chip): void

@@ -22,7 +22,7 @@ interface ServiceRepositoryContract
     /** Active root categories under every active service super-category. */
     public function serviceCategories(): Collection;
 
-    /** An active service category by slug, or null. */
+    /** An active category customers find under Service, by slug, or null: a service category, or one of a type under it. */
     public function findServiceCategory(string $slug): ?Category;
 
     /**

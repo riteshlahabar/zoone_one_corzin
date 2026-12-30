@@ -41,7 +41,7 @@ final class ServiceRepository implements ServiceRepositoryContract
         return Category::query()
             ->liveBranch()
             ->where('slug', $slug)
-            ->ofBusinessType(BusinessType::Service)
+            ->shownUnder(BusinessType::Service)
             ->first();
     }
 

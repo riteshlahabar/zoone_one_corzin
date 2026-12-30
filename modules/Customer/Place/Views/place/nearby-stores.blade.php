@@ -4,7 +4,7 @@
     Directions opens Google Maps.
 
     Expects: $found (NearbyPage of NearbyPlace), $unmet, $pins, $centre, $measured,
-    $fromGps, $verticals, $radii, $km, $sortOptions, $locationLabel
+    $fromGps, $verticals, $chosenType, $radii, $km, $sortOptions, $locationLabel
 --}}
 <div class="categories">
     <button type="button" class="cat {{ $businessType === '' ? 'active' : '' }}"
@@ -13,7 +13,7 @@
     </button>
     @foreach ($verticals as $vertical)
         <button type="button"
-            class="cat {{ $businessType === $vertical->id ? 'active' : '' }}"
+            class="cat {{ $chosenType === $vertical->id ? 'active' : '' }}"
             wire:click="selectVertical('{{ $vertical->id }}')" wire:key="vertical-{{ $vertical->id }}">
             <span aria-hidden="true">&#9638;</span>{{ $vertical->name }}
         </button>

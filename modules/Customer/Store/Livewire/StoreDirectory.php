@@ -121,6 +121,8 @@ final class StoreDirectory extends Component
             'takingRooms' => app(LodgingDoor::class)->openAmong($stores->items()),
             'sortOptions' => $sellers->publicSortOptions(),
             'verticals' => app(CatalogRepositoryContract::class)->activeBusinessTypes(),
+            // A type under another one, as Lodging, shows as the button it is under.
+            'chosenType' => BusinessType::tryFrom($this->businessType)?->shownAs()->value,
             'locationLabel' => $this->locationPincode(),
         ]);
     }

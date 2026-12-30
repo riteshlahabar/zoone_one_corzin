@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Service\Livewire;
 
+use App\Enums\BusinessType;
+use App\Places\TypePages;
+use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -55,6 +59,11 @@ final class ServiceDirectory extends Component
     #[Url(as: 'sort', except: 'recommended')]
     public string $sort = 'recommended';
 
+    public function mount(): void
+    {
+        $this->openChosenStores();
+    }
+
     /** @return array<string, list<string>> */
     public function rules(): array
     {
@@ -89,6 +98,7 @@ final class ServiceDirectory extends Component
     {
         $this->resetPage();
         $this->validateFieldAndFocus(str_contains($property, '.') ? strtok($property, '.') : $property);
+        $this->openChosenStores();
     }
 
     public function clearFilters(): void
@@ -117,11 +127,41 @@ final class ServiceDirectory extends Component
         $page = $services->serviceDirectoryQuery($filters, $this->sort)->paginate(self::PER_PAGE);
 
         return view('customer::service.directory', [
-            'categories' => $services->serviceCategories(),
+            'categories' => $this->categories(),
             'services' => $page,
             'facts' => $facts->forSellers($page->getCollection()->pluck('seller')->unique('id')),
             'locationLabel' => $facts->locationLabel(),
         ]);
+    }
+
+    /** The Service section of the category directory, so both pages list the same categories. */
+    private function categories(): Collection
+    {
+        return app(CatalogRepositoryContract::class)->publicDirectory()->firstWhere('type', BusinessType::Service)?->rootCategories
+            ?? new Collection;
+    }
+
+    /**
+     * A lodging category holds no service to list here: choosing it opens its
+     * stores. It does not stay chosen, so Back returns to the services.
+     */
+    private function openChosenStores(): void
+    {
+        if ($this->categoryIds === []) {
+            return;
+        }
+
+        foreach ($this->categories() as $category) {
+            $stores = TypePages::storesOf($category->businessType());
+            $others = array_values(array_filter($this->categoryIds, fn (mixed $id): bool => (int) $id !== (int) $category->id));
+
+            if ($stores !== null && count($others) < count($this->categoryIds)) {
+                $this->categoryIds = $others;
+                $this->redirect($stores, navigate: true);
+
+                return;
+            }
+        }
     }
 
     private function rupeesToPaise(string $rupees): int

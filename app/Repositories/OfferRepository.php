@@ -99,7 +99,7 @@ final class OfferRepository implements OfferRepositoryContract
         }
 
         if ($vertical !== null) {
-            $query->whereHas('seller', fn (Builder $s) => $s->ofBusinessType($vertical));
+            $query->whereHas('seller.category', fn (Builder $c) => $c->shownUnder($vertical));
         }
 
         match ((string) ($filters['deal'] ?? '')) {

@@ -91,6 +91,17 @@ class Category extends Model
                 ->whereNull('roots.parent_id')->where('roots.business_type', $type->value)));
     }
 
+    /** ofBusinessType() as customers browse: the categories of the types under it too. */
+    #[Scope]
+    protected function shownUnder(Builder $query, BusinessType $type): void
+    {
+        $query->where(function (Builder $any) use ($type): void {
+            foreach ($type->withTypesUnder() as $each) {
+                $any->orWhere(fn (Builder $category) => $category->ofBusinessType($each));
+            }
+        });
+    }
+
     /** Active itself, and under an active marketplace category when it is a subcategory. */
     #[Scope]
     protected function liveBranch(Builder $query): void
