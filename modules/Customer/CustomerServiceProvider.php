@@ -104,6 +104,7 @@ final class CustomerServiceProvider extends ServiceProvider
         // Engagement — lane B. The two buttons are nested on the item and store
         // pages and have no route; the four lists are account screens.
         'customer.engagement.wishlist-button' => 'Modules\Customer\Engagement\Livewire\WishlistButton',
+        'customer.engagement.favourite-entry-button' => 'Modules\Customer\Engagement\Livewire\FavouriteEntryButton',
         'customer.engagement.favourite-store-button' => 'Modules\Customer\Engagement\Livewire\FavouriteStoreButton',
         'customer.engagement.wishlist' => 'Modules\Customer\Engagement\Livewire\Wishlist',
         'customer.engagement.favourite-stores' => 'Modules\Customer\Engagement\Livewire\FavouriteStores',

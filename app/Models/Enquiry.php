@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Support\IstDate;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -61,17 +62,17 @@ class Enquiry extends Model
         return $this->quantity !== null;
     }
 
-    /** The product a trader was asked about, in words. */
-    public function productLabel(): string
+    /** `product_label`: the product a trader was asked about, in words. */
+    protected function productLabel(): Attribute
     {
-        return $this->traderProduct?->name ?? self::OTHER_PRODUCTS;
+        return Attribute::get(fn (): string => $this->traderProduct?->name ?? self::OTHER_PRODUCTS);
     }
 
     /** What was asked, on one line: "Red Onion · 500 kg · Premium · Pune · Packed in bags". */
     public function summary(): string
     {
         return $this->isForTrader()
-            ? implode(' · ', array_filter([$this->productLabel(), $this->quantity, $this->grade, $this->place, $this->message], filled(...)))
+            ? implode(' · ', array_filter([$this->product_label, $this->quantity, $this->grade, $this->place, $this->message], filled(...)))
             : (string) $this->message;
     }
 }

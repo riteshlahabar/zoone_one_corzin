@@ -6,7 +6,6 @@ namespace Modules\Seller\Booking\Support;
 
 use App\Enums\BusinessType;
 use App\Livewire\Crud\Config\Column;
-use App\Models\Enquiry;
 
 /**
  * The enquiry inbox for each business type: which columns say what was asked,
@@ -26,9 +25,7 @@ final readonly class EnquiryWords
     {
         return match ($type) {
             BusinessType::MarketYard => new self([
-                // Searched on the product; one without a product reads "Other / Multiple products".
-                Column::text('traderProduct.name', 'Product')->clamp()->searchable()
-                    ->wordedBy(fn (Enquiry $enquiry): string => $enquiry->productLabel()),
+                Column::text('product_label', 'Product')->clamp()->searchableOn('traderProduct.name'),
                 Column::text('quantity', 'Quantity')->searchable(),
                 Column::text('grade', 'Grade')->searchable(),
                 Column::text('place', 'Place')->searchable(),

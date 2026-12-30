@@ -3,7 +3,7 @@
     @include('cuba.layouts.flash')
     <div class="card">
         <div class="card-header pb-0">
-            <h5 class="mb-1">{{ $enquiry->isForTrader() ? $enquiry->productLabel() : $enquiry->item?->name ?? 'Enquiry' }}</h5>
+            <h5 class="mb-1">{{ $enquiry->isForTrader() ? $enquiry->product_label : $enquiry->item?->name ?? 'Enquiry' }}</h5>
             <p class="f-light mb-0">{{ $enquiry->customer?->name }} · asked {{ IstDate::dateTime($enquiry->created_at) }}</p>
         </div>
         <div class="card-body">
