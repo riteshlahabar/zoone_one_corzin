@@ -9,7 +9,6 @@ use App\Actions\Engagement\SubmitBookingReviewAction;
 use App\Actions\Engagement\SubmitReviewAction;
 use App\Actions\Engagement\UpdateReviewAction;
 use App\Enums\ReviewSource;
-use App\Enums\ReviewStatus;
 use App\Exceptions\ReviewBlockedException;
 use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
@@ -29,6 +28,7 @@ use Livewire\Attributes\Url;
  */
 trait WritesAReview
 {
+    use ChecksAReview;
     use FocusesFirstInvalidField;
 
     public bool $modalOpen = false;
@@ -149,7 +149,7 @@ trait WritesAReview
         $this->resetReviewForm();
         $this->editingReviewId = (int) $review->id;
         $this->bodyOptional = $review->isOfShop() || blank($review->body);
-        $this->reviewSubject = (string) ($review->item?->name ?? $review->seller?->store_name ?? 'Your review');
+        $this->reviewSubject = $review->item?->name ?? ($review->shopName() ?: 'Your review');
         $this->rating = (int) $review->rating;
         $this->body = (string) $review->body;
         $this->modalOpen = true;
@@ -174,13 +174,8 @@ trait WritesAReview
             return;
         }
 
-        $live = $this->rating >= ReviewStatus::AUTO_PUBLISH_FROM;
+        $this->thankForReview($this->rating, $editing);
         $this->resetReviewForm();
-        $this->js(match (true) {
-            $live && $editing => "notify('Your review was updated.')",
-            $live => "notify('Thanks — your review is published.')",
-            default => "notify('Thanks — your review will appear after a quick check by our team.')",
-        });
     }
 
     private function submitNew(): void
@@ -223,29 +218,6 @@ trait WritesAReview
         }
 
         app(UpdateReviewAction::class)->handle($review, $this->rating, trim($this->body));
-    }
-
-    /** @return array<string, mixed> */
-    private function reviewRules(): array
-    {
-        return [
-            'rating' => ['required', 'integer', 'between:1,5'],
-            'body' => $this->bodyOptional
-                ? ['nullable', 'string', 'max:2000']
-                : ['required', 'string', 'min:10', 'max:2000'],
-        ];
-    }
-
-    /** @return array<string, string> */
-    private function reviewMessages(): array
-    {
-        return [
-            'rating.required' => 'Choose a star rating from 1 to 5.',
-            'rating.between' => 'Choose a star rating from 1 to 5.',
-            'body.required' => 'Tell other customers a little about your experience.',
-            'body.min' => 'Your review needs at least 10 characters.',
-            'body.max' => 'Your review cannot exceed 2,000 characters.',
-        ];
     }
 
     private function resetReviewForm(): void

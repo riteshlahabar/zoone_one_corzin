@@ -108,14 +108,14 @@ final class PlaceList extends DataTable
             return;
         }
 
-        if ($key === 'delete') {
-            app(DeletePlaceAction::class)->handle($place);
-            session()->flash('success', "\"{$place->name}\" was deleted.");
-
-            return;
-        }
-
         try {
+            if ($key === 'delete') {
+                app(DeletePlaceAction::class)->handle($place);
+                session()->flash('success', "\"{$place->name}\" was deleted.");
+
+                return;
+            }
+
             app(SetPlaceActiveAction::class)->handle($place, $key === 'activate');
             session()->flash('success', "\"{$place->name}\" is ".match (true) {
                 $key !== 'activate' => 'inactive and hidden from the storefront.',

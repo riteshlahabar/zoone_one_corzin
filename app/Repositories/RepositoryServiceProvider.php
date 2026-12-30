@@ -36,16 +36,17 @@ use App\Repositories\Contracts\MailSettingRepositoryContract;
 use App\Repositories\Contracts\MarketplaceReportRepositoryContract;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
 use App\Repositories\Contracts\OfferRepositoryContract;
+use App\Repositories\Contracts\OpenReviewRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Repositories\Contracts\PageBannerRepositoryContract;
 use App\Repositories\Contracts\PaymentRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Repositories\Contracts\PincodeRepositoryContract;
 use App\Repositories\Contracts\PlaceRepositoryContract;
-use App\Repositories\Contracts\PumpDetailRepositoryContract;
 use App\Repositories\Contracts\PopularItemRepositoryContract;
 use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 use App\Repositories\Contracts\ProviderSlotRepositoryContract;
+use App\Repositories\Contracts\PumpDetailRepositoryContract;
 use App\Repositories\Contracts\RecentlyViewedRepositoryContract;
 use App\Repositories\Contracts\RefundRequestRepositoryContract;
 use App\Repositories\Contracts\ReportRepositoryContract;
@@ -148,6 +149,7 @@ class RepositoryServiceProvider extends ServiceProvider
         ReportRepositoryContract::class => ReportRepository::class,
         ReviewPromptRepositoryContract::class => ReviewPromptRepository::class,
         ReviewRepositoryContract::class => ReviewRepository::class,
+        OpenReviewRepositoryContract::class => OpenReviewRepository::class,
         SellerActivityRepositoryContract::class => SellerActivityRepository::class,
         SellerCoverageRepositoryContract::class => SellerCoverageRepository::class,
         SellerBookingRuleRepositoryContract::class => SellerBookingRuleRepository::class,

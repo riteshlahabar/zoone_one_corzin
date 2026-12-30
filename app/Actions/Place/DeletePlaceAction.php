@@ -6,14 +6,23 @@ namespace App\Actions\Place;
 
 use App\Models\Place;
 use App\Pictures\SmallCopy;
+use App\Repositories\Contracts\OpenReviewRepositoryContract;
 use App\Support\PlacePhotoUrl;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
-/** Deletes a nearby place with its photos and hours. Nothing else refers to a place, so it is never refused. */
+/** Deletes a nearby place with its photos and hours. Refused only when customers reviewed it. */
 final class DeletePlaceAction
 {
+    public function __construct(private readonly OpenReviewRepositoryContract $reviews) {}
+
+    /** @throws RuntimeException worded for the admin */
     public function handle(Place $place): void
     {
+        if ($this->reviews->placeHasReviews((int) $place->id)) {
+            throw new RuntimeException("\"{$place->name}\" has customer reviews, so it cannot be deleted. Deactivate it instead.");
+        }
+
         $paths = [$place->image_path, ...$place->photos()->pluck('path')->all()];
 
         // Its photo and hours rows go with it (cascade).

@@ -11,7 +11,7 @@
                 <div class="card-header pb-0 d-flex justify-content-between align-items-start flex-wrap gap-2">
                     <div>
                         <h4 class="mb-1">{{ $review->item?->name ?? 'Shop review' }}</h4>
-                        <p class="f-light mb-0">{{ $review->seller?->store_name }} · written {{ IstDate::dateTime($review->created_at) }} IST</p>
+                        <p class="f-light mb-0">{{ $review->shopName() }} · written {{ IstDate::dateTime($review->created_at) }} IST</p>
                     </div>
                     <span class="badge badge-light-{{ $review->status->colour() }} f-14">{{ $review->status->label() }}</span>
                 </div>

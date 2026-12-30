@@ -116,6 +116,8 @@ final class CustomerServiceProvider extends ServiceProvider
         // Nested in the layout: the popup after an order arrives, and the form behind every Rate & Review button.
         'customer.engagement.review-popup' => 'Modules\Customer\Engagement\Livewire\ReviewPopup',
         'customer.engagement.reviews-ratings' => 'Modules\Customer\Engagement\Livewire\ReviewsRatings',
+        // Nested in the page of a petrol pump or a market yard trader.
+        'customer.engagement.open-reviews' => 'Modules\Customer\Engagement\Livewire\OpenReviews',
 
         // Support — lane B
         'customer.support.help-support' => 'Modules\Customer\Support\Livewire\HelpSupport',
