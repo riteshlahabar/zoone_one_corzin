@@ -47,6 +47,7 @@ use App\Repositories\Contracts\PopularItemRepositoryContract;
 use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 use App\Repositories\Contracts\ProviderSlotRepositoryContract;
 use App\Repositories\Contracts\PumpDetailRepositoryContract;
+use App\Repositories\Contracts\PumpStationRepositoryContract;
 use App\Repositories\Contracts\RecentlyViewedRepositoryContract;
 use App\Repositories\Contracts\RefundRequestRepositoryContract;
 use App\Repositories\Contracts\ReportRepositoryContract;
@@ -142,6 +143,7 @@ class RepositoryServiceProvider extends ServiceProvider
         PopularItemRepositoryContract::class => PopularItemRepository::class,
         PlaceRepositoryContract::class => PlaceRepository::class,
         PumpDetailRepositoryContract::class => PumpDetailRepository::class,
+        PumpStationRepositoryContract::class => PumpStationRepository::class,
         ProductApprovalRepositoryContract::class => ProductApprovalRepository::class,
         ProviderSlotRepositoryContract::class => ProviderSlotRepository::class,
         RecentlyViewedRepositoryContract::class => RecentlyViewedRepository::class,
