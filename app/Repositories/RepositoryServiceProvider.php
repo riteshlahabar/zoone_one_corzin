@@ -64,6 +64,7 @@ use App\Repositories\Contracts\SellerStaffRepositoryContract;
 use App\Repositories\Contracts\SellingUnitRepositoryContract;
 use App\Repositories\Contracts\SeoSettingRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
+use App\Repositories\Contracts\ServiceWalkInRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Repositories\Contracts\StockRowRepositoryContract;
 use App\Repositories\Contracts\StoredPictureRepositoryContract;
@@ -150,6 +151,7 @@ class RepositoryServiceProvider extends ServiceProvider
         SellerRepositoryContract::class => SellerRepository::class,
         SellingUnitRepositoryContract::class => SellingUnitRepository::class,
         ServiceRepositoryContract::class => ServiceRepository::class,
+        ServiceWalkInRepositoryContract::class => ServiceWalkInRepository::class,
         ServingStoreRepositoryContract::class => ServingStoreRepository::class,
         StorefrontSearchRepositoryContract::class => StorefrontSearchRepository::class,
         StorePublishRepositoryContract::class => StorePublishRepository::class,
