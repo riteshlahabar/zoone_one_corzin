@@ -84,7 +84,7 @@ class ReviewModeration extends Component
             'pageTitle' => 'Review',
             'breadcrumbs' => [
                 ['label' => 'Customer reviews', 'route' => 'admin.review.index'],
-                ['label' => (string) $review->seller?->store_name],
+                ['label' => $review->shopName()],
             ],
         ]);
     }
