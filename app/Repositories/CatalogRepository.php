@@ -78,7 +78,7 @@ final class CatalogRepository implements CatalogRepositoryContract
             ->roots()
             ->ordered()
             ->get()
-            // Product, Food, Service, Lodging; A to Z inside each.
+            // In the order of BusinessType's cases; A to Z inside each.
             ->sortBy(fn (Category $c): int => (int) array_search($c->business_type, BusinessType::cases(), true))
             ->mapWithKeys(fn (Category $c): array => [$c->id => ($c->business_type?->label() ?? 'No type').' › '.$c->name])
             ->all();

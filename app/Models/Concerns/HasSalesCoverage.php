@@ -23,7 +23,7 @@ trait HasSalesCoverage
     /**
      * Customers only collect their orders here, so the store has no delivery
      * areas: its own city sees it, and areas saved earlier wait unused. A
-     * service or lodging store takes no orders, whatever its column holds.
+     * store without orders (BusinessType::takesOrders()) is never one, whatever its column holds.
      *
      * Its SQL twin is MatchesSalesCoverage::wherePickupOnly() — change both together.
      */

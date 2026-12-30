@@ -27,7 +27,8 @@ use Modules\Seller\Shell\StoreWords;
  * and a review waiting for the admin's check, or hidden, is not shown here.
  *
  * Orders and bookings appear only for a store that takes them (StoreTrades),
- * and the item column uses the store's own word.
+ * and the item column uses the store's own word. A petrol pump or a market yard
+ * trader is only ever reviewed itself, so what was bought is left out.
  */
 #[Layout('cuba.layouts.master')]
 final class ReviewList extends DataTable
@@ -44,13 +45,16 @@ final class ReviewList extends DataTable
         $orders = $trades->takesOrders($store);
         $bookings = $trades->takesBookings($store);
         $words = StoreWords::for($store);
+        $sells = $orders || $bookings;
 
         return TableConfig::make('Customer reviews')
             ->columns([
-                // A food store's ordered item is a "Dish", as in its menu.
-                Column::text('subject_label', 'Type')->wordedBy(fn (Review $review): string => $review->isOfShop() || $review->booking_id !== null
-                    ? $review->subject_label : ucfirst($words->product)),
-                Column::text('item.name', $orders && $bookings ? 'Product or service' : ucfirst($words->noun))->clamp()->searchable(),
+                ...($sells ? [
+                    // A food store's ordered item is a "Dish", as in its menu.
+                    Column::text('subject_label', 'Type')->wordedBy(fn (Review $review): string => $review->isOfShop() || $review->booking_id !== null
+                        ? $review->subject_label : ucfirst($words->product)),
+                    Column::text('item.name', $orders && $bookings ? 'Product or service' : ucfirst($words->noun))->clamp()->searchable(),
+                ] : []),
                 ...($orders ? [Column::text('order.order_number', 'Order')->under('item.name', 'Order')->searchable()] : []),
                 ...($bookings ? [Column::text('booking.reference', 'Booking')->under('item.name', 'Booking')->searchable()] : []),
                 Column::text('customer.name', 'Customer')->searchable(),
@@ -59,15 +63,15 @@ final class ReviewList extends DataTable
                 Column::dateTime('created_at', 'Written')->sortable(),
             ])
             ->filters([
-                Filter::select('subject', 'Review of', $this->subjects($orders, $bookings))->custom(),
+                ...($sells ? [Filter::select('subject', 'Review of', $this->subjects($orders, $bookings))->custom()] : []),
                 Filter::select('rating', 'Stars', [1 => '1 ★', 2 => '2 ★', 3 => '3 ★', 4 => '4 ★', 5 => '5 ★']),
                 Filter::dateRange('created_at', 'Written'),
             ])
             ->rowActions([RowAction::view('Open order or booking')->visibleWhen(
-                fn (Review $review): bool => app(PanelGate::class)->mayOpen($this->opens($review)[0]),
+                fn (Review $review): bool => $this->opens($review)[1] !== null && app(PanelGate::class)->mayOpen($this->opens($review)[0]),
             )])
             ->defaultSort('created_at', 'desc')
-            ->searchPlaceholder('Item, order, booking, customer or text…')
+            ->searchPlaceholder($sells ? 'Item, order, booking, customer or text…' : 'Customer or text…')
             ->emptyMessage('No customer reviews here yet.')
             ->exportAs('customer-reviews');
     }

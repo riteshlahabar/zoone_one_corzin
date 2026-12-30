@@ -88,6 +88,14 @@ Route::livewire('places/listed/{id}', 'customer.place.listed-place-details')->wh
 Route::get('places/{source}/{old?}', fn () => redirect()->route('customer.places', [], 301))
     ->whereIn('source', ['osm', 'public'])->where('old', '.*');
 /*
+ * Petrol pumps: the list holds approved stores and the admin's places of that
+ * type. `/petrol-pumps/{id}` is a store and `/petrol-pumps/listed/{id}` a
+ * place, each through the same public filter as `/places`; another type is a 404.
+ */
+Route::livewire('petrol-pumps', 'customer.pump.pump-list')->name('pumps');
+Route::livewire('petrol-pumps/{id}', 'customer.pump.pump-details')->whereNumber('id')->name('pump');
+Route::livewire('petrol-pumps/listed/{id}', 'customer.pump.listed-pump-details')->whereNumber('id')->name('pump.listed');
+/*
  * Services (lane C). `{id}` is a service — a top-level items row — and is
  * resolved through ServiceRepository::findPublicService(), so a package id,
  * an unpublished service or a withdrawn provider is a 404.

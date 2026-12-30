@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Place\Support;
 
-use App\Models\Place;
 use App\Models\PincodeCentroid;
+use App\Models\Place;
 use App\Places\NearbyEntry;
+use App\Places\TypePages;
 use App\Support\NearbyPlace;
 
 /**
@@ -21,7 +22,7 @@ final class PlacePins
 
     public static function url(NearbyEntry $entry): string
     {
-        return route($entry->isStore ? 'customer.place' : 'customer.place.listed', ['id' => $entry->id]);
+        return TypePages::ofEntry($entry);
     }
 
     /**

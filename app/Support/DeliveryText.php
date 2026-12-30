@@ -22,8 +22,8 @@ final class DeliveryText
     public const FREE = 'Free Delivery';
 
     /**
-     * Whether orders leave this store at all. One in a service or lodging
-     * category takes bookings, so no delivery wording belongs on it.
+     * Whether orders leave this store at all. One that takes bookings or only
+     * enquiries has none, so no delivery wording belongs on it.
      */
     public static function appliesTo(Seller $seller): bool
     {

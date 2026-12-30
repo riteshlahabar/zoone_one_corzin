@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\Seller;
 
-use App\Enums\BusinessType;
 use App\Enums\SellerEvent;
 use App\Exceptions\SellerCategoryBlockedException;
 use App\Models\Category;
 use App\Models\Seller;
 use App\Models\User;
+use App\Support\SellerItemKinds;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,8 +20,8 @@ use Illuminate\Support\Facades\DB;
  *    super-category.
  *  - Refused while the store has any products or services: each of them is
  *    filed under a subcategory of the current category.
- *  - A lodging store stays in lodging: its rooms and stays are not items, so
- *    the rule above would not see them.
+ *  - A lodging, petrol pump or market yard store stays in its business type:
+ *    what it lists is not items, so the rule above would not see it.
  */
 final class ChangeSellerCategoryAction
 {
@@ -55,9 +55,11 @@ final class ChangeSellerCategoryAction
             );
         }
 
-        if ($seller->businessType() === BusinessType::Lodging && $category->business_type !== BusinessType::Lodging) {
+        $type = SellerItemKinds::type($seller);
+
+        if ($type->itemKind() === null && $category->business_type !== $type) {
             throw new SellerCategoryBlockedException(
-                'This is a lodging store, so it can only move to another Lodging category.', self::FIELD,
+                'This is a '.mb_strtolower($type->label()).' store, so it can only move to another '.$type->label().' category.', self::FIELD,
             );
         }
 

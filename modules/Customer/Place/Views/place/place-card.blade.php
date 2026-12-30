@@ -16,7 +16,7 @@
         @endif
     </div>
     <div class="place-body">
-        <h3><a class="card-link" href="{{ route('customer.place', ['id' => $store->id]) }}" wire:navigate>{{ $store->store_name }}</a></h3>
+        <h3><a class="card-link" href="{{ \App\Places\TypePages::ofStoreNearby($store) }}" wire:navigate>{{ $store->store_name }}</a></h3>
         <span class="type">{{ $store->category?->name }}</span>
         <div class="place-meta">
             <span class="rating">&#9733; {{ $place->rating->label() }}</span>
@@ -28,7 +28,7 @@
         </div>
         <div class="place-actions">
             <x-shop.directions class="ghost" :url="$place->directionsUrl()" :name="$store->store_name" />
-            <a class="solid" href="{{ route('customer.place', ['id' => $store->id]) }}"
+            <a class="solid" href="{{ \App\Places\TypePages::ofStoreNearby($store) }}"
                 wire:navigate tabindex="-1">View details</a>
         </div>
     </div>

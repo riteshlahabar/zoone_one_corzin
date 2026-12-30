@@ -11,8 +11,7 @@ use App\Support\SellerItemKinds;
 
 /**
  * "How does the customer get the order?" for a Product or Food store. A
- * service or a room is booked, not delivered, so a Service or Lodging store is
- * never asked and whatever it has stored stays.
+ * store without orders is never asked, and whatever it has stored stays.
  */
 trait ChoosesFulfilment
 {

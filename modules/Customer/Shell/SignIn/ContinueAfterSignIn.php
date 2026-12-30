@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Modules\Customer\Shell\SignIn;
 
 use App\Actions\Cart\AddToCartAction;
+use App\Actions\Engagement\FavouritePlaceAction;
 use App\Actions\Engagement\FavouriteStoreAction;
 use App\Actions\Engagement\SaveToWishlistAction;
 use App\Exceptions\CartLineDeniedException;
 use App\Models\Item;
 use App\Models\User;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Repositories\Contracts\PlaceRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use Illuminate\Contracts\Session\Session;
 use Modules\Customer\Cart\Support\BuyNow;
@@ -42,6 +44,8 @@ final class ContinueAfterSignIn
         private readonly PendingFavouriteStore $stores,
         private readonly SellerRepositoryContract $sellers,
         private readonly FavouriteStoreAction $favouriteStore,
+        private readonly PlaceRepositoryContract $places,
+        private readonly FavouritePlaceAction $favouritePlace,
         private readonly ContinueHeldBooking $heldBooking,
     ) {}
 
@@ -135,30 +139,29 @@ final class ContinueAfterSignIn
     }
 
     /**
-     * "Add to favourites" a guest tapped on a store: saved now, if the store
-     * is still listed. Answers with the page to open.
+     * "Add to favourites" a guest tapped on a store or a nearby place: saved
+     * now, if it is still listed. Answers with the page to open.
      */
     private function saveWaitingStore(User $customer, string $back): string
     {
-        $sellerId = $this->stores->take();
+        $waiting = $this->stores->take();
 
-        if ($sellerId === null) {
+        if ($waiting === null) {
             return $back;
         }
 
-        $seller = $this->sellers->findPubliclyListed($sellerId);
+        ['id' => $id, 'isPlace' => $isPlace] = $waiting;
+        $found = $isPlace ? $this->places->findListed($id) : $this->sellers->findPubliclyListed($id);
 
-        if ($seller === null) {
+        if ($found === null) {
             $this->tell('That store is no longer available.', failed: true);
 
-            // Its own page is a 404 now.
-            return strtok($back, '?') === route('customer.store', ['id' => $sellerId])
-                ? route('customer.home')
-                : $back;
+            // Its own page, which ends in its id, is a 404 now.
+            return str_ends_with((string) strtok($back, '?'), '/'.$id) ? route('customer.home') : $back;
         }
 
-        $this->favouriteStore->handle($customer, $seller);
-        $this->tell("{$seller->store_name} is saved to your favourite stores.");
+        $isPlace ? $this->favouritePlace->handle($customer, $found) : $this->favouriteStore->handle($customer, $found);
+        $this->tell(($isPlace ? $found->name : $found->store_name).' is saved to your favourite stores.');
 
         return $back;
     }

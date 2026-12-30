@@ -116,6 +116,7 @@ final class ReviewRepository implements ReviewRepositoryContract
         return Review::query()
             ->with([
                 'seller:id,seller_account_id,is_published,store_name,slug',
+                'place:id,name',
                 'item:id,name',
                 'order:id,order_number',
                 'booking:id,reference',
@@ -178,7 +179,7 @@ final class ReviewRepository implements ReviewRepositoryContract
     public function findForCustomer(int $reviewId, int $customerId): ?Review
     {
         return Review::query()
-            ->with(['seller:id,seller_account_id,is_published,store_name', 'item:id,name', 'order:id,order_number'])
+            ->with(['seller:id,seller_account_id,is_published,store_name', 'place:id,name', 'item:id,name', 'order:id,order_number'])
             ->forCustomer($customerId)
             ->whereKey($reviewId)
             ->first();
@@ -227,6 +228,7 @@ final class ReviewRepository implements ReviewRepositoryContract
         return Review::query()->with([
             'customer:id,name,email',
             'seller:id,seller_account_id,is_published,store_name',
+            'place:id,name',
             'item:id,name',
             'order:id,order_number',
             'booking:id,reference',

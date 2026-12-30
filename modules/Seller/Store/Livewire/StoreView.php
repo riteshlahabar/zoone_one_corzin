@@ -7,7 +7,6 @@ namespace Modules\Seller\Store\Livewire;
 use App\Actions\Seller\PublishStoreAction;
 use App\Actions\Seller\StoreFssaiAction;
 use App\Actions\Seller\UpdateStoreCategoriesAction;
-use App\Enums\BusinessType;
 use App\Enums\RevenueModel;
 use App\Exceptions\PictureRefusedException;
 use App\Livewire\Concerns\WithGuardedUploads;
@@ -28,6 +27,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Modules\Seller\Shell\StoreWords;
 
 /**
  * Store Management → View (requirements 8, 9, 11, 12, 13): the store's
@@ -132,7 +132,7 @@ final class StoreView extends Component
     {
         $store = $this->ownStore($this->storeId);
         app(PublishStoreAction::class)->unpublish($store, auth()->user());
-        $items = $store->businessType() === BusinessType::Lodging ? 'rooms' : 'items';
+        $items = $store->businessType()?->itemKind() === null ? StoreWords::for($store)->nouns() : 'items';
         $this->say('success', "Your store is unpublished. Customers no longer see it or its {$items}; nothing was deleted.");
     }
 

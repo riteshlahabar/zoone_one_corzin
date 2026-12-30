@@ -33,9 +33,9 @@ final class LiveCounts extends Component
         $layout = DashboardLayout::for($seller);
         $takesBookings = $seller !== null && $layout->takesBookings;
         $worksList = $layout->listsWork && $gate->may($takesBookings ? StaffPermission::Bookings : StaffPermission::Orders);
-        $seesEarnings = $gate->may(StaffPermission::Earnings);
+        $seesEarnings = $layout->earns && $gate->may(StaffPermission::Earnings);
 
-        // A staff user with neither area has no tile here, and nothing to poll for.
+        // A staff user with neither area, or a store that takes only enquiries, has no tile here, and nothing to poll for.
         if (! $worksList && ! $seesEarnings) {
             return view('seller-shell::live-nothing');
         }

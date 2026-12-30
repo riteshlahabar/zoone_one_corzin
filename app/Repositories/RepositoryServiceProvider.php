@@ -36,6 +36,7 @@ use App\Repositories\Contracts\MailSettingRepositoryContract;
 use App\Repositories\Contracts\MarketplaceReportRepositoryContract;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
 use App\Repositories\Contracts\OfferRepositoryContract;
+use App\Repositories\Contracts\OpenReviewRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Repositories\Contracts\PageBannerRepositoryContract;
 use App\Repositories\Contracts\PaymentRepositoryContract;
@@ -45,6 +46,8 @@ use App\Repositories\Contracts\PlaceRepositoryContract;
 use App\Repositories\Contracts\PopularItemRepositoryContract;
 use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 use App\Repositories\Contracts\ProviderSlotRepositoryContract;
+use App\Repositories\Contracts\PumpDetailRepositoryContract;
+use App\Repositories\Contracts\PumpStationRepositoryContract;
 use App\Repositories\Contracts\RecentlyViewedRepositoryContract;
 use App\Repositories\Contracts\RefundRequestRepositoryContract;
 use App\Repositories\Contracts\ReportRepositoryContract;
@@ -80,6 +83,8 @@ use App\Repositories\Contracts\TableBookingSlotRepositoryContract;
 use App\Repositories\Contracts\TableFoodMenuRepositoryContract;
 use App\Repositories\Contracts\TableWalkInRepositoryContract;
 use App\Repositories\Contracts\TopRatedStoreRepositoryContract;
+use App\Repositories\Contracts\TraderDetailRepositoryContract;
+use App\Repositories\Contracts\TraderProductRepositoryContract;
 use App\Repositories\Contracts\UploadPathRepositoryContract;
 use App\Repositories\Contracts\WishlistRepositoryContract;
 use App\Repositories\Contracts\WithdrawalRepositoryContract;
@@ -137,6 +142,8 @@ class RepositoryServiceProvider extends ServiceProvider
         PincodeRepositoryContract::class => PincodeRepository::class,
         PopularItemRepositoryContract::class => PopularItemRepository::class,
         PlaceRepositoryContract::class => PlaceRepository::class,
+        PumpDetailRepositoryContract::class => PumpDetailRepository::class,
+        PumpStationRepositoryContract::class => PumpStationRepository::class,
         ProductApprovalRepositoryContract::class => ProductApprovalRepository::class,
         ProviderSlotRepositoryContract::class => ProviderSlotRepository::class,
         RecentlyViewedRepositoryContract::class => RecentlyViewedRepository::class,
@@ -144,6 +151,7 @@ class RepositoryServiceProvider extends ServiceProvider
         ReportRepositoryContract::class => ReportRepository::class,
         ReviewPromptRepositoryContract::class => ReviewPromptRepository::class,
         ReviewRepositoryContract::class => ReviewRepository::class,
+        OpenReviewRepositoryContract::class => OpenReviewRepository::class,
         SellerActivityRepositoryContract::class => SellerActivityRepository::class,
         SellerCoverageRepositoryContract::class => SellerCoverageRepository::class,
         SellerBookingRuleRepositoryContract::class => SellerBookingRuleRepository::class,
@@ -160,6 +168,8 @@ class RepositoryServiceProvider extends ServiceProvider
         SubscriptionRepositoryContract::class => SubscriptionRepository::class,
         SubscriptionCouponRepositoryContract::class => SubscriptionCouponRepository::class,
         SubscriptionReportRepositoryContract::class => SubscriptionReportRepository::class,
+        TraderDetailRepositoryContract::class => TraderDetailRepository::class,
+        TraderProductRepositoryContract::class => TraderProductRepository::class,
         WishlistRepositoryContract::class => WishlistRepository::class,
         SellerLedgerRepositoryContract::class => SellerLedgerRepository::class,
         WithdrawalRepositoryContract::class => WithdrawalRepository::class,

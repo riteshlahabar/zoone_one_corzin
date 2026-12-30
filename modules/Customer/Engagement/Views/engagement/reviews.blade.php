@@ -67,7 +67,7 @@
                         <article class="rv-review" wire:key="review-{{ $review->id }}">
                             <div class="rv-reviewhead">
                                 <div>
-                                    <strong>{{ $review->item?->name ?? $review->seller?->store_name }}</strong>
+                                    <strong>{{ $review->item?->name ?? $review->shopName() }}</strong>
                                     <small>{{ $review->isOfShop() ? 'Shop review' : $review->seller?->store_name }} &middot; {{ IstDate::date($review->created_at) }}</small>
                                 </div>
                                 <span class="rv-stars" aria-label="{{ $review->rating }} out of 5">{{ str_repeat('★', (int) $review->rating) }}{{ str_repeat('☆', 5 - (int) $review->rating) }}</span>
@@ -76,9 +76,11 @@
                                 <p>{{ $review->body }}</p>
                             @endif
                             <div class="rv-reviewfoot">
-                                <small>{{ match (true) { $review->booking !== null => 'Booking '.$review->booking->reference, $review->tableBooking !== null => 'Table booking '.$review->tableBooking->reference, default => 'Order '.($review->order?->order_number ?? '—') } }}
+                                {{-- A review of a petrol pump or a market yard trader came from no order or booking. --}}
+                                @php($source = match (true) { $review->booking !== null => 'Booking '.$review->booking->reference, $review->tableBooking !== null => 'Table booking '.$review->tableBooking->reference, $review->order !== null => 'Order '.$review->order->order_number, default => null })
+                                <small>{{ $source }}
                                     @if ($review->status !== \App\Enums\ReviewStatus::Published)
-                                        &middot; <b>{{ $review->status === \App\Enums\ReviewStatus::Pending ? 'Awaiting check — not public yet' : 'Not shown publicly' }}</b>
+                                        {{ $source === null ? '' : '·' }} <b>{{ $review->status === \App\Enums\ReviewStatus::Pending ? 'Awaiting check — not public yet' : 'Not shown publicly' }}</b>
                                     @endif
                                 </small>
                                 <button type="button" class="btn light" wire:click="editReview({{ (int) $review->id }})">Edit review</button>

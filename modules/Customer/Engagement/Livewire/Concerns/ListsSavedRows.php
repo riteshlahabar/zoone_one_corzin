@@ -9,6 +9,7 @@ use App\Livewire\Crud\Config\ColumnFormat;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\ExportHandler;
 use App\Support\LikePattern;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Url;
@@ -42,7 +43,7 @@ trait ListsSavedRows
 
     abstract protected function listConfig(): TableConfig;
 
-    abstract protected function searchColumn(): string;
+    abstract protected function searchColumn(): string|Expression;
 
     public function updatedSearch(): void
     {

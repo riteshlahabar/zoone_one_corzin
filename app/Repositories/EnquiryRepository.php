@@ -12,7 +12,7 @@ final class EnquiryRepository implements EnquiryRepositoryContract
 {
     public function inboxQuery(int $sellerId, string $tab = 'open'): Builder
     {
-        $query = Enquiry::query()->where('seller_id', $sellerId)->with(['customer', 'item']);
+        $query = Enquiry::query()->where('seller_id', $sellerId)->with(['customer', 'item', 'traderProduct']);
 
         match ($tab) {
             'open' => $query->whereNull('replied_at'),
@@ -25,7 +25,7 @@ final class EnquiryRepository implements EnquiryRepositoryContract
 
     public function findForSeller(int $enquiryId, int $sellerId): ?Enquiry
     {
-        return Enquiry::query()->where('seller_id', $sellerId)->with(['customer', 'item'])->find($enquiryId);
+        return Enquiry::query()->where('seller_id', $sellerId)->with(['customer', 'item', 'traderProduct'])->find($enquiryId);
     }
 
     public function openCount(int $sellerId): int
@@ -38,6 +38,17 @@ final class EnquiryRepository implements EnquiryRepositoryContract
         return Enquiry::query()
             ->where('customer_id', $customerId)
             ->where('item_id', $itemId)
+            ->latest('id')
+            ->first();
+    }
+
+    public function latestForStore(int $customerId, int $sellerId): ?Enquiry
+    {
+        return Enquiry::query()
+            ->where('customer_id', $customerId)
+            ->where('seller_id', $sellerId)
+            ->whereNull('item_id')
+            ->with('traderProduct')
             ->latest('id')
             ->first();
     }

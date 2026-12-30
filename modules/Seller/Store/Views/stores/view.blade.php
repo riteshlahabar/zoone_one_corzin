@@ -1,6 +1,7 @@
 {{-- Store Management → View (requirements 8, 9, 11, 12, 13). --}}
 @php($ready = $remaining === 0)
-@php($isLodge = $type === \App\Enums\BusinessType::Lodging)
+{{-- Rooms, a pump's details and a trader's products are not items filed under a category. --}}
+@php($hasItems = $type === null || $type->itemKind() !== null)
 @php($percent = $required > 0 ? min(100, (int) floor($listings * 100 / $required)) : 100)
 <div class="container-fluid">
     @if ($notice)
@@ -59,7 +60,7 @@
                                     <button type="button" class="btn btn-outline-danger btn-xs btn-sm" wire:click="removeCategory({{ $row['id'] }})" wire:confirm="Remove {{ $row['name'] }} from this store?" data-remove-category="{{ $row['id'] }}">Remove</button>
                                 @endif
                             </div>
-                            <p class="f-12 f-light mb-0 mt-1">Subcategories: {{ implode(', ', $row['subcategories']) ?: 'none yet' }}{{-- A room is not filed under a category. --}}@unless ($isLodge) · {{ $row['listings'] }} {{ $row['listings'] === 1 ? Str::singular($itemsWord) : $itemsWord }}@endunless</p>
+                            <p class="f-12 f-light mb-0 mt-1">Subcategories: {{ implode(', ', $row['subcategories']) ?: 'none yet' }}@if ($hasItems) · {{ $row['listings'] }} {{ $row['listings'] === 1 ? Str::singular($itemsWord) : $itemsWord }}@endif</p>
                         </div>
                     @endforeach
                 </div>
@@ -107,7 +108,7 @@
                         <span>Current {{ $itemsWord }}: <b>{{ $listings }}</b></span>
                         <span>Remaining: <b>{{ $remaining }}</b></span>
                     </div>
-                    <div class="progress mb-3" style="height:8px" role="progressbar" aria-valuenow="{{ $percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ $isLodge ? 'Rooms' : 'Items' }} towards the minimum">
+                    <div class="progress mb-3" style="height:8px" role="progressbar" aria-valuenow="{{ $percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ $hasItems ? 'Items' : ucfirst($itemsWord) }} towards the minimum">
                         <div class="progress-bar {{ $ready ? 'bg-success' : 'bg-warning' }}" style="width: {{ $percent }}%"></div>
                     </div>
 
@@ -115,7 +116,7 @@
                         <i class="fa-solid fa-circle-info mt-1" aria-hidden="true"></i>
                         <span>
                             @if ($ready)
-                                Your store meets the minimum {{ $isLodge ? 'room' : 'item' }} requirements and is ready to publish.
+                                Your store meets the minimum {{ $hasItems ? 'item' : Str::singular($itemsWord) }} requirements and is ready to publish.
                             @else
                                 Add {{ $remaining }} more {{ $remaining === 1 ? \Illuminate\Support\Str::singular($noun) : $noun }} to unlock publishing and make your store available to customers.
                             @endif

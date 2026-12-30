@@ -92,6 +92,11 @@ final class CustomerServiceProvider extends ServiceProvider
         'customer.place.place-details' => 'Modules\Customer\Place\Livewire\PlaceDetails',
         'customer.place.listed-place-details' => 'Modules\Customer\Place\Livewire\ListedPlaceDetails',
 
+        // Petrol pumps — approved stores and the admin's places of that type
+        'customer.pump.pump-list' => 'Modules\Customer\Pump\Livewire\PumpList',
+        'customer.pump.pump-details' => 'Modules\Customer\Pump\Livewire\PumpDetails',
+        'customer.pump.listed-pump-details' => 'Modules\Customer\Pump\Livewire\ListedPumpDetails',
+
         // Account
         'customer.account.login-register' => 'Modules\Customer\Account\Livewire\LoginRegister',
         'customer.account.otp-login' => 'Modules\Customer\Account\Livewire\OtpLogin',
@@ -104,6 +109,7 @@ final class CustomerServiceProvider extends ServiceProvider
         // Engagement — lane B. The two buttons are nested on the item and store
         // pages and have no route; the four lists are account screens.
         'customer.engagement.wishlist-button' => 'Modules\Customer\Engagement\Livewire\WishlistButton',
+        'customer.engagement.favourite-entry-button' => 'Modules\Customer\Engagement\Livewire\FavouriteEntryButton',
         'customer.engagement.favourite-store-button' => 'Modules\Customer\Engagement\Livewire\FavouriteStoreButton',
         'customer.engagement.wishlist' => 'Modules\Customer\Engagement\Livewire\Wishlist',
         'customer.engagement.favourite-stores' => 'Modules\Customer\Engagement\Livewire\FavouriteStores',
@@ -111,6 +117,8 @@ final class CustomerServiceProvider extends ServiceProvider
         // Nested in the layout: the popup after an order arrives, and the form behind every Rate & Review button.
         'customer.engagement.review-popup' => 'Modules\Customer\Engagement\Livewire\ReviewPopup',
         'customer.engagement.reviews-ratings' => 'Modules\Customer\Engagement\Livewire\ReviewsRatings',
+        // Nested in the page of a petrol pump or a market yard trader.
+        'customer.engagement.open-reviews' => 'Modules\Customer\Engagement\Livewire\OpenReviews',
 
         // Support — lane B
         'customer.support.help-support' => 'Modules\Customer\Support\Livewire\HelpSupport',

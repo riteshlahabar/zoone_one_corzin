@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Catalog\Concerns;
 
 use App\Actions\Catalog\Data\CategoryData;
+use App\Enums\BusinessType;
 use App\Models\Category;
 use InvalidArgumentException;
 
@@ -28,7 +29,7 @@ trait GuardsCategoryLevels
     {
         if ($data->parentId === null) {
             if ($data->businessType === null) {
-                $this->refuse(self::FIELD_VERTICAL, 'Choose Product, Food, Service or Lodging for this marketplace category.');
+                $this->refuse(self::FIELD_VERTICAL, 'Choose '.BusinessType::choices().' for this marketplace category.');
             }
 
             return $data;

@@ -37,7 +37,7 @@ final readonly class StoreData
         $blank = fn (mixed $v): ?string => trim((string) $v) === '' ? null : trim((string) $v);
 
         $type = BusinessType::from((string) $input['business_type']);
-        // The column needs a value; a service or lodging store's is never asked for, shown or used.
+        // The column needs a value; that of a store without orders is never asked for, shown or used.
         $delivery = $type->takesOrders() ? DeliveryType::tryFrom((string) ($input['delivery_type'] ?? '')) : null;
 
         return new self(

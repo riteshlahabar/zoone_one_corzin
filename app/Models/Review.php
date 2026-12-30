@@ -17,7 +17,9 @@ use Illuminate\Support\Str;
 /**
  * One rating and write-up left by a customer: of a product or a service, or —
  * with no item — of the shop itself. One of order_id / booking_id /
- * table_booking_id is set; a table booking rates only the shop.
+ * table_booking_id is set; a table booking rates only the shop. None is set on
+ * a review of a petrol pump or a market yard trader, and place_id stands in for
+ * seller_id when the admin added it (SubmitOpenReviewAction).
  *
  * customer_id and seller_id are absent from $fillable on purpose. The customer
  * comes from the signed-in account and the seller is read off the order being
@@ -56,6 +58,18 @@ class Review extends Model
     public function seller(): BelongsTo
     {
         return $this->belongsTo(Seller::class);
+    }
+
+    /** Set, with no seller, when the admin added what is reviewed. */
+    public function place(): BelongsTo
+    {
+        return $this->belongsTo(Place::class);
+    }
+
+    /** The store, or the place the admin added. */
+    public function shopName(): string
+    {
+        return (string) ($this->seller?->store_name ?? $this->place?->name);
     }
 
     public function order(): BelongsTo

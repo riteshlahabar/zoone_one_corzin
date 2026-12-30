@@ -48,6 +48,9 @@ final class RouteAreas
         'seller.item.stock' => StaffPermission::Stock,
         'seller.item.*' => StaffPermission::Products,
         'seller.service.*' => StaffPermission::Products,
+        // What a petrol pump and a market yard trader list.
+        'seller.pump.*' => StaffPermission::Products,
+        'seller.trader.*' => StaffPermission::Products,
         'seller.store.*' => StaffPermission::Settings,
         'seller.shop-qr' => StaffPermission::Settings,
         'seller.shop-qr.*' => StaffPermission::Settings,
