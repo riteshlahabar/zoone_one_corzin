@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Modules\Seller\Lodging\Livewire\Concerns;
 
 use App\Models\LodgingRoom;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 
 /**
  * Photos of its own for each room of the room type form, on the rows of
- * NamesRooms; the first is the room's cover. The files are checked and held by
- * HandlesItemPhotos; a row keeps only its own tokens. Nothing is stored until
- * the form is saved.
+ * NamesRooms: at least one, the first is the room's cover. The files are
+ * checked and held by HandlesItemPhotos; a row keeps only its own tokens.
+ * Nothing is stored until the form is saved.
  *
  * Rows are known by key: a file still uploading for a row that is gone is
  * dropped.
@@ -88,6 +89,12 @@ trait PhotographsRooms
     private function roomPhotoTokens(): array
     {
         return array_merge([], ...array_values($this->roomPhotoOrder));
+    }
+
+    /** @return list<mixed> the file input is emptied into the row, so it is the row's own photos that count */
+    private function roomPhotoRule(string $key): array
+    {
+        return [Rule::requiredIf(($this->roomPhotoOrder[$key] ?? []) === [])];
     }
 
     private function rowHolds(string $key, string $token): bool

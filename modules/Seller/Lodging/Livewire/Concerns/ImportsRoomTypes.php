@@ -19,8 +19,8 @@ use Throwable;
 
 /**
  * The room types file: one row per type, its rooms in one cell with a comma
- * between them, as the export writes them. Photos are added on the form; the
- * ones a type has stay.
+ * between them, as the export writes them. Photos and facilities are added on
+ * the form; the ones there are stay.
  */
 trait ImportsRoomTypes
 {

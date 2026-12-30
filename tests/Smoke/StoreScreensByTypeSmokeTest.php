@@ -43,7 +43,7 @@ final class StoreScreensByTypeSmokeTest extends TestCase
             ->call('submit')->assertHasNoErrors();
 
         $store = $this->store->fresh();
-        $this->assertSame('Haircuts and styling.', $store->description);
+        $this->assertSame('<p>Haircuts and styling.</p>', $store->description);
         $this->assertSame(40, $store->prep_minutes, 'The saved value is kept.');
     }
 

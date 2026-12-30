@@ -7,6 +7,7 @@ namespace App\Actions\Lodging;
 use App\Actions\Catalog\StoreItemPhotosAction;
 use App\Actions\Lodging\Data\RoomData;
 use App\Actions\Lodging\Data\RoomTypeData;
+use App\Exceptions\LodgingRefusedException;
 use App\Exceptions\PictureRefusedException;
 use App\Models\LodgingRoomType;
 use App\Pictures\SmallCopy;
@@ -15,9 +16,9 @@ use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
- * Turns the photos chosen for a room type and for each of its rooms into
- * stored paths. No row is written. The type may keep or replace only its own
- * photos, and a room only that room's: any other path is dropped.
+ * Turns the photos chosen for each room of a room type into stored paths. No
+ * row is written. A room may keep or replace only its own photos: any other
+ * path is dropped.
  */
 final class StoreLodgingPhotosAction
 {
@@ -30,6 +31,7 @@ final class StoreLodgingPhotosAction
      * @param  LodgingRoomType  $type  as it is now, or a new one of the lodge
      * @return RoomTypeData the same, with a stored path for every photo
      *
+     * @throws LodgingRefusedException on `rooms.{index}.photos`: none of the paths it named are its own
      * @throws PictureRefusedException a photo that cannot be used; no new file is left behind
      */
     public function handle(LodgingRoomType $type, RoomTypeData $data): RoomTypeData
@@ -38,15 +40,16 @@ final class StoreLodgingPhotosAction
         $current = $type->exists ? $this->rooms->ofType((int) $type->id, $sellerId)->keyBy('id') : collect();
         $written = [];
 
-        $store = function (?array $chosen, array $known) use ($sellerId, &$written): ?array {
-            if ($chosen === null) {
+        $store = function (RoomData $room, int $i) use ($sellerId, $current, &$written): ?array {
+            if ($room->photos === null) {
                 return null;
             }
 
-            $paths = $this->files->handle($sellerId, null, $chosen, $known);
+            $known = $current->get($room->id)->photos ?? [];
+            $paths = $this->files->handle($sellerId, null, $room->photos, $known);
             array_push($written, ...array_diff($paths, $known));
 
-            return $paths;
+            return $paths !== [] ? $paths : throw new LodgingRefusedException(SaveRoomTypeAction::NO_PHOTO, "rooms.{$i}.photos");
         };
 
         try {
@@ -54,10 +57,9 @@ final class StoreLodgingPhotosAction
                 name: $data->name,
                 pricePerNightPaise: $data->pricePerNightPaise,
                 maxGuests: $data->maxGuests,
-                rooms: array_map(fn (RoomData $room): RoomData => new RoomData(
-                    $room->name, $room->id, $store($room->photos, $current->get($room->id)->photos ?? []),
-                ), $data->rooms),
-                photos: $store($data->photos, $type->photos ?? []),
+                rooms: array_map(fn (RoomData $room, int $i): RoomData => new RoomData($room->name, $room->id, $store($room, $i)),
+                    $data->rooms, array_keys($data->rooms)),
+                facilities: $data->facilities,
             );
         } catch (Throwable $e) {
             Storage::disk('public')->delete(SmallCopy::with($written));

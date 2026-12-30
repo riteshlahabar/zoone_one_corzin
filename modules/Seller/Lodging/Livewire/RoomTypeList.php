@@ -31,7 +31,7 @@ final class RoomTypeList extends DataTable
 
     protected function tableQuery(): Builder
     {
-        // The rooms' names go in the export file.
+        // The rooms' photos stand for the type, and their names go in the export file.
         return app(LodgingRoomTypeRepositoryContract::class)->queryForSeller($this->storeId())->with('rooms');
     }
 
@@ -41,8 +41,8 @@ final class RoomTypeList extends DataTable
             ->columns([
                 Column::view('cover_photo', 'Photo', 'seller-lodging::types.photo-cell')->notExportable(),
                 Column::text('name', 'Room type')->sortable()->searchable(),
-                Column::text('photos', 'Photos')->under('name')->notExportable()
-                    ->wordedBy(fn (LodgingRoomType $type): string => count($type->photos).' '.str('photo')->plural(count($type->photos))),
+                Column::text('photo_count', 'Photos')->under('name')->notExportable()
+                    ->wordedBy(fn (LodgingRoomType $type): string => $type->photo_count.' '.str('photo')->plural($type->photo_count)),
                 Column::money('price_per_night_paise', 'Price per night')->sortable(),
                 Column::number('max_guests', 'Guests')->sortable(),
                 Column::number('rooms_count', 'Rooms')->sortable()->notExportable(),

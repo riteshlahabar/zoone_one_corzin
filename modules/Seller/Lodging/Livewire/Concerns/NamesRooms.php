@@ -72,10 +72,18 @@ trait NamesRooms
         return $key;
     }
 
-    /** @return array<string, list<string>> */
+    /** @return array<string, list<mixed>> room by room, so the first message is the first on screen */
     private function roomRules(): array
     {
-        return ['roomNames.*' => ['bail', 'required', 'string', 'max:'.RoomTypeRules::ROOM_LENGTH, 'distinct:ignore_case']];
+        $rules = [];
+
+        foreach (array_keys($this->roomNames) as $key) {
+            $rules['roomNames.'.$key] = ['bail', 'required', 'string', 'max:'.RoomTypeRules::ROOM_LENGTH];
+            $rules['roomPhotos.'.$key] = $this->roomPhotoRule($key);
+        }
+
+        // Joined to each name above; only a rule with a * compares the rooms.
+        return [...$rules, 'roomNames.*' => ['distinct:ignore_case']];
     }
 
     /** @return array<string, string> */
@@ -86,6 +94,7 @@ trait NamesRooms
             'roomNames.*.string' => 'Enter the name or number, such as 101.',
             'roomNames.*.max' => 'Keep it to '.RoomTypeRules::ROOM_LENGTH.' characters or fewer.',
             'roomNames.*.distinct' => 'This name is used twice. Give each room its own.',
+            'roomPhotos.*.required' => SaveRoomTypeAction::NO_PHOTO,
         ];
     }
 
@@ -104,11 +113,11 @@ trait NamesRooms
         return $rooms;
     }
 
-    /** The error key of the row a refusal's rooms.{index} means. */
-    private function roomRowAt(int $index): string
+    /** The error key of the row a refusal's rooms.{index} means, or rooms.{index}.photos. */
+    private function roomRowAt(string $field): string
     {
-        $key = array_keys($this->roomNames)[$index] ?? null;
+        $key = array_keys($this->roomNames)[(int) substr($field, strlen('rooms.'))] ?? null;
 
-        return $key === null ? 'form.rooms' : 'roomNames.'.$key;
+        return $key === null ? 'form.rooms' : (str_ends_with($field, '.photos') ? 'roomPhotos.' : 'roomNames.').$key;
     }
 }

@@ -61,7 +61,7 @@ final class StoreStorefrontSmokeTest extends TestCase
         $this->assertStringEndsWith('.png', $store->logo_path);
         $this->assertStringStartsWith("stores/{$store->id}/cover-", $store->cover_path);
         Storage::disk('public')->assertExists([$store->logo_path, $store->cover_path]);
-        $this->assertSame('Fresh breads baked every morning.', $store->description);
+        $this->assertSame('<p>Fresh breads baked every morning.</p>', $store->description);
         $this->assertSame(45, $store->prep_minutes);
 
         // Saved images are locked: both buttons read Replace, nothing offers removal.
@@ -96,7 +96,7 @@ final class StoreStorefrontSmokeTest extends TestCase
             ->assertHasErrors([
                 'form.logo' => 'image',
                 'form.cover' => 'max',
-                'form.description' => 'max',
+                'form.description',
                 'form.prep_minutes' => 'min',
             ])
             ->assertDispatched('crud-focus-invalid', field: 'logo');

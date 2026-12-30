@@ -6,8 +6,10 @@
             <p>What {{ \App\Support\BusinessName::current() }} holds on record for this store.</p>
         </div>
     </div>
-    @if (filled($store->description))
-        <p class="abouttext">{{ $store->description }}</p>
+    {{-- The store's own formatted text. Unescaped only because html() has just cleaned it. --}}
+    @php($about = \App\Support\StoreDescription::html($store->description))
+    @if ($about !== '')
+        <div class="abouttext">{!! $about !!}</div>
     @endif
     <div class="aboutgrid">
         <div class="aboutbox">

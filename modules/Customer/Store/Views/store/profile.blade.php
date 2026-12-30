@@ -103,7 +103,7 @@
         #storeProfile .covercopy p{margin:0;font-size:13px;color:#E5E6F2}
 
         @include('customer::store.profile-card-css')
-        #storeProfile .abouttext{margin:0 0 16px;font-size:13px;line-height:1.8;color:var(--muted);white-space:pre-line}
+        @include('customer::store.about-css')
 
         #storeProfile .quickinfo{display:flex;gap:20px;flex-wrap:wrap;padding:17px 5px 20px;font-size:12px;color:var(--muted)}
         #storeProfile .quickinfo span{display:flex;align-items:center;gap:7px}
@@ -124,7 +124,7 @@
 
         @include('customer::store.profile-shelf-css')
         @include('customer::store.added-css')
-        @if ($isLodge) @include('customer::lodging.photos-css') @include('customer::lodging.store-rooms-css') @endif
+        @if ($isLodge) @include('customer::lodging.facilities-css') @include('customer::lodging.photos-css') @include('customer::lodging.store-rooms-css') @endif
         #storeProfile .shelfempty{padding:34px;border:1px dashed var(--line);border-radius:var(--radius-md);text-align:center;font-size:13px;color:var(--muted)}
         #storeProfile .shelfempty b{display:block;margin-bottom:7px;color:var(--navy)}
 

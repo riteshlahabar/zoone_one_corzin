@@ -37,6 +37,7 @@ use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
 final class BookLodging extends Component
 {
     use Concerns\ChoosesAStay;
+    use Concerns\FiltersRoomTypes;
     use Concerns\PicksRooms;
     use TakesPayment;
 
@@ -153,6 +154,7 @@ final class BookLodging extends Component
             'chosen' => $chosen,
             'cancelNotice' => $chosen === null ? null : app(LodgingCancelWindow::class)->noticeBeforeBooking($chosen->found->stay, $settings),
             'free' => $free,
+            'shown' => $free === null ? null : $this->shownTypes($free),
             'picks' => $this->pickedIds(),
             'signedIn' => $this->customer() !== null,
         ])->title('Book a room · '.$store->store_name);
@@ -217,7 +219,7 @@ final class BookLodging extends Component
 
         app(ReturnAfterSignIn::class)->remember(route('customer.lodging.book', [
             'id' => $this->storeId, 'in' => $this->checkIn, 'out' => $this->checkOut,
-            'guests' => $this->guests, 'rooms' => $this->rooms, 'room' => $this->roomType, 'picked' => $this->picked,
+            'guests' => $this->guests, 'rooms' => $this->rooms, 'room' => $this->roomType, 'picked' => $this->picked, 'type' => $this->onlyType,
         ]));
 
         $this->redirectRoute('customer.login', navigate: true);

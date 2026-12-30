@@ -45,7 +45,7 @@ final class SellerRepository implements SellerRepositoryContract
         'id', 'category_id', 'store_name', 'slug', 'status',
         'phone', 'email', 'address_line', 'address_line_2', 'landmark', 'district', 'city', 'state', 'pincode',
         'lat', 'lng', 'zone_radius_km', 'covers_all_india', 'delivery_type',
-        'is_open', 'prep_minutes', 'description', 'logo_path', 'cover_path',
+        'is_open', 'prep_minutes', 'description', 'facilities', 'logo_path', 'cover_path',
         'min_order', 'delivery_fee', 'approved_at',
     ];
 

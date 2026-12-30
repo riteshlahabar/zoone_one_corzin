@@ -1,9 +1,14 @@
 {{--
     The white card at the top of /stores/{id}: logo, name and buttons, with the
-    store's details in a row of boxes below. On phones the buttons come last.
+    store's details in a row of boxes below, above them the highlights of a lodge.
+    On phones the buttons come last.
 
     Expects everything StoreProfile::render() passes; styled by profile-card-css.
 --}}
+@php
+    $facilities = $isLodge ? \App\Lodging\Facility::listOf($store->facilities) : [];
+    $distance = $reach['distance'] ?? null;
+@endphp
 <div class="profile-card">
     @if ($store->logoUrl())
         <img class="brandmark" src="{{ $store->smallLogoUrl() }}" alt="{{ $store->store_name }} logo">
@@ -18,14 +23,17 @@
         <p>{{ $store->category?->name }}</p>
     </div>
 
+    @if ($facilities !== [])
+        <div class="highlights">
+            <h3>Property highlights</h3>
+            @include('customer::lodging.facilities')
+        </div>
+    @endif
+
+    {{-- A lodge has rooms, not listed items, and stays are not reviewed: only the distance is left. --}}
+    @if (! $isLodge || $distance !== null)
     <div class="stats">
-        {{-- A lodge has room types, not listed items, and stays are not reviewed. --}}
-        @if ($isLodge)
-            <div class="stat">
-                <b>{{ $roomTypes->count() }}</b>
-                <span>{{ \Illuminate\Support\Str::plural('Room type', $roomTypes->count()) }}</span>
-            </div>
-        @else
+        @unless ($isLodge)
             <div class="stat">
                 <b>{{ $rating->isUnrated() ? 'New' : $rating->stars().' ★' }}</b>
                 <span>{{ $rating->isUnrated() ? 'No reviews yet' : $rating->count.' '.\Illuminate\Support\Str::plural('review', $rating->count) }}</span>
@@ -34,7 +42,7 @@
                 <b>{{ $shelfCount }}</b>
                 <span>{{ \Illuminate\Support\Str::plural($listingNoun, $shelfCount) }}</span>
             </div>
-        @endif
+        @endunless
         {{-- A service is booked, not ordered: no minimum order or preparation time. --}}
         @if ($takesOrders)
             <div class="stat">
@@ -50,13 +58,14 @@
                 <span>Prep time</span>
             </div>
         @endif
-        @if ($reach !== null && $reach['distance'] !== null)
+        @if ($distance !== null)
             <div class="stat">
-                <b>{{ $reach['distance'] }}</b>
+                <b>{{ $distance }}</b>
                 <span>From your address</span>
             </div>
         @endif
     </div>
+    @endif
 
     <div class="profile-actions">
         @if ($takesTables)

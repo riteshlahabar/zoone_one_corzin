@@ -3,7 +3,7 @@
 @php($maxPhotos = \App\Actions\Lodging\SaveRoomTypeAction::MAX_PHOTOS)
 <div x-data x-on:lodging-room-added.window="setTimeout(() => document.getElementById($event.detail.field)?.focus(), 60)">
     <p class="f-light f-12 mb-2">Type the name or number of each room, such as 101, 102 or Garden room.
-        Add up to {{ $maxPhotos }} photos of each room, JPG, PNG or WebP, 10 MB each. The first one is the cover. Photos are saved when you save the room type.</p>
+        Add 1 to {{ $maxPhotos }} photos of each room, JPG, PNG or WebP, 10 MB each. The first one is the cover. Photos are saved when you save the room type.</p>
     <div class="row g-3">
         @foreach ($this->roomNames as $key => $name)
             @php($tiles = $this->roomPhotoTiles($key))
@@ -24,6 +24,7 @@
                         <div data-crud-field="roomPhotos.{{ $key }}">
                             @include('crud.image-upload-button', ['id' => 'photos-'.$key, 'model' => 'roomPhotos.'.$key, 'hasImage' => false, 'multiple' => true,
                                 'label' => 'Add photos', 'invalid' => $errors->has('roomPhotos.'.$key), 'disabled' => count($tiles) >= $maxPhotos])
+                            <span class="text-danger" aria-hidden="true">*</span><span class="visually-hidden">required</span>
                         </div>
                     </div>
                     @include('seller-lodging::types.room-photos')

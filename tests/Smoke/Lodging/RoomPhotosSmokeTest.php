@@ -43,8 +43,7 @@ final class RoomPhotosSmokeTest extends TestCase
     {
         return Livewire::actingAs($this->lodgeOwner)->test(RoomTypeForm::class)
             ->set('form.room_type', 'Deluxe')->set('form.price_per_night', '2000')->set('form.guests', '2')
-            ->set('roomNames.r1', '201')->call('addRoom')->set('roomNames.r2', '202')
-            ->set('incomingPhotos', [$this->jpg(61)]);
+            ->set('roomNames.r1', '201')->call('addRoom')->set('roomNames.r2', '202');
     }
 
     /** Rows r1, r2 and r3 are 101, 102 and 103. */
@@ -59,17 +58,19 @@ final class RoomPhotosSmokeTest extends TestCase
         return array_map(fn (string $path): int => getimagesize(Storage::disk('public')->path($path))[0], $this->room($room)->photos ?? []);
     }
 
-    /** 101 has 41 42 43 (cover 41), 102 has 51, 103 none. */
+    /** 101 has 41 42 43 (cover 41), 102 has 51, 103 has 53. */
     private function savePhotos(): void
     {
         $this->editForm()->set('roomPhotos.r1', [$this->jpg(41), $this->jpg(42), $this->jpg(43)])
-            ->set('roomPhotos.r2', [$this->jpg(51)])->call('submit')->assertHasNoErrors();
+            ->set('roomPhotos.r2', [$this->jpg(51)])->set('roomPhotos.r3', [$this->jpg(53)])->call('submit')->assertHasNoErrors();
     }
 
     public function test_each_room_is_saved_with_its_own_photos(): void
     {
-        $form = $this->addForm()->assertSee('Add photos')->assertSee('No photos of its own')
+        $form = $this->addForm()->assertSee('Add photos')->assertSee('No photos yet.')
             ->set('roomPhotos.r1', [$this->jpg(41), $this->jpg(42), $this->jpg(43)])
+            ->call('submit')->assertHasErrors(['roomPhotos.r2' => 'required'])->assertHasNoErrors('roomPhotos.r1')
+            ->assertSee('Add at least one photo of this room.')->assertDispatched('crud-focus-invalid', field: 'roomPhotos.r2')
             ->set('roomPhotos.r2', [$this->jpg(51)])
             ->set('roomPhotos.r2', [$this->jpg(52)]) // A second pick adds.
             ->assertHasNoErrors()->assertSee('3 of 8 photos')->assertSee('52.jpg');
@@ -83,7 +84,7 @@ final class RoomPhotosSmokeTest extends TestCase
 
         $this->assertSame([43, 42, 41], $this->widthsOf('201'));
         $this->assertSame([52], $this->widthsOf('202'));
-        $this->assertCount(1, LodgingRoomType::query()->where('name', 'Deluxe')->firstOrFail()->photos, 'The type keeps its own.');
+        $this->assertNull(LodgingRoomType::query()->where('name', 'Deluxe')->firstOrFail()->photos, 'Only rooms have photos now.');
 
         foreach ($this->room('201')->photos as $path) {
             $this->assertTrue(ItemPhotoUrl::isStored($path, (int) $this->lodge->id));
@@ -106,11 +107,13 @@ final class RoomPhotosSmokeTest extends TestCase
             ->set('replacementPhotos.'.$tokens['r1'][0], $this->jpg(44))       // first becomes 44, in its place
             ->call('removeRoomPhoto', 'r1', $tokens['r1'][1])
             ->call('removeRoomPhoto', 'r2', $tokens['r2'][0])
+            ->call('submit')->assertHasErrors(['roomPhotos.r2' => 'required'])->assertNoRedirect()
+            ->set('roomPhotos.r2', [$this->jpg(52)])
             ->call('submit')->assertHasNoErrors();
 
         $this->assertSame([43, 44], $this->widthsOf('101'));
         $this->assertSame($third, $this->room('101')->photos[0]);
-        $this->assertNull($this->room('102')->photos);
+        $this->assertSame([52], $this->widthsOf('102'));
         Storage::disk('public')->assertMissing([$first, $second, $only])->assertExists($third);
         Storage::disk('public')->assertExists($this->standard->photos[0]);
     }
@@ -118,7 +121,7 @@ final class RoomPhotosSmokeTest extends TestCase
     public function test_a_bad_file_is_named_on_its_own_room_and_holds_the_save(): void
     {
         $form = $this->editForm()
-            ->set('roomPhotos.r1', [$this->jpg(41)])
+            ->set('roomPhotos.r1', [$this->jpg(41)])->set('roomPhotos.r3', [$this->jpg(53)])
             ->set('roomPhotos.r2', [UploadedFile::fake()->create('scan.gif', 5, 'image/gif'), $this->jpg(51)])
             ->assertHasErrors('roomPhotos.r2')->assertHasNoErrors('roomPhotos.r1')
             ->assertSee('"scan.gif" must be a JPG, PNG or WEBP image.')
@@ -145,7 +148,7 @@ final class RoomPhotosSmokeTest extends TestCase
     public function test_a_damaged_photo_or_a_refused_name_leaves_no_file_behind(): void
     {
         $before = Storage::disk('public')->allFiles();
-        $form = $this->editForm()->set('roomPhotos.r1', [$this->jpg(41)])
+        $form = $this->editForm()->set('roomPhotos.r1', [$this->jpg(41)])->set('roomPhotos.r3', [$this->jpg(53)])
             ->set('roomPhotos.r2', [$this->upload('damaged.jpg', $this->jpgClaiming(1600, 1200))])->assertHasNoErrors();
         [$token] = $form->get('roomPhotoOrder')['r2'];
 
@@ -153,7 +156,7 @@ final class RoomPhotosSmokeTest extends TestCase
             ->assertDispatched('crud-focus-invalid', field: 'newPhotos.'.$token)->assertNoRedirect();
         $this->assertSame($before, Storage::disk('public')->allFiles());
 
-        $form->call('removeRoomPhoto', 'r2', $token)->set('roomNames.r2', 'garden ROOM')
+        $form->call('removeRoomPhoto', 'r2', $token)->set('roomPhotos.r2', [$this->jpg(52)])->set('roomNames.r2', 'garden ROOM')
             ->call('submit')->assertHasErrors('roomNames.r2')->assertNoRedirect();
         $this->assertSame($before, Storage::disk('public')->allFiles());
 
@@ -172,11 +175,11 @@ final class RoomPhotosSmokeTest extends TestCase
         $form = $this->editForm()->call('removeRoom', 'r1')->set('roomPhotos.r1', [$this->jpg(99)])
             ->set('roomNames.r2', '105')->call('addRoom')->set('roomNames.r4', '101');
         $this->assertSame([], $form->get('newPhotos'));
-        $form->call('submit')->assertHasNoErrors();
+        $form->set('roomPhotos.r4', [$this->jpg(44)])->call('submit')->assertHasNoErrors();
 
         $this->assertSame([$cover], $this->room('105')->photos);
         $this->assertSame($id, $this->room('105')->id);
-        $this->assertNull($this->room('101')->photos, 'Typed in again without photos: it has none, as on the screen.');
+        $this->assertSame([44], $this->widthsOf('101'), 'Typed in again: only the photo picked for the new row.');
         Storage::disk('public')->assertMissing($gone)->assertExists($cover);
     }
 

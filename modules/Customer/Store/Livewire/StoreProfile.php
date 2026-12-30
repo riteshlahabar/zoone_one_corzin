@@ -132,7 +132,7 @@ final class StoreProfile extends Component
             // A lodge shows its room types where another store has its shelf.
             'isLodge' => $isLodge,
             'takesRooms' => $isLodge && app(LodgingDoor::class)->isOpenAt($store),
-            'roomTypes' => $isLodge ? app(LodgingRoomTypeRepositoryContract::class)->activeForSeller($this->storeId) : collect(),
+            'roomTypes' => $isLodge ? app(LodgingRoomTypeRepositoryContract::class)->activeWithRooms($this->storeId) : collect(),
             // The store's own word for its listings: Product, Dish or Service.
             'listingNoun' => ($store->businessType() ?? BusinessType::Product)->listingNoun(),
             'delivers' => DeliveryText::appliesTo($store) && $store->delivery_type->allowsDelivery(),

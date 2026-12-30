@@ -1,4 +1,4 @@
-{{-- The Rooms tab of a lodge's `/stores/{id}`. Expects: $store, $roomTypes, $takesRooms --}}
+{{-- The Rooms tab of a lodge's `/stores/{id}`. Expects: $store, $roomTypes (with their rooms), $takesRooms --}}
 @php use Illuminate\Support\Str; @endphp
 <div class="tabcontent">
     <div class="sectiontitle">
@@ -14,7 +14,7 @@
     <ul class="roomtypes">
         @foreach ($roomTypes as $type)
             <li wire:key="room-type-{{ $type->id }}">
-                @include('customer::lodging.photos', ['photos' => $type->photos ?? [], 'title' => $type->name])
+                @include('customer::lodging.photos', ['photos' => $type->shownPhotos(), 'title' => $type->name])
                 <h4>{{ $type->name }}</h4>
                 <p>Up to {{ $type->max_guests }} {{ Str::plural('guest', $type->max_guests) }} per room</p>
                 <b>{{ $type->pricePerNight()->format() }} <small>per night</small></b>
