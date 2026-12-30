@@ -74,7 +74,7 @@ final class BookedRoomPhotosSmokeTest extends TestCase
     /** One made before rooms had photos, and one whose room the seller has removed since: the type's photos, the room's name. */
     public function test_an_older_booking_and_a_removed_room_show_the_types_photos(): void
     {
-        $this->givePhoto('101');
+        $own = $this->givePhoto('101');
         $booking = $this->requested($this->book(['101']));
         DB::table('lodging_booking_rooms')->update(['lodging_room_id' => null]);
 
@@ -83,8 +83,10 @@ final class BookedRoomPhotosSmokeTest extends TestCase
             $this->assertRoomPhotos($this->standard->photos, $page, $holder);
         }
 
-        // Neither the room nor its type has a photo (an imported type).
+        // Its type has no photo either: another room of the type stands in. Then none has one (an imported type).
         $this->standard->update(['photos' => []]);
+        $this->assertRoomPhotos([$own], $this->customerPage($booking), 'data-given-rooms');
+        DB::table('lodging_rooms')->update(['photos' => null]);
         $this->assertRoomPhotos([null], $this->customerPage($booking), 'data-given-rooms');
         $this->assertStringContainsString('Room 101', $this->lodgePage($booking));
     }

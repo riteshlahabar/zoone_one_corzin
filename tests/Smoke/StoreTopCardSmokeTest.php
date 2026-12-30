@@ -62,7 +62,7 @@ final class StoreTopCardSmokeTest extends TestCase
 
         $lodge = $this->storeIn(SellerStatus::Approved, $this->root(BusinessType::Lodging), 'Lake Lodge');
         $this->row('lodging_room_types', ['seller_id' => $lodge->id, 'name' => 'Lake View Room', 'price_per_night_paise' => 150000, 'max_guests' => 2, 'photos' => '[]', 'is_active' => true]);
-        $this->assertSame(['1 | Room type'], $this->boxes($lodge));
+        $this->assertSame([], $this->boxes($lodge), 'Only the distance, for a customer with an address.');
     }
 
     public function test_the_distance_is_the_last_box_and_the_name_is_escaped(): void
