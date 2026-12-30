@@ -11,6 +11,11 @@
 #storeProfile .profile-actions .savebtnwrap{display:flex}
 #storeProfile .profile-actions .btn{min-height:46px;padding:12px 18px;line-height:20px;white-space:nowrap}
 
+/* The common facilities of a lodge. Without boxes below them the card needs its own space at the foot. */
+#storeProfile .highlights{order:1;flex:1 0 100%;min-width:0}
+#storeProfile .highlights h3{margin:0 0 10px;font-family:var(--font-display);font-size:15px;color:var(--navy)}
+#storeProfile .profile-card:not(:has(.stats)){padding-bottom:19px}
+
 /* Edge to edge under the name. Every box draws its left and top line and the first ones are cut
    off, so the lines are right however many boxes there are and wherever they wrap. */
 #storeProfile .stats{order:1;flex:1 0 100%;display:flex;flex-wrap:wrap;margin:0 -22px;border-top:1px solid var(--line);border-radius:0 0 var(--radius-md) var(--radius-md);overflow:hidden}
@@ -25,6 +30,8 @@
     #storeProfile .profile-card{margin:-25px 9px 0;padding:14px;gap:12px 10px}
     #storeProfile .brandmark{flex-basis:58px;width:58px;height:58px;border-radius:13px;font-size:22px}
     #storeProfile .identity{flex-basis:0}
+    #storeProfile .highlights{order:0}
+    #storeProfile .profile-card:not(:has(.stats)){padding-bottom:14px}
     /* Three boxes in a row; the last row shares the full width. */
     #storeProfile .stats{order:0;margin:0 -14px;border-bottom:1px solid var(--line);border-radius:0}
     #storeProfile .stat,#storeProfile .stat:first-child{flex-basis:25.5%;max-width:none;padding:11px 3px 11px 13px}

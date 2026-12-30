@@ -1,4 +1,4 @@
-{{-- The photos of a room type or of one room, cover first: swipe them, or use the arrows.
+{{-- The photos of one room, cover first, or those that stand for a room type: swipe them, or use the arrows.
      Expects: $photos (stored paths), $title (what they show). CSS: photos-css --}}
 @php($photos = array_values(array_filter(array_map(\App\Support\ItemPhotoUrl::small(...), $photos))))
 <div class="ldg-shots" x-data="{ slide(step) {

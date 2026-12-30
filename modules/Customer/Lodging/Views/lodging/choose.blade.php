@@ -1,4 +1,4 @@
-{{-- The stay, then the rooms available for it. Expects: $store, $settings, $free, $picks --}}
+{{-- The stay, then the rooms available for it. Expects: $store, $settings, $free, $shown, $picks --}}
 @php
     use App\Support\IstDate;
     use Illuminate\Support\Str;
