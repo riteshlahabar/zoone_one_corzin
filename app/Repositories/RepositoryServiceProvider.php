@@ -80,6 +80,8 @@ use App\Repositories\Contracts\TableBookingSlotRepositoryContract;
 use App\Repositories\Contracts\TableFoodMenuRepositoryContract;
 use App\Repositories\Contracts\TableWalkInRepositoryContract;
 use App\Repositories\Contracts\TopRatedStoreRepositoryContract;
+use App\Repositories\Contracts\TraderDetailRepositoryContract;
+use App\Repositories\Contracts\TraderProductRepositoryContract;
 use App\Repositories\Contracts\UploadPathRepositoryContract;
 use App\Repositories\Contracts\WishlistRepositoryContract;
 use App\Repositories\Contracts\WithdrawalRepositoryContract;
@@ -160,6 +162,8 @@ class RepositoryServiceProvider extends ServiceProvider
         SubscriptionRepositoryContract::class => SubscriptionRepository::class,
         SubscriptionCouponRepositoryContract::class => SubscriptionCouponRepository::class,
         SubscriptionReportRepositoryContract::class => SubscriptionReportRepository::class,
+        TraderDetailRepositoryContract::class => TraderDetailRepository::class,
+        TraderProductRepositoryContract::class => TraderProductRepository::class,
         WishlistRepositoryContract::class => WishlistRepository::class,
         SellerLedgerRepositoryContract::class => SellerLedgerRepository::class,
         WithdrawalRepositoryContract::class => WithdrawalRepository::class,
