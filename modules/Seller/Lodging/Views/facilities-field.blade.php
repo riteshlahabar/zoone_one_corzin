@@ -17,7 +17,7 @@
                         <div data-crud-field="facilityIcons.{{ $key }}">
                             <span class="form-label f-12 d-block mb-1" id="facility-icon-{{ $key }}">Icon <span class="text-danger" aria-hidden="true">*</span><span class="visually-hidden">required</span></span>
                             <button type="button" @class(['btn px-2 text-nowrap', 'btn-outline-danger' => $errors->has('facilityIcons.'.$key), 'btn-outline-primary' => ! $errors->has('facilityIcons.'.$key)])
-                                x-on:click="row = {{ Js::from($key) }}; $refs.icons.showPopover()" aria-haspopup="dialog"
+                                x-on:click="row = {{ Js::from($key) }}; $refs.icons.showPopover()" aria-haspopup="dialog" style="min-height: 37px"
                                 aria-label="Icon of facility {{ $loop->iteration }}, required: {{ $icon?->label() ?? 'not chosen' }}" title="{{ $icon?->label() ?? 'Choose an icon' }}">
                                 @if ($icon)<x-lodging.facility-icon :icon="$icon" class="fa-fw" />@else Choose @endif
                                 <i class="fa-solid fa-caret-down ms-1" aria-hidden="true"></i></button>

@@ -5,8 +5,9 @@
 .ldg-facilities li{display:flex;align-items:center;gap:10px;min-width:0;padding:9px 12px 9px 9px;border:1px solid var(--line);border-radius:14px;background:var(--white);font-size:13px;font-weight:700;line-height:1.35;color:var(--navy);overflow-wrap:anywhere}
 .ldg-facilities span{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--purple-soft);color:var(--purple);font-size:15px}
 .ldg-facilities .fa-solid{font-family:'Font Awesome 6 Free';font-style:normal;font-weight:900;line-height:1}
+/* Phones: two in a row while the longest usual word, such as Housekeeping, fits; else one. */
 @media(max-width:480px){
-    .ldg-facilities{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-    .ldg-facilities li{gap:8px;padding:8px;font-size:12.5px}
-    .ldg-facilities span{width:32px;height:32px;font-size:14px}
+    .ldg-facilities{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+    .ldg-facilities li{gap:7px;padding:7px;font-size:12px}
+    .ldg-facilities span{width:28px;height:28px;font-size:13px}
 }

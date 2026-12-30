@@ -84,4 +84,14 @@ class LodgingRoomType extends Model
     {
         return Attribute::get(fn (): ?string => $this->shownPhotos()[0] ?? null);
     }
+
+    /** How many photos its rooms have, or the type itself while no room has any; null for none. */
+    protected function photoCount(): Attribute
+    {
+        return Attribute::get(function (): ?int {
+            $ofRooms = $this->rooms->sum(fn (LodgingRoom $room): int => count($room->photos ?? []));
+
+            return ($ofRooms ?: count($this->photos ?? [])) ?: null;
+        });
+    }
 }
