@@ -7,9 +7,10 @@ namespace Modules\Customer\Shell\SignIn;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * The store a guest tapped "Add to favourites" on when sign-in was asked for.
+ * The store, or the nearby place the admin added, a guest tapped "Add to
+ * favourites" on when sign-in was asked for.
  * Kept in the server session only, one at a time, for a short while, and read
- * once. It proves nothing: ContinueAfterSignIn loads the store again first.
+ * once. It proves nothing: ContinueAfterSignIn loads it again first.
  */
 final class PendingFavouriteStore
 {
@@ -20,20 +21,26 @@ final class PendingFavouriteStore
     public function __construct(private readonly Session $session) {}
 
     /** Call after ReturnAfterSignIn, which clears any older errand. */
-    public function remember(int $sellerId): void
+    public function remember(int $id, bool $isPlace = false): void
     {
         $this->session->put(self::KEY, [
-            'seller' => $sellerId,
+            'id' => $id,
+            'place' => $isPlace,
             'until' => now()->addMinutes(self::MINUTES)->getTimestamp(),
         ]);
     }
 
-    /** The store id still waiting to be saved, removed as it is read; null when none or too old. */
-    public function take(): ?int
+    /**
+     * What still waits to be saved, removed as it is read; null when none or too old.
+     *
+     * @return array{id: int, isPlace: bool}|null
+     */
+    public function take(): ?array
     {
         $save = $this->session->pull(self::KEY);
 
-        return $save === null || $save['until'] < now()->getTimestamp() ? null : (int) $save['seller'];
+        return $save === null || ! isset($save['id']) || $save['until'] < now()->getTimestamp() ? null
+            : ['id' => (int) $save['id'], 'isPlace' => (bool) $save['place']];
     }
 
     public function forget(): void

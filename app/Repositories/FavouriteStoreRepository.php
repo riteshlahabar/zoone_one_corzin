@@ -19,10 +19,13 @@ final class FavouriteStoreRepository implements FavouriteStoreRepositoryContract
     {
         return FavouriteStore::query()
             ->forCustomer($customerId)
-            ->join('sellers', 'sellers.id', '=', 'favourite_stores.seller_id')
+            ->leftJoin('sellers', 'sellers.id', '=', 'favourite_stores.seller_id')
+            ->leftJoin('places', 'places.id', '=', 'favourite_stores.place_id')
             ->select('favourite_stores.*')
-            ->addSelect('sellers.store_name as store_name')
+            // Fixed text, never a caller's.
+            ->selectRaw(self::NAME.' as store_name')
             ->with([self::SELLER_COLUMNS, 'seller.category:id,name,parent_id,business_type', 'seller.weeklyHours', 'seller.upcomingHolidays'])
+            ->with(['place', 'place.category', 'place.subcategory', 'place.weeklyHours'])
             ->orderByDesc('favourite_stores.id');
     }
 
@@ -31,6 +34,14 @@ final class FavouriteStoreRepository implements FavouriteStoreRepositoryContract
         return FavouriteStore::query()
             ->forCustomer($customerId)
             ->where('seller_id', $sellerId)
+            ->exists();
+    }
+
+    public function hasPlace(int $customerId, int $placeId): bool
+    {
+        return FavouriteStore::query()
+            ->forCustomer($customerId)
+            ->where('place_id', $placeId)
             ->exists();
     }
 

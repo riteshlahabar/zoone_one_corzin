@@ -1,7 +1,8 @@
 {{--
     Account → Favourite Stores. Content from the <main> of
     `zoone_one_customer_favourite_stores.html`. The card of a store that is trading
-    opens its page wherever it is clicked (shell.card-link-css).
+    opens its page wherever it is clicked (shell.card-link-css). A petrol pump or trader
+    the admin added has a card of its own (favourite-place-card).
     Expects: $customer, $rows, $ratings (seller id => SellerRating), $total, $sorts
 --}}
 <main id="account-favourite-stores" class="accountpage">
@@ -42,6 +43,10 @@
                 @else
                     <div class="eg-grid">
                         @foreach ($rows as $row)
+                            @if ($row->place !== null)
+                                @include('customer::engagement.favourite-place-card', ['row' => $row, 'place' => $row->place])
+                                @continue
+                            @endif
                             @php
                                 $store = $row->seller;
                                 $trading = (bool) $store?->status?->canTrade();

@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Engagement\Livewire;
 
+use App\Actions\Engagement\UnfavouritePlaceAction;
 use App\Actions\Engagement\UnfavouriteStoreAction;
 use App\Livewire\Crud\Config\Column;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Models\FavouriteStore;
 use App\Repositories\Contracts\FavouriteStoreRepositoryContract;
 use App\Repositories\Contracts\ReviewRepositoryContract;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -22,7 +25,8 @@ use Livewire\WithPagination;
  *
  * Rows from FavouriteStoreRepository::listQuery(Auth::id()). The rating on
  * each card is the live store average, read for the whole page in one query
- * through ReviewRepository::ratingsForSellers().
+ * through ReviewRepository::ratingsForSellers(). A row may also be a petrol pump
+ * or trader the admin added as a nearby place.
  *
  * Not built from the design: cover photos and logos (no image column on
  * sellers), distance (that needs the customer's location; the store directory
@@ -42,6 +46,7 @@ final class FavouriteStores extends Component
         $rows = $this->pagedRows($config);
 
         $sellerIds = collect($rows->items())
+            ->whereNotNull('seller_id')
             ->map(fn (FavouriteStore $row): int => (int) $row->seller_id)
             ->all();
 
@@ -61,23 +66,30 @@ final class FavouriteStores extends Component
         $this->js("notify('Removed from your favourite stores.')");
     }
 
+    public function removePlace(int $placeId): void
+    {
+        app(UnfavouritePlaceAction::class)->handle($this->customer(), $placeId);
+
+        $this->js("notify('Removed from your favourite stores.')");
+    }
+
     protected function baseQuery(): Builder
     {
         return app(FavouriteStoreRepositoryContract::class)->listQuery($this->customerId());
     }
 
-    protected function searchColumn(): string
+    protected function searchColumn(): Expression
     {
-        return 'sellers.store_name';
+        return DB::raw(FavouriteStoreRepositoryContract::NAME);
     }
 
     protected function listConfig(): TableConfig
     {
         return TableConfig::make('Favourite stores')
             ->columns([
-                Column::text('store_name', 'Store')->sortable('sellers.store_name'),
-                Column::text('seller.city', 'City'),
-                Column::text('seller.category.name', 'Category'),
+                Column::text('store_name', 'Store')->sortable(),
+                Column::text('target.city', 'City'),
+                Column::text('target.category.name', 'Category'),
                 Column::dateTime('created_at', 'Added on'),
             ])
             ->perPage($this->perPage)

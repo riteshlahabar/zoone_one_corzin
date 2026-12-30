@@ -10,12 +10,14 @@ use App\Livewire\Crud\Config\RowAction;
 use App\Livewire\Crud\Config\TableConfig;
 use App\Livewire\Crud\DataTable;
 use App\Repositories\Contracts\EnquiryRepositoryContract;
+use App\Support\SellerItemKinds;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
+use Modules\Seller\Booking\Support\EnquiryWords;
 use Modules\Seller\Shell\CurrentStore;
 
-/** Customers' questions about this store's services, open ones first. */
+/** Customers' questions to this store, open ones first. What a row says is EnquiryWords'. */
 #[Layout('cuba.layouts.master')]
 final class EnquiryInbox extends DataTable
 {
@@ -49,18 +51,19 @@ final class EnquiryInbox extends DataTable
 
     protected function tableConfig(): TableConfig
     {
+        $words = $this->words();
+
         return TableConfig::make('Enquiries')
             ->columns([
                 Column::text('customer.name', 'Customer')->searchable(),
-                Column::text('item.name', 'Service')->clamp()->searchable(),
-                Column::text('message', 'Question')->searchable(),
+                ...$words->columns,
                 Column::dateTime('created_at', 'Asked')->sortable(),
                 Column::dateTime('replied_at', 'Replied')->sortable(),
             ])
             ->filters([Filter::select('tab', 'Show', self::TABS)->custom()])
             ->rowActions([RowAction::view('Reply')])
             ->defaultSort('created_at', 'desc')
-            ->searchPlaceholder('Customer, service or question…')
+            ->searchPlaceholder($words->searchPlaceholder)
             ->emptyMessage('No enquiries here.')
             ->exportAs('enquiries');
     }
@@ -78,7 +81,12 @@ final class EnquiryInbox extends DataTable
     {
         return parent::render()->layoutData([
             'pageTitle' => 'Enquiries',
-            'breadcrumbs' => [['label' => 'Bookings', 'route' => 'seller.booking.index'], ['label' => 'Enquiries']],
+            'breadcrumbs' => [...$this->words()->breadcrumbs, ['label' => 'Enquiries']],
         ]);
+    }
+
+    private function words(): EnquiryWords
+    {
+        return EnquiryWords::for(SellerItemKinds::type(app(CurrentStore::class)->orFail()));
     }
 }
