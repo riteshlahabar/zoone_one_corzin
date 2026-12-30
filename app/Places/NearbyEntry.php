@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Places;
 
+use App\Enums\BusinessType;
 use App\Models\Place;
 use App\Support\DistanceLabel;
 use App\Support\NearbyPlace;
@@ -19,6 +20,7 @@ final class NearbyEntry
      * @param  list<int>  $categoryIds  its marketplace categories, the main one first
      * @param  ?bool  $openNow  null when the hours are not known
      * @param  bool  $isRough  its pin is only the middle of its pincode (App\Support\ShopPin)
+     * @param  ?BusinessType  $type  that of its main category, for the page it opens (TypePages)
      */
     private function __construct(
         public readonly int $id,
@@ -35,6 +37,7 @@ final class NearbyEntry
         public readonly ?float $distanceKm,
         public readonly string $directionsUrl,
         private readonly bool $isRough = false,
+        public readonly ?BusinessType $type = null,
     ) {}
 
     public static function fromPlace(Place $place, ?float $distanceKm): self
@@ -43,6 +46,7 @@ final class NearbyEntry
             (int) $place->id, false, $place->name, $place->categoryLabel(), [(int) $place->category_id],
             PlacePhotoUrl::smallOrPlaceholder($place->image_path), $place->isOpenNow(), $place->city, $place->pincode,
             $place->lat, $place->lng, $distanceKm, GoogleMapsLinks::directions($place->lat, $place->lng),
+            type: $place->category?->businessType(),
         );
     }
 
@@ -56,7 +60,7 @@ final class NearbyEntry
         return new self(
             (int) $store->id, true, $store->store_name, $store->category?->name ?? 'Store', array_values(array_map(intval(...), array_filter([$store->category_id, ...$extra]))),
             $store->smallCoverUrl() ?? asset(PlacePhotoUrl::PLACEHOLDER), $store->isOpenNow(), (string) $store->city, (string) $store->pincode,
-            $placed ? (float) $store->lat : null, $placed ? (float) $store->lng : null, $row->distanceKm, $row->directionsUrl(), $row->isRough,
+            $placed ? (float) $store->lat : null, $placed ? (float) $store->lng : null, $row->distanceKm, $row->directionsUrl(), $row->isRough, $store->businessType(),
         );
     }
 

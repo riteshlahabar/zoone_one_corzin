@@ -19,8 +19,9 @@ use Modules\Seller\Access\PanelGate;
  *     panel stays usable while the remaining screens are still being built.
  *  3. Business type. The open store's type picks the selling groups
  *     (OrderMenuItems, TableBookingMenuItems, LodgingMenuItems, CatalogMenuItems,
- *     ServiceMenuItems) and the wording
- *     (StoreWords); the rest of Shop and Account is the same for all.
+ *     ServiceMenuItems, PumpMenuItems, TraderMenuItems) and the wording
+ *     (StoreWords); the rest of Shop and Account is the same for all, less
+ *     Coupons, Earnings and Wallet for a store that takes only enquiries.
  *  4. Permission. A staff user keeps only the items it may open (PanelGate), so
  *     an item needs no check of its own here.
  *
@@ -66,6 +67,8 @@ final class SellerMenu
             ...app(CatalogMenuItems::class)->for($seller),
             ...app(ServiceMenuItems::class)->for($seller),
             ...app(LodgingMenuItems::class)->for($seller),
+            ...app(PumpMenuItems::class)->for($seller),
+            ...app(TraderMenuItems::class)->for($seller),
             ['heading' => 'Shop'],
             [
                 'label' => 'My store',
@@ -93,26 +96,7 @@ final class SellerMenu
                     ['label' => 'Coupons', 'route' => 'seller.coupon.index', 'active' => 'seller.coupon.*'],
                 ],
             ]] : []),
-            [
-                'label' => 'Earnings',
-                'icon' => 'charts',
-                'active' => 'seller.payout.*',
-                'children' => [
-                    ['label' => 'Summary', 'route' => 'seller.payout.index', 'active' => 'seller.payout.index'],
-                    // The statement lists orders only: a service store sees it while it has any.
-                    ...(app(StoreTrades::class)->takesOrders($seller) ? [['label' => 'Statements', 'route' => 'seller.payout.statements', 'active' => 'seller.payout.statements']] : []),
-                ],
-            ],
-            [
-                'label' => 'Wallet',
-                'icon' => 'price',
-                'active' => 'seller.wallet.*',
-                'children' => [
-                    ['label' => 'Balance & ledger', 'route' => 'seller.wallet.index', 'active' => 'seller.wallet.index'],
-                    ['label' => 'Withdrawals', 'route' => 'seller.wallet.withdrawals', 'active' => ['seller.wallet.withdrawals', 'seller.wallet.withdraw']],
-                    ['label' => 'Bank details', 'route' => 'seller.wallet.bank', 'active' => 'seller.wallet.bank'],
-                ],
-            ],
+            ...app(MoneyMenuItems::class)->for($seller),
             [
                 'label' => 'Subscription',
                 'route' => 'seller.subscription.index',

@@ -113,8 +113,8 @@ trait MatchesSalesCoverage
 
     /**
      * Seller::isPickupOnly() in SQL — change both together. A store without a
-     * category or a business type takes orders, so only a service or lodging
-     * category rules it out.
+     * category or a business type takes orders, so only a category of a type
+     * without orders rules it out.
      */
     private function wherePickupOnly(QueryBuilder $sellers): void
     {

@@ -7,6 +7,7 @@ namespace Modules\Customer\Store\Livewire;
 use App\Enums\BusinessType;
 use App\Lodging\LodgingDoor;
 use App\Models\Seller;
+use App\Places\TypePages;
 use App\Repositories\Contracts\CartRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\LodgingRoomTypeRepositoryContract;
@@ -62,7 +63,14 @@ final class StoreProfile extends Component
         $this->storeId = $id;
 
         // Resolved now so a store that is not publicly listed 404s on arrival.
-        $this->store();
+        $page = TypePages::ownPageOf($this->store());
+
+        // A petrol pump and a market yard trader have a page of their own.
+        if ($page !== null) {
+            $this->redirect($page);
+
+            return;
+        }
 
         // `?coupon=CODE` from an offer link: applied at this store's basket or booking.
         if (request()->filled('coupon')) {

@@ -60,6 +60,8 @@ trait ManagesOwnStores
         return match ($store->businessType()) {
             BusinessType::Lodging => ['seller.lodging.types', 'seller.lodging.types.create'],
             BusinessType::Service => ['seller.service.index', 'seller.service.create'],
+            BusinessType::PetrolPump => ['seller.pump.fuels', 'seller.pump.fuels.create'],
+            BusinessType::MarketYard => ['seller.trader.products', 'seller.trader.products.create'],
             default => ['seller.item.index', 'seller.item.create'],
         };
     }
@@ -81,7 +83,7 @@ trait ManagesOwnStores
             'remaining' => $count->remaining($store),
             'noun' => $count->noun($store),
             'addListing' => $words->addItem,
-            // What the store page calls its listings: items, dishes, services or rooms.
+            // What the store page calls its listings: items, dishes, services, rooms, details or products.
             'itemsWord' => $words->nouns(),
             'ordersWord' => $words->orders,
             // Read-only for sellers: set by ZooneOne (requirement 13).

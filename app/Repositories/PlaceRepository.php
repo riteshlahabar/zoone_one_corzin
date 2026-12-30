@@ -21,8 +21,8 @@ final class PlaceRepository implements PlaceRepositoryContract
     use FiltersOpenRightNow;
     use MatchesSearchWords;
 
-    /** What a card or page says about the category (Place::categoryLabel()). */
-    private const CATEGORIES = ['category:id,name,slug,is_active', 'subcategory:id,name,parent_id,is_active'];
+    /** What a card or page says about the category (Place::categoryLabel()), and the page it opens (TypePages). */
+    private const CATEGORIES = ['category:id,name,slug,is_active,parent_id,business_type', 'subcategory:id,name,parent_id,is_active'];
 
     /** What a NearbyEntry card reads. */
     private const CARD_COLUMNS = ['id', 'name', 'category_id', 'subcategory_id', 'image_path', 'city', 'pincode', 'lat', 'lng'];

@@ -136,7 +136,7 @@
                     {{-- The name's link covers the whole card; the directions link lies above it. --}}
                     <article class="rel" wire:key="rel-{{ $other->store->id }}">
                         <img src="{{ $other->store->smallCoverUrl() ?? asset('assets/customer/placeholder.svg') }}" alt="" loading="lazy">
-                        <a class="rel-name" href="{{ route('customer.place', ['id' => $other->store->id]) }}" wire:navigate>{{ $other->store->store_name }}</a>
+                        <a class="rel-name" href="{{ \App\Places\TypePages::ofStoreNearby($other->store) }}" wire:navigate>{{ $other->store->store_name }}</a>
                         <span>{{ $other->store->category?->name }}{{ $other->distanceLabel() ? ' · '.$other->distanceLabel() : '' }}</span>
                         <x-shop.directions class="rel-directions" :url="$other->directionsUrl()" :name="$other->store->store_name" />
                     </article>

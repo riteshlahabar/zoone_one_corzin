@@ -10,8 +10,9 @@ use App\Models\Seller;
 
 /**
  * What a store may list, from the business type of its marketplace category
- * (decision #49): Product and Food add items, Service adds services, and
- * Lodging adds neither: its rooms are not items. A store
+ * (decision #49): Product and Food add items, Service adds services, and the
+ * others add neither: a lodge's rooms, a pump's fuels and a trader's products
+ * are not items. A store
  * whose category has no type yet (none picked, or left untyped by the
  * migration) keeps listing products, as it did before.
  */
@@ -23,7 +24,7 @@ final class SellerItemKinds
         return $seller?->loadMissing('category.parent')->businessType() ?? BusinessType::Product;
     }
 
-    /** @return list<ItemKind> empty for a lodging store */
+    /** @return list<ItemKind> empty for a lodge, a petrol pump and a market yard trader */
     public static function for(Seller $seller): array
     {
         return array_values(array_filter([self::type($seller)->itemKind()]));

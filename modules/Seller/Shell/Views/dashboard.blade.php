@@ -78,6 +78,7 @@
         @sellerMay('seller.store.timings')
         @livewire('seller.store.shutter')
         @endsellerMay
+        @if ($layout->earns)
         @sellerMay('seller.payout.index')
         <x-panel.stat-card label="Earned this month" :value="$month->net->format()"
             :hint="$month->countLabel(' · '.IstDate::now()->format('F Y'), $layout->takesBookings)"
@@ -85,6 +86,7 @@
             tone="success"
             :href="route('seller.payout.index')" />
         @endsellerMay
+        @endif
         @if ($layout->listRoute !== null && app(\Modules\Seller\Access\PanelGate::class)->mayOpen($layout->listRoute))
         <x-panel.stat-card label="On sale now" :value="$onSale"
             :hint="'of '.$catalogSize.' '.Str::plural($words->noun, $catalogSize).' '.$words->inCatalog"
@@ -92,8 +94,8 @@
             tone="info"
             :href="route($layout->listRoute)" />
         @endif
-        {{-- A booking has no minimum order. --}}
-        @if (! $layout->takesBookings && app(\Modules\Seller\Access\PanelGate::class)->mayOpen('seller.store.storefront'))
+        {{-- A booking or an enquiry has no minimum order. --}}
+        @if (! $layout->takesBookings && $layout->earns && app(\Modules\Seller\Access\PanelGate::class)->mayOpen('seller.store.storefront'))
             <x-panel.stat-card label="Minimum order" :value="$minOrder->format()"
                 :hint="$seller->min_order_paise === null ? 'No minimum' : 'Set by your store'"
                 icon="fa-cart-shopping"

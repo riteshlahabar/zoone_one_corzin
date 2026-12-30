@@ -31,7 +31,7 @@
                 <span class="storelogo" aria-hidden="true">{{ mb_strtoupper(mb_substr($store->store_name, 0, 1)) }}</span>
             @endif
             <div>
-                <h3><a class="card-link" href="{{ route('customer.store', ['id' => $store->id]) }}" wire:navigate>{{ $store->store_name }}</a></h3>
+                <h3><a class="card-link" href="{{ \App\Places\TypePages::ofStore($store) }}" wire:navigate>{{ $store->store_name }}</a></h3>
                 <span class="type">{{ $store->category?->name }}</span>
             </div>
             @if ($store->isOpenNow())
@@ -69,7 +69,7 @@
                 <a class="view" href="{{ route('customer.lodging.book', ['id' => $store->id]) }}" wire:navigate
                     aria-label="Book Now {{ $store->store_name }}">Book Now</a>
             @endif
-            <a class="{{ $takesRooms ? 'direction' : 'view' }}" href="{{ route('customer.store', ['id' => $store->id]) }}"
+            <a class="{{ $takesRooms ? 'direction' : 'view' }}" href="{{ \App\Places\TypePages::ofStore($store) }}"
                 wire:navigate tabindex="-1">Visit store &#8599;</a>
             <x-shop.directions class="direction" :url="$store->directionsUrl()" :name="$store->store_name" />
         </div>
