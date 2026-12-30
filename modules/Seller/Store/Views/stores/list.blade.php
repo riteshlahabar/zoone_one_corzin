@@ -87,4 +87,8 @@
             </div>
         </div>
     </div>
+
+    @if ($offerFor !== null)
+        @livewire('seller.marketing.add-offer-popup', ['storeId' => $offerFor])
+    @endif
 </div>
