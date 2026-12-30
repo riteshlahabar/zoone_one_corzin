@@ -45,6 +45,7 @@
                         </td>
                         <td class="slot-booked">
                             <span @class(['badge', 'badge-light-secondary' => $held->isEmpty(), 'badge-light-primary' => $held->isNotEmpty() && $held->count() < $slot->capacity, 'badge-light-danger' => $held->count() >= $slot->capacity])>{{ $held->count() }} of {{ $slot->capacity }} booked</span>
+                            @includeWhen($walkIns->has($slot->id), 'seller-booking::slots.walk-in', ['place' => $walkIns->get($slot->id)])
                             @if ($held->isNotEmpty())
                                 <ul class="list-unstyled mb-0 mt-1">
                                     @foreach ($held as $booking)
