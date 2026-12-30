@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Marketing\Livewire;
 
-use App\Actions\Coupon\ClaimOfferPromptAction;
 use App\Enums\StaffPermission;
 use App\Models\Seller;
 use Illuminate\Contracts\View\View;
@@ -13,11 +12,12 @@ use Livewire\Component;
 use Modules\Seller\Access\PanelGate;
 use Modules\Seller\Shell\CurrentStore;
 use Modules\Seller\Shell\OfferInvitation;
+use Modules\Seller\Shell\OfferTurn;
 
 /**
- * "Add your first offer" (owner, 28-12-2026). The dashboard draws it when
- * OfferInvitation says it is due for the open store; the browser opens it after
- * the page is shown, and only then is the store's turn for the day used up.
+ * "Add your first offer for <store>" (owner, 30-12-2026). The dashboard and My
+ * Stores draw it when PanelPopups says it is due for the open store; the browser
+ * opens it after the page is shown, and only then is the store's turn used up.
  *
  * The page names the store and the id is locked, so the popup stays with that
  * store also when another tab opened a different one. It is looked up among the
@@ -34,20 +34,20 @@ final class AddOfferPopup extends Component
     #[Locked]
     public bool $open = false;
 
-    /** The dashboard is open to all staff, so the popup checks the right to add offers on every call. */
+    /** Both pages are open to all staff, so the popup checks the right to add offers on every call. */
     public function boot(PanelGate $gate): void
     {
         abort_unless($gate->may(StaffPermission::Coupons), 403);
     }
 
     /** Asked again: the page may have been open for a while, or in two tabs. */
-    public function showDue(OfferInvitation $invitation, ClaimOfferPromptAction $claim): void
+    public function showDue(OfferInvitation $invitation, OfferTurn $turn): void
     {
         $this->due = false;
         $store = $this->store();
 
         if (! $this->open && $invitation->isDue($store)) {
-            $this->open = $claim->handle($store);
+            $this->open = $turn->take((int) $store->id);
         }
     }
 
@@ -65,7 +65,9 @@ final class AddOfferPopup extends Component
 
     public function render(): View
     {
-        return view('seller-marketing::add-offer-popup');
+        return view('seller-marketing::add-offer-popup', [
+            'storeName' => $this->open ? $this->store()->store_name : null,
+        ]);
     }
 
     private function store(): Seller

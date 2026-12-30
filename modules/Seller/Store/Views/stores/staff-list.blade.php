@@ -6,4 +6,8 @@
         <p class="f-light">Choose the shop you want to work in.</p>
         @include('seller-store::stores.pick-cards')
     @endif
+
+    @if ($offerFor !== null)
+        @livewire('seller.marketing.add-offer-popup', ['storeId' => $offerFor])
+    @endif
 </div>
