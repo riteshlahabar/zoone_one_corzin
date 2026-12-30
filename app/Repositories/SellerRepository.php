@@ -153,8 +153,16 @@ final class SellerRepository implements SellerRepositoryContract
                 $fulfilment === 'pickup',
                 fn (Builder $q) => $q->where('delivery_type', '!=', DeliveryType::Seller->value)
             )
-            // A lodging store neither delivers nor hands over an order, whatever its column holds.
-            ->when(in_array($fulfilment, ['delivery', 'pickup'], true), fn (Builder $q) => $q->whereDoesntHave('category', fn (Builder $c) => $c->ofBusinessType(BusinessType::Lodging)))
+            // A lodge, a petrol pump or a trader neither delivers nor hands over an order, whatever its column holds.
+            ->when(in_array($fulfilment, ['delivery', 'pickup'], true), fn (Builder $q) => $q->whereDoesntHave('category', function (Builder $c): void {
+                $c->where(function (Builder $any): void {
+                    foreach (BusinessType::cases() as $listed) {
+                        if ($listed->itemKind() === null) {
+                            $any->orWhere(fn (Builder $category) => $category->ofBusinessType($listed));
+                        }
+                    }
+                });
+            }))
             ->when((bool) ($filters['open_now'] ?? false), fn (Builder $q) => $this->openRightNow($q, IstDate::now()))
             ->when(
                 Pincode::isValid((string) ($filters['serves_pincode'] ?? '')),

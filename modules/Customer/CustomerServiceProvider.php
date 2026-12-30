@@ -92,6 +92,11 @@ final class CustomerServiceProvider extends ServiceProvider
         'customer.place.place-details' => 'Modules\Customer\Place\Livewire\PlaceDetails',
         'customer.place.listed-place-details' => 'Modules\Customer\Place\Livewire\ListedPlaceDetails',
 
+        // Petrol pumps — approved stores and the admin's places of that type
+        'customer.pump.pump-list' => 'Modules\Customer\Pump\Livewire\PumpList',
+        'customer.pump.pump-details' => 'Modules\Customer\Pump\Livewire\PumpDetails',
+        'customer.pump.listed-pump-details' => 'Modules\Customer\Pump\Livewire\ListedPumpDetails',
+
         // Account
         'customer.account.login-register' => 'Modules\Customer\Account\Livewire\LoginRegister',
         'customer.account.otp-login' => 'Modules\Customer\Account\Livewire\OtpLogin',

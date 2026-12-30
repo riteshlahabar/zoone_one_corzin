@@ -42,6 +42,7 @@ use App\Repositories\Contracts\PaymentRepositoryContract;
 use App\Repositories\Contracts\PayoutRepositoryContract;
 use App\Repositories\Contracts\PincodeRepositoryContract;
 use App\Repositories\Contracts\PlaceRepositoryContract;
+use App\Repositories\Contracts\PumpDetailRepositoryContract;
 use App\Repositories\Contracts\PopularItemRepositoryContract;
 use App\Repositories\Contracts\ProductApprovalRepositoryContract;
 use App\Repositories\Contracts\ProviderSlotRepositoryContract;
@@ -139,6 +140,7 @@ class RepositoryServiceProvider extends ServiceProvider
         PincodeRepositoryContract::class => PincodeRepository::class,
         PopularItemRepositoryContract::class => PopularItemRepository::class,
         PlaceRepositoryContract::class => PlaceRepository::class,
+        PumpDetailRepositoryContract::class => PumpDetailRepository::class,
         ProductApprovalRepositoryContract::class => ProductApprovalRepository::class,
         ProviderSlotRepositoryContract::class => ProviderSlotRepository::class,
         RecentlyViewedRepositoryContract::class => RecentlyViewedRepository::class,

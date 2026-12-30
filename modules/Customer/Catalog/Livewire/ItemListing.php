@@ -6,6 +6,7 @@ namespace Modules\Customer\Catalog\Livewire;
 
 use App\Enums\BusinessType;
 use App\Models\Category;
+use App\Places\TypePages;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Support\CategoryImageUrl;
@@ -57,6 +58,15 @@ final class ItemListing extends Component
         // renders. render() resolves again, so it is re-checked on every load
         // rather than only on mount.
         $shelf = $this->resolvedCategory();
+
+        // Petrol pumps and market yard traders have a list of their own.
+        $list = TypePages::listOf($shelf->businessType());
+
+        if ($list !== null) {
+            $this->redirect($list);
+
+            return;
+        }
 
         // A lodging category has no products to list: its stores are shown instead.
         if ($shelf->businessType() === BusinessType::Lodging) {

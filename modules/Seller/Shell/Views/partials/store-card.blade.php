@@ -17,7 +17,11 @@
         <div class="d-flex gap-3">
             <i class="fa-solid fa-truck-fast font-primary mt-1" aria-hidden="true"></i>
             <div>
-                <p class="mb-0 f-w-600">{{ \App\Support\SellerItemKinds::allows($seller, \App\Enums\ItemKind::Product) ? $seller->delivery_type->label() : 'Bookings' }}</p>
+                <p class="mb-0 f-w-600">{{ match (true) {
+                    \App\Support\DeliveryText::appliesTo($seller) => $seller->delivery_type->label(),
+                    \App\Support\SellerItemKinds::type($seller)->takesBookings() => 'Bookings',
+                    default => 'Enquiries',
+                } }}</p>
                 <span class="f-12 f-light">
                     Selling to {{ app(\App\Support\CoverageSummary::class)->for($seller) }}
                 </span>

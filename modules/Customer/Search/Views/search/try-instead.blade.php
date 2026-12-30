@@ -9,7 +9,7 @@
         <div class="results-top"><h2>Browse a category</h2></div>
         <nav class="subcats" aria-label="Categories to try">
             @foreach ($tryCategories as $category)
-                <a href="{{ route('customer.catalog', ['category' => $category->slug]) }}">{{ $category->name }}</a>
+                <a href="{{ \App\Places\TypePages::listOf($category->businessType()) ?? route('customer.catalog', ['category' => $category->slug]) }}">{{ $category->name }}</a>
             @endforeach
         </nav>
     </section>

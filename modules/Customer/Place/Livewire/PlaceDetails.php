@@ -6,6 +6,7 @@ namespace Modules\Customer\Place\Livewire;
 
 use App\Enums\BusinessType;
 use App\Models\Seller;
+use App\Places\TypePages;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
 use App\Serviceability\ServiceabilityChecker;
 use App\Support\CustomerLocation;
@@ -41,7 +42,12 @@ final class PlaceDetails extends Component
         $this->placeId = $id;
 
         // Resolved now so a place that is not publicly listed 404s on arrival.
-        $this->place();
+        $page = TypePages::ownPageOf($this->place()->store);
+
+        // A petrol pump and a market yard trader have a page of their own.
+        if ($page !== null) {
+            $this->redirect($page);
+        }
     }
 
     public function showTab(string $tab): void

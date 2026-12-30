@@ -45,7 +45,7 @@ trait ImportsCategories
                 ['business_type' => 'product', 'name' => 'Fruits & Vegetables', 'is_active' => 'yes'],
                 ['business_type' => 'service', 'name' => 'Home Services', 'is_active' => 'yes'],
             )
-            ->importNotes(['business_type' => 'product, food, service or lodging.']);
+            ->importNotes(['business_type' => mb_strtolower(BusinessType::choices()).'.']);
     }
 
     /** Names a marketplace category that exists, so the sample imports as it is. @return list<array<string, string>> */
@@ -73,11 +73,17 @@ trait ImportsCategories
 
         return [
             // Not asked of a subcategory's row.
-            'business_type' => ['exclude_unless:marketplace_category,,null', 'required', 'in:'.implode(',', [...BusinessType::values(), ...BusinessType::options()])],
+            'business_type' => ['exclude_unless:marketplace_category,,null', 'required', 'in:'.implode(',', $this->typeInputs())],
             'marketplace_category' => ['nullable', 'string', 'max:120'],
             'name' => ['required', 'string', 'max:120'],
             ...$active,
         ];
+    }
+
+    /** @return list<string> how a file may write a business type */
+    private function typeInputs(): array
+    {
+        return [...BusinessType::values(), ...BusinessType::options(), ...array_map(mb_strtolower(...), BusinessType::options())];
     }
 
     protected function importMessages(): array
@@ -85,8 +91,8 @@ trait ImportsCategories
         return [
             'marketplace_category.required' => 'Give the name of the marketplace category this subcategory belongs to.',
             'marketplace_category.max' => 'A marketplace category name is 120 characters or fewer.',
-            'business_type.required' => 'Every marketplace category needs a business type: product, food, service or lodging.',
-            'business_type.in' => 'The business type must be product, food, service or lodging.',
+            'business_type.required' => 'Every marketplace category needs a business type: '.mb_strtolower(BusinessType::choices()).'.',
+            'business_type.in' => 'The business type must be '.mb_strtolower(BusinessType::choices()).'.',
             'name.required' => 'Every row needs a name.',
             'subcategory.required' => 'Every row needs a subcategory name.',
             'subcategory.max' => 'A subcategory name is 120 characters or fewer.',
@@ -123,7 +129,8 @@ trait ImportsCategories
 
         foreach ($rows as $row) {
             $action->handle(CategoryData::fromArray([
-                'business_type' => strtolower((string) ($row['business_type'] ?? '')),
+                // "Petrol pump" is petrol_pump.
+                'business_type' => str_replace(' ', '_', strtolower((string) ($row['business_type'] ?? ''))),
                 'parent_id' => $this->marketplaceCategoryId($row['marketplace_category'] ?? null),
                 'name' => $row['subcategory'] ?? $row['name'],
                 'is_active' => $this->truthy($row['is_active'] ?? '1'),

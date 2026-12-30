@@ -75,7 +75,7 @@ final class AdminTaxonomyFormsSmokeTest extends TestCase
             ->set('form.name', 'No Type')
             ->call('submit')
             ->assertHasErrors(['form.business_type' => 'required'])
-            ->assertSee('Choose Product, Food, Service or Lodging for this marketplace category.');
+            ->assertSee('Choose Product, Food, Service, Lodging, Petrol Pump or Market Yard for this marketplace category.');
     }
 
     public function test_a_subcategory_inherits_and_a_type_in_use_cannot_change(): void

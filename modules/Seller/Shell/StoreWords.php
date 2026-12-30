@@ -57,7 +57,7 @@ final readonly class StoreWords
         ],
     ) {}
 
-    /** The noun in the plural: items, dishes, services, rooms. */
+    /** The noun in the plural: items, dishes, services, rooms, details, products. */
     public function nouns(): string
     {
         return Str::plural($this->noun);
@@ -137,6 +137,21 @@ final readonly class StoreWords
                     ['room-blurry.svg', false, 'Blurry'],
                     ['room-dark.svg', false, 'Too dark'],
                 ],
+            ),
+            // What a pump lists is its fuel prices, EV chargers and facilities.
+            BusinessType::PetrolPump => new self(
+                areas: $type->areasLabel(),
+                addItem: 'Add fuel price',
+                noun: 'detail',
+                countsStock: false,
+                orders: 'enquiries',
+            ),
+            BusinessType::MarketYard => new self(
+                areas: $type->areasLabel(),
+                addItem: 'Add product',
+                noun: 'product',
+                countsStock: false,
+                orders: 'enquiries',
             ),
         };
     }

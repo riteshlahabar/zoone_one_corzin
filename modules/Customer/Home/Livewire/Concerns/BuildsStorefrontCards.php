@@ -6,6 +6,7 @@ namespace Modules\Customer\Home\Livewire\Concerns;
 
 use App\Enums\BusinessType;
 use App\Lodging\LodgingDoor;
+use App\Places\TypePages;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\ReviewSettingRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
@@ -29,8 +30,9 @@ trait BuildsStorefrontCards
     /**
      * The categories admin created (Grocery, Cleaning…) under the live
      * super-categories, Product, Food, then Service, and A to Z
-     * inside each. A Services category opens its provider list; any other
-     * opens the item listing.
+     * inside each. A Services category opens its provider list, a petrol pump
+     * or market yard category the list of its type; any other opens the item
+     * listing.
      *
      * @return list<array{name: string, label: string, photo: string, url: string}>
      */
@@ -50,9 +52,9 @@ trait BuildsStorefrontCards
                     'name' => (string) $category->name,
                     'label' => Str::upper((string) $vertical->name),
                     'photo' => CategoryImageUrl::smallOrPlaceholder($category->image_path),
-                    'url' => $isService
+                    'url' => TypePages::listOf($vertical->type) ?? ($isService
                         ? route('customer.services.category', ['category' => $category->slug])
-                        : route('customer.catalog', ['category' => $category->slug]),
+                        : route('customer.catalog', ['category' => $category->slug])),
                 ];
             }
         }
@@ -130,7 +132,7 @@ trait BuildsStorefrontCards
                 'city' => (string) $store->city,
                 'isOpen' => $store->isOpenNow(),
                 'photo' => $store->smallCoverUrl() ?? self::placeholder(),
-                'url' => route('customer.store', ['id' => (int) $store->id]),
+                'url' => TypePages::ofStore($store),
                 // A lodge that can be booked: straight to its dates.
                 'bookUrl' => in_array((int) $store->id, $takingRooms, true) ? route('customer.lodging.book', ['id' => (int) $store->id]) : null,
                 'directionsUrl' => $store->directionsUrl(),

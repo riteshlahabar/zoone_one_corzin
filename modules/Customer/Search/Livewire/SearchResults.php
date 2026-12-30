@@ -138,7 +138,7 @@ final class SearchResults extends Component
     private function tryCategories(): Collection
     {
         return app(CatalogRepositoryContract::class)->marketplaceCategoryQuery()->active()->whereNotNull('business_type')
-            ->ordered()->limit(self::TRY_CATEGORIES)->get(['id', 'name', 'slug'])->toBase();
+            ->ordered()->limit(self::TRY_CATEGORIES)->get(['id', 'name', 'slug', 'parent_id', 'business_type'])->toBase();
     }
 
     protected function signInReturnUrl(): string

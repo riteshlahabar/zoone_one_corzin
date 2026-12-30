@@ -7,6 +7,7 @@ namespace Modules\Customer\Place\Livewire;
 use App\Enums\BusinessType;
 use App\Models\Category;
 use App\Places\NearbyListing;
+use App\Places\TypePages;
 use App\Repositories\Contracts\CatalogRepositoryContract;
 use App\Repositories\Contracts\NearbyPlaceRepositoryContract;
 use App\Support\CustomerLocation;
@@ -73,6 +74,7 @@ final class NearbyPlaces extends Component
     {
         // A crafted ?km= falls back to the default instead of erroring.
         $this->withinKm = in_array($this->withinKm, NearbyPlaceRepositoryContract::RADII_KM, true) ? $this->withinKm : 5;
+        $this->openOwnList();
     }
 
     /** @return array<string, list<string>> */
@@ -119,6 +121,17 @@ final class NearbyPlaces extends Component
         $this->type = $type;
         $this->resetValidation();
         $this->resetPage();
+        $this->openOwnList();
+    }
+
+    /** The tab of a petrol pump or market yard category opens the list of its type. */
+    private function openOwnList(): void
+    {
+        $list = TypePages::listOf($this->chosenCategory()?->businessType());
+
+        if ($list !== null) {
+            $this->redirect($list, navigate: true);
+        }
     }
 
     public function selectVertical(string $businessType): void

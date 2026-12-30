@@ -111,7 +111,7 @@ final class StorefrontSearchRepository implements StorefrontSearchRepositoryCont
     private function cards(string $group): Builder
     {
         return match ($group) {
-            self::PLACES => Place::query()->listed()->with(['category:id,name,slug,is_active', 'subcategory:id,name,parent_id,is_active', 'weeklyHours']),
+            self::PLACES => Place::query()->listed()->with(['category:id,name,slug,is_active,parent_id,business_type', 'subcategory:id,name,parent_id,is_active', 'weeklyHours']),
             self::STORES => $this->sellers->publiclyListedQuery(),
             default => $this->publicItemsOf(BusinessType::from($group))->with(['seller:id,store_name', 'category:id,name', 'variants']),
         };
@@ -126,8 +126,8 @@ final class StorefrontSearchRepository implements StorefrontSearchRepositoryCont
             BusinessType::Service => $this->services->publicServicesQuery(),
             BusinessType::Food => $this->publiclyListed()->where('items.kind', ItemKind::Product->value)->whereHas('category', $food),
             BusinessType::Product => $this->publiclyListed()->where('items.kind', ItemKind::Product->value)->whereDoesntHave('category', $food),
-            // Rooms are not items; a lodging store is found among the stores.
-            BusinessType::Lodging => $this->publiclyListed()->whereKey([]),
+            // Their listings are not items; such a store is found among the stores.
+            BusinessType::Lodging, BusinessType::PetrolPump, BusinessType::MarketYard => $this->publiclyListed()->whereKey([]),
         };
     }
 

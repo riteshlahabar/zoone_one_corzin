@@ -7,6 +7,7 @@ namespace Modules\Customer\Place\Livewire;
 use App\Models\Place;
 use App\Models\PlaceWeeklyHour;
 use App\Places\NearbyListing;
+use App\Places\TypePages;
 use App\Repositories\Contracts\PlaceRepositoryContract;
 use App\Serviceability\Haversine;
 use App\Support\CustomerLocation;
@@ -37,6 +38,14 @@ final class ListedPlaceDetails extends Component
     public function mount(int $id): void
     {
         $this->placeId = $id;
+
+        $place = app(PlaceRepositoryContract::class)->findListed($id) ?? abort(404);
+        $page = TypePages::ownPageOfPlace($place);
+
+        // A petrol pump and a market yard trader have a page of their own.
+        if ($page !== null) {
+            $this->redirect($page);
+        }
     }
 
     public function showTab(string $tab): void
