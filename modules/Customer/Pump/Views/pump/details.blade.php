@@ -30,7 +30,9 @@
             <h1>Your nearby fuel stop,<br>made easier.</h1>
             <p>Check fuel prices, CNG availability and useful facilities before you make a stop.</p>
         </div>
-        <div class="hero-art"><img src="{{ $photos[0]['large'] }}" alt=""></div>
+        @unless (str_ends_with($photos[0]['large'], \App\Support\PlacePhotoUrl::PLACEHOLDER))
+            <div class="hero-art"><img src="{{ $photos[0]['large'] }}" alt=""></div>
+        @endunless
     </section>
 
     <section class="section">

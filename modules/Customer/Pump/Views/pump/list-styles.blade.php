@@ -13,10 +13,10 @@
 
         #petrolPumps .search-panel{position:relative;z-index:3;margin-top:-28px;padding:18px;background:var(--white);border:1px solid var(--line);border-radius:19px;box-shadow:var(--shadow)}
         #petrolPumps .search-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:10px}
-        #petrolPumps .field{min-width:0;padding:11px 13px;border:1px solid #e7e7ef;border-radius:11px;background:#fbfbfd}
+        #petrolPumps .field{min-width:0;margin:0;padding:11px 13px;border:1px solid #e7e7ef;border-radius:11px;background:#fbfbfd}
         #petrolPumps .field:focus-within{border-color:var(--purple)}
         #petrolPumps .field label{display:block;margin-bottom:5px;font-size:9px;font-weight:850;letter-spacing:.7px;text-transform:uppercase;color:#737a90}
-        #petrolPumps .field input,#petrolPumps .field select{width:100%;border:0;outline:0;background:transparent;color:var(--navy);font:inherit;font-size:12px;font-weight:650}
+        #petrolPumps .field input,#petrolPumps .field select{width:100%;height:auto;min-height:0;padding:0;border:0;outline:0;background:transparent;color:var(--navy);font:inherit;font-size:12px;font-weight:650}
         #petrolPumps .search-btn{border:0;border-radius:11px;background:var(--orange);color:var(--navy);font-size:12px;font-weight:900;padding:0 23px;cursor:pointer}
 
         #petrolPumps .explore{padding:39px 0 20px}
@@ -39,7 +39,7 @@
         #petrolPumps .field.sort label{margin:0 0 3px}
         #petrolPumps .field.sort select{font-size:11px}
         #petrolPumps .layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:20px;align-items:start}
-        #petrolPumps .filters{position:sticky;top:var(--sticky-top);max-height:calc(100vh - var(--sticky-top) - 15px);overflow:auto;padding:18px;border:1px solid var(--line);border-radius:17px;background:var(--white)}
+        #petrolPumps .filters{position:sticky;top:var(--sticky-top);max-height:calc(100vh - var(--sticky-top) - 15px);overflow:auto;scrollbar-width:thin;padding:18px;border:1px solid var(--line);border-radius:17px;background:var(--white)}
         #petrolPumps .filter-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
         #petrolPumps .filter-title b{color:var(--navy);font-size:15px}
         #petrolPumps .filter-title button{border:0;background:none;color:var(--purple);font-size:10px;font-weight:800;cursor:pointer}
