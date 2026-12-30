@@ -37,4 +37,10 @@ final class DeleteBlockedException extends RuntimeException
             "This {$what} still has ".implode(', ', $parts).'. '.$advice,
         );
     }
+
+    /** Refused for a reason other than rows that still use it; $message is shown as written. */
+    public static function refused(string $what, string $message): self
+    {
+        return new self($what, [], $message);
+    }
 }
