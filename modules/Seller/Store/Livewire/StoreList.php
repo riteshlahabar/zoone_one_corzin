@@ -15,6 +15,7 @@ use Livewire\Component;
 use Modules\Seller\Access\PanelGate;
 use Modules\Seller\Account\AccountKycStatus;
 use Modules\Seller\Shell\CurrentStore;
+use Modules\Seller\Shell\PanelPopups;
 
 /**
  * Store Management → All Stores (requirements 4, 7): every store of the
@@ -66,7 +67,7 @@ final class StoreList extends Component
         $accountBlocked = $this->accountBlockedReason($account);
 
         return view('seller-store::stores.list', [
-            'currentId' => (int) app(CurrentStore::class)->get()?->id,
+            ...$this->openStoreFacts(),
             'rows' => $stores->map(fn ($store) => ['store' => $store, 'blocked' => $this->blockedReason($store, $accountBlocked), 'balance' => $balances[(int) $store->id], ...$this->storeFacts($store)]),
             'walletTotal' => Money::fromPaise((int) $balances->sum(fn ($m) => $m->toPaise())),
             'mayCreate' => $state === AccountKycStatus::APPROVED,
@@ -85,13 +86,21 @@ final class StoreList extends Component
         $accountBlocked = $this->accountBlockedReason($this->sellerAccount()) === null ? null : 'Not open right now';
 
         return view('seller-store::stores.staff-list', [
-            'currentId' => (int) app(CurrentStore::class)->get()?->id,
+            ...$this->openStoreFacts(),
             'rows' => (app(CurrentStore::class)->stores()?->orderBy('id')->get() ?? collect())
                 ->map(fn (Seller $store): array => ['store' => $store, 'blocked' => $this->blockedReason($store, $accountBlocked)]),
         ])->layoutData([
             'pageTitle' => 'Your shops',
             'breadcrumbs' => [['label' => 'Your shops']],
         ]);
+    }
+
+    /** @return array{currentId: int, offerFor: ?int} The open store, and whether its "Add your first offer" popup opens here. */
+    private function openStoreFacts(): array
+    {
+        $open = app(CurrentStore::class)->withVertical();
+
+        return ['currentId' => (int) $open?->id, 'offerFor' => app(PanelPopups::class)->due($open)['offerFor']];
     }
 
     /** Why the store's screens are shut (the rule of SellerPanelAccess::allowsStore), or null when they are open. */

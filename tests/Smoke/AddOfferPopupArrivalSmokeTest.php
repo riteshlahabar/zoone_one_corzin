@@ -8,6 +8,7 @@ use App\Actions\Seller\CreateStoreAction;
 use App\Actions\Seller\Data\StoreData;
 use App\Actions\Seller\DecideSellerAccountAction;
 use App\Enums\SellerDocumentType;
+use App\Enums\SellerStatus;
 use App\Models\Seller;
 use App\Models\SellerAccount;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,7 +24,7 @@ use Tests\TestCase;
 
 /**
  * How a seller comes to the "Add your first offer" popup: from a registration,
- * once the store panel opens, and from each day's first sign-in.
+ * once the store panel opens, and from each sign-in.
  *
  *   php artisan test --testsuite=Smoke --filter=AddOfferPopupArrivalSmokeTest
  */
@@ -60,34 +61,38 @@ final class AddOfferPopupArrivalSmokeTest extends TestCase
         $this->get(route('seller.dashboard'))->assertRedirect(route('seller.stores.index'));
 
         $store = $this->openStoreOf($account);
+        $this->get(route('seller.stores.index'))->assertOk()->assertSee(self::DUE, false);
+
+        // My Stores also opens for a store ZooneOne stopped, which cannot add an offer.
+        $store->forceFill(['status' => SellerStatus::Suspended])->save();
         $this->get(route('seller.stores.index'))->assertOk()->assertDontSee(self::DUE, false);
+        $store->forceFill(['status' => SellerStatus::Approved])->save();
+
         $this->dashboard()->assertSee(self::DUE, false);
-        $this->showIt($store)->assertSee('Add your first offer')
+        $this->showIt($store)->assertSee('Add your first offer for Sharma Dairy')
             ->call('addOffer')->assertRedirect(route('seller.coupon.create'));
         $this->get(route('seller.coupon.create'))->assertOk();
     }
 
-    public function test_the_first_sign_in_of_a_day_shows_it_and_the_next_one_does_not(): void
+    public function test_each_sign_in_shows_it_once(): void
     {
         $this->register();
         $account = SellerAccount::query()->sole();
         $this->approve($account);
         $store = $this->openStoreOf($account);
-        $this->travelTo(now()->addDay()->setTime(10, 0));
 
-        $this->signIn();
-        $this->dashboard()->assertSee(self::DUE, false);
-        $this->showIt($store)->assertSet('open', true);
-        $this->dashboard()->assertDontSee(self::DUE, false);
-
-        // A new session the same evening, as from another phone.
-        $this->travelTo(now()->setTime(21, 0));
-        $this->signIn();
-        $this->dashboard()->assertDontSee(self::DUE, false);
+        // Twice on one day: there is no limit for the day.
+        foreach (range(1, 2) as $time) {
+            $this->signIn();
+            $this->dashboard()->assertSee(self::DUE, false);
+            $this->showIt($store)->assertSet('open', true);
+            $this->dashboard()->assertDontSee(self::DUE, false);
+            $this->travel(1)->hours();
+        }
 
         // Still signed in the next day.
-        $this->travelTo(now()->addDay()->setTime(9, 0));
-        $this->dashboard()->assertSee(self::DUE, false);
+        $this->travel(1)->days();
+        $this->dashboard()->assertDontSee(self::DUE, false);
     }
 
     private function signIn(): void
