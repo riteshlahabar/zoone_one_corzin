@@ -27,6 +27,9 @@ interface TraderProductRepositoryContract
     /** @return Collection<int, TraderProduct> what customers see, by name */
     public function active(TraderOwner $owner): Collection;
 
+    /** The active ones on the trader's page, by name: every word of the search in the name or the size or variety. */
+    public function shelf(TraderOwner $owner, string $search, ?ProduceGrade $grade): Builder;
+
     /** Counted against the admin's minimum to publish a store. */
     public function activeCountForSeller(int $sellerId): int;
 

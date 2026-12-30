@@ -7,6 +7,7 @@ namespace App\Repositories;
 use App\Enums\ProduceGrade;
 use App\Models\Enquiry;
 use App\Models\TraderProduct;
+use App\Repositories\Concerns\MatchesSearchWords;
 use App\Repositories\Contracts\TraderProductRepositoryContract;
 use App\Trader\TraderOwner;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,6 +15,8 @@ use Illuminate\Support\Collection;
 
 final class TraderProductRepository implements TraderProductRepositoryContract
 {
+    use MatchesSearchWords;
+
     public function query(TraderOwner $owner): Builder
     {
         return $owner->scope(TraderProduct::query());
@@ -43,6 +46,14 @@ final class TraderProductRepository implements TraderProductRepositoryContract
     public function active(TraderOwner $owner): Collection
     {
         return $this->query($owner)->where('is_active', true)->orderBy('name')->orderBy('id')->get()->toBase();
+    }
+
+    public function shelf(TraderOwner $owner, string $search, ?ProduceGrade $grade): Builder
+    {
+        return $this->query($owner)->where('is_active', true)
+            ->when(trim($search) !== '', fn (Builder $q) => $this->whereEveryWord($q, $search, ['name', 'size_variety']))
+            ->when($grade !== null, fn (Builder $q) => $q->where('grade', $grade->value))
+            ->orderBy('name')->orderBy('id');
     }
 
     public function activeCountForSeller(int $sellerId): int

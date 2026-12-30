@@ -37,6 +37,12 @@ final readonly class TraderOwner
         return $this->sellerId !== null;
     }
 
+    /** "store-5" or "place-5": the two can share an id. */
+    public function key(): string
+    {
+        return $this->isStore() ? 'store-'.$this->sellerId : 'place-'.$this->placeId;
+    }
+
     /** @return array{seller_id: ?int, place_id: ?int} */
     public function columns(): array
     {
