@@ -31,6 +31,7 @@ final class SlotSchedule extends Component
     use Concerns\DeletesServiceSlots;
     use Concerns\ManagesDaySlots;
     use Concerns\PicksSlotDates;
+    use Concerns\TakesWalkIns;
     use StaysOnItsStore;
 
     /** @var array<string, mixed> the create form; read through SlotPlan */
@@ -158,6 +159,7 @@ final class SlotSchedule extends Component
             'daySlots' => $daySlots,
             'longServiceHint' => LongServiceHint::for($services->longestPackage($sellerId), $daySlots),
             'onSlots' => $onSlots,
+            'walkIns' => $this->walkInSlots($day, $daySlots, $dayBooked),
             'offSlots' => $dayBooked->filter(fn ($b): bool => IstDate::forInput($b->starts_at) === $date)
                 ->whereNotIn('id', $onSlots->flatten(1)->pluck('id'))->values(),
             'breaks' => $this->breaks(),

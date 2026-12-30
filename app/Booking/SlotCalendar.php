@@ -7,7 +7,9 @@ namespace App\Booking;
 use App\Enums\BookingDayState;
 use App\Models\Booking;
 use App\Models\ProviderSlot;
+use App\Models\ServiceWalkIn;
 use App\Repositories\Contracts\BookingRepositoryContract;
+use App\Repositories\Contracts\ServiceWalkInRepositoryContract;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -19,8 +21,9 @@ use Illuminate\Support\Collection;
  * duration) without running into a break of that date (ClosedPeriod).
  * RunningJobs counts how many run at the same moment, against the capacity of
  * the slot and of every slot the job runs into. The max is what counts, so a
- * job that runs long cannot double-book the provider. Capacity is per store,
- * across all its services. Which slots a date has comes from SlotResolver.
+ * job that runs long cannot double-book the provider. A walk-in counts as a
+ * job for the time of its slot. Capacity is per store, across all its
+ * services. Which slots a date has comes from SlotResolver.
  * Slot times are IST wall clock; database values go through StoredTime (the
  * app timezone) so they read back as the same instant.
  */
@@ -35,6 +38,7 @@ final class SlotCalendar
     public function __construct(
         private readonly SlotResolver $resolver,
         private readonly BookingRepositoryContract $bookings,
+        private readonly ServiceWalkInRepositoryContract $walkIns,
     ) {}
 
     /**
@@ -101,7 +105,8 @@ final class SlotCalendar
 
     /**
      * What the calendar says about each date of a range, for a job of this
-     * length. Two queries however long the range is: its slots, its bookings.
+     * length. Three queries however long the range is: its slots, its bookings
+     * and its walk-ins.
      *
      * @return array<string, BookingDayState> by Y-m-d
      */
@@ -150,20 +155,19 @@ final class SlotCalendar
 
     /**
      * The slots of every date from the first to the last, and the jobs already
-     * standing on them or reaching into them. Always two queries.
+     * standing on them or reaching into them, walk-ins too. Always three queries.
      *
      * @return array{array<string, Collection<int, ProviderSlot>>, RunningJobs}
      */
     private function slotsAndJobs(int $sellerId, CarbonImmutable $first, CarbonImmutable $last, int $durationMaxMinutes, ?int $ignoreBookingId): array
     {
-        $held = $this->bookings->slotLoad(
-            $sellerId,
-            StoredTime::of($first->startOfDay()),
-            StoredTime::of($last->endOfDay()->addMinutes($durationMaxMinutes)),
-            $ignoreBookingId,
-        )->map(fn (Booking $b): array => [
-            $b->starts_at->toImmutable()->setTimezone(IstDate::TIMEZONE), $b->ends_at->getTimestamp(),
-        ])->values();
+        $from = StoredTime::of($first->startOfDay());
+        $to = StoredTime::of($last->endOfDay()->addMinutes($durationMaxMinutes));
+        $held = $this->bookings->slotLoad($sellerId, $from, $to, $ignoreBookingId)->toBase()
+            ->concat($this->walkIns->holding($sellerId, $from, $to))
+            ->map(fn (Booking|ServiceWalkIn $job): array => [
+                $job->starts_at->toImmutable()->setTimezone(IstDate::TIMEZONE), $job->ends_at->getTimestamp(),
+            ])->values();
 
         // A job may have started the day before, or start after the last date.
         $starts = $held->pluck(0);
