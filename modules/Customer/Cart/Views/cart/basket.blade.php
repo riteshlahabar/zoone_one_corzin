@@ -20,28 +20,7 @@
                 wire:click="pickBasket({{ $cart->id }}, $event.target.checked)"
                 aria-label="Select all products from {{ $priced->seller->store_name }}">
         </label>
-        {{-- Neutral placeholder: stores carry no logo column. --}}
-        <img class="vendorlogo" src="{{ asset('assets/customer/placeholder.svg') }}" alt=""
-            aria-hidden="true">
-        <div>
-            <div class="vendorname">
-                @if (Route::has('customer.store'))
-                    <a
-                        href="{{ route('customer.store', ['id' => $cart->seller_id]) }}">{{ $priced->seller->store_name }}</a>
-                @else
-                    {{ $priced->seller->store_name }}
-                @endif
-                @if ($priced->seller->status->canTrade())
-                    <span class="verified">&check; VERIFIED</span>
-                @endif
-            </div>
-            <div class="vendorloc">
-                {{ $priced->seller->city }}
-                @if ($priced->seller->category !== null)
-                    &middot; {{ $priced->seller->category->name }}
-                @endif
-            </div>
-        </div>
+        @include('customer::cart.shop-name', ['seller' => $priced->seller])
         <span class="delivery">
             {{ \App\Support\DeliveryText::forStore($priced->seller) }}
         </span>

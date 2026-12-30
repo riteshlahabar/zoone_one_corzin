@@ -21,25 +21,27 @@
             <div class="eyebrow">Your picks, all in one place</div>
             <h1>
                 Shopping Cart
-                <span>({{ $rollup['units'] }} {{ \Illuminate\Support\Str::plural('item', $rollup['units']) }})</span>
+                <span>({{ $itemCount }} {{ \Illuminate\Support\Str::plural('item', $itemCount) }})</span>
             </h1>
             <p>Review your items before moving to secure checkout.</p>
         </div>
         <a class="continue" href="{{ route('customer.stores') }}">&larr; Continue Shopping</a>
     </div>
 
-    @if ($baskets === [])
+    @if ($baskets === [] && $serviceShops === [])
         @include('customer::cart.empty')
     @else
         <div class="layout">
             <section class="cartpanel">
-                <div class="paneltop">
-                    <h2>Cart Items</h2>
-                    <span>
-                        Items from {{ $rollup['stores'] }}
-                        {{ \Illuminate\Support\Str::plural('store', $rollup['stores']) }}
-                    </span>
-                </div>
+                @if ($baskets !== [])
+                    <div class="paneltop">
+                        <h2>Cart Items</h2>
+                        <span>
+                            Items from {{ $rollup['stores'] }}
+                            {{ \Illuminate\Support\Str::plural('store', $rollup['stores']) }}
+                        </span>
+                    </div>
+                @endif
 
                 @foreach ($baskets as $basket)
                     @include('customer::cart.basket', [
@@ -51,10 +53,22 @@
                         'takesTables' => $basket['takesTables'],
                     ])
                 @endforeach
+
+                @if ($serviceShops !== [])
+                    <div class="paneltop">
+                        <h2>Services</h2>
+                    </div>
+
+                    @foreach ($serviceShops as $shop)
+                        @include('customer::cart.services', ['shop' => $shop])
+                    @endforeach
+                @endif
             </section>
 
             <aside>
-                @include('customer::cart.summary')
+                @if ($baskets !== [])
+                    @include('customer::cart.summary')
+                @endif
                 @include('customer::cart.benefits')
             </aside>
         </div>

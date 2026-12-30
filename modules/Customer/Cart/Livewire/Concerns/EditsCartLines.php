@@ -11,6 +11,7 @@ use App\Exceptions\CartLineDeniedException;
 use App\Models\CartLine;
 use App\Repositories\Contracts\CartRepositoryContract;
 use Illuminate\Validation\ValidationException;
+use Modules\Customer\Shell\Livewire\CartLink;
 
 /**
  * The write side of the basket screen: three Actions, and not one line of
@@ -49,7 +50,7 @@ trait EditsCartLines
         $name = (string) $line->item->name;
 
         app(RemoveCartLineAction::class)->handle($line);
-        $this->dispatch('cart-changed');
+        $this->recountHeader();
 
         unset($this->quantities[$lineId]);
         $this->resetValidation();
@@ -66,7 +67,7 @@ trait EditsCartLines
         $store = (string) $cart->seller->store_name;
 
         app(ClearCartAction::class)->handle($cart);
-        $this->dispatch('cart-changed');
+        $this->recountHeader();
 
         $this->resetValidation();
         $this->toast("Your {$store} basket is now empty.");
@@ -127,6 +128,12 @@ trait EditsCartLines
         abort_if($line === null, 404);
 
         return $line;
+    }
+
+    /** Sent to the header alone: this screen listens too, and has its new list already. */
+    private function recountHeader(): void
+    {
+        $this->dispatch('cart-changed')->to(CartLink::class);
     }
 
     /** The shell's shared toast. chrome.js owns notify(); this just asks for it. */
