@@ -51,14 +51,17 @@
                 @include('customer::lodging.store-rooms')
             @elseif ($tab === 'products')
                 <div class="tabcontent">
-                    <div class="sectiontitle">
+                    <div class="sectiontitle withsearch">
                         <div>
                             <h3>Shop {{ $store->store_name }}</h3>
                             <p>Everything this store has on sale right now.</p>
                         </div>
+                        @include('customer::store.shelf-search')
                     </div>
 
-                    @if ($shelf->isEmpty())
+                    @if ($shelf->isEmpty() && trim($search) !== '')
+                        <div class="shelfempty">No {{ \Illuminate\Support\Str::lower($listingNoun) }} matches that search.</div>
+                    @elseif ($shelf->isEmpty())
                         <div class="shelfempty">
                             <b>Nothing on sale here just now</b>
                             This store has no published {{ \Illuminate\Support\Str::lower(\Illuminate\Support\Str::plural($listingNoun)) }}{{ $takesOrders ? ' in stock' : '' }} at the moment.
