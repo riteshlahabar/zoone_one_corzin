@@ -110,8 +110,11 @@ interface ItemRepositoryContract
      * One store's publicly listed shelf, as a query the store profile paginates
      * server-side. Same "a customer may see this" filter as
      * findPubliclyListed(), narrowed to one seller.
+     *
+     * `$search` keeps the items whose name has every word of it, as the search
+     * boxes of the other listings do. Blank text narrows nothing.
      */
-    public function publicShelfForSeller(int $sellerId): Builder;
+    public function publicShelfForSeller(int $sellerId, string $search = ''): Builder;
 
     /** The only way a seller screen may load an item: scoped to its own store. */
     public function findForSeller(int $id, int $sellerId): ?Item;

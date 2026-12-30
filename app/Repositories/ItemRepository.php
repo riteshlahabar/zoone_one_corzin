@@ -9,6 +9,7 @@ use App\Enums\ProductType;
 use App\Models\Category;
 use App\Models\Item;
 use App\Repositories\Concerns\ListsPublicItems;
+use App\Repositories\Concerns\MatchesSearchWords;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\ServingStoreRepositoryContract;
 use App\Support\Money;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Collection;
 final class ItemRepository implements ItemRepositoryContract
 {
     use ListsPublicItems;
+    use MatchesSearchWords;
 
     /**
      * "Which stores reach this pincode" has one owner, and this asks it rather
@@ -136,7 +138,7 @@ final class ItemRepository implements ItemRepositoryContract
      * on publiclyListed(), so a store that stops trading empties its own shelf
      * without this method restating the rule.
      */
-    public function publicShelfForSeller(int $sellerId): Builder
+    public function publicShelfForSeller(int $sellerId, string $search = ''): Builder
     {
         // Grouped by subcategory, A to Z, so items of one subcategory
         // sit together on the profile.
@@ -146,6 +148,7 @@ final class ItemRepository implements ItemRepositoryContract
         return $this->publiclyListed()
             ->with(['category:id,name,slug'])
             ->forSeller($sellerId)
+            ->when(trim($search) !== '', fn (Builder $q) => $this->whereEveryWord($q, $search, ['items.name']))
             ->orderBy($shelf)
             ->orderBy('name')
             ->orderBy('id');
