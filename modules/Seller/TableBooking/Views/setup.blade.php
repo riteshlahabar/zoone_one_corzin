@@ -19,5 +19,9 @@
         @include('seller-tablebooking::setup.dialog', ['slot' => $target])
     @endif
 
+    @if ($bulk === 'dates' || ($bulk === 'ticked' && $tickedSlots->isNotEmpty()))
+        @include('seller-shell::slots.bulk-dialog')
+    @endif
+
     @include('seller-tablebooking::setup.styles')
 </div>

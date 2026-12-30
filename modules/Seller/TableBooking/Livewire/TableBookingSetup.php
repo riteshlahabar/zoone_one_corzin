@@ -30,6 +30,7 @@ use Livewire\Component;
 final class TableBookingSetup extends Component
 {
     use Concerns\BrowsesSlotCalendar;
+    use Concerns\DeletesTableSlots;
     use Concerns\ManagesClosedDates;
     use Concerns\ManagesTableSlots;
     use Concerns\OpensFoodStore;
@@ -125,6 +126,7 @@ final class TableBookingSetup extends Component
 
         $this->selected = $result->first->format('Y-m-d');
         $this->month = substr($this->selected, 0, 7);
+        $this->clearTicks();
         session()->now($result->created > 0 ? 'success' : 'warning', $result->message());
     }
 
@@ -136,6 +138,7 @@ final class TableBookingSetup extends Component
         $days = $resolver->between($storeId, $month, $month->endOfMonth()->startOfDay());
         $daySlots = $days[$day->format('Y-m-d')] ?? $resolver->on($storeId, $day);
         $activeTables = $tables->activeForSeller($storeId)->count();
+        $this->keepTicksOf($daySlots);
 
         return view('seller-tablebooking::setup', [
             'missing' => $door->missing($storeId),
@@ -151,6 +154,8 @@ final class TableBookingSetup extends Component
             'plan' => $this->preview($activeTables),
             'breaks' => is_array($this->form['breaks'] ?? null) ? array_values($this->form['breaks']) : [],
             'target' => $this->slotId === null ? null : $daySlots->firstWhere('id', $this->slotId),
+            'tickedSlots' => $daySlots->whereIn('id', $this->tickedIds()),
+            'lastDate' => IstDate::forInput(IstDate::today()->addDays(TableSlotPlan::MAX_AHEAD_DAYS)),
             'closures' => $setup->upcomingClosures($storeId),
             'today' => IstDate::today()->format('Y-m-d'),
         ])->layoutData([
