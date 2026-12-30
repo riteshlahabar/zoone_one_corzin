@@ -85,12 +85,14 @@ trait PicksMoreServices
         return false;
     }
 
-    /** Opened from the services added on the shop's page: what is ticked here is what is added there. */
+    /** Opened from the services added at the shop: what is ticked here is what is added there and in the cart. */
     private function showOnTheShopPage(): void
     {
         $service = $this->service();
 
-        app(ShopPicks::class)->follow((int) $service->seller_id, (int) $service->id, array_column([$service, ...$this->ticked()], 'name', 'id'));
+        if (app(ShopPicks::class)->follow((int) $service->seller_id, (int) $service->id, array_column([$service, ...$this->ticked()], 'name', 'id'))) {
+            $this->dispatch('cart-changed');
+        }
     }
 
     /** A package that exists, and an empty answer per question. */

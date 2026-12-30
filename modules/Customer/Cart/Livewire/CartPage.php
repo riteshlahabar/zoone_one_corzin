@@ -25,8 +25,9 @@ use Modules\Customer\Shell\Concerns\AppliesCoupons;
  * signed-in customer, so another account's line id matches nothing.
  *
  * Reading baskets and pricing them is PricesTheBaskets; changing them is
- * EditsCartLines. This class holds the state and the field rules and nothing
- * else.
+ * EditsCartLines. The services added to book are ShowsAddedServices, apart
+ * from every basket and total. This class holds the state and the field rules
+ * and nothing else.
  */
 #[Layout('customer::layouts.app')]
 #[Title('Shopping Cart')]
@@ -36,6 +37,7 @@ final class CartPage extends Component
     use Concerns\EditsCartLines;
     use Concerns\PicksCartLines;
     use Concerns\PricesTheBaskets;
+    use Concerns\ShowsAddedServices;
 
     /**
      * Quantity per cart line id — the only value this screen sends to the
@@ -57,9 +59,14 @@ final class CartPage extends Component
 
         $this->rememberQuantities($baskets);
 
+        $rollup = $this->rollup($baskets);
+        $serviceShops = $this->addedServices();
+
         return view('customer::cart.page', [
             'baskets' => $baskets,
-            'rollup' => $this->rollup($baskets),
+            'rollup' => $rollup,
+            'serviceShops' => $serviceShops,
+            'itemCount' => $rollup['units'] + array_sum(array_map(fn (array $shop): int => count($shop['services']), $serviceShops)),
         ]);
     }
 

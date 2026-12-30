@@ -45,6 +45,8 @@ final class BookAddedServicesSmokeTest extends TestCase
     public function test_the_added_services_become_one_booking(): void
     {
         $this->actingAs($this->customer);
+        $wash = $this->addService('Window Wash', $this->upholstery);
+        $this->addPackage($wash, 'Only', '50', 30, 30);
         $this->shop([$this->service->id, $this->sofa->id])->assertSeeText('From ₹1,799.00')
             ->call('bookAdded')->assertRedirect($this->bookPage());
 
@@ -53,12 +55,14 @@ final class BookAddedServicesSmokeTest extends TestCase
             ->call('continue')->assertHasNoErrors();
         Livewire::test(BookingSlot::class, ['id' => $this->service->id])
             ->call('pickDate', $this->tomorrowAt('09:00')->format('Y-m-d'))->call('pickTime', '09:00')->call('continue');
-        $this->assertCount(2, $this->picks(), 'Kept until the booking is placed.');
+        // Added on another tab meanwhile: not in this booking.
+        $this->shop([$wash->id]);
+        $this->assertCount(3, $this->picks(), 'Kept until the booking is placed.');
         Livewire::test(BookingCheckout::class, ['id' => $this->service->id])->call('confirm')->assertHasNoErrors();
 
         $this->assertSame(['Deep Home Cleaning', 'Sofa Cleaning'], Booking::query()->sole()->services->pluck('service_name')->all());
-        $this->assertSame([], $this->picks());
-        $this->shop()->assertDontSeeHtml('class="addedbar"');
+        $this->assertSame([$wash->id => 'Window Wash'], $this->picks(), 'Only what was booked is taken out.');
+        $this->shop()->assertSeeText('1 service');
     }
 
     public function test_a_guest_signs_in_and_finds_them_ticked(): void

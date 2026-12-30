@@ -85,6 +85,11 @@
         .tablelink{margin-left:auto;margin-right:10px;padding:5px 10px;border:1px solid var(--purple);border-radius:8px;color:var(--purple);font-size:11px;font-weight:800;white-space:nowrap}
         .tablelink:hover{background:var(--purple);color:var(--white)}
 
+        /* --- An added service: no tick and no quantity --------------------- */
+        .item.service{grid-template-columns:112px minmax(0,1fr) auto}
+        .item.service .actionlink{margin-top:0;padding-left:0}
+        .vendorfoot .booknow{margin-left:auto}
+
         /* --- Summary aside ------------------------------------------------ */
         .summary{position:sticky;top:var(--sticky-top);background:var(--white);border:1px solid var(--line);border-radius:19px;padding:23px;box-shadow:var(--shadow-sm)}
         .summary h2{font-family:var(--font-display);font-size:18px;letter-spacing:-.5px;color:var(--navy);margin:0 0 20px}
@@ -136,6 +141,7 @@
             .productimg{width:83px;height:88px;border-radius:10px}
             .iteminfo h3{font-size:11px}
             .iteminfo p{font-size:9px}
+            .item.service{grid-template-columns:83px minmax(0,1fr)}
             .itemcontrols{gap:6px}
             .qty button{width:24px;height:24px}
             .actionlink{font-size:8px;padding:4px}

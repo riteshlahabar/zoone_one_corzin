@@ -7,22 +7,25 @@ namespace Modules\Customer\Store\Livewire\Concerns;
 use App\Booking\ServiceBundle;
 use App\Models\Item;
 use App\Repositories\Contracts\ServiceRepositoryContract;
-use App\Support\PriceTag;
+use Modules\Customer\Service\Livewire\Concerns\BooksAddedServices;
 use Modules\Customer\Service\Support\PickedServices;
 use Modules\Customer\Service\Support\ShopPicks;
 
 /**
  * Add and Book Now on the service cards of /stores/{id}, and the bar that
- * books everything added in one visit. A guest adds too; the booking page
- * asks them to sign in.
+ * books everything added in one visit; a customer has the same list on /cart.
+ * A guest adds too; the booking page asks them to sign in.
  *
  * ONLY AN ITEM ID crosses this boundary: it is re-read through the public
  * lookup of this shop's services, and names, times and prices are the server's.
  *
- * Requires the host to provide $storeId and notice(): StoreProfile does.
+ * Requires the host to provide $storeId, notice() and recountHeader():
+ * StoreProfile, through AddsFromCards, does.
  */
 trait AddsServicesFromCards
 {
+    use BooksAddedServices;
+
     /** @var ?array{services: list<Item>, said: list<string>} read once per request */
     private ?array $added = null;
 
@@ -30,11 +33,13 @@ trait AddsServicesFromCards
     public function addService(int $itemId): void
     {
         $this->added = app(PickedServices::class)->read($this->storeId, $itemId);
+        $this->recountHeader();
     }
 
     public function dropService(int $itemId): void
     {
-        app(ShopPicks::class)->drop($this->storeId, $itemId);
+        app(ShopPicks::class)->takeOut($this->storeId, [$itemId]);
+        $this->recountHeader();
     }
 
     /** Book Now on a card: this service only, whatever else is added. */
@@ -56,19 +61,7 @@ trait AddsServicesFromCards
     /** Book Now in the bar: the booking page, with everything added already ticked. */
     public function bookAdded(): mixed
     {
-        ['services' => $services, 'said' => $said] = $this->readAdded();
-
-        if ($services === [] && $said === []) {
-            // Taken out on another tab.
-            $this->notice('Please add a service first.');
-        }
-
-        // One was switched off while the page was open: the customer sees the new total first.
-        if ($services === [] || $said !== []) {
-            return null;
-        }
-
-        return $this->redirectRoute('customer.book', ['id' => app(PickedServices::class)->openBooking($this->storeId, $services)], navigate: true);
+        return $this->bookAll($this->storeId, $this->readAdded());
     }
 
     /**
@@ -82,6 +75,11 @@ trait AddsServicesFromCards
         ['services' => $services, 'said' => $said] = $this->readAdded();
         $note = implode(' ', $said);
 
+        if ($note !== '') {
+            // What was taken out has left the icon's number too.
+            $this->recountHeader();
+        }
+
         if ($services === []) {
             if ($note !== '') {
                 $this->notice($note);
@@ -93,8 +91,7 @@ trait AddsServicesFromCards
         return [
             'ids' => array_map(fn (Item $service): int => (int) $service->id, $services),
             'bundle' => app(PickedServices::class)->bundle($services),
-            // Another package, or the job itself, may cost more.
-            'from' => collect($services)->contains(fn (Item $s): bool => $s->packages->count() > 1 || PriceTag::forService($s)->from),
+            'from' => collect($services)->contains(app(PickedServices::class)->startsFrom(...)),
             'note' => $note,
         ];
     }
