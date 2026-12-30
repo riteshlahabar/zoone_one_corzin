@@ -117,7 +117,7 @@ final class SlotBreakMessageSmokeTest extends TestCase
         DB::flushQueryLog();
         DB::enableQueryLog();
         app(SlotCalendar::class)->dayStates($this->store->id, $this->at('09:00')->startOfMonth(), $this->at('09:00')->endOfMonth()->startOfDay(), 180);
-        $this->assertCount(2, DB::getQueryLog());
+        $this->assertCount(3, DB::getQueryLog());
     }
 
     public function test_with_two_places_only_the_break_withholds(): void

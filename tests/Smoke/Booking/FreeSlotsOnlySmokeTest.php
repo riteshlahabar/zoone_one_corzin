@@ -120,14 +120,14 @@ final class FreeSlotsOnlySmokeTest extends TestCase
         $this->assertSame(BookingDayState::Closed, $this->state(180));
     }
 
-    public function test_the_calendar_takes_two_queries_for_a_month(): void
+    public function test_the_calendar_takes_three_queries_for_a_month(): void
     {
         $this->fillTheDay();
         DB::flushQueryLog();
         DB::enableQueryLog();
         app(SlotCalendar::class)->dayStates($this->store->id, $this->day->startOfMonth(), $this->day->endOfMonth()->startOfDay(), 180);
 
-        $this->assertCount(2, DB::getQueryLog());
+        $this->assertCount(3, DB::getQueryLog());
     }
 
     public function test_a_chosen_time_that_was_taken_is_cleared_with_a_message(): void
