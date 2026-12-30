@@ -38,7 +38,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'user_id', 'seller_account_id', 'category_id', 'store_name', 'slug',
     'phone', 'email', 'fssai',
     'address_line', 'address_line_2', 'landmark', 'district', 'city', 'state', 'pincode', 'lat', 'lng',
-    'zone_radius_km', 'delivery_type', 'is_open', 'prep_minutes', 'description',
+    'zone_radius_km', 'delivery_type', 'is_open', 'prep_minutes', 'description', 'facilities',
     'logo_path', 'cover_path',
     'min_order_paise', 'delivery_fee_paise', 'return_policy',
 ])]
@@ -84,6 +84,7 @@ class Seller extends Model
             'covers_all_india' => 'boolean',
             'is_published' => 'boolean',
             'prep_minutes' => 'integer',
+            'facilities' => 'array',
             'min_order' => 'decimal:2',
             'delivery_fee' => 'decimal:2',
             'approved_at' => 'datetime',
