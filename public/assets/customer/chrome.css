@@ -31,6 +31,7 @@ img{max-width:100%}
 .announcement{background:var(--navy-bar);color:#F2F3FB;font-size:13px;letter-spacing:.15px}
 .announcement .wrap{height:35px;display:flex;align-items:center;justify-content:space-between}
 .announcement b{color:#FF9A18}
+.announcement a:focus-visible{outline:2px solid #FF9A18;outline-offset:3px}
 
 /* --- Header ------------------------------------------------------------- */
 .header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);border-bottom:1px solid rgba(17,27,80,.10);box-shadow:0 5px 22px rgba(17,27,80,.035)}
