@@ -5,16 +5,22 @@ declare(strict_types=1);
 namespace App\Actions\Seller;
 
 use App\Actions\Seller\Data\StoreStorefrontData;
+use App\Enums\BusinessType;
+use App\Exceptions\LodgingRefusedException;
+use App\Lodging\Facility;
 use App\Models\Seller;
 use App\Pictures\PicturePurpose;
 use App\Pictures\PictureStore;
 use App\Pictures\ReducedPicture;
 use App\Pictures\SmallCopy;
+use App\Support\SellerItemKinds;
+use App\Support\StoreDescription;
 use App\Support\StoreImagePath;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * A seller updating its public face: description, prep time, logo, cover.
+ * A seller updating its public face: description, prep time, logo, cover and,
+ * for a lodge, the facilities all its rooms share.
  *
  * Images are reduced and stored by PictureStore on the public disk
  * (public/uploads) under a generated name in `stores/{id}/`. A saved
@@ -29,16 +35,19 @@ final class UpdateStoreStorefrontAction
 
     public const COVER_MAX_KILOBYTES = PictureStore::MAX_KILOBYTES;
 
-    public const DESCRIPTION_MAX = 1000;
-
     public function __construct(private readonly PictureStore $pictures) {}
 
+    /** @throws LodgingRefusedException on `facilities` or `facilities.{index}` */
     public function handle(Seller $seller, StoreStorefrontData $data): Seller
     {
         $attributes = [
-            'description' => $data->description === null ? null : mb_substr($data->description, 0, self::DESCRIPTION_MAX),
+            'description' => StoreDescription::fromInput((string) $data->description),
             'prep_minutes' => max(1, $data->prepMinutes),
         ];
+
+        if ($data->facilities !== null && SellerItemKinds::type($seller) === BusinessType::Lodging) {
+            $attributes['facilities'] = Facility::toStore($data->facilities);
+        }
 
         // Both are checked before either is written or an old one deleted.
         $logo = $data->logo === null ? null : $this->pictures->prepare($data->logo, PicturePurpose::StoreLogo);
