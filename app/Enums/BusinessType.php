@@ -61,13 +61,19 @@ enum BusinessType: string
         };
     }
 
-    /** Whether customers book at such a store, by the hour or by the night. */
-    public function takesBookings(): bool
+    /** The type this one belongs under: Lodging is a kind of Service in the code (owner, 30/12/2026); no screen shows this. */
+    public function under(): ?self
     {
         return match ($this) {
-            self::Service, self::Lodging => true,
-            self::Product, self::Food, self::PetrolPump, self::MarketYard => false,
+            self::Lodging => self::Service,
+            self::Product, self::Food, self::Service, self::PetrolPump, self::MarketYard => null,
         };
+    }
+
+    /** Whether customers book at such a store, by the hour or by the night: a Service, or a type under it. */
+    public function takesBookings(): bool
+    {
+        return $this === self::Service || $this->under() === self::Service;
     }
 
     /** No order, booking, coupon or payment: customers only ask the store. */
