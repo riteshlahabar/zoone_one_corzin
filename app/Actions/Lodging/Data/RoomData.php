@@ -11,8 +11,8 @@ use Illuminate\Http\UploadedFile;
 final readonly class RoomData
 {
     /**
-     * @param  list<string|UploadedFile|ItemPhotoReplacement>|null  $photos  its own, cover first, as in RoomTypeData; none shows
-     *                                                                       the type's; null leaves them as they are (an import)
+     * @param  list<string|UploadedFile|ItemPhotoReplacement>|null  $photos  its own, cover first: kept paths, replacements and new
+     *                                                                       uploads, at least one; null leaves them as they are (an import)
      */
     public function __construct(
         public string $name,

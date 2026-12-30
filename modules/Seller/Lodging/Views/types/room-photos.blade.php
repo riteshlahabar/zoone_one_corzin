@@ -41,4 +41,4 @@
 @foreach ($errors->get('roomPhotos.'.$key) as $message)
     <div class="invalid-feedback d-block">{{ $message }}</div>
 @endforeach
-<small class="form-text f-light d-block">{{ $tiles === [] ? 'No photos of its own: customers see the room type photos.' : count($tiles).' of '.$max.' photos.' }}</small>
+<small class="form-text f-light d-block">{{ $tiles === [] ? 'No photos yet.' : count($tiles).' of '.$max.' photos.' }}</small>

@@ -10,6 +10,7 @@ use App\Actions\Lodging\Concerns\LocksTheLodge;
 use App\Actions\Lodging\Data\RoomTypeData;
 use App\Exceptions\LodgingRefusedException;
 use App\Exceptions\PictureRefusedException;
+use App\Lodging\Facility;
 use App\Models\LodgingRoomType;
 use App\Pictures\SmallCopy;
 use App\Repositories\Contracts\LodgingBookingRepositoryContract;
@@ -20,9 +21,10 @@ use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
- * Adds or edits a room type of one lodge with its rooms and photos, all or
- * nothing. A room listed by id is renamed and keeps its bookings and walk-ins;
- * one no longer listed is removed. A new type is active.
+ * Adds or edits a room type of one lodge with its facilities, its rooms and
+ * their photos, all or nothing. A room listed by id is renamed and keeps its
+ * bookings and walk-ins; one no longer listed is removed. A new type is active.
+ * Photos the type itself has from before stay as they are.
  */
 final class SaveRoomTypeAction
 {
@@ -36,7 +38,10 @@ final class SaveRoomTypeAction
 
     public const MAX_ROOMS = 100;
 
+    /** Of one room. */
     public const MAX_PHOTOS = StoreItemPhotosAction::MAX;
+
+    public const NO_PHOTO = 'Add at least one photo of this room.';
 
     private const MAX_NAME = 60;
 
@@ -51,21 +56,22 @@ final class SaveRoomTypeAction
     /**
      * @param  ?int  $roomTypeId  null adds one
      *
-     * @throws LodgingRefusedException on `room_type` (not this lodge's), `name`, `price`, `guests`, `photos`, `rooms` (none, too many,
-     *                                 or one with a guest was left out) or `rooms.{index}` (that room's name is blank, too long or taken,
-     *                                 or it has too many photos)
+     * @throws LodgingRefusedException on `room_type` (not this lodge's), `name`, `price`, `guests`, `rooms` (none, too many, or one with a
+     *                                 guest was left out), `rooms.{index}` (that room's name is blank, too long or taken),
+     *                                 `rooms.{index}.photos` (none, or too many), `facilities` or `facilities.{index}`
      * @throws PictureRefusedException a photo that cannot be used; its $upload is the file
      */
     public function handle(int $sellerId, RoomTypeData $data, ?int $roomTypeId = null): LodgingRoomType
     {
         $this->assertFilledIn($data);
+        $facilities = $data->facilities === null ? null : Facility::toStore($data->facilities);
         $type = $this->find($sellerId, $roomTypeId);
         $before = $this->types->photoPaths($type);
         // Before the lock: reducing photos is slow, and bookings would wait for it.
         $data = $this->photos->handle($type, $data);
 
         try {
-            return DB::transaction(fn (): LodgingRoomType => $this->save($sellerId, $data, $roomTypeId));
+            return DB::transaction(fn (): LodgingRoomType => $this->save($sellerId, $data, $facilities, $roomTypeId));
         } catch (Throwable $e) {
             Storage::disk('public')->delete(SmallCopy::with(array_diff($data->photoPaths(), $before)));
 
@@ -76,8 +82,11 @@ final class SaveRoomTypeAction
         }
     }
 
-    /** @param  RoomTypeData  $data  its photos stored */
-    private function save(int $sellerId, RoomTypeData $data, ?int $roomTypeId): LodgingRoomType
+    /**
+     * @param  RoomTypeData  $data  its photos stored
+     * @param  list<array{name: string, icon: string}>|null  $facilities
+     */
+    private function save(int $sellerId, RoomTypeData $data, ?array $facilities, ?int $roomTypeId): LodgingRoomType
     {
         $this->lockStore($sellerId);
         $type = $this->find($sellerId, $roomTypeId);
@@ -99,7 +108,7 @@ final class SaveRoomTypeAction
             'name' => $name,
             'price_per_night_paise' => $data->pricePerNightPaise,
             'max_guests' => $data->maxGuests,
-            'photos' => $data->photos ?? $type->photos ?? [],
+            'facilities' => $data->facilities === null ? $type->facilities : $facilities,
         ])->save();
         $this->rooms->handle($type, $data->rooms);
         $removed = array_diff($before, $this->types->photoPaths($type));
@@ -125,7 +134,6 @@ final class SaveRoomTypeAction
             $data->pricePerNightPaise < self::MIN_PRICE_PAISE => ['price', 'Enter a price of at least ₹1 per night.'],
             $data->pricePerNightPaise > self::MAX_PRICE_PAISE => ['price', 'The price per night is too high.'],
             $data->maxGuests < 1 || $data->maxGuests > self::MAX_GUESTS => ['guests', 'Enter the number of guests, from 1 to '.self::MAX_GUESTS.'.'],
-            count($data->photos ?? []) > self::MAX_PHOTOS => ['photos', 'A room type can have at most '.self::MAX_PHOTOS.' photos.'],
             $data->rooms === [] => ['rooms', 'Add at least one room.'],
             count($data->rooms) > self::MAX_ROOMS => ['rooms', 'A room type can have at most '.self::MAX_ROOMS.' rooms.'],
             default => [null, null],
@@ -136,8 +144,14 @@ final class SaveRoomTypeAction
         }
 
         foreach ($data->rooms as $i => $room) {
-            if (count($room->photos ?? []) > self::MAX_PHOTOS) {
-                throw new LodgingRefusedException('A room can have at most '.self::MAX_PHOTOS.' photos.', "rooms.{$i}");
+            $refusal = match (true) {
+                $room->photos === [] => self::NO_PHOTO,
+                count($room->photos ?? []) > self::MAX_PHOTOS => 'A room can have at most '.self::MAX_PHOTOS.' photos.',
+                default => null,
+            };
+
+            if ($refusal !== null) {
+                throw new LodgingRefusedException($refusal, "rooms.{$i}.photos");
             }
         }
     }

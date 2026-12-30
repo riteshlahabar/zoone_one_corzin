@@ -43,7 +43,12 @@ final class LodgingRoomTypeRepository implements LodgingRoomTypeRepositoryContra
 
     public function activeForSeller(int $sellerId): Collection
     {
-        return LodgingRoomType::query()->where('seller_id', $sellerId)->where('is_active', true)->orderBy('id')->get()->toBase();
+        return $this->active($sellerId)->get()->toBase();
+    }
+
+    public function activeWithRooms(int $sellerId): Collection
+    {
+        return $this->active($sellerId)->with('rooms')->get()->toBase();
     }
 
     public function sellersTakingBookings(array $sellerIds): array
@@ -56,5 +61,10 @@ final class LodgingRoomTypeRepository implements LodgingRoomTypeRepositoryContra
             ->pluck('seller_id')
             ->map(fn ($id): int => (int) $id)
             ->all();
+    }
+
+    private function active(int $sellerId): Builder
+    {
+        return LodgingRoomType::query()->where('seller_id', $sellerId)->where('is_active', true)->orderBy('id');
     }
 }

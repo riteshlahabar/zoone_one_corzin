@@ -10,7 +10,6 @@ use App\Exceptions\LodgingRefusedException;
 use App\Livewire\Crud\Config\Field;
 use App\Livewire\Crud\Config\FormConfig;
 use App\Livewire\Crud\ResourceForm;
-use App\Models\Seller;
 use App\Repositories\Contracts\LodgingRoomRepositoryContract;
 use App\Repositories\Contracts\LodgingRoomTypeRepositoryContract;
 use Illuminate\Contracts\View\View;
@@ -19,24 +18,20 @@ use Livewire\Attributes\Locked;
 use Modules\Seller\Catalog\Livewire\Concerns\HandlesItemPhotos;
 use Modules\Seller\Catalog\Livewire\Concerns\ReturnsToList;
 use Modules\Seller\Shell\Concerns\StaysOnItsStore;
-use Modules\Seller\Shell\Concerns\UsesStoreWords;
-use Modules\Seller\Shell\CurrentStore;
 
 /**
  * Adds or edits one room type of the open store: name, price per night,
- * guests, its rooms by name with their own photos, and the photos of the type.
+ * guests, its rooms by name, each with its own photos, and its facilities.
  * Another store's id is a 404.
  */
 #[Layout('cuba.layouts.master')]
 final class RoomTypeForm extends ResourceForm
 {
+    use Concerns\ListsFacilities;
     use Concerns\NamesRooms;
     use Concerns\OpensLodgingStore;
     use Concerns\PhotographsRooms;
-    use HandlesItemPhotos {
-        uploadLimits as private typePhotoLimits;
-    }
-    use ReturnsToList, StaysOnItsStore, UsesStoreWords;
+    use HandlesItemPhotos, ReturnsToList, StaysOnItsStore;
 
     #[Locked]
     public ?int $typeId = null;
@@ -60,7 +55,7 @@ final class RoomTypeForm extends ResourceForm
             'guests' => (string) $type->max_guests,
         ]);
         $this->loadRooms($rooms->ofType($this->typeId, $storeId));
-        $this->loadPhotoPaths($type->photos ?? []);
+        $this->loadFacilities($type->facilities);
     }
 
     protected function formConfig(): FormConfig
@@ -75,8 +70,7 @@ final class RoomTypeForm extends ResourceForm
                     ->hint('The most guests who can stay in one room.'),
                 Field::view('rooms', 'Rooms', 'seller-lodging::types.rooms-field')->required()
                     ->errorPrefixes('roomNames.', 'roomPhotos.', ...array_map(fn (string $token): string => 'newPhotos.'.$token, $this->roomPhotoTokens())),
-                Field::view('photos', 'Photos', 'seller-lodging::types.photos-field')->required()
-                    ->errorPrefixes('photoOrder', 'incomingPhotos', 'newPhotos.'),
+                $this->facilitiesField('Facilities'),
             ])
             ->submitLabel($this->typeId === null ? 'Add room type' : 'Save changes')
             ->cancelRoute('seller.lodging.types');
@@ -88,7 +82,7 @@ final class RoomTypeForm extends ResourceForm
             ...RoomTypeRules::rules('form.'),
             ...$this->roomRules(),
             ...$this->photoRules(),
-            'photoOrder' => ['required', 'array', 'max:'.SaveRoomTypeAction::MAX_PHOTOS],
+            ...$this->facilityRules(),
         ];
     }
 
@@ -98,8 +92,7 @@ final class RoomTypeForm extends ResourceForm
             ...RoomTypeRules::messages('form.'),
             ...$this->roomMessages(),
             ...$this->photoMessages(),
-            'photoOrder.required' => 'Add at least one photo.',
-            'photoOrder.max' => 'A room type can have at most '.SaveRoomTypeAction::MAX_PHOTOS.' photos.',
+            ...$this->facilityMessages(),
         ];
     }
 
@@ -111,7 +104,7 @@ final class RoomTypeForm extends ResourceForm
                 pricePerNightPaise: RoomTypeRules::pricePaise($this->form['price_per_night']),
                 maxGuests: (int) $this->form['guests'],
                 rooms: $this->typedRooms(),
-                photos: $this->orderedPhotos(),
+                facilities: $this->typedFacilities(),
             ), $this->typeId);
         } catch (LodgingRefusedException $e) {
             return $this->refused($e);
@@ -134,7 +127,8 @@ final class RoomTypeForm extends ResourceForm
         $this->addError(match (true) {
             $e->field === 'name' => 'form.room_type',
             $e->field === 'price' => 'form.price_per_night',
-            str_starts_with($e->field, 'rooms.') => $this->roomRowAt((int) substr($e->field, 6)),
+            str_starts_with($e->field, 'rooms.') => $this->roomRowAt($e->field),
+            str_starts_with($e->field, 'facilities') => $this->facilityRowAt($e->field),
             default => 'form.'.$e->field,
         }, $e->getMessage());
         $this->focusFirstInvalid();
@@ -153,24 +147,18 @@ final class RoomTypeForm extends ResourceForm
 
     protected function uploadLimits(): array
     {
-        return [...$this->typePhotoLimits(), 'roomPhotos.*' => self::PHOTO_MAX_KB];
+        return ['roomPhotos.*' => self::PHOTO_MAX_KB, 'replacementPhotos.*' => self::PHOTO_MAX_KB];
     }
 
-    /** A tile may be a photo of the type or of one of its rooms. */
+    /** Every tile here is a photo of one of the rooms. */
     protected function holdsPhoto(string $token): bool
     {
-        return in_array($token, [...$this->photoOrder, ...$this->roomPhotoTokens()], true);
+        return in_array($token, $this->roomPhotoTokens(), true);
     }
 
     protected function listRoute(): string
     {
         return 'seller.lodging.types';
-    }
-
-    /** For the photo tips in the store's own words. */
-    private function store(): Seller
-    {
-        return app(CurrentStore::class)->orFail();
     }
 
     private function title(): string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Actions\Lodging\SaveRoomTypeAction;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -13,9 +14,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One kind of room of a lodge, at one price. Written only by app/Actions/Lodging.
- * `photos` are stored paths, cover first; show them through App\Support\ItemPhotoUrl.
+ * `photos` are stored paths from before each room had to have its own; nothing
+ * adds to them any more. Read shownPhotos() or photosFor(), and show the paths
+ * through App\Support\ItemPhotoUrl.
  */
-#[Fillable(['seller_id', 'name', 'price_per_night_paise', 'max_guests', 'photos', 'is_active'])]
+#[Fillable(['seller_id', 'name', 'price_per_night_paise', 'max_guests', 'photos', 'facilities', 'is_active'])]
 class LodgingRoomType extends Model
 {
     /** @var array<string, mixed> */
@@ -27,6 +30,7 @@ class LodgingRoomType extends Model
             'price_per_night_paise' => 'integer',
             'max_guests' => 'integer',
             'photos' => 'array',
+            'facilities' => 'array',
             'is_active' => 'boolean',
         ];
     }
@@ -44,13 +48,30 @@ class LodgingRoomType extends Model
 
     /**
      * The photos to show for one of its rooms, cover first: the room's own, or
-     * the type's while it has none or once the room has been removed.
+     * the type's while it has none or once the room has been removed. A type
+     * without photos has its other rooms stand in for a removed one.
      *
      * @return list<string>
      */
     public function photosFor(?LodgingRoom $room): array
     {
-        return $room?->photos ?: ($this->photos ?? []);
+        return $room?->photos ?: $this->photos ?: ($room === null ? $this->shownPhotos() : []);
+    }
+
+    /**
+     * The photos that stand for the type: the cover of each of its rooms, by
+     * room name, or the type's own while no room has any. Load `rooms` first
+     * for a list of types.
+     *
+     * @return list<string>
+     */
+    public function shownPhotos(): array
+    {
+        $covers = $this->rooms->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->map(fn (LodgingRoom $room): ?string => $room->photos[0] ?? null)
+            ->filter()->take(SaveRoomTypeAction::MAX_PHOTOS)->values()->all();
+
+        return $covers ?: ($this->photos ?? []);
     }
 
     public function pricePerNight(): Money
@@ -58,9 +79,9 @@ class LodgingRoomType extends Model
         return Money::fromPaise((int) $this->price_per_night_paise);
     }
 
-    /** The first photo's path, or null. */
+    /** The path of the first photo that stands for it, or null. */
     protected function coverPhoto(): Attribute
     {
-        return Attribute::get(fn (): ?string => $this->photos[0] ?? null);
+        return Attribute::get(fn (): ?string => $this->shownPhotos()[0] ?? null);
     }
 }

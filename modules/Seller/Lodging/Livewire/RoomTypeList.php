@@ -31,7 +31,7 @@ final class RoomTypeList extends DataTable
 
     protected function tableQuery(): Builder
     {
-        // The rooms' names go in the export file.
+        // The rooms' photos stand for the type, and their names go in the export file.
         return app(LodgingRoomTypeRepositoryContract::class)->queryForSeller($this->storeId())->with('rooms');
     }
 
@@ -42,7 +42,7 @@ final class RoomTypeList extends DataTable
                 Column::view('cover_photo', 'Photo', 'seller-lodging::types.photo-cell')->notExportable(),
                 Column::text('name', 'Room type')->sortable()->searchable(),
                 Column::text('photos', 'Photos')->under('name')->notExportable()
-                    ->wordedBy(fn (LodgingRoomType $type): string => count($type->photos).' '.str('photo')->plural(count($type->photos))),
+                    ->wordedBy($this->photoCount(...)),
                 Column::money('price_per_night_paise', 'Price per night')->sortable(),
                 Column::number('max_guests', 'Guests')->sortable(),
                 Column::number('rooms_count', 'Rooms')->sortable()->notExportable(),
@@ -65,6 +65,14 @@ final class RoomTypeList extends DataTable
             ->emptyMessage('No room types yet. Add one so customers can book it.')
             ->createButton('Add room type', 'seller.lodging.types.create')
             ->exportAs('room-types'));
+    }
+
+    /** The photos of its rooms, or those of the type while no room has any. */
+    private function photoCount(LodgingRoomType $type): string
+    {
+        $count = $type->rooms->sum(fn (LodgingRoom $room): int => count($room->photos ?? [])) ?: count($type->photos ?? []);
+
+        return $count.' '.str('photo')->plural($count);
     }
 
     /** The Active switch in the row. */
