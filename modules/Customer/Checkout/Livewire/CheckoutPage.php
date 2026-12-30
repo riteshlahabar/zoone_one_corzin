@@ -45,6 +45,7 @@ final class CheckoutPage extends Component
     use Concerns\ChangesCouponsAtCheckout;
     use Concerns\ChecksOutEveryBasket;
     use Concerns\ChoosesTheDeliveryAddress;
+    use Concerns\StopsForADeletedCoupon;
     use TakesPayment;
 
     /** The last refusal, shown as the domain wrote it. */
@@ -93,6 +94,7 @@ final class CheckoutPage extends Component
         $addresses = app(AddressRepositoryContract::class)
             ->allForCustomer($this->customerId());
         $checkout = $this->checkoutStores();
+        $this->rememberShownCoupons($checkout['stores']);
         $onlineAvailable = app(OnlinePayments::class)->canCollect($checkout['payable']);
 
         return view('customer::checkout.page', [
@@ -144,7 +146,7 @@ final class CheckoutPage extends Component
             return;
         }
 
-        if ($this->hasUnappliedCode($baskets)) {
+        if ($this->aShownCouponIsDeleted($baskets) || $this->hasUnappliedCode($baskets)) {
             return;
         }
 

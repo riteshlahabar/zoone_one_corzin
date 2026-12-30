@@ -37,6 +37,7 @@ trait ChangesCouponsAtCheckout
     {
         if ($this->basketIsStillMine($cartId)) {
             $this->removeCouponFromBasket($cartId);
+            unset($this->shownCoupons[$cartId]);
             $this->basketsCache = null;
         }
     }

@@ -29,7 +29,7 @@
         </div>
 
         @if ($blocked !== null)
-            <div class="blocked" role="alert">{{ $blocked }}</div>
+            <div class="blocked" role="alert" data-field="blocked">{{ $blocked }}</div>
         @endif
 
         @if ($checkout['stores'] === [])
