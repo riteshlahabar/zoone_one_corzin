@@ -25,7 +25,7 @@
 
     @if ($facilities !== [])
         <div class="highlights">
-            <h3>Property highlights</h3>
+            <h3>Facilities</h3>
             @include('customer::lodging.facilities')
         </div>
     @endif

@@ -18,7 +18,10 @@
         <strong>{{ $room->total()->format() }}</strong>
     </div>
     @if ($facilities !== [])
-        @include('customer::lodging.facilities')
+        <div class="ldg-roomfacts">
+            <h4>Facilities</h4>
+            @include('customer::lodging.facilities')
+        </div>
     @endif
     @include('customer::lodging.room-picks', ['found' => $room])
 </li>

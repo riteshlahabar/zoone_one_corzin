@@ -29,7 +29,7 @@
 #lodge .room:hover{border-color:#d5c7f2;box-shadow:0 10px 26px #17194b0c}
 #lodge .room h3{margin:0 0 6px;font-family:var(--font-display);font-size:19px;letter-spacing:-.4px;color:var(--navy);overflow-wrap:anywhere}
 #lodge .room p{margin:0;font-size:14px;color:var(--muted)}
-#lodge .room .ldg-facilities{grid-column:1/-1}
+#lodge .room .ldg-roomfacts{grid-column:1/-1}
 #lodge .left{display:inline-block;margin-top:12px;padding:6px 11px;border-radius:30px;background:#e8f7f0;color:#14704f;font-size:13px;font-weight:800}
 #lodge .cost{text-align:right}
 #lodge .cost b{display:block;font-size:15px;color:var(--navy)}
