@@ -7,6 +7,7 @@ namespace Modules\Seller\Payout;
 use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\LodgingBookingRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
+use App\Repositories\Contracts\TableBookingRepositoryContract;
 use App\Support\EarningsTotals;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
@@ -33,6 +34,8 @@ final class MonthlyEarnings
         private readonly BookingRepositoryContract $bookings,
         // Hotel stays, counted as the wallet credits them, by check-out day.
         private readonly LodgingBookingRepositoryContract $stays,
+        // Table bookings, counted as the wallet credits them, by the credit's day.
+        private readonly TableBookingRepositoryContract $tables,
     ) {}
 
     /** One month's earnings. 0 is the month in progress, 1 the one before it. */
@@ -42,7 +45,8 @@ final class MonthlyEarnings
 
         return $this->orders->earningsTotals($sellerId, $start, $start->endOfMonth())
             ->plus($this->bookings->earningsTotals($sellerId, $start, $start->endOfMonth()))
-            ->plus($this->stays->earningsTotals($sellerId, $start, $start->endOfMonth()));
+            ->plus($this->stays->earningsTotals($sellerId, $start, $start->endOfMonth()))
+            ->plus($this->tables->earningsTotals($sellerId, $start, $start->endOfMonth()));
     }
 
     /** Everything the store has ever delivered, with no window at all. */
@@ -50,7 +54,8 @@ final class MonthlyEarnings
     {
         return $this->orders->earningsTotals($sellerId)
             ->plus($this->bookings->earningsTotals($sellerId))
-            ->plus($this->stays->earningsTotals($sellerId));
+            ->plus($this->stays->earningsTotals($sellerId))
+            ->plus($this->tables->earningsTotals($sellerId));
     }
 
     /** "December 2026", in IST. */

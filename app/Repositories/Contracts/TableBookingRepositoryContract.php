@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories\Contracts;
 
 use App\Models\TableBooking;
+use App\Support\EarningsTotals;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -61,4 +62,11 @@ interface TableBookingRepositoryContract
 
     /** @return Collection<int, TableBooking> requests whose time came unanswered while their online payment is still held */
     public function expiredStillPaid(): Collection;
+
+    /**
+     * What one restaurant's table bookings earned, as its wallet was credited
+     * for them: completed or no-show, paid online. Dated by the day of that
+     * wallet credit (IST); a null bound is open. Money only, no count.
+     */
+    public function earningsTotals(int $sellerId, ?\DateTimeInterface $from = null, ?\DateTimeInterface $to = null): EarningsTotals;
 }
