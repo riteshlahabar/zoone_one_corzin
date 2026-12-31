@@ -16,6 +16,7 @@ use App\Models\Order;
 use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\LodgingBookingRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
+use App\Repositories\Contracts\TableBookingRepositoryContract;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -279,7 +280,7 @@ final class SellerPayoutSmokeTest extends TestCase
 
     private function earnings(): MonthlyEarnings
     {
-        return new MonthlyEarnings(app(OrderRepositoryContract::class), app(BookingRepositoryContract::class), app(LodgingBookingRepositoryContract::class));
+        return new MonthlyEarnings(app(OrderRepositoryContract::class), app(BookingRepositoryContract::class), app(LodgingBookingRepositoryContract::class), app(TableBookingRepositoryContract::class));
     }
 
     private function storeId(): int

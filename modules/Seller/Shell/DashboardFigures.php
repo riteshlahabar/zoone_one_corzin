@@ -8,6 +8,7 @@ use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
 use App\Repositories\Contracts\LodgingBookingRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
+use App\Repositories\Contracts\TableBookingRepositoryContract;
 use App\Support\EarningsTotals;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
@@ -40,6 +41,7 @@ final class DashboardFigures
         private readonly ItemRepositoryContract $items,
         private readonly BookingRepositoryContract $bookings,
         private readonly LodgingBookingRepositoryContract $stays,
+        private readonly TableBookingRepositoryContract $tables,
     ) {}
 
     /**
@@ -117,11 +119,12 @@ final class DashboardFigures
         return [$start, $start->endOfDay()];
     }
 
-    /** Delivered orders, completed bookings and stays on the wallet (by check-out day) of one window, together. */
+    /** Delivered orders, completed bookings, and stays (by check-out day) and table bookings (by credit day) on the wallet, of one window, together. */
     private function earned(int $sellerId, CarbonImmutable $from, CarbonImmutable $to): EarningsTotals
     {
         return $this->orders->earningsTotals($sellerId, $from, $to)
             ->plus($this->bookings->earningsTotals($sellerId, $from, $to))
-            ->plus($this->stays->earningsTotals($sellerId, $from, $to));
+            ->plus($this->stays->earningsTotals($sellerId, $from, $to))
+            ->plus($this->tables->earningsTotals($sellerId, $from, $to));
     }
 }

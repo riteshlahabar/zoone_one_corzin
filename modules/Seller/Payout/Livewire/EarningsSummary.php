@@ -53,6 +53,8 @@ final class EarningsSummary extends Component
             'bookings' => $trades->takesBookings($store),
             // A hotel's bookings count after check-out, not on a Complete click, and have no visit fee.
             'stays' => SellerItemKinds::type($store) === BusinessType::Lodging,
+            // A restaurant's paid table bookings count too, when marked completed or no-show.
+            'tables' => SellerItemKinds::type($store) === BusinessType::Food,
         ])->layoutData([
             'pageTitle' => 'Earnings',
             'breadcrumbs' => [['label' => 'Earnings'], ['label' => 'Summary']],

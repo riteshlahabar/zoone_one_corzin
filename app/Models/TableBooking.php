@@ -68,6 +68,12 @@ class TableBooking extends Model
         return $this->hasMany(Payment::class);
     }
 
+    /** The restaurant's wallet credit for it (RecordTableBookingEarningAction). */
+    public function ledgerEntries(): HasMany
+    {
+        return $this->hasMany(SellerLedgerEntry::class);
+    }
+
     /** What every screen shows. TableBookingRepository::filterByStatus() is the same rule in SQL. */
     protected function currentStatus(): Attribute
     {

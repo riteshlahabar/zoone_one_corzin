@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Booking\StoredTime;
+use App\Enums\LedgerDirection;
+use App\Enums\LedgerEntryType;
 use App\Enums\PaymentStatus;
 use App\Enums\TableBookingStatus as Status;
 use App\Models\TableBooking;
 use App\Repositories\Contracts\TableBookingRepositoryContract;
+use App\Support\EarningsTotals;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -123,6 +126,32 @@ final class TableBookingRepository implements TableBookingRepositoryContract
         $this->filterByStatus($query, Status::Expired->value);
 
         return $query->orderBy('id')->get();
+    }
+
+    /**
+     * One aggregate trip. Only a booking whose credit is on the wallet counts,
+     * dated by that credit's own created_at (the Wallet's "Date"), so this and
+     * the wallet cannot disagree; whereHas is an EXISTS, so a booking counts
+     * once. No bookings_count is selected: a restaurant's screens count orders.
+     * The select list is a fixed string; the bounds are bound parameters.
+     */
+    public function earningsTotals(int $sellerId, ?\DateTimeInterface $from = null, ?\DateTimeInterface $to = null): EarningsTotals
+    {
+        $row = TableBooking::query()->where('seller_id', $sellerId)
+            ->whereHas('ledgerEntries', fn (Builder $credit) => $credit
+                ->where('type', LedgerEntryType::OrderEarning->value)
+                ->where('direction', LedgerDirection::Credit->value)
+                ->when($from !== null, fn (Builder $q) => $q->where($q->qualifyColumn('created_at'), '>=', $from))
+                ->when($to !== null, fn (Builder $q) => $q->where($q->qualifyColumn('created_at'), '<=', $to)))
+            ->toBase()
+            ->selectRaw(
+                'coalesce(sum(total_paise), 0) as gross_paise, '
+                .'coalesce(sum(commission_paise), 0) as commission_paise, '
+                .'coalesce(sum(seller_payout_paise), 0) as net_paise'
+            )
+            ->first();
+
+        return EarningsTotals::fromBookingAggregate($row);
     }
 
     /** Waiting for payment, confirmed, arrived, or a request that can still be answered. The rest release their table. */

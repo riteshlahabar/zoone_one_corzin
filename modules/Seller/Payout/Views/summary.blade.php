@@ -1,6 +1,6 @@
 {{-- Read-only. Every figure comes from the snapshot columns on delivered
-     orders, completed bookings and hotel stays on the wallet, so this screen cannot disagree with the Completed queue. --}}
-@php($what = $orders && $bookings ? 'Delivered orders and completed bookings' : ($bookings ? 'Completed bookings' : 'Delivered orders'))
+     orders, completed bookings, and hotel stays and table bookings on the wallet, so this screen cannot disagree with the Completed queue. --}}
+@php($what = $orders && $bookings ? 'Delivered orders and completed bookings' : ($bookings ? 'Completed bookings' : ($tables ? 'Delivered orders and table bookings' : 'Delivered orders')))
 @php($completion = $stays ? 'after check-out' : 'on booking completion')
 <div class="container-fluid">
     <div class="statgrid">
@@ -67,12 +67,12 @@
                 </div>
 
                 <div class="card-footer f-12 f-light">
-                    @if ($lifetime->isEmpty())
+                    @if ($lifetime->isEmpty() && $lifetime->net->isZero())
                         No {{ Str::lower($what) }} yet, so there is nothing to settle.
                         @if ($orders) An order counts here the moment you mark it delivered. @endif
                         @if ($bookings) A booking counts here {{ $stays ? 'after its check-out time' : 'the moment you complete it' }}. @endif
                     @else
-                        Earnings are counted {{ $orders && $bookings ? 'on delivery or '.$completion : ($bookings ? $completion : 'on delivery') }}.
+                        Earnings are counted {{ $orders && $bookings ? 'on delivery or '.$completion : ($bookings ? $completion : ($tables ? 'on delivery, or for a paid table booking when you mark it completed or no-show' : 'on delivery')) }}.
                         @if ($stays)
                             Sales are what customers paid; sales less commission are your earnings.
                         @else
