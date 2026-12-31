@@ -156,12 +156,7 @@ final class NearbyPlaceRepository implements NearbyPlaceRepositoryContract
      */
     private function matching(array $filters): Builder
     {
-        $categoryId = $filters['category_id'] ?? null;
-
-        return $this->sellers->publiclyListedQuery($filters, 'name')
-            ->with('extraCategories:id')
-            ->when($categoryId !== null, fn (Builder $q) => $q->where(fn (Builder $in) => $in->where('category_id', $categoryId)
-                ->orWhereHas('extraCategories', fn (Builder $extra) => $extra->whereKey($categoryId))));
+        return $this->sellers->publiclyListedQuery($filters, 'name')->with('extraCategories:id');
     }
 
     /**

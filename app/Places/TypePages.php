@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Places;
 
 use App\Enums\BusinessType;
+use App\Models\Category;
 use App\Models\Place;
 use App\Models\Seller;
 use Illuminate\Support\Facades\Route;
@@ -33,13 +34,17 @@ final class TypePages
 
     /**
      * What a category without items or services to list opens instead: the list
-     * of its type, or for Lodging the stores page with only its stores; null
-     * for a type whose categories hold items or services.
+     * of its type, or for Lodging the stores page with that category chosen (a
+     * subcategory's is its marketplace category); null for a category that
+     * holds items or services.
      */
-    public static function insteadOfItems(?BusinessType $type): ?string
+    public static function insteadOfItems(Category $category): ?string
     {
-        return self::listOf($type)
-            ?? ($type === BusinessType::Lodging ? route('customer.stores', ['in' => $type->value]) : null);
+        $type = $category->businessType();
+
+        return self::listOf($type) ?? ($type === BusinessType::Lodging ? route('customer.stores', [
+            'in' => $type->shownAs()->value, 'cat' => ($category->parent ?? $category)->slug,
+        ]) : null);
     }
 
     /** The type's own page of a store; null for a type without one. */
