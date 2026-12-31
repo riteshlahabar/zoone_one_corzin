@@ -28,7 +28,7 @@
         </div>
         <div class="deal-bottom">
             <div class="terms-line">
-                <span>Min order <b>{{ $P::minOrder($offer) }}</b></span>
+                <span>Min {{ $P::orderWord($offer) }} <b>{{ $P::minOrder($offer) }}</b></span>
                 @if ($P::maxSaving($offer) !== null)
                     <span>Save up to <b>{{ $P::maxSaving($offer) }}</b></span>
                 @endif

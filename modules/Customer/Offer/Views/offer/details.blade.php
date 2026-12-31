@@ -19,7 +19,7 @@
         <div class="hero-label">
             <div class="eyebrow">LOCAL STORE OFFER</div>
             <h1>{{ $offer->title }}</h1>
-            <p>{{ $P::summary($offer) }}</p>
+            <p>{{ $P::summary($offer, $store) }}</p>
         </div>
     </section>
 
@@ -31,18 +31,18 @@
                     <span class="category">{{ $store->category?->name }}</span>
                 </div>
                 <h2>{{ $offer->title }}</h2>
-                <p class="lead">{{ $P::summary($offer) }} {{ $P::appliesTo($offer) }} at {{ $store->store_name }}.</p>
+                <p class="lead">{{ $P::summary($offer, $store) }} {{ $P::appliesTo($offer, $store) }} at {{ $store->store_name }}.</p>
 
                 <div class="price-box">
                     <div class="price">{{ $P::label($offer) }}</div>
-                    <div class="old" style="text-decoration:none">{{ (int) $offer->min_order_paise > 0 ? 'Min order '.$P::minOrder($offer) : 'No minimum order' }}</div>
-                    <div class="save">{{ $P::youSave($offer) }}</div>
+                    <div class="old" style="text-decoration:none">{{ (int) $offer->min_order_paise > 0 ? 'Min '.$P::orderWord($offer, $store).' '.$P::minOrder($offer) : 'No minimum '.$P::orderWord($offer, $store) }}</div>
+                    <div class="save">{{ $P::youSave($offer, $store) }}</div>
                 </div>
 
                 <h3 class="section-title">Offer highlights</h3>
                 <div class="detail-list">
                     <div class="detail-item"><span class="detail-icon" aria-hidden="true">&#9733;</span>
-                        <div><b>Savings</b><small>{{ ucfirst($P::label($offer)) }} &middot; {{ $P::appliesTo($offer) }}</small></div></div>
+                        <div><b>Savings</b><small>{{ ucfirst($P::label($offer)) }} &middot; {{ $P::appliesTo($offer, $store) }}</small></div></div>
                     <div class="detail-item"><span class="detail-icon" aria-hidden="true">&#8981;</span>
                         <div><b>Local business</b><small>{{ $store->store_name }}{{ $store->city ? ' · '.$store->city : '' }}</small></div></div>
                     <div class="detail-item"><span class="detail-icon" aria-hidden="true">&#9719;</span>
@@ -69,12 +69,12 @@
                 <h3 class="section-title">Terms &amp; conditions</h3>
                 <ul class="terms">
                     <li>Valid from {{ \App\Support\IstDate::dateTime($offer->starts_at) }} to {{ \App\Support\IstDate::dateTime($offer->ends_at) }}.</li>
-                    <li>Valid only at {{ $store->store_name }}, {{ $P::minOrderPhrase($offer) }}.</li>
+                    <li>Valid only at {{ $store->store_name }}, {{ $P::minOrderPhrase($offer, $store) }}.</li>
                     <li>{{ (int) $offer->per_customer_limit }} {{ \Illuminate\Support\Str::plural('use', (int) $offer->per_customer_limit) }} per customer.</li>
                     @if ($offer->first_order_only)
-                        <li>For your first order or booking with this store only.</li>
+                        <li>For your first {{ $isLodge ? 'booking' : 'order or booking' }} with this store only.</li>
                     @endif
-                    <li>One coupon per order or booking; it cannot be exchanged for cash.</li>
+                    <li>One coupon per {{ $isLodge ? 'booking' : 'order or booking' }}; it cannot be exchanged for cash.</li>
                 </ul>
             </section>
 
