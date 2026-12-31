@@ -26,6 +26,7 @@
 #lodge .done.bad{background:rgba(214,75,75,.10);color:var(--red)}
 #lodge .bill{margin:0;padding:0;list-style:none;font-size:14px}
 #lodge .bill li{display:flex;justify-content:space-between;gap:12px}
+#lodge .bill li+li{margin-top:8px}
 #lodge .bill span:last-child{white-space:nowrap}
 #lodge .total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:12px 0 16px;padding-top:14px;border-top:1px solid var(--line);font-weight:800;color:var(--navy)}
 #lodge .total strong{font-size:26px;letter-spacing:-.8px}

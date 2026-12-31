@@ -63,7 +63,10 @@
             <section class="panel" data-lodging-payment>
                 <h2>Payment</h2>
                 <ul class="bill">
-                    <li><span>{{ $bill->breakdown() }}</span><span>{{ $bill->total()->format() }}</span></li>
+                    <li><span>{{ $bill->breakdown() }}</span><span>{{ $bill->roomsTotal()->format() }}</span></li>
+                    @unless ($bill->discount()->isZero())
+                        <li><span>Coupon {{ $booking->coupon_code }}</span><span>&minus; {{ $bill->discount()->format() }}</span></li>
+                    @endunless
                 </ul>
                 <div class="total"><span>Total</span><strong>{{ $bill->total()->format() }}</strong></div>
                 @if ($status === Status::PendingPayment)

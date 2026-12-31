@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Customer\Offer\Livewire;
 
+use App\Enums\BusinessType;
+use App\Lodging\LodgingDoor;
 use App\Models\Coupon;
 use App\Repositories\Contracts\OfferRepositoryContract;
 use App\Repositories\Contracts\ServiceRepositoryContract;
@@ -26,8 +28,8 @@ use Modules\Customer\Shell\PendingCoupon;
  * The design's "claim code" form collected a name and mobile number; this
  * flow collects nothing. Shop now opens the store with `?coupon=CODE` (the
  * coupons feature applies it to that store's basket); Book now remembers the
- * code for that store and opens the chosen service, whose booking review
- * applies it.
+ * code for that store and opens the chosen service, or a hotel's rooms; the
+ * booking review applies it.
  */
 #[Layout('customer::layouts.app')]
 final class OfferDetails extends Component
@@ -58,16 +60,39 @@ final class OfferDetails extends Component
         $this->redirectRoute('customer.services.show', ['id' => $serviceId, 'coupon' => $offer->code]);
     }
 
+    /** Book now at a hotel: its rooms, while it takes bookings. */
+    public function bookRooms(): void
+    {
+        $offer = $this->offer();
+
+        if (! OfferPresenter::forServices($offer) || ! $this->takesRooms($offer)) {
+            abort(404);
+        }
+
+        app(PendingCoupon::class)->remember((int) $offer->seller_id, $offer->code);
+
+        $this->redirectRoute('customer.lodging.book', ['id' => (int) $offer->seller_id]);
+    }
+
     public function render(): View
     {
         $offer = $this->offer();
+        $isLodge = $offer->seller->businessType() === BusinessType::Lodging;
 
         return view('customer::offer.details', [
             'offer' => $offer,
             'store' => $offer->seller,
             'services' => OfferPresenter::forServices($offer) ? $this->services($offer) : [],
+            'isLodge' => $isLodge,
+            'takesRooms' => $isLodge && $this->takesRooms($offer),
             'distance' => app(OfferAudience::class)->distanceTo($offer->seller),
         ])->title($offer->title.' | Offers');
+    }
+
+    /** The booking page asks the same, so the button never leads to a 404. */
+    private function takesRooms(Coupon $offer): bool
+    {
+        return app(LodgingDoor::class)->openStore((int) $offer->seller_id) !== null;
     }
 
     /** @return array<int, string> service id => name */

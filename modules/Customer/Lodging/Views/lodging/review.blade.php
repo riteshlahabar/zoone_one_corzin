@@ -1,11 +1,12 @@
-{{-- Review and pay. Expects: $store, $settings, $chosen (PickedRooms), $cancelNotice, $signedIn --}}
+{{-- Review and pay. Expects: $store, $settings, $chosen (PickedRooms), $coupon (?CouponQuote), $offers (the lodge's live coupons), $cancelNotice, $signedIn --}}
 @php
     use App\Lodging\LodgingBill;
     use App\Support\IstDate;
     use Illuminate\Support\Str;
     $type = $chosen->found->type;
     $stay = $chosen->found->stay;
-    $total = $chosen->found->total()->format();
+    $roomsTotal = $chosen->found->total();
+    $total = ($coupon?->payable($roomsTotal) ?? $roomsTotal)->format();
 @endphp
 <div wire:key="review" x-data x-init="window.scrollTo(0, 0)">
     @include('customer::lodging.steps', ['at' => 2, 'last' => 'Lodge accepts', 'refused' => false])
@@ -59,8 +60,16 @@
         <aside>
             <div class="panel">
                 <h2>Price</h2>
+                @include('customer::service.booking-coupon')
+                {{-- Paying was refused because of the coupon above. --}}
+                @if ($coupon !== null)
+                    @error('couponCode')<div class="field" data-field="couponCode"><span class="field-error" role="alert">{{ $message }}</span></div>@enderror
+                @endif
                 <ul class="bill">
-                    <li><span>{{ LodgingBill::sum($chosen->rooms->count(), $stay->nights(), $type->pricePerNight()) }}</span><span>{{ $total }}</span></li>
+                    <li><span>{{ LodgingBill::sum($chosen->rooms->count(), $stay->nights(), $type->pricePerNight()) }}</span><span>{{ $roomsTotal->format() }}</span></li>
+                    @if ($coupon?->applies() && ! $coupon->discount->isZero())
+                        <li><span>Coupon {{ $coupon->coupon->code }}</span><span>&minus; {{ $coupon->discount->format() }}</span></li>
+                    @endif
                 </ul>
                 <div class="total"><span>Total to pay</span><strong>{{ $total }}</strong></div>
                 {{-- Next to the button, so it is read before paying. --}}
