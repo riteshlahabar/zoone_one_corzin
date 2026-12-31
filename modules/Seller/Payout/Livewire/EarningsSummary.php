@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Seller\Payout\Livewire;
 
+use App\Enums\BusinessType;
+use App\Support\SellerItemKinds;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -49,6 +51,8 @@ final class EarningsSummary extends Component
             // Orders and bookings are shown only for a store that takes them.
             'orders' => $trades->takesOrders($store),
             'bookings' => $trades->takesBookings($store),
+            // A hotel's bookings count after check-out, not on a Complete click, and have no visit fee.
+            'stays' => SellerItemKinds::type($store) === BusinessType::Lodging,
         ])->layoutData([
             'pageTitle' => 'Earnings',
             'breadcrumbs' => [['label' => 'Earnings'], ['label' => 'Summary']],

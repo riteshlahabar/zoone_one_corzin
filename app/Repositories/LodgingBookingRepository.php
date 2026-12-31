@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\LedgerDirection;
+use App\Enums\LedgerEntryType;
 use App\Enums\LodgingBookingStatus as Status;
 use App\Enums\PaymentStatus;
 use App\Lodging\Stay;
 use App\Models\LodgingBooking;
 use App\Repositories\Contracts\LodgingBookingRepositoryContract;
+use App\Support\EarningsTotals;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -109,5 +112,32 @@ final class LodgingBookingRepository implements LodgingBookingRepositoryContract
             ->where('seller_payout_paise', '>', 0)
             ->whereDoesntHave('ledgerEntries')
             ->orderBy('id')->get()->toBase();
+    }
+
+    /**
+     * One aggregate trip. Only a stay whose credit is on the wallet
+     * (RecordLodgingEarningAction) counts, so this and the wallet cannot
+     * disagree; whereHas is an EXISTS, so a stay counts once. The select list
+     * is a fixed string; the bounds are bound parameters.
+     */
+    public function earningsTotals(int $sellerId, ?\DateTimeInterface $from = null, ?\DateTimeInterface $to = null): EarningsTotals
+    {
+        $row = LodgingBooking::query()->where('seller_id', $sellerId)
+            ->where('status', Status::Confirmed->value)
+            ->whereHas('ledgerEntries', fn (Builder $credit) => $credit
+                ->where('type', LedgerEntryType::OrderEarning->value)
+                ->where('direction', LedgerDirection::Credit->value))
+            ->when($from !== null, fn (Builder $q) => $q->where('check_out', '>=', $from->format('Y-m-d')))
+            ->when($to !== null, fn (Builder $q) => $q->where('check_out', '<=', $to->format('Y-m-d')))
+            ->toBase()
+            ->selectRaw(
+                'count(*) as bookings_count, '
+                .'coalesce(sum(total_paise), 0) as gross_paise, '
+                .'coalesce(sum(commission_paise), 0) as commission_paise, '
+                .'coalesce(sum(seller_payout_paise), 0) as net_paise'
+            )
+            ->first();
+
+        return EarningsTotals::fromBookingAggregate($row);
     }
 }
