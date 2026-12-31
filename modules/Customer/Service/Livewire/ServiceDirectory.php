@@ -152,7 +152,7 @@ final class ServiceDirectory extends Component
         }
 
         foreach ($this->categories() as $category) {
-            $stores = TypePages::insteadOfItems($category->businessType());
+            $stores = TypePages::insteadOfItems($category);
             $others = array_values(array_filter($this->categoryIds, fn (mixed $id): bool => (int) $id !== (int) $category->id));
 
             if ($stores !== null && count($others) < count($this->categoryIds)) {

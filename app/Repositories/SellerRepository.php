@@ -126,7 +126,7 @@ final class SellerRepository implements SellerRepositoryContract
      * `serves_pincode` is the header's location rather than one of the
      * screen's own filters, which is why `clearFilters()` cannot drop it.
      *
-     * @param  array{search?: ?string, business_type?: ?string, fulfilment?: ?string, open_now?: bool, serves_pincode?: ?string}  $filters
+     * @param  array{search?: ?string, business_type?: ?string, category_id?: ?int, fulfilment?: ?string, open_now?: bool, serves_pincode?: ?string}  $filters
      */
     public function publiclyListedQuery(array $filters = [], string $sort = 'name'): Builder
     {
@@ -143,6 +143,9 @@ final class SellerRepository implements SellerRepositoryContract
             ->when($search !== '', fn (Builder $q) => $this->whereEveryWord($q, $search, ['store_name', 'city', 'pincode'],
                 fn (Builder $any, Closure $match) => $any->orWhereHas('category', fn (Builder $c) => $c->where(fn (Builder $name) => $match($name, 'categories.name')))))
             ->when($type !== null, fn (Builder $q) => $q->whereHas('category', fn (Builder $c) => $c->shownUnder($type)))
+            // A store is in its main category and in its further ones.
+            ->when($filters['category_id'] ?? null, fn (Builder $q, int $id) => $q->where(fn (Builder $in) => $in->where('category_id', $id)
+                ->orWhereHas('extraCategories', fn (Builder $extra) => $extra->whereKey($id))))
             // Mirrors DeliveryType::allowsDelivery() / allowsPickup(), so a
             // store offering both stays in either list.
             ->when(

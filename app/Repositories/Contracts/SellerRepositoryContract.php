@@ -44,7 +44,10 @@ interface SellerRepositoryContract
      * pincode falls back to an exact pincode match, and an absent one filters
      * nothing: an unfiltered list is a better answer than an empty one.
      *
-     * @param  array{search?: ?string, business_type?: ?string, fulfilment?: ?string, open_now?: bool, serves_pincode?: ?string}  $filters
+     * `category_id` is a marketplace category: the stores that have it as
+     * their main category or as a further one.
+     *
+     * @param  array{search?: ?string, business_type?: ?string, category_id?: ?int, fulfilment?: ?string, open_now?: bool, serves_pincode?: ?string}  $filters
      */
     public function publiclyListedQuery(array $filters = [], string $sort = 'name'): Builder;
 

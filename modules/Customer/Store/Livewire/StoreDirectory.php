@@ -11,6 +11,9 @@ use App\Repositories\Contracts\OfferRepositoryContract;
 use App\Repositories\Contracts\SellerRepositoryContract;
 use App\Support\IstDate;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\In;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -21,12 +24,12 @@ use Modules\Customer\Shell\Concerns\ReadsCustomerLocation;
 /**
  * `/stores` — the public store directory.
  *
- * A browse screen with four filters, one sort box and server-side pagination.
+ * A browse screen with five filters, one sort box and server-side pagination.
  * Every clause lives in SellerRepository::publiclyListedQuery(), which selects
  * APPROVED stores only and whitelists the sort key, so nothing a visitor types
  * in the query string can name a column or reach an unapproved row.
  *
- * A fifth filter is not on the screen: the header's location. It comes from
+ * A sixth filter is not on the screen: the header's location. It comes from
  * the session rather than the query string, because every storefront screen
  * shares it, and `clearFilters()` deliberately leaves it alone — a store
  * filter must not silently widen the customer's location back out.
@@ -46,11 +49,17 @@ final class StoreDirectory extends Component
 
     public const PER_PAGE = 8;
 
+    public const ALL = 'all';
+
     #[Url(as: 'q', except: '')]
     public string $search = '';
 
     #[Url(as: 'in', except: '')]
     public string $businessType = '';
+
+    /** ALL, the slug of the category chosen in the filter, or '' for no choice: see showTypeUnderButton(). */
+    #[Url(as: 'cat', except: self::ALL)]
+    public string $categorySlug = self::ALL;
 
     #[Url(as: 'get', except: '')]
     public string $fulfilment = '';
@@ -61,12 +70,22 @@ final class StoreDirectory extends Component
     #[Url(as: 'sort', except: 'name')]
     public string $sort = 'name';
 
-    /** @return array<string, list<string>> */
+    /** The category directory, read once a request. */
+    private ?Collection $directory = null;
+
+    public function mount(): void
+    {
+        $this->keepListedCategory();
+        $this->showTypeUnderButton();
+    }
+
+    /** @return array<string, list<string|In>> */
     public function rules(): array
     {
         return [
             'search' => ['nullable', 'string', 'max:80'],
             'businessType' => ['nullable', 'in:'.implode(',', BusinessType::values())],
+            'categorySlug' => ['nullable', 'string', Rule::in([self::ALL, ...$this->categories()->pluck('slug')])],
             'fulfilment' => ['nullable', 'in:delivery,pickup'],
             'openNow' => ['boolean'],
             'sort' => ['required', 'in:name,newest,delivery_fee'],
@@ -79,7 +98,8 @@ final class StoreDirectory extends Component
         return [
             'search.string' => 'Search for a store by name, city or pincode.',
             'search.max' => 'Keep the search under 80 characters.',
-            'businessType.in' => 'Choose a store category from the list.',
+            'businessType.in' => 'Choose a business type from the list.',
+            'categorySlug.in' => 'Choose a store category from the list.',
             'fulfilment.in' => 'Choose either home delivery or Self Pickup.',
             'openNow.boolean' => 'Open now is either on or off.',
             'sort.required' => 'Choose how the stores should be ordered.',
@@ -94,15 +114,22 @@ final class StoreDirectory extends Component
         $this->validateFieldAndFocus($property);
     }
 
+    /** The filter chooses within the button on top, so ?in=lodging becomes Service. */
+    public function updatedCategorySlug(): void
+    {
+        $this->businessType = BusinessType::tryFrom($this->businessType)?->shownAs()->value ?? '';
+    }
+
     public function selectVertical(string $businessType): void
     {
         $this->businessType = BusinessType::tryFrom($businessType)?->value ?? '';
+        $this->keepListedCategory();
         $this->resetPage();
     }
 
     public function clearFilters(): void
     {
-        $this->reset(['search', 'businessType', 'fulfilment', 'openNow', 'sort']);
+        $this->reset(['search', 'businessType', 'categorySlug', 'fulfilment', 'openNow', 'sort']);
         $this->resetValidation();
         $this->resetPage();
     }
@@ -120,16 +147,64 @@ final class StoreDirectory extends Component
             'bestOffers' => app(OfferRepositoryContract::class)->bestForStores($stores->pluck('id')->all(), IstDate::now()),
             'takingRooms' => app(LodgingDoor::class)->openAmong($stores->items()),
             'sortOptions' => $sellers->publicSortOptions(),
-            'verticals' => app(CatalogRepositoryContract::class)->activeBusinessTypes(),
+            'verticals' => $this->directory(),
+            'categories' => $this->categories(),
             // A type under another one, as Lodging, shows as the button it is under.
             'chosenType' => BusinessType::tryFrom($this->businessType)?->shownAs()->value,
             'locationLabel' => $this->locationPincode(),
         ]);
     }
 
+    private function directory(): Collection
+    {
+        return $this->directory ??= app(CatalogRepositoryContract::class)->publicDirectory();
+    }
+
+    /** The categories of the button chosen on top; of every button for "All stores". */
+    private function categories(): Collection
+    {
+        $button = BusinessType::tryFrom($this->businessType)?->shownAs();
+
+        return $this->directory()
+            ->when($button !== null, fn (Collection $groups) => $groups->where('type', $button))
+            ->flatMap(fn (object $group): Collection => $group->rootCategories);
+    }
+
+    /** A category that is not in the filter, or not under the button on top, does not stay chosen. */
+    private function keepListedCategory(): void
+    {
+        if (! $this->categories()->contains('slug', $this->categorySlug)) {
+            $this->categorySlug = self::ALL;
+        }
+    }
+
+    /**
+     * An address may name a type that is under a button, as ?in=lodging: it
+     * opens the button with the type's one category chosen, or the category
+     * the address names. A type with several categories lists all its stores
+     * and shows none as chosen.
+     */
+    private function showTypeUnderButton(): void
+    {
+        $type = BusinessType::tryFrom($this->businessType);
+
+        if ($type?->under() === null) {
+            return;
+        }
+
+        if ($this->categorySlug === self::ALL) {
+            $own = $this->categories()->where('business_type', $type);
+            $this->categorySlug = $own->count() === 1 ? $own->first()->slug : '';
+        }
+
+        if ($this->categorySlug !== '') {
+            $this->businessType = $type->shownAs()->value;
+        }
+    }
+
     /**
      * @return array{
-     *     search: string, business_type: string, fulfilment: string,
+     *     search: string, business_type: string, category_id: ?int, fulfilment: string,
      *     open_now: bool, serves_pincode: ?string
      * }
      */
@@ -138,6 +213,7 @@ final class StoreDirectory extends Component
         return [
             'search' => $this->search,
             'business_type' => $this->businessType,
+            'category_id' => $this->categories()->firstWhere('slug', $this->categorySlug)?->id,
             'fulfilment' => $this->fulfilment,
             'open_now' => $this->openNow,
 

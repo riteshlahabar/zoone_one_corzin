@@ -6,33 +6,29 @@
     rating. Rating is gone — the domain has no reviews — and business type is
     replaced by fulfilment, which the sellers table actually records. Category
     is a single choice rather than the design's checkbox set, because the query
-    filters one vertical at a time.
+    filters one category at a time. The list is the marketplace categories of
+    the button chosen on top.
 
     None of these inputs is required, so none carries the red asterisk; each
     still renders its own message inline, in its own [data-field] wrapper.
 
-    ?in=lodging lists a type that is under Service, so Service's radio carries
-    that value and is chosen; pressing it once more shows all of Service.
-
-    Expects: $verticals, $chosenType, $sortOptions (unused here), the component's filters
+    Expects: $categories, $sortOptions (unused here), the component's filters
 --}}
 <aside class="sidebar">
     <h3>Refine your search</h3>
 
-    <div class="filter-group" data-field="businessType">
+    <div class="filter-group" data-field="categorySlug">
         <b>Store category</b>
         <label class="check">
-            <input type="radio" wire:model.live="businessType" value=""> All categories
+            <input type="radio" wire:model.live="categorySlug" value="all"> All categories
         </label>
-        @foreach ($verticals as $vertical)
-            @php($value = $chosenType === $vertical->id ? $businessType : $vertical->id)
-            <label class="check" wire:key="type-{{ $value }}">
-                <input type="radio" wire:model.live="businessType" value="{{ $value }}"
-                    @if ($value !== $vertical->id) wire:click="selectVertical('{{ $vertical->id }}')" @endif>
-                {{ $vertical->name }}
+        @foreach ($categories as $category)
+            <label class="check" wire:key="category-{{ $category->id }}">
+                <input type="radio" wire:model.live="categorySlug" value="{{ $category->slug }}">
+                {{ $category->name }}
             </label>
         @endforeach
-        @error('businessType')
+        @error('categorySlug')
             <span class="field-error">{{ $message }}</span>
         @enderror
     </div>
