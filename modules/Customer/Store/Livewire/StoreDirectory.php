@@ -179,10 +179,10 @@ final class StoreDirectory extends Component
     }
 
     /**
-     * An address may name a type that is under a button, as ?in=lodging. It
-     * lists every store of that type, and the filter shows the type's one
-     * category as chosen; none when it has several. Another category in the
-     * address is chosen under the button instead.
+     * An address may name a type that is under a button, as ?in=lodging: it
+     * opens the button with the type's one category chosen, or the category
+     * the address names. A type with several categories lists all its stores
+     * and shows none as chosen.
      */
     private function showTypeUnderButton(): void
     {
@@ -192,12 +192,12 @@ final class StoreDirectory extends Component
             return;
         }
 
-        $own = $this->categories()->where('business_type', $type);
-        $only = $own->count() === 1 ? $own->first()->slug : '';
+        if ($this->categorySlug === self::ALL) {
+            $own = $this->categories()->where('business_type', $type);
+            $this->categorySlug = $own->count() === 1 ? $own->first()->slug : '';
+        }
 
-        if (in_array($this->categorySlug, [self::ALL, $only], true)) {
-            $this->categorySlug = $only;
-        } else {
+        if ($this->categorySlug !== '') {
             $this->businessType = $type->shownAs()->value;
         }
     }
@@ -210,13 +210,10 @@ final class StoreDirectory extends Component
      */
     private function filters(): array
     {
-        $wholeType = BusinessType::tryFrom($this->businessType)?->under() !== null;
-
         return [
             'search' => $this->search,
             'business_type' => $this->businessType,
-            // See showTypeUnderButton(): there the category is only shown as chosen.
-            'category_id' => $wholeType ? null : $this->categories()->firstWhere('slug', $this->categorySlug)?->id,
+            'category_id' => $this->categories()->firstWhere('slug', $this->categorySlug)?->id,
             'fulfilment' => $this->fulfilment,
             'open_now' => $this->openNow,
 
