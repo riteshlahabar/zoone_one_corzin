@@ -106,7 +106,7 @@ final class LodgingCoupon
     /** @throws CouponRejectedException */
     private function discount(Coupon $coupon, Money $total, int $customerId): Money
     {
-        $discount = $this->eligibility->discountFor($coupon, $total, $customerId, CouponAppliesTo::Services);
+        $discount = $this->eligibility->discountFor($coupon, $total, $customerId, CouponAppliesTo::Services, 'booking');
 
         // With online payment off nothing can be paid, coupon or not; the booking says so itself.
         if ($this->payments->canCollect($total) && ! $this->payments->canCollect($total->subtract($discount))) {

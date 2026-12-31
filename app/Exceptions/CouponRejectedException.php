@@ -64,9 +64,10 @@ final class CouponRejectedException extends RuntimeException
             : 'This coupon is for service bookings only, not products.');
     }
 
-    public static function belowMinimum(Money $minimum, Money $shortfall): self
+    /** $of is what the minimum is on: "order", or "booking" for a hotel stay. */
+    public static function belowMinimum(Money $minimum, Money $shortfall, string $of = 'order'): self
     {
-        return new self("Minimum order {$minimum->format()} for this coupon. Add {$shortfall->format()} more to use it.");
+        return new self("Minimum {$of} {$minimum->format()} for this coupon. Add {$shortfall->format()} more to use it.");
     }
 
     /** A stay is paid online, and the gateway takes ₹1 or more. */

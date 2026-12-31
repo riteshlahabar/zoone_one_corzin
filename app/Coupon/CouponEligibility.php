@@ -25,6 +25,7 @@ final class CouponEligibility
 
     /**
      * $subtotal is the basket's item subtotal, or the booking's package price.
+     * $minimumOf names it in the below-minimum message ("booking" for a stay).
      *
      * @throws CouponRejectedException
      */
@@ -33,6 +34,7 @@ final class CouponEligibility
         Money $subtotal,
         int $customerId,
         CouponAppliesTo $use = CouponAppliesTo::Products,
+        string $minimumOf = 'order',
     ): Money {
         $coupon->loadMissing('seller');
         $now = IstDate::now();
@@ -63,7 +65,7 @@ final class CouponEligibility
         }
 
         if ($coupon->minOrder()->greaterThan($subtotal)) {
-            throw CouponRejectedException::belowMinimum($coupon->minOrder(), $coupon->minOrder()->subtract($subtotal));
+            throw CouponRejectedException::belowMinimum($coupon->minOrder(), $coupon->minOrder()->subtract($subtotal), $minimumOf);
         }
 
         return CouponDiscount::on($coupon, $subtotal);

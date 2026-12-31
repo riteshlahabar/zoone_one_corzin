@@ -62,7 +62,7 @@
                     @elseif ($P::forServices($offer))
                         <li>For a service, choose the service, package and time{{ (int) $offer->min_order_paise > 0 ? ' (package of '.$P::minOrder($offer).' or more)' : '' }}.</li>
                     @endif
-                    <li>The code is applied on your cart or booking review — you can also type it in there.</li>
+                    <li>The code is applied on your {{ $isLodge ? '' : 'cart or ' }}booking review — you can also type it in there.</li>
                     <li>The discount is shown before you pay, and comes off the store's price.</li>
                 </ol>
 
