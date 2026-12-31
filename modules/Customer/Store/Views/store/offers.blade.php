@@ -27,7 +27,7 @@
                         <div class="offertext">
                             <span class="offerbadge">{{ $P::badge($offer) }}</span>
                             <h4><a class="offerlink" href="{{ route('customer.offer', $offer->id) }}" wire:navigate>{{ $offer->title }}</a></h4>
-                            <p>{{ $P::summary($offer) }} {{ $P::appliesTo($offer) }}.</p>
+                            <p>{{ $P::summary($offer, $store) }} {{ $P::appliesTo($offer, $store) }}.</p>
                             <p>Valid until <b>{{ $P::validUntil($offer) }}</b></p>
                         </div>
                         <div class="offerfoot">

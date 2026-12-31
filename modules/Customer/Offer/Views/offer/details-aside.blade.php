@@ -20,7 +20,7 @@
         </div>
 
         <div class="validity">&#9203; &nbsp;<b>Valid until {{ $P::validUntil($offer) }}</b><br>
-            <span>{{ $P::summary($offer) }}</span></div>
+            <span>{{ $P::summary($offer, $store) }}</span></div>
 
         @if ($P::forProducts($offer))
             <a class="claim-btn" href="{{ route('customer.store', ['id' => $store->id, 'coupon' => $offer->code]) }}">Shop now &#8599;</a>

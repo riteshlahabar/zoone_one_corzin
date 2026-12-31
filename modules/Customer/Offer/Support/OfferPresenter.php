@@ -16,7 +16,8 @@ use App\Support\Money;
  * The words an offer card and the offer page print for one coupon. Every
  * line is built from the coupon's own columns — a coupon has no product
  * price, so there is no "₹299 instead of ₹429" here, only what it takes off,
- * its cap and its minimum order.
+ * its cap and its minimum order. A hotel takes room bookings, not orders, so
+ * its offers say "booking" where every other store says "order".
  */
 final class OfferPresenter
 {
@@ -48,9 +49,9 @@ final class OfferPresenter
     }
 
     /** "20% off up to ₹100 on orders of ₹499 or more." */
-    public static function summary(Coupon $coupon): string
+    public static function summary(Coupon $coupon, ?Seller $store = null): string
     {
-        return self::label($coupon).' '.self::minOrderPhrase($coupon).'.';
+        return self::label($coupon).' '.self::minOrderPhrase($coupon, $store).'.';
     }
 
     /** "20% off up to ₹100" / "₹50 off". */
@@ -65,12 +66,22 @@ final class OfferPresenter
         return "{$coupon->percent_off}% off".($cap === null ? '' : " up to {$cap}");
     }
 
-    /** "on orders of ₹499 or more" / "on any order". */
-    public static function minOrderPhrase(Coupon $coupon): string
+    /** "on orders of ₹499 or more" / "on any order"; at a hotel "on bookings of …" / "on any booking". */
+    public static function minOrderPhrase(Coupon $coupon, ?Seller $store = null): string
     {
+        $word = self::orderWord($coupon, $store);
+
         return (int) $coupon->min_order_paise > 0
-            ? 'on orders of '.self::money($coupon->min_order_paise).' or more'
-            : 'on any order';
+            ? "on {$word}s of ".self::money($coupon->min_order_paise).' or more'
+            : "on any {$word}";
+    }
+
+    /** "order", or "booking" at a hotel. The one place an offer's words check the store's type. */
+    public static function orderWord(Coupon $coupon, ?Seller $store = null): string
+    {
+        $store ??= $coupon->seller;
+
+        return $store?->businessType() === BusinessType::Lodging ? 'booking' : 'order';
     }
 
     public static function minOrder(Coupon $coupon): string
@@ -89,22 +100,24 @@ final class OfferPresenter
     }
 
     /** The "You save" line on the offer page. */
-    public static function youSave(Coupon $coupon): string
+    public static function youSave(Coupon $coupon, ?Seller $store = null): string
     {
         if ($coupon->type === CouponType::Flat) {
-            return 'You save '.self::money($coupon->flat_off_paise).' '.self::minOrderPhrase($coupon).'.';
+            return 'You save '.self::money($coupon->flat_off_paise).' '.self::minOrderPhrase($coupon, $store).'.';
         }
 
         $cap = self::maxSaving($coupon);
 
-        return "You save {$coupon->percent_off}% of your order"
-            .($cap === null ? '' : ", up to {$cap}").' — '.self::minOrderPhrase($coupon).'.';
+        return "You save {$coupon->percent_off}% of your ".self::orderWord($coupon, $store)
+            .($cap === null ? '' : ", up to {$cap}").' — '.self::minOrderPhrase($coupon, $store).'.';
     }
 
-    /** "Applies to products" / "Applies to services" / "Applies to products and services". */
-    public static function appliesTo(Coupon $coupon): string
+    /** "Applies to products" / "Applies to services" / "Applies to products and services"; at a hotel "Applies to bookings". */
+    public static function appliesTo(Coupon $coupon, ?Seller $store = null): string
     {
-        return 'Applies to '.mb_strtolower($coupon->applies_to->label());
+        return self::orderWord($coupon, $store) === 'booking'
+            ? 'Applies to bookings'
+            : 'Applies to '.mb_strtolower($coupon->applies_to->label());
     }
 
     public static function forProducts(Coupon $coupon): bool
