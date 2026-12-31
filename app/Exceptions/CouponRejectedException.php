@@ -68,4 +68,10 @@ final class CouponRejectedException extends RuntimeException
     {
         return new self("Minimum order {$minimum->format()} for this coupon. Add {$shortfall->format()} more to use it.");
     }
+
+    /** A stay is paid online, and the gateway takes ₹1 or more. */
+    public static function leavesNothingToPayOnline(): self
+    {
+        return new self('This coupon leaves less than ₹1 to pay. Rooms are paid for online, so it cannot be used on this booking.');
+    }
 }

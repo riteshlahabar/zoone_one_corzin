@@ -126,7 +126,7 @@ trait ChoosesAStay
     {
         $picks = preg_grep('/^picked\./', $this->getErrorBag()->keys());
 
-        foreach (['checkIn', 'checkOut', 'guests', 'rooms', 'roomType', ...$picks, 'contactName', 'contactPhone', 'payment'] as $field) {
+        foreach (['checkIn', 'checkOut', 'guests', 'rooms', 'roomType', ...$picks, 'contactName', 'contactPhone', 'couponCode', 'payment'] as $field) {
             if ($this->getErrorBag()->has($field)) {
                 $this->dispatch('crud-focus-invalid', field: $field);
 

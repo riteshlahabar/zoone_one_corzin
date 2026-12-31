@@ -4,7 +4,7 @@
     the online flow: the store's real code with Copy, Shop now / Book now.
     The price box shows what the coupon takes off, not a product price.
 
-    Expects: $offer, $store, $services (id => name), $distance
+    Expects: $offer, $store, $services (id => name), $isLodge, $takesRooms, $distance
 --}}
 @php($P = \Modules\Customer\Offer\Support\OfferPresenter::class)
 <main id="offerDetails" class="wrap">
@@ -57,7 +57,9 @@
                     @if ($P::forProducts($offer))
                         <li>Add products from this store to your cart{{ (int) $offer->min_order_paise > 0 ? ' worth '.$P::minOrder($offer).' or more' : '' }}.</li>
                     @endif
-                    @if ($P::forServices($offer))
+                    @if ($P::forServices($offer) && $isLodge)
+                        <li>Choose your dates and rooms{{ (int) $offer->min_order_paise > 0 ? ' (total of '.$P::minOrder($offer).' or more)' : '' }}.</li>
+                    @elseif ($P::forServices($offer))
                         <li>For a service, choose the service, package and time{{ (int) $offer->min_order_paise > 0 ? ' (package of '.$P::minOrder($offer).' or more)' : '' }}.</li>
                     @endif
                     <li>The code is applied on your cart or booking review — you can also type it in there.</li>

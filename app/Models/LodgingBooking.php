@@ -40,6 +40,7 @@ class LodgingBooking extends Model
             'cancel_window_hours' => 'integer',
             'guests' => 'integer',
             'price_per_night_paise' => 'integer',
+            'discount_paise' => 'integer',
             'total_paise' => 'integer',
             'commission_paise' => 'integer',
             'seller_payout_paise' => 'integer',

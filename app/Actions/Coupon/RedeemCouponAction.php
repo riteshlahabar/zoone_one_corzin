@@ -9,6 +9,7 @@ use App\Coupon\CouponQuote;
 use App\Exceptions\CouponRejectedException;
 use App\Models\Booking;
 use App\Models\CouponRedemption;
+use App\Models\LodgingBooking;
 use App\Models\Order;
 use App\Repositories\Contracts\CouponRepositoryContract;
 
@@ -29,7 +30,7 @@ final class RedeemCouponAction
     ) {}
 
     /** @throws CouponRejectedException */
-    public function handle(Order|Booking $source, CouponQuote $quote): CouponRedemption
+    public function handle(Order|Booking|LodgingBooking $source, CouponQuote $quote): CouponRedemption
     {
         $coupon = $this->coupons->lockForRedemption((int) $quote->coupon->id)
             ?? throw CouponRejectedException::inactive();
@@ -44,6 +45,7 @@ final class RedeemCouponAction
             'coupon_id' => $coupon->id,
             'order_id' => $source instanceof Order ? $source->id : null,
             'booking_id' => $source instanceof Booking ? $source->id : null,
+            'lodging_booking_id' => $source instanceof LodgingBooking ? $source->id : null,
             'customer_id' => $source->customer_id,
             'discount_paise' => (int) $source->discount_paise,
         ]);

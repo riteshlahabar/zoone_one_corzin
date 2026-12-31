@@ -6,6 +6,7 @@ namespace App\Actions\Lodging;
 
 use App\Actions\Lodging\Concerns\LocksTheLodge;
 use App\Actions\Lodging\Data\PlaceLodgingBookingData;
+use App\Coupon\LodgingCoupon;
 use App\Enums\LodgingBookingStatus;
 use App\Exceptions\LodgingRefusedException;
 use App\Lodging\FreeRoomType;
@@ -27,7 +28,9 @@ use Illuminate\Support\Facades\DB;
  * Books the rooms the customer picked, held while the booking waits for its
  * payment and then for the lodge to accept it. Exactly those rooms or none: one
  * taken meanwhile is refused under the store lock, before any payment, and no
- * other is given in its place. Every amount is read here.
+ * other is given in its place. Every amount is read here. A coupon is checked
+ * again and its use taken under the same lock; the total, the commission and
+ * the lodge's share are what is left after it.
  */
 final class PlaceLodgingBookingAction
 {
@@ -39,13 +42,14 @@ final class PlaceLodgingBookingAction
         private readonly LodgingSettingRepositoryContract $settings,
         private readonly LodgingBookingRepositoryContract $bookings,
         private readonly LodgingCommission $commission,
+        private readonly LodgingCoupon $coupon,
         private readonly OnlinePayments $payments,
     ) {}
 
     /**
      * @return LodgingBooking always PendingPayment: open its payment next, by its reference
      *
-     * @throws LodgingRefusedException on `check_out`, `payment` (online payment is off), or as RoomPicker::pick()
+     * @throws LodgingRefusedException on `check_out`, `payment` (online payment is off), `coupon_code`, or as RoomPicker::pick()
      */
     public function handle(PlaceLodgingBookingData $data): LodgingBooking
     {
@@ -58,9 +62,12 @@ final class PlaceLodgingBookingAction
             $picked = $this->picker->pick($data->sellerId, $data->roomTypeId, $stay, $data->guests, $data->rooms, $data->roomIds);
             $found = $picked->found;
             $this->assertPayable($found->total());
+            $coupon = $this->coupon->forStay($store, $data->couponId, $found->total(), $data->customerId);
             $booking = $this->newBooking($data, $found);
             $booking->forceFill([
-                ...$this->commission->forStay($store, $found->total()),
+                ...$this->commission->forStay($store, $coupon?->payable($found->total()) ?? $found->total()),
+                ...($coupon?->toOrderAttributes() ?? []),
+                'discount_paise' => $coupon?->discount->toPaise() ?? 0,
                 'price_per_night_paise' => $found->type->price_per_night_paise,
                 'check_in_time' => $terms->checkInTime,
                 'check_out_time' => $terms->checkOutTime,
@@ -68,6 +75,7 @@ final class PlaceLodgingBookingAction
                 'status' => LodgingBookingStatus::PendingPayment->value,
             ])->save();
             $this->give($booking, $picked->rooms);
+            $this->coupon->redeem($booking, $coupon);
 
             return $booking;
         });

@@ -1,9 +1,10 @@
 {{--
     The design's claim card, as the online flow: the code with Copy, then
     Shop now (store page with ?coupon=CODE) and/or Book now (one of the
-    store's bookable services; the code waits for its booking review).
+    store's bookable services, or a hotel's rooms; the code waits for its
+    booking review).
 
-    Expects: $offer, $store, $services
+    Expects: $offer, $store, $services, $isLodge, $takesRooms
 --}}
 @php($P = \Modules\Customer\Offer\Support\OfferPresenter::class)
 <aside>
@@ -26,7 +27,11 @@
         @endif
 
         @if ($P::forServices($offer))
-            @if ($services !== [])
+            @if ($takesRooms)
+                <button type="button" class="claim-btn" wire:click="bookRooms">Book now &#8599;</button>
+            @elseif ($isLodge)
+                <p class="claim-note">{{ $store->store_name }} is not taking bookings right now.</p>
+            @elseif ($services !== [])
                 <div class="book">
                     <b>Book now</b>
                     @foreach ($services as $serviceId => $serviceName)

@@ -31,11 +31,13 @@ use Modules\Customer\Shell\SignIn\ReturnAfterSignIn;
  * brings them back to the same review. The store is looked up through
  * LodgingDoor on every request: one that is not listed, not a lodge or not
  * taking bookings yet is a 404. The browser sends the choices only;
- * PlaceLodgingBookingAction reads the price and checks the rooms again.
+ * PlaceLodgingBookingAction reads the price and checks the rooms and the coupon
+ * again.
  */
 #[Layout('customer::layouts.app')]
 final class BookLodging extends Component
 {
+    use Concerns\AppliesLodgingCoupon;
     use Concerns\ChoosesAStay;
     use Concerns\FiltersRoomTypes;
     use Concerns\PicksRooms;
@@ -127,6 +129,7 @@ final class BookLodging extends Component
             $booking = $place->handle(new PlaceLodgingBookingData(
                 (int) $customer->id, $this->storeId, (int) $this->roomType, $stay->checkIn, $stay->checkOut,
                 (int) $this->guests, (int) $this->rooms, $this->pickedIds(), $this->contactName, $this->contactPhone,
+                $this->appliedCoupon['id'] ?? null,
             ));
         } catch (LodgingRefusedException $e) {
             $this->refuse($e);
@@ -134,6 +137,7 @@ final class BookLodging extends Component
             return;
         }
 
+        $this->forgetCoupon();
         $this->openPayment((string) $booking->reference);
     }
 
@@ -152,6 +156,8 @@ final class BookLodging extends Component
             'store' => $store,
             'settings' => $settings,
             'chosen' => $chosen,
+            'coupon' => $chosen === null ? null : $this->couponQuote($store, $chosen),
+            'offers' => $chosen === null ? null : $this->couponOffers(),
             'cancelNotice' => $chosen === null ? null : app(LodgingCancelWindow::class)->noticeBeforeBooking($chosen->found->stay, $settings),
             'free' => $free,
             'shown' => $free === null ? null : $this->shownTypes($free),
@@ -199,10 +205,10 @@ final class BookLodging extends Component
         }
     }
 
-    /** What is about the stay or its rooms is put right on the list; the name and number typed stay filled in. */
+    /** What is about the stay or its rooms is put right on the list, the coupon and the payment here; the name and number typed stay filled in. */
     private function refuse(LodgingRefusedException $e): void
     {
-        if ($this->addRefusal($e) !== 'payment') {
+        if (! in_array($this->addRefusal($e), ['couponCode', 'payment'], true)) {
             $this->roomType = '';
         }
 

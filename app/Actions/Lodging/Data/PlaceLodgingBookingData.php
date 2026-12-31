@@ -8,8 +8,8 @@ use Carbon\CarbonImmutable;
 
 /**
  * What the customer chose; who they are comes from the session, never the
- * form. The room type and the rooms are looked up among the lodge's own. No
- * amount: the price is read on the server.
+ * form. The room type, the rooms and the coupon are looked up among the lodge's
+ * own. No amount: the price and the discount are worked out on the server.
  */
 final readonly class PlaceLodgingBookingData
 {
@@ -28,5 +28,6 @@ final readonly class PlaceLodgingBookingData
         public array $roomIds,
         public string $contactName,
         public string $contactPhone,
+        public ?int $couponId = null,
     ) {}
 }

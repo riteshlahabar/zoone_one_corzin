@@ -30,7 +30,7 @@ final readonly class CouponQuote
         return $grandTotal->subtract($this->discount);
     }
 
-    /** @return array<string, mixed> The order snapshot columns. */
+    /** @return array<string, mixed> The snapshot columns of an order or a stay. */
     public function toOrderAttributes(): array
     {
         return [

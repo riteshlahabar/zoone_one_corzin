@@ -8,6 +8,7 @@ use App\Enums\CouponAppliesTo;
 use App\Models\Booking;
 use App\Models\Coupon;
 use App\Models\CouponRedemption;
+use App\Models\LodgingBooking;
 use App\Models\Order;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -51,13 +52,13 @@ interface CouponRepositoryContract
     public function giveBackUse(int $couponId): void;
 
     /** The unreleased redemption for this order or booking, if any. */
-    public function activeRedemptionFor(Order|Booking $source): ?CouponRedemption;
+    public function activeRedemptionFor(Order|Booking|LodgingBooking $source): ?CouponRedemption;
 
     /** Unreleased redemptions of this coupon by this customer (orders and bookings). */
     public function activeRedemptionCount(int $couponId, int $customerId): int;
 
     /**
-     * How many orders and bookings ever used this coupon, released (cancelled) ones included.
+     * How many orders and bookings (services and stays) ever used this coupon, released (cancelled) ones included.
      *
      * @return array{orders: int, bookings: int}
      */
@@ -66,7 +67,7 @@ interface CouponRepositoryContract
     /** Whether the customer already has a standing (not cancelled/rejected) order here. */
     public function customerHasOrderedAt(int $customerId, int $sellerId): bool;
 
-    /** Whether the customer already has a standing (not cancelled/declined) booking here. */
+    /** Whether the customer already has a standing (not cancelled, declined or expired) booking here, of a service or a stay. */
     public function customerHasBookedAt(int $customerId, int $sellerId): bool;
 
     public function adminQuery(): Builder;
