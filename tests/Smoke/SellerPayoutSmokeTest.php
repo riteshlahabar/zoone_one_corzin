@@ -14,6 +14,7 @@ use App\Enums\OrderStatus;
 use App\Enums\SellerStatus;
 use App\Models\Order;
 use App\Repositories\Contracts\BookingRepositoryContract;
+use App\Repositories\Contracts\LodgingBookingRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Support\IstDate;
 use Carbon\CarbonImmutable;
@@ -278,7 +279,7 @@ final class SellerPayoutSmokeTest extends TestCase
 
     private function earnings(): MonthlyEarnings
     {
-        return new MonthlyEarnings(app(OrderRepositoryContract::class), app(BookingRepositoryContract::class));
+        return new MonthlyEarnings(app(OrderRepositoryContract::class), app(BookingRepositoryContract::class), app(LodgingBookingRepositoryContract::class));
     }
 
     private function storeId(): int

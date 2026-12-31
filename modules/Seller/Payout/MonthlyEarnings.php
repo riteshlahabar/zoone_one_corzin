@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Seller\Payout;
 
 use App\Repositories\Contracts\BookingRepositoryContract;
+use App\Repositories\Contracts\LodgingBookingRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Support\EarningsTotals;
 use App\Support\IstDate;
@@ -30,6 +31,8 @@ final class MonthlyEarnings
     public function __construct(
         private readonly OrderRepositoryContract $orders,
         private readonly BookingRepositoryContract $bookings,
+        // Hotel stays, counted as the wallet credits them, by check-out day.
+        private readonly LodgingBookingRepositoryContract $stays,
     ) {}
 
     /** One month's earnings. 0 is the month in progress, 1 the one before it. */
@@ -38,14 +41,16 @@ final class MonthlyEarnings
         $start = $this->startOfMonth($monthsAgo);
 
         return $this->orders->earningsTotals($sellerId, $start, $start->endOfMonth())
-            ->plus($this->bookings->earningsTotals($sellerId, $start, $start->endOfMonth()));
+            ->plus($this->bookings->earningsTotals($sellerId, $start, $start->endOfMonth()))
+            ->plus($this->stays->earningsTotals($sellerId, $start, $start->endOfMonth()));
     }
 
     /** Everything the store has ever delivered, with no window at all. */
     public function lifetime(int $sellerId): EarningsTotals
     {
         return $this->orders->earningsTotals($sellerId)
-            ->plus($this->bookings->earningsTotals($sellerId));
+            ->plus($this->bookings->earningsTotals($sellerId))
+            ->plus($this->stays->earningsTotals($sellerId));
     }
 
     /** "December 2026", in IST. */

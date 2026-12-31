@@ -1,6 +1,7 @@
 {{-- Read-only. Every figure comes from the snapshot columns on delivered
-     orders and completed bookings, so this screen cannot disagree with the Completed queue. --}}
+     orders, completed bookings and hotel stays on the wallet, so this screen cannot disagree with the Completed queue. --}}
 @php($what = $orders && $bookings ? 'Delivered orders and completed bookings' : ($bookings ? 'Completed bookings' : 'Delivered orders'))
+@php($completion = $stays ? 'after check-out' : 'on booking completion')
 <div class="container-fluid">
     <div class="statgrid">
         <x-panel.stat-card :label="$thisMonthLabel" :value="$thisMonth->net->format()" icon="fa-wallet"
@@ -69,11 +70,15 @@
                     @if ($lifetime->isEmpty())
                         No {{ Str::lower($what) }} yet, so there is nothing to settle.
                         @if ($orders) An order counts here the moment you mark it delivered. @endif
-                        @if ($bookings) A booking counts here the moment you complete it. @endif
+                        @if ($bookings) A booking counts here {{ $stays ? 'after its check-out time' : 'the moment you complete it' }}. @endif
                     @else
-                        Earnings are counted {{ $orders && $bookings ? 'on delivery or on booking completion' : ($bookings ? 'on booking completion' : 'on delivery') }}.
+                        Earnings are counted {{ $orders && $bookings ? 'on delivery or '.$completion : ($bookings ? $completion : 'on delivery') }}.
+                        @if ($stays)
+                            Sales are what customers paid; sales less commission are your earnings.
+                        @else
                         Sales are what customers paid, with the {{ $orders && $bookings ? 'delivery and visit fees' : ($bookings ? 'visit fees' : 'delivery fees') }}
                         you keep; sales less commission are your earnings.
+                        @endif
                     @endif
                 </div>
             </div>

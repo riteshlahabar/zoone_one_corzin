@@ -6,6 +6,7 @@ namespace Modules\Seller\Shell;
 
 use App\Repositories\Contracts\BookingRepositoryContract;
 use App\Repositories\Contracts\ItemRepositoryContract;
+use App\Repositories\Contracts\LodgingBookingRepositoryContract;
 use App\Repositories\Contracts\OrderRepositoryContract;
 use App\Support\EarningsTotals;
 use App\Support\IstDate;
@@ -38,6 +39,7 @@ final class DashboardFigures
         private readonly OrderRepositoryContract $orders,
         private readonly ItemRepositoryContract $items,
         private readonly BookingRepositoryContract $bookings,
+        private readonly LodgingBookingRepositoryContract $stays,
     ) {}
 
     /**
@@ -115,10 +117,11 @@ final class DashboardFigures
         return [$start, $start->endOfDay()];
     }
 
-    /** Delivered orders and completed bookings of one window, together. */
+    /** Delivered orders, completed bookings and stays on the wallet (by check-out day) of one window, together. */
     private function earned(int $sellerId, CarbonImmutable $from, CarbonImmutable $to): EarningsTotals
     {
         return $this->orders->earningsTotals($sellerId, $from, $to)
-            ->plus($this->bookings->earningsTotals($sellerId, $from, $to));
+            ->plus($this->bookings->earningsTotals($sellerId, $from, $to))
+            ->plus($this->stays->earningsTotals($sellerId, $from, $to));
     }
 }

@@ -6,6 +6,7 @@ namespace App\Repositories\Contracts;
 
 use App\Lodging\Stay;
 use App\Models\LodgingBooking;
+use App\Support\EarningsTotals;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -52,4 +53,11 @@ interface LodgingBookingRepositoryContract
 
     /** @return Collection<int, LodgingBooking> accepted stays that are over and not yet on the lodge's wallet */
     public function finishedNotEarned(): Collection;
+
+    /**
+     * What one lodge's stays earned, as its wallet was credited for them: an
+     * accepted stay that is over and was paid online. Dated by the check-out
+     * day (IST); a null bound is open. Each stay is counted once, as a booking.
+     */
+    public function earningsTotals(int $sellerId, ?\DateTimeInterface $from = null, ?\DateTimeInterface $to = null): EarningsTotals;
 }
