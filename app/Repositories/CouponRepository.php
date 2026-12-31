@@ -6,11 +6,13 @@ namespace App\Repositories;
 
 use App\Enums\BookingStatus;
 use App\Enums\CouponAppliesTo;
+use App\Enums\LodgingBookingStatus;
 use App\Enums\OrderStatus;
 use App\Enums\SellerStatus;
 use App\Models\Booking;
 use App\Models\Coupon;
 use App\Models\CouponRedemption;
+use App\Models\LodgingBooking;
 use App\Models\Order;
 use App\Models\Seller;
 use App\Repositories\Concerns\FiltersLiveCoupons;
@@ -84,10 +86,14 @@ final class CouponRepository implements CouponRepositoryContract
         Coupon::query()->whereKey($couponId)->where('used_count', '>', 0)->decrement('used_count');
     }
 
-    public function activeRedemptionFor(Order|Booking $source): ?CouponRedemption
+    public function activeRedemptionFor(Order|Booking|LodgingBooking $source): ?CouponRedemption
     {
         return CouponRedemption::query()
-            ->where($source instanceof Order ? 'order_id' : 'booking_id', (int) $source->id)
+            ->where(match (true) {
+                $source instanceof Order => 'order_id',
+                $source instanceof Booking => 'booking_id',
+                default => 'lodging_booking_id',
+            }, (int) $source->id)
             ->whereNull('released_at')
             ->first();
     }
@@ -107,7 +113,7 @@ final class CouponRepository implements CouponRepositoryContract
 
         return [
             'orders' => (clone $uses)->whereNotNull('order_id')->count(),
-            'bookings' => (clone $uses)->whereNotNull('booking_id')->count(),
+            'bookings' => (clone $uses)->where(fn (Builder $any) => $any->whereNotNull('booking_id')->orWhereNotNull('lodging_booking_id'))->count(),
         ];
     }
 
@@ -126,6 +132,20 @@ final class CouponRepository implements CouponRepositoryContract
             ->where('customer_id', $customerId)
             ->where('seller_id', $sellerId)
             ->whereNotIn('status', [BookingStatus::Cancelled->value, BookingStatus::Declined->value])
+            ->exists()
+            || $this->customerHasStayAt($customerId, $sellerId);
+    }
+
+    /** A request the lodge never answered does not count: it has expired and is refunded. */
+    private function customerHasStayAt(int $customerId, int $sellerId): bool
+    {
+        return LodgingBooking::query()
+            ->where('customer_id', $customerId)
+            ->where('seller_id', $sellerId)
+            ->whereNotIn('status', [LodgingBookingStatus::Cancelled->value, LodgingBookingStatus::Rejected->value])
+            ->where(fn (Builder $standing) => $standing
+                ->where('status', '!=', LodgingBookingStatus::Requested->value)
+                ->orWhere(fn (Builder $waiting) => $waiting->beforeCheckIn()))
             ->exists();
     }
 

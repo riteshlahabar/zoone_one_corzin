@@ -10,10 +10,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One order's use of a coupon. Released (released_at set) when the order is
- * cancelled or rejected before delivery; a released row no longer counts.
+ * One order's or booking's use of a coupon. Released (released_at set) when the
+ * order is cancelled or rejected before delivery, or the booking does not go
+ * ahead; a released row no longer counts.
  */
-#[Fillable(['coupon_id', 'order_id', 'booking_id', 'customer_id', 'discount_paise'])]
+#[Fillable(['coupon_id', 'order_id', 'booking_id', 'lodging_booking_id', 'customer_id', 'discount_paise'])]
 class CouponRedemption extends Model
 {
     use StoresRupees;

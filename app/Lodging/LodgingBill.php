@@ -27,9 +27,22 @@ final readonly class LodgingBill
             ->sortByDesc('id')->first());
     }
 
+    /** What the customer pays: the rooms less the coupon. Also what is refunded. */
     public function total(): Money
     {
         return Money::fromPaise((int) $this->booking->total_paise);
+    }
+
+    /** Rooms × nights × price, before the coupon. */
+    public function roomsTotal(): Money
+    {
+        return $this->total()->add($this->discount());
+    }
+
+    /** What the lodge's coupon took off; zero without one. */
+    public function discount(): Money
+    {
+        return Money::fromPaise((int) $this->booking->discount_paise);
     }
 
     /** "2 rooms × 3 nights × ₹1,000.00" */

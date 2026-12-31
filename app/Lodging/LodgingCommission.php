@@ -10,8 +10,9 @@ use App\Support\Money;
 
 /**
  * What a stay owes ZooneOne and leaves the lodge, as for a table charge
- * (TableBookingCommission): the store's slab when booked, never more than the
- * total, the amounts kept. Earned once the stay is over (RecordLodgingEarningAction).
+ * (TableBookingCommission): the store's slab when booked, on what the customer
+ * pays after a coupon, never more than that, the amounts kept. Earned once the
+ * stay is over (RecordLodgingEarningAction).
  */
 final class LodgingCommission
 {
