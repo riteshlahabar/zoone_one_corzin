@@ -49,7 +49,7 @@
             <div class="step"><span class="step-num">1</span><div><b>Shop or book online</b>
                 <small>The code is saved for {{ $store->store_name }}.</small></div></div>
             <div class="step"><span class="step-num">2</span><div><b>Code applied for you</b>
-                <small>On the cart or the booking review, checked against the offer's rules.</small></div></div>
+                <small>On {{ $isLodge ? '' : 'the cart or ' }}the booking review, checked against the offer's rules.</small></div></div>
             <div class="step"><span class="step-num">3</span><div><b>Pay the lower total</b>
                 <small>The saving is shown before you pay.</small></div></div>
         </div>
