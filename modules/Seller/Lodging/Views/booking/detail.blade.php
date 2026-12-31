@@ -35,7 +35,11 @@
                                 </tr>
                                 <tr>
                                     <th scope="row" class="f-light">Payment</th>
-                                    <td data-lodging-payment>{{ $bill->total()->format() }}, {{ $bill->standing() }}<div class="f-light f-12">{{ $bill->breakdown() }}</div></td>
+                                    <td data-lodging-payment>{{ $bill->total()->format() }}, {{ $bill->standing() }}<div class="f-light f-12">{{ $bill->breakdown() }}{{ $bill->discount()->isZero() ? '' : ' = '.$bill->roomsTotal()->format() }}</div>
+                                        @unless ($bill->discount()->isZero())
+                                            <div class="f-light f-12" data-lodging-coupon>Your coupon {{ $booking->coupon_code }} &minus; {{ $bill->discount()->format() }}</div>
+                                        @endunless
+                                    </td>
                                 </tr>
                                 <tr><th scope="row" class="f-light">Name</th><td class="text-break">{{ $booking->contact_name }}</td></tr>
                                 <tr><th scope="row" class="f-light">Phone</th><td><a href="tel:{{ $booking->contact_phone }}">{{ $booking->contact_phone }}</a></td></tr>
